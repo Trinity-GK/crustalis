@@ -5,6 +5,7 @@ use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 use laravel::view;
 
+use crate::config::cms::Cms;
 use crate::models::{Role, User};
 
 pub use handle_inertia_requests::HandleInertiaRequests;
@@ -14,6 +15,25 @@ pub async fn require_role(auth: Auth<User>, request: Request, next: Next, role: 
     let user = auth.user().await?;
 
     laravel::abort_unless(user.is_some_and(|user| user.role >= role), 403)?;
+
+    Ok(next.run(request).await)
+}
+
+/// Staff must confirm 2FA before they reach the admin panel (when `REQUIRE_STAFF_2FA` is on)...
+#[middleware]
+pub async fn require_staff_two_factor(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    let enforced = laravel::config().section::<Cms>().require_staff_two_factor;
+
+    if enforced
+        && auth
+            .user()
+            .await?
+            .is_some_and(|user| user.is_staff() && !user.has_two_factor())
+    {
+        return Ok(Redirect::to("/settings/two-factor")
+            .with("status", "Set up two-factor authentication to use the admin panel.")
+            .into_response());
+    }
 
     Ok(next.run(request).await)
 }

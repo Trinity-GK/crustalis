@@ -16,6 +16,9 @@ const page = usePage();
             <div class="mt-6 flex flex-wrap gap-3">
                 <Link href="/settings/profile" class="btn-secondary">Edit profile</Link>
                 <Link href="/settings/password" class="btn-secondary">Change password</Link>
+                <Link href="/settings/two-factor" class="btn-secondary">
+                    Two-factor authentication: {{ page.props.auth.user?.two_factor_confirmed_at ? 'on' : 'off' }}
+                </Link>
                 <Link v-if="page.props.auth.can.managePages" href="/admin" class="btn">Open admin panel</Link>
             </div>
         </div>

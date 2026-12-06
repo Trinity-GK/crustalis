@@ -3,9 +3,11 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, dashboard, home, pages, password, password_reset_links, password_resets, profile, registrations, sessions,
+    admin, dashboard, home, pages, password, password_reset_links, password_resets, profile, recovery_codes,
+    registrations, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
 };
-use crate::http::middleware::require_role;
+use crate::http::middleware::{require_role, require_staff_two_factor};
+use crate::http::precognition::precognitive;
 use crate::models::Role;
 
 pub fn routes(route: &mut Router) {
@@ -32,6 +34,11 @@ pub fn routes(route: &mut Router) {
         route
             .post("/reset-password", password_resets::store)
             .middleware(Throttle::per_minute(5).bucket("password-resets"));
+
+        route.get("/two-factor-challenge", two_factor_challenges::create);
+        route
+            .post("/two-factor-challenge", two_factor_challenges::store)
+            .middleware(Throttle::per_minute(10).bucket("two-factor-challenge"));
     });
 
     route.middleware(Authenticate).group(|route| {
@@ -46,28 +53,43 @@ pub fn routes(route: &mut Router) {
         route
             .put("/settings/password", password::update)
             .middleware(Throttle::per_minute(6).bucket("password"));
+
+        route
+            .middleware(Throttle::per_minute(10).bucket("two-factor-settings"))
+            .group(|route| {
+                route.get("/settings/two-factor", two_factor::show);
+                route.post("/settings/two-factor", two_factor::store);
+                route.delete("/settings/two-factor", two_factor::destroy);
+                route.post("/settings/two-factor/confirmation", two_factor_confirmations::store);
+                route.post("/settings/two-factor/recovery-codes", recovery_codes::store);
+            });
     });
 
     route
         .prefix("/admin")
-        .middleware((Authenticate, require_role(Role::Editor)))
+        .middleware((Authenticate, require_role(Role::Editor), require_staff_two_factor))
         .group(|route| {
             route.get("/", admin::dashboard::show);
 
             route.get("/pages", admin::pages::index);
             route.get("/pages/create", admin::pages::create);
-            route.post("/pages", admin::pages::store);
+            route.post("/pages", admin::pages::store).middleware(precognitive);
             route.get("/pages/{page}/edit", admin::pages::edit);
-            route.put("/pages/{page}", admin::pages::update);
+            route
+                .put("/pages/{page}", admin::pages::update)
+                .middleware(precognitive);
             route.delete("/pages/{page}", admin::pages::destroy);
 
             route.middleware(require_role(Role::Admin)).group(|route| {
                 route.get("/users", admin::users::index);
                 route.get("/users/create", admin::users::create);
-                route.post("/users", admin::users::store);
+                route.post("/users", admin::users::store).middleware(precognitive);
                 route.get("/users/{user}/edit", admin::users::edit);
-                route.put("/users/{user}", admin::users::update);
+                route
+                    .put("/users/{user}", admin::users::update)
+                    .middleware(precognitive);
                 route.delete("/users/{user}", admin::users::destroy);
+                route.delete("/users/{user}/two-factor", admin::two_factor_resets::destroy);
             });
         });
 

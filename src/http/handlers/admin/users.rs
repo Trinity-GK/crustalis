@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
+use crate::http::precognition::Form;
 use crate::models::{Role, User, UserPolicy};
 
 #[laravel::input(fills = User)]
@@ -55,7 +56,7 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render("admin/users/Form", props! { "user" => None::<User> }))
 }
 
-pub async fn store(Valid(input): Valid<NewUser>) -> laravel::Result<Redirect> {
+pub async fn store(Form(input): Form<NewUser>) -> laravel::Result<Redirect> {
     create!(User { ..input }).await?;
 
     inertia::flash("toast", "User created.")?;
@@ -77,7 +78,7 @@ pub async fn edit(Authenticated(admin): Authenticated<User>, user: User) -> lara
 pub async fn update(
     Authenticated(admin): Authenticated<User>,
     mut user: User,
-    Valid(input): Valid<EditUser>,
+    Form(input): Form<EditUser>,
 ) -> laravel::Result<Redirect> {
     if admin.id == user.id && input.role != Role::Admin {
         invalid!(role => "You can't remove your own admin role.");

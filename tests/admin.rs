@@ -1,22 +1,35 @@
-use app::models::{Page, User};
+use app::models::User;
 use laravel::testing::prelude::*;
 
-const STRONG_PASSWORD: &str = "Correct-Horse-42";
+const PASSWORD: &str = "Correct-Horse-42";
+
+fn app_without_staff_two_factor() -> Application {
+    app::testing::configure()
+        .with_env("REQUIRE_STAFF_2FA", "false")
+        .create()
+}
 
 #[laravel::test]
-async fn regular_users_cannot_open_the_admin_panel(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
+async fn role_2_regular_users_cannot_open_the_admin_panel(app: Application) -> laravel::Result<()> {
+    let user = User::factory().with_two_factor().create().await?;
 
-    app.get("/admin").acting_as(&user).await.assert_forbidden();
-    app.get("/admin/pages").acting_as(&user).await.assert_forbidden();
-    app.get("/admin/users").acting_as(&user).await.assert_forbidden();
+    for url in ["/admin", "/admin/pages", "/admin/pages/create", "/admin/users"] {
+        app.get(url).acting_as(&user).await.assert_forbidden();
+    }
+
+    app.post("/admin/pages")
+        .acting_as(&user)
+        .form([("title", "X"), ("slug", "x"), ("body", "X"), ("status", "published")])
+        .await
+        .assert_forbidden();
 
     Ok(())
 }
 
 #[laravel::test]
-async fn editors_manage_pages_but_not_users(app: Application) -> laravel::Result<()> {
-    let editor = User::factory().editor().create().await?;
+async fn role_3_editors_manage_pages_but_not_users(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let other = User::factory().create().await?;
 
     app.get("/admin/pages").acting_as(&editor).await.assert_ok();
     app.get("/admin/users").acting_as(&editor).await.assert_forbidden();
@@ -27,9 +40,14 @@ async fn editors_manage_pages_but_not_users(app: Application) -> laravel::Result
             ("name", "Sneaky"),
             ("email", "sneaky@example.com"),
             ("role", "admin"),
-            ("password", STRONG_PASSWORD),
-            ("password_confirmation", STRONG_PASSWORD),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
         ])
+        .await
+        .assert_forbidden();
+
+    app.delete(format!("/admin/users/{}", other.id))
+        .acting_as(&editor)
         .await
         .assert_forbidden();
 
@@ -40,17 +58,17 @@ async fn editors_manage_pages_but_not_users(app: Application) -> laravel::Result
 }
 
 #[laravel::test]
-async fn admins_can_create_users_with_a_role(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
+async fn role_4_admins_can_create_users_with_a_role(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
 
     app.post("/admin/users")
         .acting_as(&admin)
         .form([
             ("name", "Ed"),
-            ("email", "ed@example.com"),
+            ("email", "Ed@Example.com"),
             ("role", "editor"),
-            ("password", STRONG_PASSWORD),
-            ("password_confirmation", STRONG_PASSWORD),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
         ])
         .await
         .assert_redirect_to("/admin/users");
@@ -62,8 +80,29 @@ async fn admins_can_create_users_with_a_role(app: Application) -> laravel::Resul
 }
 
 #[laravel::test]
-async fn admins_cannot_demote_suspend_or_delete_themselves(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
+async fn role_4_admins_can_suspend_another_user(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let user = User::factory().create().await?;
+
+    app.put(format!("/admin/users/{}", user.id))
+        .acting_as(&admin)
+        .form([
+            ("name", user.name.as_str()),
+            ("email", user.email.as_str()),
+            ("role", "user"),
+            ("suspended", "true"),
+        ])
+        .await
+        .assert_redirect();
+
+    assert!(user.fresh().await?.unwrap().is_suspended());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admin_1_admins_cannot_demote_suspend_or_delete_themselves(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
     let url = format!("/admin/users/{}", admin.id);
 
     app.put(&url)
@@ -89,19 +128,21 @@ async fn admins_cannot_demote_suspend_or_delete_themselves(app: Application) -> 
 
     app.delete(&url).acting_as(&admin).await.assert_forbidden();
 
-    app.assert_database_has(
-        "users",
-        json!({ "id": admin.id, "role": "admin", "suspended_at": null }),
-    )
-    .await;
+    let admin = admin.fresh().await?.unwrap();
+    assert!(admin.is_admin() && !admin.is_suspended());
 
     Ok(())
 }
 
 #[laravel::test]
-async fn admins_can_suspend_another_user(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
-    let user = User::factory().create().await?;
+async fn admin_2_setting_a_users_password_signs_them_out(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let user = laravel::model::create!(User::factory() { password: PASSWORD }).await?;
+
+    let users_session = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
+        .await;
 
     app.put(format!("/admin/users/{}", user.id))
         .acting_as(&admin)
@@ -109,65 +150,25 @@ async fn admins_can_suspend_another_user(app: Application) -> laravel::Result<()
             ("name", user.name.as_str()),
             ("email", user.email.as_str()),
             ("role", "user"),
-            ("suspended", "true"),
+            ("password", "Brand-New-Pass-77"),
+            ("password_confirmation", "Brand-New-Pass-77"),
         ])
         .await
         .assert_redirect();
 
-    app.assert_database_missing("users", json!({ "id": user.id, "suspended_at": null }))
-        .await;
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn editors_can_create_and_publish_pages(app: Application) -> laravel::Result<()> {
-    let editor = User::factory().editor().create().await?;
-
-    app.post("/admin/pages")
-        .acting_as(&editor)
-        .form([
-            ("title", "About us"),
-            ("slug", "about-us"),
-            ("body", "Hello"),
-            ("status", "published"),
-        ])
+    app.get("/dashboard")
+        .with_cookies_from(&users_session)
         .await
-        .assert_redirect_to("/admin/pages");
-
-    app.get("/pages/about-us").await.assert_ok();
+        .assert_redirect_to("/login");
 
     Ok(())
 }
 
-#[laravel::test]
-async fn slugs_must_be_url_safe(app: Application) -> laravel::Result<()> {
+#[laravel::test(app = app_without_staff_two_factor)]
+async fn two_fa_9_staff_2fa_can_be_made_optional(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().create().await?;
 
-    app.post("/admin/pages")
-        .acting_as(&editor)
-        .form([
-            ("title", "Bad"),
-            ("slug", "../etc/passwd"),
-            ("body", "Hello"),
-            ("status", "draft"),
-        ])
-        .await
-        .assert_invalid(&["slug"]);
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn drafts_are_hidden_from_the_public(app: Application) -> laravel::Result<()> {
-    let page = Page::factory().create().await?;
-    let user = User::factory().create().await?;
-    let editor = User::factory().editor().create().await?;
-    let url = format!("/pages/{}", page.slug);
-
-    app.get(&url).await.assert_not_found();
-    app.get(&url).acting_as(&user).await.assert_not_found();
-    app.get(&url).acting_as(&editor).await.assert_ok();
+    app.get("/admin").acting_as(&editor).await.assert_ok();
 
     Ok(())
 }

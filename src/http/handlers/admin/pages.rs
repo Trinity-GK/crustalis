@@ -2,6 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use crate::http::precognition::Form;
 use crate::models::{Page as CmsPage, PagePolicy, PageStatus, User};
 
 #[laravel::input(fills = CmsPage)]
@@ -55,10 +56,7 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn store(
-    Authenticated(user): Authenticated<User>,
-    Valid(input): Valid<NewPage>,
-) -> laravel::Result<Redirect> {
+pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<NewPage>) -> laravel::Result<Redirect> {
     let published_at = (input.status == PageStatus::Published).then(|| laravel::now().timestamp());
 
     create!(CmsPage {
@@ -79,7 +77,7 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
     Ok(inertia::render("admin/pages/Form", props! { page }))
 }
 
-pub async fn update(mut page: CmsPage, Valid(input): Valid<EditPage>) -> laravel::Result<Redirect> {
+pub async fn update(mut page: CmsPage, Form(input): Form<EditPage>) -> laravel::Result<Redirect> {
     let published_at = match input.status {
         PageStatus::Published => Some(page.published_at.unwrap_or_else(|| laravel::now().timestamp())),
         PageStatus::Draft => None,

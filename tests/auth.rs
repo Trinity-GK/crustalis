@@ -2,24 +2,29 @@ use app::models::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-const STRONG_PASSWORD: &str = "Correct-Horse-42";
+const PASSWORD: &str = "Correct-Horse-42";
+
+fn app_without_registration() -> Application {
+    app::testing::configure()
+        .with_env("REGISTRATION_ENABLED", "false")
+        .create()
+}
 
 #[laravel::test]
-async fn guests_are_redirected_to_login(app: Application) {
+async fn auth_1_guests_are_redirected_to_login(app: Application) {
     app.get("/dashboard").await.assert_redirect_to("/login");
     app.get("/admin").await.assert_redirect_to("/login");
 }
 
 #[laravel::test]
-async fn users_can_log_in_and_out(app: Application) -> laravel::Result<()> {
-    let user = create!(User::factory() { password: STRONG_PASSWORD }).await?;
+async fn auth_1_users_can_log_in_and_out(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: PASSWORD }).await?;
 
-    let response = app
-        .post("/login")
-        .form([("email", user.email.as_str()), ("password", STRONG_PASSWORD)])
-        .await;
-
-    response.assert_redirect_to("/dashboard").assert_authenticated_as(&user);
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
+        .await
+        .assert_redirect_to("/dashboard")
+        .assert_authenticated_as(&user);
 
     app.post("/logout")
         .acting_as(&user)
@@ -31,46 +36,23 @@ async fn users_can_log_in_and_out(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn a_wrong_password_is_rejected(app: Application) -> laravel::Result<()> {
-    let user = create!(User::factory() { password: STRONG_PASSWORD }).await?;
+async fn auth_2_wrong_credentials_get_one_generic_message(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: PASSWORD }).await?;
 
-    app.post("/login")
-        .form([("email", user.email.as_str()), ("password", "wrong-password")])
-        .await
-        .assert_invalid(&["email"])
-        .assert_guest();
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn suspended_users_cannot_log_in(app: Application) -> laravel::Result<()> {
-    let user = create!(User::factory().suspended() { password: STRONG_PASSWORD }).await?;
-
-    app.post("/login")
-        .form([("email", user.email.as_str()), ("password", STRONG_PASSWORD)])
-        .await
-        .assert_invalid_messages(&[("email", "suspended")])
-        .assert_guest();
+    for email in [user.email.as_str(), "nobody@example.com"] {
+        app.post("/login")
+            .form([("email", email), ("password", "wrong-password")])
+            .await
+            .assert_invalid_messages(&[("email", "These credentials do not match our records.")])
+            .assert_guest();
+    }
 
     Ok(())
 }
 
 #[laravel::test]
-async fn suspended_users_are_signed_out_of_existing_sessions(app: Application) -> laravel::Result<()> {
-    let user = User::factory().suspended().create().await?;
-
-    app.get("/dashboard")
-        .acting_as(&user)
-        .await
-        .assert_redirect_to("/login");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn login_is_throttled_after_repeated_failures(app: Application) -> laravel::Result<()> {
-    let user = create!(User::factory() { password: STRONG_PASSWORD }).await?;
+async fn auth_3_login_is_throttled_after_repeated_failures(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: PASSWORD }).await?;
 
     for _ in 0..5 {
         app.post("/login")
@@ -80,7 +62,7 @@ async fn login_is_throttled_after_repeated_failures(app: Application) -> laravel
     }
 
     app.post("/login")
-        .form([("email", user.email.as_str()), ("password", STRONG_PASSWORD)])
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
         .await
         .assert_too_many_requests()
         .assert_guest();
@@ -89,25 +71,7 @@ async fn login_is_throttled_after_repeated_failures(app: Application) -> laravel
 }
 
 #[laravel::test]
-async fn registration_creates_a_regular_user_and_ignores_a_submitted_role(app: Application) {
-    app.post("/register")
-        .form([
-            ("name", "Mallory"),
-            ("email", "Mallory@Example.com"),
-            ("password", STRONG_PASSWORD),
-            ("password_confirmation", STRONG_PASSWORD),
-            ("role", "admin"),
-        ])
-        .await
-        .assert_redirect_to("/dashboard")
-        .assert_authenticated();
-
-    app.assert_database_has("users", json!({ "email": "mallory@example.com", "role": "user" }))
-        .await;
-}
-
-#[laravel::test]
-async fn registration_requires_a_strong_password(app: Application) {
+async fn auth_4_passwords_must_be_strong(app: Application) {
     app.post("/register")
         .form([
             ("name", "Weak"),
@@ -121,8 +85,43 @@ async fn registration_requires_a_strong_password(app: Application) {
 }
 
 #[laravel::test]
-async fn changing_profile_requires_the_current_password(app: Application) -> laravel::Result<()> {
-    let user = create!(User::factory() { password: STRONG_PASSWORD }).await?;
+async fn auth_5_role_5_registration_lowercases_email_and_ignores_role(app: Application) {
+    app.post("/register")
+        .form([
+            ("name", "Mallory"),
+            ("email", "Mallory@Example.com"),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
+            ("role", "admin"),
+        ])
+        .await
+        .assert_redirect_to("/dashboard")
+        .assert_authenticated();
+
+    app.assert_database_has("users", json!({ "email": "mallory@example.com", "role": "user" }))
+        .await;
+}
+
+#[laravel::test]
+async fn auth_5_an_email_belongs_to_one_account(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post("/register")
+        .form([
+            ("name", "Copy"),
+            ("email", user.email.to_uppercase().as_str()),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
+        ])
+        .await
+        .assert_invalid(&["email"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn auth_6_profile_changes_require_the_current_password(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: PASSWORD }).await?;
 
     app.put("/settings/profile")
         .acting_as(&user)
@@ -139,13 +138,105 @@ async fn changing_profile_requires_the_current_password(app: Application) -> lar
         .form([
             ("name", "New Name"),
             ("email", user.email.as_str()),
-            ("current_password", STRONG_PASSWORD),
+            ("current_password", PASSWORD),
         ])
         .await
         .assert_redirect();
 
     app.assert_database_has("users", json!({ "id": user.id, "name": "New Name" }))
         .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn auth_7_changing_password_signs_out_other_sessions(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: PASSWORD }).await?;
+
+    let other_device = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
+        .await;
+
+    app.get("/dashboard").with_cookies_from(&other_device).await.assert_ok();
+
+    let this_device = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
+        .await;
+
+    app.put("/settings/password")
+        .with_cookies_from(&this_device)
+        .form([
+            ("current_password", PASSWORD),
+            ("password", "Another-Horse-43"),
+            ("password_confirmation", "Another-Horse-43"),
+        ])
+        .await
+        .assert_redirect();
+
+    app.get("/dashboard")
+        .with_cookies_from(&other_device)
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn auth_8_suspended_users_cannot_log_in(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory().suspended() { password: PASSWORD }).await?;
+
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
+        .await
+        .assert_invalid_messages(&[("email", "suspended")])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn auth_8_suspended_users_are_signed_out_of_existing_sessions(app: Application) -> laravel::Result<()> {
+    let user = User::factory().suspended().create().await?;
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test(app = app_without_registration)]
+async fn auth_9_registration_can_be_turned_off(app: Application) {
+    app.get("/register").await.assert_not_found();
+
+    app.post("/register")
+        .form([
+            ("name", "Late"),
+            ("email", "late@example.com"),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
+        ])
+        .await
+        .assert_not_found();
+
+    app.assert_database_missing("users", json!({ "email": "late@example.com" }))
+        .await;
+}
+
+#[laravel::test]
+async fn auth_10_reset_links_do_not_reveal_accounts(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    for email in [user.email.as_str(), "nobody@example.com"] {
+        app.post("/forgot-password")
+            .form([("email", email)])
+            .await
+            .assert_redirect()
+            .assert_session_has("status", "If that email has an account, we've sent it a reset link.");
+    }
 
     Ok(())
 }

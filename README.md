@@ -11,13 +11,40 @@ cargo run -- user:create-admin       # prompts for name, email and password
 npm run dev                          # app + queue worker + Vite at http://127.0.0.1:8000
 ```
 
-Roles: `user` (dashboard and own profile), `editor` (manages pages), `admin` (pages and users). Set `REGISTRATION_ENABLED=false` in `.env` to turn off public sign-up.
+Roles: `user` (dashboard and own profile), `editor` (manages pages), `admin` (pages and users). The full rule set, with the test that proves each rule, is in [docs/business-rules.md](docs/business-rules.md).
+
+| `.env` setting | Default | Effect |
+| --- | --- | --- |
+| `REGISTRATION_ENABLED` | `true` | `false` turns off public sign-up (admins can still create users) |
+| `REQUIRE_STAFF_2FA` | `true` | Editors and admins must confirm 2FA before they can open `/admin` |
+
+## Tests
+
+```sh
+cargo test                          # all business-rule tests
+cargo test --target-dir target/test # on Windows while `npm run dev` is running (it locks the main .exe)
+```
+
+## Two-factor authentication
+
+TOTP (RFC 6238, works with any authenticator app) with 8 single-use recovery codes. Codes are single-use even inside their 30-second window, challenges expire after 5 minutes and lock after 5 wrong codes, and secrets and recovery codes are encrypted at rest with `APP_KEY`. Users manage it at `/settings/two-factor`; an admin can reset another user's 2FA from the user's edit page.
+
+## Validation: one source of truth
+
+Every form's rules live only in its Rust `#[laravel::input]` struct. The admin forms validate live as you leave each field through a port of [Laravel Precognition](https://laravel.com/docs/precognition) in [src/http/precognition.rs](src/http/precognition.rs):
+
+- In the handler, take `Form<T>` instead of `Valid<T>`. It validates and authorizes the same way, and returns `204` before the handler body runs when the request is a Precognition check.
+- On the route, add `.middleware(precognitive)`. It marks the response for the client and returns only the errors for the fields being checked.
+- In Vue, use `useForm(method, url, data)`, call `form.validate('field')` on blur, and `form.submit()` to save.
+
+Only routes whose handler takes `Form<T>` should get the middleware: a `Valid<T>` handler has no early exit, so a Precognition request would save.
 
 ## Security defaults
 
 - Bcrypt passwords; 12+ characters with mixed case and a number; login throttled per email+IP, plus route throttles on register/reset.
 - Session regenerated on login; changing a password signs out other devices; suspended users are signed out on their next request.
 - CSRF protection, encrypted session (`SESSION_ENCRYPT=true`) and HttpOnly cookies; set `APP_URL` to `https://…` in production so cookies get `Secure` and HSTS is sent.
+- Optional TOTP 2FA for everyone, required for staff by default (see above).
 - Every admin action is authorized on the server (role middleware + policies). Fill structs block mass assignment, so `role` can't be submitted on sign-up.
 - CSP with per-request script nonces outside debug mode, plus `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and COOP. Nuxt UI icons are bundled at build time, so nothing is fetched from third parties.
 - Page bodies render as escaped text. If you add Markdown or HTML, sanitize it before using `v-html`.

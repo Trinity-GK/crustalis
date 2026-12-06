@@ -1,0 +1,156 @@
+use app::models::{Page, PageStatus, User};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+async fn editor() -> laravel::Result<User> {
+    User::factory().editor().with_two_factor().create().await
+}
+
+#[laravel::test]
+async fn page_1_slugs_must_be_url_safe(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+
+    for slug in ["../etc/passwd", "Has Spaces", "double--dash", "-leading", "trailing-"] {
+        app.post("/admin/pages")
+            .acting_as(&editor)
+            .form([("title", "Bad"), ("slug", slug), ("body", "Hello"), ("status", "draft")])
+            .await
+            .assert_invalid(&["slug"]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_1_slugs_are_unique(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    let page = Page::factory().create().await?;
+
+    app.post("/admin/pages")
+        .acting_as(&editor)
+        .form([
+            ("title", "Copy"),
+            ("slug", page.slug.as_str()),
+            ("body", "Hello"),
+            ("status", "draft"),
+        ])
+        .await
+        .assert_invalid(&["slug"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_2_page_3_drafts_are_hidden_except_from_staff(app: Application) -> laravel::Result<()> {
+    let page = Page::factory().create().await?;
+    let user = User::factory().create().await?;
+    let editor = editor().await?;
+    let url = format!("/pages/{}", page.slug);
+
+    app.get(&url).await.assert_not_found();
+    app.get(&url).acting_as(&user).await.assert_not_found();
+    app.get(&url).acting_as(&editor).await.assert_ok();
+    app.get("/pages/does-not-exist").await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_4_published_at_is_kept_on_edits_and_cleared_on_unpublish(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+
+    app.post("/admin/pages")
+        .acting_as(&editor)
+        .form([
+            ("title", "About"),
+            ("slug", "about"),
+            ("body", "Hi"),
+            ("status", "published"),
+        ])
+        .await
+        .assert_redirect_to("/admin/pages");
+
+    let page = Page::first_where(Page::slug.eq("about")).await?.unwrap();
+    let first_published = page.published_at.expect("published pages get published_at");
+
+    app.travel(1.hours());
+
+    app.put(format!("/admin/pages/{}", page.id))
+        .acting_as(&editor)
+        .form([
+            ("title", "About us"),
+            ("slug", "about"),
+            ("body", "Hi"),
+            ("status", "published"),
+        ])
+        .await
+        .assert_redirect();
+
+    let page = page.fresh().await?.unwrap();
+    assert_eq!(page.published_at, Some(first_published));
+
+    app.put(format!("/admin/pages/{}", page.id))
+        .acting_as(&editor)
+        .form([
+            ("title", "About us"),
+            ("slug", "about"),
+            ("body", "Hi"),
+            ("status", "draft"),
+        ])
+        .await
+        .assert_redirect();
+
+    assert_eq!(page.fresh().await?.unwrap().published_at, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_5_home_lists_only_published_pages(app: Application) -> laravel::Result<()> {
+    let published = Page::factory().published().create().await?;
+    let draft = Page::factory().create().await?;
+
+    app.get("/")
+        .await
+        .assert_ok()
+        .assert_see(&published.title)
+        .assert_dont_see(&draft.title);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_6_html_in_a_body_is_not_rendered(app: Application) -> laravel::Result<()> {
+    let page = create!(Page {
+        title: "XSS",
+        slug: "xss",
+        body: "<script>alert(1)</script>",
+        status: PageStatus::Published,
+        published_at: laravel::now(),
+    })
+    .await?;
+
+    app.get(format!("/pages/{}", page.slug))
+        .await
+        .assert_ok()
+        .assert_dont_see_html("<script>alert(1)</script>");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_7_deleting_a_user_keeps_their_pages(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let author = User::factory().editor().with_two_factor().create().await?;
+    let page = create!(Page::factory() { author_id: author.id }).await?;
+
+    app.delete(format!("/admin/users/{}", author.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+
+    let page = page.fresh().await?.expect("the page survives");
+    assert_eq!(page.author_id, None);
+
+    Ok(())
+}

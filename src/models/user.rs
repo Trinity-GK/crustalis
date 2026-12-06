@@ -1,10 +1,13 @@
 use laravel::auth::{Access, Authenticatable, RememberToken, policy};
+use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+
+use crate::support::two_factor;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -28,6 +31,13 @@ pub struct User {
     #[default]
     pub role: Role,
     pub suspended_at: Option<Timestamp>,
+    #[serde(skip)]
+    pub two_factor_secret: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub two_factor_recovery_codes: Option<Encrypted<Vec<String>>>,
+    pub two_factor_confirmed_at: Option<Timestamp>,
+    #[serde(skip)]
+    pub two_factor_last_step: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -43,6 +53,10 @@ impl User {
 
     pub fn is_suspended(&self) -> bool {
         self.suspended_at.is_some()
+    }
+
+    pub fn has_two_factor(&self) -> bool {
+        self.two_factor_confirmed_at.is_some() && self.two_factor_secret.is_some()
     }
 }
 
@@ -79,6 +93,18 @@ impl UserPolicy {
 
         Access::allow()
     }
+
+    pub fn reset_two_factor(user: &User, target: &User) -> Access {
+        if !user.is_admin() {
+            return Access::deny("This action is unauthorized.");
+        }
+
+        if user.id == target.id {
+            return Access::deny("Turn off your own 2FA from your account settings.");
+        }
+
+        Access::allow()
+    }
 }
 
 #[factory(User)]
@@ -108,5 +134,13 @@ impl UserFactory {
 
     pub fn suspended(self) -> Self {
         self.state(|user, _| user.suspended_at(laravel::now()))
+    }
+
+    pub fn with_two_factor(self) -> Self {
+        self.state(|user, _| {
+            user.two_factor_secret(two_factor::generate_secret())
+                .two_factor_recovery_codes(two_factor::generate_recovery_codes())
+                .two_factor_confirmed_at(laravel::now())
+        })
     }
 }

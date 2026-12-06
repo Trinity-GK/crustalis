@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import type { Role, User } from '@/types';
 
 const props = defineProps<{ user: User | null; isSelf?: boolean }>();
 
-const form = useForm({
+// Precognition: the same Rust rules that guard the save run live as fields lose focus.
+const form = useForm(props.user ? 'put' : 'post', props.user ? `/admin/users/${props.user.id}` : '/admin/users', {
     name: props.user?.name ?? '',
     email: props.user?.email ?? '',
     role: (props.user?.role ?? 'user') as Role,
@@ -21,13 +23,16 @@ const roles = [
 ];
 
 function submit(): void {
-    const options = { preserveScroll: true, onFinish: () => form.reset('password', 'password_confirmation') };
+    form.submit({ preserveScroll: true, onFinish: () => form.reset('password', 'password_confirmation') });
+}
 
-    if (props.user) {
-        form.put(`/admin/users/${props.user.id}`, options);
-    } else {
-        form.post('/admin/users', options);
-    }
+const resetOpen = ref(false);
+
+function resetTwoFactor(): void {
+    router.delete(`/admin/users/${props.user?.id}/two-factor`, {
+        preserveScroll: true,
+        onFinish: () => (resetOpen.value = false),
+    });
 }
 </script>
 
@@ -35,11 +40,24 @@ function submit(): void {
     <AdminLayout :title="user ? `Edit: ${user.name}` : 'New user'">
         <form class="max-w-xl space-y-5" @submit.prevent="submit">
             <UFormField label="Name" name="name" required :error="form.errors.name">
-                <UInput v-model="form.name" class="w-full" maxlength="255" autocomplete="off" />
+                <UInput
+                    v-model="form.name"
+                    class="w-full"
+                    maxlength="255"
+                    autocomplete="off"
+                    @blur="form.validate('name')"
+                />
             </UFormField>
 
             <UFormField label="Email" name="email" required :error="form.errors.email">
-                <UInput v-model="form.email" type="email" class="w-full" maxlength="255" autocomplete="off" />
+                <UInput
+                    v-model="form.email"
+                    type="email"
+                    class="w-full"
+                    maxlength="255"
+                    autocomplete="off"
+                    @blur="form.validate('email')"
+                />
             </UFormField>
 
             <UFormField
@@ -60,6 +78,30 @@ function submit(): void {
                 />
             </UFormField>
 
+            <UFormField v-if="user" label="Two-factor authentication">
+                <div class="flex items-center gap-3">
+                    <UBadge
+                        :color="user.two_factor_confirmed_at ? 'success' : 'neutral'"
+                        variant="subtle"
+                        :label="user.two_factor_confirmed_at ? 'On' : 'Off'"
+                    />
+                    <UModal
+                        v-if="user.two_factor_confirmed_at && !isSelf"
+                        v-model:open="resetOpen"
+                        title="Reset two-factor authentication?"
+                        :description="`${user.name} will be able to log in with just their password until they set it up again.`"
+                    >
+                        <UButton label="Reset 2FA" color="warning" variant="outline" size="sm" />
+                        <template #footer>
+                            <div class="flex w-full justify-end gap-2">
+                                <UButton label="Cancel" color="neutral" variant="outline" @click="resetOpen = false" />
+                                <UButton label="Reset 2FA" color="warning" @click="resetTwoFactor" />
+                            </div>
+                        </template>
+                    </UModal>
+                </div>
+            </UFormField>
+
             <UCard>
                 <template #header>
                     <p class="text-sm font-medium">{{ user ? 'Set a new password (optional)' : 'Password' }}</p>
@@ -73,7 +115,13 @@ function submit(): void {
                         help="At least 12 characters, with upper and lower case letters and a number."
                         :error="form.errors.password"
                     >
-                        <UInput v-model="form.password" type="password" class="w-full" autocomplete="new-password" />
+                        <UInput
+                            v-model="form.password"
+                            type="password"
+                            class="w-full"
+                            autocomplete="new-password"
+                            @blur="form.validate('password')"
+                        />
                     </UFormField>
                     <UFormField label="Confirm password" name="password_confirmation" :required="!user">
                         <UInput

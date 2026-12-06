@@ -6,7 +6,8 @@ import type { CmsPage, PageStatus } from '@/types';
 
 const props = defineProps<{ page: CmsPage | null }>();
 
-const form = useForm({
+// Precognition: the same Rust rules that guard the save run live as fields lose focus.
+const form = useForm(props.page ? 'put' : 'post', props.page ? `/admin/pages/${props.page.id}` : '/admin/pages', {
     title: props.page?.title ?? '',
     slug: props.page?.slug ?? '',
     excerpt: props.page?.excerpt ?? '',
@@ -36,12 +37,12 @@ function onTitleInput(): void {
     }
 }
 
+function onTitleBlur(): void {
+    form.validate({ only: slugTouched.value ? ['title'] : ['title', 'slug'] });
+}
+
 function submit(): void {
-    if (props.page) {
-        form.put(`/admin/pages/${props.page.id}`, { preserveScroll: true });
-    } else {
-        form.post('/admin/pages');
-    }
+    form.submit({ preserveScroll: true });
 }
 </script>
 
@@ -60,7 +61,13 @@ function submit(): void {
 
         <form class="max-w-3xl space-y-5" @submit.prevent="submit">
             <UFormField label="Title" name="title" required :error="form.errors.title">
-                <UInput v-model="form.title" class="w-full" maxlength="255" @update:model-value="onTitleInput" />
+                <UInput
+                    v-model="form.title"
+                    class="w-full"
+                    maxlength="255"
+                    @update:model-value="onTitleInput"
+                    @blur="onTitleBlur"
+                />
             </UFormField>
 
             <UFormField
@@ -76,13 +83,20 @@ function submit(): void {
                     maxlength="255"
                     :ui="{ base: 'ps-16' }"
                     @update:model-value="slugTouched = true"
+                    @blur="form.validate('slug')"
                 >
                     <template #leading><span class="text-sm text-muted">/pages/</span></template>
                 </UInput>
             </UFormField>
 
             <UFormField label="Excerpt" name="excerpt" hint="Optional" :error="form.errors.excerpt">
-                <UTextarea v-model="form.excerpt" class="w-full" :rows="2" maxlength="500" />
+                <UTextarea
+                    v-model="form.excerpt"
+                    class="w-full"
+                    :rows="2"
+                    maxlength="500"
+                    @blur="form.validate('excerpt')"
+                />
             </UFormField>
 
             <UFormField
@@ -92,7 +106,7 @@ function submit(): void {
                 help="Plain text. Line breaks are kept."
                 :error="form.errors.body"
             >
-                <UTextarea v-model="form.body" class="w-full font-mono" :rows="16" />
+                <UTextarea v-model="form.body" class="w-full font-mono" :rows="16" @blur="form.validate('body')" />
             </UFormField>
 
             <UFormField label="Status" name="status" :error="form.errors.status">
