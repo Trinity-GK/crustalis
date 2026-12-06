@@ -1,0 +1,77 @@
+use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::{PreventRequestForgery, Throttle};
+use laravel::prelude::*;
+
+use crate::http::handlers::{
+    admin, dashboard, home, pages, password, password_reset_links, password_resets, profile, registrations, sessions,
+};
+use crate::http::middleware::require_role;
+use crate::models::Role;
+
+pub fn routes(route: &mut Router) {
+    route.get("/", home::show);
+    route.get("/pages/{page:slug}", pages::show);
+
+    route.middleware(RedirectIfAuthenticated).group(|route| {
+        route.get("/login", sessions::create);
+        route
+            .post("/login", sessions::store)
+            .middleware(Throttle::per_minute(10).bucket("login"));
+
+        route.get("/register", registrations::create);
+        route
+            .post("/register", registrations::store)
+            .middleware(Throttle::per_hour(10).bucket("register"));
+
+        route.get("/forgot-password", password_reset_links::create);
+        route
+            .post("/forgot-password", password_reset_links::store)
+            .middleware(Throttle::per_minute(3).bucket("password-reset-links"));
+
+        route.get("/reset-password/{token}", password_resets::create);
+        route
+            .post("/reset-password", password_resets::store)
+            .middleware(Throttle::per_minute(5).bucket("password-resets"));
+    });
+
+    route.middleware(Authenticate).group(|route| {
+        route.post("/logout", sessions::destroy);
+        route.get("/dashboard", dashboard::show);
+
+        route.get("/settings/profile", profile::edit);
+        route
+            .put("/settings/profile", profile::update)
+            .middleware(Throttle::per_minute(6).bucket("profile"));
+        route.get("/settings/password", password::edit);
+        route
+            .put("/settings/password", password::update)
+            .middleware(Throttle::per_minute(6).bucket("password"));
+    });
+
+    route
+        .prefix("/admin")
+        .middleware((Authenticate, require_role(Role::Editor)))
+        .group(|route| {
+            route.get("/", admin::dashboard::show);
+
+            route.get("/pages", admin::pages::index);
+            route.get("/pages/create", admin::pages::create);
+            route.post("/pages", admin::pages::store);
+            route.get("/pages/{page}/edit", admin::pages::edit);
+            route.put("/pages/{page}", admin::pages::update);
+            route.delete("/pages/{page}", admin::pages::destroy);
+
+            route.middleware(require_role(Role::Admin)).group(|route| {
+                route.get("/users", admin::users::index);
+                route.get("/users/create", admin::users::create);
+                route.post("/users", admin::users::store);
+                route.get("/users/{user}/edit", admin::users::edit);
+                route.put("/users/{user}", admin::users::update);
+                route.delete("/users/{user}", admin::users::destroy);
+            });
+        });
+
+    route
+        .fallback(async || laravel::abort(404))
+        .without_middleware::<PreventRequestForgery>();
+}

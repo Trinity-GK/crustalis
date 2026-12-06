@@ -1,0 +1,73 @@
+mod handle_inertia_requests;
+
+use laravel::auth::Auth;
+use laravel::http::{Next, middleware};
+use laravel::prelude::*;
+use laravel::view;
+
+use crate::models::{Role, User};
+
+pub use handle_inertia_requests::HandleInertiaRequests;
+
+#[middleware]
+pub async fn require_role(auth: Auth<User>, request: Request, next: Next, role: Role) -> laravel::Result<Response> {
+    let user = auth.user().await?;
+
+    laravel::abort_unless(user.is_some_and(|user| user.role >= role), 403)?;
+
+    Ok(next.run(request).await)
+}
+
+#[middleware]
+pub async fn ensure_account_is_active(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    if auth.user().await?.is_some_and(|user| user.is_suspended()) {
+        auth.logout().await?;
+
+        return Ok(Redirect::to("/login")
+            .with("status", "This account has been suspended.")
+            .into_response());
+    }
+
+    Ok(next.run(request).await)
+}
+
+#[middleware]
+pub async fn security_headers(request: Request, next: Next) -> Response {
+    let app = &laravel::config().app;
+
+    let nonce = laravel::str::random(32);
+
+    view::use_csp_nonce(&nonce);
+
+    let response = next
+        .run(request)
+        .await
+        .with_header("x-frame-options", "DENY")
+        .with_header("referrer-policy", "strict-origin-when-cross-origin")
+        .with_header(
+            "permissions-policy",
+            "camera=(), microphone=(), geolocation=(), payment=()",
+        )
+        .with_header("cross-origin-opener-policy", "same-origin");
+
+    // Vite's dev server injects styles and a websocket client, so the strict policy only applies outside debug mode...
+    if app.debug {
+        return response;
+    }
+
+    // Nuxt UI injects its color variables in a runtime <style> tag, so styles allow inline; scripts stay nonce-only...
+    let response = response.with_header(
+        "content-security-policy",
+        format!(
+            "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; \
+             img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; \
+             form-action 'self'; frame-ancestors 'none'"
+        ),
+    );
+
+    if app.url.to_string().starts_with("https://") {
+        return response.with_header("strict-transport-security", "max-age=31536000; includeSubDomains");
+    }
+
+    response
+}
