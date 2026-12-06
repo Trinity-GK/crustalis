@@ -2,6 +2,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
+use crate::config::cms::Cms;
 use crate::http::middleware::{HandleInertiaRequests, ensure_account_is_active, security_headers};
 use crate::models::User;
 use crate::routes;
@@ -18,9 +19,11 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
-        .with_routing(|routing, _| {
+        .with_routing(|routing, config| {
+            let role = config.section::<Cms>().role();
+
             routing
-                .web(routes::web::routes)
+                .web(move |route| routes::web::routes(route, role))
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");

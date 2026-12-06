@@ -1,0 +1,11 @@
+/* Admin panel: Tailwind + Nuxt UI. Served only by the admin service. */
+@import 'tailwindcss' source(none);
+@import '@nuxt/ui';
+
+@source '../js/admin';
+@source '../js/shared';
+
+@theme {
+    --font-sans:
+        ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+}

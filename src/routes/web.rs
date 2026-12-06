@@ -2,6 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
+use crate::config::cms::AppRole;
 use crate::http::handlers::{
     admin, dashboard, home, pages, password, password_reset_links, password_resets, profile, recovery_codes,
     registrations, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
@@ -10,20 +11,45 @@ use crate::http::middleware::{require_role, require_staff_two_factor};
 use crate::http::precognition::precognitive;
 use crate::models::Role;
 
-pub fn routes(route: &mut Router) {
+/// The site and admin services share accounts, sign-in and settings; each registers only its own
+/// pages, so the public container has no admin routes at all (and the reverse).
+pub fn routes(route: &mut Router, role: AppRole) {
+    if role.serves_site() {
+        site(route);
+    } else {
+        route.get("/", async || Redirect::to("/admin"));
+    }
+
+    sign_in(route, role);
+    account(route);
+
+    if role.serves_admin() {
+        admin(route);
+    }
+
+    route
+        .fallback(async || laravel::abort(404))
+        .without_middleware::<PreventRequestForgery>();
+}
+
+fn site(route: &mut Router) {
     route.get("/", home::show);
     route.get("/pages/{page:slug}", pages::show);
+}
 
+fn sign_in(route: &mut Router, role: AppRole) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
         route
             .post("/login", sessions::store)
             .middleware(Throttle::per_minute(10).bucket("login"));
 
-        route.get("/register", registrations::create);
-        route
-            .post("/register", registrations::store)
-            .middleware(Throttle::per_hour(10).bucket("register"));
+        if role.serves_site() {
+            route.get("/register", registrations::create);
+            route
+                .post("/register", registrations::store)
+                .middleware(Throttle::per_hour(10).bucket("register"));
+        }
 
         route.get("/forgot-password", password_reset_links::create);
         route
@@ -40,7 +66,9 @@ pub fn routes(route: &mut Router) {
             .post("/two-factor-challenge", two_factor_challenges::store)
             .middleware(Throttle::per_minute(10).bucket("two-factor-challenge"));
     });
+}
 
+fn account(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", sessions::destroy);
         route.get("/dashboard", dashboard::show);
@@ -64,7 +92,9 @@ pub fn routes(route: &mut Router) {
                 route.post("/settings/two-factor/recovery-codes", recovery_codes::store);
             });
     });
+}
 
+fn admin(route: &mut Router) {
     route
         .prefix("/admin")
         .middleware((Authenticate, require_role(Role::Editor), require_staff_two_factor))
@@ -92,8 +122,4 @@ pub fn routes(route: &mut Router) {
                 route.delete("/users/{user}/two-factor", admin::two_factor_resets::destroy);
             });
         });
-
-    route
-        .fallback(async || laravel::abort(404))
-        .without_middleware::<PreventRequestForgery>();
 }

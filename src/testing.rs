@@ -14,6 +14,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_envs([
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
+            ("APP_ROLE", "all"),
             ("DATABASE_URL", TEST_DATABASE_URL.as_str()),
             ("BCRYPT_ROUNDS", "4"),
             ("BROADCAST_CONNECTION", "discard"),

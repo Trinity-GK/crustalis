@@ -1,0 +1,69 @@
+<script setup lang="ts">
+import { KeyRound, LayoutDashboard, LogOut, PanelsTopLeft, ShieldCheck, UserRound } from '@lucide/vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Avatar, AvatarFallback } from '@/site/components/ui/avatar';
+import { Button } from '@/site/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/site/components/ui/dropdown-menu';
+import type { User } from '@/shared/types';
+
+const props = defineProps<{ user: User }>();
+
+const page = usePage();
+const initials = computed(() =>
+    props.user.name
+        .split(/\s+/)
+        .map((part) => part[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase(),
+);
+const adminUrl = computed(() => (page.props.auth.can.managePages ? page.props.links.admin : ''));
+</script>
+
+<template>
+    <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+            <Button variant="ghost" size="sm" class="gap-2 px-2">
+                <Avatar class="size-7">
+                    <AvatarFallback class="text-xs">{{ initials }}</AvatarFallback>
+                </Avatar>
+                <span class="hidden sm:inline">{{ user.name }}</span>
+            </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" class="w-56">
+            <DropdownMenuLabel class="font-normal">
+                <p class="text-sm font-medium">{{ user.name }}</p>
+                <p class="truncate text-xs text-muted-foreground">{{ user.email }}</p>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem as-child>
+                <Link href="/dashboard"><LayoutDashboard /> Dashboard</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem as-child>
+                <Link href="/settings/profile"><UserRound /> Profile</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem as-child>
+                <Link href="/settings/password"><KeyRound /> Password</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem as-child>
+                <Link href="/settings/two-factor"><ShieldCheck /> Two-factor authentication</Link>
+            </DropdownMenuItem>
+            <template v-if="adminUrl">
+                <DropdownMenuSeparator />
+                <DropdownMenuItem as-child>
+                    <a :href="`${adminUrl}/admin`"><PanelsTopLeft /> Admin panel</a>
+                </DropdownMenuItem>
+            </template>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem @select="router.post('/logout')"><LogOut /> Log out</DropdownMenuItem>
+        </DropdownMenuContent>
+    </DropdownMenu>
+</template>

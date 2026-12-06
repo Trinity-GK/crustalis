@@ -56,8 +56,17 @@ Run them all with `cargo test` (on Windows, `cargo test --target-dir target/test
 - **PAGE-3** Editors and admins can preview drafts at the public URL.
 - **PAGE-4** `published_at` is set the first time a page is published and kept on later edits. Moving back to draft clears it.
 - **PAGE-5** The home page lists only published pages, newest first.
-- **PAGE-6** Page bodies are rendered as text. HTML in a body is shown, never executed.
+- **PAGE-6** Page bodies are Markdown, rendered to HTML on the server and passed through an allowlist sanitizer: scripts, event handlers, iframes, inline styles and `javascript:` URLs are removed, and links get `rel="noopener noreferrer nofollow"`.
 - **PAGE-7** Deleting a user keeps their pages and sets the author to none.
+
+## Services
+
+The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public site and customer accounts) and `admin` (admin panel and staff sign-in). Tests use `all`.
+
+- **SVC-1** The site service registers no `/admin` routes, and the admin service registers no public pages or sign-up. A route that isn't registered returns `404`, whatever the user's role.
+- **SVC-2** Each service renders its own frontend bundle: shadcn-vue + Tailwind for the site, Nuxt UI for the admin. They share no JavaScript or CSS.
+- **SVC-3** Outside debug mode, the site's content security policy allows no inline styles. Only the admin allows them, because Nuxt UI needs them.
+- **SVC-4** *(design)* Site and admin use different hostnames and session cookie names, so signing in to one doesn't sign you in to the other.
 
 ## Admin safety
 

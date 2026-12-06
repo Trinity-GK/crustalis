@@ -120,11 +120,13 @@ async fn page_5_home_lists_only_published_pages(app: Application) -> laravel::Re
 }
 
 #[laravel::test]
-async fn page_6_html_in_a_body_is_not_rendered(app: Application) -> laravel::Result<()> {
+async fn page_6_bodies_are_markdown_rendered_and_sanitized(app: Application) -> laravel::Result<()> {
     let page = create!(Page {
-        title: "XSS",
-        slug: "xss",
-        body: "<script>alert(1)</script>",
+        title: "Markdown",
+        slug: "markdown",
+        body: "## Hello
+
+**bold** <script>alert(1)</script> <img src=x onerror=alert(1)> [x](javascript:alert(1))",
         status: PageStatus::Published,
         published_at: laravel::now(),
     })
@@ -133,7 +135,15 @@ async fn page_6_html_in_a_body_is_not_rendered(app: Application) -> laravel::Res
     app.get(format!("/pages/{}", page.slug))
         .await
         .assert_ok()
-        .assert_dont_see_html("<script>alert(1)</script>");
+        .assert_dont_see_html("<script>alert(1)</script>")
+        .assert_inertia()
+        .satisfies("bodyHtml", |html: String| {
+            html.contains("<h2>Hello</h2>")
+                && html.contains("<strong>bold</strong>")
+                && !html.contains("<script")
+                && !html.contains("onerror")
+                && !html.contains("javascript:")
+        });
 
     Ok(())
 }

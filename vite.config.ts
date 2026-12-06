@@ -25,7 +25,8 @@ export default defineConfig({
     },
     plugins: lazyPlugins(() => [
         laravel({
-            input: 'resources/js/app.ts',
+            // Two bundles, one per service: the public site and the admin panel never share JS or CSS.
+            input: ['resources/js/site/app.ts', 'resources/js/admin/app.ts'],
             refresh: ['resources/views/**'],
             // The Rust server uses HTTP by default.
             detectTls: false,
@@ -36,7 +37,7 @@ export default defineConfig({
                 transformAssetUrls: { base: null, includeAbsolute: false },
             },
         }),
-        // Nuxt UI powers the admin panel; the public site uses plain Tailwind classes...
+        // Nuxt UI powers the admin bundle only; the site bundle uses shadcn-vue...
         ui({
             router: 'inertia',
             colorMode: false,

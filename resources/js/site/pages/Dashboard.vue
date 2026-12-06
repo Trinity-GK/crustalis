@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import { KeyRound, PanelsTopLeft, ShieldCheck, ShieldAlert, UserRound } from '@lucide/vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import SiteLayout from '@/site/layouts/SiteLayout.vue';
+import { Alert, AlertDescription, AlertTitle } from '@/site/components/ui/alert';
+import { Button } from '@/site/components/ui/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/site/components/ui/card';
+
+defineProps<{ name: string }>();
+
+const page = usePage();
+const twoFactorOn = computed(() => Boolean(page.props.auth.user?.two_factor_confirmed_at));
+const adminUrl = computed(() => (page.props.auth.can.managePages ? page.props.links.admin : ''));
+
+const shortcuts = [
+    { title: 'Profile', description: 'Your name and email address.', href: '/settings/profile', icon: UserRound },
+    {
+        title: 'Password',
+        description: 'Change the password you sign in with.',
+        href: '/settings/password',
+        icon: KeyRound,
+    },
+    {
+        title: 'Two-factor authentication',
+        description: 'Add a code from your phone to every sign-in.',
+        href: '/settings/two-factor',
+        icon: ShieldCheck,
+    },
+];
+</script>
+
+<template>
+    <SiteLayout title="Dashboard">
+        <h1 class="text-3xl font-semibold tracking-tight">Hello, {{ name }}</h1>
+        <p class="mt-1 text-muted-foreground">Here's your account at a glance.</p>
+
+        <Alert v-if="!twoFactorOn" class="mt-6">
+            <ShieldAlert />
+            <AlertTitle>Protect your account</AlertTitle>
+            <AlertDescription>
+                Two-factor authentication is off.
+                <Link href="/settings/two-factor" class="font-medium text-primary underline-offset-4 hover:underline">
+                    Turn it on
+                </Link>
+            </AlertDescription>
+        </Alert>
+
+        <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Card v-for="shortcut in shortcuts" :key="shortcut.href" class="relative transition-shadow hover:shadow-md">
+                <CardHeader>
+                    <component :is="shortcut.icon" class="mb-2 size-5 text-primary" />
+                    <CardTitle>
+                        <Link :href="shortcut.href" class="after:absolute after:inset-0">{{ shortcut.title }}</Link>
+                    </CardTitle>
+                    <CardDescription>{{ shortcut.description }}</CardDescription>
+                </CardHeader>
+            </Card>
+        </div>
+
+        <Button v-if="adminUrl" as-child variant="outline" class="mt-8">
+            <a :href="`${adminUrl}/admin`"><PanelsTopLeft /> Open the admin panel</a>
+        </Button>
+    </SiteLayout>
+</template>

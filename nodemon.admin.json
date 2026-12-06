@@ -1,0 +1,13 @@
+{
+    "watch": ["src", "database/migrations", "database/schema", "Cargo.toml", "Cargo.lock", ".env"],
+    "ext": "rs,sql,toml,lock,env",
+    "delay": 300,
+    "signal": "SIGKILL",
+    "env": {
+        "APP_ROLE": "admin",
+        "SERVER_PORT": "8001",
+        "APP_URL": "http://localhost:8001",
+        "SESSION_COOKIE": "rust_cms_admin_session"
+    },
+    "exec": "cargo run --target-dir target/admin"
+}

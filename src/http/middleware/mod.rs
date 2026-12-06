@@ -5,7 +5,7 @@ use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 use laravel::view;
 
-use crate::config::cms::Cms;
+use crate::config::cms::{AppRole, Cms};
 use crate::models::{Role, User};
 
 pub use handle_inertia_requests::HandleInertiaRequests;
@@ -54,6 +54,7 @@ pub async fn ensure_account_is_active(auth: Auth<User>, request: Request, next: 
 #[middleware]
 pub async fn security_headers(request: Request, next: Next) -> Response {
     let app = &laravel::config().app;
+    let admin = AppRole::current().is_admin_path(request.path());
 
     let nonce = laravel::str::random(32);
 
@@ -75,11 +76,17 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
         return response;
     }
 
-    // Nuxt UI injects its color variables in a runtime <style> tag, so styles allow inline; scripts stay nonce-only...
+    // Nuxt UI injects its color variables in a runtime <style> tag, so only the admin allows inline styles.
+    // The public site keeps styles nonce-only too...
+    let style_src = match admin {
+        true => "'self' 'unsafe-inline'".to_owned(),
+        false => format!("'self' 'nonce-{nonce}'"),
+    };
+
     let response = response.with_header(
         "content-security-policy",
         format!(
-            "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; \
+            "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; style-src {style_src}; \
              img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; \
              form-action 'self'; frame-ancestors 'none'"
         ),

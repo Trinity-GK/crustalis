@@ -1,0 +1,91 @@
+use app::models::{Page, User};
+use laravel::testing::prelude::*;
+
+fn site_service() -> Application {
+    app::testing::configure().with_env("APP_ROLE", "site").create()
+}
+
+fn admin_service() -> Application {
+    app::testing::configure().with_env("APP_ROLE", "admin").create()
+}
+
+fn site_service_in_production_mode() -> Application {
+    app::testing::configure()
+        .with_envs([("APP_ROLE", "site"), ("APP_DEBUG", "false")])
+        .create()
+}
+
+fn admin_service_in_production_mode() -> Application {
+    app::testing::configure()
+        .with_envs([("APP_ROLE", "admin"), ("APP_DEBUG", "false")])
+        .create()
+}
+
+#[laravel::test(app = site_service)]
+async fn svc_1_the_site_service_has_no_admin_routes(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get("/").await.assert_ok();
+    app.get("/register").await.assert_ok();
+
+    for url in ["/admin", "/admin/pages", "/admin/users"] {
+        app.get(url).acting_as(&admin).await.assert_not_found();
+    }
+
+    app.post("/admin/pages")
+        .acting_as(&admin)
+        .form([("title", "X"), ("slug", "x"), ("body", "X"), ("status", "published")])
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test(app = admin_service)]
+async fn svc_1_the_admin_service_has_no_public_site(app: Application) -> laravel::Result<()> {
+    let page = Page::factory().published().create().await?;
+    let user = User::factory().create().await?;
+
+    app.get("/").await.assert_redirect_to("/admin");
+    app.get("/register").await.assert_not_found();
+    app.get(format!("/pages/{}", page.slug)).await.assert_not_found();
+    app.get("/login").await.assert_ok();
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/admin");
+
+    Ok(())
+}
+
+#[laravel::test(app = site_service)]
+async fn svc_2_the_site_renders_the_site_bundle(app: Application) {
+    app.get("/login")
+        .await
+        .assert_ok()
+        .assert_dont_see_html(r#"<meta name="robots" content="noindex, nofollow">"#);
+}
+
+#[laravel::test(app = admin_service)]
+async fn svc_2_the_admin_renders_the_admin_bundle(app: Application) {
+    app.get("/login")
+        .await
+        .assert_ok()
+        .assert_see_html(r#"<meta name="robots" content="noindex, nofollow">"#);
+}
+
+#[laravel::test(app = site_service_in_production_mode)]
+async fn svc_3_the_site_allows_no_inline_styles(app: Application) {
+    app.get("/login")
+        .await
+        .assert_header_contains("content-security-policy", "style-src 'self' 'nonce-")
+        .assert_header_contains("content-security-policy", "script-src 'nonce-");
+}
+
+#[laravel::test(app = admin_service_in_production_mode)]
+async fn svc_3_only_the_admin_allows_inline_styles_for_nuxt_ui(app: Application) {
+    app.get("/login")
+        .await
+        .assert_header_contains("content-security-policy", "style-src 'self' 'unsafe-inline'")
+        .assert_header_contains("content-security-policy", "script-src 'nonce-");
+}

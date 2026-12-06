@@ -1,0 +1,89 @@
+# Site and admin as separate containers from one image, plus a queue worker and Postgres.
+#
+#   cp docker/compose.env.example docker/compose.env   # then set APP_KEY and DB_PASSWORD
+#   docker compose --env-file docker/compose.env up --build
+#
+# Site:  http://localhost:8000          Admin: http://admin.localhost:8001
+# First admin: docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
+
+x-app: &app
+    build: .
+    image: laravel-rust-cms:latest
+    restart: unless-stopped
+    environment: &app-env
+        APP_NAME: ${APP_NAME:-Rust CMS}
+        APP_KEY: ${APP_KEY:?Set APP_KEY in docker/compose.env (generate one with key:generate --show)}
+        DB_CONNECTION: postgres
+        DATABASE_URL: postgres://cms:${DB_PASSWORD:?Set DB_PASSWORD in docker/compose.env}@db:5432/cms
+        SESSION_DRIVER: database
+        SESSION_ENCRYPT: 'true'
+        CACHE_STORE: database
+        QUEUE_CONNECTION: database
+        MAIL_MAILER: ${MAIL_MAILER:-log}
+        MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
+        SITE_URL: ${SITE_URL:-http://localhost:8000}
+        ADMIN_URL: ${ADMIN_URL:-http://admin.localhost:8001}
+        REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+        REQUIRE_STAFF_2FA: ${REQUIRE_STAFF_2FA:-true}
+    depends_on:
+        migrate:
+            condition: service_completed_successfully
+
+services:
+    db:
+        image: postgres:17-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: cms
+            POSTGRES_USER: cms
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in docker/compose.env}
+        volumes:
+            - db-data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U cms -d cms']
+            interval: 5s
+            timeout: 3s
+            retries: 20
+
+    migrate:
+        <<: *app
+        restart: 'no'
+        command: ['migrate', '--force']
+        environment:
+            <<: *app-env
+            APP_ROLE: admin
+        depends_on:
+            db:
+                condition: service_healthy
+
+    site:
+        <<: *app
+        environment:
+            <<: *app-env
+            APP_ROLE: site
+            APP_URL: ${SITE_URL:-http://localhost:8000}
+            SESSION_COOKIE: cms_site_session
+        ports:
+            - '8000:8000'
+
+    admin:
+        <<: *app
+        environment:
+            <<: *app-env
+            APP_ROLE: admin
+            APP_URL: ${ADMIN_URL:-http://admin.localhost:8001}
+            SESSION_COOKIE: cms_admin_session
+        ports:
+            - '8001:8000'
+
+    worker:
+        <<: *app
+        command: ['queue:work']
+        environment:
+            <<: *app-env
+            APP_ROLE: admin
+        healthcheck:
+            disable: true
+
+volumes:
+    db-data:

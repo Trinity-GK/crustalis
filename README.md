@@ -1,22 +1,48 @@
 # Rust CMS
 
-Laravel for Rust + Inertia + Vue 3. The admin panel uses **Nuxt UI**; the public site and auth pages use plain **Tailwind**. SQLite by default.
+Laravel for Rust + Inertia + Vue 3, deployed as **two services from one image**:
 
-## Getting started
+| Service | `APP_ROLE` | Serves | Frontend |
+| --- | --- | --- | --- |
+| Site | `site` | Public pages, sign-up, customer accounts | shadcn-vue + Tailwind + typography (`resources/js/site`) |
+| Admin | `admin` | `/admin`, staff sign-in and account settings | Nuxt UI (`resources/js/admin`) |
+
+Both share the models, policies, migrations and business rules in `src/`. Each service registers only its own routes, renders only its own bundle, and sends its own content security policy. The same image also runs `migrate --force` and `queue:work`.
+
+## Getting started (local)
 
 ```sh
 cargo run -- migrate
 cargo run -- db:seed                 # sample "Welcome" page only, no users
 cargo run -- user:create-admin       # prompts for name, email and password
-npm run dev                          # app + queue worker + Vite at http://127.0.0.1:8000
+npm run dev                          # site, admin, queue worker and Vite
 ```
+
+- Site: http://127.0.0.1:8000
+- Admin: http://localhost:8001
+
+The two use different hostnames so their cookies stay separate, as they would on separate domains. Local development uses SQLite.
+
+## Docker
+
+```sh
+cp docker/compose.env.example docker/compose.env    # set APP_KEY and DB_PASSWORD
+docker compose --env-file docker/compose.env up --build
+docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
+```
+
+This runs Postgres, a one-off `migrate` job, and the `site`, `admin` and `worker` containers. The site is at http://localhost:8000 and the admin at http://admin.localhost:8001.
 
 Roles: `user` (dashboard and own profile), `editor` (manages pages), `admin` (pages and users). The full rule set, with the test that proves each rule, is in [docs/business-rules.md](docs/business-rules.md).
 
-| `.env` setting | Default | Effect |
+| Setting | Default | Effect |
 | --- | --- | --- |
+| `APP_ROLE` | `site` | `site` or `admin`, which service this process is (tests use `all`) |
+| `SITE_URL` / `ADMIN_URL` | – | Base URLs each service uses to link to the other |
 | `REGISTRATION_ENABLED` | `true` | `false` turns off public sign-up (admins can still create users) |
 | `REQUIRE_STAFF_2FA` | `true` | Editors and admins must confirm 2FA before they can open `/admin` |
+
+Page bodies are Markdown, rendered and sanitized on the server ([src/support/markdown.rs](src/support/markdown.rs)) and styled with Tailwind's `prose` classes. To add shadcn-vue components to the site, run `npm run shadcn -- add <component>`.
 
 ## Tests
 
@@ -46,12 +72,13 @@ Only routes whose handler takes `Form<T>` should get the middleware: a `Valid<T>
 - CSRF protection, encrypted session (`SESSION_ENCRYPT=true`) and HttpOnly cookies; set `APP_URL` to `https://…` in production so cookies get `Secure` and HSTS is sent.
 - Optional TOTP 2FA for everyone, required for staff by default (see above).
 - Every admin action is authorized on the server (role middleware + policies). Fill structs block mass assignment, so `role` can't be submitted on sign-up.
-- CSP with per-request script nonces outside debug mode, plus `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and COOP. Nuxt UI icons are bundled at build time, so nothing is fetched from third parties.
-- Page bodies render as escaped text. If you add Markdown or HTML, sanitize it before using `v-html`.
+- CSP with per-request script nonces outside debug mode, plus `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and COOP. The site also allows no inline styles; the admin allows them because Nuxt UI needs them. Nuxt UI icons are bundled at build time, so nothing is fetched from third parties.
+- The admin service has no public pages and the site service has no admin routes (`404`). Put the admin hostname behind a VPN or IP allowlist if you can.
+- Page bodies are Markdown, sanitized on the server with an allowlist (`ammonia`) before they reach `v-html`.
 
 ## Production checklist
 
-`APP_ENV=production`, `APP_DEBUG=false`, an HTTPS `APP_URL`, `npm run build` then `cargo run --release`, a running queue worker (password reset mail is queued), a real `MAIL_MAILER`, `middleware.trust_proxies([...])` if you're behind a load balancer, and database backups.
+`APP_ENV=production`, `APP_DEBUG=false`, an HTTPS `APP_URL` per service, separate `SESSION_COOKIE` names, `npm run build` then `cargo run --release` (or the Docker image), a running queue worker (password reset mail is queued), a real `MAIL_MAILER`, `middleware.trust_proxies([...])` if you're behind a load balancer, and database backups.
 
 ---
 
