@@ -9,6 +9,8 @@ Laravel for Rust + Inertia + Vue 3, deployed as **two services from one image**:
 
 Both share the models, policies, migrations and business rules in `src/`. Each service registers only its own routes, renders only its own bundle, and sends its own content security policy. The same image also runs `migrate --force`, `queue:work` and `schedule:work`.
 
+**Documentation:** [docs/](docs/README.md) covers getting started, architecture, content, security, the frontend, languages, realtime, configuration, deployment, testing and the examples. The [roadmap](docs/roadmap.md) plans Nuxt-style modules (icons, fonts, images and more).
+
 ## Getting started (local)
 
 ```sh

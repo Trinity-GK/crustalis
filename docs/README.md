@@ -1,0 +1,21 @@
+# Rust CMS documentation
+
+A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one image that runs as two services: the public **site** (shadcn-vue + Tailwind) and the **admin** panel (Nuxt UI).
+
+| Guide | What's in it |
+| --- | --- |
+| [Getting started](getting-started.md) | Install, run locally, first admin, demo data, common errors |
+| [Architecture](architecture.md) | Two services from one image, project layout, how a request flows |
+| [Content](content.md) | Pages, revisions, approvals, translations, trash, Markdown, media, page cache |
+| [Users and security](users-and-security.md) | Sign-in, 2FA, roles and permissions, sudo mode, audit log, API tokens, headers |
+| [Frontend](frontend.md) | The two bundles, layouts, typed props and routes, forms, Nuxt-style helpers |
+| [Languages](languages.md) | Interface translations, server messages, translated pages |
+| [Realtime](realtime.md) | WebSockets with Reverb and Echo, live props, presence, whispers |
+| [Configuration](configuration.md) | Every environment setting |
+| [Deployment](deployment.md) | Docker, platforms, scaling, Redis, PgBouncer, CDN, scheduler, backups, health |
+| [Testing](testing.md) | Test layout, fakes, checks CI runs |
+| [Examples](examples.md) | The example pages and what each one teaches |
+| [Business rules](business-rules.md) | Every rule the app enforces, each with the test that proves it |
+| [Roadmap: modules](roadmap.md) | Plan for Nuxt-style modules (icons, fonts, images and more) |
+
+Framework docs for the installed version live in `~/.cargo/registry/src/*/laravel-rust-0.2.0/docs`.

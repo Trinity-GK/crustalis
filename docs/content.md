@@ -1,0 +1,38 @@
+# Content
+
+## Pages
+
+Pages have a title, slug, excerpt, Markdown body and status (`draft` or `published`). Published pages live at `/pages/{slug}`.
+
+- **Revisions:** every save snapshots the previous version; the editor lists the last 20 and can restore one.
+- **Trash:** deleting moves a page to the trash for 30 days, then `cms:prune` removes it for good.
+- **Approval:** roles with `pages.edit` but not `pages.publish` can't change a live page directly. Their edits (and translation edits and restores) become a *pending change* that a publisher approves or rejects; the author can withdraw it. Approval re-checks the slug. Drafts are edited directly.
+- **Editing together:** the editor shows who else has the page open and warns when one of them saves (see [Realtime](realtime.md)).
+
+## Translations
+
+Each extra language in `APP_LOCALES` gets a tab in the editor. A translation has its own title, slug, excerpt and body and lives at `/{locale}/pages/{slug}`. Publishing and the trash follow the original page. The sitemap includes `hreflang` alternates.
+
+## Markdown
+
+Bodies are rendered and sanitized on the server ([markdown.rs](../src/support/markdown.rs), `ammonia` allowlist). Raw HTML and scripts are stripped. The editor's preview calls the same renderer.
+
+## Media
+
+Uploads ([media.rs](../src/http/handlers/admin/media.rs)) are checked to be real images, re-encoded (metadata stripped) and stored as `original`, `large` and `thumb` under `media/{dir}/`. Each upload gets its own folder, so files are never rewritten and can be cached forever.
+
+- Stored on `MEDIA_DISK` (`public` locally, or `s3` for any S3-compatible store), served from `/storage` or `MEDIA_URL`.
+- In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../src/support/responsive_images.rs)).
+- The editor's image picker inserts them.
+
+## Site settings
+
+Site name, tagline, contact email and footer text are stored in the database and edited at `/admin/settings`.
+
+## Page cache
+
+The public site caches the home list (per language), each page's rendered body and language links, and the sitemap ([content_cache.rs](../src/support/content_cache.rs)). Keys include a content version that any page or translation write bumps, so changes show on the next request. Drafts previewed by staff are never cached. Use a shared `CACHE_STORE` (Redis or database) with more than one site container.
+
+## SEO
+
+`/sitemap.xml` (with `hreflang`) and `/robots.txt`. Public pages get description, canonical, Open Graph and Twitter tags ([SeoHead.vue](../resources/js/site/components/SeoHead.vue)). For the `<title>` and description that crawlers see, set them on the server with `head::merge` in the handler, as [examples.rs](../src/http/handlers/examples.rs) does. Titles set only in Vue appear after hydration. The other public pages still need this (see the roadmap).

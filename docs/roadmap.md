@@ -1,0 +1,137 @@
+# Roadmap: modules (Nuxt-style add-ons)
+
+Nuxt grows through modules: one line in `nuxt.config` adds icons (`@nuxt/icon`), fonts (`@nuxt/fonts`), images (`@nuxt/image`), SEO and more. This plan gives the CMS the same: an add-on is installed with one command, contributes to both the Rust server and the Vue frontends, and needs no hand edits elsewhere.
+
+## Where we start from
+
+Already built in, but hard-wired rather than modular:
+
+| Nuxt module | Here today | Gap |
+| --- | --- | --- |
+| `@nuxt/icon` | Nuxt UI icons in the admin, bundled at build time; Lucide components on the site | Two icon systems, no shared `<Icon>` |
+| `@nuxt/fonts` | System fonts | No font loading, preloading or self-hosting |
+| `@nuxt/image` | `srcset`/`sizes`/lazy for media-library images in Markdown; three fixed sizes at upload | No `<Image>` component, no on-demand sizes, no AVIF, no image CDN providers |
+| `@nuxtjs/seo` | Sitemap, robots, `SeoHead.vue`, `head::merge` on one page | Server titles missing on most site pages; no JSON-LD, no OG images |
+| `@nuxtjs/i18n` | Built in | Not a module (fine to keep in core) |
+| `@nuxtjs/color-mode` | Built in | Not a module (fine to keep in core) |
+
+## Design: what a module is
+
+Rust has no runtime plugin loading, so a module is compiled in. It is a **Cargo crate plus an npm package**, connected by a manifest.
+
+```
+cms-icons/
+├── Cargo.toml            # crate: cms-icons
+├── src/lib.rs            # a laravel-rust ServiceProvider + config section
+├── package.json          # npm: @cms/icons
+├── vite.ts               # Vite plugin (build-time work)
+├── runtime/              # Vue components and composables for site and/or admin
+└── cms-module.json       # name, version, compatible CMS range, what it contributes
+```
+
+The **Rust side** is a framework [service provider](https://laravel.com/rust/docs/packages), which can already add routes, middleware, `<head>` tags, migrations, commands, scheduled tasks, config sections and embedded assets.
+
+**CMS hooks** the core must add, because providers don't cover them yet:
+
+| Hook | Why |
+| --- | --- |
+| CSP contributions (`img-src`, `font-src`, `connect-src`, `script-src` hashes) | Modules must not weaken the policy by hand; core merges declared origins, as it does for `MEDIA_URL` today |
+| Permissions | A module registers its own (`forms.manage`), shown in the roles editor |
+| Admin navigation and settings panels | Sidebar entries and a settings tab per module |
+| Shared props | Namespaced (`modules.icons`), never top-level, to avoid the prop-shadowing bug we hit with `links` |
+| Translations | Each module ships `lang/<locale>/*.json`, merged into the catalogs and covered by `translations:check` |
+| Content hooks | Markdown extensions, page fields, `ContentChanged` listeners |
+| Startup checks | Add warnings to `deployment_checks` |
+
+**The frontend side** is a Vite plugin (build-time work: scanning, downloading, generating) plus a Vue plugin that each app installs. One `modules` list drives both bundles, each module declaring `site`, `admin` or both, so the site stays lean.
+
+**Installing:** `npm run module:add icons`, which:
+
+1. Adds the crate and npm package.
+2. Registers the provider in `src/app.rs` and the Vite plugin in `vite.config.ts`.
+3. Appends documented settings to `.env.example`.
+4. Runs `types:generate` and `routes:generate`.
+
+`module:remove` reverses it. Migrations are forward-only, so removing a module that has tables leaves them, and says so.
+
+## Phase 0: the module system
+
+1. Write the `cms-module.json` schema and version compatibility checks (fail the build on an incompatible module).
+2. Add the core hooks above: CSP, permissions, admin nav, settings panels, namespaced props, translations.
+3. Make the Vite and Vue plugin loaders read one module list.
+4. Write the `module:add` / `module:remove` / `module:list` scripts.
+5. Move one existing feature out of core into a module as the proof (the examples are a good first candidate: self-contained and optional).
+6. Add test helpers so a module tests its routes, props and CSP in isolation.
+
+**Done when:** the examples ship as a module that installs and removes cleanly with CI green both ways.
+
+## Phase 1: icons, fonts, images
+
+### Icons (`cms-icons`, like `@nuxt/icon`)
+
+- One `<Icon name="lucide:home" />` for both bundles, from any Iconify set.
+- **Build-time bundling** of only the icons used: scan templates, plus a safelist for icons named in data such as page content or settings. Nothing is fetched from an icon API at runtime, so the CSP stays `'self'`.
+- Server-rendered on the site (inline SVG, no layout shift); `currentColor` and size props.
+- Custom SVG folders as a set (`cms:logo`), so brand icons work the same way.
+- An icon picker component for admin forms (menu builders, settings).
+- Replaces the site's direct Lucide imports; Nuxt UI keeps its own `UIcon` but reads the same bundle.
+
+**Done when:** a site page and an admin page show the same icon from one source, the SSR HTML contains the SVG, and CI fails on a missing icon name.
+
+### Fonts (`cms-fonts`, like `@nuxt/fonts`)
+
+- Declare families in config: provider (Google, Bunny, Fontsource, local files), weights, styles and subsets.
+- **Download at build time and self-host** under `public/build/fonts`, hashed and cached for a year. No requests to Google at runtime, which helps privacy (GDPR) and keeps CSP `font-src 'self'` (or `ASSET_URL`).
+- Generate `@font-face` with `font-display: swap`, and preload the primary weights through `head()`.
+- Fallback metrics (size-adjust) to cut layout shift.
+- Wire into Tailwind theme variables for the site, and Nuxt UI's font variable for the admin.
+- An admin setting to choose the site's heading and body fonts from the configured families.
+
+**Done when:** the site uses a Google font with zero third-party requests, Lighthouse shows no font-related layout shift, and the CSP is unchanged.
+
+### Images (`cms-images`, like `@nuxt/image`)
+
+- An `<Image>` / `<Picture>` component for both bundles: `src`, `width`, `height`, `sizes`, `format`, `quality`, `fit`, `loading`, `placeholder`.
+- **Providers:**
+  - Local: an `/_img` endpoint that resizes on demand. URLs are signed so it can't be abused, and results go to a cache disk (local or S3).
+  - Image CDNs: Cloudflare Images, imgproxy, imgix, Bunny Optimizer.
+  - Choose per environment (`IMAGE_PROVIDER`).
+- AVIF and WebP with fallback, chosen per browser through `<picture>`.
+- Blurhash or low-quality placeholders stored with each media item at upload.
+- Focal point editing in the media library, used by `fit=cover` crops.
+- Upgrade the existing Markdown `srcset` logic (`responsive_images.rs`) to use the provider, so page bodies benefit without changes.
+- Presets (`thumbnail`, `hero`, `og`) defined once in config.
+
+**Done when:** a 4000 px upload is served as a sized AVIF to the browser, the signed URL can't be altered, and existing pages get smaller images with no content edits.
+
+## Phase 2: more modules
+
+Order chosen by how often a CMS needs them:
+
+| Module | Like | Scope |
+| --- | --- | --- |
+| `cms-seo` | `@nuxtjs/seo` | `head::merge` on every site page (fixes today's crawler titles), JSON-LD (Article, Organization, Breadcrumb), OG image generation, per-page SEO fields, redirects for changed slugs |
+| `cms-forms` | Nuxt form modules | Form builder in the admin, submissions inbox, email notifications, spam protection with the existing honeypot |
+| `cms-search` | `@nuxt/content` search | Full-text page search using the framework's search, typo-tolerant, per language |
+| `cms-blocks` | `@nuxt/content` components | Structured page blocks (hero, gallery, CTA) alongside Markdown, with live preview |
+| `cms-scripts` | `@nuxt/scripts` | Third-party scripts (analytics, embeds) with consent, loaded with CSP hashes |
+| `cms-consent` | Cookie consent modules | Consent banner and record, gating `cms-scripts` |
+| `cms-analytics` | Plausible/Umami modules | Privacy-friendly, self-hosted page views in the overview |
+| `cms-feeds` | `@nuxtjs/feed` | RSS/Atom for pages |
+| `cms-pwa` | `@vite-pwa/nuxt` | Manifest, offline page, icons from `cms-icons` |
+| `cms-social-login` | `nuxt-auth-utils` | Google/GitHub sign-in through the framework's social login |
+
+## Phase 3: ecosystem
+
+- A module registry: a JSON index and a "Modules" admin page listing what's installed and what's available.
+- Starter template: `npm run module:new my-module` scaffolds the crate, npm package, manifest and tests.
+- Compatibility CI: each official module is tested against CMS releases.
+- Docs per module, generated from its manifest and config section.
+
+## Principles
+
+- **Secure by default:** a module declares every origin it needs, and core keeps the CSP strict. Nothing fetches third-party code at runtime unless the user opts in.
+- **Build time over runtime:** download, scan and generate during the build, as `@nuxt/icon` and `@nuxt/fonts` do.
+- **Both services, on purpose:** each module says whether it serves the site, the admin or both, so neither bundle carries the other's weight.
+- **Typed end to end:** module config is a Rust config section, and its props and routes go through `types:generate` and `routes:generate`.
+- **Removable:** `module:remove` leaves the app building and the tests green.

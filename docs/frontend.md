@@ -1,0 +1,64 @@
+# Frontend
+
+Inertia v3 + Vue 3 + TypeScript, built by Vite (vite-plus). The server picks the page component and sends its props; there is no separate API for pages.
+
+## Two bundles
+
+| | Site (`resources/js/site`) | Admin (`resources/js/admin`) |
+| --- | --- | --- |
+| UI | shadcn-vue + Tailwind (`npm run shadcn -- add <component>`) | Nuxt UI (auto-imported components) |
+| Rendering | Server-rendered (`INERTIA_SSR=true`), then hydrated | Browser only |
+| Layouts | Per page (`<SiteLayout title description>`), so SEO tags render on the server | Persistent, chosen by page name in `admin/app.ts` |
+| Links | `<Link prefetch>` | Prefetch on hover for every link |
+
+They share no JS or CSS. Shared code lives in `resources/js/shared`.
+
+## Coming from Nuxt
+
+| Nuxt | Here |
+| --- | --- |
+| `pages/`, `nuxi add page` | Rust routes + `npm run make:page -- name` |
+| `useFetch` | Handler props; `useHttp` for non-page requests |
+| `layouts/`, `definePageMeta` | Persistent layouts; `<PageMeta title>` and `<PageActions>` (header buttons) |
+| `pageTransition` | View Transitions cross-fade ([transitions.ts](../resources/js/shared/transitions.ts)) |
+| `<ClientOnly>` | [ClientOnly.vue](../resources/js/shared/components/ClientOnly.vue); `<LocalTime>` shows times in the visitor's zone |
+| Typed `$fetch`, typed routes | Types generated from Rust (`types:generate`); `route('admin.pages.edit', { page: 3 })` (`routes:generate`) |
+| `useHead` / `useSeoMeta` | `head::merge` in the handler (server), `<SeoHead>` / `<Head>` in Vue |
+| `@nuxtjs/color-mode` | System/light/dark before first paint ([theme.ts](../resources/js/shared/theme.ts)) |
+| `@nuxt/image` | Responsive media-library images in Markdown |
+| `@nuxtjs/i18n` | [Languages](languages.md) |
+| Route rules / ISR | The content cache |
+| Nuxt DevTools | Vue DevTools (Alt+Shift+D) in dev |
+
+Not there yet: a module system (icons, fonts, images as installable modules). See the [roadmap](roadmap.md).
+
+## Types from Rust
+
+Structs that reach the browser derive `TS` with `#[ts(export)]`. `npm run types:generate` writes them to `resources/js/shared/generated`, re-exported from `shared/types.ts`. Renaming a field in Rust then fails `npm run types:check` wherever Vue still uses the old name. CI fails if the generated files are stale.
+
+## Forms
+
+Every form's rules live once, in its Rust `#[laravel::input]` struct. For live validation (Precognition):
+
+1. Handler takes `Form<T>` instead of `Valid<T>`.
+2. Route gets `.middleware(precognitive)`.
+3. Vue: `useForm(method, url, data)`, `form.validate('field')` on blur, `form.submit()`.
+
+Only `Form<T>` handlers may get the middleware: a `Valid<T>` handler has no early exit and would save during a live check. Server validation messages are translated (see [Languages](languages.md)).
+
+## Data requests
+
+`useHttp<Request, Response>(method, route(...), data)` for JSON endpoints, with the response type from Rust. Example: the editor's Markdown preview and image picker ([MarkdownEditor.vue](../resources/js/admin/components/MarkdownEditor.vue)), and [Http.vue](../resources/js/admin/pages/admin/examples/Http.vue).
+
+## Toasts and notices
+
+Handlers call `inertia::flash("toast", "Page saved.")`; the admin shows it as a toast. Server strings are translated on the way out.
+
+## Builds
+
+| Command | Output |
+| --- | --- |
+| `npm run build` | `public/build` (both bundles, hashed, cached for a year) |
+| `npm run build:ssr` | Also `bootstrap/ssr/ssr.js`, self-contained; serve with `npm run ssr` |
+
+`ASSET_URL` serves `public/build` from a CDN.

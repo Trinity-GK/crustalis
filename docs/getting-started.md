@@ -1,0 +1,78 @@
+# Getting started
+
+## Requirements
+
+- Rust (stable, edition 2024)
+- Node 22.18+ or 24.11+
+- For Postgres backups: `pg_dump` matching your server's major version (the Docker image includes it)
+
+## First run
+
+```sh
+cp .env.example .env
+cargo run -- key:generate          # writes APP_KEY
+npm install
+cargo run -- migrate
+cargo run -- db:seed               # a sample "Welcome" page
+cargo run -- user:create-admin     # asks for name, email and password
+npm run dev                        # site, admin, queue worker and Vite
+```
+
+| URL | What |
+| --- | --- |
+| http://127.0.0.1:8000 | Public site |
+| http://localhost:8001/admin | Admin panel |
+| http://127.0.0.1:8000/examples | Site example page (when `EXAMPLES_ENABLED=true`) |
+| http://localhost:8001/admin/examples | Admin examples |
+
+The two services use different hostnames on purpose: cookies are per host, so signing in to one doesn't sign you in to the other, as on two real domains.
+
+Staff must set up two-factor authentication before the admin opens. For quick local testing set `REQUIRE_STAFF_2FA=false` and restart.
+
+## Demo data
+
+```sh
+cargo run -- db:seed demo
+```
+
+Adds an admin, an editor, a writer (who needs approval to publish) and a customer, all with the password in [database/seeders/demo.rs](../database/seeders/demo.rs) and no 2FA, plus a translated page, a draft, a trashed page and a change waiting for approval. It refuses to run in production.
+
+## Live updates locally
+
+Set in `.env`:
+
+```ini
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=local
+REVERB_APP_KEY=local-key
+REVERB_APP_SECRET=local-secret
+```
+
+then run `npm run dev:reverb` in a second terminal next to `npm run dev`.
+
+## Everyday commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Site (8000), admin (8001), queue worker, Vite; all restart on changes |
+| `npm run dev:reverb` | WebSocket server on 8080 |
+| `cargo test` | All tests |
+| `npm run check` / `check:fix` | Lint and format the frontend |
+| `npm run types:check` | Vue type check |
+| `npm run types:generate` | TypeScript types from Rust structs |
+| `npm run routes:generate` | Typed `route()` helper from the Rust router |
+| `npm run translations:check` | Every UI string has a Japanese translation |
+| `npm run make:page -- pricing` | Scaffold handler, route, Vue page and test |
+| `cargo run -- route:list` | All routes |
+| `cargo run -- schedule:list` | Scheduled tasks and next runs |
+
+## Common problems
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `failed to remove file ... laravel-rust-cms.exe: Access is denied` (Windows) | A running server holds the exe. Use another build folder: `cargo run --target-dir target/test -- <command>` |
+| `400 Bad Request` on `localhost:8001` | Another server (often the Docker stack) owns the port. Stop it: `docker compose --env-file docker/compose.env stop` |
+| `/admin/examples` is 404 | `EXAMPLES_ENABLED=true` missing from `.env` |
+| Browser: `WebSocket connection to ws://localhost:8080 failed` | Reverb isn't running: `npm run dev:reverb` |
+| Page shows old JS after `npm run build` | With `APP_DEBUG=false` the server reads the Vite manifest at startup; restart it |
+| A stale `public/hot` file | Delete it when no Vite dev server is running |

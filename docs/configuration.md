@@ -1,0 +1,73 @@
+# Configuration
+
+Everything is set with environment variables (`.env` locally). Empty values count as unset. The full list with comments is in [.env.example](../.env.example); Docker uses [docker/compose.env.example](../docker/compose.env.example).
+
+## Application
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `APP_NAME`, `APP_KEY`, `APP_ENV`, `APP_DEBUG`, `APP_URL` | | Framework basics; `APP_KEY` encrypts sessions and 2FA secrets |
+| `APP_ROLE` | `site` | `site`, `admin` or `all` (tests) |
+| `SITE_URL` / `ADMIN_URL` | | How each service links to the other |
+| `REGISTRATION_ENABLED` | `true` | Public sign-up |
+| `REQUIRE_STAFF_2FA` | `true` | Staff need 2FA to open the admin |
+| `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default and offered languages |
+| `EXAMPLES_ENABLED` | `false` | Serve `/examples` and `/admin/examples` |
+| `TRUSTED_PROXIES` | | Load balancer IPs/CIDRs (or `*`) whose forwarded headers are believed |
+| `HEALTH_TOKEN` | | Bearer token for `/health`; unset returns 404 |
+| `PORT` | | When a platform sets it, the app listens on it on every interface |
+| `SERVER_HOST` / `SERVER_PORT` | `127.0.0.1` / `8000` | Explicit bind address |
+| `LOG_CHANNEL`, `LOG_LEVEL` | | Logging |
+
+## Database
+
+| Setting | Effect |
+| --- | --- |
+| `DB_CONNECTION`, `DATABASE_URL` | SQLite locally, Postgres in production |
+| `DB_MAX_CONNECTIONS` | Pool size per instance |
+| `DB_ACQUIRE_TIMEOUT`, `DB_IDLE_TIMEOUT`, `DB_MAX_LIFETIME` | Pool timeouts in seconds |
+| `DB_READ_HOSTS`, `DB_WRITE_URL`, `DB_STICKY` | Read replicas |
+
+## Cache, sessions, queue
+
+| Setting | Effect |
+| --- | --- |
+| `CACHE_STORE` | `database`, `redis`, `memory` |
+| `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_ENCRYPT`, `SESSION_COOKIE` | Sessions |
+| `QUEUE_CONNECTION` | `database`, `redis`, `sync` |
+| `REDIS_URL`, `REDIS_DB`, `REDIS_CACHE_DB` | Redis or Valkey |
+
+## Storage and CDN
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `MEDIA_DISK` | `public` | Where uploads go (`s3` for object storage) |
+| `MEDIA_URL` | | Public address of media on a bucket or CDN |
+| `ASSET_URL` | | CDN for `public/build` |
+| `BACKUP_DISK` / `BACKUP_KEEP` | `local` / `14` | Where backups go, how many to keep |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_URL`, `AWS_USE_PATH_STYLE_ENDPOINT` | | The `s3` disk (S3, R2, B2, MinIO, Spaces…) |
+
+## Rendering
+
+| Setting | Effect |
+| --- | --- |
+| `INERTIA_SSR` | Server-render site pages |
+| `SSR_URL` | Where the SSR server runs when it's a separate container |
+
+## Realtime
+
+`BROADCAST_CONNECTION`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME`, `REVERB_PUBLIC_URL`. See [Realtime](realtime.md).
+
+## Schedule
+
+| Setting | Default | Task |
+| --- | --- | --- |
+| `SCHEDULE_PRUNE` | `0 3 * * *` | Empty the 30-day trash, prune the audit log |
+| `SCHEDULE_BACKUP` | `30 3 * * *` | Database backup |
+| `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` | Forget failed jobs older than 30 days |
+
+Cron expressions in UTC, or `off`.
+
+## Mail
+
+`MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `RESEND_API_KEY`. Password reset mail is queued.
