@@ -214,5 +214,6 @@
     ":name saved this page.": ":nameさんがこのページを保存しました。",
     "Your unsaved edits are still here. Load the latest version before saving to avoid overwriting theirs.": "未保存の編集はそのまま残っています。相手の変更を上書きしないよう、保存する前に最新版を読み込んでください。",
     "Load latest version": "最新版を読み込む",
-    "Also editing: :names": "編集中のユーザー: :names"
+    "Also editing: :names": "編集中のユーザー: :names",
+    "Examples": "サンプル"
 }

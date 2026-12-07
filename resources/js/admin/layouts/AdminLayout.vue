@@ -35,6 +35,7 @@ const items = computed<NavigationMenuItem[][]>(() => [
         ...entry(t('Settings'), 'i-lucide-settings', '/admin/settings', can.value.manageSettings),
         ...entry(t('Audit log'), 'i-lucide-scroll-text', '/admin/audit', can.value.viewAudit),
         ...entry(t('System'), 'i-lucide-server', '/admin/system', can.value.manageSystem),
+        ...entry(t('Examples'), 'i-lucide-flask-conical', '/admin/examples', page.props.examples),
     ],
     [
         { label: t('View site'), icon: 'i-lucide-external-link', to: siteUrl('/'), target: '_blank', active: false },

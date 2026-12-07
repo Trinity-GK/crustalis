@@ -5,9 +5,9 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    admin, api_tokens, browser_sessions, dashboard, health, home, impersonations, locales, page_translations, pages,
-    password, password_confirmations, password_reset_links, password_resets, profile, recovery_codes, registrations,
-    seo, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
+    admin, api_tokens, browser_sessions, dashboard, examples, health, home, impersonations, locales, page_translations,
+    pages, password, password_confirmations, password_reset_links, password_resets, profile, recovery_codes,
+    registrations, seo, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor};
 use crate::http::precognition::precognitive;
@@ -15,7 +15,7 @@ use crate::models::Permission;
 
 /// The site and admin services share accounts, sign-in and settings; each registers only its own
 /// pages, so the public container has no admin routes at all (and the reverse).
-pub fn routes(route: &mut Router, role: AppRole) {
+pub fn routes(route: &mut Router, role: AppRole, examples: bool) {
     route
         .get("/health", health::show)
         .without_middleware::<PreventRequestForgery>();
@@ -23,6 +23,10 @@ pub fn routes(route: &mut Router, role: AppRole) {
 
     if role.serves_site() {
         site(route);
+
+        if examples {
+            route.get("/examples", examples::index);
+        }
     } else {
         route.get("/", async || Redirect::to("/admin"));
     }
@@ -32,6 +36,10 @@ pub fn routes(route: &mut Router, role: AppRole) {
 
     if role.serves_admin() {
         admin(route);
+
+        if examples {
+            admin_examples(route);
+        }
     }
 
     route
@@ -54,6 +62,40 @@ fn site(route: &mut Router) {
         .middleware(Authenticate);
 
     // `npm run make:page` adds public pages above this line.
+}
+
+/// One working demo per feature, for staff (`EXAMPLES_ENABLED`). See `admin/examples` in the frontend.
+fn admin_examples(route: &mut Router) {
+    use admin::examples;
+
+    route
+        .prefix("/admin/examples")
+        .middleware((
+            Authenticate,
+            require_permission(Permission::AdminAccess),
+            require_staff_two_factor,
+        ))
+        .group(|route| {
+            route.get("/", examples::index);
+            route.get("/clicks", examples::clicks::index);
+            route
+                .post("/clicks", examples::clicks::store)
+                .middleware(Throttle::per_minute(60).bucket("example-clicks"));
+            route.get("/messages", examples::messages::index);
+            route
+                .post("/messages", examples::messages::store)
+                .middleware(Throttle::per_minute(30).bucket("example-messages"));
+            route.get("/signups/create", examples::signups::create);
+            route
+                .post("/signups", examples::signups::store)
+                .middleware(precognitive);
+            route.get("/clock", examples::clock::show);
+            route.get("/chat", examples::chat::index);
+            route
+                .post("/chat", examples::chat::store)
+                .middleware(Throttle::per_minute(30).bucket("example-chat"));
+            route.get("/{example}", examples::show);
+        });
 }
 
 fn sign_in(route: &mut Router, role: AppRole) {

@@ -53,6 +53,8 @@ x-app: &app
         APP_LOCALES: ${APP_LOCALES:-en,ja}
         # /health answers only with this bearer token; leave empty to disable it.
         HEALTH_TOKEN: ${HEALTH_TOKEN:-}
+        # The demo pages at /examples and /admin/examples.
+        EXAMPLES_ENABLED: ${EXAMPLES_ENABLED:-false}
         # Set to your load balancer's network in production so rate limits and the audit log see real IPs.
         TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
         # public/local = the shared volumes below; s3 = the bucket the AWS_* settings name.

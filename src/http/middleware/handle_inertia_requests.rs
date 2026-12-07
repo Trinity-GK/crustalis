@@ -65,6 +65,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             can_register: cms.role().serves_site() && cms.registration_enabled,
             impersonated_by: impersonator,
             realtime: realtime::client(),
+            examples: cms.examples_enabled,
             links: SharedLinks {
                 site: cms.site_url.clone().unwrap_or_default(),
                 // Visitors aren't told where the admin panel lives...
@@ -159,6 +160,8 @@ pub struct SharedProps {
     impersonated_by: Option<String>,
     /// Where to open the WebSocket for live updates; `null` when broadcasting is off.
     realtime: Option<RealtimeClient>,
+    /// Whether the example pages are served (`EXAMPLES_ENABLED`).
+    examples: bool,
     links: SharedLinks,
     auth: SharedAuth,
 }

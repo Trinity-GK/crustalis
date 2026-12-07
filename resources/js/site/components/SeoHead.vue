@@ -27,7 +27,7 @@ const fullTitle = computed(() =>
 </script>
 
 <template>
-    <Head :title="title">
+    <Head :title="fullTitle">
         <meta v-if="description" head-key="description" name="description" :content="description" />
         <meta v-if="noindex" head-key="robots" name="robots" content="noindex, nofollow" />
         <link v-if="base && !noindex" head-key="canonical" rel="canonical" :href="canonical" />

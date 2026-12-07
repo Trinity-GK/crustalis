@@ -23,4 +23,8 @@ impersonatedBy: string | null,
 /**
  * Where to open the WebSocket for live updates; `null` when broadcasting is off.
  */
-realtime: RealtimeClient | null, links: SharedLinks, auth: SharedAuth, };
+realtime: RealtimeClient | null, 
+/**
+ * Whether the example pages are served (`EXAMPLES_ENABLED`).
+ */
+examples: boolean, links: SharedLinks, auth: SharedAuth, };

@@ -1,6 +1,7 @@
 {
     "attributes": {
         "abilities": "権限",
+        "age": "年齢",
         "alt": "代替テキスト",
         "body": "本文",
         "code": "認証コード",
@@ -18,6 +19,7 @@
         "password": "パスワード",
         "password confirmation": "パスワード（確認）",
         "permissions": "権限",
+        "plan": "プラン",
         "recovery code": "リカバリーコード",
         "role": "ロール",
         "site name": "サイト名",
@@ -25,6 +27,8 @@
         "status": "ステータス",
         "suspended": "利用停止",
         "tagline": "キャッチコピー",
+        "terms": "利用規約",
+        "text": "メッセージ",
         "title": "タイトル",
         "token": "トークン"
     },
@@ -181,6 +185,8 @@
         "Changed :email's role to :role": ":emailのロールを:roleに変更しました",
         "Updated user :email": "ユーザー:emailを更新しました",
         "Suspended :email": ":emailを利用停止にしました",
-        "Unsuspended :email": ":emailの利用停止を解除しました"
+        "Unsuspended :email": ":emailの利用停止を解除しました",
+        "Message sent.": "メッセージを送信しました。",
+        "The :attribute field must be accepted.": ":attributeに同意してください。"
     }
 }

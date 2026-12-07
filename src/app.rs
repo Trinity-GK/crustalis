@@ -23,10 +23,11 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<model::Users<User>>();
         })
         .with_routing(|routing, config| {
-            let role = config.section::<Cms>().role();
+            let cms = config.section::<Cms>();
+            let (role, examples) = (cms.role(), cms.examples_enabled);
 
             routing
-                .web(move |route| routes::web::routes(route, role))
+                .web(move |route| routes::web::routes(route, role, examples))
                 .api(move |route| routes::api::routes(route, role))
                 .channels(routes::channels::routes)
                 .health("/up");

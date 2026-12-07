@@ -48,6 +48,11 @@ pub struct Cms {
     /// Unset, assets come from the app itself, which a CDN in front of the whole site can cache too.
     #[env("ASSET_URL")]
     pub asset_url: Option<String>,
+
+    /// Whether the example pages are served: `/examples` on the site and `/admin/examples` for
+    /// staff, one working demo per feature. Off unless set, so production has no such routes.
+    #[env("EXAMPLES_ENABLED", default = false)]
+    pub examples_enabled: bool,
 }
 
 impl Cms {

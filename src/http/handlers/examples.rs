@@ -1,0 +1,56 @@
+//! The public site's example page (`EXAMPLES_ENABLED`): server rendering, SEO tags, prefetching
+//! links, the visitor's time zone, Markdown with responsive images, and a public realtime channel.
+//! Read it next to `resources/js/site/pages/Examples.vue`.
+
+use laravel::head::{self, Head};
+use laravel::inertia::{self, Page, props};
+use serde_json::json;
+
+use crate::models::{Media, Page as CmsPage};
+use crate::support::{markdown, responsive_images};
+
+pub async fn index() -> laravel::Result<Page> {
+    // Crawlers and link previews read the server's <head>: set the title and description here, where
+    // they render without JavaScript (as `Examples · {app name}`). `<SiteLayout title>` only updates
+    // the tab once Vue runs.
+    head::merge(
+        Head::new()
+            .title("Examples")
+            .description("Server rendering, SEO tags, prefetching, local time, responsive images and live updates."),
+    );
+
+    // Not `links`: that name is taken by a shared prop every page gets.
+    let recent: Vec<serde_json::Value> = CmsPage::live()
+        .order_by(CmsPage::published_at.desc())
+        .limit(3)
+        .get()
+        .await?
+        .into_iter()
+        .map(|page| json!({ "title": page.title, "url": format!("/pages/{}", page.slug) }))
+        .collect();
+
+    Ok(inertia::render(
+        "Examples",
+        props! {
+            recent,
+            "renderedAt" => laravel::now().timestamp(),
+            "markdown" => sample_html().await?,
+        },
+    ))
+}
+
+/// Markdown rendered and sanitized on the server, the way page bodies are. A media-library image
+/// in it gets `srcset`, `sizes`, its dimensions and lazy loading.
+async fn sample_html() -> laravel::Result<String> {
+    let image = match Media::query().order_by(Media::id.desc()).first().await? {
+        Some(media) => format!("![{}]({})", media.alt.as_deref().unwrap_or(""), media.urls().large),
+        None => "_Upload an image in the admin's media library to see a responsive image here._".to_owned(),
+    };
+
+    let source = format!(
+        "## Rendered from Markdown\n\nBodies are **Markdown**, sanitized on the server: \
+         <script>alert('stripped')</script> raw HTML never reaches the page.\n\n{image}\n"
+    );
+
+    responsive_images::enhance(&markdown::to_safe_html(&source)).await
+}

@@ -108,6 +108,37 @@ pub struct PageSaved {
     pub proposed: bool,
 }
 
+// --- Examples (`EXAMPLES_ENABLED`) --------------------------------------------------------------
+
+/// Someone pressed the live-props example's button; the counter on every open copy reloads.
+#[derive(Event)]
+#[event(broadcast(private = "examples"))]
+pub struct ExampleClicked {
+    pub clicks: u64,
+}
+
+/// A message for the other staff on the events example.
+#[derive(Event)]
+#[event(broadcast(private = "examples"))]
+pub struct ExampleMessage {
+    pub from: String,
+    pub text: String,
+}
+
+/// A message in the chat example, for everyone else in the room.
+#[derive(Event)]
+#[event(broadcast(presence = "examples.chat"))]
+pub struct ExampleChatMessage {
+    pub message: crate::http::handlers::admin::examples::chat::ChatMessage,
+}
+
+/// A message for everyone on the public site's example page (a public channel: anyone can hear it).
+#[derive(Event)]
+#[event(broadcast(public = "announcements"))]
+pub struct ExampleAnnouncement {
+    pub text: String,
+}
+
 /// Dispatches an event without letting a failing listener (for example, the audit log's database
 /// write) fail the request that triggered it...
 #[macro_export]

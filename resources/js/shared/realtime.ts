@@ -69,19 +69,27 @@ export function usePublicRealtime<T>(channel: string, event: string, callback: (
 
 export type Member = { id: number; name: string };
 
+type Handlers<T> = Record<string, (payload: T) => void>;
+
 /**
  * Who is on a presence channel right now (`pages.12`), and a way to hear its events. `others`
  * leaves out the current user, `members` includes them.
+ *
+ * Whispers are messages browsers send each other through the WebSocket server without touching the
+ * app, for things like "is typing…": `whisper('typing', { name })` sends one, and the `whispers`
+ * handlers receive the others' (never your own).
  */
-export function usePresence<T = unknown>(
+export function usePresence<T = unknown, W = unknown>(
     channel: string,
     currentUserId: number | null | undefined,
-    events: Record<string, (payload: T) => void> = {},
+    events: Handlers<T> = {},
+    whispers: Handlers<W> = {},
 ) {
     const members: Ref<Member[]> = ref([]);
     const others = computed(() => members.value.filter((member) => member.id !== currentUserId));
+    let whisper = (_name: string, _payload: W): void => {};
 
-    if (!realtimeEnabled()) return { members, others };
+    if (!realtimeEnabled()) return { members, others, whisper };
 
     const { channel: presence } = useEchoPresence(channel);
     const joined = presence();
@@ -98,14 +106,21 @@ export function usePresence<T = unknown>(
     for (const [event, handler] of Object.entries(events)) {
         joined.listen(`.${event}`, handler);
     }
+    for (const [name, handler] of Object.entries(whispers)) {
+        joined.listenForWhisper(name, handler);
+    }
+    whisper = (name, payload) => void joined.whisper(name, payload as Record<string, unknown>);
 
     onUnmounted(() => {
         for (const [event, handler] of Object.entries(events)) {
             joined.stopListening(`.${event}`, handler);
         }
+        for (const [name, handler] of Object.entries(whispers)) {
+            joined.stopListeningForWhisper(name, handler);
+        }
     });
 
-    return { members, others };
+    return { members, others, whisper };
 }
 
 function initialProps(): Record<string, unknown> | undefined {

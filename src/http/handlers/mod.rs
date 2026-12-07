@@ -3,6 +3,7 @@ pub mod api;
 pub mod api_tokens;
 pub mod browser_sessions;
 pub mod dashboard;
+pub mod examples;
 pub mod health;
 pub mod home;
 pub mod impersonations;

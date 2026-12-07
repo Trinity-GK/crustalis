@@ -153,6 +153,13 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **LIVE-3** Browsers receive the WebSocket server's public address and key, never its secret. Without a WebSocket server, pages aren't live and nothing else changes. Outside debug mode, the content security policy allows connections to that address only.
 - **LIVE-4** *(design)* The overview's counts and approval queue and the pages list (pages, trash count, waiting approvals) refresh by themselves while open.
 
+## Examples
+
+- **EX-1** The example pages exist only when `EXAMPLES_ENABLED` is on: otherwise `/examples` and `/admin/examples/*` return `404` and the admin shows no Examples link. The admin examples are for staff only, like the rest of the admin.
+- **EX-2** Example channels: only staff may listen on `examples` or join `examples.lobby` and `examples.chat`. Anything sent to the public `announcements` channel reaches every visitor of `/examples`.
+- **EX-3** *(design)* The examples change nothing but their own data in the cache (the click counter and the chat's last 50 messages): the form example validates and saves nothing.
+- **EX-4** A chat message (up to 500 characters) is kept in the room's history and reaches everyone else in the room at once; the sender's own tab isn't sent a copy. Typing indicators go browser to browser and are never stored.
+
 ## Admin safety
 
 - **ADMIN-1** An admin can't remove their own admin role, suspend themselves, or delete themselves, so there's always at least one admin who can log in.
