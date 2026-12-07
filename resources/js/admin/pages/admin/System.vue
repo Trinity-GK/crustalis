@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { BackupFile, FailedJob } from '@/shared/types';
 import { router } from '@inertiajs/vue3';
 import AdminLayout from '@/admin/layouts/AdminLayout.vue';
 import { route } from '@/shared/routes';
@@ -6,8 +7,8 @@ import { useI18n } from '@/shared/i18n';
 
 defineProps<{
     queue: { pending: number; failed: number };
-    failed: { jobId: string; queue: string; error: string; failedAt: string }[];
-    backups: { name: string; size: number }[];
+    failed: FailedJob[];
+    backups: BackupFile[];
 }>();
 
 const { t, locale } = useI18n();

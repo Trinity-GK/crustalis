@@ -14,6 +14,7 @@ export default defineConfig({
             'target/**',
             'auto-imports.d.ts',
             'components.d.ts',
+            'resources/js/shared/generated/**',
         ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
@@ -21,17 +22,25 @@ export default defineConfig({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**', 'auto-imports.d.ts', 'components.d.ts'],
+        ignorePatterns: [
+            '**/*.md',
+            'resources/views/**',
+            'auto-imports.d.ts',
+            'components.d.ts',
+            'resources/js/shared/generated/**',
+        ],
     },
     plugins: lazyPlugins(() => [
         laravel({
             // Two bundles, one per service: the public site and the admin panel never share JS or CSS.
             input: ['resources/js/site/app.ts', 'resources/js/admin/app.ts'],
+            // Server-side rendering is for the public site only (see src/http/middleware/handle_inertia_requests.rs).
+            ssr: 'resources/js/site/ssr.ts',
             refresh: ['resources/views/**'],
             // The Rust server uses HTTP by default.
             detectTls: false,
         }),
-        inertia(),
+        inertia({ ssr: 'resources/js/site/ssr.ts' }),
         vue({
             template: {
                 transformAssetUrls: { base: null, includeAbsolute: false },
@@ -49,6 +58,10 @@ export default defineConfig({
         }),
         tailwindcss(),
     ]),
+    // The SSR bundle carries its dependencies, so its container needs only Node and bootstrap/ssr.
+    ssr: {
+        noExternal: true,
+    },
     server: {
         host: 'localhost',
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.

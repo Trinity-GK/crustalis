@@ -43,7 +43,7 @@ Roles are records with permissions: `user`, `editor` and `admin` are built in, a
 | Password confirmation before sensitive actions (3 hours) | `/confirm-password` |
 | Signed-in devices, sign out one or all others | `/settings/sessions` |
 | Personal API tokens (hashed, expiring) and `/api/me`, `/api/pages` | `/settings/api-tokens` (site) |
-| Pages with Markdown, revisions, trash (30 days), draft/publish permissions | `/admin/pages` |
+| Pages with Markdown, revisions, trash (30 days), and approval of changes to live pages for roles that can't publish | `/admin/pages` |
 | Image library: re-encoded, metadata stripped, thumbnail + large | `/admin/media` |
 | Users, roles and permissions, sign in as a customer | `/admin/users`, `/admin/roles` |
 | Site settings stored in the database | `/admin/settings` |
@@ -65,7 +65,13 @@ Keys are the English text, so a missing translation shows English. `server.json`
 
 **Translated pages.** In the page editor each extra language has a tab. A translation has its own title, slug, excerpt and body and lives at `/{locale}/pages/{slug}`; publishing and the trash follow the original page.
 
+**Types from Rust.** The data the server sends (models, page props and the shared props every page gets) is typed in Rust and generated into [resources/js/shared/generated](resources/js/shared/generated) with [ts-rs](https://github.com/Aleph-Alpha/ts-rs): a struct gets `#[derive(TS)] #[ts(export)]`, and `npm run types:generate` writes the TypeScript. [resources/js/shared/types.ts](resources/js/shared/types.ts) re-exports them, so renaming a field in Rust fails `npm run types:check` where Vue still uses the old name. Run it after changing those structs.
+
 **Typed routes.** `npm run routes:generate` writes [resources/js/shared/routes.ts](resources/js/shared/routes.ts) from the Rust router, so `route('admin.pages.edit', { page: 3 })` is checked by `npm run types:check`. Run it after changing routes.
+
+**Server-side rendering.** With `INERTIA_SSR=true`, public site pages arrive as finished HTML (good for search engines and the first paint), then Vue takes over in the browser. The admin panel always renders in the browser. Locally the Vite dev server renders them; in production `npm run build:ssr` builds `bootstrap/ssr/ssr.js`, which carries its own dependencies, and `npm run ssr` serves it on port 13714. In Docker it's the `ssr` container, reached through `SSR_URL`. If the SSR server is down, pages fall back to rendering in the browser.
+
+**Page cache.** The public site caches what it builds from content: the home page list (per language), each live page's rendered Markdown and language links, and the sitemap ([src/support/content_cache.rs](src/support/content_cache.rs)). Every key includes a content version that any write to a page or translation bumps, so changes show on the next request. Drafts previewed by staff are never cached. Use a shared `CACHE_STORE` (`database` or `redis`) when you run more than one site container.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -74,6 +80,7 @@ Keys are the English text, so a missing translation shows English. `server.json`
 | `REGISTRATION_ENABLED` | `true` | `false` turns off public sign-up (admins can still create users) |
 | `REQUIRE_STAFF_2FA` | `true` | Editors and admins must confirm 2FA before they can open `/admin` |
 | `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default language and the languages the site offers |
+| `INERTIA_SSR` / `SSR_URL` | `false` / – | Server-render public pages; where the SSR server listens when it isn't on the same machine |
 | `TRUSTED_PROXIES` | – | Load balancer IPs/CIDRs (or `*`) whose `X-Forwarded-*` headers are believed; set it behind any proxy |
 | `HEALTH_TOKEN` | – | Bearer token for `/health`; unset, the endpoint returns `404` |
 | `BACKUP_DISK` / `BACKUP_KEEP` | – / `14` | Also copy backups to this disk (e.g. `s3`); how many to keep |

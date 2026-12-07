@@ -1,10 +1,13 @@
 use laravel::model::model;
 use laravel::time::Timestamp;
 use serde::Serialize;
+use ts_rs::TS;
 
 /// An uploaded image. Files live on the public disk under `media/{directory}/` as `original.{ext}`
 /// plus resized `thumb.{ext}` and `large.{ext}` copies, all re-encoded so no upload metadata survives.
 #[model]
+#[derive(TS)]
+#[ts(export)]
 pub struct Media {
     pub id: u64,
     pub uploaded_by: Option<u64>,
@@ -16,11 +19,14 @@ pub struct Media {
     pub width: i32,
     pub height: i32,
     pub alt: Option<String>,
+    #[ts(type = "string")]
     pub created_at: Timestamp,
+    #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export)]
 pub struct MediaUrls {
     pub original: String,
     pub large: String,

@@ -188,5 +188,18 @@
     "Your role can save drafts; an editor publishes them.": "あなたのロールでは下書きの保存のみできます。公開は編集者が行います。",
     "Create page": "ページを作成",
     "Revisions": "変更履歴",
-    "Each save keeps the previous version. Restoring saves the current one first.": "保存するたびに以前のバージョンが残ります。復元すると、先に現在のバージョンが保存されます。"
+    "Each save keeps the previous version. Restoring saves the current one first.": "保存するたびに以前のバージョンが残ります。復元すると、先に現在のバージョンが保存されます。",
+    "Awaiting approval": "承認待ち",
+    "Waiting for your approval": "あなたの承認待ち",
+    "Original": "元の言語",
+    "Unknown": "不明",
+    "Changes waiting for approval": "承認待ちの変更",
+    ":name · :date": ":name · :date",
+    "Approve and publish": "承認して公開",
+    "Withdraw": "取り下げ",
+    "Reject": "却下",
+    "The live page keeps its current content until someone with publishing rights approves these changes. Saving again replaces them.": "公開権限のある人が承認するまで、公開中のページは現在の内容のままです。もう一度保存すると、この変更は置き換えられます。",
+    "Live": "公開中",
+    "Proposed": "変更案",
+    "No differences from the live page.": "公開中のページとの違いはありません。"
 }

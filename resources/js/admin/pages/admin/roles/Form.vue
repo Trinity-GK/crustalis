@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/admin/layouts/AdminLayout.vue';
-import type { Role } from '@/shared/types';
+import type { PermissionOption, Role } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 
 const props = defineProps<{
     role: Role | null;
     rolePermissions: string[];
-    permissions: { key: string; label: string }[];
+    permissions: PermissionOption[];
 }>();
 
 const { t } = useI18n();

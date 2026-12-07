@@ -4,12 +4,14 @@
 
 use laravel::crypt;
 use serde::Serialize;
+use ts_rs::TS;
 
 pub const FIELD: &str = "website";
 pub const MIN_SECONDS: i64 = 2;
 pub const MAX_SECONDS: i64 = 24 * 60 * 60;
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export)]
 pub struct Honeypot {
     pub field: &'static str,
     pub token: String,

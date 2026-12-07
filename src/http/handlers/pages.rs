@@ -1,37 +1,64 @@
 use laravel::auth::Auth;
 use laravel::inertia::{self, Page, props};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::models::{LocalizedPage, Page as CmsPage, PagePolicy, PageTranslation, User};
-use crate::support::markdown;
+use crate::support::{content_cache, markdown};
 
 /// A language the page can be read in, for the language links and `hreflang` tags.
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize, TS)]
+#[ts(export, rename = "PageAlternate")]
 pub struct Alternate {
     locale: String,
     url: String,
 }
 
+/// What it costs to show a page: its Markdown rendered and sanitized, and its other languages.
+#[derive(Serialize, Deserialize)]
+struct Rendered {
+    body_html: String,
+    alternates: Vec<Alternate>,
+}
+
 pub async fn show(auth: Auth<User>, page: CmsPage) -> laravel::Result<Page> {
     auth.authorize(PagePolicy::view, &page).await?;
 
-    let translations = PageTranslation::of(&page).await?;
-
-    render(page, None, &translations)
+    render(page, None).await
 }
 
 /// Renders `page` in its original language, or in the language of `translation`.
-pub fn render(
-    page: CmsPage,
-    translation: Option<&PageTranslation>,
-    translations: &[PageTranslation],
-) -> laravel::Result<Page> {
-    let original = LocalizedPage::original(page.clone());
-    let alternates: Vec<Alternate> = std::iter::once(original.clone())
+pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) -> laravel::Result<Page> {
+    let page = match translation {
+        Some(translation) => LocalizedPage::translated(original.clone(), translation),
+        None => LocalizedPage::original(original.clone()),
+    };
+
+    // Live pages are the same for every reader, so they're cached; drafts (seen only by staff
+    // previewing them) are always rendered fresh...
+    let rendered = match page.page.is_published() && !page.page.is_trashed() {
+        true => {
+            let key = format!("page:{}:{}", page.page.id, page.locale);
+            content_cache::remember(&key, async || build(&original, &page).await).await?
+        }
+        false => build(&original, &page).await?,
+    };
+
+    Ok(inertia::render(
+        "pages/Show",
+        props! { page, "alternates" => rendered.alternates, "bodyHtml" => rendered.body_html },
+    ))
+}
+
+/// `original` is the page as stored, in its own language; `page` is what this reader gets.
+async fn build(original: &CmsPage, page: &LocalizedPage) -> laravel::Result<Rendered> {
+    let translations = PageTranslation::of(original).await?;
+
+    let alternates = std::iter::once(LocalizedPage::original(original.clone()))
         .chain(
             translations
                 .iter()
-                .map(|translation| LocalizedPage::translated(page.clone(), translation)),
+                .map(|translation| LocalizedPage::translated(original.clone(), translation)),
         )
         .map(|version| Alternate {
             locale: version.locale,
@@ -39,14 +66,8 @@ pub fn render(
         })
         .collect();
 
-    let page = match translation {
-        Some(translation) => LocalizedPage::translated(page, translation),
-        None => original,
-    };
-    let body_html = markdown::to_safe_html(&page.page.body);
-
-    Ok(inertia::render(
-        "pages/Show",
-        props! { page, alternates, "bodyHtml" => body_html },
-    ))
+    Ok(Rendered {
+        body_html: markdown::to_safe_html(&page.page.body),
+        alternates,
+    })
 }

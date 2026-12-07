@@ -2,12 +2,15 @@ use laravel::model::{create, model};
 use laravel::time::Timestamp;
 
 use crate::models::{Page, PageStatus};
+use ts_rs::TS;
 
 pub const KEEP_REVISIONS: u64 = 50;
 
 /// A snapshot of a page as it was before an edit. Restoring one snapshots the current version first,
 /// so nothing is ever lost by restoring.
 #[model]
+#[derive(TS)]
+#[ts(export)]
 pub struct PageRevision {
     pub id: u64,
     pub page_id: u64,
@@ -17,6 +20,7 @@ pub struct PageRevision {
     pub excerpt: Option<String>,
     pub body: String,
     pub status: PageStatus,
+    #[ts(type = "string")]
     pub created_at: Timestamp,
 }
 

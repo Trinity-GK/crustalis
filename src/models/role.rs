@@ -7,6 +7,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::models::User;
+use ts_rs::TS;
 
 /// Something a role may do. Stored as its dotted name, like `pages.publish`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -101,6 +102,8 @@ impl Permission {
 pub const SUPER_ROLE: &str = "admin";
 
 #[model]
+#[derive(TS)]
+#[ts(export)]
 pub struct Role {
     pub id: u64,
     pub key: String,
@@ -110,7 +113,9 @@ pub struct Role {
     pub permissions: String,
     #[default]
     pub is_system: bool,
+    #[ts(type = "string")]
     pub created_at: Timestamp,
+    #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
 

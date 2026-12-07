@@ -5,7 +5,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::http::handlers::admin::pages;
-use crate::models::{Page as CmsPage, PagePolicy, PageRevision, User};
+use crate::models::{Page as CmsPage, PageChange, PagePolicy, PageRevision, Proposal, User};
 use crate::support::audit::Entry;
 
 pub async fn update(
@@ -24,6 +24,25 @@ pub async fn update(
         .filter(CmsPage::slug.eq(&revision.slug) & CmsPage::id.ne(page.id))
         .exists()
         .await?;
+
+    if user.can(PagePolicy::edits_need_approval, &page).await? {
+        PageChange::propose(
+            &page,
+            "",
+            user.id,
+            Proposal {
+                title: &revision.title,
+                slug: if slug_taken { &page.slug } else { &revision.slug },
+                excerpt: revision.excerpt.clone(),
+                body: &revision.body,
+            },
+        )
+        .await?;
+
+        inertia::flash("toast", "Your changes were sent for approval.")?;
+
+        return Ok(redirect!(pages::edit, &page));
+    }
 
     PageRevision::snapshot(&page, Some(user.id)).await?;
 

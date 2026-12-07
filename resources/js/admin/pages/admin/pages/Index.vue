@@ -11,6 +11,7 @@ import { useI18n } from '@/shared/i18n';
 const props = defineProps<{
     pages: Paginated<CmsPage>;
     trashed: number;
+    awaitingApproval: number[];
     filters: { search: string; status: PageStatus | null };
     canPublish: boolean;
 }>();
@@ -83,11 +84,20 @@ const columns = computed<TableColumn<CmsPage>[]>(() => [
                 <span class="text-muted">/pages/{{ row.original.slug }}</span>
             </template>
             <template #status-cell="{ row }">
-                <UBadge
-                    :color="row.original.status === 'published' ? 'success' : 'warning'"
-                    variant="subtle"
-                    :label="row.original.status === 'published' ? t('Published') : t('Draft')"
-                />
+                <div class="flex flex-wrap gap-1">
+                    <UBadge
+                        :color="row.original.status === 'published' ? 'success' : 'warning'"
+                        variant="subtle"
+                        :label="row.original.status === 'published' ? t('Published') : t('Draft')"
+                    />
+                    <UBadge
+                        v-if="awaitingApproval.includes(row.original.id)"
+                        color="info"
+                        variant="subtle"
+                        icon="i-lucide-clock"
+                        :label="t('Awaiting approval')"
+                    />
+                </div>
             </template>
             <template #updated_at-cell="{ row }">
                 <span class="text-muted">{{ new Date(row.original.updated_at).toLocaleString(locale) }}</span>

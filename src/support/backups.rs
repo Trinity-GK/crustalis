@@ -10,6 +10,7 @@ use laravel::db;
 use laravel::process;
 use laravel::storage;
 use serde::Serialize;
+use ts_rs::TS;
 
 #[derive(Debug, Clone, Section)]
 pub struct BackupConfig {
@@ -21,7 +22,8 @@ pub struct BackupConfig {
     pub keep: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export)]
 pub struct BackupFile {
     pub name: String,
     pub size: u64,

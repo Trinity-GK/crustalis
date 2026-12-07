@@ -9,6 +9,7 @@ use serde::Serialize;
 use crate::models::{Media, MediaUrls, Permission, User};
 use crate::support::audit::Entry;
 use crate::support::images;
+use ts_rs::TS;
 
 /// Uploads stay under the framework's default 16 MB form limit, so no extra middleware is needed.
 pub const MAX_UPLOAD_MEGABYTES: u64 = 10;
@@ -29,7 +30,8 @@ pub struct EditMedia {
     alt: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export)]
 struct MediaItem {
     #[serde(flatten)]
     media: Media,

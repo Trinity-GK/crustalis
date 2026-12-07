@@ -6,8 +6,10 @@ use serde::Serialize;
 use crate::http::guards::token_can;
 use crate::models::{Page as CmsPage, User};
 use crate::support::markdown;
+use ts_rs::TS;
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export, rename = "ApiUser")]
 pub struct Me {
     id: u64,
     name: String,
@@ -17,12 +19,15 @@ pub struct Me {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(TS)]
+#[ts(export)]
 pub struct ApiPage {
     id: u64,
     title: String,
     slug: String,
     excerpt: Option<String>,
     body_html: String,
+    #[ts(type = "string | null")]
     published_at: Option<laravel::time::Timestamp>,
 }
 

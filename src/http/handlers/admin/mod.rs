@@ -1,6 +1,8 @@
 pub mod audit_logs;
 pub mod dashboard;
 pub mod media;
+pub mod page_change_approvals;
+pub mod page_changes;
 pub mod page_revisions;
 pub mod page_translations;
 pub mod pages;

@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod backups;
+pub mod content_cache;
 pub mod fingerprint;
 pub mod honeypot;
 pub mod i18n;

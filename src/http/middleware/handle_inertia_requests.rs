@@ -1,7 +1,13 @@
-use laravel::inertia::{self, Props, RootPage, props};
+use std::sync::Arc;
+
+use laravel::inertia::{self, Props, RootPage};
 use laravel::prelude::*;
 use laravel::view::Html;
-use serde_json::json;
+use serde::Serialize;
+use serde_json::Map;
+use ts_rs::TS;
+
+use inertia_core::ssr::HttpGateway;
 
 use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations::IMPERSONATOR;
@@ -41,35 +47,51 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
         let messages = i18n::messages(&locale, bundle);
 
-        Ok(props! {
-            locale => locale.clone(),
-            locales => config.section::<LocaleConfig>().supported(),
-            messages => messages.as_ref(),
-            appName => site.site_name.clone(),
-            site => json!({ "tagline": site.tagline, "footerText": site.footer_text, "contactEmail": site.contact_email }),
-            status => request.session().ok().and_then(|session| session.get::<String>("status")),
-            canRegister => cms.role().serves_site() && cms.registration_enabled,
-            impersonatedBy => impersonator,
-            links => json!({
-                "site": cms.site_url.clone().unwrap_or_default(),
+        let shared = SharedProps {
+            locales: config.section::<LocaleConfig>().supported(),
+            locale,
+            messages,
+            app_name: site.site_name.clone(),
+            site: SharedSite {
+                tagline: site.tagline.clone(),
+                footer_text: site.footer_text.clone(),
+                contact_email: site.contact_email.clone(),
+            },
+            status: request
+                .session()
+                .ok()
+                .and_then(|session| session.get::<String>("status")),
+            can_register: cms.role().serves_site() && cms.registration_enabled,
+            impersonated_by: impersonator,
+            links: SharedLinks {
+                site: cms.site_url.clone().unwrap_or_default(),
                 // Visitors aren't told where the admin panel lives...
-                "admin": if has(Permission::AdminAccess) { cms.admin_url.clone().unwrap_or_default() } else { String::new() },
-            }),
-            auth => json!({
-                "user": user,
-                "permissions": permissions,
-                "can": {
-                    "accessAdmin": has(Permission::AdminAccess),
-                    "managePages": has(Permission::PagesView),
-                    "manageMedia": has(Permission::MediaManage),
-                    "manageUsers": has(Permission::UsersManage),
-                    "manageRoles": has(Permission::RolesManage),
-                    "manageSettings": has(Permission::SettingsManage),
-                    "viewAudit": has(Permission::AuditView),
-                    "manageSystem": has(Permission::SystemManage),
+                admin: match has(Permission::AdminAccess) {
+                    true => cms.admin_url.clone().unwrap_or_default(),
+                    false => String::new(),
                 },
-            }),
-        })
+            },
+            auth: SharedAuth {
+                can: Can {
+                    access_admin: has(Permission::AdminAccess),
+                    manage_pages: has(Permission::PagesView),
+                    manage_media: has(Permission::MediaManage),
+                    manage_users: has(Permission::UsersManage),
+                    manage_roles: has(Permission::RolesManage),
+                    manage_settings: has(Permission::SettingsManage),
+                    view_audit: has(Permission::AuditView),
+                    manage_system: has(Permission::SystemManage),
+                },
+                user,
+                permissions,
+            },
+        };
+
+        let serde_json::Value::Object(props) = serde_json::to_value(shared)? else {
+            unreachable!("shared props serialize to an object");
+        };
+
+        Ok(props.into_iter().collect())
     }
 
     /// Each service ships its own frontend: the public site (shadcn-vue + Tailwind) or the admin
@@ -87,7 +109,93 @@ impl inertia::Middleware for HandleInertiaRequests {
         Some("Error")
     }
 
+    /// Only the public site is rendered on the server: it's what search engines and first-time
+    /// visitors see. The admin panel stays client-rendered, and its pages never reach the site's SSR
+    /// bundle (which doesn't contain them).
     fn configure(&self, config: inertia::Config) -> inertia::Config {
-        config.encrypt_history(true)
+        let config = config.encrypt_history(true);
+        let settings = laravel::config();
+
+        if !settings.section::<laravel::config::inertia::Inertia>().ssr {
+            return config;
+        }
+
+        let role = AppRole::current();
+        let cms = settings.section::<Cms>();
+
+        let gateway = HttpGateway::new()
+            .hot_file(settings.app.public_path("hot"))
+            .watch(settings.app.debug)
+            .enabled(role.serves_site())
+            .except(["admin", "admin/*"]);
+
+        let gateway = match &cms.ssr_url {
+            Some(url) => gateway.url(url),
+            None => gateway.bundle(settings.app.base_path.join("bootstrap/ssr/ssr.js")),
+        };
+
+        config.ssr(gateway)
     }
+}
+
+/// Props every page receives. The frontend's types come from this struct (`npm run types:generate`).
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SharedProps {
+    locale: String,
+    locales: Vec<String>,
+    /// Interface strings for this page's bundle, keyed by their English text.
+    #[ts(type = "Record<string, string>")]
+    messages: Arc<Map<String, serde_json::Value>>,
+    app_name: String,
+    site: SharedSite,
+    /// A one-off notice from the previous request, like "Profile updated."
+    status: Option<String>,
+    can_register: bool,
+    /// The name of the admin viewing the site as this user, if any.
+    impersonated_by: Option<String>,
+    links: SharedLinks,
+    auth: SharedAuth,
+}
+
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SharedSite {
+    tagline: String,
+    footer_text: String,
+    contact_email: String,
+}
+
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct SharedLinks {
+    site: String,
+    /// Empty unless the user is staff.
+    admin: String,
+}
+
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct SharedAuth {
+    user: Option<User>,
+    permissions: Vec<&'static str>,
+    can: Can,
+}
+
+/// What the signed-in user may do, for showing and hiding parts of the interface. The server
+/// checks every action again.
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Can {
+    access_admin: bool,
+    manage_pages: bool,
+    manage_media: bool,
+    manage_users: bool,
+    manage_roles: bool,
+    manage_settings: bool,
+    view_audit: bool,
+    manage_system: bool,
 }

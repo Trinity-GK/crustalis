@@ -4,8 +4,9 @@
 #   site   public site + customer accounts      (shadcn-vue bundle)
 #   admin  admin panel + staff sign-in           (Nuxt UI bundle)
 # and the same binary runs `migrate --force`, `queue:work` and `schedule:work`.
+# A second, small image (target `ssr`) renders the public site's first HTML on the server.
 
-# --- Frontend: both Vite bundles --------------------------------------------
+# --- Frontend: both Vite bundles, plus the site's server-rendering bundle ------
 FROM node:24-bookworm-slim AS assets
 WORKDIR /app
 
@@ -14,7 +15,19 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 COPY vite.config.ts tsconfig.json components.json ./
 COPY resources ./resources
-RUN npm run build
+RUN npm run build:ssr
+
+# --- SSR: renders the public site's pages for the site container ---------------
+# The bundle carries its own dependencies (Vite `ssr.noExternal`), so it needs only Node.
+FROM node:24-bookworm-slim AS ssr
+WORKDIR /app
+COPY --from=assets --chown=node:node /app/bootstrap/ssr ./bootstrap/ssr
+RUN echo '{"type":"module"}' > package.json
+ENV NODE_ENV=production
+USER node
+EXPOSE 13714
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3     CMD node -e "fetch('http://127.0.0.1:13714/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+CMD ["node", "bootstrap/ssr/ssr.js"]
 
 # --- Backend: release binary -------------------------------------------------
 FROM rust:1-slim-bookworm AS server

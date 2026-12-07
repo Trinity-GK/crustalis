@@ -28,6 +28,11 @@ pub struct Cms {
     /// audit log and per-IP rate limits are the visitor's, not the proxy's.
     #[env("TRUSTED_PROXIES", separator = ",")]
     pub trusted_proxies: Vec<String>,
+
+    /// Where the public site's server-side rendering (SSR) server listens, when it runs apart from
+    /// the app (its own container). Unset, the app uses `node bootstrap/ssr/app.js` on this machine.
+    #[env("SSR_URL")]
+    pub ssr_url: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

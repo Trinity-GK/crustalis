@@ -161,6 +161,11 @@ fn admin(route: &mut Router) {
                 .put("/pages/{page}/translations/{locale}", admin::page_translations::update)
                 .middleware(precognitive);
             route.delete("/pages/{page}/translations/{locale}", admin::page_translations::destroy);
+            route.post(
+                "/page-changes/{page_change}/approval",
+                admin::page_change_approvals::store,
+            );
+            route.delete("/page-changes/{page_change}", admin::page_changes::destroy);
 
             route
                 .middleware(require_permission(Permission::MediaManage))

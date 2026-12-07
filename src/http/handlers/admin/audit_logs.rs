@@ -4,6 +4,7 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::models::{AuditLog, Permission, User};
+use ts_rs::TS;
 
 /// How long the audit log keeps entries before the scheduler prunes them.
 pub const RETENTION_DAYS: i64 = 365;
@@ -17,6 +18,8 @@ pub struct AuditFilters {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(TS)]
+#[ts(export, rename = "AuditEntry")]
 struct Row {
     #[serde(flatten)]
     log: AuditLog,

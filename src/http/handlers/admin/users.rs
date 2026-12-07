@@ -10,6 +10,7 @@ use crate::http::handlers::admin::pages::escape_like;
 use crate::http::precognition::Form;
 use crate::models::{PersonalAccessToken, Role, User, UserPolicy};
 use crate::support::audit::Entry;
+use ts_rs::TS;
 
 #[laravel::input(fills = User)]
 #[validate(authorize(UserPolicy::create))]
@@ -217,7 +218,8 @@ pub async fn destroy(Authenticated(admin): Authenticated<User>, user: User) -> l
     Ok(redirect!(index))
 }
 
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, TS)]
+#[ts(export)]
 struct RoleOption {
     label: String,
     value: String,

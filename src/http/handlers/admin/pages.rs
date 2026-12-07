@@ -5,9 +5,12 @@ use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::http::precognition::Form;
-use crate::models::{Page as CmsPage, PagePolicy, PageRevision, PageStatus, PageTranslation, User};
+use crate::models::{
+    Page as CmsPage, PageChange, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, User,
+};
 use crate::support::audit::Entry;
 use crate::support::i18n::LocaleConfig;
+use ts_rs::TS;
 
 #[laravel::input(fills = CmsPage)]
 #[validate(authorize(PagePolicy::create))]
@@ -73,11 +76,14 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<PageFilters>
         .count()
         .await?;
 
+    let awaiting_approval: Vec<u64> = PageChange::query().pluck(PageChange::page_id).await?;
+
     Ok(inertia::render(
         "admin/pages/Index",
         props! {
             pages,
             trashed,
+            "awaitingApproval" => awaiting_approval,
             "filters" => json!({ "search": search, "status": filters.status }),
             "canPublish" => user.can(PagePolicy::publish, ()).await?,
         },
@@ -139,6 +145,7 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
         "admin/pages/Form",
         props! {
             "translations" => PageTranslation::of(&page).await?,
+            "changes" => pending_changes(&page).await?,
             page,
             revisions,
             "languages" => languages(),
@@ -154,6 +161,10 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     if input.status != page.status && !user.can(PagePolicy::publish, ()).await? {
         invalid!(status => "Your role can't publish or unpublish pages.");
+    }
+
+    if user.can(PagePolicy::edits_need_approval, &page).await? {
+        return propose(&user, &page, &input).await;
     }
 
     let published_at = match input.status {
@@ -181,6 +192,60 @@ pub async fn update(
     inertia::flash("toast", "Page saved.")?;
 
     Ok(redirect!(edit, &page))
+}
+
+/// Changes waiting for approval, with who proposed them.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+#[derive(TS)]
+#[ts(export)]
+struct PendingChange {
+    #[serde(flatten)]
+    change: PageChange,
+    author_name: Option<String>,
+}
+
+async fn pending_changes(page: &CmsPage) -> laravel::Result<Vec<PendingChange>> {
+    let mut pending = Vec::new();
+
+    for change in PageChange::of(page).await? {
+        let author_name = match change.user_id {
+            Some(id) => User::find(id).await?.map(|author| author.name),
+            None => None,
+        };
+        pending.push(PendingChange { change, author_name });
+    }
+
+    Ok(pending)
+}
+
+/// A live page edited by someone who can't publish: the edits wait for a publisher's approval.
+async fn propose(user: &User, page: &CmsPage, input: &EditPage) -> laravel::Result<Redirect> {
+    PageChange::propose(
+        page,
+        "",
+        user.id,
+        Proposal {
+            title: &input.title,
+            slug: &input.slug,
+            excerpt: input.excerpt.clone(),
+            body: &input.body,
+        },
+    )
+    .await?;
+
+    Entry::new(
+        "page.changes_proposed",
+        format!("Sent changes to “{}” for approval", page.title),
+    )
+    .by(user.id)
+    .on("page", page.id)
+    .record()
+    .await;
+
+    inertia::flash("toast", "Your changes were sent for approval.")?;
+
+    Ok(redirect!(edit, page))
 }
 
 /// Moves a page to the trash. It disappears from the site and can be restored for 30 days.

@@ -3,10 +3,8 @@ import type { TableColumn } from '@nuxt/ui';
 import { computed } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import AdminLayout from '@/admin/layouts/AdminLayout.vue';
-import type { Role } from '@/shared/types';
+import type { RoleRow } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
-
-type RoleRow = Role & { permissionKeys: string[]; usersCount: number; canEdit: boolean };
 
 defineProps<{ roles: RoleRow[] }>();
 

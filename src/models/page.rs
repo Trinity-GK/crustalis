@@ -3,18 +3,22 @@ use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::models::User;
 use crate::models::role::Permission;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum, TS)]
 #[serde(rename_all = "snake_case")]
+#[ts(export)]
 pub enum PageStatus {
     Draft,
     Published,
 }
 
 #[model(route_key = "id")]
+#[derive(TS)]
+#[ts(export, rename = "CmsPage")]
 pub struct Page {
     pub id: u64,
     pub author_id: Option<u64>,
@@ -24,10 +28,14 @@ pub struct Page {
     pub body: String,
     #[default]
     pub status: PageStatus,
+    #[ts(type = "string | null")]
     pub published_at: Option<Timestamp>,
     /// Set when the page is in the trash; trashed pages are hidden everywhere but the trash.
+    #[ts(type = "string | null")]
     pub deleted_at: Option<Timestamp>,
+    #[ts(type = "string")]
     pub created_at: Timestamp,
+    #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
 
@@ -86,6 +94,12 @@ impl PagePolicy {
 
     pub async fn publish(user: &User) -> laravel::Result<bool> {
         user.can_do(Permission::PagesPublish).await
+    }
+
+    /// Whether `user`'s edits to `page` wait for approval instead of going live: the page is
+    /// published and they can't publish.
+    pub async fn edits_need_approval(user: &User, page: &Page) -> laravel::Result<bool> {
+        Ok(page.is_published() && !user.can_do(Permission::PagesPublish).await?)
     }
 
     pub async fn delete(user: &User, _page: &Page) -> laravel::Result<bool> {

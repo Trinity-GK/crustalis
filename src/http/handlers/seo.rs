@@ -4,8 +4,18 @@
 use laravel::prelude::*;
 
 use crate::models::{LocalizedPage, Page as CmsPage, PageTranslation};
+use crate::support::content_cache;
 
 pub async fn sitemap() -> laravel::Result<Response> {
+    let xml = content_cache::remember("sitemap", build_sitemap).await?;
+
+    Ok(xml
+        .into_response()
+        .with_header("content-type", "application/xml; charset=utf-8")
+        .with_header("cache-control", "public, max-age=3600"))
+}
+
+async fn build_sitemap() -> laravel::Result<String> {
     let base = base_url();
     let pages = CmsPage::live().order_by(CmsPage::id).limit(10_000).get().await?;
     let ids: Vec<u64> = pages.iter().map(|page| page.id).collect();
@@ -55,10 +65,7 @@ pub async fn sitemap() -> laravel::Result<Response> {
 
     xml.push_str("</urlset>\n");
 
-    Ok(xml
-        .into_response()
-        .with_header("content-type", "application/xml; charset=utf-8")
-        .with_header("cache-control", "public, max-age=3600"))
+    Ok(xml)
 }
 
 pub async fn robots() -> Response {

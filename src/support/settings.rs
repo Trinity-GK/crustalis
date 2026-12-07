@@ -4,9 +4,12 @@ use std::sync::Arc;
 
 use laravel::db::{self, values};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(TS)]
+#[ts(export)]
 pub struct SiteSettings {
     pub site_name: String,
     pub tagline: String,

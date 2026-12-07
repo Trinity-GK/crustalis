@@ -3,9 +3,15 @@ import { useForm } from '@inertiajs/vue3';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
-import type { CmsPage, PageTranslation } from '@/shared/types';
+import type { CmsPage, PageTranslation, PendingChange } from '@/shared/types';
 
-const props = defineProps<{ page: CmsPage; locale: string; translation: PageTranslation | null }>();
+const props = defineProps<{
+    page: CmsPage;
+    locale: string;
+    translation: PageTranslation | null;
+    /** The current user's own waiting changes, to keep editing instead of the live text. */
+    change?: PendingChange | null;
+}>();
 
 const { t } = useI18n();
 const siteUrl = useSiteUrl();
@@ -13,11 +19,13 @@ const siteUrl = useSiteUrl();
 const url = `/admin/pages/${props.page.id}/translations/${props.locale}`;
 
 // Precognition: checked live by the same Rust rules as the save.
+const startFrom = props.change ?? props.translation;
+
 const form = useForm('put', url, {
-    title: props.translation?.title ?? '',
-    slug: props.translation?.slug ?? props.page.slug,
-    excerpt: props.translation?.excerpt ?? '',
-    body: props.translation?.body ?? '',
+    title: startFrom?.title ?? '',
+    slug: startFrom?.slug ?? props.page.slug,
+    excerpt: startFrom?.excerpt ?? '',
+    body: startFrom?.body ?? '',
 });
 
 const language = LANGUAGE_NAMES[props.locale] ?? props.locale;

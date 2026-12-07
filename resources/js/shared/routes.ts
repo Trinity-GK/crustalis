@@ -7,6 +7,8 @@ export const routes = {
     'admin.media.index': { methods: ['GET'], uri: '/admin/media' },
     'admin.media.store': { methods: ['POST'], uri: '/admin/media' },
     'admin.media.update': { methods: ['PUT'], uri: '/admin/media/{media}' },
+    'admin.page_change_approvals.store': { methods: ['POST'], uri: '/admin/page-changes/{page_change}/approval' },
+    'admin.page_changes.destroy': { methods: ['DELETE'], uri: '/admin/page-changes/{page_change}' },
     'admin.page_revisions.update': { methods: ['PUT'], uri: '/admin/pages/{page}/revisions/{revision}' },
     'admin.page_translations.destroy': { methods: ['DELETE'], uri: '/admin/pages/{page}/translations/{locale}' },
     'admin.page_translations.update': { methods: ['PUT'], uri: '/admin/pages/{page}/translations/{locale}' },

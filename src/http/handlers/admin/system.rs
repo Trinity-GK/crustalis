@@ -14,13 +14,17 @@ use serde_json::json;
 use crate::models::{Permission, User};
 use crate::support::audit::Entry;
 use crate::support::backups;
+use ts_rs::TS;
 
 #[derive(FromRow, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(TS)]
+#[ts(export)]
 struct FailedJob {
     job_id: String,
     queue: String,
     error: String,
+    #[ts(type = "string")]
     failed_at: Timestamp,
 }
 

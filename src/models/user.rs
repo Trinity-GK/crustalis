@@ -9,13 +9,16 @@ use laravel::time::Timestamp;
 
 use crate::models::role::{Permission, SUPER_ROLE, permissions_for};
 use crate::support::two_factor;
+use ts_rs::TS;
 
 #[model]
-#[derive(Authenticatable)]
+#[derive(Authenticatable, TS)]
+#[ts(export)]
 pub struct User {
     pub id: u64,
     pub name: String,
     pub email: String,
+    #[ts(type = "string | null")]
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
@@ -24,17 +27,21 @@ pub struct User {
     /// The key of the user's role in the `roles` table.
     #[default]
     pub role: String,
+    #[ts(type = "string | null")]
     pub suspended_at: Option<Timestamp>,
     #[serde(skip)]
     pub two_factor_secret: Option<Encrypted<String>>,
     #[serde(skip)]
     pub two_factor_recovery_codes: Option<Encrypted<Vec<String>>>,
+    #[ts(type = "string | null")]
     pub two_factor_confirmed_at: Option<Timestamp>,
     #[serde(skip)]
     pub two_factor_last_step: Option<i64>,
     /// The language the user chose, for pages and email when they have no session choice.
     pub locale: Option<String>,
+    #[ts(type = "string")]
     pub created_at: Timestamp,
+    #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
 

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { SiteSettings } from '@/shared/types';
 import { useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/admin/layouts/AdminLayout.vue';
 import { useI18n } from '@/shared/i18n';
 
 const props = defineProps<{
-    settings: { siteName: string; tagline: string; contactEmail: string; footerText: string };
+    settings: SiteSettings;
 }>();
 
 const { t } = useI18n();

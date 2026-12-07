@@ -3,15 +3,17 @@ import { router, useForm } from '@inertiajs/vue3';
 import type { TabsItem } from '@nuxt/ui';
 import { computed, ref } from 'vue';
 import PageTranslationForm from '@/admin/components/PageTranslationForm.vue';
+import PendingChangePanel from '@/admin/components/PendingChangePanel.vue';
 import AdminLayout from '@/admin/layouts/AdminLayout.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
-import type { CmsPage, PageRevision, PageStatus, PageTranslation } from '@/shared/types';
+import type { CmsPage, PageRevision, PageStatus, PageTranslation, PendingChange } from '@/shared/types';
 
 const props = defineProps<{
     page: CmsPage | null;
     revisions: PageRevision[];
     translations: PageTranslation[];
+    changes?: PendingChange[];
     languages: { original: string; translations: string[] };
     canPublish: boolean;
 }>();
@@ -19,12 +21,19 @@ const props = defineProps<{
 const { t, locale } = useI18n();
 const siteUrl = useSiteUrl();
 
+function changeFor(code: string): PendingChange | null {
+    return props.changes?.find((change) => change.locale === code) ?? null;
+}
+
+// Someone without publishing rights keeps working on their waiting changes, not the live text.
+const startFrom = !props.canPublish ? (changeFor('') ?? props.page) : props.page;
+
 // Precognition: the same Rust rules that guard the save run live as fields lose focus.
 const form = useForm(props.page ? 'put' : 'post', props.page ? `/admin/pages/${props.page.id}` : '/admin/pages', {
-    title: props.page?.title ?? '',
-    slug: props.page?.slug ?? '',
-    excerpt: props.page?.excerpt ?? '',
-    body: props.page?.body ?? '',
+    title: startFrom?.title ?? '',
+    slug: startFrom?.slug ?? '',
+    excerpt: startFrom?.excerpt ?? '',
+    body: startFrom?.body ?? '',
     status: (props.page?.status ?? 'draft') as PageStatus,
 });
 
@@ -117,6 +126,14 @@ function submit(): void {
             :class="tabs.length === 1 ? 'hidden' : ''"
         />
 
+        <PendingChangePanel
+            v-if="page && changeFor(activeTab === 'original' ? '' : activeTab)"
+            :key="`change-${activeTab}`"
+            :change="changeFor(activeTab === 'original' ? '' : activeTab)!"
+            :live="activeTab === 'original' ? page : translationFor(activeTab)"
+            :can-publish="canPublish"
+        />
+
         <div v-if="activeTab !== 'original'" class="max-w-3xl">
             <PageTranslationForm
                 v-if="page"
@@ -124,6 +141,7 @@ function submit(): void {
                 :page="page"
                 :locale="activeTab"
                 :translation="translationFor(activeTab)"
+                :change="canPublish ? null : changeFor(activeTab)"
             />
         </div>
 

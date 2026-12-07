@@ -1,9 +1,17 @@
 use laravel::inertia::{self, Page, props};
 
 use crate::models::{LocalizedPage, Page as CmsPage, PageTranslation};
-use crate::support::i18n;
+use crate::support::{content_cache, i18n};
 
 pub async fn show() -> laravel::Result<Page> {
+    let locale = i18n::current();
+    let pages = content_cache::remember(&format!("home:{locale}"), async || latest(&locale).await).await?;
+
+    Ok(inertia::render("Home", props! { pages }))
+}
+
+/// The newest published pages, each in `locale` when it has that translation.
+async fn latest(locale: &str) -> laravel::Result<serde_json::Value> {
     let pages = CmsPage::live()
         .order_by(CmsPage::published_at.desc())
         .order_by(CmsPage::id.desc())
@@ -11,17 +19,16 @@ pub async fn show() -> laravel::Result<Page> {
         .get()
         .await?;
 
-    let locale = i18n::current();
     let ids: Vec<u64> = pages.iter().map(|page| page.id).collect();
     let translations = PageTranslation::query()
-        .filter(PageTranslation::locale.eq(&locale) & PageTranslation::page_id.is_in(ids))
+        .filter(PageTranslation::locale.eq(locale) & PageTranslation::page_id.is_in(ids))
         .get()
         .await?;
 
     let pages: Vec<LocalizedPage> = pages
         .into_iter()
-        .map(|page| LocalizedPage::best(page, &translations, &locale))
+        .map(|page| LocalizedPage::best(page, &translations, locale))
         .collect();
 
-    Ok(inertia::render("Home", props! { pages }))
+    Ok(serde_json::to_value(pages)?)
 }

@@ -16,6 +16,7 @@ use crate::emit;
 use crate::events::{OtherDeviceLogout, SessionRevoked};
 use crate::models::User;
 use crate::support::{fingerprint, request_info};
+use ts_rs::TS;
 
 #[derive(FromRow)]
 struct SessionRow {
@@ -27,10 +28,13 @@ struct SessionRow {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(TS)]
+#[ts(export)]
 struct BrowserSession {
     id: String,
     device: String,
     ip_address: Option<String>,
+    #[ts(type = "string")]
     last_active: Timestamp,
     is_current: bool,
 }

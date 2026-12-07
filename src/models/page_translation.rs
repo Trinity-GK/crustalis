@@ -1,13 +1,16 @@
-use laravel::model::model;
+use laravel::model::{create, model, update};
 use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::models::Page;
 use crate::support::i18n::LocaleConfig;
+use ts_rs::TS;
 
 /// A page's content in a language other than the default. Status, publishing and the trash belong
 /// to the page, so a translation is live exactly when its page is.
 #[model]
+#[derive(TS)]
+#[ts(export)]
 pub struct PageTranslation {
     pub id: u64,
     pub page_id: u64,
@@ -16,11 +19,52 @@ pub struct PageTranslation {
     pub slug: String,
     pub excerpt: Option<String>,
     pub body: String,
+    #[ts(type = "string")]
     pub created_at: Timestamp,
+    #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
 
 impl PageTranslation {
+    /// Creates or replaces `page`'s translation into `locale`.
+    pub async fn save(
+        page: &Page,
+        locale: &str,
+        title: &str,
+        slug: &str,
+        excerpt: Option<String>,
+        body: &str,
+    ) -> laravel::Result<Self> {
+        let existing = Self::query()
+            .filter(Self::page_id.eq(page.id) & Self::locale.eq(locale))
+            .first()
+            .await?;
+
+        match existing {
+            Some(mut translation) => {
+                update!(translation {
+                    title,
+                    slug,
+                    excerpt,
+                    body
+                })
+                .await?;
+                Ok(translation)
+            }
+            None => {
+                create!(PageTranslation {
+                    page_id: page.id,
+                    locale,
+                    title,
+                    slug,
+                    excerpt,
+                    body,
+                })
+                .await
+            }
+        }
+    }
+
     pub async fn of(page: &Page) -> laravel::Result<Vec<Self>> {
         Self::query()
             .filter(Self::page_id.eq(page.id))
@@ -31,7 +75,8 @@ impl PageTranslation {
 }
 
 /// A page as a reader sees it in one language: the page with that language's text, and its URL.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, TS)]
+#[ts(export)]
 pub struct LocalizedPage {
     #[serde(flatten)]
     pub page: Page,

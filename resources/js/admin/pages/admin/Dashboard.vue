@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import AdminLayout from '@/admin/layouts/AdminLayout.vue';
-import type { AuditEntry } from '@/shared/types';
-import { useI18n } from '@/shared/i18n';
+import type { Approval, AuditEntry } from '@/shared/types';
+import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 
 const props = defineProps<{
     stats: { users: number; pages: number; published: number; media: number };
     activity: AuditEntry[];
+    approvals: Approval[];
 }>();
 
 const { t, locale } = useI18n();
@@ -32,6 +33,32 @@ const cards = computed(() => [
                 </div>
             </UCard>
         </div>
+
+        <UCard v-if="approvals.length" class="mt-6">
+            <template #header>
+                <p class="font-medium text-highlighted">{{ t('Waiting for your approval') }}</p>
+            </template>
+            <ul class="divide-y divide-default">
+                <li
+                    v-for="approval in approvals"
+                    :key="`${approval.pageId}-${approval.locale}`"
+                    class="flex items-center justify-between gap-4 py-2 text-sm"
+                >
+                    <div class="min-w-0">
+                        <ULink :to="`/admin/pages/${approval.pageId}/edit`" class="font-medium text-highlighted">
+                            {{ approval.pageTitle }}
+                        </ULink>
+                        <p class="text-xs text-muted">
+                            {{ approval.locale ? (LANGUAGE_NAMES[approval.locale] ?? approval.locale) : t('Original') }}
+                            · {{ approval.authorName ?? t('Unknown') }}
+                        </p>
+                    </div>
+                    <span class="shrink-0 text-xs text-muted">{{
+                        new Date(approval.updatedAt).toLocaleString(locale)
+                    }}</span>
+                </li>
+            </ul>
+        </UCard>
 
         <UCard class="mt-6">
             <template #header>

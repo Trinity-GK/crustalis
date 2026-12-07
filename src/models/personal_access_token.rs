@@ -1,8 +1,11 @@
 use laravel::model::model;
 use laravel::time::Timestamp;
+use ts_rs::TS;
 
 /// An API token. Only a SHA-256 hash of the token is stored; the plain text is shown once, at creation.
 #[model]
+#[derive(TS)]
+#[ts(export)]
 pub struct PersonalAccessToken {
     pub id: u64,
     pub user_id: u64,
@@ -13,9 +16,13 @@ pub struct PersonalAccessToken {
     pub prefix: String,
     /// A JSON array of abilities, like `["pages:read"]`.
     pub abilities: String,
+    #[ts(type = "string | null")]
     pub last_used_at: Option<Timestamp>,
+    #[ts(type = "string | null")]
     pub expires_at: Option<Timestamp>,
+    #[ts(type = "string")]
     pub created_at: Timestamp,
+    #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
 

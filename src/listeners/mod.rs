@@ -1,6 +1,7 @@
-//! Every authentication event lands in the audit log.
+//! Every authentication event lands in the audit log, and page writes refresh the public site's cache.
 
 use laravel::event::{Event, listener};
+use laravel::model::{Created, Deleted, Updated};
 use serde_json::json;
 
 use crate::events::{
@@ -8,7 +9,9 @@ use crate::events::{
     PasswordUpdated, RecoveryCodeUsed, RecoveryCodesGenerated, Registered, SessionRevoked, TwoFactorChallengeFailed,
     TwoFactorDisabled, TwoFactorEnabled,
 };
+use crate::models::{Page, PageTranslation};
 use crate::support::audit::Entry;
+use crate::support::content_cache;
 
 #[listener]
 pub async fn audit_registered(event: Event<Registered>) {
@@ -155,4 +158,42 @@ pub async fn audit_two_factor_challenge_failed(event: Event<TwoFactorChallengeFa
         .on("user", event.user_id)
         .record()
         .await;
+}
+
+// --- Public site cache ---------------------------------------------------------------------------
+
+#[listener]
+pub async fn page_created(_: Event<Created<Page>>) {
+    content_changed().await;
+}
+
+#[listener]
+pub async fn page_updated(_: Event<Updated<Page>>) {
+    content_changed().await;
+}
+
+#[listener]
+pub async fn page_deleted(_: Event<Deleted<Page>>) {
+    content_changed().await;
+}
+
+#[listener]
+pub async fn translation_created(_: Event<Created<PageTranslation>>) {
+    content_changed().await;
+}
+
+#[listener]
+pub async fn translation_updated(_: Event<Updated<PageTranslation>>) {
+    content_changed().await;
+}
+
+#[listener]
+pub async fn translation_deleted(_: Event<Deleted<PageTranslation>>) {
+    content_changed().await;
+}
+
+async fn content_changed() {
+    if let Err(error) = content_cache::changed().await {
+        laravel::report(error);
+    }
 }

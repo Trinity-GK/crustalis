@@ -16,7 +16,5 @@ pub async fn show(auth: Auth<User>, Params((locale, slug)): Params<(String, Stri
     let page = CmsPage::find_or_fail(translation.page_id).await?;
     auth.authorize(PagePolicy::view, &page).await?;
 
-    let translations = PageTranslation::of(&page).await?;
-
-    pages::render(page, Some(&translation), &translations)
+    pages::render(page, Some(&translation)).await
 }

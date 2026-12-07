@@ -1,4 +1,5 @@
-# Site and admin as separate containers from one image, plus a queue worker, the scheduler and Postgres.
+# Site and admin as separate containers from one image, plus a queue worker, the scheduler, a
+# server-side rendering (SSR) container for the public site, and Postgres.
 # Uploaded media lives on a volume both web services mount; backups on one only the admin side sees.
 #
 #   cp docker/compose.env.example docker/compose.env   # then set APP_KEY and DB_PASSWORD
@@ -8,7 +9,9 @@
 # First admin: docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
 
 x-app: &app
-    build: .
+    build:
+        context: .
+        target: runtime
     image: laravel-rust-cms:latest
     restart: unless-stopped
     environment: &app-env
@@ -74,8 +77,19 @@ services:
             APP_ROLE: site
             APP_URL: ${SITE_URL:-http://localhost:8000}
             SESSION_COOKIE: cms_site_session
+            # Public pages arrive as finished HTML; if the SSR server is down they render in the browser.
+            INERTIA_SSR: 'true'
+            SSR_URL: http://ssr:13714
         ports:
             - '8000:8000'
+
+    # Renders the public site's pages to HTML for the site container. Not published to the host.
+    ssr:
+        build:
+            context: .
+            target: ssr
+        image: laravel-rust-cms-ssr:latest
+        restart: unless-stopped
 
     admin:
         <<: *app
