@@ -2,8 +2,8 @@
 //!
 //! - History is the last 50 messages, kept in the cache so the example needs no table (a real chat
 //!   would use a model). A cache lock keeps two messages sent at once from overwriting each other.
-//! - A new message is broadcast on the presence channel `examples.chat` with `to_others()`; the
-//!   sender's page adds the message from this handler's JSON answer instead.
+//! - A new message is broadcast right away (not queued) on the presence channel `examples.chat` with
+//!   `to_others()`; the sender's page adds the message from this handler's JSON answer instead.
 //! - "Is typing…" never reaches the server: browsers send it to each other as a whisper (a Pusher
 //!   client event) on the same channel. See `Chat.vue`.
 
@@ -70,11 +70,16 @@ pub async fn store(
         })
         .await?;
 
-    laravel::broadcast::event(ExampleChatMessage {
+    // The message is saved either way, so a WebSocket hiccup is reported rather than failing the send:
+    // the others see it on their next page load.
+    let broadcast = laravel::broadcast::event(ExampleChatMessage {
         message: message.clone(),
     })
     .to_others()
-    .await?;
+    .await;
+    if let Err(error) = broadcast {
+        laravel::report(error);
+    }
 
     Ok(Json(message))
 }

@@ -112,6 +112,7 @@ async fn live_2_saving_a_page_tells_staff_and_the_other_editors(app: Application
             && event.payload["by"] == editor.name.as_str()
             && event.payload["proposed"] == false
             && event.socket.as_deref() == Some("1234.5678")
+            && !event.queued
     });
 
     Ok(())

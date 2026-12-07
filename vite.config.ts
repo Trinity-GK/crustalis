@@ -61,11 +61,14 @@ export default defineConfig({
         // Vue DevTools while developing (like Nuxt DevTools): Alt+Shift+D opens it in the page. The
         // pages come from Rust, not Vite's index.html, so it attaches to each app's entry instead.
         vueDevTools({ appendTo: /resources\/js\/(site|admin)\/app\.ts$/ }),
+        // The built SSR bundle carries its dependencies, so its container needs only Node and
+        // bootstrap/ssr. Builds only: the dev server must load packages like Vue from node_modules as
+        // they are, since inlining a CommonJS entry fails with "module is not defined".
+        {
+            name: 'ssr-bundle-dependencies',
+            config: (_, { command }) => (command === 'build' ? { ssr: { noExternal: true } } : {}),
+        },
     ]),
-    // The SSR bundle carries its dependencies, so its container needs only Node and bootstrap/ssr.
-    ssr: {
-        noExternal: true,
-    },
     server: {
         host: 'localhost',
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.

@@ -5,6 +5,10 @@ use app::models::User;
 use laravel::broadcast;
 use laravel::testing::prelude::*;
 
+fn examples_off() -> Application {
+    app::testing::configure().with_env("EXAMPLES_ENABLED", "false").create()
+}
+
 fn examples_on() -> Application {
     app::testing::configure().with_env("EXAMPLES_ENABLED", "true").create()
 }
@@ -25,7 +29,7 @@ async fn staff() -> laravel::Result<User> {
     User::factory().editor().with_two_factor().create().await
 }
 
-#[laravel::test]
+#[laravel::test(app = examples_off)]
 async fn ex_1_examples_are_off_unless_enabled(app: Application) -> laravel::Result<()> {
     let editor = staff().await?;
 
@@ -249,6 +253,8 @@ async fn ex_7_chat_keeps_history_and_tells_everyone_else(app: Application) -> la
         event.channels == ["presence-examples.chat"]
             && event.payload["message"]["text"] == "Hello, Eddie"
             && event.socket.as_deref() == Some("1.2")
+            // Published right away: a queued broadcast waits for the worker's next poll.
+            && !event.queued
     });
 
     Ok(())

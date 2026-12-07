@@ -5,7 +5,7 @@
         "dev": "concurrently --kill-others --names site,admin,queue,vite --prefix-colors blue,cyan,green,magenta \"npm run dev:site\" \"npm run dev:admin\" \"npm run dev:queue\" \"npm run dev:vite\"",
         "dev:queue": "nodemon --config nodemon.queue.json",
         "dev:vite": "vp dev",
-        "dev:reverb": "cargo run --quiet --target-dir target/queue -- reverb:start",
+        "dev:reverb": "cargo run --quiet --target-dir target/reverb -- reverb:start",
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/ssr.js",

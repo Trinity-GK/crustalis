@@ -91,17 +91,21 @@ pub struct TwoFactorChallengeFailed {
 }
 
 // --- Realtime -----------------------------------------------------------------------------------
+//
+// These publish `immediately` instead of through the queue: they exist to update screens people are
+// looking at, and a queued broadcast waits for the worker's next poll (seconds, when it's idle). A
+// broadcast that fails is reported and dropped; the next page load shows the same data anyway.
 
 /// Pages, translations or changes awaiting approval were written. Staff screens that list content
 /// (the overview, the pages list) refresh their live props when it arrives. It carries no data, so
 /// nothing reaches a subscriber that their next page load wouldn't show them anyway.
 #[derive(Event)]
-#[event(broadcast(private = "staff"))]
+#[event(broadcast(private = "staff", immediately))]
 pub struct ContentChanged {}
 
 /// Someone saved (or proposed a change to) a page while others may have its editor open.
 #[derive(Event)]
-#[event(broadcast(presence = "pages.{page_id}"))]
+#[event(broadcast(presence = "pages.{page_id}", immediately))]
 pub struct PageSaved {
     pub page_id: u64,
     pub by: String,
@@ -112,14 +116,14 @@ pub struct PageSaved {
 
 /// Someone pressed the live-props example's button; the counter on every open copy reloads.
 #[derive(Event)]
-#[event(broadcast(private = "examples"))]
+#[event(broadcast(private = "examples", immediately))]
 pub struct ExampleClicked {
     pub clicks: u64,
 }
 
 /// A message for the other staff on the events example.
 #[derive(Event)]
-#[event(broadcast(private = "examples"))]
+#[event(broadcast(private = "examples", immediately))]
 pub struct ExampleMessage {
     pub from: String,
     pub text: String,
@@ -127,14 +131,14 @@ pub struct ExampleMessage {
 
 /// A message in the chat example, for everyone else in the room.
 #[derive(Event)]
-#[event(broadcast(presence = "examples.chat"))]
+#[event(broadcast(presence = "examples.chat", immediately))]
 pub struct ExampleChatMessage {
     pub message: crate::http::handlers::admin::examples::chat::ChatMessage,
 }
 
 /// A message for everyone on the public site's example page (a public channel: anyone can hear it).
 #[derive(Event)]
-#[event(broadcast(public = "announcements"))]
+#[event(broadcast(public = "announcements", immediately))]
 pub struct ExampleAnnouncement {
     pub text: String,
 }
