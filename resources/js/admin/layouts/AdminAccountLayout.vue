@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { computed } from 'vue';
-import AdminLayout from '@/admin/layouts/AdminLayout.vue';
 import { useI18n } from '@/shared/i18n';
 
-defineProps<{ title: string; description?: string }>();
+// Sits inside AdminLayout on account pages (named layout `account`); pages set its heading through <PageMeta>.
+defineProps<{ title?: string; description?: string }>();
 
 const page = usePage();
 const { t } = useI18n();
@@ -39,7 +39,9 @@ const sections = computed<NavigationMenuItem[]>(() => [
 </script>
 
 <template>
-    <AdminLayout :title="t('My account')">
+    <Head :title="title" />
+
+    <div>
         <UNavigationMenu :items="sections" highlight class="mb-6 border-b border-default" />
 
         <div class="max-w-xl">
@@ -47,5 +49,5 @@ const sections = computed<NavigationMenuItem[]>(() => [
             <p v-if="description" class="mb-6 text-sm text-muted">{{ description }}</p>
             <slot />
         </div>
-    </AdminLayout>
+    </div>
 </template>

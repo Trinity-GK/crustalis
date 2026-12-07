@@ -3,6 +3,8 @@
 export const routes = {
     'admin.audit_logs.index': { methods: ['GET'], uri: '/admin/audit' },
     'admin.dashboard.show': { methods: ['GET'], uri: '/admin' },
+    'admin.markdown_previews.store': { methods: ['POST'], uri: '/admin/markdown-previews' },
+    'admin.media_library.index': { methods: ['GET'], uri: '/admin/media-library' },
     'admin.media.destroy': { methods: ['DELETE'], uri: '/admin/media/{media}' },
     'admin.media.index': { methods: ['GET'], uri: '/admin/media' },
     'admin.media.store': { methods: ['POST'], uri: '/admin/media' },

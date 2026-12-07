@@ -74,7 +74,10 @@ The same ideas, with Rust on the server and Inertia instead of Nuxt's router:
 | Nuxt | Here |
 | --- | --- |
 | `pages/` and `nuxi add page` | Rust routes in [src/routes/web.rs](src/routes/web.rs); `npm run make:page -- pricing` (or `admin/reports`) scaffolds the handler, route, Vue page and test |
-| `useFetch` / `useAsyncData` | The handler returns the page's props; no API layer for pages |
+| `useFetch` / `useAsyncData` | The handler returns the page's props; no API layer for pages. For data that isn't a page visit, Inertia's `useHttp` with response types generated from Rust (the page editor's live preview and image picker in [MarkdownEditor.vue](resources/js/admin/components/MarkdownEditor.vue)) |
+| `layouts/` and `definePageMeta` | Persistent layouts chosen by page name in [resources/js/admin/app.ts](resources/js/admin/app.ts); pages set their title with `<PageMeta>` and header buttons with `<PageActions>`. The sidebar, menus and toasts stay mounted between pages. The public site keeps per-page layouts so its SEO tags render on the server |
+| `pageTransition` | Page content cross-fades with the View Transitions API ([resources/js/shared/transitions.ts](resources/js/shared/transitions.ts)); off for reduced motion |
+| `<ClientOnly>` | [ClientOnly.vue](resources/js/shared/components/ClientOnly.vue), with `<LocalTime>` built on it to show times in the visitor's time zone |
 | Typed `$fetch` and route types | Props and shared props generated from Rust structs (`npm run types:generate`); `route('admin.pages.edit', { page: 3 })` from the Rust router |
 | `<NuxtLink>` prefetching | `<Link prefetch>` on the site; the admin prefetches any page link on hover ([resources/js/shared/prefetch.ts](resources/js/shared/prefetch.ts)) |
 | SSR + hydration | Node SSR server for the public site (`INERTIA_SSR`); the admin renders in the browser |
@@ -87,6 +90,7 @@ The same ideas, with Rust on the server and Inertia instead of Nuxt's router:
 | Server middleware | Rust middleware ([src/http/middleware](src/http/middleware)) |
 | Nuxt DevTools | Vue DevTools while `npm run dev` runs (Alt+Shift+D) |
 | `nuxt.config` runtime config | `.env` settings, typed as Rust config sections |
+| Auto-imports | Nuxt UI's components and composables are auto-imported in the admin; Vue APIs and the site's components are imported explicitly, by choice |
 
 **Types from Rust.** The data the server sends (models, page props and the shared props every page gets) is typed in Rust and generated into [resources/js/shared/generated](resources/js/shared/generated) with [ts-rs](https://github.com/Aleph-Alpha/ts-rs): a struct gets `#[derive(TS)] #[ts(export)]`, and `npm run types:generate` writes the TypeScript. [resources/js/shared/types.ts](resources/js/shared/types.ts) re-exports them, so renaming a field in Rust fails `npm run types:check` where Vue still uses the old name. Run it after changing those structs.
 

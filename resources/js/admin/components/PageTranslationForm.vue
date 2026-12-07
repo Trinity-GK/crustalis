@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
+import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 import type { CmsPage, PageTranslation, PendingChange } from '@/shared/types';
@@ -85,13 +86,7 @@ const language = LANGUAGE_NAMES[props.locale] ?? props.locale;
         </UFormField>
 
         <UFormField :label="t('Body')" name="body" required :error="form.errors.body">
-            <UTextarea
-                v-model="form.body"
-                class="w-full font-mono"
-                :rows="16"
-                :lang="locale"
-                @blur="form.validate('body')"
-            />
+            <MarkdownEditor v-model="form.body" :lang="locale" @blur="form.validate('body')" />
         </UFormField>
 
         <div class="flex items-center gap-2">

@@ -12,6 +12,7 @@ export type * from './CmsPage';
 export type * from './FailedJob';
 export type * from './Honeypot';
 export type * from './LocalizedPage';
+export type * from './MarkdownPreview';
 export type * from './Media';
 export type * from './MediaItem';
 export type * from './MediaUrls';

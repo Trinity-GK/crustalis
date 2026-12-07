@@ -168,6 +168,10 @@ fn admin(route: &mut Router) {
                 admin::page_change_approvals::store,
             );
             route.delete("/page-changes/{page_change}", admin::page_changes::destroy);
+            route
+                .post("/markdown-previews", admin::markdown_previews::store)
+                .middleware(Throttle::per_minute(120).bucket("markdown-previews"));
+            route.get("/media-library", admin::media_library::index);
 
             route
                 .middleware(require_permission(Permission::MediaManage))

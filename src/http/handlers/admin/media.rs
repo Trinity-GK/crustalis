@@ -32,10 +32,19 @@ pub struct EditMedia {
 
 #[derive(Serialize, TS)]
 #[ts(export)]
-struct MediaItem {
+pub struct MediaItem {
     #[serde(flatten)]
     media: Media,
     urls: MediaUrls,
+}
+
+impl From<Media> for MediaItem {
+    fn from(media: Media) -> Self {
+        Self {
+            urls: media.urls(),
+            media,
+        }
+    }
 }
 
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
@@ -45,10 +54,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
         .order_by(Media::id.desc())
         .paginate(48)
         .await?
-        .map(|media| MediaItem {
-            urls: media.urls(),
-            media,
-        });
+        .map(MediaItem::from);
 
     Ok(inertia::render(
         "admin/media/Index",

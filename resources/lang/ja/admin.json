@@ -204,5 +204,10 @@
     "No differences from the live page.": "公開中のページとの違いはありません。",
     "Theme": "テーマ",
     "Light": "ライト",
-    "Dark": "ダーク"
+    "Dark": "ダーク",
+    "Write": "編集",
+    "Preview": "プレビュー",
+    "Insert image": "画像を挿入",
+    "Search by name or alt text": "ファイル名または代替テキストで検索",
+    "No images found. Upload them on the Media page.": "画像が見つかりません。メディアページからアップロードしてください。"
 }

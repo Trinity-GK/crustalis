@@ -1,11 +1,24 @@
 import '../../css/admin.css';
 import { createInertiaApp, router } from '@inertiajs/vue3';
+import { withPageTransitions } from '@/shared/transitions';
 import ui from '@nuxt/ui/vue-plugin';
+import AdminAccountLayout from '@/admin/layouts/AdminAccountLayout.vue';
+import AdminAuthLayout from '@/admin/layouts/AdminAuthLayout.vue';
+import AdminLayout from '@/admin/layouts/AdminLayout.vue';
 import { prefetchOnHover } from '@/shared/prefetch';
 
 void createInertiaApp({
     progress: {
         color: '#4f46e5',
+    },
+    defaults: { visitOptions: withPageTransitions },
+    // Persistent layouts, like Nuxt's: picked by page name and kept mounted while pages change, so the
+    // sidebar, open menus and toasts survive navigation. Pages describe themselves with <PageMeta>.
+    layout: (name) => {
+        if (name === 'Error') return null;
+        if (name.startsWith('auth/')) return { auth: AdminAuthLayout };
+        if (name.startsWith('settings/')) return { app: AdminLayout, account: AdminAccountLayout };
+        return { app: AdminLayout };
     },
     withApp: (app) => {
         app.use(ui);

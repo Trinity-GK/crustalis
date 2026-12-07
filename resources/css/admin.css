@@ -1,6 +1,7 @@
 /* Admin panel: Tailwind + Nuxt UI. Served only by the admin service. */
 @import 'tailwindcss' source(none);
 @import '@nuxt/ui';
+@plugin '@tailwindcss/typography';
 
 @source '../js/admin';
 @source '../js/shared';
@@ -8,4 +9,38 @@
 @theme {
     --font-sans:
         ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+}
+
+/* Page transitions (resources/js/shared/transitions.ts): only the page content cross-fades. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+}
+
+::view-transition-old(page) {
+    animation: 120ms ease-out both page-fade-out;
+}
+
+::view-transition-new(page) {
+    animation: 180ms ease-in both page-fade-in;
+}
+
+@keyframes page-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes page-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
 }

@@ -9,7 +9,8 @@ import ThemeToggle from '@/admin/components/ThemeToggle.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { useI18n } from '@/shared/i18n';
 
-defineProps<{ title: string }>();
+// Stays mounted while pages change; pages set the title through <PageMeta> (named layout `app`).
+defineProps<{ title?: string }>();
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
@@ -94,7 +95,7 @@ const uiLocale = useUiLocale();
                 <template #header>
                     <UDashboardNavbar :title="title">
                         <template #right>
-                            <slot name="actions" />
+                            <div id="admin-page-actions" class="flex items-center gap-2" />
                             <LanguageSwitcher />
                             <ThemeToggle />
                         </template>
@@ -104,7 +105,7 @@ const uiLocale = useUiLocale();
                 <template #body>
                     <!-- The panel body is a flex column; without this wrapper, cards that clip their
                          overflow shrink to nothing on pages taller than the screen. -->
-                    <div>
+                    <div class="[view-transition-name:page]">
                         <slot />
                     </div>
                 </template>

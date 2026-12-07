@@ -136,3 +136,37 @@
         0 0 5px var(--primary);
     transform: rotate(3deg) translate(0, -4px);
 }
+
+/* Page transitions (resources/js/shared/transitions.ts): only the page content cross-fades. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+}
+
+::view-transition-old(page) {
+    animation: 120ms ease-out both page-fade-out;
+}
+
+::view-transition-new(page) {
+    animation: 180ms ease-in both page-fade-in;
+}
+
+@keyframes page-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes page-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}

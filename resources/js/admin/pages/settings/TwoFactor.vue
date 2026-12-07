@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import PageMeta from '@/admin/components/PageMeta.vue';
 import { useForm } from '@inertiajs/vue3';
-import AdminAccountLayout from '@/admin/layouts/AdminAccountLayout.vue';
 import { useI18n } from '@/shared/i18n';
 
 defineProps<{
@@ -21,153 +21,152 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <AdminAccountLayout
+    <PageMeta
         :title="t('Two-factor authentication')"
         :description="t('Staff accounts need a 6-digit code from an authenticator app on every sign-in.')"
-    >
-        <div class="space-y-6">
-            <UAlert
-                v-if="recoveryCodes"
-                color="warning"
-                variant="subtle"
-                icon="i-lucide-key-round"
-                :title="t('Save these recovery codes now')"
-                :description="t('Each one signs you in once if you lose your phone. They won\'t be shown again.')"
-            >
-                <template #description>
-                    <p>{{ t("Each one signs you in once if you lose your phone. They won't be shown again.") }}</p>
-                    <ul class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm">
-                        <li v-for="code in recoveryCodes" :key="code">{{ code }}</li>
-                    </ul>
-                </template>
-            </UAlert>
-
-            <template v-if="enabled">
-                <div class="flex items-center gap-3">
-                    <UBadge color="success" variant="subtle" icon="i-lucide-shield-check" :label="t('On')" />
-                    <span class="text-sm text-muted">{{
-                        t(':count recovery codes left', { count: recoveryCodesLeft ?? 0 })
-                    }}</span>
-                </div>
-
-                <UCard>
-                    <template #header>
-                        <p class="font-medium text-highlighted">{{ t('New recovery codes') }}</p>
-                        <p class="text-sm text-muted">{{ t('Replaces all of your current codes.') }}</p>
-                    </template>
-                    <form
-                        class="space-y-3"
-                        @submit.prevent="
-                            regenerate.post('/settings/two-factor/recovery-codes', {
-                                ...keep,
-                                onFinish: () => regenerate.reset(),
-                            })
-                        "
-                    >
-                        <UFormField :label="t('Current password')" :error="regenerate.errors.current_password">
-                            <UInput
-                                v-model="regenerate.current_password"
-                                type="password"
-                                autocomplete="current-password"
-                                class="w-full"
-                            />
-                        </UFormField>
-                        <UButton
-                            type="submit"
-                            :label="t('Generate new codes')"
-                            color="neutral"
-                            variant="outline"
-                            :loading="regenerate.processing"
-                        />
-                    </form>
-                </UCard>
-
-                <UCard>
-                    <template #header>
-                        <p class="font-medium text-highlighted">{{ t('Turn off two-factor authentication') }}</p>
-                        <p class="text-sm text-muted">{{ t("Staff without 2FA can't open the admin panel.") }}</p>
-                    </template>
-                    <form
-                        class="space-y-3"
-                        @submit.prevent="
-                            disable.delete('/settings/two-factor', { ...keep, onFinish: () => disable.reset() })
-                        "
-                    >
-                        <UFormField :label="t('Current password')" :error="disable.errors.current_password">
-                            <UInput
-                                v-model="disable.current_password"
-                                type="password"
-                                autocomplete="current-password"
-                                class="w-full"
-                            />
-                        </UFormField>
-                        <UButton type="submit" :label="t('Turn off')" color="error" :loading="disable.processing" />
-                    </form>
-                </UCard>
+    />
+    <div class="space-y-6">
+        <UAlert
+            v-if="recoveryCodes"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-key-round"
+            :title="t('Save these recovery codes now')"
+            :description="t('Each one signs you in once if you lose your phone. They won\'t be shown again.')"
+        >
+            <template #description>
+                <p>{{ t("Each one signs you in once if you lose your phone. They won't be shown again.") }}</p>
+                <ul class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm">
+                    <li v-for="code in recoveryCodes" :key="code">{{ code }}</li>
+                </ul>
             </template>
+        </UAlert>
 
-            <UCard v-else-if="setup">
+        <template v-if="enabled">
+            <div class="flex items-center gap-3">
+                <UBadge color="success" variant="subtle" icon="i-lucide-shield-check" :label="t('On')" />
+                <span class="text-sm text-muted">{{
+                    t(':count recovery codes left', { count: recoveryCodesLeft ?? 0 })
+                }}</span>
+            </div>
+
+            <UCard>
                 <template #header>
-                    <p class="font-medium text-highlighted">{{ t('Scan, then confirm') }}</p>
-                    <p class="text-sm text-muted">
-                        {{
-                            t(
-                                'Scan the QR code with your authenticator app (or type the setup key), then enter the code it shows.',
-                            )
-                        }}
-                    </p>
+                    <p class="font-medium text-highlighted">{{ t('New recovery codes') }}</p>
+                    <p class="text-sm text-muted">{{ t('Replaces all of your current codes.') }}</p>
                 </template>
-                <div class="space-y-6">
-                    <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                        <img
-                            :src="setup.qrCode"
-                            :alt="t('QR code for your authenticator app')"
-                            class="size-44 rounded-md border border-default bg-white p-2"
+                <form
+                    class="space-y-3"
+                    @submit.prevent="
+                        regenerate.post('/settings/two-factor/recovery-codes', {
+                            ...keep,
+                            onFinish: () => regenerate.reset(),
+                        })
+                    "
+                >
+                    <UFormField :label="t('Current password')" :error="regenerate.errors.current_password">
+                        <UInput
+                            v-model="regenerate.current_password"
+                            type="password"
+                            autocomplete="current-password"
+                            class="w-full"
                         />
-                        <div class="text-sm">
-                            <p class="text-muted">{{ t('Setup key') }}</p>
-                            <p class="font-mono break-all select-all">{{ setup.setupKey }}</p>
-                        </div>
-                    </div>
-                    <form
-                        class="space-y-3"
-                        @submit.prevent="
-                            confirm.post('/settings/two-factor/confirmation', {
-                                ...keep,
-                                onFinish: () => confirm.reset(),
-                            })
-                        "
-                    >
-                        <UFormField :label="t('Code from your app')" :error="confirm.errors.code">
-                            <UInput
-                                v-model="confirm.code"
-                                inputmode="numeric"
-                                maxlength="7"
-                                autocomplete="one-time-code"
-                                class="w-48"
-                                :ui="{ base: 'font-mono tracking-[0.3em]' }"
-                            />
-                        </UFormField>
-                        <UButton type="submit" :label="t('Turn on')" :loading="confirm.processing" />
-                    </form>
-                </div>
+                    </UFormField>
+                    <UButton
+                        type="submit"
+                        :label="t('Generate new codes')"
+                        color="neutral"
+                        variant="outline"
+                        :loading="regenerate.processing"
+                    />
+                </form>
             </UCard>
 
-            <form
-                v-else
-                class="space-y-3"
-                @submit.prevent="start.post('/settings/two-factor', { ...keep, onFinish: () => start.reset() })"
-            >
-                <UFormField :label="t('Current password')" :error="start.errors.current_password">
-                    <UInput
-                        v-model="start.current_password"
-                        type="password"
-                        autocomplete="current-password"
-                        class="w-full"
+            <UCard>
+                <template #header>
+                    <p class="font-medium text-highlighted">{{ t('Turn off two-factor authentication') }}</p>
+                    <p class="text-sm text-muted">{{ t("Staff without 2FA can't open the admin panel.") }}</p>
+                </template>
+                <form
+                    class="space-y-3"
+                    @submit.prevent="
+                        disable.delete('/settings/two-factor', { ...keep, onFinish: () => disable.reset() })
+                    "
+                >
+                    <UFormField :label="t('Current password')" :error="disable.errors.current_password">
+                        <UInput
+                            v-model="disable.current_password"
+                            type="password"
+                            autocomplete="current-password"
+                            class="w-full"
+                        />
+                    </UFormField>
+                    <UButton type="submit" :label="t('Turn off')" color="error" :loading="disable.processing" />
+                </form>
+            </UCard>
+        </template>
+
+        <UCard v-else-if="setup">
+            <template #header>
+                <p class="font-medium text-highlighted">{{ t('Scan, then confirm') }}</p>
+                <p class="text-sm text-muted">
+                    {{
+                        t(
+                            'Scan the QR code with your authenticator app (or type the setup key), then enter the code it shows.',
+                        )
+                    }}
+                </p>
+            </template>
+            <div class="space-y-6">
+                <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+                    <img
+                        :src="setup.qrCode"
+                        :alt="t('QR code for your authenticator app')"
+                        class="size-44 rounded-md border border-default bg-white p-2"
                     />
-                </UFormField>
-                <UButton type="submit" :label="t('Set up two-factor authentication')" :loading="start.processing" />
-            </form>
-        </div>
-    </AdminAccountLayout>
+                    <div class="text-sm">
+                        <p class="text-muted">{{ t('Setup key') }}</p>
+                        <p class="font-mono break-all select-all">{{ setup.setupKey }}</p>
+                    </div>
+                </div>
+                <form
+                    class="space-y-3"
+                    @submit.prevent="
+                        confirm.post('/settings/two-factor/confirmation', {
+                            ...keep,
+                            onFinish: () => confirm.reset(),
+                        })
+                    "
+                >
+                    <UFormField :label="t('Code from your app')" :error="confirm.errors.code">
+                        <UInput
+                            v-model="confirm.code"
+                            inputmode="numeric"
+                            maxlength="7"
+                            autocomplete="one-time-code"
+                            class="w-48"
+                            :ui="{ base: 'font-mono tracking-[0.3em]' }"
+                        />
+                    </UFormField>
+                    <UButton type="submit" :label="t('Turn on')" :loading="confirm.processing" />
+                </form>
+            </div>
+        </UCard>
+
+        <form
+            v-else
+            class="space-y-3"
+            @submit.prevent="start.post('/settings/two-factor', { ...keep, onFinish: () => start.reset() })"
+        >
+            <UFormField :label="t('Current password')" :error="start.errors.current_password">
+                <UInput
+                    v-model="start.current_password"
+                    type="password"
+                    autocomplete="current-password"
+                    class="w-full"
+                />
+            </UFormField>
+            <UButton type="submit" :label="t('Set up two-factor authentication')" :loading="start.processing" />
+        </form>
+    </div>
 </template>

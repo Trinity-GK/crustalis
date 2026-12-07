@@ -1,0 +1,71 @@
+//! JSON endpoints behind the page editor: live Markdown preview and the image picker.
+
+use app::models::{Media, User};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+async fn image(name: &str, alt: &str) -> laravel::Result<Media> {
+    create!(Media {
+        disk: "public",
+        directory: name.replace('.', ""),
+        original_name: name,
+        mime: "image/png",
+        size: 10_i64,
+        width: 800,
+        height: 400,
+        alt: alt.to_owned(),
+    })
+    .await
+}
+
+#[laravel::test]
+async fn page_15_the_preview_renders_like_the_public_site(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    image("banner.png", "Banner").await?;
+
+    app.post("/admin/markdown-previews")
+        .acting_as(&editor)
+        .json(json!({ "body": "**Bold** <script>alert(1)</script>\n\n![Banner](/storage/media/bannerpng/large.png)" }))
+        .await
+        .assert_ok()
+        .assert_json_path_where("html", |html: String| {
+            html.contains("<strong>Bold</strong>") && !html.contains("<script") && html.contains("srcset=")
+        });
+
+    let customer = User::factory().create().await?;
+    app.post("/admin/markdown-previews")
+        .acting_as(&customer)
+        .json(json!({ "body": "x" }))
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_15_writers_can_pick_images_from_the_library(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    image("banner.png", "Spring banner").await?;
+    image("logo.png", "Company logo").await?;
+
+    app.get("/admin/media-library")
+        .acting_as(&editor)
+        .await
+        .assert_ok()
+        .assert_json_path_where("", |items: Vec<serde_json::Value>| items.len() == 2);
+
+    app.get("/admin/media-library?search=spring")
+        .acting_as(&editor)
+        .await
+        .assert_json_path_where("", |items: Vec<serde_json::Value>| {
+            items.len() == 1 && items[0]["urls"]["large"] == "/storage/media/bannerpng/large.png"
+        });
+
+    let customer = User::factory().create().await?;
+    app.get("/admin/media-library")
+        .acting_as(&customer)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}

@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import PageActions from '@/admin/components/PageActions.vue';
+import PageMeta from '@/admin/components/PageMeta.vue';
 import { router } from '@inertiajs/vue3';
 import type { TableColumn } from '@nuxt/ui';
 import { computed } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
-import AdminLayout from '@/admin/layouts/AdminLayout.vue';
 import { route } from '@/shared/routes';
 import type { CmsPage, Paginated } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
@@ -24,64 +25,63 @@ function restore(page: CmsPage): void {
 </script>
 
 <template>
-    <AdminLayout :title="t('Trash')">
-        <template #actions>
-            <UButton
-                :label="t('Back to pages')"
-                icon="i-lucide-arrow-left"
-                color="neutral"
-                variant="outline"
-                to="/admin/pages"
-            />
+    <PageMeta :title="t('Trash')" />
+    <PageActions>
+        <UButton
+            :label="t('Back to pages')"
+            icon="i-lucide-arrow-left"
+            color="neutral"
+            variant="outline"
+            to="/admin/pages"
+        />
+    </PageActions>
+
+    <p class="mb-4 text-sm text-muted">
+        {{ t('Pages here are deleted for good after :days days.', { days: trashDays }) }}
+    </p>
+
+    <UTable
+        :data="pages.data"
+        :columns="columns"
+        :empty="t('The trash is empty.')"
+        class="rounded-lg border border-default"
+    >
+        <template #title-cell="{ row }">
+            <div>
+                <p class="font-medium text-highlighted">{{ row.original.title }}</p>
+                <p class="text-xs text-muted">/pages/{{ row.original.slug }}</p>
+            </div>
         </template>
+        <template #deleted_at-cell="{ row }">
+            <span class="text-muted">{{ new Date(row.original.deleted_at).toLocaleString(locale) }}</span>
+        </template>
+        <template #actions-cell="{ row }">
+            <div class="flex justify-end gap-1">
+                <UButton
+                    :label="t('Restore')"
+                    icon="i-lucide-undo-2"
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    @click="restore(row.original)"
+                />
+                <ConfirmDelete
+                    :url="route('admin.trashed_pages.destroy', { page: row.original.id })"
+                    :title="t('Delete “:title” for good?', { title: row.original.title })"
+                    :description="
+                        t('The page and its revision history are removed permanently. This can\'t be undone.')
+                    "
+                />
+            </div>
+        </template>
+    </UTable>
 
-        <p class="mb-4 text-sm text-muted">
-            {{ t('Pages here are deleted for good after :days days.', { days: trashDays }) }}
-        </p>
-
-        <UTable
-            :data="pages.data"
-            :columns="columns"
-            :empty="t('The trash is empty.')"
-            class="rounded-lg border border-default"
-        >
-            <template #title-cell="{ row }">
-                <div>
-                    <p class="font-medium text-highlighted">{{ row.original.title }}</p>
-                    <p class="text-xs text-muted">/pages/{{ row.original.slug }}</p>
-                </div>
-            </template>
-            <template #deleted_at-cell="{ row }">
-                <span class="text-muted">{{ new Date(row.original.deleted_at).toLocaleString(locale) }}</span>
-            </template>
-            <template #actions-cell="{ row }">
-                <div class="flex justify-end gap-1">
-                    <UButton
-                        :label="t('Restore')"
-                        icon="i-lucide-undo-2"
-                        color="neutral"
-                        variant="outline"
-                        size="sm"
-                        @click="restore(row.original)"
-                    />
-                    <ConfirmDelete
-                        :url="route('admin.trashed_pages.destroy', { page: row.original.id })"
-                        :title="t('Delete “:title” for good?', { title: row.original.title })"
-                        :description="
-                            t('The page and its revision history are removed permanently. This can\'t be undone.')
-                        "
-                    />
-                </div>
-            </template>
-        </UTable>
-
-        <div v-if="pages.last_page > 1" class="mt-4 flex justify-center">
-            <UPagination
-                :page="pages.current_page"
-                :total="pages.total"
-                :items-per-page="20"
-                :to="(page: number) => `/admin/pages/trash?page=${page}`"
-            />
-        </div>
-    </AdminLayout>
+    <div v-if="pages.last_page > 1" class="mt-4 flex justify-center">
+        <UPagination
+            :page="pages.current_page"
+            :total="pages.total"
+            :items-per-page="20"
+            :to="(page: number) => `/admin/pages/trash?page=${page}`"
+        />
+    </div>
 </template>

@@ -8,20 +8,17 @@ import { Button } from '@/site/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/site/components/ui/card';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
-import { formatDate, useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import { useI18n } from '@/shared/i18n';
 import type { BrowserSession } from '@/shared/types';
 
 defineProps<{ sessions: BrowserSession[] }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const others = useForm({ current_password: '' });
 
 function signOut(session: BrowserSession): void {
     router.delete(`/settings/sessions/${session.id}`, { preserveScroll: true });
-}
-
-function lastActive(date: string): string {
-    return formatDate(date, locale.value, { dateStyle: 'medium', timeStyle: 'short', timeZoneName: 'short' });
 }
 </script>
 
@@ -41,7 +38,7 @@ function lastActive(date: string): string {
                         </p>
                         <p class="text-xs text-muted-foreground">
                             {{ session.ipAddress ?? t(`Unknown location`) }} · {{ t(`Last active`) }}
-                            {{ lastActive(session.lastActive) }}
+                            <LocalTime :value="session.lastActive" />
                         </p>
                     </div>
                     <Button

@@ -5,7 +5,8 @@ import LanguageSwitcher from '@/admin/components/LanguageSwitcher.vue';
 import ThemeToggle from '@/admin/components/ThemeToggle.vue';
 import { useI18n } from '@/shared/i18n';
 
-defineProps<{ title: string; description?: string }>();
+// Stays mounted across the sign-in pages (named layout `auth`); pages set these through <PageMeta>.
+defineProps<{ title?: string; description?: string }>();
 
 const page = usePage();
 const uiLocale = useUiLocale();

@@ -125,7 +125,7 @@ router.on('navigate', () => (menuOpen.value = false));
             </div>
         </header>
 
-        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
+        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-10 [view-transition-name:page]">
             <FlashMessage class="mb-6" />
             <slot />
         </main>
