@@ -47,8 +47,14 @@
         "vue-tsc": "^3.3.14"
     },
     "overrides": {
-        "postcss-selector-parser": "^6.1.5",
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+        "decode-uri-component": "^0.5.1",
+        "glob@>=9": "^14.0.6",
+        "minimatch@>=7": "^11.0.10",
+        "postcss-selector-parser@<6.1.5": "^6.1.5",
+        "shadcn-vue": {
+            "zod": "3.25.76"
+        },
+        "zod": "^4.6.6"
     },
     "engines": {
         "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
