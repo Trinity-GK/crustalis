@@ -38,8 +38,14 @@ static TEST_DATABASE_URL: LazyLock<String> = LazyLock::new(|| {
     let path = format!("{}/storage/app/testing.sqlite", env!("CARGO_MANIFEST_DIR")).replace('\\', "/");
 
     if cfg!(windows) {
-        format!("sqlite:////./{path}?mode=rwc")
+        format!("sqlite:////./{path}?{SQLITE_OPTIONS}")
     } else {
-        format!("sqlite://{path}?mode=rwc")
+        format!("sqlite://{path}?{SQLITE_OPTIONS}")
     }
 });
+
+/// Each test borrows a numbered copy of the database. A test can take a copy just released by one
+/// whose connection is still rolling back in the background, so its first write waits for that
+/// rollback. SQLite's default 5-second busy timeout ran out on busy CI runners, failing random tests
+/// at boot ("the SQLite database is locked"), so tests wait longer. WAL keeps readers from waiting.
+const SQLITE_OPTIONS: &str = "mode=rwc&journal_mode=wal&busy_timeout=30000";
