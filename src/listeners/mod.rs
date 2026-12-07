@@ -10,7 +10,7 @@ use crate::events::{
     PasswordResetLinkSent, PasswordUpdated, RecoveryCodeUsed, RecoveryCodesGenerated, Registered, SessionRevoked,
     TwoFactorChallengeFailed, TwoFactorDisabled, TwoFactorEnabled,
 };
-use crate::models::{Page, PageChange, PageTranslation};
+use crate::models::{Page, PageChange, PageRedirect, PageTranslation};
 use crate::support::audit::Entry;
 use crate::support::content_cache;
 
@@ -201,6 +201,32 @@ pub async fn change_proposed(_: Event<Created<PageChange>>) {
 #[listener]
 pub async fn change_resolved(_: Event<Deleted<PageChange>>) {
     crate::emit!(ContentChanged {});
+}
+
+// --- Old addresses ------------------------------------------------------------------------------
+//
+// Whatever changed the slug (a save, an approval, restoring a revision), the old address keeps
+// working. These run inside the write's transaction, so a rolled-back save leaves no redirect.
+
+#[listener(at_dispatch)]
+pub async fn remember_page_slug(event: Event<Updated<Page>>) -> laravel::Result<()> {
+    if event.changes.has(Page::slug) {
+        let old: &str = event.changes.old(Page::slug);
+        PageRedirect::remember(event.model.id, "", old, &event.model.slug).await?;
+    }
+
+    Ok(())
+}
+
+#[listener(at_dispatch)]
+pub async fn remember_translation_slug(event: Event<Updated<PageTranslation>>) -> laravel::Result<()> {
+    if event.changes.has(PageTranslation::slug) {
+        let old: &str = event.changes.old(PageTranslation::slug);
+        let model = &event.model;
+        PageRedirect::remember(model.page_id, &model.locale, old, &model.slug).await?;
+    }
+
+    Ok(())
 }
 
 async fn content_changed() {

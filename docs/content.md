@@ -35,4 +35,8 @@ The public site caches the home list (per language), each page's rendered body a
 
 ## SEO
 
-`/sitemap.xml` (with `hreflang`) and `/robots.txt`. Public pages get description, canonical, Open Graph and Twitter tags ([SeoHead.vue](../resources/js/site/components/SeoHead.vue)). For the `<title>` and description that crawlers see, set them on the server with `head::merge` in the handler, as [examples.rs](../src/http/handlers/examples.rs) does. Titles set only in Vue appear after hydration. The other public pages still need this (see the roadmap).
+`/sitemap.xml` (with `hreflang`) and `/robots.txt`. Every public handler sets the `<title>` (`Page · Site name`) and description on the server with `seo::describe` ([seo.rs](../src/support/seo.rs)), so crawlers see them without JavaScript; drafts previewed by staff get `noindex`. Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../resources/js/site/components/SeoHead.vue).
+
+## Old addresses
+
+Renaming a page or translation keeps its old address working: the old slug is stored in `page_redirects` and answers with a `301` to the current address. It works whatever changed the slug (a save, an approved change, a restored revision), because a listener on the model's update records it ([listeners/mod.rs](../src/listeners/mod.rs)). Redirects only lead to live pages.

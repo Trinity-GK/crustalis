@@ -11,5 +11,6 @@ pub mod queue_info;
 pub mod realtime;
 pub mod request_info;
 pub mod responsive_images;
+pub mod seo;
 pub mod settings;
 pub mod two_factor;

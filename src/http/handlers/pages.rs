@@ -1,10 +1,11 @@
 use laravel::auth::Auth;
 use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::models::{LocalizedPage, Page as CmsPage, PagePolicy, PageTranslation, User};
-use crate::support::{content_cache, markdown, responsive_images};
+use crate::models::{LocalizedPage, Page as CmsPage, PagePolicy, PageRedirect, PageTranslation, User};
+use crate::support::{content_cache, markdown, responsive_images, seo};
 
 /// A language the page can be read in, for the language links and `hreflang` tags.
 #[derive(Serialize, Deserialize, TS)]
@@ -21,10 +22,23 @@ struct Rendered {
     alternates: Vec<Alternate>,
 }
 
-pub async fn show(auth: Auth<User>, page: CmsPage) -> laravel::Result<Page> {
+pub async fn show(auth: Auth<User>, Params(slug): Params<String>) -> laravel::Result<Response> {
+    let Some(page) = CmsPage::first_where(CmsPage::slug.eq(&slug)).await? else {
+        return moved("", &slug).await;
+    };
+
     auth.authorize(PagePolicy::view, &page).await?;
 
-    render(page, None).await
+    Ok(render(page, None).await?.into_response())
+}
+
+/// An address a page used to have: a permanent redirect to where it lives now, so old links and
+/// search results keep working. Otherwise a 404.
+pub async fn moved(locale: &str, slug: &str) -> laravel::Result<Response> {
+    match PageRedirect::target(locale, slug).await? {
+        Some(path) => Ok(Redirect::to(path).permanent().into_response()),
+        None => laravel::abort!(404),
+    }
 }
 
 /// Renders `page` in its original language, or in the language of `translation`.
@@ -36,6 +50,11 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
 
     // Live pages are the same for every reader, so they're cached; drafts (seen only by staff
     // previewing them) are always rendered fresh...
+    seo::describe(&page.page.title, page.page.excerpt.as_deref()).await?;
+    if !page.page.is_published() || page.page.is_trashed() {
+        seo::hide_from_search();
+    }
+
     let rendered = match page.page.is_published() && !page.page.is_trashed() {
         true => {
             let key = format!("page:{}:{}", page.page.id, page.locale);

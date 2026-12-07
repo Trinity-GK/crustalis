@@ -1,10 +1,12 @@
 use laravel::inertia::{self, Page, props};
 
 use crate::models::{LocalizedPage, Page as CmsPage, PageTranslation};
-use crate::support::{content_cache, i18n};
+use crate::support::{content_cache, i18n, seo};
 
 pub async fn show() -> laravel::Result<Page> {
     let locale = i18n::current();
+    seo::describe("", None).await?;
+
     let pages = content_cache::remember(&format!("home:{locale}"), async || latest(&locale).await).await?;
 
     Ok(inertia::render("Home", props! { pages }))

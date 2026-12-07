@@ -14,11 +14,12 @@ Follow `cms-conventions`. Reference implementations: `src/http/handlers/home.rs`
 ## Handler
 
 ```rust
-use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 
+use crate::support::seo;
+
 pub async fn show() -> laravel::Result<Page> {
-    head::merge(Head::new().title("Pricing").description("Plans and prices."));
+    seo::describe("Pricing", Some("Plans and prices.")).await?;
 
     let plans = content_cache::remember("pricing", async || load_plans().await).await?;
 
@@ -26,7 +27,7 @@ pub async fn show() -> laravel::Result<Page> {
 }
 ```
 
-- **Title and description on the server** (`head::merge`), rendered as `Pricing · {app name}`. Crawlers don't run JavaScript.
+- **Title and description on the server** with `seo::describe` (`Pricing · {site name}`, matching `SeoHead.vue`; `seo::hide_from_search()` for previews). Crawlers don't run JavaScript.
 - Content derived from pages: wrap in `content_cache::remember(key, ..)`. Keys are invalidated whenever content changes; include the locale in the key when the result is translated.
 - Translated content: pick the visitor's language with `i18n::current()` and `LocalizedPage::best(..)`.
 - Markdown: `responsive_images::enhance(&markdown::to_safe_html(&source)).await?` and render with `v-html` in a `prose` container. Never `v-html` anything not sanitized on the server.

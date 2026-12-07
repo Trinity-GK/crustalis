@@ -153,6 +153,11 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **LIVE-3** Browsers receive the WebSocket server's public address and key, never its secret. Without a WebSocket server, pages aren't live and nothing else changes. Outside debug mode, the content security policy allows connections to that address only.
 - **LIVE-4** *(design)* The overview's counts and approval queue and the pages list (pages, trash count, waiting approvals) refresh by themselves while open.
 
+## Search engines and old links
+
+- **SEO-1** Every public page's `<title>` (`Page · Site name`, or the site name on the home page) and description (the excerpt, else the site's tagline) are in the server's HTML, so crawlers and link previews see them without JavaScript. Drafts previewed by staff are marked `noindex`.
+- **SEO-2** When a page's or translation's slug changes, by whatever route (saving, approving a change, restoring a revision), the old address answers with a permanent (`301`) redirect to the current one. Every earlier address points straight at the newest, a slug in use again serves its page, and redirects lead only to live pages: drafts and trashed pages stay `404`.
+
 ## Examples
 
 - **EX-1** The example pages exist only when `EXAMPLES_ENABLED` is on: otherwise `/examples` and `/admin/examples/*` return `404` and the admin shows no Examples link. The admin examples are for staff only, like the rest of the admin.

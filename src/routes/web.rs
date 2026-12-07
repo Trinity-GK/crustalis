@@ -49,7 +49,7 @@ pub fn routes(route: &mut Router, role: AppRole, examples: bool) {
 
 fn site(route: &mut Router) {
     route.get("/", home::show);
-    route.get("/pages/{page:slug}", pages::show);
+    route.get("/pages/{slug}", pages::show);
     route.get("/{locale}/pages/{slug}", page_translations::show);
     route.get("/sitemap.xml", seo::sitemap);
     route.get("/robots.txt", seo::robots);

@@ -71,7 +71,7 @@ export const routes = {
     'impersonations.store': { methods: ['POST'], uri: '/admin/users/{user}/impersonate' },
     'locales.update': { methods: ['PUT'], uri: '/locale' },
     'page_translations.show': { methods: ['GET'], uri: '/{locale}/pages/{slug}' },
-    'pages.show': { methods: ['GET'], uri: '/pages/{page}' },
+    'pages.show': { methods: ['GET'], uri: '/pages/{slug}' },
     'password_confirmations.create': { methods: ['GET'], uri: '/confirm-password' },
     'password_confirmations.store': { methods: ['POST'], uri: '/confirm-password' },
     'password_reset_links.create': { methods: ['GET'], uri: '/forgot-password' },

@@ -2,22 +2,21 @@
 //! links, the visitor's time zone, Markdown with responsive images, and a public realtime channel.
 //! Read it next to `resources/js/site/pages/Examples.vue`.
 
-use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use serde_json::json;
 
 use crate::models::{Media, Page as CmsPage};
-use crate::support::{markdown, responsive_images};
+use crate::support::{markdown, responsive_images, seo};
 
 pub async fn index() -> laravel::Result<Page> {
     // Crawlers and link previews read the server's <head>: set the title and description here, where
     // they render without JavaScript (as `Examples · {app name}`). `<SiteLayout title>` only updates
     // the tab once Vue runs.
-    head::merge(
-        Head::new()
-            .title("Examples")
-            .description("Server rendering, SEO tags, prefetching, local time, responsive images and live updates."),
-    );
+    seo::describe(
+        "Examples",
+        Some("Server rendering, SEO tags, prefetching, local time, responsive images and live updates."),
+    )
+    .await?;
 
     // Not `links`: that name is taken by a shared prop every page gets.
     let recent: Vec<serde_json::Value> = CmsPage::live()
