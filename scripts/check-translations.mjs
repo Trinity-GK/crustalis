@@ -31,7 +31,7 @@ function keysIn(directory) {
 const placeholders = (text) =>
     [...text.matchAll(/:([a-z][a-z0-9_]*)/gi)]
         .map((match) => match[1])
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .join(',');
 
 const locales = readdirSync('resources/lang').filter((locale) => locale !== 'en');
