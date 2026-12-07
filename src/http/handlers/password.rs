@@ -5,7 +5,7 @@ use laravel::prelude::*;
 
 use crate::emit;
 use crate::events::PasswordUpdated;
-use crate::models::User;
+use crate::models::{PersonalAccessToken, User};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -24,8 +24,12 @@ pub async fn update(auth: Auth<User>, Valid(form): Valid<UpdatePassword>) -> lar
     auth.update_password(&form.password).await?;
 
     if let Some(user_id) = auth.id().await? {
+        PersonalAccessToken::revoke_all(user_id).await?;
         emit!(PasswordUpdated { user_id });
     }
 
-    Ok(Redirect::back().with("status", "Password updated. Your other devices have been signed out."))
+    Ok(Redirect::back().with(
+        "status",
+        "Password updated. Your other devices have been signed out and your API tokens revoked.",
+    ))
 }

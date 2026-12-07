@@ -27,6 +27,12 @@ impl PersonalAccessToken {
             .any(|granted| granted == "*" || granted == ability)
     }
 
+    /// Revokes every token a user has. A new password means anything issued under the old one
+    /// may be in the wrong hands, so tokens go with the old sessions.
+    pub async fn revoke_all(user_id: u64) -> laravel::Result<u64> {
+        Self::query().filter(Self::user_id.eq(user_id)).delete().await
+    }
+
     pub fn is_expired(&self) -> bool {
         self.expires_at
             .is_some_and(|expires| expires <= laravel::now().timestamp())

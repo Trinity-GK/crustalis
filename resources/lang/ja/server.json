@@ -83,7 +83,6 @@
         "Token revoked.": "トークンを削除しました。",
         "That device has been signed out.": "そのデバイスをログアウトしました。",
         "You're signed out of all other devices.": "他のすべてのデバイスからログアウトしました。",
-        "Password updated. Your other devices have been signed out.": "パスワードを更新しました。他のデバイスはログアウトされました。",
         "Your password has been reset. You can log in now.": "パスワードをリセットしました。ログインできます。",
         "If that email has an account, we've sent it a reset link.": "そのメールアドレスのアカウントがあれば、リセット用のリンクを送信しました。",
         "Profile updated.": "プロフィールを更新しました。",
@@ -124,6 +123,7 @@
         "Your session viewing the site as a customer has ended.": "お客様としてサイトを表示するセッションは終了しました。",
         "Someone is trying to sign in to your account": "あなたのアカウントへのログインが試みられています",
         "Your password was entered correctly, followed by many wrong two-factor codes. Two-factor sign-in is paused for your account for today.": "正しいパスワードの後に、誤った二要素認証コードが何度も入力されました。本日はあなたのアカウントの二要素認証によるログインを停止しています。",
-        "If this wasn't you, someone knows your password. Change it now, and sign out your other devices.": "心当たりがない場合、第三者があなたのパスワードを知っています。今すぐパスワードを変更し、他のデバイスからログアウトしてください。"
+        "If this wasn't you, someone knows your password. Change it now, and sign out your other devices.": "心当たりがない場合、第三者があなたのパスワードを知っています。今すぐパスワードを変更し、他のデバイスからログアウトしてください。",
+        "Password updated. Your other devices have been signed out and your API tokens revoked.": "パスワードを更新しました。他のデバイスはログアウトされ、APIトークンは無効になりました。"
     }
 }

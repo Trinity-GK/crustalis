@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::http::handlers::admin::pages::escape_like;
 use crate::http::precognition::Form;
-use crate::models::{Role, User, UserPolicy};
+use crate::models::{PersonalAccessToken, Role, User, UserPolicy};
 use crate::support::audit::Entry;
 
 #[laravel::input(fills = User)]
@@ -155,6 +155,7 @@ pub async fn update(
 
     if let Some(password) = &input.password {
         update!(user { password }).await?;
+        PersonalAccessToken::revoke_all(user.id).await?;
 
         Entry::new("user.password_set", format!("Set a new password for {}", user.email))
             .by(admin.id)

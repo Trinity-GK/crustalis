@@ -6,7 +6,7 @@ import AdminLayout from '@/admin/layouts/AdminLayout.vue';
 import type { Role } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 
-type RoleRow = Role & { permissionKeys: string[]; usersCount: number };
+type RoleRow = Role & { permissionKeys: string[]; usersCount: number; canEdit: boolean };
 
 defineProps<{ roles: RoleRow[] }>();
 
@@ -57,6 +57,7 @@ const columns = computed<TableColumn<RoleRow>[]>(() => [
             <template #actions-cell="{ row }">
                 <div class="flex justify-end gap-1">
                     <UButton
+                        v-if="row.original.canEdit"
                         icon="i-lucide-pencil"
                         color="neutral"
                         variant="ghost"

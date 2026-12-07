@@ -56,6 +56,7 @@ struct RoleRow {
     role: Role,
     permission_keys: Vec<&'static str>,
     users_count: u64,
+    can_edit: bool,
 }
 
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
@@ -70,10 +71,13 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
             .map(|permission| permission.key())
             .collect();
 
+        let can_edit = user.can(RolePolicy::edit, &role).await?;
+
         roles.push(RoleRow {
             role,
             permission_keys,
             users_count,
+            can_edit,
         });
     }
 

@@ -108,6 +108,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **HEALTH-1** `/health` returns `404` unless `HEALTH_TOKEN` is set and sent as a bearer token.
 - **HEALTH-2** With the token, it reports the database, cache and queue, and returns `503` if any check fails.
 - **API-1** Users can create personal API tokens on the site. A token is shown once and stored only as a SHA-256 hash; it can be revoked and can expire. Requests to `/api` authenticate with `Authorization: Bearer cms_…`.
+- **API-2** Changing or resetting a password, or an admin setting a new one, revokes all of that user's API tokens.
 - **SYS-1** Only roles with `system.manage` can see failed jobs (and retry or discard them) and create or download database backups. Backups also run nightly and the newest 14 are kept.
 - **I18N-1** The interface language (site and admin) is the visitor's choice in this session, otherwise a signed-in user's saved language, otherwise the best match for their browser's `Accept-Language`, otherwise `APP_LOCALE`.
 - **I18N-2** A visitor's language choice is remembered in their session, and unsupported languages are ignored.
