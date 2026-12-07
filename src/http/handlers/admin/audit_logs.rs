@@ -54,7 +54,7 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<AuditFilters
             .actor_id
             .and_then(|id| actors.iter().find(|actor| actor.id == id))
             .map(|actor| format!("{} ({})", actor.name, actor.email)),
-        log,
+        log: log.translated(),
     });
 
     Ok(inertia::render(

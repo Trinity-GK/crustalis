@@ -17,7 +17,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
         "media": Media::query().count().await?,
     });
 
-    let activity = match user.can_do(Permission::AuditView).await? {
+    let activity: Vec<AuditLog> = match user.can_do(Permission::AuditView).await? {
         true => AuditLog::query().order_by(AuditLog::id.desc()).limit(10).get().await?,
         false => {
             AuditLog::query()
@@ -27,7 +27,10 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
                 .get()
                 .await?
         }
-    };
+    }
+    .into_iter()
+    .map(AuditLog::translated)
+    .collect();
 
     let approvals = match user.can_do(Permission::PagesPublish).await? {
         true => approvals().await?,

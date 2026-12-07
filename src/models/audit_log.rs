@@ -3,6 +3,8 @@ use laravel::time::Timestamp;
 use ts_rs::TS;
 
 /// One row per security-relevant or administrative action. Written by [`crate::support::audit`].
+/// Entries are written in English and translated when shown, so the log reads the same whatever
+/// language the person who caused it was using.
 #[model]
 #[derive(TS)]
 #[ts(export)]
@@ -18,4 +20,12 @@ pub struct AuditLog {
     pub user_agent: Option<String>,
     #[ts(type = "string")]
     pub created_at: Timestamp,
+}
+
+impl AuditLog {
+    /// This entry with its description in the current request's language.
+    pub fn translated(mut self) -> Self {
+        self.description = crate::support::i18n::trans(&self.description);
+        self
+    }
 }

@@ -3,5 +3,7 @@ import type { JsonValue } from "./serde_json/JsonValue";
 
 /**
  * One row per security-relevant or administrative action. Written by [`crate::support::audit`].
+ * Entries are written in English and translated when shown, so the log reads the same whatever
+ * language the person who caused it was using.
  */
 export type AuditLog = { id: number, actor_id: number | null, event: string, description: string, subject_type: string | null, subject_id: number | null, properties: JsonValue | null, ip_address: string | null, user_agent: string | null, created_at: string, };

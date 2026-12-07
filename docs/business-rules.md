@@ -121,6 +121,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **I18N-5** Choosing a language while signed in saves it to the account, so it applies on other devices. Choosing one while viewing the site as a customer doesn't change the customer's saved language.
 - **I18N-6** Password reset email is written in the user's saved language, or the language of the page they requested it from.
 - **I18N-7** The site and admin each receive only their own interface strings.
+- **I18N-8** Audit log entries are stored in English and shown in the viewer's language (overview activity and audit log). Every description the app records has a Japanese pattern; when adding a new kind of entry, add it to `tests/audit_translations.rs` and `resources/lang/ja/server.json`.
 
 ## Services
 
