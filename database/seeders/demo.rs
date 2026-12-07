@@ -5,7 +5,7 @@
 use laravel::db::seeder;
 use laravel::model::create;
 
-use crate::models::{Page, PageChange, PageStatus, PageTranslation, Proposal, Role, User};
+use crate::models::{MenuItem, Page, PageChange, PageStatus, PageTranslation, Proposal, Role, User};
 
 /// The password of every demo account. Local test data only.
 pub const DEMO_PASSWORD: &str = "Demo-Password-2026";
@@ -88,6 +88,32 @@ pub async fn demo() -> laravel::Result<()> {
         status: PageStatus::Published,
         published_at: laravel::now(),
         deleted_at: laravel::now(),
+    })
+    .await?;
+
+    // Menus: a page link (it follows the page's slug and language) and plain links.
+    create!(MenuItem {
+        menu: "main",
+        position: 0,
+        label: "Home",
+        labels: r#"{"ja":"ホーム"}"#,
+        url: "/"
+    })
+    .await?;
+    create!(MenuItem {
+        menu: "main",
+        position: 1,
+        label: "About",
+        labels: r#"{"ja":"会社概要"}"#,
+        page_id: about.id,
+    })
+    .await?;
+    create!(MenuItem {
+        menu: "footer",
+        position: 0,
+        label: "Contact",
+        labels: r#"{"ja":"お問い合わせ"}"#,
+        url: "mailto:hello@example.test",
     })
     .await?;
 

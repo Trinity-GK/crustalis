@@ -4,4 +4,4 @@
  * What the signed-in user may do, for showing and hiding parts of the interface. The server
  * checks every action again.
  */
-export type Can = { accessAdmin: boolean, managePages: boolean, manageMedia: boolean, manageUsers: boolean, manageRoles: boolean, manageSettings: boolean, viewAudit: boolean, manageSystem: boolean, };
+export type Can = { accessAdmin: boolean, managePages: boolean, manageMedia: boolean, manageUsers: boolean, manageRoles: boolean, manageMenus: boolean, manageSettings: boolean, viewAudit: boolean, manageSystem: boolean, };

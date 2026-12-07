@@ -25,6 +25,10 @@ Uploads ([media.rs](../src/http/handlers/admin/media.rs)) are checked to be real
 - In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../src/support/responsive_images.rs)).
 - The editor's image picker inserts them.
 
+## Menus
+
+The site has a main menu (header) and a footer menu, edited at `/admin/menus` by roles with `menus.manage`. Each item links to a CMS page or a URL, has a label per language, and can open in a new tab; arrows reorder items. Page links follow the page: its current slug, the visitor's language version, and they disappear while the page isn't live. Menus are part of the content cache and every site page receives them in the shared `menus` prop ([menus.rs](../src/support/menus.rs)). Until the main menu has items, the header shows a Home link.
+
 ## Site settings
 
 Site name, tagline, contact email and footer text are stored in the database and edited at `/admin/settings`.

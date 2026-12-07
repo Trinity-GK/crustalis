@@ -19,7 +19,8 @@ function published(date: string | null): string {
 </script>
 
 <template>
-    <SiteLayout :title="t(`Home`)">
+    <!-- No title: the home page is titled with the site name alone, as the server sends it. -->
+    <SiteLayout>
         <section class="mb-14 max-w-2xl">
             <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{{ page.props.appName }}</h1>
             <p class="mt-4 text-lg text-muted-foreground">

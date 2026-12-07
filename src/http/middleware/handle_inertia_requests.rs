@@ -13,6 +13,7 @@ use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations::IMPERSONATOR;
 use crate::models::{Permission, User};
 use crate::support::i18n::{self, Bundle, LocaleConfig};
+use crate::support::menus::{self, SiteMenus};
 use crate::support::realtime::{self, RealtimeClient};
 use crate::support::settings;
 
@@ -47,6 +48,11 @@ impl inertia::Middleware for HandleInertiaRequests {
             false => Bundle::Site,
         };
         let messages = i18n::messages(&locale, bundle);
+        // Only the public site draws the menus.
+        let menus = match bundle {
+            Bundle::Site => Some(menus::for_site(&locale).await?),
+            Bundle::Admin => None,
+        };
 
         let shared = SharedProps {
             locales: config.section::<LocaleConfig>().supported(),
@@ -66,6 +72,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             impersonated_by: impersonator,
             realtime: realtime::client(),
             examples: cms.examples_enabled,
+            menus,
             links: SharedLinks {
                 site: cms.site_url.clone().unwrap_or_default(),
                 // Visitors aren't told where the admin panel lives...
@@ -81,6 +88,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     manage_media: has(Permission::MediaManage),
                     manage_users: has(Permission::UsersManage),
                     manage_roles: has(Permission::RolesManage),
+                    manage_menus: has(Permission::MenusManage),
                     manage_settings: has(Permission::SettingsManage),
                     view_audit: has(Permission::AuditView),
                     manage_system: has(Permission::SystemManage),
@@ -162,6 +170,8 @@ pub struct SharedProps {
     realtime: Option<RealtimeClient>,
     /// Whether the example pages are served (`EXAMPLES_ENABLED`).
     examples: bool,
+    /// The site's main and footer menus, in the visitor's language (site pages only).
+    menus: Option<SiteMenus>,
     links: SharedLinks,
     auth: SharedAuth,
 }
@@ -202,6 +212,7 @@ pub struct Can {
     manage_media: bool,
     manage_users: bool,
     manage_roles: bool,
+    manage_menus: bool,
     manage_settings: bool,
     view_audit: bool,
     manage_system: bool,

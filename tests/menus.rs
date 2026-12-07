@@ -1,0 +1,221 @@
+//! The site's main and footer menus: who may edit them, what visitors see, and which links are allowed.
+
+use app::models::{MenuItem, Page, User};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+async fn admin() -> laravel::Result<User> {
+    User::factory().admin().with_two_factor().create().await
+}
+
+/// Shaped the way the editor sends it: every field present, unused ones empty.
+fn page_link(page: &Page, label: &str) -> serde_json::Value {
+    json!({ "menu": "main", "label": label, "labels": { "ja": "" }, "page_id": page.id, "url": "", "new_tab": false })
+}
+
+fn url_link(menu: &str, label: &str, url: &str) -> serde_json::Value {
+    json!({ "menu": menu, "label": label, "labels": { "ja": "" }, "page_id": null, "url": url, "new_tab": true })
+}
+
+async fn item(label: &str) -> laravel::Result<MenuItem> {
+    Ok(MenuItem::first_where(MenuItem::label.eq(label)).await?.unwrap())
+}
+
+#[laravel::test]
+async fn menu_1_only_roles_with_menus_manage_edit_menus(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let customer = User::factory().create().await?;
+
+    app.get("/admin/menus")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("admin/Menus");
+    app.get("/admin/menus").acting_as(&editor).await.assert_forbidden();
+    app.get("/admin/menus").acting_as(&customer).await.assert_forbidden();
+    app.post("/admin/menus")
+        .acting_as(&editor)
+        .json(url_link("main", "Blog", "/blog"))
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn menu_2_visitors_see_the_menus_in_their_language(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let about = create!(Page::factory().published() { slug: "about", title: "About" }).await?;
+    let draft = create!(Page::factory() { slug: "soon" }).await?;
+
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(page_link(&about, "About us"))
+        .await
+        .assert_redirect();
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(page_link(&draft, "Coming soon"))
+        .await
+        .assert_redirect();
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(url_link("footer", "GitHub", "https://github.com/example"))
+        .await
+        .assert_redirect();
+
+    // A Japanese label and a Japanese version of the page.
+    let about_item = item("About us").await?;
+    app.put(format!("/admin/menus/{}", about_item.id))
+        .acting_as(&admin)
+        .json(json!({ "menu": "main", "label": "About us", "labels": { "ja": "会社概要" }, "page_id": about.id }))
+        .await
+        .assert_redirect();
+    app.put(format!("/admin/pages/{}/translations/ja", about.id))
+        .acting_as(&admin)
+        .form([
+            ("title", "会社概要"),
+            ("slug", "kaisha"),
+            ("excerpt", ""),
+            ("body", "本文"),
+        ])
+        .await
+        .assert_redirect();
+
+    app.get("/")
+        .header("accept-language", "en")
+        .await
+        .assert_inertia()
+        // The draft is left out until it's published.
+        .has_count("menus.main", 1)
+        .equals(
+            "menus.main.0",
+            json!({ "label": "About us", "url": "/pages/about", "external": false, "newTab": false }),
+        )
+        .equals(
+            "menus.footer.0",
+            json!({ "label": "GitHub", "url": "https://github.com/example", "external": true, "newTab": true }),
+        );
+
+    app.get("/")
+        .header("accept-language", "ja")
+        .await
+        .assert_inertia()
+        .equals("menus.main.0.label", "会社概要")
+        .equals("menus.main.0.url", "/ja/pages/kaisha");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn menu_2_page_links_follow_renames_and_publishing(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let page = create!(Page::factory().published() { slug: "pricing", title: "Pricing" }).await?;
+
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(page_link(&page, "Pricing"))
+        .await
+        .assert_redirect();
+
+    app.put(format!("/admin/pages/{}", page.id))
+        .acting_as(&admin)
+        .json(json!({ "title": "Plans", "slug": "plans", "excerpt": "", "body": page.body, "status": "published" }))
+        .await
+        .assert_redirect();
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("menus.main.0.url", "/pages/plans");
+
+    app.put(format!("/admin/pages/{}", page.id))
+        .acting_as(&admin)
+        .json(json!({ "title": "Plans", "slug": "plans", "excerpt": "", "body": page.body, "status": "draft" }))
+        .await
+        .assert_redirect();
+    app.get("/").await.assert_inertia().has_count("menus.main", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn menu_2_items_can_be_reordered_and_removed(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    for (label, url) in [("One", "/one"), ("Two", "/two"), ("Three", "/three")] {
+        app.post("/admin/menus")
+            .acting_as(&admin)
+            .json(url_link("main", label, url))
+            .await
+            .assert_redirect();
+    }
+
+    let three = item("Three").await?;
+    app.put(format!("/admin/menus/{}/position", three.id))
+        .acting_as(&admin)
+        .json(json!({ "direction": "up" }))
+        .await
+        .assert_redirect();
+    app.delete(format!("/admin/menus/{}", item("One").await?.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .has_count("menus.main", 2)
+        .equals("menus.main.0.label", "Three")
+        .equals("menus.main.1.label", "Two");
+
+    app.assert_database_has("audit_logs", json!({ "event": "menu.reordered", "actor_id": admin.id }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn menu_3_only_safe_links_are_accepted(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let trashed = create!(Page::factory().trashed() { slug: "gone" }).await?;
+
+    for url in [
+        "javascript:alert(document.cookie)",
+        "//evil.example",
+        "data:text/html,hi",
+        "about",
+    ] {
+        app.post("/admin/menus")
+            .acting_as(&admin)
+            .json(url_link("main", "Bad", url))
+            .await
+            .assert_invalid(&["url"]);
+    }
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(page_link(&trashed, "Gone"))
+        .await
+        .assert_invalid(&["page_id"]);
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(json!({ "menu": "sidebar", "label": "", "url": "/x" }))
+        .await
+        .assert_invalid(&["menu", "label"]);
+
+    assert_eq!(MenuItem::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn menu_3_the_admin_panel_gets_no_menus(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    app.get("/admin")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("menus", serde_json::Value::Null);
+
+    Ok(())
+}

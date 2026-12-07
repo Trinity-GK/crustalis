@@ -4,6 +4,8 @@ pub mod examples;
 pub mod markdown_previews;
 pub mod media;
 pub mod media_library;
+pub mod menu_item_positions;
+pub mod menu_items;
 pub mod page_change_approvals;
 pub mod page_changes;
 pub mod page_revisions;

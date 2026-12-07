@@ -6,12 +6,14 @@ import FlashMessage from '@/site/components/FlashMessage.vue';
 import ImpersonationBanner from '@/site/components/ImpersonationBanner.vue';
 import LanguageSwitcher from '@/site/components/LanguageSwitcher.vue';
 import ThemeToggle from '@/site/components/ThemeToggle.vue';
+import MenuLink from '@/site/components/MenuLink.vue';
 import SeoHead from '@/site/components/SeoHead.vue';
 import UserMenu from '@/site/components/UserMenu.vue';
 import { Button } from '@/site/components/ui/button';
 import { Separator } from '@/site/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/site/components/ui/sheet';
 import { useI18n } from '@/shared/i18n';
+import type { MenuLink as MenuLinkData } from '@/shared/types';
 
 defineProps<{
     title?: string;
@@ -25,10 +27,17 @@ const { t } = useI18n();
 const user = computed(() => page.props.auth.user);
 const menuOpen = ref(false);
 
-const navigation = computed(() => [{ label: t('Home'), href: '/' }]);
+// The main menu from the admin (Menus), or a Home link until it has items.
+const navigation = computed<MenuLinkData[]>(() =>
+    page.props.menus?.main.length
+        ? page.props.menus.main
+        : [{ label: t('Home'), url: '/', external: false, newTab: false }],
+);
+const footerLinks = computed(() => page.props.menus?.footer ?? []);
 
-function isActive(href: string): boolean {
-    return href === '/' ? page.url === '/' : page.url.startsWith(href);
+function isActive(link: MenuLinkData): boolean {
+    if (link.external) return false;
+    return link.url === '/' ? page.url === '/' : page.url.startsWith(link.url);
 }
 
 router.on('navigate', () => (menuOpen.value = false));
@@ -47,13 +56,13 @@ router.on('navigate', () => (menuOpen.value = false));
                 <nav class="hidden items-center gap-1 md:flex">
                     <Button
                         v-for="item in navigation"
-                        :key="item.href"
+                        :key="item.url"
                         as-child
                         variant="ghost"
                         size="sm"
-                        :class="isActive(item.href) ? 'text-foreground' : 'text-muted-foreground'"
+                        :class="isActive(item) ? 'text-foreground' : 'text-muted-foreground'"
                     >
-                        <Link prefetch :href="item.href">{{ item.label }}</Link>
+                        <MenuLink :link="item" />
                     </Button>
                 </nav>
 
@@ -84,12 +93,12 @@ router.on('navigate', () => (menuOpen.value = false));
                         <nav class="grid gap-1 px-4">
                             <Button
                                 v-for="item in navigation"
-                                :key="item.href"
+                                :key="item.url"
                                 as-child
                                 variant="ghost"
                                 class="justify-start"
                             >
-                                <Link prefetch :href="item.href">{{ item.label }}</Link>
+                                <MenuLink :link="item" />
                             </Button>
                             <Separator class="my-2" />
                             <template v-if="user">
@@ -135,6 +144,9 @@ router.on('navigate', () => (menuOpen.value = false));
                 class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:justify-between"
             >
                 <span>© {{ new Date().getFullYear() }} {{ page.props.appName }}</span>
+                <nav v-if="footerLinks.length" class="flex flex-wrap gap-x-4 gap-y-1">
+                    <MenuLink v-for="item in footerLinks" :key="item.url" :link="item" class="hover:text-foreground" />
+                </nav>
                 <span v-if="page.props.site.footerText">{{ page.props.site.footerText }}</span>
                 <a
                     v-if="page.props.site.contactEmail"

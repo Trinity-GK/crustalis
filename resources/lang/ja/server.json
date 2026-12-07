@@ -14,8 +14,11 @@
         "file": "ファイル",
         "footer text": "フッターのテキスト",
         "key": "キー",
+        "label": "ラベル",
         "locale": "言語",
+        "menu": "メニュー",
         "name": "名前",
+        "page id": "ページ",
         "password": "パスワード",
         "password confirmation": "パスワード（確認）",
         "permissions": "権限",
@@ -30,7 +33,8 @@
         "terms": "利用規約",
         "text": "メッセージ",
         "title": "タイトル",
-        "token": "トークン"
+        "token": "トークン",
+        "url": "リンク"
     },
     "messages": {
         "The :attribute field is required.": ":attributeを入力してください。",
@@ -187,6 +191,19 @@
         "Suspended :email": ":emailを利用停止にしました",
         "Unsuspended :email": ":emailの利用停止を解除しました",
         "Message sent.": "メッセージを送信しました。",
-        "The :attribute field must be accepted.": ":attributeに同意してください。"
+        "The :attribute field must be accepted.": ":attributeに同意してください。",
+        "Added “:label” to the main menu": "「:label」をメインメニューに追加しました",
+        "Changed “:label” in the main menu": "メインメニューの「:label」を変更しました",
+        "Removed “:label” from the main menu": "「:label」をメインメニューから削除しました",
+        "Reordered the main menu": "メインメニューの順序を変更しました",
+        "Added “:label” to the footer menu": "「:label」をフッターメニューに追加しました",
+        "Changed “:label” in the footer menu": "フッターメニューの「:label」を変更しました",
+        "Removed “:label” from the footer menu": "「:label」をフッターメニューから削除しました",
+        "Reordered the footer menu": "フッターメニューの順序を変更しました",
+        "Menu item added.": "メニュー項目を追加しました。",
+        "Menu item saved.": "メニュー項目を保存しました。",
+        "Menu item removed.": "メニュー項目を削除しました。",
+        "Choose a page that exists.": "存在するページを選択してください。",
+        "Choose a page, or enter a link starting with /, https:// or mailto:.": "ページを選択するか、/・https://・mailto: で始まるリンクを入力してください。"
     }
 }

@@ -32,6 +32,8 @@ pub enum Permission {
     UsersImpersonate,
     #[serde(rename = "roles.manage")]
     RolesManage,
+    #[serde(rename = "menus.manage")]
+    MenusManage,
     #[serde(rename = "settings.manage")]
     SettingsManage,
     #[serde(rename = "audit.view")]
@@ -41,7 +43,7 @@ pub enum Permission {
 }
 
 impl Permission {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
@@ -52,6 +54,7 @@ impl Permission {
         Self::UsersManage,
         Self::UsersImpersonate,
         Self::RolesManage,
+        Self::MenusManage,
         Self::SettingsManage,
         Self::AuditView,
         Self::SystemManage,
@@ -69,6 +72,7 @@ impl Permission {
             Self::UsersManage => "users.manage",
             Self::UsersImpersonate => "users.impersonate",
             Self::RolesManage => "roles.manage",
+            Self::MenusManage => "menus.manage",
             Self::SettingsManage => "settings.manage",
             Self::AuditView => "audit.view",
             Self::SystemManage => "system.manage",
@@ -87,6 +91,7 @@ impl Permission {
             Self::UsersManage => "Manage users",
             Self::UsersImpersonate => "View the site as another user",
             Self::RolesManage => "Manage roles and permissions",
+            Self::MenusManage => "Edit the site's menus",
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
             Self::SystemManage => "Jobs, backups and system health",

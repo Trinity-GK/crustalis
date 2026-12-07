@@ -8,6 +8,14 @@ use laravel::testing::prelude::*;
 
 /// One example of every description the app records, filled in the way the code fills it.
 const DESCRIPTIONS: &[&str] = &[
+    "Added “Home” to the main menu",
+    "Changed “Home” in the main menu",
+    "Removed “Home” from the main menu",
+    "Reordered the main menu",
+    "Added “GitHub” to the footer menu",
+    "Changed “GitHub” in the footer menu",
+    "Removed “GitHub” from the footer menu",
+    "Reordered the footer menu",
     "Created API token “CLI”",
     "Revoked API token “CLI”",
     "Turned off two-factor authentication",

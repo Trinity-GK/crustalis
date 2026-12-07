@@ -153,6 +153,12 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **LIVE-3** Browsers receive the WebSocket server's public address and key, never its secret. Without a WebSocket server, pages aren't live and nothing else changes. Outside debug mode, the content security policy allows connections to that address only.
 - **LIVE-4** *(design)* The overview's counts and approval queue and the pages list (pages, trash count, waiting approvals) refresh by themselves while open.
 
+## Menus
+
+- **MENU-1** Only roles with `menus.manage` (admins, and any role given it) can change the main and footer menus at `/admin/menus`. Every change is in the audit log.
+- **MENU-2** Visitors see each menu in order, with labels in their language. A link to a page points at the page's current address in the visitor's language and disappears while the page is a draft or trashed. With no main-menu items, the header shows a Home link.
+- **MENU-3** A menu link is a page that exists or a URL that's a path on the site, `http(s)` or `mailto`; `javascript:`, protocol-relative `//` links and anything else are refused. Links that leave the site, or open in a new tab, are plain links with `rel="noopener noreferrer"` for new tabs.
+
 ## Search engines and old links
 
 - **SEO-1** Every public page's `<title>` (`Page · Site name`, or the site name on the home page) and description (the excerpt, else the site's tagline) are in the server's HTML, so crawlers and link previews see them without JavaScript. Drafts previewed by staff are marked `noindex`.

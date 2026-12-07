@@ -1,5 +1,6 @@
 mod audit_log;
 mod media;
+mod menu_item;
 mod page;
 mod page_change;
 mod page_redirect;
@@ -11,6 +12,7 @@ mod user;
 
 pub use audit_log::AuditLog;
 pub use media::{Media, MediaUrls};
+pub use menu_item::{MENUS, MenuItem, is_safe_url};
 pub use page::{Page, PageFactory, PagePolicy, PageStatus};
 pub use page_change::{Conflict, PageChange, Proposal};
 pub use page_redirect::PageRedirect;
