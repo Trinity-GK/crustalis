@@ -33,7 +33,24 @@ docker compose --env-file docker/compose.env up --build
 docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
 ```
 
-This runs Postgres, a one-off `migrate` job, and the `site`, `admin`, `worker` and `scheduler` containers. The site is at http://localhost:8000 and the admin at http://admin.localhost:8001. Uploaded images are on the `media` volume, which both web services mount; backups are on the `backups` volume.
+This runs Postgres, Redis, a one-off `migrate` job, and the `site`, `admin`, `worker`, `scheduler` and `ssr` containers. The site is at http://localhost:8000 and the admin at http://admin.localhost:8001. Uploaded images are on the `media` volume, which both web services mount; backups are on the `backups` volume. Redis holds the cache, sessions and queue, so `docker compose up --scale site=3` just works behind a load balancer.
+
+## Deploying anywhere
+
+It's one image (or one binary plus `public/`) configured entirely by environment variables, so it runs the same on Docker/Compose, Kubernetes, Railway, Render, Fly.io, Cloud Run, Heroku-style platforms or a plain VM with systemd.
+
+| Concern | How | Settings |
+| --- | --- | --- |
+| Port | Listens on `PORT` when the platform sets it (on every interface), else `SERVER_PORT`/`SERVER_HOST`, else 8000 | `PORT`, `SERVER_PORT`, `SERVER_HOST` |
+| Services | Same image, different role/command: web `APP_ROLE=site` / `admin`, `queue:work`, `schedule:work`, `migrate --force` as a release/pre-deploy step | `APP_ROLE` |
+| Cache, sessions, queue | Redis (or Valkey) is the standard; `database` works without it | `REDIS_URL`, `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION` |
+| Database pool | `instances × DB_MAX_CONNECTIONS` must stay under Postgres' limit; above that, put PgBouncer in front (transaction mode, `max_prepared_statements` > 0; `compose.yaml` has a `pgbouncer` profile). Run migrations against Postgres directly. Read replicas: `DB_READ_HOSTS`. | `DB_MAX_CONNECTIONS`, `DB_ACQUIRE_TIMEOUT`, `DB_IDLE_TIMEOUT`, `DB_MAX_LIFETIME` |
+| Media & backups | Local disks need one shared volume; with more than one server use any S3-compatible store (S3, R2, B2, MinIO, Spaces) | `MEDIA_DISK=s3`, `BACKUP_DISK=s3`, `AWS_*` |
+| CDN | Media from `MEDIA_URL` (bucket or CDN); built JS/CSS from `ASSET_URL`; both are added to the CSP. Hashed assets and media get `Cache-Control: immutable`, so a CDN in front of the whole site works too | `MEDIA_URL`, `ASSET_URL` |
+| Scheduler | Either a long-running `schedule:work` service, or `schedule:run` every minute from cron / a Kubernetes CronJob / the platform's cron. Each task takes a cache lock, so extra runners never double-run anything | `SCHEDULE_PRUNE`, `SCHEDULE_BACKUP`, `SCHEDULE_QUEUE_FLUSH` (cron, UTC, or `off`) |
+| Health | `/up` for load balancers; `/health` (bearer token) checks database, cache, queue and storage | `HEALTH_TOKEN` |
+
+`schedule:list` shows each task's next run. In production the app logs a warning at startup for any setting that only works on a single server (an in-memory cache, file sessions, a local media or backup disk).
 
 Roles are records with permissions: `user`, `editor` and `admin` are built in, and admins can add more at `/admin/roles`. The full rule set, with the test that proves each rule, is in [docs/business-rules.md](docs/business-rules.md).
 
@@ -110,7 +127,8 @@ The same ideas, with Rust on the server and Inertia instead of Nuxt's router:
 | `INERTIA_SSR` / `SSR_URL` | `false` / – | Server-render public pages; where the SSR server listens when it isn't on the same machine |
 | `TRUSTED_PROXIES` | – | Load balancer IPs/CIDRs (or `*`) whose `X-Forwarded-*` headers are believed; set it behind any proxy |
 | `HEALTH_TOKEN` | – | Bearer token for `/health`; unset, the endpoint returns `404` |
-| `BACKUP_DISK` / `BACKUP_KEEP` | – / `14` | Also copy backups to this disk (e.g. `s3`); how many to keep |
+| `BACKUP_DISK` / `BACKUP_KEEP` | `local` / `14` | Where backups are stored (`s3` keeps them off the server); how many to keep |
+| `MEDIA_DISK` / `MEDIA_URL` / `ASSET_URL` | `public` / – / – | Upload storage, and CDN addresses for media and built assets (see [Deploying anywhere](#deploying-anywhere)) |
 
 Page bodies are Markdown, rendered and sanitized on the server ([src/support/markdown.rs](src/support/markdown.rs)) and styled with Tailwind's `prose` classes. To add shadcn-vue components to the site, run `npm run shadcn -- add <component>`.
 
@@ -148,7 +166,7 @@ Only routes whose handler takes `Form<T>` should get the middleware: a `Valid<T>
 
 ## Production checklist
 
-`APP_ENV=production`, `APP_DEBUG=false`, an HTTPS `APP_URL` per service, separate `SESSION_COOKIE` names, `npm run build` then `cargo run --release` (or the Docker image), a running queue worker (password reset mail is queued) and scheduler (pruning and nightly backups), a real `MAIL_MAILER`, `TRUSTED_PROXIES` if you're behind a load balancer (otherwise every visitor shares the proxy's IP for rate limits and the audit log), a `HEALTH_TOKEN` for your monitor, and `BACKUP_DISK` pointing somewhere off the server.
+`APP_ENV=production`, `APP_DEBUG=false`, an HTTPS `APP_URL` per service, separate `SESSION_COOKIE` names, `npm run build` then `cargo run --release` (or the Docker image), a running queue worker (password reset mail is queued) and scheduler (pruning and backups), a real `MAIL_MAILER`, `TRUSTED_PROXIES` if you're behind a load balancer (otherwise every visitor shares the proxy's IP for rate limits and the audit log), a `HEALTH_TOKEN` for your monitor, `BACKUP_DISK` pointing somewhere off the server, and no startup warnings in the logs (see [Deploying anywhere](#deploying-anywhere)).
 
 ---
 

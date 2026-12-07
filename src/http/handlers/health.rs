@@ -2,11 +2,15 @@
 //! cheap liveness probe. When `HEALTH_TOKEN` is set, `/health` requires it as a bearer token;
 //! without one, it isn't served at all, since the details are for operators only.
 
+use laravel::cache;
 use laravel::config::Section;
 use laravel::db;
 use laravel::prelude::*;
 use laravel::storage;
 use serde_json::{Value, json};
+
+use crate::config::cms::Cms;
+use crate::support::queue_info;
 use std::time::Instant;
 
 #[derive(Debug, Clone, Section)]
@@ -32,8 +36,8 @@ pub async fn show(config: Section<HealthConfig>, request: Request) -> laravel::R
     let database = check(async { db::table("migrations").count().await.map(|_| json!({})) }).await;
 
     let queue = check(async {
-        let pending = db::table("jobs").count().await?;
-        let failed = db::table("failed_jobs").count().await?;
+        let pending = queue_info::pending().await?;
+        let failed = queue_info::failed().await?;
         let status = if failed > config.max_failed_jobs {
             "degraded"
         } else {
@@ -44,16 +48,33 @@ pub async fn show(config: Section<HealthConfig>, request: Request) -> laravel::R
     })
     .await;
 
-    let storage = check(async {
-        let disk = storage::disk("local")?;
-        disk.put(".health-check", "ok").await?;
-        disk.delete(".health-check").await?;
+    // Rate limits, scheduler locks and the page cache live in the cache, so every instance must reach it.
+    let cache = check(async {
+        let key = format!("health-check:{}", laravel::str::random(8));
+        cache::put(&key, "ok", 10.seconds()).await?;
+        let read: Option<String> = cache::pull(&key).await?;
+        if read.as_deref() != Some("ok") {
+            return Err(laravel::Error::msg("the cache didn't return what was stored"));
+        }
 
-        Ok(json!({}))
+        Ok(json!({ "store": laravel::config().section::<laravel::config::cache::Cache>().default }))
     })
     .await;
 
-    let statuses = [&database, &queue, &storage].map(|check| check["status"].as_str().unwrap_or("down").to_owned());
+    // Uploads go to the media disk, which all instances share...
+    let storage = check(async {
+        let name = laravel::config().section::<Cms>().media_disk.clone();
+        let disk = storage::disk(&name)?;
+        let path = format!(".health-check-{}", laravel::str::random(8));
+        disk.put(&path, "ok").await?;
+        disk.delete(&path).await?;
+
+        Ok(json!({ "disk": name }))
+    })
+    .await;
+
+    let statuses =
+        [&database, &cache, &queue, &storage].map(|check| check["status"].as_str().unwrap_or("down").to_owned());
     let overall = if statuses.iter().any(|status| status == "down") {
         "down"
     } else if statuses.iter().any(|status| status == "degraded") {
@@ -64,7 +85,7 @@ pub async fn show(config: Section<HealthConfig>, request: Request) -> laravel::R
 
     let body = json!({
         "status": overall,
-        "checks": { "database": database, "queue": queue, "storage": storage },
+        "checks": { "database": database, "cache": cache, "queue": queue, "storage": storage },
     });
 
     let code = if overall == "down" {

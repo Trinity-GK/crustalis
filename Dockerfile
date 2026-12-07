@@ -72,12 +72,14 @@ ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     SERVER_HOST=0.0.0.0 \
-    SERVER_PORT=8000
+    PORT=8000
 
+# 8000 unless the platform sets `PORT` (Railway, Render, Fly, Cloud Run, Heroku...) or you set
+# `SERVER_PORT`; the binary maps `PORT` to `SERVER_PORT` itself.
 USER app
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:8000/up || exit 1
+    CMD curl -fsS "http://127.0.0.1:${SERVER_PORT:-$PORT}/up" || exit 1
 
 ENTRYPOINT ["app"]

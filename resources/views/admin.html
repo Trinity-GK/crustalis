@@ -17,7 +17,12 @@
         <meta name="referrer" content="strict-origin-when-cross-origin">
         <meta name="robots" content="noindex, nofollow">
 
+        {#- With ASSET_URL set, the built files load from that CDN instead of this server. -#}
+        {% if asset_url %}
+        {{ vite("resources/js/admin/app.ts", "resources/js/admin/pages/" ~ page.component ~ ".vue") | replace('"/build/', '"' ~ asset_url ~ '/build/') | safe }}
+        {% else %}
         {{ vite("resources/js/admin/app.ts", "resources/js/admin/pages/" ~ page.component ~ ".vue") }}
+        {% endif %}
         {{ inertia_head }}
     </head>
     <body class="antialiased">

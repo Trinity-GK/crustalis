@@ -1,11 +1,13 @@
 pub mod audit;
 pub mod backups;
 pub mod content_cache;
+pub mod deployment_checks;
 pub mod fingerprint;
 pub mod honeypot;
 pub mod i18n;
 pub mod images;
 pub mod markdown;
+pub mod queue_info;
 pub mod request_info;
 pub mod responsive_images;
 pub mod settings;

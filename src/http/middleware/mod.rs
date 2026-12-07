@@ -117,6 +117,10 @@ pub async fn ensure_account_is_active(
     Ok(next.run(request).await)
 }
 
+fn is_immutable_asset(path: &str) -> bool {
+    path.starts_with("/build/assets/") || path.starts_with("/storage/media/")
+}
+
 #[middleware]
 pub async fn security_headers(request: Request, next: Next) -> Response {
     let app = &laravel::config().app;
@@ -125,6 +129,8 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
     let nonce = laravel::str::random(32);
 
     view::use_csp_nonce(&nonce);
+
+    let path = request.path().to_owned();
 
     let response = next
         .run(request)
@@ -136,6 +142,13 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
             "camera=(), microphone=(), geolocation=(), payment=()",
         )
         .with_header("cross-origin-opener-policy", "same-origin");
+
+    // Built assets have content-hashed names and media files are never rewritten (each upload gets
+    // its own folder), so browsers and CDNs may keep both for a year...
+    let response = match is_immutable_asset(&path) && response.status().is_success() {
+        true => response.with_header("cache-control", "public, max-age=31536000, immutable"),
+        false => response,
+    };
 
     // Vite's dev server injects styles and a websocket client, so the strict policy only applies outside debug mode...
     if app.debug {
@@ -149,11 +162,26 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
         false => format!("'self' 'nonce-{nonce}'"),
     };
 
+    // A CDN for media and/or built assets is the only other origin pages load from. Scripts need no
+    // entry: they're trusted by nonce wherever they're served from...
+    let cms = laravel::config().section::<Cms>().clone();
+    let asset_origin = cms
+        .asset_origin()
+        .map(|origin| format!(" {origin}"))
+        .unwrap_or_default();
+    let media_origin = cms
+        .media_origin()
+        .map(|origin| format!(" {origin}"))
+        .unwrap_or_default();
+    let img_src = format!("'self' data:{media_origin}{asset_origin}");
+    let font_src = format!("'self'{asset_origin}");
+    let style_src = format!("{style_src}{asset_origin}");
+
     let response = response.with_header(
         "content-security-policy",
         format!(
             "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; style-src {style_src}; \
-             img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; \
+             img-src {img_src}; font-src {font_src}; connect-src 'self'; object-src 'none'; base-uri 'self'; \
              form-action 'self'; frame-ancestors 'none'"
         ),
     );

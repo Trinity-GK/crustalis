@@ -6,16 +6,26 @@
 //! This runs on HTML the sanitizer has already cleaned, and the attributes it adds come from the
 //! media table, never from the page's text.
 
+use crate::config::cms::Cms;
 use crate::models::Media;
 use crate::support::images::{LARGE, THUMB};
 
-const MEDIA_PREFIX: &str = "/storage/media/";
+/// Where media used to live, and still does on the local public disk; links saved in pages keep
+/// working after media moves to an object store.
+const LOCAL_PREFIX: &str = "/storage/media/";
 /// The article column is 48rem wide at most; below that, images span the screen.
 const SIZES: &str = "(min-width: 48rem) 48rem, 100vw";
 
 pub async fn enhance(html: &str) -> laravel::Result<String> {
+    let remote = laravel::config()
+        .section::<Cms>()
+        .media_url
+        .as_deref()
+        .map(|url| format!("{}/media/", url.trim_end_matches('/')));
+    let remote = remote.as_deref();
+
     let directories: Vec<String> = images(html)
-        .filter_map(|tag| src(tag).and_then(directory_of))
+        .filter_map(|tag| src(tag).and_then(|src| directory_of(src, remote)))
         .map(str::to_owned)
         .collect();
 
@@ -34,7 +44,7 @@ pub async fn enhance(html: &str) -> laravel::Result<String> {
         let tag = &rest[start..start + length + 1];
 
         output.push_str(&rest[..start]);
-        output.push_str(&rewrite(tag, &media));
+        output.push_str(&rewrite(tag, &media, remote));
         rest = &rest[start + length + 1..];
     }
     output.push_str(rest);
@@ -56,8 +66,11 @@ fn src(tag: &str) -> Option<&str> {
 }
 
 /// `abc123` from `/storage/media/abc123/large.jpg`.
-fn directory_of(src: &str) -> Option<&str> {
-    let path = src.strip_prefix(MEDIA_PREFIX)?;
+/// `remote` is `{MEDIA_URL}/media/` when media lives on an object store.
+fn directory_of<'a>(src: &'a str, remote: Option<&str>) -> Option<&'a str> {
+    let path = src
+        .strip_prefix(LOCAL_PREFIX)
+        .or_else(|| remote.and_then(|prefix| src.strip_prefix(prefix)))?;
     let (directory, file) = path.split_once('/')?;
     let valid =
         !directory.is_empty() && directory.bytes().all(|byte| byte.is_ascii_alphanumeric()) && !file.contains('/');
@@ -65,12 +78,12 @@ fn directory_of(src: &str) -> Option<&str> {
     valid.then_some(directory)
 }
 
-fn rewrite(tag: &str, media: &[Media]) -> String {
+fn rewrite(tag: &str, media: &[Media], remote: Option<&str>) -> String {
     let body = tag.trim_end_matches('>').trim_end_matches('/').trim_end();
     let lazy = r#" loading="lazy" decoding="async""#;
 
     let Some(item) = src(tag)
-        .and_then(directory_of)
+        .and_then(|src| directory_of(src, remote))
         .and_then(|directory| media.iter().find(|item| item.directory == directory))
     else {
         return format!("{body}{lazy}>");
@@ -107,11 +120,23 @@ mod tests {
 
     #[test]
     fn media_4_only_media_library_paths_are_recognised() {
-        assert_eq!(directory_of("/storage/media/01abc/large.jpg"), Some("01abc"));
-        assert_eq!(directory_of("/storage/media/01abc/thumb.png"), Some("01abc"));
-        assert_eq!(directory_of("/storage/media/../etc/passwd"), None);
-        assert_eq!(directory_of("/storage/media/a/b/c.jpg"), None);
-        assert_eq!(directory_of("https://example.com/storage/media/01abc/large.jpg"), None);
+        assert_eq!(directory_of("/storage/media/01abc/large.jpg", None), Some("01abc"));
+        assert_eq!(directory_of("/storage/media/01abc/thumb.png", None), Some("01abc"));
+        assert_eq!(directory_of("/storage/media/../etc/passwd", None), None);
+        assert_eq!(directory_of("/storage/media/a/b/c.jpg", None), None);
+        assert_eq!(
+            directory_of("https://example.com/storage/media/01abc/large.jpg", None),
+            None
+        );
+        let cdn = Some("https://cdn.example.com/media/");
+        assert_eq!(
+            directory_of("https://cdn.example.com/media/01abc/large.jpg", cdn),
+            Some("01abc")
+        );
+        assert_eq!(
+            directory_of("https://evil.example.com/media/01abc/large.jpg", cdn),
+            None
+        );
         assert_eq!(src(r#"<img src="/x.png" alt="x">"#), Some("/x.png"));
     }
 }

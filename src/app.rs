@@ -6,6 +6,7 @@ use crate::config::cms::Cms;
 use crate::http::middleware::{HandleInertiaRequests, ensure_account_is_active, security_headers};
 use crate::models::User;
 use crate::routes;
+use crate::support::deployment_checks;
 use crate::support::i18n::{set_locale, translate_messages};
 use crate::support::request_info::capture_request_info;
 
@@ -30,6 +31,10 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .health("/up");
         })
+        .with_views(|views, config| {
+            // Built assets can come from a CDN (`ASSET_URL`); the root views rewrite their tags...
+            views.share("asset_url", config.section::<Cms>().asset_base());
+        })
         .with_middleware(|middleware, config| {
             let proxies: Vec<String> = config
                 .section::<Cms>()
@@ -51,6 +56,7 @@ pub fn configure() -> ApplicationBuilder {
                     .append(inertia::middleware(HandleInertiaRequests));
             });
         })
+        .booted(async |_| deployment_checks::log(&laravel::config()))
 }
 
 pub fn create() -> Application {

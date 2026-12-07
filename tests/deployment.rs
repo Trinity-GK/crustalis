@@ -1,0 +1,170 @@
+use app::config::schedule::ScheduleConfig;
+use app::models::{Media, User};
+use app::support::{backups, deployment_checks};
+use laravel::http::client::Attachment;
+use laravel::storage;
+use laravel::testing::prelude::*;
+
+fn object_storage() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("MEDIA_DISK", "s3"),
+            ("MEDIA_URL", "https://cdn.example.com/"),
+            ("BACKUP_DISK", "s3"),
+            ("BACKUP_KEEP", "2"),
+            ("AWS_BUCKET", "cms"),
+        ])
+        .create()
+}
+
+fn behind_cdns_in_production_mode() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("APP_ROLE", "site"),
+            ("APP_DEBUG", "false"),
+            ("MEDIA_URL", "https://media.example.com/uploads"),
+            ("ASSET_URL", "https://assets.example.com/"),
+        ])
+        .create()
+}
+
+fn shared_everything() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("CACHE_STORE", "redis"),
+            ("SESSION_DRIVER", "redis"),
+            ("MEDIA_DISK", "s3"),
+            ("BACKUP_DISK", "s3"),
+        ])
+        .create()
+}
+
+fn single_server() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("CACHE_STORE", "memory"),
+            ("SESSION_DRIVER", "file"),
+            ("MEDIA_DISK", "public"),
+            ("BACKUP_DISK", "local"),
+        ])
+        .create()
+}
+
+// --- Object storage and CDNs ---------------------------------------------------------------------
+
+#[laravel::test(app = object_storage)]
+async fn dep_1_uploads_go_to_the_media_disk_and_are_served_from_media_url(app: Application) -> laravel::Result<()> {
+    let bucket = storage::fake("s3")?;
+    let editor = User::factory().editor().with_two_factor().create().await?;
+
+    app.post("/admin/media")
+        .acting_as(&editor)
+        .form([("alt", "A photo")])
+        .attach("file", Attachment::fake_image("photo.png", 1600, 900))
+        .await
+        .assert_redirect();
+
+    let media = Media::first_where(Media::original_name.eq("photo.png")).await?.unwrap();
+    assert_eq!(media.disk, "s3");
+    bucket.assert_exists(&media.path("original")).await;
+    assert_eq!(
+        media.urls().large,
+        format!("https://cdn.example.com/{}", media.path("large"))
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = object_storage)]
+async fn dep_1_backups_go_to_the_backup_disk_and_only_the_newest_are_kept(app: Application) -> laravel::Result<()> {
+    let bucket = storage::fake("s3")?;
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    for name in [
+        "backup-20200101-000000.sqlite",
+        "backup-20210101-000000.sqlite",
+        "backup-20220101-000000.sqlite",
+    ] {
+        backups::save(name, b"dump".to_vec()).await?;
+    }
+
+    bucket.assert_missing("backups/backup-20200101-000000.sqlite").await;
+    bucket.assert_exists("backups/backup-20210101-000000.sqlite").await;
+    bucket
+        .assert_contents("backups/backup-20220101-000000.sqlite", b"dump")
+        .await;
+
+    let listed: Vec<String> = backups::list().await?.into_iter().map(|file| file.name).collect();
+    assert_eq!(
+        listed,
+        ["backup-20220101-000000.sqlite", "backup-20210101-000000.sqlite"]
+    );
+
+    app.get("/admin/system/backups/backup-20220101-000000.sqlite")
+        .acting_as(&admin)
+        .with_session(json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } }))
+        .await
+        .assert_ok()
+        .assert_header_contains("content-disposition", "backup-20220101-000000.sqlite");
+
+    Ok(())
+}
+
+#[laravel::test(app = behind_cdns_in_production_mode)]
+async fn dep_2_the_content_security_policy_allows_the_cdns(app: Application) {
+    app.get("/login")
+        .await
+        .assert_header_contains(
+            "content-security-policy",
+            "img-src 'self' data: https://media.example.com https://assets.example.com;",
+        )
+        .assert_header_contains("content-security-policy", "font-src 'self' https://assets.example.com;")
+        .assert_header_contains("content-security-policy", "script-src 'nonce-");
+}
+
+#[laravel::test]
+async fn dep_2_uploaded_media_may_be_cached_forever(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("public")?;
+    disk.put("media/abc/thumb.webp", b"image".to_vec()).await?;
+
+    app.get("/storage/media/abc/thumb.webp")
+        .await
+        .assert_ok()
+        .assert_header("cache-control", "public, max-age=31536000, immutable");
+
+    let page = app.get("/login").await;
+    assert_ne!(
+        page.header("cache-control"),
+        Some("public, max-age=31536000, immutable"),
+        "pages are never cached forever"
+    );
+
+    Ok(())
+}
+
+// --- Startup checks ------------------------------------------------------------------------------
+
+#[laravel::test(app = single_server)]
+async fn dep_3_single_server_settings_are_flagged(_app: Application) {
+    let warnings = deployment_checks::warnings(&laravel::config()).join("\n");
+
+    for setting in ["CACHE_STORE", "SESSION_DRIVER", "MEDIA_DISK", "BACKUP_DISK"] {
+        assert!(warnings.contains(setting), "{setting} is flagged in:\n{warnings}");
+    }
+}
+
+#[laravel::test(app = shared_everything)]
+async fn dep_3_shared_settings_pass(_app: Application) {
+    assert_eq!(deployment_checks::warnings(&laravel::config()), Vec::<String>::new());
+}
+
+// --- Scheduler -----------------------------------------------------------------------------------
+
+#[test]
+fn dep_4_scheduled_tasks_can_be_switched_off() {
+    assert_eq!(ScheduleConfig::when("0 3 * * *"), Some("0 3 * * *"));
+    assert_eq!(ScheduleConfig::when(" 15 * * * * "), Some("15 * * * *"));
+    assert_eq!(ScheduleConfig::when("off"), None);
+    assert_eq!(ScheduleConfig::when("OFF"), None);
+    assert_eq!(ScheduleConfig::when(""), None);
+}

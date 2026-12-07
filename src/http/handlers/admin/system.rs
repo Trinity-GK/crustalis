@@ -3,17 +3,17 @@
 //! code path an operator would use from a shell.
 
 use laravel::db::{self, FromRow};
-use laravel::http::File;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::process;
+use laravel::storage::FileResponse;
 use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::json;
 
 use crate::models::{Permission, User};
 use crate::support::audit::Entry;
-use crate::support::backups;
+use crate::support::{backups, queue_info};
 use ts_rs::TS;
 
 #[derive(FromRow, Serialize)]
@@ -31,8 +31,8 @@ struct FailedJob {
 pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     authorize(&user).await?;
 
-    let pending = db::table("jobs").count().await?;
-    let failed_count = db::table("failed_jobs").count().await?;
+    let pending = queue_info::pending().await?;
+    let failed_count = queue_info::failed().await?;
 
     let failed: Vec<FailedJob> = db::table("failed_jobs")
         .order_by(db::col("failed_at").desc())
@@ -107,19 +107,23 @@ pub async fn backup(Authenticated(user): Authenticated<User>) -> laravel::Result
     Ok(Redirect::back())
 }
 
-pub async fn download(Authenticated(user): Authenticated<User>, Params(name): Params<String>) -> laravel::Result<File> {
+pub async fn download(
+    Authenticated(user): Authenticated<User>,
+    Params(name): Params<String>,
+) -> laravel::Result<FileResponse> {
     authorize(&user).await?;
 
-    let Some(path) = backups::path_of(&name) else {
+    let Some(response) = backups::download(&name) else {
         laravel::abort!(404);
     };
+    let response = response?;
 
     Entry::new("system.backup_downloaded", format!("Downloaded backup {name}"))
         .by(user.id)
         .record()
         .await;
 
-    Ok(File::download(path).name(name))
+    Ok(response.name(name))
 }
 
 async fn authorize(user: &User) -> laravel::Result<()> {

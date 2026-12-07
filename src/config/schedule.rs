@@ -1,0 +1,34 @@
+use laravel::config::Section;
+
+/// When the scheduled maintenance runs, as five-field cron expressions in UTC (`minute hour day
+/// month weekday`). Set one to `off` to disable it. The defaults:
+///
+/// | Setting | Default | Task |
+/// | --- | --- | --- |
+/// | `SCHEDULE_PRUNE` | `0 3 * * *` (03:00 daily) | Empty the 30-day page trash, prune the audit log |
+/// | `SCHEDULE_BACKUP` | `30 3 * * *` (03:30 daily) | Back up the database to `BACKUP_DISK` |
+/// | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` (Sundays) | Forget failed jobs older than 30 days |
+///
+/// The scheduler is safe to run on as many servers as you like (`schedule:work` as a service, or
+/// `schedule:run` every minute from cron, a Kubernetes CronJob or your platform's scheduler): every
+/// task runs on one runner only and never overlaps itself, coordinated through the shared cache.
+#[derive(Debug, Clone, Section)]
+pub struct ScheduleConfig {
+    #[env("SCHEDULE_PRUNE", default = "0 3 * * *")]
+    pub prune: String,
+
+    #[env("SCHEDULE_BACKUP", default = "30 3 * * *")]
+    pub backup: String,
+
+    #[env("SCHEDULE_QUEUE_FLUSH", default = "0 0 * * 0")]
+    pub queue_flush: String,
+}
+
+impl ScheduleConfig {
+    /// The task's cron expression, or `None` when it's switched off.
+    pub fn when(expression: &str) -> Option<&str> {
+        let expression = expression.trim();
+
+        (!expression.is_empty() && !expression.eq_ignore_ascii_case("off")).then_some(expression)
+    }
+}

@@ -2,11 +2,30 @@ mod create_admin;
 mod inspire;
 mod maintenance;
 
+use laravel::config::Config;
 use laravel::schedule::{self, Schedule};
 
+use crate::config::schedule::ScheduleConfig;
+
+/// Times come from `SCHEDULE_*` settings (see `ScheduleConfig`). Each task runs on one runner and
+/// never overlaps itself, so any number of schedulers may run (one per server, or a platform cron).
 #[schedule::tasks]
-fn schedule(schedule: &mut Schedule) {
-    schedule.command("cms:prune").daily_at("03:00");
-    schedule.command("backup:run").daily_at("03:30");
-    schedule.command("queue:flush --hours=720").weekly();
+fn schedule(schedule: &mut Schedule, config: &Config) {
+    let times = config.section::<ScheduleConfig>();
+
+    let tasks = [
+        ("cms:prune", &times.prune),
+        ("backup:run", &times.backup),
+        ("queue:flush --hours=720", &times.queue_flush),
+    ];
+
+    for (command, expression) in tasks {
+        if let Some(expression) = ScheduleConfig::when(expression) {
+            schedule
+                .command(command)
+                .cron(expression)
+                .on_one_runner()
+                .without_overlapping();
+        }
+    }
 }

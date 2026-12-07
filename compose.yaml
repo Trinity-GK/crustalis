@@ -1,6 +1,11 @@
 # Site and admin as separate containers from one image, plus a queue worker, the scheduler, a
-# server-side rendering (SSR) container for the public site, and Postgres.
-# Uploaded media lives on a volume both web services mount; backups on one only the admin side sees.
+# server-side rendering (SSR) container for the public site, Postgres and Redis.
+# Redis holds the cache, sessions and queue, so any service can run several replicas
+# (`docker compose up --scale site=3`). Uploaded media lives on a volume the web services share, or
+# on an S3-compatible bucket with MEDIA_DISK=s3; backups likewise (BACKUP_DISK).
+#
+# Many instances? Put PgBouncer between them and Postgres:
+#   COMPOSE_PROFILES=pgbouncer DB_HOST=pgbouncer docker compose --env-file docker/compose.env up
 #
 #   cp docker/compose.env.example docker/compose.env   # then set APP_KEY and DB_PASSWORD
 #   docker compose --env-file docker/compose.env up --build
@@ -18,11 +23,17 @@ x-app: &app
         APP_NAME: ${APP_NAME:-Rust CMS}
         APP_KEY: ${APP_KEY:?Set APP_KEY in docker/compose.env (generate one with key:generate --show)}
         DB_CONNECTION: postgres
-        DATABASE_URL: postgres://cms:${DB_PASSWORD:?Set DB_PASSWORD in docker/compose.env}@db:5432/cms
-        SESSION_DRIVER: database
+        DATABASE_URL: postgres://cms:${DB_PASSWORD:?Set DB_PASSWORD in docker/compose.env}@${DB_HOST:-db}:5432/cms
+        # Connections per instance; keep instances x this under Postgres' max_connections (100).
+        DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-10}
+        DB_ACQUIRE_TIMEOUT: ${DB_ACQUIRE_TIMEOUT:-10}
+        DB_IDLE_TIMEOUT: ${DB_IDLE_TIMEOUT:-300}
+        DB_MAX_LIFETIME: ${DB_MAX_LIFETIME:-1800}
+        REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+        SESSION_DRIVER: ${SESSION_DRIVER:-redis}
         SESSION_ENCRYPT: 'true'
-        CACHE_STORE: database
-        QUEUE_CONNECTION: database
+        CACHE_STORE: ${CACHE_STORE:-redis}
+        QUEUE_CONNECTION: ${QUEUE_CONNECTION:-redis}
         MAIL_MAILER: ${MAIL_MAILER:-log}
         MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
         SITE_URL: ${SITE_URL:-http://localhost:8000}
@@ -35,13 +46,30 @@ x-app: &app
         HEALTH_TOKEN: ${HEALTH_TOKEN:-}
         # Set to your load balancer's network in production so rate limits and the audit log see real IPs.
         TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
-        BACKUP_DISK: ${BACKUP_DISK:-}
+        # public/local = the shared volumes below; s3 = the bucket the AWS_* settings name.
+        MEDIA_DISK: ${MEDIA_DISK:-public}
+        MEDIA_URL: ${MEDIA_URL:-}
+        ASSET_URL: ${ASSET_URL:-}
+        BACKUP_DISK: ${BACKUP_DISK:-local}
         BACKUP_KEEP: ${BACKUP_KEEP:-14}
+        AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+        AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+        AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+        AWS_BUCKET: ${AWS_BUCKET:-}
+        AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+        AWS_URL: ${AWS_URL:-}
+        AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-false}
+        # Cron expressions (UTC) for maintenance, or `off`.
+        SCHEDULE_PRUNE: ${SCHEDULE_PRUNE:-0 3 * * *}
+        SCHEDULE_BACKUP: ${SCHEDULE_BACKUP:-30 3 * * *}
+        SCHEDULE_QUEUE_FLUSH: ${SCHEDULE_QUEUE_FLUSH:-0 0 * * 0}
     volumes:
         - media:/app/storage/app/public
     depends_on:
         migrate:
             condition: service_completed_successfully
+        redis:
+            condition: service_healthy
 
 services:
     db:
@@ -59,6 +87,37 @@ services:
             timeout: 3s
             retries: 20
 
+    redis:
+        image: redis:7-alpine
+        restart: unless-stopped
+        # Sessions and queued jobs live here too, so keep them across restarts.
+        command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+        volumes:
+            - redis-data:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 5s
+            timeout: 3s
+            retries: 20
+
+    # Optional connection pooler (profile `pgbouncer`): many app instances share a few Postgres
+    # connections. Transaction mode with prepared-statement support, which the app's queries use.
+    pgbouncer:
+        image: edoburu/pgbouncer:v1.26.1-p0
+        profiles: [pgbouncer]
+        restart: unless-stopped
+        environment:
+            DATABASE_URL: postgres://cms:${DB_PASSWORD:?Set DB_PASSWORD in docker/compose.env}@db:5432/cms
+            AUTH_TYPE: scram-sha-256
+            POOL_MODE: transaction
+            MAX_PREPARED_STATEMENTS: 200
+            MAX_CLIENT_CONN: 1000
+            DEFAULT_POOL_SIZE: 20
+        depends_on:
+            db:
+                condition: service_healthy
+
+    # Migrations talk to Postgres directly, never through the pooler.
     migrate:
         <<: *app
         restart: 'no'
@@ -66,8 +125,11 @@ services:
         environment:
             <<: *app-env
             APP_ROLE: admin
+            DATABASE_URL: postgres://cms:${DB_PASSWORD:?Set DB_PASSWORD in docker/compose.env}@db:5432/cms
         depends_on:
             db:
+                condition: service_healthy
+            redis:
                 condition: service_healthy
 
     site:
@@ -113,7 +175,9 @@ services:
         healthcheck:
             disable: true
 
-    # Pruning (trash, audit log, failed jobs) and the nightly backup.
+    # Pruning (trash, audit log, failed jobs) and the nightly backup, at the SCHEDULE_* times. Each
+    # task takes a Redis lock, so replicas of this service (or a platform cron running
+    # `schedule:run` every minute instead) never run a task twice.
     scheduler:
         <<: *app
         command: ['schedule:work']
@@ -128,5 +192,6 @@ services:
 
 volumes:
     db-data:
+    redis-data:
     media:
     backups:

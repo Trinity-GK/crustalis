@@ -33,6 +33,50 @@ pub struct Cms {
     /// the app (its own container). Unset, the app uses `node bootstrap/ssr/app.js` on this machine.
     #[env("SSR_URL")]
     pub ssr_url: Option<String>,
+
+    /// The disk new uploads go to: `public` (local, served at `/storage`) or an object store such as
+    /// `s3` (S3, R2, MinIO, Spaces…), which every instance can read.
+    #[env("MEDIA_DISK", default = "public")]
+    pub media_disk: String,
+
+    /// The public address of media on an object store or behind a CDN, such as
+    /// `https://cdn.example.com`. Files are served from `{MEDIA_URL}/media/…`.
+    #[env("MEDIA_URL")]
+    pub media_url: Option<String>,
+
+    /// A CDN address for the built frontend (`public/build`), such as `https://assets.example.com`.
+    /// Unset, assets come from the app itself, which a CDN in front of the whole site can cache too.
+    #[env("ASSET_URL")]
+    pub asset_url: Option<String>,
+}
+
+impl Cms {
+    /// Where media on `disk` is served from: `/storage` for the local public disk (relative, so it
+    /// works on both services), otherwise `MEDIA_URL`.
+    pub fn media_base(&self, disk: &str) -> String {
+        match (disk, &self.media_url) {
+            ("public", _) | (_, None) => "/storage".to_owned(),
+            (_, Some(url)) => url.trim_end_matches('/').to_owned(),
+        }
+    }
+
+    /// The origin media is served from when it isn't this site, for the content security policy.
+    pub fn media_origin(&self) -> Option<String> {
+        origin(self.media_url.as_deref()?)
+    }
+
+    /// The origin built assets are served from when it isn't this site.
+    pub fn asset_origin(&self) -> Option<String> {
+        origin(self.asset_url.as_deref()?)
+    }
+
+    /// `ASSET_URL` without a trailing slash, or empty when assets come from the app.
+    pub fn asset_base(&self) -> String {
+        self.asset_url
+            .as_deref()
+            .map(|url| url.trim().trim_end_matches('/').to_owned())
+            .unwrap_or_default()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,4 +117,16 @@ impl Cms {
             _ => AppRole::Site,
         }
     }
+}
+
+/// `https://cdn.example.com` from `https://cdn.example.com/some/path`.
+fn origin(url: &str) -> Option<String> {
+    let url = url.trim();
+    let (scheme, rest) = url
+        .strip_prefix("https://")
+        .map(|rest| ("https://", rest))
+        .or_else(|| url.strip_prefix("http://").map(|rest| ("http://", rest)))?;
+    let host = rest.split('/').next().filter(|host| !host.is_empty())?;
+
+    Some(format!("{scheme}{host}"))
 }

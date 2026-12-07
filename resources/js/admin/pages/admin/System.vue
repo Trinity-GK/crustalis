@@ -6,7 +6,8 @@ import { route } from '@/shared/routes';
 import { useI18n } from '@/shared/i18n';
 
 defineProps<{
-    queue: { pending: number; failed: number };
+    // `pending` is null when the queue isn't the database (Redis and SQS keep waiting jobs elsewhere).
+    queue: { pending: number | null; failed: number };
     failed: FailedJob[];
     backups: BackupFile[];
 }>();
@@ -37,7 +38,7 @@ function backupNow(): void {
     <div class="grid gap-4 sm:grid-cols-2">
         <UCard>
             <p class="text-sm text-muted">{{ t('Jobs waiting') }}</p>
-            <p class="text-2xl font-semibold text-highlighted">{{ queue.pending }}</p>
+            <p class="text-2xl font-semibold text-highlighted">{{ queue.pending ?? '—' }}</p>
         </UCard>
         <UCard>
             <p class="text-sm text-muted">{{ t('Failed jobs') }}</p>

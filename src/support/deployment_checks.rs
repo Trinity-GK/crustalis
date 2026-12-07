@@ -1,0 +1,58 @@
+//! Settings that work on one server but break once a second instance (or a restart) comes along.
+//! Production logs a warning for each at startup, so a misconfigured deploy is obvious from the
+//! first lines of its logs, on whatever platform it runs.
+
+use laravel::config::Config;
+use laravel::config::cache::{Cache, StoreConfig};
+use laravel::config::filesystems::{DiskConfig, Filesystems};
+use laravel::config::session::{Driver, Session};
+
+use crate::config::cms::Cms;
+use crate::support::backups::BackupConfig;
+
+pub fn log(config: &Config) {
+    if !config.app.env.is_production() {
+        return;
+    }
+
+    for warning in warnings(config) {
+        tracing::warn!("{warning}");
+    }
+}
+
+pub fn warnings(config: &Config) -> Vec<String> {
+    let mut warnings = Vec::new();
+
+    let cache = config.section::<Cache>();
+    if matches!(cache.stores.get(&cache.default), Some(StoreConfig::Memory) | None) {
+        warnings.push(format!(
+            "CACHE_STORE={} is private to this process: rate limits, scheduler locks and cached pages \
+             aren't shared between instances. Use redis (or database).",
+            cache.default
+        ));
+    }
+
+    let session = config.section::<Session>();
+    if matches!(session.driver, Driver::Memory | Driver::File) {
+        warnings.push(
+            "SESSION_DRIVER keeps sessions on this server only: visitors are signed out whenever \
+             another instance answers or this one restarts. Use redis (or database)."
+                .to_owned(),
+        );
+    }
+
+    let cms = config.section::<Cms>();
+    let backups = config.section::<BackupConfig>();
+    let filesystems = config.section::<Filesystems>();
+    for (setting, disk) in [("MEDIA_DISK", &cms.media_disk), ("BACKUP_DISK", &backups.disk)] {
+        if matches!(filesystems.disks.get(disk), Some(DiskConfig::Local(_))) {
+            warnings.push(format!(
+                "{setting}={disk} is a directory on this server: every instance needs the same shared \
+                 volume mounted there, or files go missing. Use an object store such as s3 when \
+                 running more than one instance."
+            ));
+        }
+    }
+
+    warnings
+}

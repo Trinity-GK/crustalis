@@ -3,6 +3,8 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::config::cms::Cms;
+
 /// An uploaded image. Files live on the public disk under `media/{directory}/` as `original.{ext}`
 /// plus resized `thumb.{ext}` and `large.{ext}` copies, all re-encoded so no upload metadata survives.
 #[model]
@@ -47,9 +49,11 @@ impl Media {
         format!("media/{}/{variant}.{}", self.directory, self.extension())
     }
 
-    /// Public URLs relative to the site's origin, so they work on both services and in Markdown.
+    /// Public URLs: relative (`/storage/…`) on the local public disk, so they work on both services
+    /// and in Markdown; under `MEDIA_URL` (a bucket or CDN) on an object store.
     pub fn urls(&self) -> MediaUrls {
-        let url = |variant: &str| format!("/storage/{}", self.path(variant));
+        let base = laravel::config().section::<Cms>().media_base(&self.disk);
+        let url = |variant: &str| format!("{base}/{}", self.path(variant));
 
         MediaUrls {
             original: url("original"),

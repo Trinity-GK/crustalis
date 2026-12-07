@@ -115,10 +115,10 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 
 - **HTTP-1** Client IPs (audit log, per-IP rate limits) come from `X-Forwarded-For` only when the request arrives from a proxy listed in `TRUSTED_PROXIES`.
 - **HEALTH-1** `/health` returns `404` unless `HEALTH_TOKEN` is set and sent as a bearer token.
-- **HEALTH-2** With the token, it reports the database, cache and queue, and returns `503` if any check fails.
+- **HEALTH-2** With the token, it reports the database, cache, queue and media storage, and returns `503` if any check fails.
 - **API-1** Users can create personal API tokens on the site. A token is shown once and stored only as a SHA-256 hash; it can be revoked and can expire. Requests to `/api` authenticate with `Authorization: Bearer cms_…`.
 - **API-2** Changing or resetting a password, or an admin setting a new one, revokes all of that user's API tokens.
-- **SYS-1** Only roles with `system.manage` can see failed jobs (and retry or discard them) and create or download database backups. Backups also run nightly and the newest 14 are kept.
+- **SYS-1** Only roles with `system.manage` can see failed jobs (and retry or discard them) and create or download database backups. Backups also run on a schedule and the newest `BACKUP_KEEP` (14) are kept.
 - **I18N-1** The interface language (site and admin) is the visitor's choice in this session, otherwise a signed-in user's saved language, otherwise the best match for their browser's `Accept-Language`, otherwise `APP_LOCALE`.
 - **I18N-2** A visitor's language choice is remembered in their session, and unsupported languages are ignored.
 - **I18N-3** Validation errors, notices and toasts written by the server reach the page in the visitor's language, including live (Precognition) validation, with field names translated.
@@ -137,6 +137,14 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **SVC-3** Outside debug mode, the site's content security policy allows no inline styles. Only the admin allows them, because Nuxt UI needs them.
 - **SVC-5** Visitors aren't sent the admin panel's address; only staff are.
 - **SVC-4** *(design)* Site and admin use different hostnames and session cookie names, so signing in to one doesn't sign you in to the other.
+
+## Deployment
+
+- **DEP-1** Uploads go to `MEDIA_DISK` and are served from `MEDIA_URL` when it's set; backups go to `BACKUP_DISK`, and only the newest `BACKUP_KEEP` stay there.
+- **DEP-2** Outside debug mode, the content security policy also allows images and fonts from the `MEDIA_URL` and `ASSET_URL` origins. Uploaded media and hashed build assets are sent with `Cache-Control: public, max-age=31536000, immutable`; pages never are.
+- **DEP-3** Startup checks flag every setting that only works on a single server (an in-memory cache, file or in-memory sessions, a local media or backup disk), and production logs them as warnings.
+- **DEP-4** Each maintenance task runs at its `SCHEDULE_*` cron time (UTC), or never when set to `off`. *(design)* Every task runs on one runner only and never overlaps itself, so any number of schedulers may run.
+- **DEP-5** *(design)* When the platform sets `PORT`, the app listens on it on every interface unless `SERVER_PORT`/`SERVER_HOST` say otherwise.
 
 ## Admin safety
 

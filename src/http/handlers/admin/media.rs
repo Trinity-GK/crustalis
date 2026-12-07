@@ -6,6 +6,7 @@ use laravel::storage;
 use laravel::validation::invalid;
 use serde::Serialize;
 
+use crate::config::cms::Cms;
 use crate::models::{Media, MediaUrls, Permission, User};
 use crate::support::audit::Entry;
 use crate::support::images;
@@ -74,7 +75,8 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
     };
 
     let directory = laravel::str::Ulid::new().to_string().to_lowercase();
-    let disk = storage::disk("public")?;
+    let disk_name = laravel::config().section::<Cms>().media_disk.clone();
+    let disk = storage::disk(&disk_name)?;
 
     for (variant, data) in [
         ("original", &processed.original),
@@ -90,7 +92,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
 
     let media = create!(Media {
         uploaded_by: user.id,
-        disk: "public",
+        disk: &disk_name,
         directory: &directory,
         original_name: &original_name,
         mime: processed.mime,
