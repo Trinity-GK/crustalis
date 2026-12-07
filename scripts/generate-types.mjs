@@ -12,9 +12,13 @@ const directory = 'resources/js/shared/generated';
 // Start clean, so a struct that's renamed or removed doesn't leave a stale file behind.
 rmSync(directory, { recursive: true, force: true });
 
-execFileSync('cargo', ['test', '--quiet', '--target-dir', 'target/test', '--lib', 'export_bindings'], {
-    stdio: ['ignore', 'ignore', 'inherit'],
-});
+execFileSync(
+    'cargo',
+    ['test', '--quiet', '--target-dir', process.env.CODEGEN_TARGET_DIR ?? 'target/test', '--lib', 'export_bindings'],
+    {
+        stdio: ['ignore', 'ignore', 'inherit'],
+    },
+);
 
 const types = readdirSync(directory)
     .filter((file) => file.endsWith('.ts') && file !== 'index.ts')

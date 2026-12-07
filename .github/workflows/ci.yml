@@ -2,65 +2,86 @@ name: CI
 
 on:
     push:
-        branches: [main, master, 0.x]
+        branches: [main]
     pull_request:
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
 
 permissions:
     contents: read
 
-concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
     rust:
-        name: Rust
+        name: Rust (fmt, clippy, tests, generated code)
         runs-on: ubuntu-latest
         env:
+            # .cargo/config.toml moves build-dir into the Cargo home for local caching; keep it in target/
+            # so rust-cache saves it, and point the code generators at the same directory.
+            CARGO_BUILD_BUILD_DIR: target
+            CODEGEN_TARGET_DIR: target
             CARGO_TERM_COLOR: always
-            CARGO_INCREMENTAL: 0
-            # Override .cargo/config.toml's shared local build-dir for rust-cache...
-            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@v5
 
             - uses: dtolnay/rust-toolchain@stable
               with:
                   components: rustfmt, clippy
 
-            - name: Check formatting
+            - uses: Swatinem/rust-cache@v2
+
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 24
+
+            - name: Create a throwaway .env with a fresh APP_KEY
+              run: |
+                  cp .env.example .env
+                  cargo run --quiet --locked -- key:generate
+
+            - name: Formatting
               run: cargo fmt --check
 
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  cache-on-failure: true
+            - name: Clippy
+              run: cargo clippy --all-targets --locked -- -D warnings
 
-            - name: Lint
-              run: cargo clippy --all-targets -- -D warnings
+            - name: Tests (business rules)
+              run: cargo test --locked
 
-            - name: Test
-              run: cargo test
+            - name: Generated TypeScript types and routes are up to date
+              run: |
+                  node scripts/generate-types.mjs
+                  node scripts/generate-routes.mjs
+                  if [ -n "$(git status --porcelain -- resources/js/shared)" ]; then
+                    git status --porcelain -- resources/js/shared
+                    git diff -- resources/js/shared
+                    echo "::error::Run npm run types:generate and npm run routes:generate, then commit the result."
+                    exit 1
+                  fi
 
     frontend:
-        name: Frontend
+        name: Frontend (lint, types, translations, build)
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@v5
 
-            - uses: actions/setup-node@v7
+            - uses: actions/setup-node@v5
               with:
                   node-version: 24
                   cache: npm
 
-            - name: Install dependencies
-              run: npm ci
+            - run: npm ci --no-audit --no-fund
 
-            # Building first generates Nuxt UI's auto-imports.d.ts and components.d.ts for the type checks...
-            - name: Build assets
-              run: npm run build
+            # First, because the build generates Nuxt UI's auto-import type files the checks rely on.
+            - name: Build (client bundles and the site's SSR bundle)
+              run: npm run build:ssr
 
-            - name: Typecheck
+            - name: Lint and formatting
+              run: npm run check
+
+            - name: Type check
               run: npm run types:check
 
-            - name: Lint and format
-              run: npm run check
+            - name: Every interface string is translated
+              run: npm run translations:check

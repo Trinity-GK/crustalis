@@ -9,7 +9,7 @@ const PREFIX = 'app::http::handlers::';
 
 const json = execFileSync(
     'cargo',
-    ['run', '--quiet', '--target-dir', 'target/test', '--', 'route:list', '--json'],
+    ['run', '--quiet', '--target-dir', process.env.CODEGEN_TARGET_DIR ?? 'target/test', '--', 'route:list', '--json'],
     // Both services' routes, so one file serves the site and admin bundles.
     { env: { ...process.env, APP_ROLE: 'all' }, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
 );

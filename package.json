@@ -14,6 +14,7 @@
         "shadcn": "node node_modules/shadcn-vue/dist/index.js",
         "routes:generate": "node scripts/generate-routes.mjs",
         "types:generate": "node scripts/generate-types.mjs",
+        "translations:check": "node scripts/check-translations.mjs",
         "dev:site": "nodemon --config nodemon.site.json",
         "dev:admin": "nodemon --config nodemon.admin.json"
     },
