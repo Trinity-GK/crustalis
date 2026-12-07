@@ -4,6 +4,7 @@
         "age": "年齢",
         "alt": "代替テキスト",
         "body": "本文",
+        "body font": "本文のフォント",
         "code": "認証コード",
         "contact email": "連絡先メールアドレス",
         "current password": "現在のパスワード",
@@ -13,6 +14,7 @@
         "expires in days": "有効期限（日数）",
         "file": "ファイル",
         "footer text": "フッターのテキスト",
+        "heading font": "見出しのフォント",
         "key": "キー",
         "label": "ラベル",
         "locale": "言語",
@@ -204,6 +206,8 @@
         "Menu item saved.": "メニュー項目を保存しました。",
         "Menu item removed.": "メニュー項目を削除しました。",
         "Choose a page that exists.": "存在するページを選択してください。",
-        "Choose a page, or enter a link starting with /, https:// or mailto:.": "ページを選択するか、/・https://・mailto: で始まるリンクを入力してください。"
+        "Choose a page, or enter a link starting with /, https:// or mailto:.": "ページを選択するか、/・https://・mailto: で始まるリンクを入力してください。",
+        "Choose one of the fonts on the list.": "一覧にあるフォントを選んでください。",
+        "Search": "検索"
     }
 }

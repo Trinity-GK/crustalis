@@ -23,3 +23,4 @@
 
 # Docker compose secrets
 /docker/compose.env
+/public/fonts-manifest.dev.json

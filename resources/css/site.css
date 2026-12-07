@@ -56,8 +56,18 @@
 }
 
 @theme inline {
-    --font-sans:
-        ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    /* --font-body is the font chosen in Settings (set in <head>, see src/support/fonts.rs). */
+    --font-sans: var(
+        --font-body,
+        ui-sans-serif,
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif,
+        'Apple Color Emoji',
+        'Segoe UI Emoji'
+    );
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -92,6 +102,14 @@
 
     body {
         @apply bg-background text-foreground antialiased;
+    }
+
+    /* Headings use the heading font chosen in Settings, else the body font. */
+    h1,
+    h2,
+    h3,
+    h4 {
+        font-family: var(--font-heading, var(--font-sans));
     }
 }
 

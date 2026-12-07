@@ -15,6 +15,9 @@ pub struct SiteSettings {
     pub tagline: String,
     pub contact_email: String,
     pub footer_text: String,
+    /// The font for body text and headings: an alias from `vite.config.ts`'s `fonts`, or `system`.
+    pub body_font: String,
+    pub heading_font: String,
 }
 
 impl Default for SiteSettings {
@@ -24,6 +27,8 @@ impl Default for SiteSettings {
             tagline: "Fast, secure publishing on Rust and Vue.".to_owned(),
             contact_email: String::new(),
             footer_text: String::new(),
+            body_font: "inter".to_owned(),
+            heading_font: "lora".to_owned(),
         }
     }
 }
@@ -46,6 +51,8 @@ pub async fn current() -> laravel::Result<Arc<SiteSettings>> {
             "tagline" => settings.tagline = row.value,
             "contact_email" => settings.contact_email = row.value,
             "footer_text" => settings.footer_text = row.value,
+            "body_font" => settings.body_font = row.value,
+            "heading_font" => settings.heading_font = row.value,
             _ => {}
         }
     }
@@ -61,6 +68,8 @@ pub async fn save(settings: &SiteSettings) -> laravel::Result<()> {
         ("tagline", &settings.tagline),
         ("contact_email", &settings.contact_email),
         ("footer_text", &settings.footer_text),
+        ("body_font", &settings.body_font),
+        ("heading_font", &settings.heading_font),
     ] {
         db::table("settings")
             .upsert(

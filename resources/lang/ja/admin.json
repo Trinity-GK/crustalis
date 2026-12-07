@@ -238,5 +238,10 @@
     "Leave empty to use the label above.": "空欄の場合は上のラベルを使います。",
     "Open in a new tab": "新しいタブで開く",
     "Save item": "項目を保存",
-    "Add item": "項目を追加"
+    "Add item": "項目を追加",
+    "System font": "システムフォント",
+    "Body font": "本文のフォント",
+    "Heading font": "見出しのフォント",
+    "No fonts are built yet: run npm run build. Until then the site uses system fonts.": "フォントがまだビルドされていません。npm run build を実行してください。それまではシステムフォントを使います。",
+    "Same as body text": "本文と同じ"
 }

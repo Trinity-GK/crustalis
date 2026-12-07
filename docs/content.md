@@ -25,6 +25,12 @@ Uploads ([media.rs](../src/http/handlers/admin/media.rs)) are checked to be real
 - In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../src/support/responsive_images.rs)).
 - The editor's image picker inserts them.
 
+## Search
+
+`/search?q=…` (the magnifier in the header) searches live pages: titles first, then excerpts and bodies. Visitors search in their language: matching translations come first, then pages matching in the original language, shown in the visitor's language when translated. Results show a plain-text snippet with the match highlighted, and result pages are `noindex`.
+
+It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `LIKE`, no extra service). For typo tolerance or many thousands of pages, switch to Meilisearch or Typesense with environment variables; the code doesn't change, and only live pages are indexed ([page.rs](../src/models/page.rs), [search.rs](../src/http/handlers/search.rs)).
+
 ## Menus
 
 The site has a main menu (header) and a footer menu, edited at `/admin/menus` by roles with `menus.manage`. Each item links to a CMS page or a URL, has a label per language, and can open in a new tab; arrows reorder items. Page links follow the page: its current slug, the visitor's language version, and they disappear while the page isn't live. Menus are part of the content cache and every site page receives them in the shared `menus` prop ([menus.rs](../src/support/menus.rs)). Until the main menu has items, the header shows a Home link.

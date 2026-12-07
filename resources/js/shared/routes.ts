@@ -90,6 +90,7 @@ export const routes = {
     'recovery_codes.store': { methods: ['POST'], uri: '/settings/two-factor/recovery-codes' },
     'registrations.create': { methods: ['GET'], uri: '/register' },
     'registrations.store': { methods: ['POST'], uri: '/register' },
+    'search.index': { methods: ['GET'], uri: '/search' },
     'seo.robots': { methods: ['GET'], uri: '/robots.txt' },
     'seo.sitemap': { methods: ['GET'], uri: '/sitemap.xml' },
     'sessions.create': { methods: ['GET'], uri: '/login' },

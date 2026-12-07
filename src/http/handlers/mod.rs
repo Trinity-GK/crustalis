@@ -17,6 +17,7 @@ pub mod password_resets;
 pub mod profile;
 pub mod recovery_codes;
 pub mod registrations;
+pub mod search;
 pub mod seo;
 pub mod sessions;
 pub mod two_factor;

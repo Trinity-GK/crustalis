@@ -153,6 +153,17 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **LIVE-3** Browsers receive the WebSocket server's public address and key, never its secret. Without a WebSocket server, pages aren't live and nothing else changes. Outside debug mode, the content security policy allows connections to that address only.
 - **LIVE-4** *(design)* The overview's counts and approval queue and the pages list (pages, trash count, waiting approvals) refresh by themselves while open.
 
+## Search
+
+- **SEARCH-1** `/search` finds only live pages, never drafts or the trash, matching titles, excerpts and bodies regardless of case. Queries under two characters return nothing, and `%` and `_` match themselves.
+- **SEARCH-2** Visitors search in their language: matching translations first, then pages matching in their original language, linked in the visitor's language when a translation exists.
+- **SEARCH-3** Result snippets are plain text (no HTML from page bodies), and result pages are hidden from search engines.
+
+## Fonts
+
+- **FONT-1** Fonts are served from this site (or `ASSET_URL`), never from Google or another font service at runtime, and pages preload only the fonts in use. The font variables are set in a `<style>` trusted by the CSP's nonce, so the policy isn't loosened.
+- **FONT-2** Admins choose the body font from the built families or the system font, and the heading font from the built families or the body font. Other values are refused; leaving the fonts out of a settings save keeps the current choice, and a stored font that's no longer built doesn't block saving other settings.
+
 ## Menus
 
 - **MENU-1** Only roles with `menus.manage` (admins, and any role given it) can change the main and footer menus at `/admin/menus`. Every change is in the audit log.

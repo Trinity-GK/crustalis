@@ -45,6 +45,7 @@
     "devDependencies": {
         "@types/node": "^22.13.5",
         "concurrently": "^10.0.6",
+        "fontaine": "^0.8.2",
         "laravel-vite-plugin": "^3.2.0",
         "nodemon": "3.1.11",
         "shadcn-vue": "^2.9.0",

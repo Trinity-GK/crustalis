@@ -15,7 +15,14 @@ constant_time_eq = "0.4"
 hex = "0.4.3"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
 inertia_core = { version = "=0.1.2", package = "inertia-laravel-rust", default-features = false, features = ["ssr"] }
-laravel-rust = { version = "0.2", features = ["database-sqlite", "database-postgres", "redis", "s3", "reverb"] }
+laravel-rust = { version = "0.2", features = [
+    "database-sqlite",
+    "database-postgres",
+    "redis",
+    "s3",
+    "reverb",
+    "search",
+] }
 mimalloc = "0.1"
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
 serde = { version = "1", features = ["derive"] }

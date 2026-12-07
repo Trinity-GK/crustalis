@@ -1,4 +1,5 @@
 use laravel::model::{create, model, update};
+use laravel::search::Searchable;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
@@ -8,22 +9,31 @@ use ts_rs::TS;
 
 /// A page's content in a language other than the default. Status, publishing and the trash belong
 /// to the page, so a translation is live exactly when its page is.
-#[model]
+#[model(searchable)]
 #[derive(TS)]
 #[ts(export)]
 pub struct PageTranslation {
     pub id: u64,
+    #[search(filterable)]
     pub page_id: u64,
+    #[search(filterable)]
     pub locale: String,
+    #[search(weight = 3)]
     pub title: String,
     pub slug: String,
+    #[search(weight = 2)]
     pub excerpt: Option<String>,
+    #[search]
     pub body: String,
     #[ts(type = "string")]
     pub created_at: Timestamp,
     #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
+
+/// Searched in the visitor's language; whether the page is live is checked on the results (search
+/// filters can't reach the page row).
+impl Searchable for PageTranslation {}
 
 impl PageTranslation {
     /// Creates or replaces `page`'s translation into `locale`.

@@ -1,0 +1,183 @@
+//! Self-hosted web fonts. `laravel-vite-plugin` downloads the families listed in `vite.config.ts` at
+//! build time (no requests to Google at runtime), writes their `@font-face` CSS and a manifest:
+//! `public/build/fonts-manifest.json` after a build, `public/fonts-manifest.dev.json` while Vite
+//! runs. This reads it, the way Laravel PHP's `@fonts` directive does: the root views link the font
+//! CSS, preload only the fonts in use, and point `--font-body` / `--font-heading` at the families
+//! chosen in Settings. Without a manifest (fonts not built yet), pages use system fonts.
+
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+
+use laravel::config::Section;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::config::cms::Cms;
+
+/// The settings value meaning "the visitor's system font".
+pub const SYSTEM: &str = "system";
+
+#[derive(Debug, Clone, Section)]
+pub struct FontsConfig {
+    /// Read the manifest from here instead (tests).
+    #[env("FONTS_MANIFEST")]
+    pub manifest: Option<String>,
+}
+
+#[derive(Clone, Deserialize)]
+struct Manifest {
+    style: Style,
+    #[serde(default)]
+    preloads: Vec<Preload>,
+    #[serde(default)]
+    families: BTreeMap<String, Family>,
+}
+
+#[derive(Clone, Deserialize)]
+struct Style {
+    file: Option<String>,
+    inline: Option<String>,
+}
+
+#[derive(Clone, Deserialize)]
+struct Preload {
+    alias: String,
+    file: Option<String>,
+    url: Option<String>,
+    #[serde(rename = "type")]
+    mime: String,
+}
+
+#[derive(Clone, Deserialize)]
+struct Family {
+    family: String,
+}
+
+/// A font admins can choose.
+#[derive(Clone, Serialize, TS)]
+#[ts(export)]
+pub struct FontChoice {
+    pub alias: String,
+    pub family: String,
+}
+
+/// What the root views put in `<head>`.
+#[derive(Serialize)]
+pub struct FontsHead {
+    pub stylesheet: Option<String>,
+    pub inline_css: Option<String>,
+    pub preloads: Vec<FontPreload>,
+    /// CSS custom properties for `:root`, like `--font-body: var(--font-inter);`.
+    pub variables: String,
+}
+
+#[derive(Serialize)]
+pub struct FontPreload {
+    pub url: String,
+    #[serde(rename = "type")]
+    pub mime: String,
+}
+
+/// The fonts configured in `vite.config.ts`, for the Settings form.
+pub fn available() -> Vec<FontChoice> {
+    manifest()
+        .map(|manifest| {
+            manifest
+                .families
+                .into_iter()
+                .map(|(alias, family)| FontChoice {
+                    alias,
+                    family: family.family,
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Whether `choice` is the system font or a configured font.
+pub fn is_choice(choice: &str) -> bool {
+    choice == SYSTEM || available().iter().any(|font| font.alias == choice)
+}
+
+/// The `<head>` tags for a page whose body and headings use `body` and `heading` (font aliases, or
+/// `system`). `None` when no fonts are built.
+pub fn head(body: &str, heading: &str) -> Option<FontsHead> {
+    let manifest = manifest()?;
+    let in_use: Vec<&str> = [body, heading]
+        .into_iter()
+        .filter(|alias| is_alias(alias) && manifest.families.contains_key(*alias))
+        .collect();
+
+    let asset_base = laravel::config().section::<Cms>().asset_base();
+    let url = |file: &str| format!("{asset_base}/build/{file}");
+
+    let mut preloads: Vec<FontPreload> = manifest
+        .preloads
+        .iter()
+        .filter(|preload| in_use.contains(&preload.alias.as_str()))
+        .filter_map(|preload| {
+            let url = match (&preload.url, &preload.file) {
+                (Some(url), _) => url.clone(),
+                (None, Some(file)) => url(file),
+                (None, None) => return None,
+            };
+            Some(FontPreload {
+                url,
+                mime: preload.mime.clone(),
+            })
+        })
+        .collect();
+    preloads.dedup_by(|a, b| a.url == b.url);
+
+    let mut variables = String::new();
+    for (variable, alias) in [("--font-body", body), ("--font-heading", heading)] {
+        if in_use.contains(&alias) {
+            variables.push_str(&format!("{variable}: var(--font-{alias}); "));
+        }
+    }
+
+    Some(FontsHead {
+        stylesheet: manifest.style.file.as_deref().map(url),
+        inline_css: manifest.style.inline.clone(),
+        preloads,
+        variables,
+    })
+}
+
+/// Aliases end up inside a `<style>` tag, so only plain slugs are accepted.
+fn is_alias(alias: &str) -> bool {
+    !alias.is_empty()
+        && alias
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+fn manifest() -> Option<Manifest> {
+    let config = laravel::config();
+
+    if let Some(path) = &config.section::<FontsConfig>().manifest {
+        return read(std::path::Path::new(path));
+    }
+
+    // While Vite's dev server runs, its manifest changes with each restart: read it every time.
+    if config.app.public_path("hot").exists() {
+        return read(&config.app.public_path("fonts-manifest.dev.json"));
+    }
+
+    static BUILT: OnceLock<Option<Manifest>> = OnceLock::new();
+    BUILT
+        .get_or_init(|| read(&config.app.public_path("build/fonts-manifest.json")))
+        .clone()
+}
+
+fn read(path: &std::path::Path) -> Option<Manifest> {
+    let json = std::fs::read_to_string(path).ok()?;
+
+    match serde_json::from_str(&json) {
+        Ok(manifest) => Some(manifest),
+        Err(error) => {
+            tracing::warn!("ignoring the font manifest at {}: {error}", path.display());
+            None
+        }
+    }
+}

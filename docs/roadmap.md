@@ -9,7 +9,7 @@ Already built in, but hard-wired rather than modular:
 | Nuxt module | Here today | Gap |
 | --- | --- | --- |
 | `@nuxt/icon` | Nuxt UI icons in the admin, bundled at build time; Lucide components on the site | Two icon systems, no shared `<Icon>` |
-| `@nuxt/fonts` | System fonts | No font loading, preloading or self-hosting |
+| `@nuxt/fonts` | Done: self-hosted at build time via `laravel-vite-plugin`, metric fallbacks, preloads, font choice in Settings | Not yet a removable module |
 | `@nuxt/image` | `srcset`/`sizes`/lazy for media-library images in Markdown; three fixed sizes at upload | No `<Image>` component, no on-demand sizes, no AVIF, no image CDN providers |
 | `@nuxtjs/seo` | Sitemap, robots, server titles and descriptions, `SeoHead.vue`, slug redirects | No JSON-LD, no OG images |
 | `@nuxtjs/i18n` | Built in | Not a module (fine to keep in core) |
@@ -80,6 +80,8 @@ The **Rust side** is a framework [service provider](https://laravel.com/rust/doc
 
 ### Fonts (`cms-fonts`, like `@nuxt/fonts`)
 
+**Status: shipped in core** (see [Frontend → Fonts](frontend.md#fonts)), built on `laravel-vite-plugin`'s own font support. What remains is moving it into a module once Phase 0 exists. The original plan, for reference:
+
 - Declare families in config: provider (Google, Bunny, Fontsource, local files), weights, styles and subsets.
 - **Download at build time and self-host** under `public/build/fonts`, hashed and cached for a year. No requests to Google at runtime, which helps privacy (GDPR) and keeps CSP `font-src 'self'` (or `ASSET_URL`).
 - Generate `@font-face` with `font-display: swap`, and preload the primary weights through `head()`.
@@ -112,7 +114,7 @@ Order chosen by how often a CMS needs them:
 | --- | --- | --- |
 | `cms-seo` | `@nuxtjs/seo` | JSON-LD (Article, Organization, Breadcrumb), OG image generation, per-page SEO fields (server titles and slug redirects are already in core) |
 | `cms-forms` | Nuxt form modules | Form builder in the admin, submissions inbox, email notifications, spam protection with the existing honeypot |
-| `cms-search` | `@nuxt/content` search | Full-text page search using the framework's search, typo-tolerant, per language |
+| `cms-search` | `@nuxt/content` search | Done in core: `/search` per language on the framework's search; typo tolerance by switching `SEARCH_ENGINE` |
 | `cms-blocks` | `@nuxt/content` components | Structured page blocks (hero, gallery, CTA) alongside Markdown, with live preview |
 | `cms-scripts` | `@nuxt/scripts` | Third-party scripts (analytics, embeds) with consent, loaded with CSP hashes |
 | `cms-consent` | Cookie consent modules | Consent banner and record, gating `cms-scripts` |

@@ -17,6 +17,16 @@
         <meta name="referrer" content="strict-origin-when-cross-origin">
         <meta name="robots" content="noindex, nofollow">
 
+        {#- Self-hosted fonts (src/support/fonts.rs): only the ones in use are preloaded. -#}
+        {% if fonts is defined %}
+        {% for preload in fonts.preloads %}
+        <link rel="preload" href="{{ preload.url }}" as="font" type="{{ preload.type }}" crossorigin>
+        {% endfor %}
+        {% if fonts.stylesheet %}<link rel="stylesheet" href="{{ fonts.stylesheet }}">{% endif %}
+        {% if fonts.inline_css %}<style nonce="{{ csp_nonce() }}">{{ fonts.inline_css | safe }}</style>{% endif %}
+        {% if fonts.variables %}<style nonce="{{ csp_nonce() }}">:root { {{ fonts.variables | safe }}}</style>{% endif %}
+        {% endif %}
+
         {#- With ASSET_URL set, the built files load from that CDN instead of this server. -#}
         {% if asset_url %}
         {{ vite("resources/js/admin/app.ts", "resources/js/admin/pages/" ~ page.component ~ ".vue") | replace('"/build/', '"' ~ asset_url ~ '/build/') | safe }}

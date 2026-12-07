@@ -3,7 +3,7 @@ use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
 use crate::config::cms::Cms;
-use crate::http::middleware::{HandleInertiaRequests, ensure_account_is_active, security_headers};
+use crate::http::middleware::{HandleInertiaRequests, ensure_account_is_active, security_headers, share_fonts};
 use crate::models::User;
 use crate::routes;
 use crate::support::deployment_checks;
@@ -54,6 +54,7 @@ pub fn configure() -> ApplicationBuilder {
                 web.append(ensure_account_is_active)
                     .append(set_locale)
                     .append(translate_messages)
+                    .append(share_fonts)
                     .append(inertia::middleware(HandleInertiaRequests));
             });
         })

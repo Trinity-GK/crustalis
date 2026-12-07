@@ -3,6 +3,7 @@ pub mod backups;
 pub mod content_cache;
 pub mod deployment_checks;
 pub mod fingerprint;
+pub mod fonts;
 pub mod honeypot;
 pub mod i18n;
 pub mod images;

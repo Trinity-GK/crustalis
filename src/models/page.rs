@@ -1,6 +1,8 @@
 use laravel::auth::{Access, policy};
+use laravel::db::Builder;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
+use laravel::search::Searchable;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -16,15 +18,18 @@ pub enum PageStatus {
     Published,
 }
 
-#[model(route_key = "id")]
+#[model(route_key = "id", searchable)]
 #[derive(TS)]
 #[ts(export, rename = "CmsPage")]
 pub struct Page {
     pub id: u64,
     pub author_id: Option<u64>,
+    #[search(weight = 3)]
     pub title: String,
     pub slug: String,
+    #[search(weight = 2)]
     pub excerpt: Option<String>,
+    #[search]
     pub body: String,
     #[default]
     pub status: PageStatus,
@@ -37,6 +42,13 @@ pub struct Page {
     pub created_at: Timestamp,
     #[ts(type = "string")]
     pub updated_at: Timestamp,
+}
+
+/// Site search (`/search`) finds live pages only: drafts and the trash never show up.
+impl Searchable for Page {
+    fn indexed(query: Builder<Self>) -> Builder<Self> {
+        query.filter(Self::status.eq(PageStatus::Published) & Self::deleted_at.is_null())
+    }
 }
 
 impl Page {

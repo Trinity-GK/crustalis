@@ -7,8 +7,18 @@
 @source '../js/shared';
 
 @theme {
-    --font-sans:
-        ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    /* --font-body is the font chosen in Settings (set in <head>, see src/support/fonts.rs). */
+    --font-sans: var(
+        --font-body,
+        ui-sans-serif,
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif,
+        'Apple Color Emoji',
+        'Segoe UI Emoji'
+    );
 }
 
 /* Page transitions (resources/js/shared/transitions.ts): only the page content cross-fades. */

@@ -20,6 +20,11 @@ pub fn configure() -> ApplicationBuilder {
             ("BROADCAST_CONNECTION", "discard"),
             ("CACHE_STORE", "memory"),
             ("FEATURE_STORE", "memory"),
+            // A fixed font manifest (Inter and Lora), so tests don't depend on a build.
+            (
+                "FONTS_MANIFEST",
+                concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/fonts-manifest.json"),
+            ),
             ("INERTIA_SSR", "false"),
             ("MAIL_MAILER", "log"),
             ("OTEL_SDK_DISABLED", "true"),

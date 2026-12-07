@@ -47,6 +47,14 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `BACKUP_DISK` / `BACKUP_KEEP` | `local` / `14` | Where backups go, how many to keep |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_URL`, `AWS_USE_PATH_STYLE_ENDPOINT` | | The `s3` disk (S3, R2, B2, MinIO, Spaces…) |
 
+## Search
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `SEARCH_ENGINE` | `database` | `database`, `meilisearch`, `typesense`, `turbopuffer` or `discard` |
+| `SEARCH_QUEUE` | `false` | Sync a dedicated engine's index from the queue |
+| `SEARCH_PREFIX` | | Prefix index names on a shared search service |
+
 ## Rendering
 
 | Setting | Effect |

@@ -7,7 +7,7 @@ use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
     admin, api_tokens, browser_sessions, dashboard, examples, health, home, impersonations, locales, page_translations,
     pages, password, password_confirmations, password_reset_links, password_resets, profile, recovery_codes,
-    registrations, seo, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
+    registrations, search, seo, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor};
 use crate::http::precognition::precognitive;
@@ -51,6 +51,9 @@ fn site(route: &mut Router) {
     route.get("/", home::show);
     route.get("/pages/{slug}", pages::show);
     route.get("/{locale}/pages/{slug}", page_translations::show);
+    route
+        .get("/search", search::index)
+        .middleware(Throttle::per_minute(60).bucket("search"));
     route.get("/sitemap.xml", seo::sitemap);
     route.get("/robots.txt", seo::robots);
 

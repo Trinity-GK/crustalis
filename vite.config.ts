@@ -3,6 +3,7 @@ import ui from '@nuxt/ui/vite';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
+import { google } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import vueDevTools from 'vite-plugin-vue-devtools';
 
@@ -40,6 +41,18 @@ export default defineConfig({
             refresh: ['resources/views/**'],
             // The Rust server uses HTTP by default.
             detectTls: false,
+            // Fonts are downloaded at build time and served from /build like any asset: no requests
+            // to Google at runtime, and the CSP stays 'self'. Admins pick the site's body and heading
+            // fonts from these in Settings (src/support/fonts.rs). Add families with google(),
+            // bunny(), fontsource() or local() from 'laravel-vite-plugin/fonts'.
+            fonts: [
+                google('Inter', { weights: [400, 500, 600, 700], preload: [{ weight: 400 }, { weight: 600 }] }),
+                google('Lora', {
+                    weights: [400, 600, 700],
+                    fallbacks: ['Georgia', 'serif'],
+                    preload: [{ weight: 600 }],
+                }),
+            ],
         }),
         inertia({ ssr: 'resources/js/site/ssr.ts' }),
         vue({

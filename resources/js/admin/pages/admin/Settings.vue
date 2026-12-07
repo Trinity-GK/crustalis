@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import PageMeta from '@/admin/components/PageMeta.vue';
-import type { SiteSettings } from '@/shared/types';
+import type { FontChoice, SiteSettings } from '@/shared/types';
 import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { useI18n } from '@/shared/i18n';
 
 const props = defineProps<{
     settings: SiteSettings;
+    fonts: FontChoice[];
 }>();
 
 const { t } = useI18n();
@@ -16,7 +18,15 @@ const form = useForm('put', '/admin/settings', {
     tagline: props.settings.tagline,
     contact_email: props.settings.contactEmail,
     footer_text: props.settings.footerText,
+    body_font: props.settings.bodyFont,
+    heading_font: props.settings.headingFont,
 });
+
+// The families configured in vite.config.ts (self-hosted at build time), plus the visitor's own
+// font for text; headings without a font of their own use the body font.
+const families = computed(() => props.fonts.map((font) => ({ label: font.family, value: font.alias })));
+const bodyFonts = computed(() => [{ label: t('System font'), value: 'system' }, ...families.value]);
+const headingFonts = computed(() => [{ label: t('Same as body text'), value: 'system' }, ...families.value]);
 </script>
 
 <template>
@@ -45,6 +55,17 @@ const form = useForm('put', '/admin/settings', {
                 @blur="form.validate('footer_text')"
             />
         </UFormField>
+        <div class="grid gap-5 sm:grid-cols-2">
+            <UFormField :label="t('Body font')" name="body_font" :error="form.errors.body_font">
+                <USelect v-model="form.body_font" :items="bodyFonts" class="w-full" />
+            </UFormField>
+            <UFormField :label="t('Heading font')" name="heading_font" :error="form.errors.heading_font">
+                <USelect v-model="form.heading_font" :items="headingFonts" class="w-full" />
+            </UFormField>
+        </div>
+        <p v-if="fonts.length === 0" class="text-sm text-muted">
+            {{ t('No fonts are built yet: run npm run build. Until then the site uses system fonts.') }}
+        </p>
         <UButton type="submit" :label="t('Save settings')" :loading="form.processing" />
     </form>
 </template>

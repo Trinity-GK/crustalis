@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Menu } from '@lucide/vue';
+import { Menu, Search } from '@lucide/vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import FlashMessage from '@/site/components/FlashMessage.vue';
@@ -67,6 +67,9 @@ router.on('navigate', () => (menuOpen.value = false));
                 </nav>
 
                 <div class="ml-auto hidden items-center gap-2 md:flex">
+                    <Button as-child variant="ghost" size="icon" :aria-label="t('Search')">
+                        <Link prefetch href="/search"><Search class="size-4" /></Link>
+                    </Button>
                     <LanguageSwitcher />
                     <ThemeToggle />
                     <UserMenu v-if="user" :user="user" />
@@ -99,6 +102,9 @@ router.on('navigate', () => (menuOpen.value = false));
                                 class="justify-start"
                             >
                                 <MenuLink :link="item" />
+                            </Button>
+                            <Button as-child variant="ghost" class="justify-start">
+                                <Link prefetch href="/search"><Search class="size-4" /> {{ t('Search') }}</Link>
                             </Button>
                             <Separator class="my-2" />
                             <template v-if="user">
