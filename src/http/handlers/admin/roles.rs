@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -14,7 +15,22 @@ use crate::support::audit::Entry;
 
 #[laravel::input]
 #[validate(authorize(RolePolicy::manage))]
-pub struct RoleInput {
+pub struct NewRole {
+    #[validate(required, max_length(64))]
+    name: String,
+    #[transform(lowercase)]
+    #[validate(bail, required, max_length(32), regex(r"\A[a-z][a-z0-9_]*\z").message("Use lowercase letters, numbers and underscores."), unique(Role::key))]
+    key: String,
+    #[validate(max_length(255))]
+    description: Option<String>,
+    #[serde(default)]
+    #[validate(max_items(32))]
+    permissions: Vec<String>,
+}
+
+#[laravel::input]
+#[validate(authorize(RolePolicy::edit, route("role")))]
+pub struct EditRole {
     #[validate(required, max_length(64))]
     name: String,
     #[transform(lowercase)]
@@ -73,11 +89,8 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn store(
-    Authenticated(user): Authenticated<User>,
-    Form(input): Form<RoleInput>,
-) -> laravel::Result<Redirect> {
-    let permissions = parse(&input.permissions)?;
+pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<NewRole>) -> laravel::Result<Redirect> {
+    let permissions = grantable(&user, &input.permissions).await?;
 
     let role = create!(Role {
         name: &input.name,
@@ -100,7 +113,7 @@ pub async fn store(
 }
 
 pub async fn edit(user: Authenticated<User>, role: Role) -> laravel::Result<Page> {
-    user.authorize(RolePolicy::manage, ()).await?;
+    user.authorize(RolePolicy::edit, &role).await?;
 
     let role_permissions: Vec<&str> = role
         .permission_set()
@@ -117,7 +130,7 @@ pub async fn edit(user: Authenticated<User>, role: Role) -> laravel::Result<Page
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut role: Role,
-    Form(input): Form<RoleInput>,
+    Form(input): Form<EditRole>,
 ) -> laravel::Result<Redirect> {
     if role.is_system && input.key != role.key {
         invalid!(key => "Built-in roles keep their key.");
@@ -127,13 +140,27 @@ pub async fn update(
         invalid!(permissions => "The admin role always has every permission.");
     }
 
-    let permissions = parse(&input.permissions)?;
+    let permissions = grantable(&user, &input.permissions).await?;
+    let old_key = role.key.clone();
 
-    update!(role {
-        name: &input.name,
-        key: &input.key,
-        description: input.description.clone(),
-        permissions: encode(&permissions),
+    // Users hold a role by its key, so a renamed role takes its users with it...
+    db::transaction(async |_| {
+        update!(role {
+            name: &input.name,
+            key: &input.key,
+            description: input.description.clone(),
+            permissions: encode(&permissions),
+        })
+        .await?;
+
+        if old_key != input.key {
+            db::table("users")
+                .filter(db::col("role").eq(&old_key))
+                .update(db::values! { role: &input.key })
+                .await?;
+        }
+
+        Ok(())
     })
     .await?;
 
@@ -174,6 +201,17 @@ fn options() -> Vec<PermissionOption> {
             label: permission.label(),
         })
         .collect()
+}
+
+/// The requested permissions, refusing any the acting user doesn't hold themselves.
+async fn grantable(user: &User, keys: &[String]) -> laravel::Result<BTreeSet<Permission>> {
+    let permissions = parse(keys)?;
+
+    if !user.holds_all(&permissions).await? {
+        invalid!(permissions => "You can't give a role permissions you don't have.");
+    }
+
+    Ok(permissions)
 }
 
 fn parse(keys: &[String]) -> laravel::Result<BTreeSet<Permission>> {

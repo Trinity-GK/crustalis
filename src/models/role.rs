@@ -156,6 +156,27 @@ impl RolePolicy {
         user.can_do(Permission::RolesManage).await
     }
 
+    /// Changing a role changes what everyone holding it can do, so a non-admin may only edit roles
+    /// they fully outrank: not built-in roles (every sign-up holds `user`), not their own role, and
+    /// not a role with permissions they lack.
+    pub async fn edit(user: &User, role: &Role) -> laravel::Result<Access> {
+        if !user.can_do(Permission::RolesManage).await? {
+            return Ok(Access::deny("This action is unauthorized."));
+        }
+
+        if user.is_admin() {
+            return Ok(Access::allow());
+        }
+
+        if role.is_system || role.key == user.role || !user.holds_all(&role.permission_set()).await? {
+            return Ok(Access::deny(
+                "You can only change roles with fewer permissions than yours.",
+            ));
+        }
+
+        Ok(Access::allow())
+    }
+
     pub async fn delete(user: &User, role: &Role) -> laravel::Result<Access> {
         if !user.can_do(Permission::RolesManage).await? {
             return Ok(Access::deny("This action is unauthorized."));

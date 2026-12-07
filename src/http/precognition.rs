@@ -92,7 +92,8 @@ pub fn is_precognitive(request: &Request) -> bool {
     is_precognitive_header(request.header("precognition"))
 }
 
-fn success() -> Response {
+/// A Precognition "nothing to report" answer, without running the handler.
+pub fn success() -> Response {
     vary(
         StatusCode::NO_CONTENT
             .into_response()

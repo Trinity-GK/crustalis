@@ -1,5 +1,7 @@
 use laravel::auth::Auth;
+use laravel::db;
 use laravel::inertia::{self, props};
+use laravel::mail;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
@@ -9,10 +11,15 @@ use serde::{Deserialize, Serialize};
 use crate::emit;
 use crate::events::{Login, RecoveryCodeUsed, TwoFactorChallengeFailed};
 use crate::http::handlers::{dashboard, sessions};
+use crate::mail::TwoFactorAlertEmail;
 use crate::models::User;
-use crate::support::{fingerprint, two_factor};
+use crate::support::{fingerprint, i18n, two_factor};
 
 const PENDING_LOGIN: &str = "two_factor_login";
+/// Wrong codes allowed per account per day, on top of the per-minute limit, so slow guessing over
+/// weeks doesn't add up.
+pub const DAILY_LIMIT: Limit = Limit::per_day(30);
+
 const CHALLENGE_SECONDS: i64 = 5 * 60;
 
 /// A login that passed the password check and is waiting for its second factor. It carries a
@@ -79,8 +86,10 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Challe
 
     let limit = Limit::per_minute(5);
     let key = format!("two-factor:{}", pending.user_id);
+    let daily_key = format!("two-factor-day:{}", pending.user_id);
 
     rate_limit::check(&key, limit).await??;
+    rate_limit::check(&daily_key, DAILY_LIMIT).await??;
 
     let user = match User::find(pending.user_id).await? {
         Some(user)
@@ -106,7 +115,14 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Challe
 
     if !passed {
         rate_limit::hit(&key, limit).await?;
+        rate_limit::hit(&daily_key, DAILY_LIMIT).await?;
         emit!(TwoFactorChallengeFailed { user_id: user.id });
+
+        // Whoever is guessing already has the password. The day's last allowed guess tells the owner...
+        if rate_limit::check(&daily_key, DAILY_LIMIT).await?.is_err() {
+            let locale = user.locale.clone().unwrap_or_else(i18n::current);
+            mail::to(&user).queue(TwoFactorAlertEmail { locale }).await?;
+        }
 
         match recovery_code {
             Some(_) => invalid!(recovery_code => "That recovery code is invalid or has already been used."),
@@ -115,6 +131,7 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Challe
     }
 
     rate_limit::clear(&key).await?;
+    rate_limit::clear(&daily_key).await?;
     session.forget(PENDING_LOGIN);
 
     auth.login(&user).remember(pending.remember).await?;
@@ -149,21 +166,40 @@ pub async fn accept_code(user: &User, code: &str) -> laravel::Result<bool> {
     Ok(claimed == 1)
 }
 
+/// Spends a recovery code at most once: the codes are re-read under a row lock inside a transaction,
+/// so two requests racing with different codes can't each write back the other's spent code.
 async fn spend_recovery_code(user: &User, input: &str) -> laravel::Result<bool> {
-    let Some(codes) = &user.two_factor_recovery_codes else {
-        return Ok(false);
-    };
+    let left = db::transaction_with_attempts(3, async |_| {
+        let Some(mut locked) = User::query()
+            .filter(User::id.eq(user.id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            return Ok(None);
+        };
 
-    let Some(remaining) = two_factor::spend_recovery_code(codes, input) else {
-        return Ok(false);
-    };
+        let Some(codes) = &locked.two_factor_recovery_codes else {
+            return Ok(None);
+        };
 
-    let left = remaining.len();
-    let mut user = user.clone();
-    update!(user {
-        two_factor_recovery_codes: remaining
+        let Some(remaining) = two_factor::spend_recovery_code(codes, input) else {
+            return Ok(None);
+        };
+
+        let left = remaining.len();
+        update!(locked {
+            two_factor_recovery_codes: remaining
+        })
+        .await?;
+
+        Ok(Some(left))
     })
     .await?;
+
+    let Some(left) = left else {
+        return Ok(false);
+    };
 
     emit!(RecoveryCodeUsed {
         user_id: user.id,

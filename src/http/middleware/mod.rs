@@ -6,7 +6,8 @@ use laravel::prelude::*;
 use laravel::view;
 
 use crate::config::cms::{AppRole, Cms};
-use crate::http::precognition::is_precognitive;
+use crate::http::handlers::impersonations::{self, IMPERSONATOR};
+use crate::http::precognition::{self, is_precognitive};
 use crate::models::{Permission, User};
 
 pub use handle_inertia_requests::HandleInertiaRequests;
@@ -51,12 +52,19 @@ pub async fn require_staff_two_factor(auth: Auth<User>, request: Request, next: 
 }
 
 /// "Sudo mode": sensitive actions need a password confirmed within the last three hours. Browsers go
-/// to `/confirm-password` and come back; JSON clients get `423 Locked`. Precognition checks pass
-/// through, since they never run the handler...
+/// to `/confirm-password` and come back; JSON clients get `423 Locked`.
+///
+/// A live-validation (Precognition) check without a recent confirmation gets an empty "valid"
+/// answer and never reaches the handler: most protected handlers don't stop early for Precognition,
+/// so letting the header through would skip the password check entirely.
 #[middleware]
 pub async fn require_password(session: Session, request: Request, next: Next) -> laravel::Result<Response> {
-    if is_precognitive(&request) || password_recently_confirmed(&session) {
+    if password_recently_confirmed(&session) {
         return Ok(next.run(request).await);
+    }
+
+    if is_precognitive(&request) {
+        return Ok(precognition::success());
     }
 
     if request.wants_json() {
@@ -79,12 +87,30 @@ pub fn password_recently_confirmed(session: &Session) -> bool {
 }
 
 #[middleware]
-pub async fn ensure_account_is_active(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
-    if auth.user().await?.is_some_and(|user| user.is_suspended()) {
+pub async fn ensure_account_is_active(
+    auth: Auth<User>,
+    session: Session,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
+    let Some(user) = auth.user().await? else {
+        return Ok(next.run(request).await);
+    };
+
+    if user.is_suspended() {
         auth.logout().await?;
 
         return Ok(Redirect::to("/login")
             .with("status", "This account has been suspended.")
+            .into_response());
+    }
+
+    if !impersonations::still_allowed(&session, &user).await? {
+        session.forget(IMPERSONATOR);
+        auth.logout().await?;
+
+        return Ok(Redirect::to("/login")
+            .with("status", "Your session viewing the site as a customer has ended.")
             .into_response());
     }
 

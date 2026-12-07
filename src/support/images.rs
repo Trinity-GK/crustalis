@@ -4,9 +4,13 @@
 
 use std::io::Cursor;
 
-use image::{DynamicImage, ImageFormat, ImageReader, Limits};
+use image::codecs::gif::GifEncoder;
+use image::{DynamicImage, Frame, ImageFormat, ImageReader, Limits};
 
 pub const MAX_DIMENSION: u32 = 12_000;
+/// Decoded images take 3–4 bytes a pixel and re-encoding needs room for more, so the total is capped
+/// too: 40 megapixels is a large photo, and keeps one upload well under 200 MB of memory.
+pub const MAX_MEGAPIXELS: u64 = 40;
 pub const THUMB: u32 = 400;
 pub const LARGE: u32 = 1_600;
 
@@ -22,6 +26,8 @@ pub struct Processed {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ImageError {
+    #[error("That image has too many pixels ({0}). The limit is {MAX_MEGAPIXELS} megapixels.")]
+    TooManyPixels(String),
     #[error("Upload a JPEG, PNG, GIF or WebP image.")]
     Unsupported,
     #[error("That image is too large ({0}×{1}). The limit is {MAX_DIMENSION} pixels on each side.")]
@@ -50,11 +56,14 @@ fn process_blocking(bytes: &[u8]) -> Result<Processed, ImageError> {
     if width > MAX_DIMENSION || height > MAX_DIMENSION {
         return Err(ImageError::TooLarge(width, height));
     }
+    if u64::from(width) * u64::from(height) > MAX_MEGAPIXELS * 1_000_000 {
+        return Err(ImageError::TooManyPixels(format!("{width}×{height}")));
+    }
 
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_DIMENSION);
     limits.max_image_height = Some(MAX_DIMENSION);
-    limits.max_alloc = Some(512 * 1024 * 1024);
+    limits.max_alloc = Some(256 * 1024 * 1024);
 
     let mut reader = ImageReader::with_format(Cursor::new(bytes), format);
     reader.limits(limits);
@@ -87,15 +96,20 @@ fn fit(image: &DynamicImage, max: u32) -> DynamicImage {
 }
 
 fn encode(image: &DynamicImage, format: ImageFormat) -> Result<Vec<u8>, ImageError> {
-    let image = match format {
-        ImageFormat::Jpeg => DynamicImage::ImageRgb8(image.to_rgb8()),
-        _ => image.clone(),
+    let mut bytes = Vec::new();
+    let mut writer = Cursor::new(&mut bytes);
+
+    let written = match format {
+        ImageFormat::Jpeg if !matches!(image, DynamicImage::ImageRgb8(_)) => {
+            DynamicImage::ImageRgb8(image.to_rgb8()).write_to(&mut writer, format)
+        }
+        // The default GIF encoder quantizes at its slowest setting, which takes minutes on a large
+        // image; the fastest setting is plenty for a re-encode...
+        ImageFormat::Gif => GifEncoder::new_with_speed(&mut writer, 10).encode_frame(Frame::new(image.to_rgba8())),
+        _ => image.write_to(&mut writer, format),
     };
 
-    let mut bytes = Vec::new();
-    image
-        .write_to(&mut Cursor::new(&mut bytes), format)
-        .map_err(|_| ImageError::Unreadable)?;
+    written.map_err(|_| ImageError::Unreadable)?;
 
     Ok(bytes)
 }
@@ -133,5 +147,67 @@ mod tests {
             process_blocking(b"GIF89a garbage"),
             Err(ImageError::Unreadable)
         ));
+    }
+
+    /// A PNG that is only a header claiming `width`×`height`, so the size check runs without
+    /// allocating the image.
+    fn png_header(width: u32, height: u32) -> Vec<u8> {
+        fn crc32(bytes: &[u8]) -> u32 {
+            let mut crc = !0u32;
+            for &byte in bytes {
+                crc ^= u32::from(byte);
+                for _ in 0..8 {
+                    crc = if crc & 1 == 1 {
+                        (crc >> 1) ^ 0xEDB8_8320
+                    } else {
+                        crc >> 1
+                    };
+                }
+            }
+            !crc
+        }
+
+        let mut chunk = b"IHDR".to_vec();
+        chunk.extend_from_slice(&width.to_be_bytes());
+        chunk.extend_from_slice(&height.to_be_bytes());
+        chunk.extend_from_slice(&[8, 2, 0, 0, 0]);
+
+        let mut png = vec![0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        png.extend_from_slice(&13u32.to_be_bytes());
+        png.extend_from_slice(&chunk);
+        png.extend_from_slice(&crc32(&chunk).to_be_bytes());
+        // An empty IDAT chunk, so the decoder finishes reading the header...
+        png.extend_from_slice(&0u32.to_be_bytes());
+        png.extend_from_slice(b"IDAT");
+        png.extend_from_slice(&crc32(b"IDAT").to_be_bytes());
+        png
+    }
+
+    #[test]
+    fn media_3_caps_total_pixels_before_decoding() {
+        let result = process_blocking(&png_header(9_000, 9_000));
+        assert!(
+            matches!(result, Err(ImageError::TooManyPixels(_))),
+            "{:?}",
+            result.err()
+        );
+        assert!(matches!(
+            process_blocking(&png_header(20_000, 100)),
+            Err(ImageError::TooLarge(..))
+        ));
+    }
+
+    #[test]
+    fn media_3_gifs_are_re_encoded_quickly() {
+        let image = DynamicImage::new_rgba8(1_200, 800);
+        let mut gif = Vec::new();
+        image.write_to(&mut Cursor::new(&mut gif), ImageFormat::Gif).unwrap();
+
+        let started = std::time::Instant::now();
+        let processed = process_blocking(&gif).unwrap();
+
+        assert_eq!(processed.mime, "image/gif");
+        assert!(image::load_from_memory(&processed.large).is_ok());
+        assert!(started.elapsed().as_secs() < 10);
     }
 }

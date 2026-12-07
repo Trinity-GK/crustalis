@@ -40,3 +40,26 @@ impl Mailable for ResetPasswordEmail {
             )))
     }
 }
+
+/// Tells the owner that someone with their password keeps entering wrong two-factor codes.
+pub struct TwoFactorAlertEmail {
+    pub locale: String,
+}
+
+impl Mailable for TwoFactorAlertEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let t = |text: &str| i18n::translate(&self.locale, text);
+
+        Ok(Message::new()
+            .subject(t("Someone is trying to sign in to your account"))
+            .view(view(
+                "mail.two-factor-alert",
+                data! {
+                    lang => self.locale,
+                    heading => t("Someone is trying to sign in to your account"),
+                    intro => t("Your password was entered correctly, followed by many wrong two-factor codes. Two-factor sign-in is paused for your account for today."),
+                    advice => t("If this wasn't you, someone knows your password. Change it now, and sign out your other devices."),
+                },
+            )))
+    }
+}

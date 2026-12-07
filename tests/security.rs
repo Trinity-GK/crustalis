@@ -1,0 +1,267 @@
+//! Regressions for the security review: each test names the finding it guards.
+
+use app::http::handlers::two_factor_challenges::DAILY_LIMIT;
+use app::mail::TwoFactorAlertEmail;
+use app::models::{AuditLog, Role, User};
+use laravel::model::{create, update};
+use laravel::rate_limit;
+use laravel::testing::prelude::*;
+
+const PASSWORD: &str = "Correct-Horse-42";
+
+fn sudo() -> serde_json::Value {
+    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
+}
+
+async fn admin() -> laravel::Result<User> {
+    create!(User::factory().admin().with_two_factor() { password: PASSWORD }).await
+}
+
+// --- SUDO-3: the Precognition header doesn't skip the password check ------------------------------
+
+#[laravel::test]
+async fn sudo_3_live_validation_cannot_stand_in_for_the_password(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let target = User::factory().create().await?;
+
+    app.delete(format!("/admin/users/{}", target.id))
+        .acting_as(&admin)
+        .header("precognition", "true")
+        .await
+        .assert_no_content()
+        .assert_header("precognition-success", "true");
+    assert!(User::find(target.id).await?.is_some(), "the handler must not run");
+
+    app.post("/admin/system/backups")
+        .acting_as(&admin)
+        .header("precognition", "true")
+        .await
+        .assert_no_content();
+
+    // With a fresh confirmation, live validation on a protected form still works...
+    app.put(format!("/admin/users/{}", target.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .header("precognition", "true")
+        .header("precognition-validate-only", "email")
+        .json(json!({ "name": "x", "email": "not-an-email", "role": "user" }))
+        .await
+        .assert_unprocessable();
+
+    Ok(())
+}
+
+// --- PERM-4: role edits can't escalate -------------------------------------------------------------
+
+async fn lead() -> laravel::Result<User> {
+    create!(Role {
+        key: "lead",
+        name: "Lead",
+        permissions: r#"["admin.access","roles.manage","pages.view"]"#,
+    })
+    .await?;
+    create!(Role {
+        key: "writer",
+        name: "Writer",
+        permissions: r#"["admin.access","pages.view"]"#,
+    })
+    .await?;
+
+    User::factory().role("lead").with_two_factor().create().await
+}
+
+fn role_form(key: &str, permissions: &[&str]) -> serde_json::Value {
+    json!({ "name": key, "key": key, "permissions": permissions })
+}
+
+#[laravel::test]
+async fn perm_4_role_managers_cannot_grant_what_they_lack(app: Application) -> laravel::Result<()> {
+    let lead = lead().await?;
+    let own = Role::first_where(Role::key.eq("lead")).await?.unwrap();
+    let user_role = Role::first_where(Role::key.eq("user")).await?.unwrap();
+    let writer = Role::first_where(Role::key.eq("writer")).await?.unwrap();
+
+    // Their own role, and the built-in role every sign-up holds, are off limits...
+    for role in [&own, &user_role] {
+        app.put(format!("/admin/roles/{}", role.id))
+            .acting_as(&lead)
+            .with_session(sudo())
+            .json(role_form(&role.key, &["admin.access", "system.manage"]))
+            .await
+            .assert_forbidden();
+    }
+
+    // ...and no role gets a permission they don't hold.
+    app.put(format!("/admin/roles/{}", writer.id))
+        .acting_as(&lead)
+        .with_session(sudo())
+        .json(role_form("writer", &["admin.access", "system.manage"]))
+        .await
+        .assert_invalid(&["permissions"]);
+
+    app.post("/admin/roles")
+        .acting_as(&lead)
+        .with_session(sudo())
+        .json(role_form("backdoor", &["system.manage"]))
+        .await
+        .assert_invalid(&["permissions"]);
+
+    app.post("/admin/roles")
+        .acting_as(&lead)
+        .with_session(sudo())
+        .json(role_form("reader", &["pages.view"]))
+        .await
+        .assert_redirect();
+
+    assert!(
+        Role::first_where(Role::key.eq("user"))
+            .await?
+            .unwrap()
+            .permission_set()
+            .is_empty()
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn perm_5_renaming_a_role_keeps_its_users(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    lead().await?;
+    let role = Role::first_where(Role::key.eq("writer")).await?.unwrap();
+    let member = User::factory().role("writer").create().await?;
+
+    app.put(format!("/admin/roles/{}", role.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(role_form("author", &["admin.access", "pages.view"]))
+        .await
+        .assert_redirect();
+
+    assert_eq!(User::find(member.id).await?.unwrap().role, "author");
+
+    Ok(())
+}
+
+// --- HTTP-1: client IPs behind a trusted proxy ---------------------------------------------------
+
+async fn failed_login_ip(app: &Application) -> laravel::Result<Option<String>> {
+    app.post("/login")
+        .with_ip([10, 0, 0, 5])
+        .header("x-forwarded-for", "203.0.113.9")
+        .form([("email", "nobody@example.com"), ("password", "wrong-password")])
+        .await;
+
+    Ok(AuditLog::first_where(AuditLog::event.eq("auth.failed"))
+        .await?
+        .and_then(|log| log.ip_address))
+}
+
+#[laravel::test]
+async fn http_1_forwarded_ips_count_only_from_trusted_proxies(app: Application) -> laravel::Result<()> {
+    assert_eq!(failed_login_ip(&app).await?.as_deref(), Some("10.0.0.5"));
+
+    Ok(())
+}
+
+fn behind_proxy() -> Application {
+    app::testing::configure()
+        .with_env("TRUSTED_PROXIES", "10.0.0.0/8")
+        .create()
+}
+
+#[laravel::test(app = behind_proxy)]
+async fn http_1_a_trusted_proxy_reports_the_visitors_ip(app: Application) -> laravel::Result<()> {
+    assert_eq!(failed_login_ip(&app).await?.as_deref(), Some("203.0.113.9"));
+
+    Ok(())
+}
+
+// --- IMP-3: impersonation ends with the admin's rights --------------------------------------------
+
+#[laravel::test]
+async fn imp_3_suspending_the_admin_ends_their_impersonation(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let customer = User::factory().create().await?;
+
+    let issued = app
+        .post(format!("/admin/users/{}/impersonate", customer.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await;
+    let location = issued
+        .headers()
+        .get("location")
+        .and_then(|v| v.to_str().ok())
+        .unwrap()
+        .to_owned();
+    let path = location[location.find("/impersonate/").unwrap()..].to_owned();
+
+    let entered = app.get(&path).await;
+    app.get("/dashboard").with_cookies_from(&entered).await.assert_ok();
+
+    let mut admin = admin;
+    update!(admin {
+        suspended_at: laravel::now()
+    })
+    .await?;
+
+    app.get("/dashboard")
+        .with_cookies_from(&entered)
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    Ok(())
+}
+
+// --- 2FA-11: slow guessing is capped per day and the owner is told --------------------------------
+
+#[laravel::test]
+async fn two_fa_11_wrong_codes_are_capped_per_day(app: Application) -> laravel::Result<()> {
+    let mail = laravel::mail::fake();
+    let user = create!(User::factory().with_two_factor() { password: PASSWORD }).await?;
+
+    let key = format!("two-factor-day:{}", user.id);
+    for _ in 0..(DAILY_LIMIT.max() - 1) {
+        rate_limit::hit(&key, DAILY_LIMIT).await?;
+    }
+
+    let login = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
+        .await;
+
+    app.post("/two-factor-challenge")
+        .with_cookies_from(&login)
+        .form([("code", "000000")])
+        .await
+        .assert_invalid(&["code"]);
+
+    mail.assert_queued_where::<TwoFactorAlertEmail>(|email| email.has_to(&user.email));
+
+    app.post("/two-factor-challenge")
+        .with_cookies_from(&login)
+        .form([("code", "000000")])
+        .await
+        .assert_status(429);
+
+    Ok(())
+}
+
+// --- SVC-5: the admin panel's address isn't public ------------------------------------------------
+
+#[laravel::test]
+async fn svc_5_visitors_are_not_told_the_admin_address(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    app.get("/").await.assert_inertia().equals("links.admin", "");
+
+    app.get("/")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("links", |links: serde_json::Value| links["admin"].is_string());
+
+    Ok(())
+}

@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use laravel::auth::{Access, Authenticatable, RememberToken, policy};
 use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
@@ -71,6 +73,17 @@ impl User {
         Ok(theirs.is_subset(&mine))
     }
 
+    /// Whether this user holds every one of `permissions` (admins hold them all).
+    pub async fn holds_all(&self, permissions: &BTreeSet<Permission>) -> laravel::Result<bool> {
+        if self.is_admin() {
+            return Ok(true);
+        }
+
+        let mine = permissions_for(self.role.clone()).await?;
+
+        Ok(permissions.is_subset(&mine))
+    }
+
     pub fn is_suspended(&self) -> bool {
         self.suspended_at.is_some()
     }
@@ -128,7 +141,7 @@ impl UserPolicy {
     }
 
     pub async fn impersonate(user: &User, target: &User) -> laravel::Result<Access> {
-        if !user.can_do(Permission::UsersImpersonate).await? || user.id == target.id {
+        if user.is_suspended() || !user.can_do(Permission::UsersImpersonate).await? || user.id == target.id {
             return Ok(Access::deny("This action is unauthorized."));
         }
 

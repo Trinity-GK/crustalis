@@ -135,6 +135,20 @@ pub async fn forbid_while_impersonating(session: Session, request: Request, next
     Ok(next.run(request).await)
 }
 
+/// Whether a session impersonating `user` may continue: the admin who started it must still exist
+/// and still be allowed to impersonate them. Checked on every request, so suspending or demoting the
+/// admin ends their impersonation right away.
+pub async fn still_allowed(session: &Session, user: &User) -> laravel::Result<bool> {
+    let Some(impersonator) = session.get::<Impersonator>(IMPERSONATOR) else {
+        return Ok(true);
+    };
+
+    match User::find(impersonator.id).await? {
+        Some(admin) => admin.can(UserPolicy::impersonate, user).await,
+        None => Ok(false),
+    }
+}
+
 fn ticket_key(token: &str) -> String {
     format!("impersonation:{}", fingerprint::sha256(token))
 }

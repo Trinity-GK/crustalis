@@ -25,6 +25,8 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **ROLE-5** Roles are never taken from public input: sign-up always creates a `user`, even if the request sends `role`.
 - **PERM-1** A role with `pages.create`/`pages.edit` but not `pages.publish` can save drafts but gets a validation error when it tries to publish.
 - **PERM-2** Nobody can give a user a role with permissions they don't have themselves, or edit a user whose role outranks theirs.
+- **PERM-4** Someone who manages roles but isn't an admin can't edit built-in roles (every sign-up holds `user`) or their own role, can't edit a role with permissions they lack, and can't give any role a permission they don't hold.
+- **PERM-5** Renaming a role's key moves its users to the new key, so nobody silently loses their role.
 - **PERM-3** Built-in roles can't be deleted or have their key changed, the `admin` role always keeps every permission, and a role that's still assigned to someone can't be deleted.
 
 ## Accounts and authentication
@@ -46,6 +48,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 
 - **SUDO-1** Changing another user's role, password or suspension, deleting a user, resetting their 2FA, signing in as them, changing roles and downloading or creating backups all need the password to have been confirmed recently. Otherwise the user is sent to `/confirm-password` (JSON requests get `423`), then back.
 - **SUDO-2** A confirmation lasts three hours.
+- **SUDO-3** A live-validation (Precognition) request never stands in for the password: without a recent confirmation it gets an empty answer and the action doesn't run.
 
 ## Sessions and devices
 
@@ -63,6 +66,8 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **2FA-7** Disabling 2FA or regenerating recovery codes requires the current password.
 - **2FA-8** Secrets and recovery codes are stored encrypted and never appear in page props or JSON, except recovery codes shown once right after they're generated.
 - **2FA-9** When `REQUIRE_STAFF_2FA=true` (the default), editors and admins without 2FA confirmed are sent to the 2FA setup page instead of the admin panel.
+- **2FA-11** Besides 5 wrong codes a minute, an account allows 30 wrong codes a day; reaching that blocks further tries for the day and emails the owner that someone with their password is guessing.
+- **2FA-12** A recovery code can be spent only once, even by simultaneous requests.
 - **2FA-10** An admin can reset another user's 2FA, for example after a lost phone. Admins can't reset their own.
 
 ## Pages (content)
@@ -81,7 +86,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 
 ## Media, settings and SEO
 
-- **MEDIA-1** Uploads must decode as a JPEG, PNG, GIF or WebP no larger than 10 MB and 12,000 px a side. They are re-encoded, which strips metadata such as GPS, and a 400 px thumbnail and 1,600 px large version are made. Anything else is refused.
+- **MEDIA-1** Uploads must decode as a JPEG, PNG, GIF or WebP no larger than 10 MB, 12,000 px a side and 40 megapixels in total (checked before decoding). They are re-encoded, which strips metadata such as GPS, and a 400 px thumbnail and 1,600 px large version are made. Anything else is refused.
 - **SET-1** Site name, tagline, contact email and footer text are edited in `/admin/settings` and take effect on the next request, with no deploy.
 - **SEO-1** `/sitemap.xml` lists the home page and published pages only, never drafts or trashed pages. `robots.txt` points to it.
 
@@ -94,10 +99,12 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 ## Sign in as a user (impersonation)
 
 - **IMP-1** An admin with `users.manage` can sign in to the public site as a customer to see what they see. A banner shows it the whole time, and ending it signs back out. The hand-off token works once, for 60 seconds.
+- **IMP-3** An impersonation ends on the next request once the admin who started it is suspended, deleted or loses the right to impersonate.
 - **IMP-2** Staff (anyone with `admin.access`), suspended users and yourself can't be impersonated. While impersonating, account settings (password, email, 2FA, sessions, API tokens) are off limits.
 
 ## Operations
 
+- **HTTP-1** Client IPs (audit log, per-IP rate limits) come from `X-Forwarded-For` only when the request arrives from a proxy listed in `TRUSTED_PROXIES`.
 - **HEALTH-1** `/health` returns `404` unless `HEALTH_TOKEN` is set and sent as a bearer token.
 - **HEALTH-2** With the token, it reports the database, cache and queue, and returns `503` if any check fails.
 - **API-1** Users can create personal API tokens on the site. A token is shown once and stored only as a SHA-256 hash; it can be revoked and can expire. Requests to `/api` authenticate with `Authorization: Bearer cms_…`.
@@ -117,6 +124,7 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **SVC-1** The site service registers no `/admin` routes, and the admin service registers no public pages or sign-up. A route that isn't registered returns `404`, whatever the user's role.
 - **SVC-2** Each service renders its own frontend bundle: shadcn-vue + Tailwind for the site, Nuxt UI for the admin. They share no JavaScript or CSS.
 - **SVC-3** Outside debug mode, the site's content security policy allows no inline styles. Only the admin allows them, because Nuxt UI needs them.
+- **SVC-5** Visitors aren't sent the admin panel's address; only staff are.
 - **SVC-4** *(design)* Site and admin use different hostnames and session cookie names, so signing in to one doesn't sign you in to the other.
 
 ## Admin safety

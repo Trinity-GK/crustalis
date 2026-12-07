@@ -74,6 +74,7 @@ Keys are the English text, so a missing translation shows English. `server.json`
 | `REGISTRATION_ENABLED` | `true` | `false` turns off public sign-up (admins can still create users) |
 | `REQUIRE_STAFF_2FA` | `true` | Editors and admins must confirm 2FA before they can open `/admin` |
 | `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default language and the languages the site offers |
+| `TRUSTED_PROXIES` | – | Load balancer IPs/CIDRs (or `*`) whose `X-Forwarded-*` headers are believed; set it behind any proxy |
 | `HEALTH_TOKEN` | – | Bearer token for `/health`; unset, the endpoint returns `404` |
 | `BACKUP_DISK` / `BACKUP_KEEP` | – / `14` | Also copy backups to this disk (e.g. `s3`); how many to keep |
 
@@ -113,7 +114,7 @@ Only routes whose handler takes `Form<T>` should get the middleware: a `Valid<T>
 
 ## Production checklist
 
-`APP_ENV=production`, `APP_DEBUG=false`, an HTTPS `APP_URL` per service, separate `SESSION_COOKIE` names, `npm run build` then `cargo run --release` (or the Docker image), a running queue worker (password reset mail is queued) and scheduler (pruning and nightly backups), a real `MAIL_MAILER`, `middleware.trust_proxies([...])` if you're behind a load balancer (so the audit log records real client IPs), a `HEALTH_TOKEN` for your monitor, and `BACKUP_DISK` pointing somewhere off the server.
+`APP_ENV=production`, `APP_DEBUG=false`, an HTTPS `APP_URL` per service, separate `SESSION_COOKIE` names, `npm run build` then `cargo run --release` (or the Docker image), a running queue worker (password reset mail is queued) and scheduler (pruning and nightly backups), a real `MAIL_MAILER`, `TRUSTED_PROXIES` if you're behind a load balancer (otherwise every visitor shares the proxy's IP for rate limits and the audit log), a `HEALTH_TOKEN` for your monitor, and `BACKUP_DISK` pointing somewhere off the server.
 
 ---
 

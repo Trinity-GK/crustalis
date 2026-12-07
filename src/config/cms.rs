@@ -22,6 +22,12 @@ pub struct Cms {
     /// Whether editors and admins must confirm 2FA before they can open the admin panel.
     #[env("REQUIRE_STAFF_2FA", default = true)]
     pub require_staff_two_factor: bool,
+
+    /// The load balancers or reverse proxies in front of the app (IPs or CIDR ranges, comma
+    /// separated, or `*`). Only their `X-Forwarded-*` headers are believed, so client IPs in the
+    /// audit log and per-IP rate limits are the visitor's, not the proxy's.
+    #[env("TRUSTED_PROXIES", separator = ",")]
+    pub trusted_proxies: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

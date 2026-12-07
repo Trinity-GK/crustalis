@@ -30,7 +30,18 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .health("/up");
         })
-        .with_middleware(|middleware, _| {
+        .with_middleware(|middleware, config| {
+            let proxies: Vec<String> = config
+                .section::<Cms>()
+                .trusted_proxies
+                .iter()
+                .map(|proxy| proxy.trim().to_owned())
+                .filter(|proxy| !proxy.is_empty())
+                .collect();
+            if !proxies.is_empty() {
+                middleware.trust_proxies(proxies);
+            }
+
             middleware.append(security_headers).append(capture_request_info);
 
             middleware.web(|web| {

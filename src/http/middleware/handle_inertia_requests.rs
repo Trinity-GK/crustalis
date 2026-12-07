@@ -52,7 +52,8 @@ impl inertia::Middleware for HandleInertiaRequests {
             impersonatedBy => impersonator,
             links => json!({
                 "site": cms.site_url.clone().unwrap_or_default(),
-                "admin": cms.admin_url.clone().unwrap_or_default(),
+                // Visitors aren't told where the admin panel lives...
+                "admin": if has(Permission::AdminAccess) { cms.admin_url.clone().unwrap_or_default() } else { String::new() },
             }),
             auth => json!({
                 "user": user,

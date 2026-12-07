@@ -56,7 +56,6 @@
         "The :attribute field must contain at least one symbol.": ":attributeには記号を1文字以上含めてください。",
         "The password is incorrect.": "パスワードが正しくありません。",
         "This password reset token is invalid.": "このパスワードリセットリンクは無効か、期限切れです。",
-
         "The slug may only contain lowercase letters, numbers and single dashes.": "スラッグには半角英小文字、数字、単一のハイフンのみ使えます。",
         "Use lowercase letters, numbers and underscores.": "半角英小文字、数字、アンダースコアを使ってください。",
         "The slug has already been taken.": "このスラッグはすでに使われています。",
@@ -80,7 +79,6 @@
         "Upload a JPEG, PNG, GIF or WebP image.": "JPEG、PNG、GIF、WebPのいずれかの画像をアップロードしてください。",
         "That image is too large (:size). The limit is :max pixels on each side.": "画像が大きすぎます（:size）。各辺:maxピクセルまでです。",
         "That file isn't a readable image.": "画像として読み込めないファイルです。",
-
         "Token created. Copy it now; it won't be shown again.": "トークンを作成しました。今すぐコピーしてください。二度と表示されません。",
         "Token revoked.": "トークンを削除しました。",
         "That device has been signed out.": "そのデバイスをログアウトしました。",
@@ -94,7 +92,6 @@
         "Two-factor authentication is on.": "二要素認証をオンにしました。",
         "Your login expired. Please log in again.": "ログインの有効期限が切れました。もう一度ログインしてください。",
         "Set up two-factor authentication to use the admin panel.": "管理画面を使うには二要素認証を設定してください。",
-
         "Image uploaded.": "画像をアップロードしました。",
         "Alt text saved.": "代替テキストを保存しました。",
         "Image deleted.": "画像を削除しました。",
@@ -117,11 +114,16 @@
         "User deleted.": "ユーザーを削除しました。",
         "Translation saved.": "翻訳を保存しました。",
         "Translation removed.": "翻訳を削除しました。",
-
         "Reset your password": "パスワードの再設定",
         "We received a request to reset the password for your account. Use the button below to choose a new password.": "アカウントのパスワード再設定のリクエストを受け付けました。下のボタンから新しいパスワードを設定してください。",
         "Reset password": "パスワードを再設定",
         "This link expires in :minutes minutes. If you didn't ask to reset your password, you can ignore this email.": "このリンクの有効期限は:minutes分です。心当たりがない場合は、このメールを無視してください。",
-        "If the button doesn't work, paste this URL into your browser:": "ボタンが機能しない場合は、次のURLをブラウザに貼り付けてください:"
+        "If the button doesn't work, paste this URL into your browser:": "ボタンが機能しない場合は、次のURLをブラウザに貼り付けてください:",
+        "That image has too many pixels (:size). The limit is :max megapixels.": "画像の画素数が多すぎます（:size）。上限は:maxメガピクセルです。",
+        "You can't give a role permissions you don't have.": "自分が持っていない権限をロールに与えることはできません。",
+        "Your session viewing the site as a customer has ended.": "お客様としてサイトを表示するセッションは終了しました。",
+        "Someone is trying to sign in to your account": "あなたのアカウントへのログインが試みられています",
+        "Your password was entered correctly, followed by many wrong two-factor codes. Two-factor sign-in is paused for your account for today.": "正しいパスワードの後に、誤った二要素認証コードが何度も入力されました。本日はあなたのアカウントの二要素認証によるログインを停止しています。",
+        "If this wasn't you, someone knows your password. Change it now, and sign out your other devices.": "心当たりがない場合、第三者があなたのパスワードを知っています。今すぐパスワードを変更し、他のデバイスからログアウトしてください。"
     }
 }
