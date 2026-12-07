@@ -1,4 +1,12 @@
+pub mod audit_logs;
 pub mod dashboard;
+pub mod media;
+pub mod page_revisions;
+pub mod page_translations;
 pub mod pages;
+pub mod roles;
+pub mod settings;
+pub mod system;
+pub mod trashed_pages;
 pub mod two_factor_resets;
 pub mod users;

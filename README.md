@@ -7,7 +7,7 @@ Laravel for Rust + Inertia + Vue 3, deployed as **two services from one image**:
 | Site | `site` | Public pages, sign-up, customer accounts | shadcn-vue + Tailwind + typography (`resources/js/site`) |
 | Admin | `admin` | `/admin`, staff sign-in and account settings | Nuxt UI (`resources/js/admin`) |
 
-Both share the models, policies, migrations and business rules in `src/`. Each service registers only its own routes, renders only its own bundle, and sends its own content security policy. The same image also runs `migrate --force` and `queue:work`.
+Both share the models, policies, migrations and business rules in `src/`. Each service registers only its own routes, renders only its own bundle, and sends its own content security policy. The same image also runs `migrate --force`, `queue:work` and `schedule:work`.
 
 ## Getting started (local)
 
@@ -31,9 +31,41 @@ docker compose --env-file docker/compose.env up --build
 docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
 ```
 
-This runs Postgres, a one-off `migrate` job, and the `site`, `admin` and `worker` containers. The site is at http://localhost:8000 and the admin at http://admin.localhost:8001.
+This runs Postgres, a one-off `migrate` job, and the `site`, `admin`, `worker` and `scheduler` containers. The site is at http://localhost:8000 and the admin at http://admin.localhost:8001. Uploaded images are on the `media` volume, which both web services mount; backups are on the `backups` volume.
 
-Roles: `user` (dashboard and own profile), `editor` (manages pages), `admin` (pages and users). The full rule set, with the test that proves each rule, is in [docs/business-rules.md](docs/business-rules.md).
+Roles are records with permissions: `user`, `editor` and `admin` are built in, and admins can add more at `/admin/roles`. The full rule set, with the test that proves each rule, is in [docs/business-rules.md](docs/business-rules.md).
+
+## What's included
+
+| Area | Where |
+| --- | --- |
+| Sign-up, sign-in, password reset, TOTP 2FA, bot protection (honeypot + timing) | site and admin |
+| Password confirmation before sensitive actions (3 hours) | `/confirm-password` |
+| Signed-in devices, sign out one or all others | `/settings/sessions` |
+| Personal API tokens (hashed, expiring) and `/api/me`, `/api/pages` | `/settings/api-tokens` (site) |
+| Pages with Markdown, revisions, trash (30 days), draft/publish permissions | `/admin/pages` |
+| Image library: re-encoded, metadata stripped, thumbnail + large | `/admin/media` |
+| Users, roles and permissions, sign in as a customer | `/admin/users`, `/admin/roles` |
+| Site settings stored in the database | `/admin/settings` |
+| Audit log of security events and admin changes (kept a year) | `/admin/audit` |
+| Failed jobs (retry/discard) and database backups | `/admin/system` |
+| Sitemap with `hreflang`, robots.txt, health check | `/sitemap.xml`, `/health` |
+| English and Japanese site, admin, messages and email; translated pages | `resources/lang` |
+
+Authentication events (`Login`, `Failed`, `Lockout`, `PasswordReset`, `TwoFactorEnabled`, …) live in [src/events/mod.rs](src/events/mod.rs), named after the ones proposed upstream in laravel/rust-framework#269; the audit log listens to them, and you can add your own listeners.
+
+**Languages.** English and Japanese out of the box; offer languages with `APP_LOCALES` and pick the default (the language pages are written in) with `APP_LOCALE`. Each language has a folder in `resources/lang/<locale>/`:
+
+| File | Holds |
+| --- | --- |
+| `site.json`, `admin.json` | Interface strings for each frontend, used as `t('Log in')` in Vue |
+| `server.json` | Field names (`attributes`) and server messages (`messages`): validation errors, notices, toasts and email text |
+
+Keys are the English text, so a missing translation shows English. `server.json` also holds the framework's validation templates (`"The :attribute field is required."`); [src/support/i18n.rs](src/support/i18n.rs) matches each error back to its template and fills in the translated field name. Catalogs load once at startup, so restart the server after editing them. To add a language, copy `resources/lang/ja`, translate it, add the code to `APP_LOCALES` and its name to `LANGUAGE_NAMES` in [resources/js/shared/i18n.ts](resources/js/shared/i18n.ts).
+
+**Translated pages.** In the page editor each extra language has a tab. A translation has its own title, slug, excerpt and body and lives at `/{locale}/pages/{slug}`; publishing and the trash follow the original page.
+
+**Typed routes.** `npm run routes:generate` writes [resources/js/shared/routes.ts](resources/js/shared/routes.ts) from the Rust router, so `route('admin.pages.edit', { page: 3 })` is checked by `npm run types:check`. Run it after changing routes.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -41,6 +73,9 @@ Roles: `user` (dashboard and own profile), `editor` (manages pages), `admin` (pa
 | `SITE_URL` / `ADMIN_URL` | – | Base URLs each service uses to link to the other |
 | `REGISTRATION_ENABLED` | `true` | `false` turns off public sign-up (admins can still create users) |
 | `REQUIRE_STAFF_2FA` | `true` | Editors and admins must confirm 2FA before they can open `/admin` |
+| `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default language and the languages the site offers |
+| `HEALTH_TOKEN` | – | Bearer token for `/health`; unset, the endpoint returns `404` |
+| `BACKUP_DISK` / `BACKUP_KEEP` | – / `14` | Also copy backups to this disk (e.g. `s3`); how many to keep |
 
 Page bodies are Markdown, rendered and sanitized on the server ([src/support/markdown.rs](src/support/markdown.rs)) and styled with Tailwind's `prose` classes. To add shadcn-vue components to the site, run `npm run shadcn -- add <component>`.
 
@@ -78,7 +113,7 @@ Only routes whose handler takes `Form<T>` should get the middleware: a `Valid<T>
 
 ## Production checklist
 
-`APP_ENV=production`, `APP_DEBUG=false`, an HTTPS `APP_URL` per service, separate `SESSION_COOKIE` names, `npm run build` then `cargo run --release` (or the Docker image), a running queue worker (password reset mail is queued), a real `MAIL_MAILER`, `middleware.trust_proxies([...])` if you're behind a load balancer, and database backups.
+`APP_ENV=production`, `APP_DEBUG=false`, an HTTPS `APP_URL` per service, separate `SESSION_COOKIE` names, `npm run build` then `cargo run --release` (or the Docker image), a running queue worker (password reset mail is queued) and scheduler (pruning and nightly backups), a real `MAIL_MAILER`, `middleware.trust_proxies([...])` if you're behind a load balancer (so the audit log records real client IPs), a `HEALTH_TOKEN` for your monitor, and `BACKUP_DISK` pointing somewhere off the server.
 
 ---
 

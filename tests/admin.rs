@@ -3,6 +3,11 @@ use laravel::testing::prelude::*;
 
 const PASSWORD: &str = "Correct-Horse-42";
 
+/// A session whose password was confirmed just now ("sudo mode").
+fn sudo() -> serde_json::Value {
+    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
+}
+
 fn app_without_staff_two_factor() -> Application {
     app::testing::configure()
         .with_env("REQUIRE_STAFF_2FA", "false")
@@ -63,6 +68,7 @@ async fn role_4_admins_can_create_users_with_a_role(app: Application) -> laravel
 
     app.post("/admin/users")
         .acting_as(&admin)
+        .with_session(sudo())
         .form([
             ("name", "Ed"),
             ("email", "Ed@Example.com"),
@@ -86,6 +92,7 @@ async fn role_4_admins_can_suspend_another_user(app: Application) -> laravel::Re
 
     app.put(format!("/admin/users/{}", user.id))
         .acting_as(&admin)
+        .with_session(sudo())
         .form([
             ("name", user.name.as_str()),
             ("email", user.email.as_str()),
@@ -107,6 +114,7 @@ async fn admin_1_admins_cannot_demote_suspend_or_delete_themselves(app: Applicat
 
     app.put(&url)
         .acting_as(&admin)
+        .with_session(sudo())
         .form([
             ("name", admin.name.as_str()),
             ("email", admin.email.as_str()),
@@ -117,6 +125,7 @@ async fn admin_1_admins_cannot_demote_suspend_or_delete_themselves(app: Applicat
 
     app.put(&url)
         .acting_as(&admin)
+        .with_session(sudo())
         .form([
             ("name", admin.name.as_str()),
             ("email", admin.email.as_str()),
@@ -126,7 +135,11 @@ async fn admin_1_admins_cannot_demote_suspend_or_delete_themselves(app: Applicat
         .await
         .assert_invalid(&["suspended"]);
 
-    app.delete(&url).acting_as(&admin).await.assert_forbidden();
+    app.delete(&url)
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await
+        .assert_forbidden();
 
     let admin = admin.fresh().await?.unwrap();
     assert!(admin.is_admin() && !admin.is_suspended());
@@ -146,6 +159,7 @@ async fn admin_2_setting_a_users_password_signs_them_out(app: Application) -> la
 
     app.put(format!("/admin/users/{}", user.id))
         .acting_as(&admin)
+        .with_session(sudo())
         .form([
             ("name", user.name.as_str()),
             ("email", user.email.as_str()),

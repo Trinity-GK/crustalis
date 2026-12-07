@@ -3,6 +3,8 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
+use crate::emit;
+use crate::events::PasswordReset;
 use crate::http::handlers::sessions;
 use crate::models::User;
 
@@ -30,7 +32,9 @@ pub async fn create(Params(token): Params<String>, Query(ResetLink { email }): Q
 }
 
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ResetPassword>) -> laravel::Result<Redirect> {
-    passwords.reset(&form.email, &form.token, &form.password).await?;
+    let user = passwords.reset(&form.email, &form.token, &form.password).await?;
+
+    emit!(PasswordReset { user_id: user.id });
 
     Ok(redirect!(sessions::create).with("status", "Your password has been reset. You can log in now."))
 }

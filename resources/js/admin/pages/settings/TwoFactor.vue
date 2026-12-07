@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import AdminAccountLayout from '@/admin/layouts/AdminAccountLayout.vue';
+import { useI18n } from '@/shared/i18n';
 
 defineProps<{
     enabled: boolean;
@@ -15,12 +16,14 @@ const regenerate = useForm({ current_password: '' });
 const disable = useForm({ current_password: '' });
 
 const keep = { preserveScroll: true };
+
+const { t } = useI18n();
 </script>
 
 <template>
     <AdminAccountLayout
-        title="Two-factor authentication"
-        description="Staff accounts need a 6-digit code from an authenticator app on every sign-in."
+        :title="t('Two-factor authentication')"
+        :description="t('Staff accounts need a 6-digit code from an authenticator app on every sign-in.')"
     >
         <div class="space-y-6">
             <UAlert
@@ -28,11 +31,11 @@ const keep = { preserveScroll: true };
                 color="warning"
                 variant="subtle"
                 icon="i-lucide-key-round"
-                title="Save these recovery codes now"
-                description="Each one signs you in once if you lose your phone. They won't be shown again."
+                :title="t('Save these recovery codes now')"
+                :description="t('Each one signs you in once if you lose your phone. They won\'t be shown again.')"
             >
                 <template #description>
-                    <p>Each one signs you in once if you lose your phone. They won't be shown again.</p>
+                    <p>{{ t("Each one signs you in once if you lose your phone. They won't be shown again.") }}</p>
                     <ul class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm">
                         <li v-for="code in recoveryCodes" :key="code">{{ code }}</li>
                     </ul>
@@ -41,14 +44,16 @@ const keep = { preserveScroll: true };
 
             <template v-if="enabled">
                 <div class="flex items-center gap-3">
-                    <UBadge color="success" variant="subtle" icon="i-lucide-shield-check" label="On" />
-                    <span class="text-sm text-muted">{{ recoveryCodesLeft ?? 0 }} recovery codes left</span>
+                    <UBadge color="success" variant="subtle" icon="i-lucide-shield-check" :label="t('On')" />
+                    <span class="text-sm text-muted">{{
+                        t(':count recovery codes left', { count: recoveryCodesLeft ?? 0 })
+                    }}</span>
                 </div>
 
                 <UCard>
                     <template #header>
-                        <p class="font-medium text-highlighted">New recovery codes</p>
-                        <p class="text-sm text-muted">Replaces all of your current codes.</p>
+                        <p class="font-medium text-highlighted">{{ t('New recovery codes') }}</p>
+                        <p class="text-sm text-muted">{{ t('Replaces all of your current codes.') }}</p>
                     </template>
                     <form
                         class="space-y-3"
@@ -59,7 +64,7 @@ const keep = { preserveScroll: true };
                             })
                         "
                     >
-                        <UFormField label="Current password" :error="regenerate.errors.current_password">
+                        <UFormField :label="t('Current password')" :error="regenerate.errors.current_password">
                             <UInput
                                 v-model="regenerate.current_password"
                                 type="password"
@@ -69,7 +74,7 @@ const keep = { preserveScroll: true };
                         </UFormField>
                         <UButton
                             type="submit"
-                            label="Generate new codes"
+                            :label="t('Generate new codes')"
                             color="neutral"
                             variant="outline"
                             :loading="regenerate.processing"
@@ -79,8 +84,8 @@ const keep = { preserveScroll: true };
 
                 <UCard>
                     <template #header>
-                        <p class="font-medium text-highlighted">Turn off two-factor authentication</p>
-                        <p class="text-sm text-muted">Staff without 2FA can't open the admin panel.</p>
+                        <p class="font-medium text-highlighted">{{ t('Turn off two-factor authentication') }}</p>
+                        <p class="text-sm text-muted">{{ t("Staff without 2FA can't open the admin panel.") }}</p>
                     </template>
                     <form
                         class="space-y-3"
@@ -88,7 +93,7 @@ const keep = { preserveScroll: true };
                             disable.delete('/settings/two-factor', { ...keep, onFinish: () => disable.reset() })
                         "
                     >
-                        <UFormField label="Current password" :error="disable.errors.current_password">
+                        <UFormField :label="t('Current password')" :error="disable.errors.current_password">
                             <UInput
                                 v-model="disable.current_password"
                                 type="password"
@@ -96,28 +101,31 @@ const keep = { preserveScroll: true };
                                 class="w-full"
                             />
                         </UFormField>
-                        <UButton type="submit" label="Turn off" color="error" :loading="disable.processing" />
+                        <UButton type="submit" :label="t('Turn off')" color="error" :loading="disable.processing" />
                     </form>
                 </UCard>
             </template>
 
             <UCard v-else-if="setup">
                 <template #header>
-                    <p class="font-medium text-highlighted">Scan, then confirm</p>
+                    <p class="font-medium text-highlighted">{{ t('Scan, then confirm') }}</p>
                     <p class="text-sm text-muted">
-                        Scan the QR code with your authenticator app (or type the setup key), then enter the code it
-                        shows.
+                        {{
+                            t(
+                                'Scan the QR code with your authenticator app (or type the setup key), then enter the code it shows.',
+                            )
+                        }}
                     </p>
                 </template>
                 <div class="space-y-6">
                     <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
                         <img
                             :src="setup.qrCode"
-                            alt="QR code for your authenticator app"
+                            :alt="t('QR code for your authenticator app')"
                             class="size-44 rounded-md border border-default bg-white p-2"
                         />
                         <div class="text-sm">
-                            <p class="text-muted">Setup key</p>
+                            <p class="text-muted">{{ t('Setup key') }}</p>
                             <p class="font-mono break-all select-all">{{ setup.setupKey }}</p>
                         </div>
                     </div>
@@ -130,7 +138,7 @@ const keep = { preserveScroll: true };
                             })
                         "
                     >
-                        <UFormField label="Code from your app" :error="confirm.errors.code">
+                        <UFormField :label="t('Code from your app')" :error="confirm.errors.code">
                             <UInput
                                 v-model="confirm.code"
                                 inputmode="numeric"
@@ -140,7 +148,7 @@ const keep = { preserveScroll: true };
                                 :ui="{ base: 'font-mono tracking-[0.3em]' }"
                             />
                         </UFormField>
-                        <UButton type="submit" label="Turn on" :loading="confirm.processing" />
+                        <UButton type="submit" :label="t('Turn on')" :loading="confirm.processing" />
                     </form>
                 </div>
             </UCard>
@@ -150,7 +158,7 @@ const keep = { preserveScroll: true };
                 class="space-y-3"
                 @submit.prevent="start.post('/settings/two-factor', { ...keep, onFinish: () => start.reset() })"
             >
-                <UFormField label="Current password" :error="start.errors.current_password">
+                <UFormField :label="t('Current password')" :error="start.errors.current_password">
                     <UInput
                         v-model="start.current_password"
                         type="password"
@@ -158,7 +166,7 @@ const keep = { preserveScroll: true };
                         class="w-full"
                     />
                 </UFormField>
-                <UButton type="submit" label="Set up two-factor authentication" :loading="start.processing" />
+                <UButton type="submit" :label="t('Set up two-factor authentication')" :loading="start.processing" />
             </form>
         </div>
     </AdminAccountLayout>

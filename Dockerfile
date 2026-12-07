@@ -3,7 +3,7 @@
 # One image, several services. APP_ROLE picks what a container serves:
 #   site   public site + customer accounts      (shadcn-vue bundle)
 #   admin  admin panel + staff sign-in           (Nuxt UI bundle)
-# and the same binary runs `migrate --force` and `queue:work`.
+# and the same binary runs `migrate --force`, `queue:work` and `schedule:work`.
 
 # --- Frontend: both Vite bundles --------------------------------------------
 FROM node:24-bookworm-slim AS assets
@@ -37,8 +37,12 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 # --- Runtime ------------------------------------------------------------------
 FROM debian:bookworm-slim AS runtime
 
+# pg_dump for backups must be at least the server's major version, so it comes from the PostgreSQL
+# apt repository rather than Debian's (which ships 15).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && apt-get install -y --no-install-recommends ca-certificates curl postgresql-common \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y --no-install-recommends postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --home /app app
 
@@ -48,7 +52,8 @@ COPY --from=server /usr/local/bin/app /usr/local/bin/app
 COPY --from=assets /app/public ./public
 COPY public/favicon.ico ./public/favicon.ico
 COPY resources/views ./resources/views
-RUN mkdir -p storage/app storage/logs && chown -R app:app storage
+COPY resources/lang ./resources/lang
+RUN mkdir -p storage/app/public storage/app/private/backups storage/logs && chown -R app:app storage
 
 ENV APP_ENV=production \
     APP_DEBUG=false \

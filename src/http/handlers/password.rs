@@ -3,6 +3,8 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
+use crate::emit;
+use crate::events::PasswordUpdated;
 use crate::models::User;
 
 #[laravel::input]
@@ -20,6 +22,10 @@ pub async fn edit() -> Page {
 
 pub async fn update(auth: Auth<User>, Valid(form): Valid<UpdatePassword>) -> laravel::Result<Redirect> {
     auth.update_password(&form.password).await?;
+
+    if let Some(user_id) = auth.id().await? {
+        emit!(PasswordUpdated { user_id });
+    }
 
     Ok(Redirect::back().with("status", "Password updated. Your other devices have been signed out."))
 }

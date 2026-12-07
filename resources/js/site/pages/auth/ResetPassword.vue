@@ -5,6 +5,9 @@ import AuthLayout from '@/site/layouts/AuthLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
+import { useI18n } from '@/shared/i18n';
+
+const { t } = useI18n();
 
 const props = defineProps<{ token: string; email: string }>();
 
@@ -16,16 +19,16 @@ function submit(): void {
 </script>
 
 <template>
-    <AuthLayout title="Choose a new password">
+    <AuthLayout :title="t(`Choose a new password`)">
         <form class="grid gap-4" @submit.prevent="submit">
             <div class="grid gap-2">
-                <Label for="email">Email</Label>
+                <Label for="email">{{ t(`Email`) }}</Label>
                 <Input id="email" v-model="form.email" type="email" autocomplete="username" readonly />
                 <InputError :message="form.errors.email" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">New password</Label>
+                <Label for="password">{{ t(`New password`) }}</Label>
                 <Input
                     id="password"
                     v-model="form.password"
@@ -39,7 +42,7 @@ function submit(): void {
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm new password</Label>
+                <Label for="password_confirmation">{{ t(`Confirm new password`) }}</Label>
                 <Input
                     id="password_confirmation"
                     v-model="form.password_confirmation"
@@ -49,7 +52,7 @@ function submit(): void {
                 />
             </div>
 
-            <Button type="submit" class="w-full" :disabled="form.processing">Reset password</Button>
+            <Button type="submit" class="w-full" :disabled="form.processing">{{ t(`Reset password`) }}</Button>
         </form>
     </AuthLayout>
 </template>

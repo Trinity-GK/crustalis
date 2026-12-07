@@ -9,6 +9,9 @@ import { Button } from '@/site/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/site/components/ui/card';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
+import { useI18n } from '@/shared/i18n';
+
+const { t } = useI18n();
 
 defineProps<{
     enabled: boolean;
@@ -27,15 +30,19 @@ const keep = { preserveScroll: true };
 
 <template>
     <SettingsLayout
-        title="Two-factor authentication"
-        description="Add a 6-digit code from an authenticator app (1Password, Google Authenticator, Authy…) to every sign-in."
+        :title="t(`Two-factor authentication`)"
+        :description="
+            t(
+                `Add a 6-digit code from an authenticator app (1Password, Google Authenticator, Authy…) to every sign-in.`,
+            )
+        "
     >
         <div class="grid gap-6">
             <Alert v-if="recoveryCodes" class="border-amber-300 bg-amber-50 text-amber-900">
                 <KeyRound />
-                <AlertTitle>Save these recovery codes now</AlertTitle>
+                <AlertTitle>{{ t(`Save these recovery codes now`) }}</AlertTitle>
                 <AlertDescription class="text-amber-900">
-                    <p>Each one signs you in once if you lose your phone. They won't be shown again.</p>
+                    <p>{{ t(`Each one signs you in once if you lose your phone. They won't be shown again.`) }}</p>
                     <ul class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm">
                         <li v-for="code in recoveryCodes" :key="code">{{ code }}</li>
                     </ul>
@@ -45,14 +52,16 @@ const keep = { preserveScroll: true };
             <!-- On -->
             <template v-if="enabled">
                 <div class="flex items-center gap-3">
-                    <Badge class="gap-1"><ShieldCheck class="size-3" /> On</Badge>
-                    <span class="text-sm text-muted-foreground">{{ recoveryCodesLeft ?? 0 }} recovery codes left</span>
+                    <Badge class="gap-1"><ShieldCheck class="size-3" /> {{ t(`On`) }}</Badge>
+                    <span class="text-sm text-muted-foreground">{{
+                        t(`:count recovery codes left`, { count: recoveryCodesLeft ?? 0 })
+                    }}</span>
                 </div>
 
                 <Card>
                     <CardHeader>
-                        <CardTitle class="text-base">New recovery codes</CardTitle>
-                        <CardDescription>Replaces all of your current codes.</CardDescription>
+                        <CardTitle class="text-base">{{ t(`New recovery codes`) }}</CardTitle>
+                        <CardDescription>{{ t(`Replaces all of your current codes.`) }}</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form
@@ -64,7 +73,7 @@ const keep = { preserveScroll: true };
                                 })
                             "
                         >
-                            <Label for="regen_password">Current password</Label>
+                            <Label for="regen_password">{{ t(`Current password`) }}</Label>
                             <Input
                                 id="regen_password"
                                 v-model="regenerate.current_password"
@@ -75,7 +84,7 @@ const keep = { preserveScroll: true };
                             <InputError :message="regenerate.errors.current_password" />
                             <div>
                                 <Button type="submit" variant="outline" :disabled="regenerate.processing">
-                                    Generate new codes
+                                    {{ t(`Generate new codes`) }}
                                 </Button>
                             </div>
                         </form>
@@ -84,8 +93,10 @@ const keep = { preserveScroll: true };
 
                 <Card class="border-destructive/30">
                     <CardHeader>
-                        <CardTitle class="text-base">Turn off two-factor authentication</CardTitle>
-                        <CardDescription>Your account will be protected by your password alone.</CardDescription>
+                        <CardTitle class="text-base">{{ t(`Turn off two-factor authentication`) }}</CardTitle>
+                        <CardDescription>{{
+                            t(`Your account will be protected by your password alone.`)
+                        }}</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form
@@ -94,7 +105,7 @@ const keep = { preserveScroll: true };
                                 disable.delete('/settings/two-factor', { ...keep, onFinish: () => disable.reset() })
                             "
                         >
-                            <Label for="disable_password">Current password</Label>
+                            <Label for="disable_password">{{ t(`Current password`) }}</Label>
                             <Input
                                 id="disable_password"
                                 v-model="disable.current_password"
@@ -105,7 +116,7 @@ const keep = { preserveScroll: true };
                             <InputError :message="disable.errors.current_password" />
                             <div>
                                 <Button type="submit" variant="destructive" :disabled="disable.processing">
-                                    Turn off
+                                    {{ t(`Turn off`) }}
                                 </Button>
                             </div>
                         </form>
@@ -116,21 +127,24 @@ const keep = { preserveScroll: true };
             <!-- Setup in progress -->
             <Card v-else-if="setup">
                 <CardHeader>
-                    <CardTitle class="text-base">Scan, then confirm</CardTitle>
+                    <CardTitle class="text-base">{{ t(`Scan, then confirm`) }}</CardTitle>
                     <CardDescription>
-                        Scan the QR code with your authenticator app (or type the setup key), then enter the code it
-                        shows.
+                        {{
+                            t(
+                                `Scan the QR code with your authenticator app (or type the setup key), then enter the code it shows.`,
+                            )
+                        }}
                     </CardDescription>
                 </CardHeader>
                 <CardContent class="grid gap-6">
                     <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
                         <img
                             :src="setup.qrCode"
-                            alt="QR code for your authenticator app"
+                            :alt="t(`QR code for your authenticator app`)"
                             class="size-44 rounded-md border bg-white p-2"
                         />
                         <div class="text-sm">
-                            <p class="text-muted-foreground">Setup key</p>
+                            <p class="text-muted-foreground">{{ t(`Setup key`) }}</p>
                             <p class="font-mono break-all select-all">{{ setup.setupKey }}</p>
                         </div>
                     </div>
@@ -144,7 +158,7 @@ const keep = { preserveScroll: true };
                             })
                         "
                     >
-                        <Label for="code">Code from your app</Label>
+                        <Label for="code">{{ t(`Code from your app`) }}</Label>
                         <Input
                             id="code"
                             v-model="confirm.code"
@@ -157,7 +171,7 @@ const keep = { preserveScroll: true };
                         />
                         <InputError :message="confirm.errors.code" />
                         <div>
-                            <Button type="submit" :disabled="confirm.processing">Turn on</Button>
+                            <Button type="submit" :disabled="confirm.processing">{{ t(`Turn on`) }}</Button>
                         </div>
                     </form>
                 </CardContent>
@@ -169,7 +183,7 @@ const keep = { preserveScroll: true };
                 class="grid gap-3"
                 @submit.prevent="start.post('/settings/two-factor', { ...keep, onFinish: () => start.reset() })"
             >
-                <Label for="current_password">Current password</Label>
+                <Label for="current_password">{{ t(`Current password`) }}</Label>
                 <Input
                     id="current_password"
                     v-model="start.current_password"
@@ -180,7 +194,9 @@ const keep = { preserveScroll: true };
                 />
                 <InputError :message="start.errors.current_password" />
                 <div>
-                    <Button type="submit" :disabled="start.processing">Set up two-factor authentication</Button>
+                    <Button type="submit" :disabled="start.processing">{{
+                        t(`Set up two-factor authentication`)
+                    }}</Button>
                 </div>
             </form>
         </div>

@@ -6,6 +6,8 @@ use crate::config::cms::Cms;
 use crate::http::middleware::{HandleInertiaRequests, ensure_account_is_active, security_headers};
 use crate::models::User;
 use crate::routes;
+use crate::support::i18n::{set_locale, translate_messages};
+use crate::support::request_info::capture_request_info;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -24,15 +26,17 @@ pub fn configure() -> ApplicationBuilder {
 
             routing
                 .web(move |route| routes::web::routes(route, role))
-                .api(routes::api::routes)
+                .api(move |route| routes::api::routes(route, role))
                 .channels(routes::channels::routes)
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
-            middleware.append(security_headers);
+            middleware.append(security_headers).append(capture_request_info);
 
             middleware.web(|web| {
                 web.append(ensure_account_is_active)
+                    .append(set_locale)
+                    .append(translate_messages)
                     .append(inertia::middleware(HandleInertiaRequests));
             });
         })

@@ -4,7 +4,7 @@ use laravel::console::{Console, command};
 use laravel::hash::Password;
 use laravel::model::create;
 
-use crate::models::{Role, User};
+use crate::models::User;
 
 /// Create an administrator account. Prompts for anything not passed as an option; without a terminal,
 /// the password is read from stdin (never from an option, so it stays out of shell history)...
@@ -64,7 +64,7 @@ pub async fn create_admin(
         name: &name,
         email: &email,
         password: Password::from(password),
-        role: Role::Admin,
+        role: "admin",
         email_verified_at: laravel::now(),
     })
     .await?;

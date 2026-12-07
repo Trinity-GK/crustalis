@@ -3,19 +3,10 @@ use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
-use laravel::prelude::*;
 use laravel::time::Timestamp;
-use serde::{Deserialize, Serialize};
 
+use crate::models::role::{Permission, SUPER_ROLE, permissions_for};
 use crate::support::two_factor;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Enum)]
-#[serde(rename_all = "snake_case")]
-pub enum Role {
-    User,
-    Editor,
-    Admin,
-}
 
 #[model]
 #[derive(Authenticatable)]
@@ -28,8 +19,9 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    /// The key of the user's role in the `roles` table.
     #[default]
-    pub role: Role,
+    pub role: String,
     pub suspended_at: Option<Timestamp>,
     #[serde(skip)]
     pub two_factor_secret: Option<Encrypted<String>>,
@@ -38,17 +30,45 @@ pub struct User {
     pub two_factor_confirmed_at: Option<Timestamp>,
     #[serde(skip)]
     pub two_factor_last_step: Option<i64>,
+    /// The language the user chose, for pages and email when they have no session choice.
+    pub locale: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
 
 impl User {
+    /// Admins hold every permission, including ones added in later versions.
     pub fn is_admin(&self) -> bool {
-        self.role == Role::Admin
+        self.role == SUPER_ROLE
     }
 
-    pub fn is_staff(&self) -> bool {
-        self.role >= Role::Editor
+    pub async fn can_do(&self, permission: Permission) -> laravel::Result<bool> {
+        if self.is_admin() {
+            return Ok(true);
+        }
+
+        Ok(permissions_for(self.role.clone()).await?.contains(&permission))
+    }
+
+    /// Staff are users who may open the admin panel.
+    pub async fn is_staff(&self) -> laravel::Result<bool> {
+        self.can_do(Permission::AdminAccess).await
+    }
+
+    /// Whether this user holds every permission `role_key` grants, so assigning it isn't an escalation.
+    pub async fn may_grant_role(&self, role_key: &str) -> laravel::Result<bool> {
+        if self.is_admin() {
+            return Ok(true);
+        }
+
+        if role_key == SUPER_ROLE {
+            return Ok(false);
+        }
+
+        let mine = permissions_for(self.role.clone()).await?;
+        let theirs = permissions_for(role_key.to_owned()).await?;
+
+        Ok(theirs.is_subset(&mine))
     }
 
     pub fn is_suspended(&self) -> bool {
@@ -70,40 +90,57 @@ pub struct UserPolicy;
 
 #[policy]
 impl UserPolicy {
-    pub fn view_any(user: &User) -> bool {
-        user.is_admin()
+    pub async fn view_any(user: &User) -> laravel::Result<bool> {
+        user.can_do(Permission::UsersManage).await
     }
 
-    pub fn create(user: &User) -> bool {
-        user.is_admin()
+    pub async fn create(user: &User) -> laravel::Result<bool> {
+        user.can_do(Permission::UsersManage).await
     }
 
-    pub fn update(user: &User, _target: &User) -> bool {
-        user.is_admin()
-    }
-
-    pub fn delete(user: &User, target: &User) -> Access {
-        if !user.is_admin() {
-            return Access::deny("This action is unauthorized.");
+    pub async fn update(user: &User, target: &User) -> laravel::Result<Access> {
+        if !user.can_do(Permission::UsersManage).await? {
+            return Ok(Access::deny("This action is unauthorized."));
         }
 
+        // Managing someone with more power than you would be an escalation...
+        if user.id != target.id && !user.may_grant_role(&target.role).await? {
+            return Ok(Access::deny("You can't manage a user with more permissions than you."));
+        }
+
+        Ok(Access::allow())
+    }
+
+    pub async fn delete(user: &User, target: &User) -> laravel::Result<Access> {
         if user.id == target.id {
-            return Access::deny("You can't delete your own account from the admin panel.");
+            return Ok(Access::deny("You can't delete your own account from the admin panel."));
         }
 
-        Access::allow()
+        Self::update(user, target).await
     }
 
-    pub fn reset_two_factor(user: &User, target: &User) -> Access {
-        if !user.is_admin() {
-            return Access::deny("This action is unauthorized.");
-        }
-
+    pub async fn reset_two_factor(user: &User, target: &User) -> laravel::Result<Access> {
         if user.id == target.id {
-            return Access::deny("Turn off your own 2FA from your account settings.");
+            return Ok(Access::deny("Turn off your own 2FA from your account settings."));
         }
 
-        Access::allow()
+        Self::update(user, target).await
+    }
+
+    pub async fn impersonate(user: &User, target: &User) -> laravel::Result<Access> {
+        if !user.can_do(Permission::UsersImpersonate).await? || user.id == target.id {
+            return Ok(Access::deny("This action is unauthorized."));
+        }
+
+        if target.is_staff().await? {
+            return Ok(Access::deny("Staff accounts can't be impersonated."));
+        }
+
+        if target.is_suspended() {
+            return Ok(Access::deny("Suspended accounts can't be impersonated."));
+        }
+
+        Ok(Access::allow())
     }
 }
 
@@ -125,11 +162,15 @@ impl UserFactory {
     }
 
     pub fn admin(self) -> Self {
-        self.state(|user, _| user.role(Role::Admin))
+        self.role("admin")
     }
 
     pub fn editor(self) -> Self {
-        self.state(|user, _| user.role(Role::Editor))
+        self.role("editor")
+    }
+
+    pub fn role(self, key: &'static str) -> Self {
+        self.state(move |user, _| user.role(key))
     }
 
     pub fn suspended(self) -> Self {

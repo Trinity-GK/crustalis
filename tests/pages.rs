@@ -156,6 +156,7 @@ async fn page_7_deleting_a_user_keeps_their_pages(app: Application) -> laravel::
 
     app.delete(format!("/admin/users/{}", author.id))
         .acting_as(&admin)
+        .with_session(json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } }))
         .await
         .assert_redirect();
 

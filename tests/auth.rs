@@ -1,4 +1,5 @@
 use app::models::User;
+use app::support::honeypot;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -85,7 +86,10 @@ async fn auth_4_passwords_must_be_strong(app: Application) {
 }
 
 #[laravel::test]
-async fn auth_5_role_5_registration_lowercases_email_and_ignores_role(app: Application) {
+async fn auth_5_role_5_registration_lowercases_email_and_ignores_role(app: Application) -> laravel::Result<()> {
+    let token = honeypot::issue()?.token;
+    app.travel(3.seconds());
+
     app.post("/register")
         .form([
             ("name", "Mallory"),
@@ -93,6 +97,7 @@ async fn auth_5_role_5_registration_lowercases_email_and_ignores_role(app: Appli
             ("password", PASSWORD),
             ("password_confirmation", PASSWORD),
             ("role", "admin"),
+            ("form_token", token.as_str()),
         ])
         .await
         .assert_redirect_to("/dashboard")
@@ -100,6 +105,8 @@ async fn auth_5_role_5_registration_lowercases_email_and_ignores_role(app: Appli
 
     app.assert_database_has("users", json!({ "email": "mallory@example.com", "role": "user" }))
         .await;
+
+    Ok(())
 }
 
 #[laravel::test]
@@ -229,14 +236,67 @@ async fn auth_9_registration_can_be_turned_off(app: Application) {
 #[laravel::test]
 async fn auth_10_reset_links_do_not_reveal_accounts(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
+    let token = honeypot::issue()?.token;
+    app.travel(3.seconds());
 
     for email in [user.email.as_str(), "nobody@example.com"] {
         app.post("/forgot-password")
-            .form([("email", email)])
+            .form([("email", email), ("form_token", token.as_str())])
             .await
             .assert_redirect()
             .assert_session_has("status", "If that email has an account, we've sent it a reset link.");
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn bot_1_sign_ups_that_skip_the_form_are_refused(app: Application) -> laravel::Result<()> {
+    let fresh = honeypot::issue()?.token;
+
+    let attempts: [(&str, &str); 3] = [
+        ("", ""),                                 // no token at all
+        (fresh.as_str(), ""),                     // submitted instantly
+        (fresh.as_str(), "https://spam.example"), // trap field filled
+    ];
+
+    for (index, (token, trap)) in attempts.into_iter().enumerate() {
+        if index == 2 {
+            app.travel(3.seconds());
+        }
+
+        app.post("/register")
+            .form([
+                ("name", "Bot"),
+                ("email", "bot@example.com"),
+                ("password", PASSWORD),
+                ("password_confirmation", PASSWORD),
+                ("form_token", token),
+                ("website", trap),
+            ])
+            .await
+            .assert_invalid(&["email"])
+            .assert_guest();
+    }
+
+    app.assert_database_missing("users", json!({ "email": "bot@example.com" }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn bot_2_reset_requests_from_bots_look_successful_but_send_nothing(app: Application) -> laravel::Result<()> {
+    let mail = laravel::mail::fake();
+    let user = User::factory().create().await?;
+
+    app.post("/forgot-password")
+        .form([("email", user.email.as_str())])
+        .await
+        .assert_redirect()
+        .assert_session_has("status", "If that email has an account, we've sent it a reset link.");
+
+    assert!(mail.queued::<app::mail::ResetPasswordEmail>().is_empty());
 
     Ok(())
 }

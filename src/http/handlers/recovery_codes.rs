@@ -1,6 +1,8 @@
 use laravel::model::update;
 use laravel::prelude::*;
 
+use crate::emit;
+use crate::events::RecoveryCodesGenerated;
 use crate::http::handlers::two_factor::ConfirmPassword;
 use crate::models::User;
 use crate::support::two_factor;
@@ -23,6 +25,8 @@ pub async fn store(
     .await?;
 
     session.flash("two_factor_recovery_codes", codes);
+
+    emit!(RecoveryCodesGenerated { user_id: user.id });
 
     Ok(Redirect::back().with("status", "New recovery codes generated. The old ones no longer work."))
 }

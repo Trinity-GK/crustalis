@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import { useForm } from '@inertiajs/vue3';
+import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
+import { useSiteUrl } from '@/admin/lib/site';
+import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
+import type { CmsPage, PageTranslation } from '@/shared/types';
+
+const props = defineProps<{ page: CmsPage; locale: string; translation: PageTranslation | null }>();
+
+const { t } = useI18n();
+const siteUrl = useSiteUrl();
+
+const url = `/admin/pages/${props.page.id}/translations/${props.locale}`;
+
+// Precognition: checked live by the same Rust rules as the save.
+const form = useForm('put', url, {
+    title: props.translation?.title ?? '',
+    slug: props.translation?.slug ?? props.page.slug,
+    excerpt: props.translation?.excerpt ?? '',
+    body: props.translation?.body ?? '',
+});
+
+const language = LANGUAGE_NAMES[props.locale] ?? props.locale;
+</script>
+
+<template>
+    <form class="space-y-5" @submit.prevent="form.submit({ preserveScroll: true })">
+        <UAlert
+            v-if="!translation"
+            color="neutral"
+            variant="subtle"
+            icon="i-lucide-languages"
+            :title="t('No :language version yet', { language })"
+            :description="
+                t(
+                    'Readers in :language see the original until you add one. Status and publishing follow the original page.',
+                    {
+                        language,
+                    },
+                )
+            "
+        />
+
+        <UFormField :label="t('Title')" name="title" required :error="form.errors.title">
+            <UInput v-model="form.title" class="w-full" maxlength="255" :lang="locale" @blur="form.validate('title')" />
+        </UFormField>
+
+        <UFormField
+            :label="t('Slug')"
+            name="slug"
+            required
+            :help="t('Lowercase letters, numbers and dashes.')"
+            :error="form.errors.slug"
+        >
+            <UInput
+                v-model="form.slug"
+                class="w-full"
+                maxlength="255"
+                :ui="{ base: 'ps-20' }"
+                @blur="form.validate('slug')"
+            >
+                <template #leading>
+                    <span class="text-sm text-muted">/{{ locale }}/pages/</span>
+                </template>
+            </UInput>
+        </UFormField>
+
+        <UFormField :label="t('Excerpt')" name="excerpt" :hint="t('Optional')" :error="form.errors.excerpt">
+            <UTextarea
+                v-model="form.excerpt"
+                class="w-full"
+                :rows="2"
+                maxlength="500"
+                :lang="locale"
+                @blur="form.validate('excerpt')"
+            />
+        </UFormField>
+
+        <UFormField :label="t('Body')" name="body" required :error="form.errors.body">
+            <UTextarea
+                v-model="form.body"
+                class="w-full font-mono"
+                :rows="16"
+                :lang="locale"
+                @blur="form.validate('body')"
+            />
+        </UFormField>
+
+        <div class="flex items-center gap-2">
+            <UButton type="submit" :label="t('Save translation')" :loading="form.processing" />
+            <UButton
+                v-if="translation && page.status === 'published'"
+                :label="t('View')"
+                icon="i-lucide-eye"
+                color="neutral"
+                variant="outline"
+                :to="siteUrl(`/${locale}/pages/${translation.slug}`)"
+                target="_blank"
+            />
+            <ConfirmDelete
+                v-if="translation"
+                :url="url"
+                :title="t('Remove the :language translation?', { language })"
+                :description="t('Readers in :language will see the original page again.', { language })"
+            />
+        </div>
+    </form>
+</template>

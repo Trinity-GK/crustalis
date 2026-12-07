@@ -1,0 +1,72 @@
+//! Site settings that admins edit in the admin panel, stored as key/value rows in `settings`.
+
+use std::sync::Arc;
+
+use laravel::db::{self, values};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SiteSettings {
+    pub site_name: String,
+    pub tagline: String,
+    pub contact_email: String,
+    pub footer_text: String,
+}
+
+impl Default for SiteSettings {
+    fn default() -> Self {
+        Self {
+            site_name: laravel::config().app.name.clone(),
+            tagline: "Fast, secure publishing on Rust and Vue.".to_owned(),
+            contact_email: String::new(),
+            footer_text: String::new(),
+        }
+    }
+}
+
+#[derive(laravel::db::FromRow)]
+struct Row {
+    key: String,
+    value: String,
+}
+
+/// The current settings, read once per request.
+#[laravel::once]
+pub async fn current() -> laravel::Result<Arc<SiteSettings>> {
+    let rows: Vec<Row> = db::table("settings").get().await?;
+    let mut settings = SiteSettings::default();
+
+    for row in rows {
+        match row.key.as_str() {
+            "site_name" => settings.site_name = row.value,
+            "tagline" => settings.tagline = row.value,
+            "contact_email" => settings.contact_email = row.value,
+            "footer_text" => settings.footer_text = row.value,
+            _ => {}
+        }
+    }
+
+    Ok(Arc::new(settings))
+}
+
+pub async fn save(settings: &SiteSettings) -> laravel::Result<()> {
+    let now = laravel::now().timestamp();
+
+    for (key, value) in [
+        ("site_name", &settings.site_name),
+        ("tagline", &settings.tagline),
+        ("contact_email", &settings.contact_email),
+        ("footer_text", &settings.footer_text),
+    ] {
+        db::table("settings")
+            .upsert(
+                values! { key: key, value: value.as_str(), updated_at: now },
+                ["key"],
+                ["value", "updated_at"],
+            )
+            .await?;
+    }
+
+    Ok(())
+}

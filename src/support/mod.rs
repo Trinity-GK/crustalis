@@ -1,2 +1,10 @@
+pub mod audit;
+pub mod backups;
+pub mod fingerprint;
+pub mod honeypot;
+pub mod i18n;
+pub mod images;
 pub mod markdown;
+pub mod request_info;
+pub mod settings;
 pub mod two_factor;

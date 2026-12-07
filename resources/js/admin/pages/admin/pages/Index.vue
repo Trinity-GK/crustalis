@@ -1,30 +1,81 @@
 <script setup lang="ts">
+import { router } from '@inertiajs/vue3';
 import type { TableColumn } from '@nuxt/ui';
+import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import AdminLayout from '@/admin/layouts/AdminLayout.vue';
 import { useSiteUrl } from '@/admin/lib/site';
-import type { CmsPage, Paginated } from '@/shared/types';
+import type { CmsPage, Paginated, PageStatus } from '@/shared/types';
+import { useI18n } from '@/shared/i18n';
 
-defineProps<{ pages: Paginated<CmsPage> }>();
+const props = defineProps<{
+    pages: Paginated<CmsPage>;
+    trashed: number;
+    filters: { search: string; status: PageStatus | null };
+    canPublish: boolean;
+}>();
 
+const { t, locale } = useI18n();
 const siteUrl = useSiteUrl();
 
-const columns: TableColumn<CmsPage>[] = [
-    { accessorKey: 'title', header: 'Title' },
-    { accessorKey: 'slug', header: 'Slug' },
-    { accessorKey: 'status', header: 'Status' },
-    { accessorKey: 'updated_at', header: 'Updated' },
+const search = ref(props.filters.search);
+const status = ref<string>(props.filters.status ?? 'all');
+
+const statuses = computed(() => [
+    { label: t('All statuses'), value: 'all' },
+    { label: t('Draft'), value: 'draft' },
+    { label: t('Published'), value: 'published' },
+]);
+
+function filter(): void {
+    router.get(
+        '/admin/pages',
+        { search: search.value || undefined, status: status.value === 'all' ? undefined : status.value },
+        { preserveState: true, preserveScroll: true, replace: true },
+    );
+}
+
+function pageUrl(page: number): string {
+    const query = new URLSearchParams({ page: String(page) });
+    if (search.value) query.set('search', search.value);
+    if (status.value !== 'all') query.set('status', status.value);
+    return `/admin/pages?${query}`;
+}
+
+const columns = computed<TableColumn<CmsPage>[]>(() => [
+    { accessorKey: 'title', header: t('Title') },
+    { accessorKey: 'slug', header: t('Slug') },
+    { accessorKey: 'status', header: t('Status') },
+    { accessorKey: 'updated_at', header: t('Updated') },
     { id: 'actions', header: '', meta: { class: { td: 'text-right' } } },
-];
+]);
 </script>
 
 <template>
-    <AdminLayout title="Pages">
+    <AdminLayout :title="t('Pages')">
         <template #actions>
-            <UButton label="New page" icon="i-lucide-plus" to="/admin/pages/create" />
+            <UButton
+                :label="t('Trash (:count)', { count: trashed })"
+                icon="i-lucide-trash"
+                color="neutral"
+                variant="outline"
+                to="/admin/pages/trash"
+            />
+            <UButton :label="t('New page')" icon="i-lucide-plus" to="/admin/pages/create" />
         </template>
 
-        <UTable :data="pages.data" :columns="columns" empty="No pages yet." class="rounded-lg border border-default">
+        <form class="mb-4 flex flex-wrap items-center gap-2" @submit.prevent="filter">
+            <UInput v-model="search" icon="i-lucide-search" :placeholder="t('Search title or slug')" class="w-64" />
+            <USelect v-model="status" :items="statuses" class="w-40" @update:model-value="filter" />
+            <UButton type="submit" :label="t('Search')" color="neutral" variant="outline" />
+        </form>
+
+        <UTable
+            :data="pages.data"
+            :columns="columns"
+            :empty="t('No pages found.')"
+            class="rounded-lg border border-default"
+        >
             <template #title-cell="{ row }">
                 <span class="font-medium text-highlighted">{{ row.original.title }}</span>
             </template>
@@ -35,21 +86,21 @@ const columns: TableColumn<CmsPage>[] = [
                 <UBadge
                     :color="row.original.status === 'published' ? 'success' : 'warning'"
                     variant="subtle"
-                    class="capitalize"
-                    :label="row.original.status"
+                    :label="row.original.status === 'published' ? t('Published') : t('Draft')"
                 />
             </template>
             <template #updated_at-cell="{ row }">
-                <span class="text-muted">{{ new Date(row.original.updated_at).toLocaleString() }}</span>
+                <span class="text-muted">{{ new Date(row.original.updated_at).toLocaleString(locale) }}</span>
             </template>
             <template #actions-cell="{ row }">
                 <div class="flex justify-end gap-1">
                     <UButton
+                        v-if="row.original.status === 'published'"
                         icon="i-lucide-eye"
                         color="neutral"
                         variant="ghost"
                         size="sm"
-                        aria-label="View"
+                        :aria-label="t('View')"
                         :to="siteUrl(`/pages/${row.original.slug}`)"
                         target="_blank"
                     />
@@ -58,25 +109,20 @@ const columns: TableColumn<CmsPage>[] = [
                         color="neutral"
                         variant="ghost"
                         size="sm"
-                        aria-label="Edit"
+                        :aria-label="t('Edit')"
                         :to="`/admin/pages/${row.original.id}/edit`"
                     />
                     <ConfirmDelete
                         :url="`/admin/pages/${row.original.id}`"
-                        :title="`Delete “${row.original.title}”?`"
-                        description="This page will be removed permanently."
+                        :title="t('Move “:title” to the trash?', { title: row.original.title })"
+                        :description="t('It goes offline right away. You can restore it from the trash for 30 days.')"
                     />
                 </div>
             </template>
         </UTable>
 
         <div v-if="pages.last_page > 1" class="mt-4 flex justify-center">
-            <UPagination
-                :page="pages.current_page"
-                :total="pages.total"
-                :items-per-page="20"
-                :to="(page: number) => `/admin/pages?page=${page}`"
-            />
+            <UPagination :page="pages.current_page" :total="pages.total" :items-per-page="20" :to="pageUrl" />
         </div>
     </AdminLayout>
 </template>

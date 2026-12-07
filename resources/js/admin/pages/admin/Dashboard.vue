@@ -1,19 +1,28 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import AdminLayout from '@/admin/layouts/AdminLayout.vue';
+import type { AuditEntry } from '@/shared/types';
+import { useI18n } from '@/shared/i18n';
 
-const props = defineProps<{ stats: { users: number; pages: number; published: number } }>();
+const props = defineProps<{
+    stats: { users: number; pages: number; published: number; media: number };
+    activity: AuditEntry[];
+}>();
 
-const cards = [
-    { label: 'Users', value: props.stats.users, icon: 'i-lucide-users' },
-    { label: 'Pages', value: props.stats.pages, icon: 'i-lucide-file-text' },
-    { label: 'Published', value: props.stats.published, icon: 'i-lucide-globe' },
-];
+const { t, locale } = useI18n();
+
+const cards = computed(() => [
+    { label: t('Users'), value: props.stats.users, icon: 'i-lucide-users' },
+    { label: t('Pages'), value: props.stats.pages, icon: 'i-lucide-file-text' },
+    { label: t('Published'), value: props.stats.published, icon: 'i-lucide-globe' },
+    { label: t('Images'), value: props.stats.media, icon: 'i-lucide-image' },
+]);
 </script>
 
 <template>
-    <AdminLayout title="Overview">
-        <div class="grid gap-4 sm:grid-cols-3">
-            <UCard v-for="card in cards" :key="card.label">
+    <AdminLayout :title="t('Overview')">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <UCard v-for="card in cards" :key="card.icon">
                 <div class="flex items-center gap-3">
                     <UIcon :name="card.icon" class="size-6 text-primary" />
                     <div>
@@ -23,5 +32,24 @@ const cards = [
                 </div>
             </UCard>
         </div>
+
+        <UCard class="mt-6">
+            <template #header>
+                <p class="font-medium text-highlighted">{{ t('Recent activity') }}</p>
+            </template>
+            <ul v-if="activity.length" class="divide-y divide-default">
+                <li
+                    v-for="entry in activity"
+                    :key="entry.id"
+                    class="flex items-center justify-between gap-4 py-2 text-sm"
+                >
+                    <span>{{ entry.description }}</span>
+                    <span class="shrink-0 text-xs text-muted">{{
+                        new Date(entry.created_at).toLocaleString(locale)
+                    }}</span>
+                </li>
+            </ul>
+            <p v-else class="text-sm text-muted">{{ t('Nothing yet.') }}</p>
+        </UCard>
     </AdminLayout>
 </template>

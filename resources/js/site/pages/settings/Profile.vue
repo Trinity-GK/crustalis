@@ -6,6 +6,9 @@ import { Button } from '@/site/components/ui/button';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
 import type { User } from '@/shared/types';
+import { useI18n } from '@/shared/i18n';
+
+const { t } = useI18n();
 
 const props = defineProps<{ user: User }>();
 
@@ -17,10 +20,10 @@ function submit(): void {
 </script>
 
 <template>
-    <SettingsLayout title="Profile" description="Your name and the email address you sign in with.">
+    <SettingsLayout :title="t(`Profile`)" :description="t(`Your name and the email address you sign in with.`)">
         <form class="grid gap-5" @submit.prevent="submit">
             <div class="grid gap-2">
-                <Label for="name">Name</Label>
+                <Label for="name">{{ t(`Name`) }}</Label>
                 <Input
                     id="name"
                     v-model="form.name"
@@ -33,7 +36,7 @@ function submit(): void {
             </div>
 
             <div class="grid gap-2">
-                <Label for="email">Email</Label>
+                <Label for="email">{{ t(`Email`) }}</Label>
                 <Input
                     id="email"
                     v-model="form.email"
@@ -47,7 +50,7 @@ function submit(): void {
             </div>
 
             <div class="grid gap-2">
-                <Label for="current_password">Current password</Label>
+                <Label for="current_password">{{ t(`Current password`) }}</Label>
                 <Input
                     id="current_password"
                     v-model="form.current_password"
@@ -56,12 +59,12 @@ function submit(): void {
                     required
                     :aria-invalid="Boolean(form.errors.current_password)"
                 />
-                <p class="text-xs text-muted-foreground">Required to confirm changes to your account.</p>
+                <p class="text-xs text-muted-foreground">{{ t(`Required to confirm changes to your account.`) }}</p>
                 <InputError :message="form.errors.current_password" />
             </div>
 
             <div>
-                <Button type="submit" :disabled="form.processing">Save changes</Button>
+                <Button type="submit" :disabled="form.processing">{{ t(`Save changes`) }}</Button>
             </div>
         </form>
     </SettingsLayout>

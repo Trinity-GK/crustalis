@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { useI18n } from '@/shared/i18n';
 
 const props = defineProps<{ url: string; title: string; description: string }>();
 
+const { t } = useI18n();
 const open = ref(false);
 const deleting = ref(false);
 
@@ -21,12 +23,12 @@ function confirm(): void {
 
 <template>
     <UModal v-model:open="open" :title="title" :description="description">
-        <UButton icon="i-lucide-trash-2" color="error" variant="ghost" size="sm" aria-label="Delete" />
+        <UButton icon="i-lucide-trash-2" color="error" variant="ghost" size="sm" :aria-label="t('Delete')" />
 
         <template #footer>
             <div class="flex w-full justify-end gap-2">
-                <UButton label="Cancel" color="neutral" variant="outline" @click="open = false" />
-                <UButton label="Delete" color="error" :loading="deleting" @click="confirm" />
+                <UButton :label="t('Cancel')" color="neutral" variant="outline" @click="open = false" />
+                <UButton :label="t('Delete')" color="error" :loading="deleting" @click="confirm" />
             </div>
         </template>
     </UModal>

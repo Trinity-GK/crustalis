@@ -70,17 +70,11 @@ impl<T> DerefMut for Form<T> {
 
 #[middleware]
 pub async fn precognitive(request: Request, next: Next) -> laravel::Result<Response> {
-    if !is_precognitive_header(request.header("precognition")) {
-        return Ok(next.run(request).await.with_header("vary", "Precognition"));
+    if !is_precognitive(&request) {
+        return Ok(vary(next.run(request).await));
     }
 
-    let only: Option<Vec<String>> = request.header("precognition-validate-only").map(|fields| {
-        fields
-            .split(',')
-            .map(|field| field.trim().to_owned())
-            .filter(|f| !f.is_empty())
-            .collect()
-    });
+    let only = request.header("precognition-validate-only").map(str::to_owned);
 
     let response = next.run(request).await;
 
@@ -89,27 +83,42 @@ pub async fn precognitive(request: Request, next: Next) -> laravel::Result<Respo
         _ => response,
     };
 
-    Ok(response
-        .with_header("precognition", "true")
-        .with_header("vary", "Precognition"))
+    Ok(vary(response.with_header("precognition", "true")))
+}
+
+/// Whether the request is a Precognition check, so middleware and handlers with side effects
+/// (audit entries, counters, emails) can skip them.
+pub fn is_precognitive(request: &Request) -> bool {
+    is_precognitive_header(request.header("precognition"))
 }
 
 fn success() -> Response {
-    StatusCode::NO_CONTENT
-        .into_response()
-        .with_header("precognition", "true")
-        .with_header("precognition-success", "true")
-        .with_header("vary", "Precognition")
+    vary(
+        StatusCode::NO_CONTENT
+            .into_response()
+            .with_header("precognition", "true")
+            .with_header("precognition-success", "true"),
+    )
 }
 
 fn is_precognitive_header<V: AsRef<[u8]>>(value: Option<V>) -> bool {
     value.is_some_and(|value| value.as_ref() == b"true")
 }
 
-/// Keeps only the errors for the requested fields (and their nested keys, like `tags.0`). When none
-/// remain, the fields the user touched are valid, so the response becomes a Precognition success...
-async fn only_errors_for(response: Response, only: &[String]) -> laravel::Result<Response> {
-    let (parts, body) = response.into_http().into_parts();
+/// Appends `Precognition` to `Vary` rather than replacing what other middleware set.
+fn vary(response: Response) -> Response {
+    let mut response = response.into_http();
+    response
+        .headers_mut()
+        .append("vary", laravel::axum::http::HeaderValue::from_static("Precognition"));
+
+    Response::from_http(response)
+}
+
+/// Keeps only the errors for the fields named in `Precognition-Validate-Only`. When none remain,
+/// the fields the user touched are valid, so the response becomes a Precognition success...
+async fn only_errors_for(response: Response, only: &str) -> laravel::Result<Response> {
+    let (mut parts, body) = response.into_http().into_parts();
     let bytes = to_bytes(body, MAX_ERROR_BODY)
         .await
         .map_err(|error| laravel::Error::msg(error.to_string()))?;
@@ -124,10 +133,7 @@ async fn only_errors_for(response: Response, only: &[String]) -> laravel::Result
 
     let kept: Map<String, Value> = errors
         .iter()
-        .filter(|(key, _)| {
-            only.iter()
-                .any(|field| *key == field || key.starts_with(&format!("{field}.")))
-        })
+        .filter(|(key, _)| validate_only_contains(only, key))
         .map(|(key, value)| (key.clone(), value.clone()))
         .collect();
 
@@ -145,8 +151,6 @@ async fn only_errors_for(response: Response, only: &[String]) -> laravel::Result
 
     *errors = kept;
     json["message"] = Value::String(first);
-
-    let mut parts = parts;
     parts.headers.remove("content-length");
 
     Ok(Response::from_http(http_response(parts, Body::from(json.to_string()))))
@@ -154,4 +158,105 @@ async fn only_errors_for(response: Response, only: &[String]) -> laravel::Result
 
 fn http_response(parts: laravel::axum::http::response::Parts, body: Body) -> laravel::axum::http::Response<Body> {
     laravel::axum::http::Response::from_parts(parts, body)
+}
+
+// Field matching below follows laravel/rust-framework#834 (MIT): comma-separated, untrimmed
+// patterns where `*` stands for one or more characters within a single dot-separated segment.
+// Matching is linear in pattern × segment length, since the header comes from the client.
+
+/// Whether the `Precognition-Validate-Only` header names `field`, such as `items.0.qty` for `items.*.qty`.
+fn validate_only_contains(header: &str, field: &str) -> bool {
+    header
+        .as_bytes()
+        .split(|&byte| byte == b',')
+        .any(|pattern| matches(pattern, field.as_bytes()))
+}
+
+fn matches(pattern: &[u8], field: &[u8]) -> bool {
+    let mut patterns = pattern.split(|&byte| byte == b'.');
+    let mut segments = field.split(|&byte| byte == b'.');
+
+    loop {
+        match (patterns.next(), segments.next()) {
+            (Some(pattern), Some(segment)) if segment_matches(pattern, segment) => {}
+            (None, None) => return true,
+            _ => return false,
+        }
+    }
+}
+
+fn segment_matches(pattern: &[u8], segment: &[u8]) -> bool {
+    let (mut p, mut s) = (0, 0);
+    let mut star = None;
+
+    while s < segment.len() {
+        if pattern.get(p) == Some(&b'*') {
+            star = Some((p + 1, s + 1));
+            p += 1;
+            s += 1;
+        } else if pattern.get(p) == Some(&segment[s]) {
+            p += 1;
+            s += 1;
+        } else if let Some((after, taken)) = star {
+            star = Some((after, taken + 1));
+            p = after;
+            s = taken + 1;
+        } else {
+            return false;
+        }
+    }
+
+    p == pattern.len()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{matches, validate_only_contains};
+
+    #[test]
+    fn val_2_fields_match_validate_only_patterns() {
+        let cases = [
+            ("email", "email", true),
+            ("email", "name", false),
+            ("email", "email_confirmation", false),
+            ("address.city", "address.city", true),
+            ("address", "address.city", false),
+            ("address.city", "address", false),
+            ("users.*", "users.0", true),
+            ("users.*", "users.0.email", false),
+            ("users.*.email", "users.1.email", true),
+            ("users.*.email", "users.1.name", false),
+            ("users.*", "users.", false),
+            ("*", "email", true),
+            ("user_*", "user_name", true),
+            ("user_*", "user_", false),
+            ("a*c*e", "abcde", true),
+            ("a*c", "accc", true),
+            ("a*c*e", "ace", false),
+            ("", "email", false),
+        ];
+
+        for (pattern, field, expected) in cases {
+            assert_eq!(
+                matches(pattern.as_bytes(), field.as_bytes()),
+                expected,
+                "{pattern} vs {field}"
+            );
+        }
+    }
+
+    #[test]
+    fn val_2_the_header_is_split_on_commas_without_trimming() {
+        assert!(validate_only_contains("name,users.*.email", "users.2.email"));
+        assert!(!validate_only_contains("name, email", "email"));
+        assert!(!validate_only_contains("", "name"));
+    }
+
+    #[test]
+    fn val_2_hostile_patterns_match_in_linear_time() {
+        let pattern = format!("{}b", "*a".repeat(100));
+        let segment = "a".repeat(10_000);
+
+        assert!(!matches(pattern.as_bytes(), segment.as_bytes()));
+    }
 }

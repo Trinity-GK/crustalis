@@ -1,8 +1,158 @@
-use laravel::event::{Event, listener};
+//! Every authentication event lands in the audit log.
 
-use crate::events::ExampleEvent;
+use laravel::event::{Event, listener};
+use serde_json::json;
+
+use crate::events::{
+    Failed, Lockout, Login, Logout, OtherDeviceLogout, PasswordConfirmed, PasswordReset, PasswordResetLinkSent,
+    PasswordUpdated, RecoveryCodeUsed, RecoveryCodesGenerated, Registered, SessionRevoked, TwoFactorChallengeFailed,
+    TwoFactorDisabled, TwoFactorEnabled,
+};
+use crate::support::audit::Entry;
 
 #[listener]
-pub async fn handle_example(event: Event<ExampleEvent>) {
-    tracing::info!(id = event.id, "Example event received");
+pub async fn audit_registered(event: Event<Registered>) {
+    Entry::new("auth.registered", "Created an account")
+        .by(event.user_id)
+        .on("user", event.user_id)
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_login(event: Event<Login>) {
+    let how = if event.via_two_factor {
+        "with 2FA"
+    } else {
+        "with a password"
+    };
+
+    Entry::new("auth.login", format!("Signed in {how}"))
+        .by(event.user_id)
+        .on("user", event.user_id)
+        .with(json!({ "remember": event.remember, "two_factor": event.via_two_factor }))
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_logout(event: Event<Logout>) {
+    Entry::new("auth.logout", "Signed out").by(event.user_id).record().await;
+}
+
+#[listener]
+pub async fn audit_failed(event: Event<Failed>) {
+    Entry::new("auth.failed", "Failed sign-in attempt")
+        .with(json!({ "email": event.email }))
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_lockout(event: Event<Lockout>) {
+    Entry::new("auth.lockout", "Too many sign-in attempts")
+        .with(json!({ "email": event.email }))
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_password_updated(event: Event<PasswordUpdated>) {
+    Entry::new("auth.password_updated", "Changed their password")
+        .by(event.user_id)
+        .on("user", event.user_id)
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_password_reset_link_sent(event: Event<PasswordResetLinkSent>) {
+    Entry::new("auth.password_reset_link", "Requested a password reset link")
+        .with(json!({ "email": event.email }))
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_password_reset(event: Event<PasswordReset>) {
+    Entry::new("auth.password_reset", "Reset their password with an email link")
+        .by(event.user_id)
+        .on("user", event.user_id)
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_password_confirmed(event: Event<PasswordConfirmed>) {
+    Entry::new(
+        "auth.password_confirmed",
+        "Confirmed their password for a sensitive action",
+    )
+    .by(event.user_id)
+    .record()
+    .await;
+}
+
+#[listener]
+pub async fn audit_other_device_logout(event: Event<OtherDeviceLogout>) {
+    Entry::new("auth.other_devices_logout", "Signed out of all other devices")
+        .by(event.user_id)
+        .on("user", event.user_id)
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_session_revoked(event: Event<SessionRevoked>) {
+    Entry::new("auth.session_revoked", "Signed out another device")
+        .by(event.user_id)
+        .on("user", event.user_id)
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_two_factor_enabled(event: Event<TwoFactorEnabled>) {
+    Entry::new("auth.2fa_enabled", "Turned on two-factor authentication")
+        .by(event.user_id)
+        .on("user", event.user_id)
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_two_factor_disabled(event: Event<TwoFactorDisabled>) {
+    let entry = match event.by {
+        Some(admin) => Entry::new("auth.2fa_reset", "Reset another user's two-factor authentication").by(admin),
+        None => Entry::new("auth.2fa_disabled", "Turned off two-factor authentication").by(event.user_id),
+    };
+
+    entry.on("user", event.user_id).record().await;
+}
+
+#[listener]
+pub async fn audit_recovery_codes_generated(event: Event<RecoveryCodesGenerated>) {
+    Entry::new("auth.recovery_codes", "Generated new recovery codes")
+        .by(event.user_id)
+        .on("user", event.user_id)
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_recovery_code_used(event: Event<RecoveryCodeUsed>) {
+    Entry::new("auth.recovery_code_used", "Signed in with a recovery code")
+        .by(event.user_id)
+        .on("user", event.user_id)
+        .with(json!({ "remaining": event.remaining }))
+        .record()
+        .await;
+}
+
+#[listener]
+pub async fn audit_two_factor_challenge_failed(event: Event<TwoFactorChallengeFailed>) {
+    Entry::new("auth.2fa_failed", "Entered a wrong two-factor code")
+        .on("user", event.user_id)
+        .record()
+        .await;
 }

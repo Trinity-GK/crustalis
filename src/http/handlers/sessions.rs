@@ -5,6 +5,8 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
+use crate::emit;
+use crate::events::{Failed, Lockout, Login as LoggedIn, Logout};
 use crate::http::handlers::dashboard;
 use crate::http::handlers::two_factor_challenges::{self, PendingLogin};
 use crate::models::User;
@@ -30,10 +32,18 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     let limit = Limit::per_minute(5);
     let key = format!("login:{}|{}", login.email, login.request().ip());
 
-    rate_limit::check(&key, limit).await??;
+    if let Err(error) = rate_limit::check(&key, limit).await? {
+        emit!(Lockout {
+            email: login.email.clone()
+        });
+        return Err(error.into());
+    }
 
     let Some(user) = auth.validate(&login.email, &login.password).await? else {
         rate_limit::hit(&key, limit).await?;
+        emit!(Failed {
+            email: login.email.clone()
+        });
         invalid!(email => "These credentials do not match our records.");
     };
 
@@ -51,11 +61,23 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     auth.login(&user).remember(login.remember).await?;
 
+    emit!(LoggedIn {
+        user_id: user.id,
+        remember: login.remember,
+        via_two_factor: false,
+    });
+
     Ok(Redirect::intended(dashboard::show, ()))
 }
 
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
+    let user_id = auth.id().await?;
+
     auth.logout().await?;
+
+    if let Some(user_id) = user_id {
+        emit!(Logout { user_id });
+    }
 
     inertia.clear_history();
 

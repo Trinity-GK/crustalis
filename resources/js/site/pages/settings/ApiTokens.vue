@@ -1,0 +1,149 @@
+<script setup lang="ts">
+import { Copy, KeyRound, Trash2 } from '@lucide/vue';
+import { router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import InputError from '@/site/components/InputError.vue';
+import SettingsLayout from '@/site/layouts/SettingsLayout.vue';
+import { Alert, AlertDescription, AlertTitle } from '@/site/components/ui/alert';
+import { Badge } from '@/site/components/ui/badge';
+import { Button } from '@/site/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/site/components/ui/card';
+import { Checkbox } from '@/site/components/ui/checkbox';
+import { Input } from '@/site/components/ui/input';
+import { Label } from '@/site/components/ui/label';
+import { useI18n } from '@/shared/i18n';
+import type { ApiToken } from '@/shared/types';
+
+defineProps<{ tokens: ApiToken[]; abilities: string[]; createdToken: string | null }>();
+
+const { t } = useI18n();
+const copied = ref(false);
+
+const form = useForm({ name: '', abilities: ['profile:read'] as string[], expires_in_days: '' as string | number });
+
+function toggle(ability: string, on: boolean | 'indeterminate'): void {
+    form.abilities = on === true ? [...form.abilities, ability] : form.abilities.filter((a) => a !== ability);
+}
+
+function submit(): void {
+    form.post('/settings/api-tokens', { preserveScroll: true, onSuccess: () => form.reset() });
+}
+
+function revoke(token: ApiToken): void {
+    if (confirm(t(`Revoke “:name”? Apps using it stop working immediately.`, { name: token.name }))) {
+        router.delete(`/settings/api-tokens/${token.id}`, { preserveScroll: true });
+    }
+}
+
+async function copy(token: string): Promise<void> {
+    await navigator.clipboard.writeText(token);
+    copied.value = true;
+}
+
+function abilityList(json: string): string[] {
+    try {
+        return JSON.parse(json) as string[];
+    } catch {
+        return [];
+    }
+}
+</script>
+
+<template>
+    <SettingsLayout
+        :title="t(`API tokens`)"
+        :description="t(`Tokens let scripts and apps read your account and published pages through the API.`)"
+    >
+        <div class="grid gap-6">
+            <Alert v-if="createdToken" class="border-primary/30">
+                <KeyRound />
+                <AlertTitle>{{ t(`Copy your new token now`) }}</AlertTitle>
+                <AlertDescription>
+                    <p>{{ t(`For your security it won't be shown again.`) }}</p>
+                    <div class="mt-2 flex w-full items-center gap-2">
+                        <code class="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-mono text-xs">{{
+                            createdToken
+                        }}</code>
+                        <Button size="sm" variant="outline" @click="copy(createdToken)">
+                            <Copy />
+                            {{ copied ? t(`Copied`) : t(`Copy`) }}
+                        </Button>
+                    </div>
+                </AlertDescription>
+            </Alert>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle class="text-base">{{ t(`Create a token`) }}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <form class="grid gap-4" @submit.prevent="submit">
+                        <div class="grid gap-2">
+                            <Label for="token_name">{{ t(`Name`) }}</Label>
+                            <Input id="token_name" v-model="form.name" maxlength="100" required />
+                            <InputError :message="form.errors.name" />
+                        </div>
+
+                        <fieldset class="grid gap-2">
+                            <legend class="mb-1 text-sm font-medium">{{ t(`Permissions`) }}</legend>
+                            <Label v-for="ability in abilities" :key="ability" class="font-normal">
+                                <Checkbox
+                                    :model-value="form.abilities.includes(ability)"
+                                    @update:model-value="(on) => toggle(ability, on)"
+                                />
+                                <code class="text-xs">{{ ability }}</code>
+                            </Label>
+                        </fieldset>
+
+                        <div class="grid gap-2">
+                            <Label for="expires">{{ t(`Expires after (days)`) }}</Label>
+                            <Input
+                                id="expires"
+                                v-model="form.expires_in_days"
+                                type="number"
+                                min="1"
+                                max="365"
+                                class="w-32"
+                                :placeholder="t(`Never`)"
+                            />
+                            <InputError :message="form.errors.expires_in_days" />
+                        </div>
+
+                        <div>
+                            <Button type="submit" :disabled="form.processing">{{ t(`Create token`) }}</Button>
+                        </div>
+                    </form>
+                </CardContent>
+            </Card>
+
+            <ul class="divide-y rounded-lg border bg-card">
+                <li v-for="token in tokens" :key="token.id" class="flex items-center gap-4 p-4">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-medium">{{ token.name }}</p>
+                        <p class="text-xs text-muted-foreground">
+                            <code>{{ token.prefix }}…</code> ·
+                            {{
+                                token.last_used_at
+                                    ? t(`Last used :date`, { date: new Date(token.last_used_at).toLocaleDateString() })
+                                    : t(`Never used`)
+                            }}
+                            <template v-if="token.expires_at">
+                                · {{ t(`Expires :date`, { date: new Date(token.expires_at).toLocaleDateString() }) }}
+                            </template>
+                        </p>
+                        <div class="mt-1 flex gap-1">
+                            <Badge v-for="ability in abilityList(token.abilities)" :key="ability" variant="secondary">
+                                {{ ability }}
+                            </Badge>
+                        </div>
+                    </div>
+                    <Button variant="ghost" size="sm" :aria-label="t(`Revoke`)" @click="revoke(token)">
+                        <Trash2 />
+                        {{ t(`Revoke`) }}
+                    </Button>
+                </li>
+                <li v-if="tokens.length === 0" class="p-4 text-sm text-muted-foreground">{{ t(`No tokens yet.`) }}</li>
+            </ul>
+        </div>
+    </SettingsLayout>
+</template>

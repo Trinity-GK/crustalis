@@ -6,6 +6,9 @@ import AuthLayout from '@/site/layouts/AuthLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
+import { useI18n } from '@/shared/i18n';
+
+const { t } = useI18n();
 
 const usingRecoveryCode = ref(false);
 const form = useForm({ code: '', recovery_code: '' });
@@ -23,16 +26,16 @@ function submit(): void {
 
 <template>
     <AuthLayout
-        title="Two-factor authentication"
+        :title="t(`Two-factor authentication`)"
         :description="
             usingRecoveryCode
-                ? 'Enter one of your recovery codes. Each one works once.'
-                : 'Enter the 6-digit code from your authenticator app.'
+                ? t(`Enter one of your recovery codes. Each one works once.`)
+                : t(`Enter the 6-digit code from your authenticator app.`)
         "
     >
         <form class="grid gap-4" @submit.prevent="submit">
             <div v-if="!usingRecoveryCode" class="grid gap-2">
-                <Label for="code">Code</Label>
+                <Label for="code">{{ t(`Code`) }}</Label>
                 <Input
                     id="code"
                     v-model="form.code"
@@ -48,7 +51,7 @@ function submit(): void {
             </div>
 
             <div v-else class="grid gap-2">
-                <Label for="recovery_code">Recovery code</Label>
+                <Label for="recovery_code">{{ t(`Recovery code`) }}</Label>
                 <Input
                     id="recovery_code"
                     v-model="form.recovery_code"
@@ -62,13 +65,13 @@ function submit(): void {
                 <InputError :message="form.errors.recovery_code" />
             </div>
 
-            <Button type="submit" class="w-full" :disabled="form.processing">Verify</Button>
+            <Button type="submit" class="w-full" :disabled="form.processing">{{ t(`Verify`) }}</Button>
 
             <div class="flex justify-between text-sm">
                 <button type="button" class="text-primary hover:underline" @click="toggle">
-                    {{ usingRecoveryCode ? 'Use an authenticator code' : 'Use a recovery code' }}
+                    {{ usingRecoveryCode ? t(`Use an authenticator code`) : t(`Use a recovery code`) }}
                 </button>
-                <Link href="/login" class="text-muted-foreground hover:text-foreground">Start over</Link>
+                <Link href="/login" class="text-muted-foreground hover:text-foreground">{{ t(`Start over`) }}</Link>
             </div>
         </form>
     </AuthLayout>

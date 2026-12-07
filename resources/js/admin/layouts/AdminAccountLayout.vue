@@ -3,35 +3,43 @@ import { usePage } from '@inertiajs/vue3';
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { computed } from 'vue';
 import AdminLayout from '@/admin/layouts/AdminLayout.vue';
+import { useI18n } from '@/shared/i18n';
 
 defineProps<{ title: string; description?: string }>();
 
 const page = usePage();
+const { t } = useI18n();
 
 const sections = computed<NavigationMenuItem[]>(() => [
     {
-        label: 'Profile',
+        label: t('Profile'),
         icon: 'i-lucide-user',
         to: '/settings/profile',
         active: page.url.startsWith('/settings/profile'),
     },
     {
-        label: 'Password',
+        label: t('Password'),
         icon: 'i-lucide-key-round',
         to: '/settings/password',
         active: page.url.startsWith('/settings/password'),
     },
     {
-        label: 'Two-factor authentication',
+        label: t('Two-factor authentication'),
         icon: 'i-lucide-shield-check',
         to: '/settings/two-factor',
         active: page.url.startsWith('/settings/two-factor'),
+    },
+    {
+        label: t('Sessions'),
+        icon: 'i-lucide-monitor-smartphone',
+        to: '/settings/sessions',
+        active: page.url.startsWith('/settings/sessions'),
     },
 ]);
 </script>
 
 <template>
-    <AdminLayout title="My account">
+    <AdminLayout :title="t('My account')">
         <UNavigationMenu :items="sections" highlight class="mb-6 border-b border-default" />
 
         <div class="max-w-xl">

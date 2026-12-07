@@ -12,6 +12,7 @@
         "check": "vp check",
         "check:fix": "vp check --fix",
         "shadcn": "node node_modules/shadcn-vue/dist/index.js",
+        "routes:generate": "node scripts/generate-routes.mjs",
         "dev:site": "nodemon --config nodemon.site.json",
         "dev:admin": "nodemon --config nodemon.admin.json"
     },

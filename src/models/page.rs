@@ -5,6 +5,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::models::User;
+use crate::models::role::Permission;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -24,6 +25,8 @@ pub struct Page {
     #[default]
     pub status: PageStatus,
     pub published_at: Option<Timestamp>,
+    /// Set when the page is in the trash; trashed pages are hidden everywhere but the trash.
+    pub deleted_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -32,34 +35,61 @@ impl Page {
     pub fn is_published(&self) -> bool {
         self.status == PageStatus::Published
     }
+
+    pub fn is_trashed(&self) -> bool {
+        self.deleted_at.is_some()
+    }
+
+    /// Pages visible on the public site: published and not in the trash.
+    pub fn live() -> laravel::db::Builder<Self> {
+        Self::query().filter(Self::status.eq(PageStatus::Published) & Self::deleted_at.is_null())
+    }
 }
 
 pub struct PagePolicy;
 
 #[policy]
 impl PagePolicy {
-    pub fn view(user: Option<&User>, page: &Page) -> Access {
-        if page.is_published() || user.is_some_and(User::is_staff) {
-            Access::allow()
-        } else {
-            Access::deny_as_not_found()
+    pub async fn view(user: Option<&User>, page: &Page) -> laravel::Result<Access> {
+        if page.is_trashed() {
+            return Ok(Access::deny_as_not_found());
+        }
+
+        if page.is_published() {
+            return Ok(Access::allow());
+        }
+
+        match user {
+            Some(user) if user.can_do(Permission::PagesView).await? => Ok(Access::allow()),
+            _ => Ok(Access::deny_as_not_found()),
         }
     }
 
-    pub fn view_any(user: &User) -> bool {
-        user.is_staff()
+    pub async fn view_any(user: &User) -> laravel::Result<bool> {
+        user.can_do(Permission::PagesView).await
     }
 
-    pub fn create(user: &User) -> bool {
-        user.is_staff()
+    pub async fn create(user: &User) -> laravel::Result<bool> {
+        user.can_do(Permission::PagesCreate).await
     }
 
-    pub fn update(user: &User, _page: &Page) -> bool {
-        user.is_staff()
+    pub async fn update(user: &User, page: &Page) -> laravel::Result<Access> {
+        if page.is_trashed() {
+            return Ok(Access::deny_as_not_found());
+        }
+
+        Ok(match user.can_do(Permission::PagesEdit).await? {
+            true => Access::allow(),
+            false => Access::deny("This action is unauthorized."),
+        })
     }
 
-    pub fn delete(user: &User, _page: &Page) -> bool {
-        user.is_staff()
+    pub async fn publish(user: &User) -> laravel::Result<bool> {
+        user.can_do(Permission::PagesPublish).await
+    }
+
+    pub async fn delete(user: &User, _page: &Page) -> laravel::Result<bool> {
+        user.can_do(Permission::PagesDelete).await
     }
 }
 
@@ -77,5 +107,9 @@ impl PageFactory {
 
     pub fn published(self) -> Self {
         self.state(|page, _| page.status(PageStatus::Published).published_at(laravel::now()))
+    }
+
+    pub fn trashed(self) -> Self {
+        self.state(|page, _| page.deleted_at(laravel::now()))
     }
 }

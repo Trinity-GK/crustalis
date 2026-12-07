@@ -1,28 +1,65 @@
 <script setup lang="ts">
-import { EyeOff } from '@lucide/vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { EyeOff, Languages } from '@lucide/vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription } from '@/site/components/ui/alert';
-import type { CmsPage } from '@/shared/types';
+import type { LocalizedPage, PageAlternate } from '@/shared/types';
+import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 
-const props = defineProps<{ page: CmsPage; bodyHtml: string }>();
+const { t, locale } = useI18n();
+const shared = usePage();
+
+const props = defineProps<{ page: LocalizedPage; alternates: PageAlternate[]; bodyHtml: string }>();
 
 const published = props.page.published_at
-    ? new Date(props.page.published_at).toLocaleDateString(undefined, { dateStyle: 'long' })
+    ? new Date(props.page.published_at).toLocaleDateString(locale.value, { dateStyle: 'long' })
     : null;
+
+const others = props.alternates.filter((alternate) => alternate.locale !== props.page.locale);
+
+// Search engines want absolute URLs in hreflang links.
+function absolute(path: string): string {
+    return `${shared.props.links.site.replace(/\/$/, '')}${path}`;
+}
 </script>
 
 <template>
     <SiteLayout :title="page.title">
-        <article class="mx-auto max-w-3xl">
+        <Head>
+            <link
+                v-for="alternate in alternates"
+                :key="alternate.locale"
+                rel="alternate"
+                :hreflang="alternate.locale"
+                :href="absolute(alternate.url)"
+            />
+        </Head>
+
+        <article class="mx-auto max-w-3xl" :lang="page.locale">
             <Alert v-if="page.status === 'draft'" class="mb-6">
                 <EyeOff />
-                <AlertDescription>This page is a draft. Only editors and admins can see it.</AlertDescription>
+                <AlertDescription>{{
+                    t(`This page is a draft. Only editors and admins can see it.`)
+                }}</AlertDescription>
             </Alert>
 
             <header class="mb-8 border-b pb-8">
                 <p v-if="published" class="mb-2 text-sm text-muted-foreground">{{ published }}</p>
                 <h1 class="text-4xl font-semibold tracking-tight text-balance">{{ page.title }}</h1>
                 <p v-if="page.excerpt" class="mt-3 text-xl text-muted-foreground">{{ page.excerpt }}</p>
+                <p v-if="others.length" class="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <Languages class="size-4" />
+                    {{ t('Also in') }}
+                    <Link
+                        v-for="alternate in others"
+                        :key="alternate.locale"
+                        :href="alternate.url"
+                        :hreflang="alternate.locale"
+                        class="text-primary underline-offset-4 hover:underline"
+                    >
+                        {{ LANGUAGE_NAMES[alternate.locale] ?? alternate.locale }}
+                    </Link>
+                </p>
             </header>
 
             <!-- bodyHtml is Markdown rendered and allowlist-sanitized on the server (src/support/markdown.rs). -->

@@ -1,12 +1,26 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
+import HoneypotFields from '@/site/components/HoneypotFields.vue';
 import InputError from '@/site/components/InputError.vue';
 import AuthLayout from '@/site/layouts/AuthLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
+import { useI18n } from '@/shared/i18n';
+import type { Honeypot } from '@/shared/types';
 
-const form = useForm({ name: '', email: '', password: '', password_confirmation: '' });
+const { t } = useI18n();
+
+const props = defineProps<{ honeypot: Honeypot }>();
+
+const form = useForm({
+    name: '',
+    email: '',
+    password: '',
+    password_confirmation: '',
+    website: '',
+    form_token: props.honeypot.token,
+});
 
 function submit(): void {
     form.post('/register', { onFinish: () => form.reset('password', 'password_confirmation') });
@@ -14,10 +28,12 @@ function submit(): void {
 </script>
 
 <template>
-    <AuthLayout title="Create an account" description="It takes less than a minute.">
-        <form class="grid gap-4" @submit.prevent="submit">
+    <AuthLayout :title="t(`Create an account`)" :description="t(`It takes less than a minute.`)">
+        <form class="relative grid gap-4" @submit.prevent="submit">
+            <HoneypotFields v-model:trap="form.website" :field="honeypot.field" />
+
             <div class="grid gap-2">
-                <Label for="name">Name</Label>
+                <Label for="name">{{ t(`Name`) }}</Label>
                 <Input
                     id="name"
                     v-model="form.name"
@@ -31,7 +47,7 @@ function submit(): void {
             </div>
 
             <div class="grid gap-2">
-                <Label for="email">Email</Label>
+                <Label for="email">{{ t(`Email`) }}</Label>
                 <Input
                     id="email"
                     v-model="form.email"
@@ -45,7 +61,7 @@ function submit(): void {
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">Password</Label>
+                <Label for="password">{{ t(`Password`) }}</Label>
                 <Input
                     id="password"
                     v-model="form.password"
@@ -56,13 +72,13 @@ function submit(): void {
                     :aria-invalid="Boolean(form.errors.password)"
                 />
                 <p class="text-xs text-muted-foreground">
-                    At least 12 characters, with upper and lower case letters and a number.
+                    {{ t(`At least 12 characters, with upper and lower case letters and a number.`) }}
                 </p>
                 <InputError :message="form.errors.password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+                <Label for="password_confirmation">{{ t(`Confirm password`) }}</Label>
                 <Input
                     id="password_confirmation"
                     v-model="form.password_confirmation"
@@ -72,13 +88,13 @@ function submit(): void {
                 />
             </div>
 
-            <Button type="submit" class="w-full" :disabled="form.processing">Create account</Button>
+            <Button type="submit" class="w-full" :disabled="form.processing">{{ t(`Create account`) }}</Button>
         </form>
 
         <template #footer>
             <p class="text-sm text-muted-foreground">
-                Already have an account?
-                <Link href="/login" class="font-medium text-primary hover:underline">Log in</Link>
+                {{ t(`Already have an account?`) }}
+                <Link href="/login" class="font-medium text-primary hover:underline">{{ t(`Log in`) }}</Link>
             </p>
         </template>
     </AuthLayout>

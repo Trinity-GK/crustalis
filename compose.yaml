@@ -1,4 +1,5 @@
-# Site and admin as separate containers from one image, plus a queue worker and Postgres.
+# Site and admin as separate containers from one image, plus a queue worker, the scheduler and Postgres.
+# Uploaded media lives on a volume both web services mount; backups on one only the admin side sees.
 #
 #   cp docker/compose.env.example docker/compose.env   # then set APP_KEY and DB_PASSWORD
 #   docker compose --env-file docker/compose.env up --build
@@ -25,6 +26,14 @@ x-app: &app
         ADMIN_URL: ${ADMIN_URL:-http://admin.localhost:8001}
         REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
         REQUIRE_STAFF_2FA: ${REQUIRE_STAFF_2FA:-true}
+        APP_LOCALE: ${APP_LOCALE:-en}
+        APP_LOCALES: ${APP_LOCALES:-en,ja}
+        # /health answers only with this bearer token; leave empty to disable it.
+        HEALTH_TOKEN: ${HEALTH_TOKEN:-}
+        BACKUP_DISK: ${BACKUP_DISK:-}
+        BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+        - media:/app/storage/app/public
     depends_on:
         migrate:
             condition: service_completed_successfully
@@ -73,6 +82,9 @@ services:
             APP_ROLE: admin
             APP_URL: ${ADMIN_URL:-http://admin.localhost:8001}
             SESSION_COOKIE: cms_admin_session
+        volumes:
+            - media:/app/storage/app/public
+            - backups:/app/storage/app/private/backups
         ports:
             - '8001:8000'
 
@@ -85,5 +97,20 @@ services:
         healthcheck:
             disable: true
 
+    # Pruning (trash, audit log, failed jobs) and the nightly backup.
+    scheduler:
+        <<: *app
+        command: ['schedule:work']
+        environment:
+            <<: *app-env
+            APP_ROLE: admin
+        volumes:
+            - media:/app/storage/app/public
+            - backups:/app/storage/app/private/backups
+        healthcheck:
+            disable: true
+
 volumes:
     db-data:
+    media:
+    backups:

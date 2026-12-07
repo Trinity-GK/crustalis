@@ -3,18 +3,22 @@ import { Menu } from '@lucide/vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import FlashMessage from '@/site/components/FlashMessage.vue';
+import ImpersonationBanner from '@/site/components/ImpersonationBanner.vue';
+import LanguageSwitcher from '@/site/components/LanguageSwitcher.vue';
 import UserMenu from '@/site/components/UserMenu.vue';
 import { Button } from '@/site/components/ui/button';
 import { Separator } from '@/site/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/site/components/ui/sheet';
+import { useI18n } from '@/shared/i18n';
 
 defineProps<{ title?: string }>();
 
 const page = usePage();
+const { t } = useI18n();
 const user = computed(() => page.props.auth.user);
 const menuOpen = ref(false);
 
-const navigation = [{ label: 'Home', href: '/' }];
+const navigation = computed(() => [{ label: t('Home'), href: '/' }]);
 
 function isActive(href: string): boolean {
     return href === '/' ? page.url === '/' : page.url.startsWith(href);
@@ -26,7 +30,9 @@ router.on('navigate', () => (menuOpen.value = false));
 <template>
     <Head :title="title" />
 
-    <div class="flex min-h-screen flex-col">
+    <div class="flex min-h-screen flex-col" :lang="page.props.locale">
+        <ImpersonationBanner />
+
         <header class="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
             <div class="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
                 <Link href="/" class="font-semibold tracking-tight">{{ page.props.appName }}</Link>
@@ -45,18 +51,19 @@ router.on('navigate', () => (menuOpen.value = false));
                 </nav>
 
                 <div class="ml-auto hidden items-center gap-2 md:flex">
+                    <LanguageSwitcher />
                     <UserMenu v-if="user" :user="user" />
                     <template v-else>
-                        <Button as-child variant="ghost" size="sm"><Link href="/login">Log in</Link></Button>
+                        <Button as-child variant="ghost" size="sm"><Link href="/login">{{ t('Log in') }}</Link></Button>
                         <Button v-if="page.props.canRegister" as-child size="sm">
-                            <Link href="/register">Create account</Link>
+                            <Link href="/register">{{ t('Create account') }}</Link>
                         </Button>
                     </template>
                 </div>
 
                 <Sheet v-model:open="menuOpen">
                     <SheetTrigger as-child>
-                        <Button variant="ghost" size="icon" class="ml-auto md:hidden" aria-label="Open menu">
+                        <Button variant="ghost" size="icon" class="ml-auto md:hidden" :aria-label="t('Open menu')">
                             <Menu />
                         </Button>
                     </SheetTrigger>
@@ -77,23 +84,25 @@ router.on('navigate', () => (menuOpen.value = false));
                             <Separator class="my-2" />
                             <template v-if="user">
                                 <Button as-child variant="ghost" class="justify-start">
-                                    <Link href="/dashboard">Dashboard</Link>
+                                    <Link href="/dashboard">{{ t('Dashboard') }}</Link>
                                 </Button>
                                 <Button as-child variant="ghost" class="justify-start">
-                                    <Link href="/settings/profile">Account settings</Link>
+                                    <Link href="/settings/profile">{{ t('Account settings') }}</Link>
                                 </Button>
                                 <Button variant="ghost" class="justify-start" @click="router.post('/logout')">
-                                    Log out
+                                    {{ t('Log out') }}
                                 </Button>
                             </template>
                             <template v-else>
                                 <Button as-child variant="ghost" class="justify-start">
-                                    <Link href="/login">Log in</Link>
+                                    <Link href="/login">{{ t('Log in') }}</Link>
                                 </Button>
                                 <Button v-if="page.props.canRegister" as-child class="justify-start">
-                                    <Link href="/register">Create account</Link>
+                                    <Link href="/register">{{ t('Create account') }}</Link>
                                 </Button>
                             </template>
+                            <Separator class="my-2" />
+                            <LanguageSwitcher />
                         </nav>
                     </SheetContent>
                 </Sheet>
@@ -106,8 +115,18 @@ router.on('navigate', () => (menuOpen.value = false));
         </main>
 
         <footer class="border-t">
-            <div class="mx-auto max-w-6xl px-4 py-6 text-sm text-muted-foreground">
-                © {{ new Date().getFullYear() }} {{ page.props.appName }}
+            <div
+                class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:justify-between"
+            >
+                <span>© {{ new Date().getFullYear() }} {{ page.props.appName }}</span>
+                <span v-if="page.props.site.footerText">{{ page.props.site.footerText }}</span>
+                <a
+                    v-if="page.props.site.contactEmail"
+                    :href="`mailto:${page.props.site.contactEmail}`"
+                    class="hover:text-foreground"
+                >
+                    {{ page.props.site.contactEmail }}
+                </a>
             </div>
         </footer>
     </div>

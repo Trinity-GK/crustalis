@@ -4,7 +4,10 @@ use laravel::view::Html;
 use serde_json::json;
 
 use crate::config::cms::{AppRole, Cms};
-use crate::models::{PagePolicy, User, UserPolicy};
+use crate::http::handlers::impersonations::IMPERSONATOR;
+use crate::models::{Permission, User};
+use crate::support::i18n::{self, Bundle, LocaleConfig};
+use crate::support::settings;
 
 pub struct HandleInertiaRequests;
 
@@ -13,20 +16,56 @@ impl inertia::Middleware for HandleInertiaRequests {
         let user: Option<User> = request.user().await?;
         let config = laravel::config();
         let cms = config.section::<Cms>();
+        let site = settings::current().await?;
+
+        let mut permissions = Vec::new();
+        if let Some(user) = &user {
+            for permission in Permission::ALL {
+                if user.can_do(permission).await? {
+                    permissions.push(permission.key());
+                }
+            }
+        }
+
+        let has = |permission: Permission| permissions.contains(&permission.key());
+
+        let impersonator: Option<String> = request
+            .session()
+            .ok()
+            .and_then(|session| session.get::<String>(&format!("{IMPERSONATOR}.name")));
+
+        let locale = i18n::current();
+        let bundle = match AppRole::current().is_admin_path(request.path()) {
+            true => Bundle::Admin,
+            false => Bundle::Site,
+        };
+        let messages = i18n::messages(&locale, bundle);
 
         Ok(props! {
-            appName => laravel::config().app.name.clone(),
+            locale => locale.clone(),
+            locales => config.section::<LocaleConfig>().supported(),
+            messages => messages.as_ref(),
+            appName => site.site_name.clone(),
+            site => json!({ "tagline": site.tagline, "footerText": site.footer_text, "contactEmail": site.contact_email }),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             canRegister => cms.role().serves_site() && cms.registration_enabled,
+            impersonatedBy => impersonator,
             links => json!({
                 "site": cms.site_url.clone().unwrap_or_default(),
                 "admin": cms.admin_url.clone().unwrap_or_default(),
             }),
             auth => json!({
                 "user": user,
+                "permissions": permissions,
                 "can": {
-                    "managePages": request.can(PagePolicy::view_any, ()).await?,
-                    "manageUsers": request.can(UserPolicy::view_any, ()).await?,
+                    "accessAdmin": has(Permission::AdminAccess),
+                    "managePages": has(Permission::PagesView),
+                    "manageMedia": has(Permission::MediaManage),
+                    "manageUsers": has(Permission::UsersManage),
+                    "manageRoles": has(Permission::RolesManage),
+                    "manageSettings": has(Permission::SettingsManage),
+                    "viewAudit": has(Permission::AuditView),
+                    "manageSystem": has(Permission::SystemManage),
                 },
             }),
         })

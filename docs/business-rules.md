@@ -8,20 +8,24 @@ Run them all with `cargo test` (on Windows, `cargo test --target-dir target/test
 
 ## Roles and permissions
 
-| Role | Public site | Own account | Pages (admin) | Users (admin) |
-| --- | --- | --- | --- | --- |
-| Guest | Read published pages | Register\*, log in, reset password | – | – |
-| `user` | Read published pages | Profile, password, 2FA | – | – |
-| `editor` | Read all pages, incl. drafts | Profile, password, 2FA | Create, edit, publish, delete | – |
-| `admin` | Read all pages, incl. drafts | Profile, password, 2FA | Create, edit, publish, delete | Create, edit, suspend, delete |
+Roles are rows in the `roles` table, each with a set of permissions. Three are built in:
 
-\* Only while `REGISTRATION_ENABLED=true`.
+| Role | Permissions |
+| --- | --- |
+| `user` | None: public site and own account only |
+| `editor` | `admin.access`, `pages.view`, `pages.create`, `pages.edit`, `pages.publish`, `pages.delete`, `media.manage` |
+| `admin` | Every permission, always (`*`) |
+
+The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `audit.view` and `system.manage`. Admins can add roles (for example a writer with `pages.create` and `pages.edit` but not `pages.publish`) at `/admin/roles`. Guests can read published pages, and register only while `REGISTRATION_ENABLED=true`.
 
 - **ROLE-1** *(design)* Permissions are enforced on the server for every request. Hiding a button is never the check.
 - **ROLE-2** A regular user gets `403` on every `/admin` route.
 - **ROLE-3** An editor can reach page management, but gets `403` on every `/admin/users` route, including writes.
 - **ROLE-4** Only admins can create users, change roles, suspend, or delete users.
 - **ROLE-5** Roles are never taken from public input: sign-up always creates a `user`, even if the request sends `role`.
+- **PERM-1** A role with `pages.create`/`pages.edit` but not `pages.publish` can save drafts but gets a validation error when it tries to publish.
+- **PERM-2** Nobody can give a user a role with permissions they don't have themselves, or edit a user whose role outranks theirs.
+- **PERM-3** Built-in roles can't be deleted or have their key changed, the `admin` role always keeps every permission, and a role that's still assigned to someone can't be deleted.
 
 ## Accounts and authentication
 
@@ -35,6 +39,18 @@ Run them all with `cargo test` (on Windows, `cargo test --target-dir target/test
 - **AUTH-8** A suspended user can't log in, and any session they already have ends on their next request.
 - **AUTH-9** With `REGISTRATION_ENABLED=false`, `/register` returns `404`. Admins can still create users.
 - **AUTH-10** The forgot-password response is identical whether or not the email exists.
+- **BOT-1** Sign-up has a hidden honeypot field and an encrypted timestamp. A request that fills the trap, has no valid timestamp, or arrives within 2 seconds of the form loading (or more than a day later) is refused.
+- **BOT-2** A password-reset request that fails the same check gets the normal success message, but no email is sent.
+
+## Sensitive actions (password confirmation)
+
+- **SUDO-1** Changing another user's role, password or suspension, deleting a user, resetting their 2FA, signing in as them, changing roles and downloading or creating backups all need the password to have been confirmed recently. Otherwise the user is sent to `/confirm-password` (JSON requests get `423`), then back.
+- **SUDO-2** A confirmation lasts three hours.
+
+## Sessions and devices
+
+- **SESS-1** Users can see where they're signed in (device, IP, last activity). Real session IDs never reach the browser; each row carries a hash.
+- **SESS-2** Users can sign out one other device, or every other device with their current password. Signing out a device also invalidates its "remember me" cookie.
 
 ## Two-factor authentication (TOTP)
 
@@ -58,6 +74,41 @@ Run them all with `cargo test` (on Windows, `cargo test --target-dir target/test
 - **PAGE-5** The home page lists only published pages, newest first.
 - **PAGE-6** Page bodies are Markdown, rendered to HTML on the server and passed through an allowlist sanitizer: scripts, event handlers, iframes, inline styles and `javascript:` URLs are removed, and links get `rel="noopener noreferrer nofollow"`.
 - **PAGE-7** Deleting a user keeps their pages and sets the author to none.
+- **PAGE-8** Deleting a page moves it to the trash: it disappears from the site and admin list at once, can be restored, and is deleted for good after 30 days.
+- **PAGE-9** Every save keeps the previous version as a revision (the newest 50 are kept). Restoring a revision saves the current version first. Revisions cover the original language only, not translations.
+- **PAGE-10** A page is written in the default language (`APP_LOCALE`) at `/pages/{slug}` and can have one translation per other language at `/{locale}/pages/{slug}`. A translation is visible exactly when its page is: drafts and trashed pages return `404` in every language. Each version links to the others and carries `hreflang` tags, the sitemap lists every version, and the home page shows each page in the visitor's language when it has that translation.
+- **PAGE-11** A translation's slug is unique within its language. Only staff who can edit the page can translate it, and only into supported languages other than the default.
+
+## Media, settings and SEO
+
+- **MEDIA-1** Uploads must decode as a JPEG, PNG, GIF or WebP no larger than 10 MB and 12,000 px a side. They are re-encoded, which strips metadata such as GPS, and a 400 px thumbnail and 1,600 px large version are made. Anything else is refused.
+- **SET-1** Site name, tagline, contact email and footer text are edited in `/admin/settings` and take effect on the next request, with no deploy.
+- **SEO-1** `/sitemap.xml` lists the home page and published pages only, never drafts or trashed pages. `robots.txt` points to it.
+
+## Audit log
+
+- **AUDIT-1** Sign-ins, failed sign-ins, lockouts, sign-outs, password and 2FA changes are recorded with the IP address and browser.
+- **AUDIT-2** Admin changes (pages, users, roles, media, settings, sign in as, backups, jobs) are recorded with who did them.
+- **AUDIT-3** Only roles with `audit.view` can read the log. Entries are deleted after a year.
+
+## Sign in as a user (impersonation)
+
+- **IMP-1** An admin with `users.manage` can sign in to the public site as a customer to see what they see. A banner shows it the whole time, and ending it signs back out. The hand-off token works once, for 60 seconds.
+- **IMP-2** Staff (anyone with `admin.access`), suspended users and yourself can't be impersonated. While impersonating, account settings (password, email, 2FA, sessions, API tokens) are off limits.
+
+## Operations
+
+- **HEALTH-1** `/health` returns `404` unless `HEALTH_TOKEN` is set and sent as a bearer token.
+- **HEALTH-2** With the token, it reports the database, cache and queue, and returns `503` if any check fails.
+- **API-1** Users can create personal API tokens on the site. A token is shown once and stored only as a SHA-256 hash; it can be revoked and can expire. Requests to `/api` authenticate with `Authorization: Bearer cms_…`.
+- **SYS-1** Only roles with `system.manage` can see failed jobs (and retry or discard them) and create or download database backups. Backups also run nightly and the newest 14 are kept.
+- **I18N-1** The interface language (site and admin) is the visitor's choice in this session, otherwise a signed-in user's saved language, otherwise the best match for their browser's `Accept-Language`, otherwise `APP_LOCALE`.
+- **I18N-2** A visitor's language choice is remembered in their session, and unsupported languages are ignored.
+- **I18N-3** Validation errors, notices and toasts written by the server reach the page in the visitor's language, including live (Precognition) validation, with field names translated.
+- **I18N-4** *(design)* Framework validation messages are translated by matching them back to their English template, so `The email field is required.` becomes `メールアドレスを入力してください。` without the framework knowing about languages.
+- **I18N-5** Choosing a language while signed in saves it to the account, so it applies on other devices. Choosing one while viewing the site as a customer doesn't change the customer's saved language.
+- **I18N-6** Password reset email is written in the user's saved language, or the language of the page they requested it from.
+- **I18N-7** The site and admin each receive only their own interface strings.
 
 ## Services
 

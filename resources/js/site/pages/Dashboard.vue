@@ -6,6 +6,9 @@ import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/site/components/ui/alert';
 import { Button } from '@/site/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/site/components/ui/card';
+import { useI18n } from '@/shared/i18n';
+
+const { t } = useI18n();
 
 defineProps<{ name: string }>();
 
@@ -13,35 +16,35 @@ const page = usePage();
 const twoFactorOn = computed(() => Boolean(page.props.auth.user?.two_factor_confirmed_at));
 const adminUrl = computed(() => (page.props.auth.can.managePages ? page.props.links.admin : ''));
 
-const shortcuts = [
-    { title: 'Profile', description: 'Your name and email address.', href: '/settings/profile', icon: UserRound },
+const shortcuts = computed(() => [
+    { title: t(`Profile`), description: t(`Your name and email address.`), href: '/settings/profile', icon: UserRound },
     {
-        title: 'Password',
-        description: 'Change the password you sign in with.',
+        title: t(`Password`),
+        description: t(`Change the password you sign in with.`),
         href: '/settings/password',
         icon: KeyRound,
     },
     {
-        title: 'Two-factor authentication',
-        description: 'Add a code from your phone to every sign-in.',
+        title: t(`Two-factor authentication`),
+        description: t(`Add a code from your phone to every sign-in.`),
         href: '/settings/two-factor',
         icon: ShieldCheck,
     },
-];
+]);
 </script>
 
 <template>
-    <SiteLayout title="Dashboard">
-        <h1 class="text-3xl font-semibold tracking-tight">Hello, {{ name }}</h1>
-        <p class="mt-1 text-muted-foreground">Here's your account at a glance.</p>
+    <SiteLayout :title="t(`Dashboard`)">
+        <h1 class="text-3xl font-semibold tracking-tight">{{ t(`Hello, :name`, { name }) }}</h1>
+        <p class="mt-1 text-muted-foreground">{{ t(`Here's your account at a glance.`) }}</p>
 
         <Alert v-if="!twoFactorOn" class="mt-6">
             <ShieldAlert />
-            <AlertTitle>Protect your account</AlertTitle>
+            <AlertTitle>{{ t(`Protect your account`) }}</AlertTitle>
             <AlertDescription>
-                Two-factor authentication is off.
+                {{ t(`Two-factor authentication is off.`) }}
                 <Link href="/settings/two-factor" class="font-medium text-primary underline-offset-4 hover:underline">
-                    Turn it on
+                    {{ t(`Turn it on`) }}
                 </Link>
             </AlertDescription>
         </Alert>
@@ -59,7 +62,7 @@ const shortcuts = [
         </div>
 
         <Button v-if="adminUrl" as-child variant="outline" class="mt-8">
-            <a :href="`${adminUrl}/admin`"><PanelsTopLeft /> Open the admin panel</a>
+            <a :href="`${adminUrl}/admin`"><PanelsTopLeft /> {{ t(`Open the admin panel`) }}</a>
         </Button>
     </SiteLayout>
 </template>

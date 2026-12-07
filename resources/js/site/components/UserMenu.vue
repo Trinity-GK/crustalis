@@ -13,6 +13,9 @@ import {
     DropdownMenuTrigger,
 } from '@/site/components/ui/dropdown-menu';
 import type { User } from '@/shared/types';
+import { useI18n } from '@/shared/i18n';
+
+const { t } = useI18n();
 
 const props = defineProps<{ user: User }>();
 
@@ -45,25 +48,25 @@ const adminUrl = computed(() => (page.props.auth.can.managePages ? page.props.li
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem as-child>
-                <Link href="/dashboard"><LayoutDashboard /> Dashboard</Link>
+                <Link href="/dashboard"><LayoutDashboard /> {{ t(`Dashboard`) }}</Link>
             </DropdownMenuItem>
             <DropdownMenuItem as-child>
-                <Link href="/settings/profile"><UserRound /> Profile</Link>
+                <Link href="/settings/profile"><UserRound /> {{ t(`Profile`) }}</Link>
             </DropdownMenuItem>
             <DropdownMenuItem as-child>
-                <Link href="/settings/password"><KeyRound /> Password</Link>
+                <Link href="/settings/password"><KeyRound /> {{ t(`Password`) }}</Link>
             </DropdownMenuItem>
             <DropdownMenuItem as-child>
-                <Link href="/settings/two-factor"><ShieldCheck /> Two-factor authentication</Link>
+                <Link href="/settings/two-factor"><ShieldCheck /> {{ t(`Two-factor authentication`) }}</Link>
             </DropdownMenuItem>
             <template v-if="adminUrl">
                 <DropdownMenuSeparator />
                 <DropdownMenuItem as-child>
-                    <a :href="`${adminUrl}/admin`"><PanelsTopLeft /> Admin panel</a>
+                    <a :href="`${adminUrl}/admin`"><PanelsTopLeft /> {{ t(`Admin panel`) }}</a>
                 </DropdownMenuItem>
             </template>
             <DropdownMenuSeparator />
-            <DropdownMenuItem @select="router.post('/logout')"><LogOut /> Log out</DropdownMenuItem>
+            <DropdownMenuItem @select="router.post('/logout')"><LogOut /> {{ t(`Log out`) }}</DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>
 </template>

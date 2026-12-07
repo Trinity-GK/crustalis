@@ -3,17 +3,24 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::config::cms::AppRole;
+use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    admin, dashboard, home, pages, password, password_reset_links, password_resets, profile, recovery_codes,
-    registrations, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
+    admin, api_tokens, browser_sessions, dashboard, health, home, impersonations, locales, page_translations, pages,
+    password, password_confirmations, password_reset_links, password_resets, profile, recovery_codes, registrations,
+    seo, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
 };
-use crate::http::middleware::{require_role, require_staff_two_factor};
+use crate::http::middleware::{require_password, require_permission, require_staff_two_factor};
 use crate::http::precognition::precognitive;
-use crate::models::Role;
+use crate::models::Permission;
 
 /// The site and admin services share accounts, sign-in and settings; each registers only its own
 /// pages, so the public container has no admin routes at all (and the reverse).
 pub fn routes(route: &mut Router, role: AppRole) {
+    route
+        .get("/health", health::show)
+        .without_middleware::<PreventRequestForgery>();
+    route.put("/locale", locales::update);
+
     if role.serves_site() {
         site(route);
     } else {
@@ -21,7 +28,7 @@ pub fn routes(route: &mut Router, role: AppRole) {
     }
 
     sign_in(route, role);
-    account(route);
+    account(route, role);
 
     if role.serves_admin() {
         admin(route);
@@ -35,6 +42,16 @@ pub fn routes(route: &mut Router, role: AppRole) {
 fn site(route: &mut Router) {
     route.get("/", home::show);
     route.get("/pages/{page:slug}", pages::show);
+    route.get("/{locale}/pages/{slug}", page_translations::show);
+    route.get("/sitemap.xml", seo::sitemap);
+    route.get("/robots.txt", seo::robots);
+
+    route
+        .get("/impersonate/{token}", impersonations::show)
+        .middleware(Throttle::per_minute(10).bucket("impersonate"));
+    route
+        .post("/impersonate/stop", impersonations::destroy)
+        .middleware(Authenticate);
 }
 
 fn sign_in(route: &mut Router, role: AppRole) {
@@ -68,58 +85,155 @@ fn sign_in(route: &mut Router, role: AppRole) {
     });
 }
 
-fn account(route: &mut Router) {
+fn account(route: &mut Router, role: AppRole) {
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", sessions::destroy);
         route.get("/dashboard", dashboard::show);
 
-        route.get("/settings/profile", profile::edit);
+        route.get("/confirm-password", password_confirmations::create);
         route
-            .put("/settings/profile", profile::update)
-            .middleware(Throttle::per_minute(6).bucket("profile"));
-        route.get("/settings/password", password::edit);
-        route
-            .put("/settings/password", password::update)
-            .middleware(Throttle::per_minute(6).bucket("password"));
+            .post("/confirm-password", password_confirmations::store)
+            .middleware(Throttle::per_minute(6).bucket("confirm-password"));
 
-        route
-            .middleware(Throttle::per_minute(10).bucket("two-factor-settings"))
-            .group(|route| {
-                route.get("/settings/two-factor", two_factor::show);
-                route.post("/settings/two-factor", two_factor::store);
-                route.delete("/settings/two-factor", two_factor::destroy);
-                route.post("/settings/two-factor/confirmation", two_factor_confirmations::store);
-                route.post("/settings/two-factor/recovery-codes", recovery_codes::store);
-            });
+        route.middleware(forbid_while_impersonating).group(|route| {
+            route.get("/settings/profile", profile::edit);
+            route
+                .put("/settings/profile", profile::update)
+                .middleware(Throttle::per_minute(6).bucket("profile"));
+            route.get("/settings/password", password::edit);
+            route
+                .put("/settings/password", password::update)
+                .middleware(Throttle::per_minute(6).bucket("password"));
+
+            route
+                .middleware(Throttle::per_minute(10).bucket("two-factor-settings"))
+                .group(|route| {
+                    route.get("/settings/two-factor", two_factor::show);
+                    route.post("/settings/two-factor", two_factor::store);
+                    route.delete("/settings/two-factor", two_factor::destroy);
+                    route.post("/settings/two-factor/confirmation", two_factor_confirmations::store);
+                    route.post("/settings/two-factor/recovery-codes", recovery_codes::store);
+                });
+
+            route.get("/settings/sessions", browser_sessions::index);
+            route
+                .delete("/settings/sessions", browser_sessions::destroy_others)
+                .middleware(Throttle::per_minute(6).bucket("sessions"));
+            route
+                .delete("/settings/sessions/{id}", browser_sessions::destroy)
+                .middleware(require_password);
+
+            if role.serves_site() {
+                route.get("/settings/api-tokens", api_tokens::index);
+                route
+                    .post("/settings/api-tokens", api_tokens::store)
+                    .middleware((require_password, Throttle::per_minute(6).bucket("api-tokens")));
+                route.delete("/settings/api-tokens/{personal_access_token}", api_tokens::destroy);
+            }
+        });
     });
 }
 
 fn admin(route: &mut Router) {
     route
         .prefix("/admin")
-        .middleware((Authenticate, require_role(Role::Editor), require_staff_two_factor))
+        .middleware((
+            Authenticate,
+            require_permission(Permission::AdminAccess),
+            require_staff_two_factor,
+        ))
         .group(|route| {
             route.get("/", admin::dashboard::show);
 
             route.get("/pages", admin::pages::index);
             route.get("/pages/create", admin::pages::create);
             route.post("/pages", admin::pages::store).middleware(precognitive);
+            route.get("/pages/trash", admin::trashed_pages::index);
+            route.put("/pages/trash/{page}", admin::trashed_pages::update);
+            route.delete("/pages/trash/{page}", admin::trashed_pages::destroy);
             route.get("/pages/{page}/edit", admin::pages::edit);
             route
                 .put("/pages/{page}", admin::pages::update)
                 .middleware(precognitive);
             route.delete("/pages/{page}", admin::pages::destroy);
+            route.put("/pages/{page}/revisions/{revision}", admin::page_revisions::update);
+            route
+                .put("/pages/{page}/translations/{locale}", admin::page_translations::update)
+                .middleware(precognitive);
+            route.delete("/pages/{page}/translations/{locale}", admin::page_translations::destroy);
 
-            route.middleware(require_role(Role::Admin)).group(|route| {
-                route.get("/users", admin::users::index);
-                route.get("/users/create", admin::users::create);
-                route.post("/users", admin::users::store).middleware(precognitive);
-                route.get("/users/{user}/edit", admin::users::edit);
-                route
-                    .put("/users/{user}", admin::users::update)
-                    .middleware(precognitive);
-                route.delete("/users/{user}", admin::users::destroy);
-                route.delete("/users/{user}/two-factor", admin::two_factor_resets::destroy);
-            });
+            route
+                .middleware(require_permission(Permission::MediaManage))
+                .group(|route| {
+                    route.get("/media", admin::media::index);
+                    route
+                        .post("/media", admin::media::store)
+                        .middleware(Throttle::per_minute(30).bucket("media-uploads"));
+                    route.put("/media/{media}", admin::media::update);
+                    route.delete("/media/{media}", admin::media::destroy);
+                });
+
+            route
+                .middleware(require_permission(Permission::UsersManage))
+                .group(|route| {
+                    route.get("/users", admin::users::index);
+                    route.get("/users/create", admin::users::create);
+                    route.post("/users", admin::users::store).middleware(precognitive);
+                    route.get("/users/{user}/edit", admin::users::edit);
+                    route
+                        .put("/users/{user}", admin::users::update)
+                        .middleware((require_password, precognitive));
+                    route
+                        .delete("/users/{user}", admin::users::destroy)
+                        .middleware(require_password);
+                    route
+                        .delete("/users/{user}/two-factor", admin::two_factor_resets::destroy)
+                        .middleware(require_password);
+                    route
+                        .post("/users/{user}/impersonate", impersonations::store)
+                        .middleware(require_password);
+                });
+
+            route
+                .middleware(require_permission(Permission::RolesManage))
+                .group(|route| {
+                    route.get("/roles", admin::roles::index);
+                    route.get("/roles/create", admin::roles::create);
+                    route
+                        .post("/roles", admin::roles::store)
+                        .middleware((require_password, precognitive));
+                    route.get("/roles/{role}/edit", admin::roles::edit);
+                    route
+                        .put("/roles/{role}", admin::roles::update)
+                        .middleware((require_password, precognitive));
+                    route
+                        .delete("/roles/{role}", admin::roles::destroy)
+                        .middleware(require_password);
+                });
+
+            route
+                .middleware(require_permission(Permission::SettingsManage))
+                .group(|route| {
+                    route.get("/settings", admin::settings::edit);
+                    route.put("/settings", admin::settings::update).middleware(precognitive);
+                });
+
+            route
+                .get("/audit", admin::audit_logs::index)
+                .middleware(require_permission(Permission::AuditView));
+
+            route
+                .middleware(require_permission(Permission::SystemManage))
+                .group(|route| {
+                    route.get("/system", admin::system::show);
+                    route.post("/system/jobs/{job}/retry", admin::system::retry);
+                    route.delete("/system/jobs/{job}", admin::system::forget);
+                    route
+                        .post("/system/backups", admin::system::backup)
+                        .middleware((require_password, Throttle::per_minute(2).bucket("backups")));
+                    route
+                        .get("/system/backups/{name}", admin::system::download)
+                        .middleware(require_password);
+                });
         });
 }

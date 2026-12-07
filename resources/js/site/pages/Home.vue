@@ -4,9 +4,12 @@ import { Link, usePage } from '@inertiajs/vue3';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/site/components/ui/card';
-import type { CmsPage } from '@/shared/types';
+import type { LocalizedPage } from '@/shared/types';
+import { useI18n } from '@/shared/i18n';
 
-defineProps<{ pages: CmsPage[] }>();
+const { t } = useI18n();
+
+defineProps<{ pages: LocalizedPage[] }>();
 
 const page = usePage();
 
@@ -16,27 +19,27 @@ function published(date: string | null): string {
 </script>
 
 <template>
-    <SiteLayout title="Home">
+    <SiteLayout :title="t(`Home`)">
         <section class="mb-14 max-w-2xl">
             <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{{ page.props.appName }}</h1>
             <p class="mt-4 text-lg text-muted-foreground">
-                Fast, secure publishing on Rust and Vue. Everything here is managed from the admin panel.
+                {{ page.props.site.tagline }}
             </p>
             <div v-if="!page.props.auth.user && page.props.canRegister" class="mt-6 flex gap-3">
-                <Button as-child size="lg"><Link href="/register">Create an account</Link></Button>
-                <Button as-child size="lg" variant="outline"><Link href="/login">Log in</Link></Button>
+                <Button as-child size="lg"><Link href="/register">{{ t(`Create an account`) }}</Link></Button>
+                <Button as-child size="lg" variant="outline"><Link href="/login">{{ t(`Log in`) }}</Link></Button>
             </div>
         </section>
 
-        <h2 class="mb-4 text-sm font-medium tracking-wide text-muted-foreground uppercase">Latest pages</h2>
+        <h2 class="mb-4 text-sm font-medium tracking-wide text-muted-foreground uppercase">{{ t(`Latest pages`) }}</h2>
 
-        <p v-if="pages.length === 0" class="text-muted-foreground">Nothing has been published yet.</p>
+        <p v-if="pages.length === 0" class="text-muted-foreground">{{ t(`Nothing has been published yet.`) }}</p>
 
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Card v-for="item in pages" :key="item.id" class="group relative transition-shadow hover:shadow-md">
                 <CardHeader>
                     <CardTitle class="text-lg">
-                        <Link :href="`/pages/${item.slug}`" class="after:absolute after:inset-0">{{ item.title }}</Link>
+                        <Link :href="item.url" class="after:absolute after:inset-0">{{ item.title }}</Link>
                     </CardTitle>
                     <CardDescription v-if="item.excerpt" class="line-clamp-3">{{ item.excerpt }}</CardDescription>
                 </CardHeader>

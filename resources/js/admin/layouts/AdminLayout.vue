@@ -1,46 +1,60 @@
 <script setup lang="ts">
+import { useUiLocale } from '@/admin/lib/locale';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { computed } from 'vue';
 import FlashToaster from '@/admin/components/FlashToaster.vue';
+import LanguageSwitcher from '@/admin/components/LanguageSwitcher.vue';
 import { useSiteUrl } from '@/admin/lib/site';
+import { useI18n } from '@/shared/i18n';
 
 defineProps<{ title: string }>();
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const siteUrl = useSiteUrl();
+const { t } = useI18n();
+
+const can = computed(() => page.props.auth.can);
+
+function entry(label: string, icon: string, to: string, allowed = true): NavigationMenuItem[] {
+    return allowed
+        ? [{ label, icon, to, active: to === '/admin' ? page.url === '/admin' : page.url.startsWith(to) }]
+        : [];
+}
 
 const items = computed<NavigationMenuItem[][]>(() => [
     [
-        { label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/admin', active: page.url === '/admin' },
-        { label: 'Pages', icon: 'i-lucide-file-text', to: '/admin/pages', active: page.url.startsWith('/admin/pages') },
-        ...(page.props.auth.can.manageUsers
-            ? [
-                  {
-                      label: 'Users',
-                      icon: 'i-lucide-users',
-                      to: '/admin/users',
-                      active: page.url.startsWith('/admin/users'),
-                  },
-              ]
-            : []),
+        ...entry(t('Overview'), 'i-lucide-layout-dashboard', '/admin'),
+        ...entry(t('Pages'), 'i-lucide-file-text', '/admin/pages', can.value.managePages),
+        ...entry(t('Media'), 'i-lucide-image', '/admin/media', can.value.manageMedia),
+        ...entry(t('Users'), 'i-lucide-users', '/admin/users', can.value.manageUsers),
+        ...entry(t('Roles'), 'i-lucide-shield', '/admin/roles', can.value.manageRoles),
+        ...entry(t('Settings'), 'i-lucide-settings', '/admin/settings', can.value.manageSettings),
+        ...entry(t('Audit log'), 'i-lucide-scroll-text', '/admin/audit', can.value.viewAudit),
+        ...entry(t('System'), 'i-lucide-server', '/admin/system', can.value.manageSystem),
     ],
     [
-        { label: 'View site', icon: 'i-lucide-external-link', to: siteUrl('/'), target: '_blank', active: false },
-        { label: 'My account', icon: 'i-lucide-user-cog', to: '/settings/profile', active: false },
+        { label: t('View site'), icon: 'i-lucide-external-link', to: siteUrl('/'), target: '_blank', active: false },
+        {
+            label: t('My account'),
+            icon: 'i-lucide-user-cog',
+            to: '/settings/profile',
+            active: page.url.startsWith('/settings'),
+        },
     ],
 ]);
 
 function logout(): void {
     router.post('/logout');
 }
+const uiLocale = useUiLocale();
 </script>
 
 <template>
     <Head :title="title" />
 
-    <UApp>
+    <UApp :locale="uiLocale">
         <FlashToaster />
 
         <UDashboardGroup>
@@ -68,7 +82,7 @@ function logout(): void {
                             icon="i-lucide-log-out"
                             color="neutral"
                             variant="ghost"
-                            aria-label="Log out"
+                            :aria-label="t('Log out')"
                             @click="logout"
                         />
                     </div>
@@ -80,6 +94,7 @@ function logout(): void {
                     <UDashboardNavbar :title="title">
                         <template #right>
                             <slot name="actions" />
+                            <LanguageSwitcher />
                         </template>
                     </UDashboardNavbar>
                 </template>

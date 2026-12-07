@@ -5,6 +5,8 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::json;
 
+use crate::emit;
+use crate::events::TwoFactorDisabled;
 use crate::models::User;
 use crate::support::two_factor;
 
@@ -64,6 +66,11 @@ pub async fn destroy(
     Valid(_form): Valid<ConfirmPassword>,
 ) -> laravel::Result<Redirect> {
     disable(&mut user).await?;
+
+    emit!(TwoFactorDisabled {
+        user_id: user.id,
+        by: None
+    });
 
     Ok(Redirect::back().with("status", "Two-factor authentication is off."))
 }

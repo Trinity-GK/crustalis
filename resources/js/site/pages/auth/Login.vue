@@ -6,6 +6,9 @@ import { Button } from '@/site/components/ui/button';
 import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
+import { useI18n } from '@/shared/i18n';
+
+const { t } = useI18n();
 
 const page = usePage();
 const form = useForm({ email: '', password: '', remember: false });
@@ -16,10 +19,10 @@ function submit(): void {
 </script>
 
 <template>
-    <AuthLayout title="Log in" description="Enter your email and password to continue.">
+    <AuthLayout :title="t(`Log in`)" :description="t(`Enter your email and password to continue.`)">
         <form class="grid gap-4" @submit.prevent="submit">
             <div class="grid gap-2">
-                <Label for="email">Email</Label>
+                <Label for="email">{{ t(`Email`) }}</Label>
                 <Input
                     id="email"
                     v-model="form.email"
@@ -34,9 +37,9 @@ function submit(): void {
 
             <div class="grid gap-2">
                 <div class="flex items-center justify-between">
-                    <Label for="password">Password</Label>
+                    <Label for="password">{{ t(`Password`) }}</Label>
                     <Link href="/forgot-password" class="text-sm text-muted-foreground hover:text-foreground">
-                        Forgot password?
+                        {{ t(`Forgot password?`) }}
                     </Link>
                 </div>
                 <Input
@@ -52,16 +55,18 @@ function submit(): void {
 
             <Label class="font-normal">
                 <Checkbox v-model="form.remember" />
-                Remember me on this device
+                {{ t(`Remember me on this device`) }}
             </Label>
 
-            <Button type="submit" class="w-full" :disabled="form.processing">Log in</Button>
+            <Button type="submit" class="w-full" :disabled="form.processing">{{ t(`Log in`) }}</Button>
         </form>
 
         <template #footer>
             <p v-if="page.props.canRegister" class="text-sm text-muted-foreground">
-                New here?
-                <Link href="/register" class="font-medium text-primary hover:underline">Create an account</Link>
+                {{ t(`New here?`) }}
+                <Link href="/register" class="font-medium text-primary hover:underline">{{
+                    t(`Create an account`)
+                }}</Link>
             </p>
         </template>
     </AuthLayout>

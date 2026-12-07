@@ -2,6 +2,8 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::emit;
+use crate::events::TwoFactorEnabled;
 use crate::http::handlers::two_factor_challenges::accept_code;
 use crate::models::User;
 use crate::support::two_factor;
@@ -36,6 +38,8 @@ pub async fn store(
     .await?;
 
     session.flash("two_factor_recovery_codes", codes);
+
+    emit!(TwoFactorEnabled { user_id: user.id });
 
     Ok(Redirect::back().with("status", "Two-factor authentication is on."))
 }

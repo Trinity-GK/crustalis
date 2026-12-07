@@ -1,6 +1,102 @@
+//! Authentication and account-security events. Names follow laravel/rust-framework#269 so the app can
+//! switch to the framework's own events if they land. No event carries a password, code or token.
+
 use laravel::event::Event;
 
 #[derive(Event)]
-pub struct ExampleEvent {
-    pub id: u64,
+pub struct Registered {
+    pub user_id: u64,
+}
+
+#[derive(Event)]
+pub struct Login {
+    pub user_id: u64,
+    pub remember: bool,
+    pub via_two_factor: bool,
+}
+
+#[derive(Event)]
+pub struct Logout {
+    pub user_id: u64,
+}
+
+/// A sign-in with a wrong password (or an unknown email).
+#[derive(Event)]
+pub struct Failed {
+    pub email: String,
+}
+
+/// Sign-in attempts for an email and IP address hit the rate limit.
+#[derive(Event)]
+pub struct Lockout {
+    pub email: String,
+}
+
+#[derive(Event)]
+pub struct PasswordUpdated {
+    pub user_id: u64,
+}
+
+#[derive(Event)]
+pub struct PasswordResetLinkSent {
+    pub email: String,
+}
+
+#[derive(Event)]
+pub struct PasswordReset {
+    pub user_id: u64,
+}
+
+#[derive(Event)]
+pub struct PasswordConfirmed {
+    pub user_id: u64,
+}
+
+#[derive(Event)]
+pub struct OtherDeviceLogout {
+    pub user_id: u64,
+}
+
+#[derive(Event)]
+pub struct SessionRevoked {
+    pub user_id: u64,
+}
+
+#[derive(Event)]
+pub struct TwoFactorEnabled {
+    pub user_id: u64,
+}
+
+#[derive(Event)]
+pub struct TwoFactorDisabled {
+    pub user_id: u64,
+    /// The admin who reset it, when it wasn't the user.
+    pub by: Option<u64>,
+}
+
+#[derive(Event)]
+pub struct RecoveryCodesGenerated {
+    pub user_id: u64,
+}
+
+#[derive(Event)]
+pub struct RecoveryCodeUsed {
+    pub user_id: u64,
+    pub remaining: usize,
+}
+
+#[derive(Event)]
+pub struct TwoFactorChallengeFailed {
+    pub user_id: u64,
+}
+
+/// Dispatches an event without letting a failing listener (for example, the audit log's database
+/// write) fail the request that triggered it...
+#[macro_export]
+macro_rules! emit {
+    ($event:expr) => {
+        if let Err(error) = $event.dispatch().await {
+            laravel::report(error);
+        }
+    };
 }

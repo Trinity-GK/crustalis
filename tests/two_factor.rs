@@ -252,11 +252,13 @@ async fn two_fa_10_admins_can_reset_another_users_2fa_but_not_their_own(app: App
 
     app.delete(format!("/admin/users/{}/two-factor", admin.id))
         .acting_as(&admin)
+        .with_session(json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } }))
         .await
         .assert_forbidden();
 
     app.delete(format!("/admin/users/{}/two-factor", user.id))
         .acting_as(&admin)
+        .with_session(json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } }))
         .await
         .assert_redirect();
 

@@ -1,0 +1,176 @@
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use laravel::auth::{Access, policy};
+use laravel::model::model;
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+use crate::models::User;
+
+/// Something a role may do. Stored as its dotted name, like `pages.publish`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Permission {
+    #[serde(rename = "admin.access")]
+    AdminAccess,
+    #[serde(rename = "pages.view")]
+    PagesView,
+    #[serde(rename = "pages.create")]
+    PagesCreate,
+    #[serde(rename = "pages.edit")]
+    PagesEdit,
+    #[serde(rename = "pages.publish")]
+    PagesPublish,
+    #[serde(rename = "pages.delete")]
+    PagesDelete,
+    #[serde(rename = "media.manage")]
+    MediaManage,
+    #[serde(rename = "users.manage")]
+    UsersManage,
+    #[serde(rename = "users.impersonate")]
+    UsersImpersonate,
+    #[serde(rename = "roles.manage")]
+    RolesManage,
+    #[serde(rename = "settings.manage")]
+    SettingsManage,
+    #[serde(rename = "audit.view")]
+    AuditView,
+    #[serde(rename = "system.manage")]
+    SystemManage,
+}
+
+impl Permission {
+    pub const ALL: [Self; 13] = [
+        Self::AdminAccess,
+        Self::PagesView,
+        Self::PagesCreate,
+        Self::PagesEdit,
+        Self::PagesPublish,
+        Self::PagesDelete,
+        Self::MediaManage,
+        Self::UsersManage,
+        Self::UsersImpersonate,
+        Self::RolesManage,
+        Self::SettingsManage,
+        Self::AuditView,
+        Self::SystemManage,
+    ];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::AdminAccess => "admin.access",
+            Self::PagesView => "pages.view",
+            Self::PagesCreate => "pages.create",
+            Self::PagesEdit => "pages.edit",
+            Self::PagesPublish => "pages.publish",
+            Self::PagesDelete => "pages.delete",
+            Self::MediaManage => "media.manage",
+            Self::UsersManage => "users.manage",
+            Self::UsersImpersonate => "users.impersonate",
+            Self::RolesManage => "roles.manage",
+            Self::SettingsManage => "settings.manage",
+            Self::AuditView => "audit.view",
+            Self::SystemManage => "system.manage",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::AdminAccess => "Open the admin panel",
+            Self::PagesView => "View all pages, including drafts",
+            Self::PagesCreate => "Create pages",
+            Self::PagesEdit => "Edit pages",
+            Self::PagesPublish => "Publish and unpublish pages",
+            Self::PagesDelete => "Delete and restore pages",
+            Self::MediaManage => "Upload and manage media",
+            Self::UsersManage => "Manage users",
+            Self::UsersImpersonate => "View the site as another user",
+            Self::RolesManage => "Manage roles and permissions",
+            Self::SettingsManage => "Change site settings",
+            Self::AuditView => "View the audit log",
+            Self::SystemManage => "Jobs, backups and system health",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|permission| permission.key() == key)
+    }
+}
+
+/// The role key that holds every permission, now and in the future.
+pub const SUPER_ROLE: &str = "admin";
+
+#[model]
+pub struct Role {
+    pub id: u64,
+    pub key: String,
+    pub name: String,
+    pub description: Option<String>,
+    /// A JSON array of permission keys; `["*"]` means every permission.
+    pub permissions: String,
+    #[default]
+    pub is_system: bool,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+impl Role {
+    pub fn permission_set(&self) -> BTreeSet<Permission> {
+        decode(&self.permissions)
+    }
+}
+
+/// The permissions a role key grants, cached for the rest of the request.
+#[laravel::once]
+pub async fn permissions_for(role_key: String) -> laravel::Result<Arc<BTreeSet<Permission>>> {
+    let role = Role::first_where(Role::key.eq(&role_key)).await?;
+
+    Ok(Arc::new(role.map(|role| role.permission_set()).unwrap_or_default()))
+}
+
+pub fn encode(permissions: &BTreeSet<Permission>) -> String {
+    serde_json::to_string(
+        &permissions
+            .iter()
+            .map(|permission| permission.key())
+            .collect::<Vec<_>>(),
+    )
+    .unwrap_or_else(|_| "[]".to_owned())
+}
+
+fn decode(permissions: &str) -> BTreeSet<Permission> {
+    let keys: Vec<String> = serde_json::from_str(permissions).unwrap_or_default();
+
+    if keys.iter().any(|key| key == "*") {
+        return Permission::ALL.into_iter().collect();
+    }
+
+    keys.iter().filter_map(|key| Permission::from_key(key)).collect()
+}
+
+pub struct RolePolicy;
+
+#[policy]
+impl RolePolicy {
+    pub async fn manage(user: &User) -> laravel::Result<bool> {
+        user.can_do(Permission::RolesManage).await
+    }
+
+    pub async fn delete(user: &User, role: &Role) -> laravel::Result<Access> {
+        if !user.can_do(Permission::RolesManage).await? {
+            return Ok(Access::deny("This action is unauthorized."));
+        }
+
+        if role.is_system {
+            return Ok(Access::deny("Built-in roles can't be deleted."));
+        }
+
+        if User::query().filter(User::role.eq(&role.key)).exists().await? {
+            return Ok(Access::deny(
+                "Move this role's users to another role before deleting it.",
+            ));
+        }
+
+        Ok(Access::allow())
+    }
+}

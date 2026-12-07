@@ -1,0 +1,640 @@
+use app::models::{AuditLog, Media, Page, PageRevision, PageStatus, PersonalAccessToken, Role, User};
+use laravel::http::client::Attachment;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+const PASSWORD: &str = "Correct-Horse-42";
+
+fn sudo() -> serde_json::Value {
+    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
+}
+
+async fn admin() -> laravel::Result<User> {
+    create!(User::factory().admin().with_two_factor() { password: PASSWORD }).await
+}
+
+async fn role(key: &str, permissions: &str) -> laravel::Result<Role> {
+    create!(Role {
+        key,
+        name: key,
+        permissions,
+    })
+    .await
+}
+
+fn database_sessions() -> Application {
+    app::testing::configure()
+        .with_env("SESSION_DRIVER", "database")
+        .create()
+}
+
+fn health_app() -> Application {
+    app::testing::configure()
+        .with_env("HEALTH_TOKEN", "health-secret")
+        .create()
+}
+
+// --- Audit log ----------------------------------------------------------------------------------
+
+#[laravel::test]
+async fn audit_1_sign_ins_and_failures_are_recorded(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: PASSWORD }).await?;
+
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", "wrong")])
+        .await;
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
+        .await;
+
+    app.assert_database_has("audit_logs", json!({ "event": "auth.failed" }))
+        .await;
+    app.assert_database_has("audit_logs", json!({ "event": "auth.login", "actor_id": user.id }))
+        .await;
+
+    let entry = AuditLog::first_where(AuditLog::event.eq("auth.login")).await?.unwrap();
+    assert!(entry.ip_address.is_some(), "the client's IP is recorded");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn audit_2_admin_changes_are_recorded(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+
+    app.post("/admin/pages")
+        .acting_as(&editor)
+        .form([
+            ("title", "About"),
+            ("slug", "about"),
+            ("body", "Hi"),
+            ("status", "draft"),
+        ])
+        .await
+        .assert_redirect();
+
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "page.created", "actor_id": editor.id, "subject_type": "page" }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn audit_3_only_auditors_can_read_the_log(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let admin = admin().await?;
+
+    app.get("/admin/audit").acting_as(&editor).await.assert_forbidden();
+    app.get("/admin/audit").acting_as(&admin).await.assert_ok();
+
+    Ok(())
+}
+
+// --- Password confirmation ("sudo mode") ---------------------------------------------------------
+
+#[laravel::test]
+async fn sudo_1_sensitive_actions_need_a_recent_password(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let user = User::factory().create().await?;
+    let url = format!("/admin/users/{}", user.id);
+
+    app.delete(&url)
+        .acting_as(&admin)
+        .header("referer", "/admin/users")
+        .await
+        .assert_redirect_to("/confirm-password");
+
+    app.delete(&url)
+        .acting_as(&admin)
+        .header("accept", "application/json")
+        .await
+        .assert_status(423);
+
+    app.assert_database_has("users", json!({ "id": user.id })).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sudo_2_confirming_lasts_three_hours(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let user = User::factory().create().await?;
+
+    app.post("/confirm-password")
+        .acting_as(&admin)
+        .form([("password", "wrong")])
+        .await
+        .assert_invalid(&["password"]);
+
+    let confirmed = app
+        .post("/confirm-password")
+        .acting_as(&admin)
+        .form([("password", PASSWORD)])
+        .await;
+    confirmed.assert_redirect();
+    assert!(confirmed.session("auth.password_confirmed_at").is_some());
+
+    let session = sudo();
+
+    app.travel(2.hours());
+    app.get(format!("/admin/users/{}/edit", user.id))
+        .acting_as(&admin)
+        .with_session(session.clone())
+        .await
+        .assert_ok();
+
+    app.travel(2.hours());
+    app.delete(format!("/admin/users/{}", user.id))
+        .acting_as(&admin)
+        .with_session(session)
+        .header("referer", "/admin/users")
+        .await
+        .assert_redirect_to("/confirm-password");
+
+    Ok(())
+}
+
+// --- Sessions and devices ------------------------------------------------------------------------
+
+#[laravel::test(app = database_sessions)]
+async fn sess_1_session_ids_never_reach_the_browser(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: PASSWORD }).await?;
+
+    let login = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
+        .await;
+
+    let page = app.get("/settings/sessions").with_cookies_from(&login).await;
+    page.assert_ok();
+
+    let ids: Vec<String> = laravel::db::table("sessions").pluck::<String>("id").await?;
+    for id in ids {
+        page.assert_dont_see(&id);
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = database_sessions)]
+async fn sess_2_another_device_can_be_signed_out(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: PASSWORD }).await?;
+
+    let phone = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
+        .await;
+    let laptop = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", PASSWORD)])
+        .await;
+
+    let ids: Vec<String> = laravel::db::table("sessions").pluck::<String>("id").await?;
+    assert_eq!(ids.len(), 2);
+
+    let laptop_hash = std::cell::RefCell::new(String::new());
+    app.get("/settings/sessions")
+        .with_cookies_from(&phone)
+        .await
+        .assert_inertia()
+        .satisfies("sessions", |sessions: Vec<serde_json::Value>| {
+            let other = sessions.iter().find(|session| session["isCurrent"] == false);
+            *laptop_hash.borrow_mut() = other
+                .and_then(|session| session["id"].as_str())
+                .unwrap_or_default()
+                .to_owned();
+            other.is_some()
+        });
+    let laptop_hash = laptop_hash.into_inner();
+
+    app.delete(format!("/settings/sessions/{laptop_hash}"))
+        .with_cookies_from(&phone)
+        .with_session(sudo())
+        .await
+        .assert_redirect();
+
+    app.get("/dashboard")
+        .with_cookies_from(&laptop)
+        .await
+        .assert_redirect_to("/login");
+    app.get("/dashboard").with_cookies_from(&phone).await.assert_ok();
+
+    Ok(())
+}
+
+// --- Roles and permissions -----------------------------------------------------------------------
+
+#[laravel::test]
+async fn perm_1_writers_can_draft_but_not_publish(app: Application) -> laravel::Result<()> {
+    role("writer", r#"["admin.access","pages.view","pages.create","pages.edit"]"#).await?;
+    let writer = User::factory().role("writer").with_two_factor().create().await?;
+
+    app.post("/admin/pages")
+        .acting_as(&writer)
+        .form([
+            ("title", "News"),
+            ("slug", "news"),
+            ("body", "Hi"),
+            ("status", "published"),
+        ])
+        .await
+        .assert_invalid(&["status"]);
+
+    app.post("/admin/pages")
+        .acting_as(&writer)
+        .form([("title", "News"), ("slug", "news"), ("body", "Hi"), ("status", "draft")])
+        .await
+        .assert_redirect();
+
+    app.get("/admin/media").acting_as(&writer).await.assert_forbidden();
+    app.get("/admin/users").acting_as(&writer).await.assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn perm_2_nobody_can_grant_more_than_they_have(app: Application) -> laravel::Result<()> {
+    role("manager", r#"["admin.access","users.manage"]"#).await?;
+    let manager = create!(User::factory().role("manager").with_two_factor() { password: PASSWORD }).await?;
+    let admin = admin().await?;
+
+    app.post("/admin/users")
+        .acting_as(&manager)
+        .form([
+            ("name", "Sneaky"),
+            ("email", "sneaky@example.com"),
+            ("role", "admin"),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
+        ])
+        .await
+        .assert_invalid(&["role"]);
+
+    app.put(format!("/admin/users/{}", admin.id))
+        .acting_as(&manager)
+        .with_session(sudo())
+        .form([("name", "Owned"), ("email", admin.email.as_str()), ("role", "user")])
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn perm_3_built_in_and_in_use_roles_cannot_be_deleted(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let editor_role = Role::first_where(Role::key.eq("editor")).await?.unwrap();
+    let custom = role("support", r#"["admin.access"]"#).await?;
+    User::factory().role("support").create().await?;
+
+    for role in [editor_role.id, custom.id] {
+        app.delete(format!("/admin/roles/{role}"))
+            .acting_as(&admin)
+            .with_session(sudo())
+            .await
+            .assert_forbidden();
+    }
+
+    Ok(())
+}
+
+// --- Trash and revisions ------------------------------------------------------------------------
+
+#[laravel::test]
+async fn page_8_deleting_moves_pages_to_a_trash(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let page = Page::factory().published().create().await?;
+
+    app.delete(format!("/admin/pages/{}", page.id))
+        .acting_as(&editor)
+        .await
+        .assert_redirect();
+
+    app.get(format!("/pages/{}", page.slug)).await.assert_not_found();
+    assert!(page.fresh().await?.unwrap().is_trashed());
+
+    app.put(format!("/admin/pages/trash/{}", page.id))
+        .acting_as(&editor)
+        .await
+        .assert_redirect();
+    app.get(format!("/pages/{}", page.slug)).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_8_the_trash_empties_itself_after_30_days(app: Application) -> laravel::Result<()> {
+    let old = Page::factory().trashed().create().await?;
+    app.travel(31.days());
+    let recent = Page::factory().trashed().create().await?;
+
+    app.command("cms:prune").await.assert_successful();
+
+    assert!(old.fresh().await?.is_none());
+    assert!(recent.fresh().await?.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_9_every_save_keeps_a_restorable_revision(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let page = create!(Page::factory() { title: "First title", body: "First body" }).await?;
+
+    app.put(format!("/admin/pages/{}", page.id))
+        .acting_as(&editor)
+        .form([
+            ("title", "Second title"),
+            ("slug", page.slug.as_str()),
+            ("body", "Second body"),
+            ("status", "draft"),
+        ])
+        .await
+        .assert_redirect();
+
+    let revision = PageRevision::first_where(PageRevision::page_id.eq(page.id))
+        .await?
+        .unwrap();
+    assert_eq!(revision.title, "First title");
+
+    app.put(format!("/admin/pages/{}/revisions/{}", page.id, revision.id))
+        .acting_as(&editor)
+        .await
+        .assert_redirect();
+
+    let page = page.fresh().await?.unwrap();
+    assert_eq!((page.title.as_str(), page.body.as_str()), ("First title", "First body"));
+    assert_eq!(
+        PageRevision::query()
+            .filter(PageRevision::page_id.eq(page.id))
+            .count()
+            .await?,
+        2,
+        "restoring keeps the version it replaced"
+    );
+
+    Ok(())
+}
+
+// --- Media ---------------------------------------------------------------------------------------
+
+#[laravel::test]
+async fn media_1_only_real_images_are_accepted(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+
+    app.post("/admin/media")
+        .acting_as(&editor)
+        .attach("file", Attachment::fake("notes.pdf", 10))
+        .await
+        .assert_invalid(&["file"]);
+
+    app.post("/admin/media")
+        .acting_as(&editor)
+        .form([("alt", "A test image")])
+        .attach("file", Attachment::fake_image("photo.png", 2000, 1000))
+        .await
+        .assert_redirect();
+
+    let media = Media::first_where(Media::original_name.eq("photo.png")).await?.unwrap();
+    assert_eq!((media.width, media.height), (2000, 1000));
+
+    let disk = laravel::storage::disk("public")?;
+    for variant in ["original", "large", "thumb"] {
+        assert!(disk.exists(&media.path(variant)).await?, "{variant} is stored");
+    }
+
+    Ok(())
+}
+
+// --- Settings, SEO, health -----------------------------------------------------------------------
+
+#[laravel::test]
+async fn set_1_site_settings_change_the_site(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    app.put("/admin/settings")
+        .acting_as(&admin)
+        .form([
+            ("site_name", "Acme News"),
+            ("tagline", "Daily"),
+            ("contact_email", "Hello@Acme.test"),
+        ])
+        .await
+        .assert_redirect();
+
+    app.get("/").await.assert_inertia().equals("appName", "Acme News");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn seo_1_the_sitemap_lists_only_live_pages(app: Application) -> laravel::Result<()> {
+    let live = Page::factory().published().create().await?;
+    let draft = Page::factory().create().await?;
+    let trashed = Page::factory().published().trashed().create().await?;
+
+    app.get("/sitemap.xml")
+        .await
+        .assert_ok()
+        .assert_header_contains("content-type", "application/xml")
+        .assert_see(&format!("/pages/{}", live.slug))
+        .assert_dont_see(&format!("/pages/{}", draft.slug))
+        .assert_dont_see(&format!("/pages/{}", trashed.slug));
+
+    app.get("/robots.txt")
+        .await
+        .assert_ok()
+        .assert_see("Sitemap:")
+        .assert_see("Disallow: /settings");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn health_1_is_hidden_without_a_token(app: Application) {
+    app.get("/health").await.assert_not_found();
+}
+
+#[laravel::test(app = health_app)]
+async fn health_2_reports_checks_to_operators(app: Application) {
+    app.get("/health")
+        .header("authorization", format!("Bearer {}", "wrong"))
+        .await
+        .assert_unauthorized();
+
+    app.get("/health")
+        .header("authorization", format!("Bearer {}", "health-secret"))
+        .await
+        .assert_ok()
+        .assert_json_path("status", "ok")
+        .assert_json_path("checks.database.status", "ok")
+        .assert_json_path("checks.storage.status", "ok");
+}
+
+// --- API tokens ----------------------------------------------------------------------------------
+
+#[laravel::test]
+async fn api_1_tokens_are_shown_once_and_stored_hashed(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let created = app
+        .post("/settings/api-tokens")
+        .acting_as(&user)
+        .with_session(sudo())
+        .form([("name", "CLI"), ("abilities[]", "profile:read")])
+        .await;
+    created.assert_redirect();
+
+    let token = created
+        .session("api_token_created")
+        .and_then(|token| token.as_str())
+        .expect("the plain token is flashed once")
+        .to_owned();
+    assert!(token.starts_with("cms_"));
+
+    let record = PersonalAccessToken::first_where(PersonalAccessToken::user_id.eq(user.id))
+        .await?
+        .unwrap();
+    assert_ne!(record.token_hash, token);
+
+    app.get("/api/me")
+        .header("authorization", format!("Bearer {}", token))
+        .await
+        .assert_ok()
+        .assert_json_path("email", user.email.as_str());
+
+    app.get("/api/pages")
+        .header("authorization", format!("Bearer {}", token))
+        .await
+        .assert_forbidden();
+
+    record.delete().await?;
+    app.get("/api/me")
+        .header("authorization", format!("Bearer {}", token))
+        .await
+        .assert_unauthorized();
+
+    Ok(())
+}
+
+// --- Impersonation -------------------------------------------------------------------------------
+
+#[laravel::test]
+async fn imp_1_admins_can_view_the_site_as_a_customer(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let customer = User::factory().create().await?;
+
+    let issued = app
+        .post(format!("/admin/users/{}/impersonate", customer.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await;
+
+    let location = issued
+        .headers()
+        .get("location")
+        .and_then(|v| v.to_str().ok())
+        .unwrap()
+        .to_owned();
+    let start = location
+        .find("/impersonate/")
+        .expect("redirects to the site's impersonation link");
+    let path = location[start..].to_owned();
+
+    let entered = app.get(&path).await;
+    entered
+        .assert_redirect_to("/dashboard")
+        .assert_authenticated_as(&customer);
+
+    app.get(&path).await.assert_not_found();
+
+    app.get("/settings/password")
+        .with_cookies_from(&entered)
+        .await
+        .assert_forbidden();
+
+    app.post("/impersonate/stop")
+        .with_cookies_from(&entered)
+        .await
+        .assert_guest();
+
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "impersonation.started", "actor_id": admin.id }),
+    )
+    .await;
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "impersonation.stopped", "actor_id": admin.id }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn imp_2_staff_cannot_be_impersonated(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let editor = User::factory().editor().create().await?;
+
+    app.post(format!("/admin/users/{}/impersonate", editor.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+// --- Translations --------------------------------------------------------------------------------
+
+#[laravel::test]
+async fn i18n_2_the_language_follows_the_browser_then_the_visitor(app: Application) {
+    app.get("/login")
+        .header("accept-language", "ja-JP,ja;q=0.9")
+        .await
+        .assert_inertia()
+        .equals("locale", "ja");
+
+    let chosen = app.put("/locale").form([("locale", "en")]).await;
+    chosen.assert_redirect();
+
+    app.get("/login")
+        .header("accept-language", "ja-JP,ja;q=0.9")
+        .with_cookies_from(&chosen)
+        .await
+        .assert_inertia()
+        .equals("locale", "en");
+
+    app.put("/locale")
+        .form([("locale", "xx")])
+        .await
+        .assert_invalid(&["locale"]);
+}
+
+// --- System --------------------------------------------------------------------------------------
+
+#[laravel::test]
+async fn sys_1_only_system_managers_see_jobs_and_backups(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let admin = admin().await?;
+
+    app.get("/admin/system").acting_as(&editor).await.assert_forbidden();
+    app.get("/admin/system").acting_as(&admin).await.assert_ok();
+
+    app.get("/admin/system/backups/..%2F..%2F.env")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_status_enum_is_shared(_app: Application) {
+    assert_eq!(serde_json::to_value(PageStatus::Published).unwrap(), "published");
+}

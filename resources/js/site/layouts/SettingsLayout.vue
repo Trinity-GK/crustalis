@@ -1,24 +1,29 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Button } from '@/site/components/ui/button';
+import { useI18n } from '@/shared/i18n';
 
 defineProps<{ title: string; description?: string }>();
 
 const page = usePage();
+const { t } = useI18n();
 
-const sections = [
-    { label: 'Profile', href: '/settings/profile' },
-    { label: 'Password', href: '/settings/password' },
-    { label: 'Two-factor authentication', href: '/settings/two-factor' },
-];
+const sections = computed(() => [
+    { label: t('Profile'), href: '/settings/profile' },
+    { label: t('Password'), href: '/settings/password' },
+    { label: t('Two-factor authentication'), href: '/settings/two-factor' },
+    { label: t('Sessions and devices'), href: '/settings/sessions' },
+    { label: t('API tokens'), href: '/settings/api-tokens' },
+]);
 </script>
 
 <template>
     <SiteLayout :title="title">
         <div class="mb-8">
-            <h1 class="text-2xl font-semibold tracking-tight">Account settings</h1>
-            <p class="text-muted-foreground">Manage your profile and how you sign in.</p>
+            <h1 class="text-2xl font-semibold tracking-tight">{{ t('Account settings') }}</h1>
+            <p class="text-muted-foreground">{{ t('Manage your profile and how you sign in.') }}</p>
         </div>
 
         <div class="flex flex-col gap-8 md:flex-row">

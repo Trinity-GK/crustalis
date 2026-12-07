@@ -6,15 +6,28 @@ use laravel::prelude::*;
 use laravel::view;
 
 use crate::config::cms::{AppRole, Cms};
-use crate::models::{Role, User};
+use crate::http::precognition::is_precognitive;
+use crate::models::{Permission, User};
 
 pub use handle_inertia_requests::HandleInertiaRequests;
 
-#[middleware]
-pub async fn require_role(auth: Auth<User>, request: Request, next: Next, role: Role) -> laravel::Result<Response> {
-    let user = auth.user().await?;
+/// How long a password confirmation lasts before sensitive actions ask again.
+pub const PASSWORD_CONFIRMATION_SECONDS: i64 = 3 * 60 * 60;
+pub const PASSWORD_CONFIRMED_AT: &str = "auth.password_confirmed_at";
 
-    laravel::abort_unless(user.is_some_and(|user| user.role >= role), 403)?;
+#[middleware]
+pub async fn require_permission(
+    auth: Auth<User>,
+    request: Request,
+    next: Next,
+    permission: Permission,
+) -> laravel::Result<Response> {
+    let allowed = match auth.user().await? {
+        Some(user) => user.can_do(permission).await?,
+        None => false,
+    };
+
+    laravel::abort_unless(allowed, 403)?;
 
     Ok(next.run(request).await)
 }
@@ -25,10 +38,9 @@ pub async fn require_staff_two_factor(auth: Auth<User>, request: Request, next: 
     let enforced = laravel::config().section::<Cms>().require_staff_two_factor;
 
     if enforced
-        && auth
-            .user()
-            .await?
-            .is_some_and(|user| user.is_staff() && !user.has_two_factor())
+        && let Some(user) = auth.user().await?
+        && !user.has_two_factor()
+        && user.is_staff().await?
     {
         return Ok(Redirect::to("/settings/two-factor")
             .with("status", "Set up two-factor authentication to use the admin panel.")
@@ -36,6 +48,34 @@ pub async fn require_staff_two_factor(auth: Auth<User>, request: Request, next: 
     }
 
     Ok(next.run(request).await)
+}
+
+/// "Sudo mode": sensitive actions need a password confirmed within the last three hours. Browsers go
+/// to `/confirm-password` and come back; JSON clients get `423 Locked`. Precognition checks pass
+/// through, since they never run the handler...
+#[middleware]
+pub async fn require_password(session: Session, request: Request, next: Next) -> laravel::Result<Response> {
+    if is_precognitive(&request) || password_recently_confirmed(&session) {
+        return Ok(next.run(request).await);
+    }
+
+    if request.wants_json() {
+        laravel::abort!(423);
+    }
+
+    if request.method().as_str() == "GET" {
+        session.put("url.intended", request.full_url());
+    } else if let Some(referer) = request.header("referer") {
+        session.put("url.intended", referer.to_owned());
+    }
+
+    Ok(Redirect::to("/confirm-password").into_response())
+}
+
+pub fn password_recently_confirmed(session: &Session) -> bool {
+    session
+        .get::<i64>(PASSWORD_CONFIRMED_AT)
+        .is_some_and(|at| laravel::now().timestamp().as_second() - at < PASSWORD_CONFIRMATION_SECONDS)
 }
 
 #[middleware]

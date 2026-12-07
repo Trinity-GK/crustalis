@@ -6,19 +6,24 @@ use laravel::rate_limit::{self, Limit};
 use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 
+use crate::emit;
+use crate::events::{Login, RecoveryCodeUsed, TwoFactorChallengeFailed};
 use crate::http::handlers::{dashboard, sessions};
 use crate::models::User;
-use crate::support::two_factor;
+use crate::support::{fingerprint, two_factor};
 
 const PENDING_LOGIN: &str = "two_factor_login";
 const CHALLENGE_SECONDS: i64 = 5 * 60;
 
-/// A login that passed the password check and is waiting for its second factor.
+/// A login that passed the password check and is waiting for its second factor. It carries a
+/// fingerprint of the password hash, so changing or resetting the password cancels the challenge
+/// (as in laravel/rust-framework#269)...
 #[derive(Serialize, Deserialize)]
 pub struct PendingLogin {
     user_id: u64,
     remember: bool,
     expires_at: i64,
+    password: String,
 }
 
 impl PendingLogin {
@@ -29,6 +34,7 @@ impl PendingLogin {
                 user_id: user.id,
                 remember,
                 expires_at: now_seconds() + CHALLENGE_SECONDS,
+                password: fingerprint::sha256(user.password.as_str()),
             },
         );
 
@@ -77,7 +83,13 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Challe
     rate_limit::check(&key, limit).await??;
 
     let user = match User::find(pending.user_id).await? {
-        Some(user) if user.has_two_factor() && !user.is_suspended() => user,
+        Some(user)
+            if user.has_two_factor()
+                && !user.is_suspended()
+                && fingerprint::sha256(user.password.as_str()) == pending.password =>
+        {
+            user
+        }
         _ => {
             session.forget(PENDING_LOGIN);
             return Ok(redirect!(sessions::create));
@@ -94,6 +106,7 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Challe
 
     if !passed {
         rate_limit::hit(&key, limit).await?;
+        emit!(TwoFactorChallengeFailed { user_id: user.id });
 
         match recovery_code {
             Some(_) => invalid!(recovery_code => "That recovery code is invalid or has already been used."),
@@ -105,6 +118,12 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Challe
     session.forget(PENDING_LOGIN);
 
     auth.login(&user).remember(pending.remember).await?;
+
+    emit!(Login {
+        user_id: user.id,
+        remember: pending.remember,
+        via_two_factor: true,
+    });
 
     Ok(Redirect::intended(dashboard::show, ()))
 }
@@ -139,11 +158,17 @@ async fn spend_recovery_code(user: &User, input: &str) -> laravel::Result<bool> 
         return Ok(false);
     };
 
+    let left = remaining.len();
     let mut user = user.clone();
     update!(user {
         two_factor_recovery_codes: remaining
     })
     .await?;
+
+    emit!(RecoveryCodeUsed {
+        user_id: user.id,
+        remaining: left,
+    });
 
     Ok(true)
 }
