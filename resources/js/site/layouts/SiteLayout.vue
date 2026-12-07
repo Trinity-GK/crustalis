@@ -86,7 +86,12 @@ router.on('navigate', () => (menuOpen.value = false));
                                 <Button as-child variant="ghost" class="justify-start">
                                     <Link href="/dashboard">{{ t('Dashboard') }}</Link>
                                 </Button>
-                                <Button as-child variant="ghost" class="justify-start">
+                                <Button
+                                    v-if="!page.props.impersonatedBy"
+                                    as-child
+                                    variant="ghost"
+                                    class="justify-start"
+                                >
                                     <Link href="/settings/profile">{{ t('Account settings') }}</Link>
                                 </Button>
                                 <Button variant="ghost" class="justify-start" @click="router.post('/logout')">

@@ -14,6 +14,8 @@ defineProps<{ name: string }>();
 
 const page = usePage();
 const twoFactorOn = computed(() => Boolean(page.props.auth.user?.two_factor_confirmed_at));
+// Staff viewing the site as this customer can't open account settings, so they aren't offered.
+const impersonating = computed(() => Boolean(page.props.impersonatedBy));
 const adminUrl = computed(() => (page.props.auth.can.managePages ? page.props.links.admin : ''));
 
 const shortcuts = computed(() => [
@@ -38,7 +40,7 @@ const shortcuts = computed(() => [
         <h1 class="text-3xl font-semibold tracking-tight">{{ t(`Hello, :name`, { name }) }}</h1>
         <p class="mt-1 text-muted-foreground">{{ t(`Here's your account at a glance.`) }}</p>
 
-        <Alert v-if="!twoFactorOn" class="mt-6">
+        <Alert v-if="!twoFactorOn && !impersonating" class="mt-6">
             <ShieldAlert />
             <AlertTitle>{{ t(`Protect your account`) }}</AlertTitle>
             <AlertDescription>
@@ -49,7 +51,11 @@ const shortcuts = computed(() => [
             </AlertDescription>
         </Alert>
 
-        <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <p v-if="impersonating" class="mt-6 text-sm text-muted-foreground">
+            {{ t(`Account settings are hidden while you view the site as this customer.`) }}
+        </p>
+
+        <div v-else class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Card v-for="shortcut in shortcuts" :key="shortcut.href" class="relative transition-shadow hover:shadow-md">
                 <CardHeader>
                     <component :is="shortcut.icon" class="mb-2 size-5 text-primary" />

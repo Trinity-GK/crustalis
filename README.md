@@ -23,6 +23,8 @@ npm run dev                          # site, admin, queue worker and Vite
 
 The two use different hostnames so their cookies stay separate, as they would on separate domains. Local development uses SQLite.
 
+To try every screen with sample data, seed the demo accounts and content (local only; it refuses to run in production): `cargo run -- db:seed demo`. It creates an admin, an editor, a writer who can't publish and a customer, all with the password in [database/seeders/demo.rs](database/seeders/demo.rs) and no 2FA, plus a translated page, a draft, a trashed page and a change waiting for approval. Set `REQUIRE_STAFF_2FA=false` to open the admin panel with them.
+
 ## Docker
 
 ```sh

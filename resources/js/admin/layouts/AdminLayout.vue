@@ -100,7 +100,11 @@ const uiLocale = useUiLocale();
                 </template>
 
                 <template #body>
-                    <slot />
+                    <!-- The panel body is a flex column; without this wrapper, cards that clip their
+                         overflow shrink to nothing on pages taller than the screen. -->
+                    <div>
+                        <slot />
+                    </div>
                 </template>
             </UDashboardPanel>
         </UDashboardGroup>

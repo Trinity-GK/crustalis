@@ -1,0 +1,106 @@
+//! Demo accounts and content for trying the app locally: `laravel db:seed demo`. Every account uses
+//! [`DEMO_PASSWORD`] and has no 2FA, so run with `REQUIRE_STAFF_2FA=false` to open the admin panel.
+//! It refuses to run in production.
+
+use laravel::db::seeder;
+use laravel::model::create;
+
+use crate::models::{Page, PageChange, PageStatus, PageTranslation, Proposal, Role, User};
+
+/// The password of every demo account. Local test data only.
+pub const DEMO_PASSWORD: &str = "Demo-Password-2026";
+
+#[seeder]
+pub async fn demo() -> laravel::Result<()> {
+    if laravel::config().app.env.is_production() {
+        return Err(laravel::Error::msg("the demo seeder never runs in production"));
+    }
+
+    if User::first_where(User::email.eq("demo-admin@example.test"))
+        .await?
+        .is_some()
+    {
+        return Ok(());
+    }
+
+    super::database().await?;
+
+    create!(Role {
+        key: "writer",
+        name: "Writer",
+        description: "Writes and edits pages; a publisher approves changes to live pages.",
+        permissions: r#"["admin.access","pages.view","pages.create","pages.edit","media.manage"]"#,
+    })
+    .await?;
+
+    let admin = account("Ada Admin", "demo-admin@example.test", "admin").await?;
+    account("Eddie Editor", "demo-editor@example.test", "editor").await?;
+    let writer = account("Wren Writer", "demo-writer@example.test", "writer").await?;
+    account("Casey Customer", "demo-customer@example.test", "user").await?;
+
+    let about = create!(Page {
+        author_id: admin.id,
+        title: "About us",
+        slug: "about",
+        excerpt: "Who we are and what we do.",
+        body: "## Our story\n\nWe build **fast, secure** websites.\n\n- Rust on the server\n- Vue in the browser",
+        status: PageStatus::Published,
+        published_at: laravel::now(),
+    })
+    .await?;
+
+    create!(PageTranslation {
+        page_id: about.id,
+        locale: "ja",
+        title: "私たちについて",
+        slug: "about",
+        excerpt: "私たちが何者で、何をしているか。",
+        body: "## 私たちの歩み\n\n**高速で安全な**ウェブサイトを作っています。",
+    })
+    .await?;
+
+    PageChange::propose(
+        &about,
+        "",
+        writer.id,
+        Proposal {
+            title: "About us",
+            slug: "about",
+            excerpt: Some("Who we are, what we do, and how to reach us.".to_owned()),
+            body: "## Our story\n\nWe build **fast, secure** websites.\n\n- Rust on the server\n- Vue in the browser\n\n## Contact\n\nWrite to hello@example.test.",
+        },
+    )
+    .await?;
+
+    create!(Page {
+        author_id: writer.id,
+        title: "Spring launch (draft)",
+        slug: "spring-launch",
+        body: "Coming soon.",
+    })
+    .await?;
+
+    create!(Page {
+        author_id: admin.id,
+        title: "Old announcement",
+        slug: "old-announcement",
+        body: "This page is in the trash.",
+        status: PageStatus::Published,
+        published_at: laravel::now(),
+        deleted_at: laravel::now(),
+    })
+    .await?;
+
+    Ok(())
+}
+
+async fn account(name: &str, email: &str, role: &str) -> laravel::Result<User> {
+    create!(User {
+        name,
+        email,
+        role,
+        password: DEMO_PASSWORD,
+        email_verified_at: laravel::now(),
+    })
+    .await
+}

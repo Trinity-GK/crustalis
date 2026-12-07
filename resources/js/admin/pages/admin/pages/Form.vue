@@ -95,7 +95,12 @@ function translationFor(code: string): PageTranslation | null {
 
 function restore(revision: PageRevision): void {
     if (!props.page) return;
-    router.put(`/admin/pages/${props.page.id}/revisions/${revision.id}`, {}, { preserveScroll: true });
+    // The restored text replaces the form's, so its state is rebuilt rather than kept...
+    router.put(
+        `/admin/pages/${props.page.id}/revisions/${revision.id}`,
+        {},
+        { preserveScroll: true, preserveState: false },
+    );
 }
 
 function submit(): void {

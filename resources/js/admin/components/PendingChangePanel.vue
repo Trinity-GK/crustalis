@@ -34,12 +34,14 @@ const differences = computed(() =>
         .filter((difference) => difference.current !== difference.proposed),
 );
 
+// Both change what the editor's form should start from, so its state is rebuilt from the new page
+// rather than kept (keeping it would let the next Save overwrite what was just approved)...
 function approve(): void {
-    router.post(`/admin/page-changes/${props.change.id}/approval`, {}, { preserveScroll: true });
+    router.post(`/admin/page-changes/${props.change.id}/approval`, {}, { preserveScroll: true, preserveState: false });
 }
 
 function discard(): void {
-    router.delete(`/admin/page-changes/${props.change.id}`, { preserveScroll: true });
+    router.delete(`/admin/page-changes/${props.change.id}`, { preserveScroll: true, preserveState: false });
 }
 </script>
 

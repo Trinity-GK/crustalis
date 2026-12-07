@@ -20,3 +20,7 @@ pub async fn database() -> laravel::Result<()> {
 
     Ok(())
 }
+
+mod demo;
+
+pub use demo::{DEMO_PASSWORD, demo};

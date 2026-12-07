@@ -9,7 +9,9 @@ import { useI18n } from '@/shared/i18n';
 const props = defineProps<{ logs: Paginated<AuditEntry>; filters: { event: string; actor: number | null } }>();
 
 const { t, locale } = useI18n();
-const event = ref(props.filters.event);
+// Select options can't have an empty value, so "all events" is `all` here and no filter on the server.
+const event = ref(props.filters.event || 'all');
+const eventFilter = computed(() => (event.value === 'all' ? '' : event.value));
 
 const columns = computed<TableColumn<AuditEntry>[]>(() => [
     { accessorKey: 'created_at', header: t('When') },
@@ -19,7 +21,7 @@ const columns = computed<TableColumn<AuditEntry>[]>(() => [
 ]);
 
 const groups = computed(() => [
-    { label: t('All events'), value: '' },
+    { label: t('All events'), value: 'all' },
     { label: t('Sign-ins and security'), value: 'auth.' },
     { label: t('Pages'), value: 'page.' },
     { label: t('Users'), value: 'user.' },
@@ -30,7 +32,11 @@ const groups = computed(() => [
 ]);
 
 function filter(): void {
-    router.get('/admin/audit', { event: event.value || undefined }, { preserveState: true, preserveScroll: true });
+    router.get(
+        '/admin/audit',
+        { event: eventFilter.value || undefined },
+        { preserveState: true, preserveScroll: true },
+    );
 }
 </script>
 
@@ -73,7 +79,10 @@ function filter(): void {
                 :page="logs.current_page"
                 :total="logs.total"
                 :items-per-page="50"
-                :to="(page: number) => `/admin/audit?page=${page}${event ? `&event=${encodeURIComponent(event)}` : ''}`"
+                :to="
+                    (page: number) =>
+                        `/admin/audit?page=${page}${eventFilter ? `&event=${encodeURIComponent(eventFilter)}` : ''}`
+                "
             />
         </div>
     </AdminLayout>
