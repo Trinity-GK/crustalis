@@ -52,6 +52,8 @@ fn site(route: &mut Router) {
     route
         .post("/impersonate/stop", impersonations::destroy)
         .middleware(Authenticate);
+
+    // `npm run make:page` adds public pages above this line.
 }
 
 fn sign_in(route: &mut Router, role: AppRole) {
@@ -240,5 +242,7 @@ fn admin(route: &mut Router) {
                         .get("/system/backups/{name}", admin::system::download)
                         .middleware(require_password);
                 });
+
+            // `npm run make:page -- admin/…` adds admin pages above this line.
         });
 }

@@ -8,12 +8,12 @@ import { Button } from '@/site/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/site/components/ui/card';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
-import { useI18n } from '@/shared/i18n';
+import { formatDate, useI18n } from '@/shared/i18n';
 import type { BrowserSession } from '@/shared/types';
 
 defineProps<{ sessions: BrowserSession[] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const others = useForm({ current_password: '' });
 
 function signOut(session: BrowserSession): void {
@@ -21,7 +21,7 @@ function signOut(session: BrowserSession): void {
 }
 
 function lastActive(date: string): string {
-    return new Date(date).toLocaleString();
+    return formatDate(date, locale.value, { dateStyle: 'medium', timeStyle: 'short', timeZoneName: 'short' });
 }
 </script>
 

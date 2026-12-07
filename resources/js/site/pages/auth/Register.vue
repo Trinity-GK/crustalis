@@ -94,7 +94,7 @@ function submit(): void {
         <template #footer>
             <p class="text-sm text-muted-foreground">
                 {{ t(`Already have an account?`) }}
-                <Link href="/login" class="font-medium text-primary hover:underline">{{ t(`Log in`) }}</Link>
+                <Link prefetch href="/login" class="font-medium text-primary hover:underline">{{ t(`Log in`) }}</Link>
             </p>
         </template>
     </AuthLayout>

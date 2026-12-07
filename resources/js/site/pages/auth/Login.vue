@@ -38,7 +38,7 @@ function submit(): void {
             <div class="grid gap-2">
                 <div class="flex items-center justify-between">
                     <Label for="password">{{ t(`Password`) }}</Label>
-                    <Link href="/forgot-password" class="text-sm text-muted-foreground hover:text-foreground">
+                    <Link prefetch href="/forgot-password" class="text-sm text-muted-foreground hover:text-foreground">
                         {{ t(`Forgot password?`) }}
                     </Link>
                 </div>
@@ -64,7 +64,7 @@ function submit(): void {
         <template #footer>
             <p v-if="page.props.canRegister" class="text-sm text-muted-foreground">
                 {{ t(`New here?`) }}
-                <Link href="/register" class="font-medium text-primary hover:underline">{{
+                <Link prefetch href="/register" class="font-medium text-primary hover:underline">{{
                     t(`Create an account`)
                 }}</Link>
             </p>

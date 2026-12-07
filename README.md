@@ -67,6 +67,27 @@ Keys are the English text, so a missing translation shows English. `server.json`
 
 **Translated pages.** In the page editor each extra language has a tab. A translation has its own title, slug, excerpt and body and lives at `/{locale}/pages/{slug}`; publishing and the trash follow the original page.
 
+## Coming from Nuxt
+
+The same ideas, with Rust on the server and Inertia instead of Nuxt's router:
+
+| Nuxt | Here |
+| --- | --- |
+| `pages/` and `nuxi add page` | Rust routes in [src/routes/web.rs](src/routes/web.rs); `npm run make:page -- pricing` (or `admin/reports`) scaffolds the handler, route, Vue page and test |
+| `useFetch` / `useAsyncData` | The handler returns the page's props; no API layer for pages |
+| Typed `$fetch` and route types | Props and shared props generated from Rust structs (`npm run types:generate`); `route('admin.pages.edit', { page: 3 })` from the Rust router |
+| `<NuxtLink>` prefetching | `<Link prefetch>` on the site; the admin prefetches any page link on hover ([resources/js/shared/prefetch.ts](resources/js/shared/prefetch.ts)) |
+| SSR + hydration | Node SSR server for the public site (`INERTIA_SSR`); the admin renders in the browser |
+| Route rules / ISR | The page cache, refreshed on every content change |
+| `useHead` / `useSeoMeta` | `<Head>`; public pages get description, canonical, Open Graph and Twitter tags from [SeoHead.vue](resources/js/site/components/SeoHead.vue), rendered on the server |
+| `@nuxtjs/color-mode` | System, light or dark, applied before first paint ([resources/js/shared/theme.ts](resources/js/shared/theme.ts)) |
+| `@nuxt/image` | Media-library images in pages get `srcset`, `sizes`, dimensions and lazy loading |
+| `@nuxtjs/i18n` | `resources/lang/<locale>/`, translated pages at `/{locale}/pages/{slug}`, server messages and email |
+| `@nuxtjs/sitemap`, robots | `/sitemap.xml` with `hreflang`, `/robots.txt` |
+| Server middleware | Rust middleware ([src/http/middleware](src/http/middleware)) |
+| Nuxt DevTools | Vue DevTools while `npm run dev` runs (Alt+Shift+D) |
+| `nuxt.config` runtime config | `.env` settings, typed as Rust config sections |
+
 **Types from Rust.** The data the server sends (models, page props and the shared props every page gets) is typed in Rust and generated into [resources/js/shared/generated](resources/js/shared/generated) with [ts-rs](https://github.com/Aleph-Alpha/ts-rs): a struct gets `#[derive(TS)] #[ts(export)]`, and `npm run types:generate` writes the TypeScript. [resources/js/shared/types.ts](resources/js/shared/types.ts) re-exports them, so renaming a field in Rust fails `npm run types:check` where Vue still uses the old name. Run it after changing those structs.
 
 **Typed routes.** `npm run routes:generate` writes [resources/js/shared/routes.ts](resources/js/shared/routes.ts) from the Rust router, so `route('admin.pages.edit', { page: 3 })` is checked by `npm run types:check`. Run it after changing routes.

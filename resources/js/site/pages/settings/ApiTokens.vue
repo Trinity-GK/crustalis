@@ -11,12 +11,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/site/components/ui/c
 import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
-import { useI18n } from '@/shared/i18n';
+import { formatDate, useI18n } from '@/shared/i18n';
 import type { ApiToken } from '@/shared/types';
 
 defineProps<{ tokens: ApiToken[]; abilities: string[]; createdToken: string | null }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const copied = ref(false);
 
 const form = useForm({ name: '', abilities: ['profile:read'] as string[], expires_in_days: '' as string | number });
@@ -124,11 +124,11 @@ function abilityList(json: string): string[] {
                             <code>{{ token.prefix }}…</code> ·
                             {{
                                 token.last_used_at
-                                    ? t(`Last used :date`, { date: new Date(token.last_used_at).toLocaleDateString() })
+                                    ? t(`Last used :date`, { date: formatDate(token.last_used_at, locale) })
                                     : t(`Never used`)
                             }}
                             <template v-if="token.expires_at">
-                                · {{ t(`Expires :date`, { date: new Date(token.expires_at).toLocaleDateString() }) }}
+                                · {{ t(`Expires :date`, { date: formatDate(token.expires_at, locale) }) }}
                             </template>
                         </p>
                         <div class="mt-1 flex gap-1">

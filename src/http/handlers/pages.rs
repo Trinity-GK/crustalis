@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::models::{LocalizedPage, Page as CmsPage, PagePolicy, PageTranslation, User};
-use crate::support::{content_cache, markdown};
+use crate::support::{content_cache, markdown, responsive_images};
 
 /// A language the page can be read in, for the language links and `hreflang` tags.
 #[derive(Serialize, Deserialize, TS)]
@@ -67,7 +67,7 @@ async fn build(original: &CmsPage, page: &LocalizedPage) -> laravel::Result<Rend
         .collect();
 
     Ok(Rendered {
-        body_html: markdown::to_safe_html(&page.page.body),
+        body_html: responsive_images::enhance(&markdown::to_safe_html(&page.page.body)).await?,
         alternates,
     })
 }

@@ -1,17 +1,24 @@
 <script setup lang="ts">
 import { Menu } from '@lucide/vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import FlashMessage from '@/site/components/FlashMessage.vue';
 import ImpersonationBanner from '@/site/components/ImpersonationBanner.vue';
 import LanguageSwitcher from '@/site/components/LanguageSwitcher.vue';
+import ThemeToggle from '@/site/components/ThemeToggle.vue';
+import SeoHead from '@/site/components/SeoHead.vue';
 import UserMenu from '@/site/components/UserMenu.vue';
 import { Button } from '@/site/components/ui/button';
 import { Separator } from '@/site/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/site/components/ui/sheet';
 import { useI18n } from '@/shared/i18n';
 
-defineProps<{ title?: string }>();
+defineProps<{
+    title?: string;
+    description?: string | null;
+    noindex?: boolean;
+    type?: 'website' | 'article';
+}>();
 
 const page = usePage();
 const { t } = useI18n();
@@ -28,14 +35,14 @@ router.on('navigate', () => (menuOpen.value = false));
 </script>
 
 <template>
-    <Head :title="title" />
+    <SeoHead :title="title" :description="description" :noindex="noindex" :type="type" />
 
     <div class="flex min-h-screen flex-col" :lang="page.props.locale">
         <ImpersonationBanner />
 
         <header class="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
             <div class="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-                <Link href="/" class="font-semibold tracking-tight">{{ page.props.appName }}</Link>
+                <Link prefetch href="/" class="font-semibold tracking-tight">{{ page.props.appName }}</Link>
 
                 <nav class="hidden items-center gap-1 md:flex">
                     <Button
@@ -46,17 +53,20 @@ router.on('navigate', () => (menuOpen.value = false));
                         size="sm"
                         :class="isActive(item.href) ? 'text-foreground' : 'text-muted-foreground'"
                     >
-                        <Link :href="item.href">{{ item.label }}</Link>
+                        <Link prefetch :href="item.href">{{ item.label }}</Link>
                     </Button>
                 </nav>
 
                 <div class="ml-auto hidden items-center gap-2 md:flex">
                     <LanguageSwitcher />
+                    <ThemeToggle />
                     <UserMenu v-if="user" :user="user" />
                     <template v-else>
-                        <Button as-child variant="ghost" size="sm"><Link href="/login">{{ t('Log in') }}</Link></Button>
+                        <Button as-child variant="ghost" size="sm"
+                            ><Link prefetch href="/login">{{ t('Log in') }}</Link></Button
+                        >
                         <Button v-if="page.props.canRegister" as-child size="sm">
-                            <Link href="/register">{{ t('Create account') }}</Link>
+                            <Link prefetch href="/register">{{ t('Create account') }}</Link>
                         </Button>
                     </template>
                 </div>
@@ -79,12 +89,12 @@ router.on('navigate', () => (menuOpen.value = false));
                                 variant="ghost"
                                 class="justify-start"
                             >
-                                <Link :href="item.href">{{ item.label }}</Link>
+                                <Link prefetch :href="item.href">{{ item.label }}</Link>
                             </Button>
                             <Separator class="my-2" />
                             <template v-if="user">
                                 <Button as-child variant="ghost" class="justify-start">
-                                    <Link href="/dashboard">{{ t('Dashboard') }}</Link>
+                                    <Link prefetch href="/dashboard">{{ t('Dashboard') }}</Link>
                                 </Button>
                                 <Button
                                     v-if="!page.props.impersonatedBy"
@@ -92,7 +102,7 @@ router.on('navigate', () => (menuOpen.value = false));
                                     variant="ghost"
                                     class="justify-start"
                                 >
-                                    <Link href="/settings/profile">{{ t('Account settings') }}</Link>
+                                    <Link prefetch href="/settings/profile">{{ t('Account settings') }}</Link>
                                 </Button>
                                 <Button variant="ghost" class="justify-start" @click="router.post('/logout')">
                                     {{ t('Log out') }}
@@ -100,14 +110,15 @@ router.on('navigate', () => (menuOpen.value = false));
                             </template>
                             <template v-else>
                                 <Button as-child variant="ghost" class="justify-start">
-                                    <Link href="/login">{{ t('Log in') }}</Link>
+                                    <Link prefetch href="/login">{{ t('Log in') }}</Link>
                                 </Button>
                                 <Button v-if="page.props.canRegister" as-child class="justify-start">
-                                    <Link href="/register">{{ t('Create account') }}</Link>
+                                    <Link prefetch href="/register">{{ t('Create account') }}</Link>
                                 </Button>
                             </template>
                             <Separator class="my-2" />
                             <LanguageSwitcher />
+                            <ThemeToggle />
                         </nav>
                     </SheetContent>
                 </Sheet>

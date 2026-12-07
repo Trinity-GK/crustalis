@@ -15,6 +15,7 @@
         "routes:generate": "node scripts/generate-routes.mjs",
         "types:generate": "node scripts/generate-types.mjs",
         "translations:check": "node scripts/check-translations.mjs",
+        "make:page": "node scripts/make-page.mjs",
         "dev:site": "nodemon --config nodemon.site.json",
         "dev:admin": "nodemon --config nodemon.admin.json"
     },
@@ -43,6 +44,7 @@
         "laravel-vite-plugin": "^3.2.0",
         "nodemon": "3.1.11",
         "shadcn-vue": "^2.9.0",
+        "vite-plugin-vue-devtools": "8.2.1",
         "vite-plus": "1.8.0",
         "vue-tsc": "^3.3.14"
     },

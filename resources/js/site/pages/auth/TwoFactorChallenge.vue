@@ -71,7 +71,9 @@ function submit(): void {
                 <button type="button" class="text-primary hover:underline" @click="toggle">
                     {{ usingRecoveryCode ? t(`Use an authenticator code`) : t(`Use a recovery code`) }}
                 </button>
-                <Link href="/login" class="text-muted-foreground hover:text-foreground">{{ t(`Start over`) }}</Link>
+                <Link prefetch href="/login" class="text-muted-foreground hover:text-foreground">{{
+                    t(`Start over`)
+                }}</Link>
             </div>
         </form>
     </AuthLayout>

@@ -4,7 +4,7 @@ import { EyeOff, Languages } from '@lucide/vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription } from '@/site/components/ui/alert';
 import type { LocalizedPage, PageAlternate } from '@/shared/types';
-import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
+import { formatDate, LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 
 const { t, locale } = useI18n();
 const shared = usePage();
@@ -12,7 +12,7 @@ const shared = usePage();
 const props = defineProps<{ page: LocalizedPage; alternates: PageAlternate[]; bodyHtml: string }>();
 
 const published = props.page.published_at
-    ? new Date(props.page.published_at).toLocaleDateString(locale.value, { dateStyle: 'long' })
+    ? formatDate(props.page.published_at, locale.value, { dateStyle: 'long' })
     : null;
 
 const others = props.alternates.filter((alternate) => alternate.locale !== props.page.locale);
@@ -24,7 +24,7 @@ function absolute(path: string): string {
 </script>
 
 <template>
-    <SiteLayout :title="page.title">
+    <SiteLayout :title="page.title" :description="page.excerpt" type="article" :noindex="page.status === 'draft'">
         <Head>
             <link
                 v-for="alternate in alternates"
@@ -51,6 +51,7 @@ function absolute(path: string): string {
                     <Languages class="size-4" />
                     {{ t('Also in') }}
                     <Link
+                        prefetch
                         v-for="alternate in others"
                         :key="alternate.locale"
                         :href="alternate.url"
@@ -64,7 +65,7 @@ function absolute(path: string): string {
 
             <!-- bodyHtml is Markdown rendered and allowlist-sanitized on the server (src/support/markdown.rs). -->
             <!-- eslint-disable-next-line vue/no-v-html -->
-            <div class="prose prose-zinc max-w-none prose-a:text-primary" v-html="bodyHtml" />
+            <div class="prose prose-zinc max-w-none dark:prose-invert prose-a:text-primary" v-html="bodyHtml" />
         </article>
     </SiteLayout>
 </template>

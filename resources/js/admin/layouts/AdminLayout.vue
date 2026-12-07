@@ -5,6 +5,7 @@ import type { NavigationMenuItem } from '@nuxt/ui';
 import { computed } from 'vue';
 import FlashToaster from '@/admin/components/FlashToaster.vue';
 import LanguageSwitcher from '@/admin/components/LanguageSwitcher.vue';
+import ThemeToggle from '@/admin/components/ThemeToggle.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { useI18n } from '@/shared/i18n';
 
@@ -95,6 +96,7 @@ const uiLocale = useUiLocale();
                         <template #right>
                             <slot name="actions" />
                             <LanguageSwitcher />
+                            <ThemeToggle />
                         </template>
                     </UDashboardNavbar>
                 </template>

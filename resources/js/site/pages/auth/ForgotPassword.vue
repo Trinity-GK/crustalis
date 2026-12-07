@@ -39,7 +39,7 @@ const form = useForm({ email: '', website: '', form_token: props.honeypot.token 
         </form>
 
         <template #footer>
-            <Link href="/login" class="text-sm text-muted-foreground hover:text-foreground">{{
+            <Link prefetch href="/login" class="text-sm text-muted-foreground hover:text-foreground">{{
                 t(`Back to log in`)
             }}</Link>
         </template>

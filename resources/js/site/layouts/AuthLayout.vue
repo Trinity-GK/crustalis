@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import SeoHead from '@/site/components/SeoHead.vue';
 import FlashMessage from '@/site/components/FlashMessage.vue';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/site/components/ui/card';
 
@@ -9,10 +10,10 @@ const page = usePage();
 </script>
 
 <template>
-    <Head :title="title" />
+    <SeoHead :title="title" :description="description" noindex />
 
     <div class="flex min-h-screen flex-col items-center justify-center gap-6 bg-muted px-4 py-12">
-        <Link href="/" class="text-lg font-semibold tracking-tight">{{ page.props.appName }}</Link>
+        <Link prefetch href="/" class="text-lg font-semibold tracking-tight">{{ page.props.appName }}</Link>
 
         <Card class="w-full max-w-sm">
             <CardHeader>

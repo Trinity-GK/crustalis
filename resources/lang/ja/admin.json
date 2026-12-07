@@ -151,7 +151,7 @@
     "Status": "ステータス",
     "Suspended": "停止中",
     "Suspended users can’t log in and are signed out right away.": "停止されたユーザーはログインできず、すぐにサインアウトされます。",
-    "System": "システム",
+    "System": "システムに合わせる",
     "Tagline": "キャッチフレーズ",
     "The admin role always has every permission.": "管理者ロールには常にすべての権限があります。",
     "The page and its revision history are removed permanently. This can't be undone.": "ページとその変更履歴は完全に削除されます。この操作は取り消せません。",
@@ -201,5 +201,8 @@
     "The live page keeps its current content until someone with publishing rights approves these changes. Saving again replaces them.": "公開権限のある人が承認するまで、公開中のページは現在の内容のままです。もう一度保存すると、この変更は置き換えられます。",
     "Live": "公開中",
     "Proposed": "変更案",
-    "No differences from the live page.": "公開中のページとの違いはありません。"
+    "No differences from the live page.": "公開中のページとの違いはありません。",
+    "Theme": "テーマ",
+    "Light": "ライト",
+    "Dark": "ダーク"
 }

@@ -48,18 +48,20 @@ const adminUrl = computed(() => (page.props.auth.can.managePages ? page.props.li
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem as-child>
-                <Link href="/dashboard"><LayoutDashboard /> {{ t(`Dashboard`) }}</Link>
+                <Link prefetch href="/dashboard"><LayoutDashboard /> {{ t(`Dashboard`) }}</Link>
             </DropdownMenuItem>
             <!-- Account settings are off limits while staff view the site as this customer. -->
             <template v-if="!page.props.impersonatedBy">
                 <DropdownMenuItem as-child>
-                    <Link href="/settings/profile"><UserRound /> {{ t(`Profile`) }}</Link>
+                    <Link prefetch href="/settings/profile"><UserRound /> {{ t(`Profile`) }}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem as-child>
-                    <Link href="/settings/password"><KeyRound /> {{ t(`Password`) }}</Link>
+                    <Link prefetch href="/settings/password"><KeyRound /> {{ t(`Password`) }}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem as-child>
-                    <Link href="/settings/two-factor"><ShieldCheck /> {{ t(`Two-factor authentication`) }}</Link>
+                    <Link prefetch href="/settings/two-factor"
+                        ><ShieldCheck /> {{ t(`Two-factor authentication`) }}</Link
+                    >
                 </DropdownMenuItem>
             </template>
             <template v-if="adminUrl">

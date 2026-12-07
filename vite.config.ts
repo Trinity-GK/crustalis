@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
+import vueDevTools from 'vite-plugin-vue-devtools';
 
 export default defineConfig({
     lint: {
@@ -57,6 +58,9 @@ export default defineConfig({
             },
         }),
         tailwindcss(),
+        // Vue DevTools while developing (like Nuxt DevTools): Alt+Shift+D opens it in the page. The
+        // pages come from Rust, not Vite's index.html, so it attaches to each app's entry instead.
+        vueDevTools({ appendTo: /resources\/js\/(site|admin)\/app\.ts$/ }),
     ]),
     // The SSR bundle carries its dependencies, so its container needs only Node and bootstrap/ssr.
     ssr: {

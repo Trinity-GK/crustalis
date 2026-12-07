@@ -110,5 +110,9 @@
     "Your name and email address.": "名前とメールアドレス。",
     "Your name and the email address you sign in with.": "名前とサインインに使うメールアドレス。",
     "Also in": "他の言語:",
-    "Account settings are hidden while you view the site as this customer.": "このお客様としてサイトを表示している間は、アカウント設定は表示されません。"
+    "Account settings are hidden while you view the site as this customer.": "このお客様としてサイトを表示している間は、アカウント設定は表示されません。",
+    "Theme": "テーマ",
+    "System": "システムに合わせる",
+    "Light": "ライト",
+    "Dark": "ダーク"
 }

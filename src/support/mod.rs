@@ -7,5 +7,6 @@ pub mod i18n;
 pub mod images;
 pub mod markdown;
 pub mod request_info;
+pub mod responsive_images;
 pub mod settings;
 pub mod two_factor;

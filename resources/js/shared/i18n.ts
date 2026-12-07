@@ -25,3 +25,17 @@ export const LANGUAGE_NAMES: Record<string, string> = {
     en: 'English',
     ja: '日本語',
 };
+
+/**
+ * A date (or date and time) in the page's language, identical on the server and in the browser.
+ * Server-rendered pages are produced in Node, whose default language and time zone differ from the
+ * visitor's; formatting with the default of either would show one text in the HTML and swap to
+ * another when Vue takes over (a hydration mismatch). Times are shown in UTC for the same reason.
+ */
+export function formatDate(
+    value: string | number | Date,
+    locale: string,
+    options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' },
+): string {
+    return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(new Date(value));
+}

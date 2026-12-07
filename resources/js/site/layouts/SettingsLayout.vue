@@ -20,7 +20,7 @@ const sections = computed(() => [
 </script>
 
 <template>
-    <SiteLayout :title="title">
+    <SiteLayout :title="title" noindex>
         <div class="mb-8">
             <h1 class="text-2xl font-semibold tracking-tight">{{ t('Account settings') }}</h1>
             <p class="text-muted-foreground">{{ t('Manage your profile and how you sign in.') }}</p>
@@ -36,7 +36,7 @@ const sections = computed(() => [
                     class="justify-start"
                     :class="page.url.startsWith(section.href) ? 'bg-muted font-medium' : 'text-muted-foreground'"
                 >
-                    <Link :href="section.href">{{ section.label }}</Link>
+                    <Link prefetch :href="section.href">{{ section.label }}</Link>
                 </Button>
             </nav>
 

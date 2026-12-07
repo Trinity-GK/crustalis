@@ -36,7 +36,7 @@ const shortcuts = computed(() => [
 </script>
 
 <template>
-    <SiteLayout :title="t(`Dashboard`)">
+    <SiteLayout :title="t(`Dashboard`)" noindex>
         <h1 class="text-3xl font-semibold tracking-tight">{{ t(`Hello, :name`, { name }) }}</h1>
         <p class="mt-1 text-muted-foreground">{{ t(`Here's your account at a glance.`) }}</p>
 
@@ -45,7 +45,11 @@ const shortcuts = computed(() => [
             <AlertTitle>{{ t(`Protect your account`) }}</AlertTitle>
             <AlertDescription>
                 {{ t(`Two-factor authentication is off.`) }}
-                <Link href="/settings/two-factor" class="font-medium text-primary underline-offset-4 hover:underline">
+                <Link
+                    prefetch
+                    href="/settings/two-factor"
+                    class="font-medium text-primary underline-offset-4 hover:underline"
+                >
                     {{ t(`Turn it on`) }}
                 </Link>
             </AlertDescription>
@@ -60,7 +64,9 @@ const shortcuts = computed(() => [
                 <CardHeader>
                     <component :is="shortcut.icon" class="mb-2 size-5 text-primary" />
                     <CardTitle>
-                        <Link :href="shortcut.href" class="after:absolute after:inset-0">{{ shortcut.title }}</Link>
+                        <Link prefetch :href="shortcut.href" class="after:absolute after:inset-0">{{
+                            shortcut.title
+                        }}</Link>
                     </CardTitle>
                     <CardDescription>{{ shortcut.description }}</CardDescription>
                 </CardHeader>

@@ -2,6 +2,7 @@
 import { useUiLocale } from '@/admin/lib/locale';
 import { Head, usePage } from '@inertiajs/vue3';
 import LanguageSwitcher from '@/admin/components/LanguageSwitcher.vue';
+import ThemeToggle from '@/admin/components/ThemeToggle.vue';
 import { useI18n } from '@/shared/i18n';
 
 defineProps<{ title: string; description?: string }>();
@@ -39,7 +40,10 @@ const { t } = useI18n();
                 <slot />
             </UCard>
 
-            <LanguageSwitcher />
+            <div class="flex items-center gap-1">
+                <LanguageSwitcher />
+                <ThemeToggle />
+            </div>
         </div>
     </UApp>
 </template>

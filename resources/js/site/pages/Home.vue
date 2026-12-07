@@ -5,16 +5,16 @@ import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/site/components/ui/card';
 import type { LocalizedPage } from '@/shared/types';
-import { useI18n } from '@/shared/i18n';
+import { formatDate, useI18n } from '@/shared/i18n';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 defineProps<{ pages: LocalizedPage[] }>();
 
 const page = usePage();
 
 function published(date: string | null): string {
-    return date ? new Date(date).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '';
+    return date ? formatDate(date, locale.value) : '';
 }
 </script>
 
@@ -26,8 +26,10 @@ function published(date: string | null): string {
                 {{ page.props.site.tagline }}
             </p>
             <div v-if="!page.props.auth.user && page.props.canRegister" class="mt-6 flex gap-3">
-                <Button as-child size="lg"><Link href="/register">{{ t(`Create an account`) }}</Link></Button>
-                <Button as-child size="lg" variant="outline"><Link href="/login">{{ t(`Log in`) }}</Link></Button>
+                <Button as-child size="lg"><Link prefetch href="/register">{{ t(`Create an account`) }}</Link></Button>
+                <Button as-child size="lg" variant="outline"
+                    ><Link prefetch href="/login">{{ t(`Log in`) }}</Link></Button
+                >
             </div>
         </section>
 
@@ -39,7 +41,7 @@ function published(date: string | null): string {
             <Card v-for="item in pages" :key="item.id" class="group relative transition-shadow hover:shadow-md">
                 <CardHeader>
                     <CardTitle class="text-lg">
-                        <Link :href="item.url" class="after:absolute after:inset-0">{{ item.title }}</Link>
+                        <Link prefetch :href="item.url" class="after:absolute after:inset-0">{{ item.title }}</Link>
                     </CardTitle>
                     <CardDescription v-if="item.excerpt" class="line-clamp-3">{{ item.excerpt }}</CardDescription>
                 </CardHeader>
