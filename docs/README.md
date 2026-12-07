@@ -18,4 +18,6 @@ A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one
 | [Business rules](business-rules.md) | Every rule the app enforces, each with the test that proves it |
 | [Roadmap: modules](roadmap.md) | Plan for Nuxt-style modules (icons, fonts, images and more) |
 
+AI coding assistants: `AGENTS.md` (read by Claude Code via `CLAUDE.md`, and by other agents) points to skills in `.agents/skills/`. The `cms-*` skills teach this app's conventions and recipes; the others cover the framework.
+
 Framework docs for the installed version live in `~/.cargo/registry/src/*/laravel-rust-0.2.0/docs`.

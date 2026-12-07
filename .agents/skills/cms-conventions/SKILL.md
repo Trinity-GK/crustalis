@@ -1,0 +1,57 @@
+---
+name: cms-conventions
+description: How this Rust CMS is put together and the rules every change must follow. Load first for any change in this repository (Rust or Vue), before the framework skills: the site/admin split, where code goes, the Vue frontend (not React), generated types and routes, translations, and the pitfalls that broke builds before.
+---
+
+# Rust CMS conventions
+
+This app is Laravel for Rust + Inertia v3 + **Vue 3** (not React: ignore React examples in the framework docs and `inertia-frontend` skill; use the Vue equivalents). Read `docs/README.md` for the full guides.
+
+## Two services, one binary
+
+`APP_ROLE` = `site` (public pages, `resources/js/site`, shadcn-vue + Tailwind, server-rendered) or `admin` (`/admin`, `resources/js/admin`, Nuxt UI, browser-only). Tests use `all`.
+
+- Public routes go in `site()` in `src/routes/web.rs`; staff routes in `admin()` (already behind `Authenticate`, `require_permission(Permission::AdminAccess)`, `require_staff_two_factor`).
+- Never import site code into the admin bundle or the reverse; shared code lives in `resources/js/shared`.
+- The site's CSP allows no inline styles. New external origins (CDN, APIs) must be added in `security_headers` (`src/http/middleware/mod.rs`) from config, never hard-coded.
+
+## Where things go
+
+| Change | Place |
+| --- | --- |
+| Handler | `src/http/handlers/<resource>.rs` or `admin/<resource>.rs`; CRUD verbs only, sub-resource modules for other actions |
+| Model, policy, factory | One file in `src/models/` |
+| Permission | `Permission` enum in `src/models/`, plus the roles editor picks it up |
+| Domain helper | `src/support/<topic>.rs` |
+| Event / listener | `src/events/mod.rs`, `src/listeners/mod.rs` (grouped, not one file each) |
+| Config | Field on `Cms` (`src/config/cms.rs`) or a small `Section` struct; document it in `.env.example` and `docs/configuration.md` |
+| Vue page | `resources/js/<site|admin>/pages/...`, named by the component string the handler renders |
+
+Scaffold pages with `npm run make:page -- name` or `-- admin/name` (handler, route, Vue page, test).
+
+## Types and routes come from Rust
+
+- Any struct sent to the browser: `#[derive(Serialize, TS)] #[ts(export)]`, usually `#[serde(rename_all = "camelCase")]`. Run `npm run types:generate`; import from `@/shared/types`.
+- After any route change run `npm run routes:generate`; link with `route('admin.pages.edit', { page: id })` from `@/shared/routes`, never hand-written URLs in new code.
+- CI fails if either generated file is stale. Commit them.
+
+## Strings and languages
+
+- Every UI string in Vue goes through `t('English text')` (`useI18n` from `@/shared/i18n`) and needs a Japanese entry in `resources/lang/ja/site.json` or `admin.json`.
+- Server text (flash toasts, validation, emails, audit log descriptions) is English in Rust; add the Japanese to `resources/lang/ja/server.json` (`messages`, and `attributes` for new field names).
+- `npm run translations:check` must pass.
+
+## Pitfalls that bit us
+
+- **Shared props shadow:** a page prop named like a shared one (`links`, `auth`, `site`, `locale`, `messages`, `realtime`, `examples`) silently replaces it. Pick another name.
+- **SEO titles:** set `<title>` and description on the server with `laravel::head::merge(Head::new().title(..))` in the handler; Vue `<Head>` alone is invisible to crawlers.
+- **SSR safety:** no `window`/`document` in site templates or setup; use `onMounted` or `<ClientOnly>`. Format dates with `formatDate` / `<LocalTime>` to avoid hydration mismatches.
+- **Tests and `.env`:** CI copies `.env.example`. A test that depends on a flag must set it with `.with_env(..)`.
+- **Realtime:** broadcasts that update an open screen use `immediately` (queued ones wait seconds for the worker). See `cms-realtime`.
+- **Windows:** a running dev server locks `target/debug/*.exe`. Build and test with `--target-dir target/test`.
+- **Files with CRLF and Japanese text:** edit with the editor tools or Python opened with `encoding='utf-8', newline=''`; never round-trip through cp1252.
+- **Precognition:** only `Form<T>` handlers get `.middleware(precognitive)`; a `Valid<T>` handler would save during a live check.
+
+## Before you say it's done
+
+Load `cms-verify` and run its checklist.

@@ -36,7 +36,15 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 
 ## Skills
 
-Load the relevant skill under `.agents/skills/` when working on these areas:
+Load the relevant skill under `.agents/skills/` when working on these areas. The `cms-*` skills describe this app and take precedence over the generic framework skills where they differ (for example, this app's frontend is Vue, not React):
+
+- `cms-conventions` — Load first for any change: site/admin split, where code goes, generated types and routes, translations, known pitfalls.
+- `cms-admin-feature` — Adding admin screens and CRUD: permissions, policies, routes, Nuxt UI pages, navigation, audit log, tests.
+- `cms-site-page` — Public pages: SEO on the server, content cache, SSR-safe Vue, shadcn-vue.
+- `cms-realtime` — Live updates: broadcast events, channel rules, live props, presence, whispers.
+- `cms-verify` — The checklist before a change is done, and browser checks with demo data.
+
+Framework skills:
 
 - `writing-laravel-rust-apps` — Locating version-matched framework docs, application structure, resource handlers, action functions, and Rust style.
 - `database-and-models` — Models, typed queries, relationships, forward-only migrations, schema builder, and factories.

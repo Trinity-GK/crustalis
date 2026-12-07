@@ -1,0 +1,67 @@
+---
+name: cms-site-page
+description: Recipe for adding or changing a public page on the site service of this CMS (shadcn-vue + Tailwind, server-rendered), including SEO tags, caching, prefetching and SSR-safe code. Use for anything public-facing outside /admin.
+---
+
+# Adding a public site page
+
+Follow `cms-conventions`. Reference implementations: `src/http/handlers/home.rs`, `pages.rs`, `examples.rs` and `resources/js/site/pages/`.
+
+## Scaffold
+
+`npm run make:page -- pricing` creates the handler, the route in `site()`, `resources/js/site/pages/Pricing.vue` and a test. Then `npm run routes:generate`.
+
+## Handler
+
+```rust
+use laravel::head::{self, Head};
+use laravel::inertia::{self, Page, props};
+
+pub async fn show() -> laravel::Result<Page> {
+    head::merge(Head::new().title("Pricing").description("Plans and prices."));
+
+    let plans = content_cache::remember("pricing", async || load_plans().await).await?;
+
+    Ok(inertia::render("Pricing", props! { plans }))
+}
+```
+
+- **Title and description on the server** (`head::merge`), rendered as `Pricing · {app name}`. Crawlers don't run JavaScript.
+- Content derived from pages: wrap in `content_cache::remember(key, ..)`. Keys are invalidated whenever content changes; include the locale in the key when the result is translated.
+- Translated content: pick the visitor's language with `i18n::current()` and `LocalizedPage::best(..)`.
+- Markdown: `responsive_images::enhance(&markdown::to_safe_html(&source)).await?` and render with `v-html` in a `prose` container. Never `v-html` anything not sanitized on the server.
+
+## Vue page
+
+```vue
+<script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import SiteLayout from '@/site/layouts/SiteLayout.vue';
+import { Card, CardHeader, CardTitle } from '@/site/components/ui/card';
+import { useI18n } from '@/shared/i18n';
+
+defineProps<{ plans: Plan[] }>();
+const { t } = useI18n();
+</script>
+
+<template>
+    <SiteLayout :title="t('Pricing')" :description="t('Plans and prices.')">
+        ...
+        <Link prefetch href="/register">{{ t('Create an account') }}</Link>
+    </SiteLayout>
+</template>
+```
+
+- Wrap in `<SiteLayout title description>` (canonical, Open Graph, Twitter tags). Add `noindex` for private pages.
+- shadcn-vue components: `npm run shadcn -- add <component>` (into `resources/js/site/components/ui`).
+- `<Link prefetch>` for internal links.
+- **SSR:** no `window`/`document`/`localStorage` during setup or render; use `onMounted` or `<ClientOnly>` with a `#fallback`. Times: `<LocalTime :value>`; dates: `formatDate(value, locale)`.
+- No inline `style` attributes (CSP); use Tailwind classes.
+- Icons: `@lucide/vue` components (until the icons module in `docs/roadmap.md` exists).
+
+## Check it
+
+- `npm run build:ssr`, start the site with `INERTIA_SSR=true`, and confirm `curl` returns the content and the right `<title>` (server-rendered) and the browser console shows no hydration warnings.
+- Test with `.assert_head().title(..)` and `.assert_inertia().component(..)`.
+
+Then run `cms-verify`.

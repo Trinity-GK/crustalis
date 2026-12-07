@@ -1,0 +1,76 @@
+---
+name: cms-admin-feature
+description: Recipe for adding a staff screen or CRUD resource to the admin panel of this CMS (route, permission, policy, handler, Nuxt UI page, navigation, audit log, toasts, translations, tests). Use when asked to add or change anything under /admin.
+---
+
+# Adding an admin feature
+
+Follow `cms-conventions` throughout. Model a real example on `src/http/handlers/admin/settings.rs` (form) and `admin/pages.rs` (list + CRUD), with pages in `resources/js/admin/pages/admin/`.
+
+## 1. Permission and policy
+
+- Add a variant to `Permission` (key like `reports.view`) if existing ones don't fit; it appears in the roles editor. Grant it to the built-in roles in the roles migration/seed only if they should have it.
+- Put a `#[policy]` struct next to the model; check with `user.authorize(ReportPolicy::view, &report).await?`. The UI hiding a button is never the check.
+
+## 2. Routes (`admin()` in `src/routes/web.rs`)
+
+```rust
+route
+    .middleware(require_permission(Permission::ReportsView))
+    .group(|route| {
+        route.get("/reports", admin::reports::index);
+        route.post("/reports", admin::reports::store).middleware(precognitive);
+    });
+```
+
+- Sensitive actions (other users' data, destructive admin changes): add `require_password` (sudo mode).
+- Uploads and expensive endpoints: add `Throttle::per_minute(n).bucket("name")`.
+- Route params must match the handler's model argument name (`{page_change}` for `page_change: PageChange`).
+
+## 3. Handler
+
+- Lists: paginate (`.paginate(20).await?.with_query_string()`), filters via `#[laravel::query]` + `Query<T>`.
+- Forms: `#[laravel::input]` struct holds the only copy of the rules; take `Form<T>` (from `crate::http::precognition`) for live validation.
+- After a change: `Entry::new("report.created", format!("Created report “{}”", name)).by(user.id).on("report", id).record().await;` then `inertia::flash("toast", "Report created.")?;` and `Ok(redirect!(index))`.
+- Every new audit description needs a Japanese pattern in `server.json` and an entry in `tests/audit_translations.rs`.
+- Data that updates while open: a live prop (see `cms-realtime`).
+
+## 4. Vue page (Nuxt UI, components auto-imported)
+
+```vue
+<script setup lang="ts">
+import { useForm } from '@inertiajs/vue3';
+import PageMeta from '@/admin/components/PageMeta.vue';
+import PageActions from '@/admin/components/PageActions.vue';
+import { useI18n } from '@/shared/i18n';
+import { route } from '@/shared/routes';
+import type { Report } from '@/shared/types';
+
+defineProps<{ reports: Report[] }>();
+const { t } = useI18n();
+const form = useForm('post', route('admin.reports.store'), { name: '' });
+</script>
+
+<template>
+    <PageMeta :title="t('Reports')" />
+    <PageActions><UButton :label="t('New report')" icon="i-lucide-plus" /></PageActions>
+    <form @submit.prevent="form.submit({ preserveScroll: true })">
+        <UFormField :label="t('Name')" name="name" :error="form.errors.name">
+            <UInput v-model="form.name" @blur="form.validate('name')" />
+        </UFormField>
+    </form>
+</template>
+```
+
+- The persistent `AdminLayout` is applied automatically by page name; don't wrap pages in it.
+- After approve/restore-style actions that replace server state, visit with `preserveState: false`.
+
+## 5. Navigation
+
+Add an `entry(t('Reports'), 'i-lucide-chart-bar', '/admin/reports', can.value.viewReports)` in `resources/js/admin/layouts/AdminLayout.vue`, and expose the flag in `Can` (`src/http/middleware/handle_inertia_requests.rs`).
+
+## 6. Tests (`tests/<area>.rs`)
+
+Cover: allowed role succeeds, missing permission gets 403, validation errors (`assert_invalid`), the audit entry, and the rule in `docs/business-rules.md` (add a rule ID and name the test after it). Staff users in tests: `User::factory().editor().with_two_factor().create().await?`.
+
+Then run `cms-verify`.
