@@ -13,6 +13,7 @@ use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations::IMPERSONATOR;
 use crate::models::{Permission, User};
 use crate::support::i18n::{self, Bundle, LocaleConfig};
+use crate::support::realtime::{self, RealtimeClient};
 use crate::support::settings;
 
 pub struct HandleInertiaRequests;
@@ -63,6 +64,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .and_then(|session| session.get::<String>("status")),
             can_register: cms.role().serves_site() && cms.registration_enabled,
             impersonated_by: impersonator,
+            realtime: realtime::client(),
             links: SharedLinks {
                 site: cms.site_url.clone().unwrap_or_default(),
                 // Visitors aren't told where the admin panel lives...
@@ -155,6 +157,8 @@ pub struct SharedProps {
     can_register: bool,
     /// The name of the admin viewing the site as this user, if any.
     impersonated_by: Option<String>,
+    /// Where to open the WebSocket for live updates; `null` when broadcasting is off.
+    realtime: Option<RealtimeClient>,
     links: SharedLinks,
     auth: SharedAuth,
 }

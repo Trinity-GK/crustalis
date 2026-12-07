@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
+use crate::events::{ContentChanged, PageSaved};
 use crate::http::precognition::Form;
 use crate::models::{
     Page as CmsPage, PageChange, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, User,
@@ -64,26 +65,25 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<PageFilters>
         query = query.filter(CmsPage::title.like(pattern.clone()) | CmsPage::slug.like(pattern));
     }
 
-    let pages = query
-        .order_by(CmsPage::updated_at.desc())
-        .order_by(CmsPage::id.desc())
-        .paginate(20)
-        .await?
-        .with_query_string();
+    let pages = async move || -> laravel::Result<_> {
+        Ok(query
+            .order_by(CmsPage::updated_at.desc())
+            .order_by(CmsPage::id.desc())
+            .paginate(20)
+            .await?
+            .with_query_string())
+    };
 
-    let trashed = CmsPage::query()
-        .filter(CmsPage::deleted_at.is_not_null())
-        .count()
-        .await?;
+    let trashed = async || CmsPage::query().filter(CmsPage::deleted_at.is_not_null()).count().await;
+    let awaiting_approval = async || PageChange::query().pluck(PageChange::page_id).await;
 
-    let awaiting_approval: Vec<u64> = PageChange::query().pluck(PageChange::page_id).await?;
-
+    // The list follows other people's edits while it's open (see `ContentChanged`).
     Ok(inertia::render(
         "admin/pages/Index",
         props! {
-            pages,
-            trashed,
-            "awaitingApproval" => awaiting_approval,
+            pages => inertia::lazy(pages).live(inertia::on(&ContentChanged {})?),
+            trashed => inertia::lazy(trashed).live(inertia::on(&ContentChanged {})?),
+            "awaitingApproval" => inertia::lazy(awaiting_approval).live(inertia::on(&ContentChanged {})?),
             "filters" => json!({ "search": search, "status": filters.status }),
             "canPublish" => user.can(PagePolicy::publish, ()).await?,
         },
@@ -189,6 +189,7 @@ pub async fn update(
         .record()
         .await;
 
+    announce(&page, &user, false).await;
     inertia::flash("toast", "Page saved.")?;
 
     Ok(redirect!(edit, &page))
@@ -243,9 +244,24 @@ async fn propose(user: &User, page: &CmsPage, input: &EditPage) -> laravel::Resu
     .record()
     .await;
 
+    announce(page, user, true).await;
     inertia::flash("toast", "Your changes were sent for approval.")?;
 
     Ok(redirect!(edit, page))
+}
+
+/// Tells everyone else with this page's editor open that it changed under them. The tab that saved
+/// already shows the result, so it's left out.
+async fn announce(page: &CmsPage, user: &User, proposed: bool) {
+    let saved = PageSaved {
+        page_id: page.id,
+        by: user.name.clone(),
+        proposed,
+    };
+
+    if let Err(error) = laravel::broadcast::event(saved).to_others().await {
+        laravel::report(error);
+    }
 }
 
 /// Moves a page to the trash. It disappears from the site and can be restored for 30 days.

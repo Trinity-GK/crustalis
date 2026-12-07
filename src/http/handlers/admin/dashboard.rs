@@ -4,19 +4,11 @@ use serde_json::json;
 
 use serde::Serialize;
 
+use crate::events::ContentChanged;
 use crate::models::{AuditLog, Media, Page as CmsPage, PageChange, Permission, User};
 use ts_rs::TS;
 
 pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
-    let live = CmsPage::query().filter(CmsPage::deleted_at.is_null());
-
-    let stats = json!({
-        "users": User::query().count().await?,
-        "pages": live.clone().count().await?,
-        "published": CmsPage::live().count().await?,
-        "media": Media::query().count().await?,
-    });
-
     let activity: Vec<AuditLog> = match user.can_do(Permission::AuditView).await? {
         true => AuditLog::query().order_by(AuditLog::id.desc()).limit(10).get().await?,
         false => {
@@ -32,15 +24,30 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     .map(AuditLog::translated)
     .collect();
 
-    let approvals = match user.can_do(Permission::PagesPublish).await? {
-        true => approvals().await?,
-        false => Vec::new(),
-    };
+    let can_approve = user.can_do(Permission::PagesPublish).await?;
 
+    // Counts and the approval queue update while the overview is open (see `ContentChanged`).
     Ok(inertia::render(
         "admin/Dashboard",
-        props! { stats, activity, approvals },
+        props! {
+            stats => inertia::lazy(stats).live(inertia::on(&ContentChanged {})?),
+            activity,
+            approvals => inertia::lazy(async move || match can_approve {
+                true => approvals().await,
+                false => Ok(Vec::new()),
+            })
+            .live(inertia::on(&ContentChanged {})?),
+        },
     ))
+}
+
+async fn stats() -> laravel::Result<serde_json::Value> {
+    Ok(json!({
+        "users": User::query().count().await?,
+        "pages": CmsPage::query().filter(CmsPage::deleted_at.is_null()).count().await?,
+        "published": CmsPage::live().count().await?,
+        "media": Media::query().count().await?,
+    }))
 }
 
 /// A change waiting for a publisher, for the overview's approval queue.

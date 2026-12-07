@@ -1,15 +1,16 @@
-//! Every authentication event lands in the audit log, and page writes refresh the public site's cache.
+//! Every authentication event lands in the audit log; page writes refresh the public site's cache and
+//! tell open admin screens (`ContentChanged`).
 
 use laravel::event::{Event, listener};
 use laravel::model::{Created, Deleted, Updated};
 use serde_json::json;
 
 use crate::events::{
-    Failed, Lockout, Login, Logout, OtherDeviceLogout, PasswordConfirmed, PasswordReset, PasswordResetLinkSent,
-    PasswordUpdated, RecoveryCodeUsed, RecoveryCodesGenerated, Registered, SessionRevoked, TwoFactorChallengeFailed,
-    TwoFactorDisabled, TwoFactorEnabled,
+    ContentChanged, Failed, Lockout, Login, Logout, OtherDeviceLogout, PasswordConfirmed, PasswordReset,
+    PasswordResetLinkSent, PasswordUpdated, RecoveryCodeUsed, RecoveryCodesGenerated, Registered, SessionRevoked,
+    TwoFactorChallengeFailed, TwoFactorDisabled, TwoFactorEnabled,
 };
-use crate::models::{Page, PageTranslation};
+use crate::models::{Page, PageChange, PageTranslation};
 use crate::support::audit::Entry;
 use crate::support::content_cache;
 
@@ -160,7 +161,7 @@ pub async fn audit_two_factor_challenge_failed(event: Event<TwoFactorChallengeFa
         .await;
 }
 
-// --- Public site cache ---------------------------------------------------------------------------
+// --- Content changes ----------------------------------------------------------------------------
 
 #[listener]
 pub async fn page_created(_: Event<Created<Page>>) {
@@ -192,8 +193,20 @@ pub async fn translation_deleted(_: Event<Deleted<PageTranslation>>) {
     content_changed().await;
 }
 
+#[listener]
+pub async fn change_proposed(_: Event<Created<PageChange>>) {
+    crate::emit!(ContentChanged {});
+}
+
+#[listener]
+pub async fn change_resolved(_: Event<Deleted<PageChange>>) {
+    crate::emit!(ContentChanged {});
+}
+
 async fn content_changed() {
     if let Err(error) = content_cache::changed().await {
         laravel::report(error);
     }
+
+    crate::emit!(ContentChanged {});
 }

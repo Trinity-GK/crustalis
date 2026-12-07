@@ -28,12 +28,12 @@ To try every screen with sample data, seed the demo accounts and content (local 
 ## Docker
 
 ```sh
-cp docker/compose.env.example docker/compose.env    # set APP_KEY and DB_PASSWORD
+cp docker/compose.env.example docker/compose.env    # set APP_KEY, DB_PASSWORD and the REVERB_APP_* values
 docker compose --env-file docker/compose.env up --build
 docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
 ```
 
-This runs Postgres, Redis, a one-off `migrate` job, and the `site`, `admin`, `worker`, `scheduler` and `ssr` containers. The site is at http://localhost:8000 and the admin at http://admin.localhost:8001. Uploaded images are on the `media` volume, which both web services mount; backups are on the `backups` volume. Redis holds the cache, sessions and queue, so `docker compose up --scale site=3` just works behind a load balancer.
+This runs Postgres, Redis, a one-off `migrate` job, and the `site`, `admin`, `worker`, `scheduler`, `ssr` and `reverb` (WebSockets, port 8080) containers. The site is at http://localhost:8000 and the admin at http://admin.localhost:8001. Uploaded images are on the `media` volume, which both web services mount; backups are on the `backups` volume. Redis holds the cache, sessions and queue, so `docker compose up --scale site=3` just works behind a load balancer.
 
 ## Deploying anywhere
 
@@ -49,6 +49,7 @@ It's one image (or one binary plus `public/`) configured entirely by environment
 | CDN | Media from `MEDIA_URL` (bucket or CDN); built JS/CSS from `ASSET_URL`; both are added to the CSP. Hashed assets and media get `Cache-Control: immutable`, so a CDN in front of the whole site works too | `MEDIA_URL`, `ASSET_URL` |
 | Scheduler | Either a long-running `schedule:work` service, or `schedule:run` every minute from cron / a Kubernetes CronJob / the platform's cron. Each task takes a cache lock, so extra runners never double-run anything | `SCHEDULE_PRUNE`, `SCHEDULE_BACKUP`, `SCHEDULE_QUEUE_FLUSH` (cron, UTC, or `off`) |
 | Health | `/up` for load balancers; `/health` (bearer token) checks database, cache, queue and storage | `HEALTH_TOKEN` |
+| WebSockets | Any Pusher-protocol server: the bundled `reverb:start` (one process, connections in memory), Laravel Cloud's managed Reverb, Pusher, or another compatible server. The app publishes to `REVERB_HOST`; browsers connect to `REVERB_PUBLIC_URL`, learned at runtime | `BROADCAST_CONNECTION=reverb`, `REVERB_*` |
 
 `schedule:list` shows each task's next run. In production the app logs a warning at startup for any setting that only works on a single server (an in-memory cache, file sessions, a local media or backup disk).
 
@@ -114,6 +115,14 @@ The same ideas, with Rust on the server and Inertia instead of Nuxt's router:
 **Typed routes.** `npm run routes:generate` writes [resources/js/shared/routes.ts](resources/js/shared/routes.ts) from the Rust router, so `route('admin.pages.edit', { page: 3 })` is checked by `npm run types:check`. Run it after changing routes.
 
 **Server-side rendering.** With `INERTIA_SSR=true`, public site pages arrive as finished HTML (good for search engines and the first paint), then Vue takes over in the browser. The admin panel always renders in the browser. Locally the Vite dev server renders them; in production `npm run build:ssr` builds `bootstrap/ssr/ssr.js`, which carries its own dependencies, and `npm run ssr` serves it on port 13714. In Docker it's the `ssr` container, reached through `SSR_URL`. If the SSR server is down, pages fall back to rendering in the browser.
+
+**Live updates (WebSockets).** Pages update while they're open, through Laravel Echo and a Reverb server. The admin's overview and pages list refresh when anyone changes content, and the page editor shows who else has the page open and warns when one of them saves. Browsers get the server's address and public key in the shared `realtime` prop, so one build runs anywhere; with `BROADCAST_CONNECTION=log` (the local default) it's `null` and pages simply aren't live. Locally, set `BROADCAST_CONNECTION=reverb` and the three `REVERB_APP_*` values, then run `npm run dev:reverb` next to `npm run dev`. Adding your own takes three steps, and the third is optional:
+
+1. **Event.** A struct in [src/events/mod.rs](src/events/mod.rs) with `#[derive(Event)] #[event(broadcast(private = "orders.{order_id}"))]`, dispatched from the handler. Only `pub` fields are sent, and every subscriber gets the same payload.
+2. **Channel.** Who may listen, in [src/routes/channels.rs](src/routes/channels.rs): `channel.private("orders.{order}", ...)` returning `true`/`false`, or `channel.presence(...)` returning the member's public details.
+3. **UI.** Either no frontend code at all, by making a prop live: `orders => inertia::lazy(load).live(inertia::on(&OrderUpdated { .. })?)` reloads just that prop when the event fires (see the dashboard and pages list). Or, from [resources/js/shared/realtime.ts](resources/js/shared/realtime.ts): `useRealtime('orders.5', 'OrderUpdated', (event) => ...)`, `usePublicRealtime(...)`, `usePresence('pages.5', userId, { PageSaved: ... })` for a reactive member list ([EditorPresence.vue](resources/js/admin/components/EditorPresence.vue)), or `useConnectionStatus()`.
+
+Dispatch with `laravel::broadcast::event(e).to_others()` to skip the tab that made the change; Inertia sends its socket ID with every request. Test broadcasts with `broadcast::fake()` and channel rules with `POST /broadcasting/auth` ([tests/realtime.rs](tests/realtime.rs)).
 
 **Page cache.** The public site caches what it builds from content: the home page list (per language), each live page's rendered Markdown and language links, and the sitemap ([src/support/content_cache.rs](src/support/content_cache.rs)). Every key includes a content version that any write to a page or translation bumps, so changes show on the next request. Drafts previewed by staff are never cached. Use a shared `CACHE_STORE` (`database` or `redis`) when you run more than one site container.
 

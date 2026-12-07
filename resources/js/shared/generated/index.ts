@@ -24,6 +24,7 @@ export type * from './PageTranslation';
 export type * from './PendingChange';
 export type * from './PermissionOption';
 export type * from './PersonalAccessToken';
+export type * from './RealtimeClient';
 export type * from './Role';
 export type * from './RoleOption';
 export type * from './RoleRow';

@@ -4,6 +4,7 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import type { TabsItem } from '@nuxt/ui';
 import { computed, ref } from 'vue';
+import EditorPresence from '@/admin/components/EditorPresence.vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import PageTranslationForm from '@/admin/components/PageTranslationForm.vue';
 import PendingChangePanel from '@/admin/components/PendingChangePanel.vue';
@@ -123,6 +124,8 @@ function submit(): void {
             target="_blank"
         />
     </PageActions>
+
+    <EditorPresence v-if="page" :page-id="page.id" />
 
     <UTabs
         v-model="activeTab"

@@ -90,6 +90,24 @@ pub struct TwoFactorChallengeFailed {
     pub user_id: u64,
 }
 
+// --- Realtime -----------------------------------------------------------------------------------
+
+/// Pages, translations or changes awaiting approval were written. Staff screens that list content
+/// (the overview, the pages list) refresh their live props when it arrives. It carries no data, so
+/// nothing reaches a subscriber that their next page load wouldn't show them anyway.
+#[derive(Event)]
+#[event(broadcast(private = "staff"))]
+pub struct ContentChanged {}
+
+/// Someone saved (or proposed a change to) a page while others may have its editor open.
+#[derive(Event)]
+#[event(broadcast(presence = "pages.{page_id}"))]
+pub struct PageSaved {
+    pub page_id: u64,
+    pub by: String,
+    pub proposed: bool,
+}
+
 /// Dispatches an event without letting a failing listener (for example, the audit log's database
 /// write) fail the request that triggered it...
 #[macro_export]

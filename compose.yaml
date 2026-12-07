@@ -7,7 +7,7 @@
 # Many instances? Put PgBouncer between them and Postgres:
 #   COMPOSE_PROFILES=pgbouncer DB_HOST=pgbouncer docker compose --env-file docker/compose.env up
 #
-#   cp docker/compose.env.example docker/compose.env   # then set APP_KEY and DB_PASSWORD
+#   cp docker/compose.env.example docker/compose.env   # then set APP_KEY, DB_PASSWORD and REVERB_APP_*
 #   docker compose --env-file docker/compose.env up --build
 #
 # Site:  http://localhost:8000          Admin: http://admin.localhost:8001
@@ -34,6 +34,15 @@ x-app: &app
         SESSION_ENCRYPT: 'true'
         CACHE_STORE: ${CACHE_STORE:-redis}
         QUEUE_CONNECTION: ${QUEUE_CONNECTION:-redis}
+        # Live updates: the app publishes to the reverb service, browsers connect to REVERB_PUBLIC_URL.
+        BROADCAST_CONNECTION: ${BROADCAST_CONNECTION:-reverb}
+        REVERB_APP_ID: ${REVERB_APP_ID:?Set REVERB_APP_ID in docker/compose.env}
+        REVERB_APP_KEY: ${REVERB_APP_KEY:?Set REVERB_APP_KEY in docker/compose.env}
+        REVERB_APP_SECRET: ${REVERB_APP_SECRET:?Set REVERB_APP_SECRET in docker/compose.env}
+        REVERB_HOST: ${REVERB_HOST:-reverb}
+        REVERB_PORT: ${REVERB_PORT:-8080}
+        REVERB_SCHEME: ${REVERB_SCHEME:-http}
+        REVERB_PUBLIC_URL: ${REVERB_PUBLIC_URL:-ws://localhost:8080}
         MAIL_MAILER: ${MAIL_MAILER:-log}
         MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
         SITE_URL: ${SITE_URL:-http://localhost:8000}
@@ -172,6 +181,24 @@ services:
         environment:
             <<: *app-env
             APP_ROLE: admin
+        healthcheck:
+            disable: true
+
+    # The WebSocket server for live updates (Pusher protocol). It keeps connections in memory, so run
+    # one; for several servers or managed TLS, point REVERB_* at Laravel Cloud's Reverb, Pusher or
+    # another Pusher-compatible server and drop this service.
+    reverb:
+        <<: *app
+        command: ['reverb:start']
+        environment:
+            <<: *app-env
+            APP_ROLE: admin
+            REVERB_SERVER_HOST: 0.0.0.0
+            REVERB_SERVER_PORT: 8080
+            # Browsers may connect only from the site and admin hostnames.
+            REVERB_APP_ALLOWED_ORIGINS: ${REVERB_APP_ALLOWED_ORIGINS:-localhost,admin.localhost}
+        ports:
+            - '8080:8080'
         healthcheck:
             disable: true
 

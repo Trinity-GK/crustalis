@@ -9,6 +9,7 @@ use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations::{self, IMPERSONATOR};
 use crate::http::precognition::{self, is_precognitive};
 use crate::models::{Permission, User};
+use crate::support::realtime;
 
 pub use handle_inertia_requests::HandleInertiaRequests;
 
@@ -176,12 +177,17 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
     let img_src = format!("'self' data:{media_origin}{asset_origin}");
     let font_src = format!("'self'{asset_origin}");
     let style_src = format!("{style_src}{asset_origin}");
+    // Live updates open a WebSocket to the Reverb server, which usually has its own host or port.
+    let connect_src = match realtime::client() {
+        Some(client) => format!("'self' {}", client.websocket_origin()),
+        None => "'self'".to_owned(),
+    };
 
     let response = response.with_header(
         "content-security-policy",
         format!(
             "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; style-src {style_src}; \
-             img-src {img_src}; font-src {font_src}; connect-src 'self'; object-src 'none'; base-uri 'self'; \
+             img-src {img_src}; font-src {font_src}; connect-src {connect_src}; object-src 'none'; base-uri 'self'; \
              form-action 'self'; frame-ancestors 'none'"
         ),
     );

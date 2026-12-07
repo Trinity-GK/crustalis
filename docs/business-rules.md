@@ -146,6 +146,13 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **DEP-4** Each maintenance task runs at its `SCHEDULE_*` cron time (UTC), or never when set to `off`. *(design)* Every task runs on one runner only and never overlaps itself, so any number of schedulers may run.
 - **DEP-5** *(design)* When the platform sets `PORT`, the app listens on it on every interface unless `SERVER_PORT`/`SERVER_HOST` say otherwise.
 
+## Live updates
+
+- **LIVE-1** Only staff (`admin.access`) may listen for content changes, and only people who may edit a page may join its editor channel. Members of an editor channel see each other's name and id, nothing else. Guests and unregistered channels are refused.
+- **LIVE-2** Saving a page, or proposing a change to it, tells staff screens that content changed (with no data) and tells everyone else in that page's editor who saved it. The tab that saved isn't told.
+- **LIVE-3** Browsers receive the WebSocket server's public address and key, never its secret. Without a WebSocket server, pages aren't live and nothing else changes. Outside debug mode, the content security policy allows connections to that address only.
+- **LIVE-4** *(design)* The overview's counts and approval queue and the pages list (pages, trash count, waiting approvals) refresh by themselves while open.
+
 ## Admin safety
 
 - **ADMIN-1** An admin can't remove their own admin role, suspend themselves, or delete themselves, so there's always at least one admin who can log in.
