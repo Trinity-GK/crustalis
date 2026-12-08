@@ -48,7 +48,8 @@ pub struct NewEntry {
     tags: Vec<String>,
     #[fill(skip)]
     #[serde(default)]
-    fields: BTreeMap<String, String>,
+    // Optional: an empty input arrives as null, which a plain `String` refuses as missing.
+    fields: BTreeMap<String, Option<String>>,
 }
 
 #[laravel::input(fills = CmsPage)]
@@ -79,7 +80,8 @@ pub struct EditEntry {
     tags: Vec<String>,
     #[fill(skip)]
     #[serde(default)]
-    fields: BTreeMap<String, String>,
+    // Optional: an empty input arrives as null, which a plain `String` refuses as missing.
+    fields: BTreeMap<String, Option<String>>,
 }
 
 #[laravel::query]

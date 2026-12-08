@@ -78,7 +78,15 @@ export default defineConfig({
             router: 'inertia',
             colorMode: false,
             // Bundle every icon the code uses so nothing is fetched from the Iconify API at runtime (CSP-safe)...
-            icon: { clientBundle: { scan: true } },
+            // TypeScript too: modules name their sidebar icons in nav.ts.
+            icon: {
+                clientBundle: {
+                    scan: {
+                        globInclude: ['{resources/js,modules}/**/*.{vue,ts}'],
+                        globExclude: ['node_modules', 'dist', 'build', '.*'],
+                    },
+                },
+            },
             ui: {
                 colors: { primary: 'indigo', neutral: 'zinc' },
             },

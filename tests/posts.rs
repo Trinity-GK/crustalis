@@ -226,3 +226,21 @@ async fn type_5_changes_are_audited_and_live_posts_need_a_publisher(app: Applica
 
     Ok(())
 }
+
+#[laravel::test]
+async fn type_1_optional_fields_can_be_left_empty(app: Application) -> laravel::Result<()> {
+    let mut input = post("empty-fields");
+    // The admin form sends every field; the browser's empty ones arrive as "" (or null).
+    input["fields"] = json!({ "byline": "", "reviewed_on": null });
+
+    app.post("/admin/content/post")
+        .acting_as(&editor().await?)
+        .json(input)
+        .await
+        .assert_redirect_to("/admin/content/post");
+
+    let item = Page::first_where(Page::slug.eq("empty-fields")).await?.unwrap();
+    assert_eq!(item.fields, None);
+
+    Ok(())
+}

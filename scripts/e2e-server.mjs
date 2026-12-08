@@ -45,7 +45,8 @@ const env = {
     SEARCH_ENGINE: 'database',
     REQUIRE_STAFF_2FA: 'false',
     REGISTRATION_ENABLED: 'true',
-    EXAMPLES_ENABLED: 'false',
+    // On, so the browser tests cover a module's settings and permissions.
+    EXAMPLES_ENABLED: 'true',
     HEALTH_TOKEN: '',
     TRUSTED_PROXIES: '',
     SITE_URL,

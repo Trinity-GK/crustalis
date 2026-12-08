@@ -135,7 +135,7 @@ impl ContentType {
     /// Checks submitted field values against this type's schema and returns them as the JSON
     /// stored in `pages.fields`. Unknown keys are refused rather than kept: nothing the schema
     /// doesn't name is ever stored or rendered.
-    pub fn check(&self, input: &BTreeMap<String, String>) -> Result<Option<String>, InvalidInput> {
+    pub fn check(&self, input: &BTreeMap<String, Option<String>>) -> Result<Option<String>, InvalidInput> {
         let mut errors = InvalidInput::new();
         let mut values = BTreeMap::new();
 
@@ -147,7 +147,11 @@ impl ContentType {
 
         for field in self.fields {
             let name = format!("fields.{}", field.key);
-            let value = input.get(field.key).map(|value| value.trim()).unwrap_or_default();
+            let value = input
+                .get(field.key)
+                .and_then(Option::as_deref)
+                .map(str::trim)
+                .unwrap_or_default();
 
             if value.is_empty() {
                 if field.required {
