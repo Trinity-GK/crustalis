@@ -61,11 +61,7 @@ function syncTsconfig(names) {
         `modules/${module}/resources/js/**/*.vue`,
     ]);
     config.include = [...core.slice(0, at), ...modules, ...core.slice(at)];
-    writeFileSync(
-        path,
-        `${JSON.stringify(config, null, 4)}
-`,
-    );
+    writeFileSync(path, `${JSON.stringify(config, null, 4)}\n`);
 }
 
 function requireName() {
