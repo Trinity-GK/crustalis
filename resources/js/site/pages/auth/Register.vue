@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import HoneypotFields from '@/site/components/HoneypotFields.vue';
 import InputError from '@/site/components/InputError.vue';
 import SocialButtons from '@/site/components/SocialButtons.vue';
+import TurnstileWidget from '@/site/components/TurnstileWidget.vue';
 import AuthLayout from '@/site/layouts/AuthLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { Input } from '@/site/components/ui/input';
@@ -12,7 +14,8 @@ import type { Honeypot } from '@/shared/types';
 
 const { t } = useI18n();
 
-const props = defineProps<{ honeypot: Honeypot; socialProviders: string[] }>();
+const props = defineProps<{ honeypot: Honeypot; socialProviders: string[]; turnstile: string | null }>();
+const captcha = ref<InstanceType<typeof TurnstileWidget>>();
 
 const form = useForm({
     name: '',
@@ -21,10 +24,16 @@ const form = useForm({
     password_confirmation: '',
     website: '',
     form_token: props.honeypot.token,
+    captcha: '',
 });
 
 function submit(): void {
-    form.post('/register', { onFinish: () => form.reset('password', 'password_confirmation') });
+    form.post('/register', {
+        onFinish: () => {
+            form.reset('password', 'password_confirmation');
+            captcha.value?.reset();
+        },
+    });
 }
 </script>
 
@@ -87,6 +96,11 @@ function submit(): void {
                     autocomplete="new-password"
                     required
                 />
+            </div>
+
+            <div v-if="turnstile" class="grid gap-2">
+                <TurnstileWidget ref="captcha" v-model="form.captcha" :site-key="turnstile" />
+                <InputError :message="form.errors.captcha" />
             </div>
 
             <Button type="submit" class="w-full" :disabled="form.processing">{{ t(`Create account`) }}</Button>

@@ -16,6 +16,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `MAGIC_LINKS_ENABLED` | `true` | Offer a one-time sign-in link by email |
 | `SOCIAL_PROVIDERS` | | Comma-separated `google`, `github`, `microsoft`; each needs `{PROVIDER}_CLIENT_ID` and `{PROVIDER}_CLIENT_SECRET`, with the callback `{APP_URL}/auth/{provider}/callback` registered at the provider |
 | `PASSWORD_BREACH_CHECK` | `true` | Refuse new passwords found in Have I Been Pwned (k-anonymity: only 5 hash characters are sent; accepted if the service is down) |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | unset | With both set, sign-up and the contact form also need a Cloudflare Turnstile check (refused if Cloudflare can't be reached) |
 | `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default and offered languages |
 | `EXAMPLES_ENABLED` | `false` | Serve `/examples` and `/admin/examples` |
 | `TRUSTED_PROXIES` | | Load balancer IPs/CIDRs (or `*`) whose forwarded headers are believed |

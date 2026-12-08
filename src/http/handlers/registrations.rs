@@ -12,7 +12,7 @@ use crate::events::Registered;
 use crate::http::handlers::{dashboard, email_verifications, social_logins};
 use crate::models::User;
 use crate::support::breached_passwords::NotBreached;
-use crate::support::{honeypot, i18n};
+use crate::support::{honeypot, i18n, turnstile};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -28,6 +28,8 @@ pub struct SignUp {
     website: Option<String>,
     #[serde(default)]
     form_token: Option<String>,
+    #[serde(default)]
+    captcha: Option<String>,
 }
 
 pub async fn create(cms: Section<Cms>) -> laravel::Result<Page> {
@@ -38,6 +40,7 @@ pub async fn create(cms: Section<Cms>) -> laravel::Result<Page> {
         props! {
             "honeypot" => honeypot::issue()?,
             "socialProviders" => social_logins::providers(&cms),
+            "turnstile" => turnstile::site_key(),
         },
     ))
 }
@@ -52,6 +55,10 @@ pub async fn store(
 
     if !honeypot::passes(form.website.as_deref(), form.form_token.as_deref()) {
         invalid!(email => "We couldn't create your account. Please reload the page and try again.");
+    }
+
+    if !turnstile::passes(form.captcha.as_deref()).await {
+        invalid!(captcha => "Please complete the check that you're not a robot.");
     }
 
     let user = create!(User {

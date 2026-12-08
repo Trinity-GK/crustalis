@@ -30,7 +30,7 @@ To try every screen with sample data, seed the demo accounts and content (local 
 ## Docker
 
 ```sh
-cp docker/compose.env.example docker/compose.env    # set APP_KEY, DB_PASSWORD and the REVERB_APP_* values
+cp docker/compose.env.example docker/compose.env    # set APP_KEY, DB_PASSWORD, REDIS_PASSWORD and the REVERB_APP_* values
 docker compose --env-file docker/compose.env up --build
 docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
 ```

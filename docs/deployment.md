@@ -5,7 +5,7 @@ One image (or one binary plus `public/`), configured by environment variables. I
 ## Docker Compose
 
 ```sh
-cp docker/compose.env.example docker/compose.env   # set APP_KEY, DB_PASSWORD, REVERB_APP_*
+cp docker/compose.env.example docker/compose.env   # set APP_KEY, DB_PASSWORD, REDIS_PASSWORD, REVERB_APP_*
 docker compose --env-file docker/compose.env up --build
 docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
 ```

@@ -7,7 +7,7 @@
 # Many instances? Put PgBouncer between them and Postgres:
 #   COMPOSE_PROFILES=pgbouncer DB_HOST=pgbouncer docker compose --env-file docker/compose.env up
 #
-#   cp docker/compose.env.example docker/compose.env   # then set APP_KEY, DB_PASSWORD and REVERB_APP_*
+#   cp docker/compose.env.example docker/compose.env   # then set APP_KEY, DB_PASSWORD, REDIS_PASSWORD and REVERB_APP_*
 #   docker compose --env-file docker/compose.env up --build
 #
 # Site:  http://localhost:8000          Admin: http://admin.localhost:8001
@@ -34,7 +34,7 @@ x-app: &app
         DB_ACQUIRE_TIMEOUT: ${DB_ACQUIRE_TIMEOUT:-10}
         DB_IDLE_TIMEOUT: ${DB_IDLE_TIMEOUT:-300}
         DB_MAX_LIFETIME: ${DB_MAX_LIFETIME:-1800}
-        REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+        REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in docker/compose.env}@redis:6379}
         SESSION_DRIVER: ${SESSION_DRIVER:-redis}
         SESSION_ENCRYPT: 'true'
         CACHE_STORE: ${CACHE_STORE:-redis}
@@ -56,6 +56,8 @@ x-app: &app
         REQUIRE_STAFF_2FA: ${REQUIRE_STAFF_2FA:-true}
         REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-true}
         PASSWORD_BREACH_CHECK: ${PASSWORD_BREACH_CHECK:-true}
+        TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+        TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
         MAGIC_LINKS_ENABLED: ${MAGIC_LINKS_ENABLED:-true}
         SOCIAL_PROVIDERS: ${SOCIAL_PROVIDERS:-}
         GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -121,8 +123,21 @@ services:
     redis:
         image: redis:7-alpine
         restart: unless-stopped
-        # Sessions and queued jobs live here too, so keep them across restarts.
-        command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+        # Sessions and queued jobs live here too, so keep them across restarts. A password, because
+        # anything else on the backend network could otherwise read sessions or queue jobs.
+        command:
+            [
+                'redis-server',
+                '--appendonly',
+                'yes',
+                '--maxmemory-policy',
+                'noeviction',
+                '--requirepass',
+                '${REDIS_PASSWORD:?Set REDIS_PASSWORD in docker/compose.env}',
+            ]
+        environment:
+            # redis-cli reads this, so the healthcheck doesn't put the password on its command line.
+            REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in docker/compose.env}
         volumes:
             - redis-data:/data
         networks: [backend]

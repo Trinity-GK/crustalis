@@ -279,6 +279,7 @@
         "Deleted their own account": "自分のアカウントを削除しました",
         "Signed in with an email link": "メールのリンクでログインしました",
         "Signed in with a linked account": "連携アカウントでログインしました",
-        "Signed in with a passkey": "パスキーでログインしました"
+        "Signed in with a passkey": "パスキーでログインしました",
+        "Please complete the check that you're not a robot.": "ロボットではないことの確認を完了してください。"
     }
 }

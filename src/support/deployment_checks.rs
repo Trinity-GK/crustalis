@@ -62,7 +62,9 @@ pub fn warnings(config: &Config) -> Vec<String> {
         bucket(&backups.disk).filter(|backup_bucket| bucket(&cms.media_disk).as_ref() == Some(backup_bucket))
     {
         warnings.push(format!(
-            "BACKUP_DISK={} is the bucket media is served from ({shared}), which is public: anyone could              download a dump of the whole database. Set BACKUP_BUCKET to a private bucket and              BACKUP_DISK=backups.",
+            "BACKUP_DISK={} is the bucket media is served from ({shared}), which is public: anyone could \
+             download a dump of the whole database. Set BACKUP_BUCKET to a private bucket and \
+             BACKUP_DISK=backups.",
             backups.disk
         ));
     }

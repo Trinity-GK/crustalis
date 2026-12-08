@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import HoneypotFields from '@/site/components/HoneypotFields.vue';
 import InputError from '@/site/components/InputError.vue';
+import TurnstileWidget from '@/site/components/TurnstileWidget.vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { Input } from '@/site/components/ui/input';
@@ -10,7 +12,8 @@ import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { Honeypot } from '@/shared/types';
 
-const props = defineProps<{ honeypot: Honeypot }>();
+const props = defineProps<{ honeypot: Honeypot; turnstile: string | null }>();
+const captcha = ref<InstanceType<typeof TurnstileWidget>>();
 const { t } = useI18n();
 
 // Precognition: each field is checked against the Rust rules (NewContactMessage) as it loses focus.
@@ -20,10 +23,15 @@ const form = useForm('post', route('contact_messages.store'), {
     message: '',
     website: '',
     form_token: props.honeypot.token,
+    captcha: '',
 });
 
 function send(): void {
-    form.submit({ preserveScroll: true, onSuccess: () => form.reset('message') });
+    form.submit({
+        preserveScroll: true,
+        onSuccess: () => form.reset('message'),
+        onFinish: () => captcha.value?.reset(),
+    });
 }
 </script>
 
@@ -76,6 +84,11 @@ function send(): void {
                     @blur="form.validate('message')"
                 />
                 <InputError :message="form.errors.message" />
+            </div>
+
+            <div v-if="turnstile" class="grid gap-2">
+                <TurnstileWidget ref="captcha" v-model="form.captcha" :site-key="turnstile" />
+                <InputError :message="form.errors.captcha" />
             </div>
 
             <div>

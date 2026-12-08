@@ -192,10 +192,7 @@ async fn dep_3_single_server_settings_are_flagged(_app: Application) {
 
 #[laravel::test(app = object_storage)]
 async fn dep_3_backups_in_the_public_media_bucket_are_flagged(_app: Application) {
-    let warnings = deployment_checks::warnings(&laravel::config()).join(
-        "
-",
-    );
+    let warnings = deployment_checks::warnings(&laravel::config()).join("\n");
 
     assert!(warnings.contains("BACKUP_BUCKET"), "{warnings}");
 }

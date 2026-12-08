@@ -60,6 +60,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **GDPR-2** Anyone can delete their own account with their current password: the account, its sessions, API tokens and contact messages from its address go; pages they wrote stay without an author and audit entries stay without naming them. The only admin can't delete themselves. Not available while impersonating.
 - **BOT-1** Sign-up has a hidden honeypot field and an encrypted timestamp. A request that fills the trap, has no valid timestamp, or arrives within 2 seconds of the form loading (or more than a day later) is refused.
 - **BOT-2** A password-reset request that fails the same check gets the normal success message, but no email is sent.
+- **BOT-3** With Turnstile keys set, sign-up and the contact form also need a token Cloudflare confirms. A missing or rejected token, or no answer from Cloudflare within 5 seconds, refuses the form. Without keys nothing is sent to Cloudflare.
 
 ## Sensitive actions (password confirmation)
 

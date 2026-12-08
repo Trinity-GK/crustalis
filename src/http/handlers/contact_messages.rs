@@ -11,7 +11,7 @@ use crate::http::precognition::Form;
 use crate::mail::ContactMessageEmail;
 use crate::models::ContactMessage;
 use crate::support::i18n::{self, LocaleConfig};
-use crate::support::{honeypot, seo, settings};
+use crate::support::{honeypot, seo, settings, turnstile};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -27,18 +27,30 @@ pub struct NewContactMessage {
     website: Option<String>,
     #[serde(default)]
     form_token: Option<String>,
+    #[serde(default)]
+    captcha: Option<String>,
 }
 
 pub async fn create() -> laravel::Result<Page> {
     seo::describe(&i18n::trans("Contact"), None).await?;
 
-    Ok(inertia::render("Contact", props! { "honeypot" => honeypot::issue()? }))
+    Ok(inertia::render(
+        "Contact",
+        props! {
+            "honeypot" => honeypot::issue()?,
+            "turnstile" => turnstile::site_key(),
+        },
+    ))
 }
 
 pub async fn store(Form(input): Form<NewContactMessage>) -> laravel::Result<Redirect> {
     // Not on a field: live validation of that field would clear it again a moment later.
     if !honeypot::passes(input.website.as_deref(), input.form_token.as_deref()) {
         invalid!(form_token => "We couldn't send your message. Please reload the page and try again.");
+    }
+
+    if !turnstile::passes(input.captcha.as_deref()).await {
+        invalid!(captcha => "Please complete the check that you're not a robot.");
     }
 
     let message = create!(ContactMessage {

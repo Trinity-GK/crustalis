@@ -42,6 +42,13 @@ pub struct Cms {
     #[env("PASSWORD_BREACH_CHECK", default = true)]
     pub password_breach_check: bool,
 
+    /// Cloudflare Turnstile keys. With both set, sign-up and the contact form also ask for a
+    /// Turnstile check on top of the built-in honeypot.
+    #[env("TURNSTILE_SITE_KEY")]
+    pub turnstile_site_key: Option<String>,
+    #[env("TURNSTILE_SECRET_KEY")]
+    pub turnstile_secret_key: Option<String>,
+
     /// Whether editors and admins must confirm 2FA before they can open the admin panel.
     #[env("REQUIRE_STAFF_2FA", default = true)]
     pub require_staff_two_factor: bool,
