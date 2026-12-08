@@ -26,7 +26,7 @@ async fn og_2_live_pages_and_the_site_have_preview_cards(app: Application) -> la
     app.get("/pages/about")
         .await
         .assert_inertia()
-        .satisfies("ogImage", |url: String| {
+        .satisfies("seo.image", |url: String| {
             url.starts_with(&format!("/og/pages/{}/card.png?locale=en&v=", page.id))
         });
 

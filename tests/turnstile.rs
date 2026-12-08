@@ -50,6 +50,7 @@ async fn captcha_1_off_without_keys(app: Application) -> laravel::Result<()> {
         .component("Contact")
         .equals("turnstile", serde_json::Value::Null);
     app.post("/contact")
+        .header("referer", "/contact")
         .json(message(""))
         .await
         .assert_redirect_to("/contact");
@@ -79,6 +80,7 @@ async fn captcha_2_forms_need_a_passing_check(app: Application) -> laravel::Resu
         .equals("turnstile", "site-key");
 
     app.post("/contact")
+        .header("referer", "/contact")
         .json(message(""))
         .await
         .assert_invalid(&["captcha"]);
@@ -94,6 +96,7 @@ async fn captcha_2_forms_need_a_passing_check(app: Application) -> laravel::Resu
     assert_eq!(User::query().count().await?, 0);
 
     app.post("/contact")
+        .header("referer", "/contact")
         .json(message("good-token"))
         .await
         .assert_redirect_to("/contact");
@@ -113,6 +116,7 @@ async fn captcha_3_an_outage_turns_the_form_away(app: Application) -> laravel::R
     let _http = client::fake().with("challenges.cloudflare.com/*", client::failed_connection());
 
     app.post("/contact")
+        .header("referer", "/contact")
         .json(message("good-token"))
         .await
         .assert_invalid(&["captcha"]);
