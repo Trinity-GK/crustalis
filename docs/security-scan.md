@@ -44,3 +44,21 @@ ZAP found no XSS (reflected or persistent), path traversal, remote file inclusio
 
 - Seed the admin's routes (e.g. from `laravel route:list`) instead of relying on ZAP's spider, which can't follow Inertia's JSON links.
 - Turn off rule 40026 (DOM XSS) with `strength: "Off"` (capitalised; `off` is rejected), or give the container more memory, because the browser it launches killed one run.
+
+## Dependency audits
+
+CI's **Dependency audit** job (`.github/workflows/ci.yml`) runs on every push and pull request:
+
+- **Rust:** `cargo deny check advisories` against the RustSec database, through the pinned `EmbarkStudios/cargo-deny-action`. RustSec advisories carry no reliable severity, so any vulnerability that isn't ignored fails the job, whatever its severity. A crate going unmaintained fails only for direct dependencies.
+- **npm:** `npm run audit` (`scripts/audit-npm.mjs`) runs `npm audit` and fails on any high or critical advisory.
+
+Run them locally with `cargo deny check advisories` (after `cargo install cargo-deny --locked`) and `npm run audit`.
+
+Ignored advisories have their reason next to them in `deny.toml` and in `scripts/audit-npm.mjs`. Remove an entry as soon as a fix is reachable.
+
+| Advisory | Package | Why it doesn't apply |
+| --- | --- | --- |
+| RUSTSEC-2023-0071 (Marvin attack) | `rsa` 0.9, through `webauthn_rp` | It is a timing side channel in decryption and signing with an RSA private key. `webauthn_rp` only verifies RS256 passkey signatures with public keys, and this app never holds an RSA private key. No fixed `rsa` release exists. |
+| RUSTSEC-2026-0387 | `crypto-bigint` 0.5, through `p256`/`p384` and `webauthn_rp` | Some constant-time operations can branch on secret values. Passkey checks only verify signatures with public keys and public data. The fix (0.7) can't be reached from the 0.13 elliptic-curve crates. |
+| RUSTSEC-2026-0620 | `curve25519-dalek` 4.1, through `ed25519-dalek` and `webauthn_rp` | It gives wrong results on the AVX-512 backend, which 4.x only selects on nightly Rust. Releases build on stable. |
+| GHSA-mrhx-c7xc-m3w5 | `zod` <4.6.6, through `shadcn-vue` | It is only in the shadcn-vue CLI, a dev tool for adding components that is pinned by an override in `package.json`. It never ships in the site or admin bundles. |

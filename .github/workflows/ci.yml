@@ -181,6 +181,26 @@ jobs:
                     exit 1
                   fi
 
+    # Known advisories that can't apply are listed, with the reason, in deny.toml (Rust) and
+    # scripts/audit-npm.mjs (npm). See docs/security-scan.md.
+    audit:
+        name: Dependency audit
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Rust advisories (cargo-deny)
+              uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+              with:
+                  command: check advisories
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+
+            - name: npm advisories (high and critical)
+              run: npm run audit
+
     frontend:
         name: Frontend (lint, types, translations, build)
         runs-on: ubuntu-latest

@@ -17,6 +17,7 @@
         "routes:generate": "node scripts/generate-routes.mjs",
         "types:generate": "node scripts/generate-types.mjs",
         "translations:check": "node scripts/check-translations.mjs",
+        "audit": "node scripts/audit-npm.mjs",
         "make": "node scripts/make.mjs",
         "make:migration": "node scripts/make-migration.mjs",
         "make:model": "node scripts/make-resource.mjs --model-only",
