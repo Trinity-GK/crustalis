@@ -62,7 +62,7 @@ wiring a `Module::content_types` hook is a small follow-up and needs no schema c
 | Piece | Where |
 | --- | --- |
 | Type registry, field kinds, field validation | `src/support/content_types.rs` |
-| Storage | `pages.content_type`, `pages.fields` (migration `2026_12_14_000000_add_content_types_to_pages`) |
+| Storage | `pages.content_type`, `pages.fields` (migration `2026_12_14_000001_add_content_types_to_pages`) |
 | Permissions | `Permission::Posts*` in `src/models/role.rs`; `PagePolicy` asks the item's type |
 | Admin CRUD | `src/http/handlers/admin/entries.rs`, `/admin/content/{type}`, `resources/js/admin/pages/admin/entries/` |
 | Site | `src/http/handlers/entries.rs`: `/blog`, `/blog/{slug}`, `/{locale}/blog/{slug}` |
