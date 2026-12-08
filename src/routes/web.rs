@@ -31,7 +31,7 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
         .without_middleware::<PreventRequestForgery>();
 
     if role.serves_site() {
-        site(route);
+        site(route, modules);
     } else {
         route.get("/", async || Redirect::to("/admin"));
     }
@@ -50,8 +50,10 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
         .without_middleware::<PreventRequestForgery>();
 }
 
-fn site(route: &mut Router) {
-    route.get("/", home::show);
+fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
+    if !modules.iter().any(|module| module.serves_home()) {
+        route.get("/", home::show);
+    }
     route.get("/pages/{*path}", pages::show);
     route.get("/{locale}/pages/{*path}", page_translations::show);
     route
