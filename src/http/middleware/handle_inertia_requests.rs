@@ -134,8 +134,10 @@ impl inertia::Middleware for HandleInertiaRequests {
     /// visitors see. The admin panel stays client-rendered, and its pages never reach the site's SSR
     /// bundle (which doesn't contain them).
     fn configure(&self, config: inertia::Config) -> inertia::Config {
-        let config = config.encrypt_history(true);
         let settings = laravel::config();
+        // Browsers only offer the Web Crypto API on secure origins: encrypting history on plain
+        // http (a LAN address in development) throws on every visit.
+        let config = config.encrypt_history(secure_origin(&settings.app.url.to_string()));
 
         if !settings.section::<laravel::config::inertia::Inertia>().ssr {
             return config;
@@ -233,4 +235,28 @@ pub struct Can {
     manage_settings: bool,
     view_audit: bool,
     manage_system: bool,
+}
+
+fn secure_origin(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("http://") else {
+        return true;
+    };
+    if rest.starts_with("[::1]") {
+        return true;
+    }
+    let host = rest.split(['/', ':']).next().unwrap_or_default();
+    host == "localhost" || host == "127.0.0.1" || host.ends_with(".localhost")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::secure_origin;
+
+    #[test]
+    fn history_is_encrypted_only_where_browsers_allow_it() {
+        assert!(secure_origin("https://www.trinity-gk.io"));
+        assert!(secure_origin("http://localhost:8001"));
+        assert!(secure_origin("http://127.0.0.1:8000"));
+        assert!(!secure_origin("http://192.168.0.34:8000"));
+    }
 }
