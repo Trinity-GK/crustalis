@@ -8,7 +8,7 @@ test('a new page goes live on the site when published', async ({ page }) => {
     await page.goto(`${ADMIN_URL}/admin/pages`);
     await page.getByRole('link', { name: 'New page' }).click();
 
-    await page.getByLabel('Title').fill('Opening hours');
+    await page.getByLabel(/^Title\*?$/).fill('Opening hours');
     await expect(page.getByLabel('Slug')).toHaveValue('opening-hours');
     await page.getByLabel('Body').fill('We are open **every day** from nine.');
     await page.getByRole('combobox', { name: 'Status' }).click();
