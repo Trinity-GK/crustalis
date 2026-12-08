@@ -3,15 +3,12 @@
 use app::http::handlers::two_factor_challenges::DAILY_LIMIT;
 use app::mail::TwoFactorAlertEmail;
 use app::models::{AuditLog, Role, User};
+use app::testing::sudo;
 use laravel::model::{create, update};
 use laravel::rate_limit;
 use laravel::testing::prelude::*;
 
 const PASSWORD: &str = "Correct-Horse-42";
-
-fn sudo() -> serde_json::Value {
-    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
-}
 
 async fn admin() -> laravel::Result<User> {
     create!(User::factory().admin().with_two_factor() { password: PASSWORD }).await

@@ -161,7 +161,12 @@ Migrations in `database/migrations/` run with the core's, in name order, once th
 
 ## Testing a module
 
-`tests/mod.rs` is compiled into the `modules` test crate ([tests/modules.rs](../tests/modules.rs)) while the module is installed, so `cargo test` runs it with the rest and `cargo test --test modules` runs only modules. Tests are ordinary feature tests with `#[laravel::test]` and `app::testing::configure()`; set the module's own settings with `.with_env(..)`, as the examples do with `EXAMPLES_ENABLED`. The module's props are under `modules.<name>` in `assert_inertia()`, and its policy origins show in the `content-security-policy` header when `APP_DEBUG=false`.
+`tests/mod.rs` is compiled into the `modules` test crate ([tests/modules.rs](../tests/modules.rs)) while the module is installed, so `cargo test` runs it with the rest and `cargo test --test modules` runs only modules. Tests are ordinary feature tests with `#[laravel::test]` and `app::testing::configure()`, plus shared helpers from `app::testing` so tests don't repeat setup:
+
+- `with_module("reviews", false)` — a test app builder with `REVIEWS_ENABLED` set; finish with `.create()`, or add more `.with_env(..)` first.
+- `staff_with(&["admin.access", "reviews.manage"]).await?` — a staff user with two-factor in a new role granting exactly those permissions (core or module ones).
+- `sudo()` — session values with the password just confirmed: `.with_session(sudo())` for routes behind password confirmation.
+- `set_module_setting("reviews", "intro", "Hi").await?` — stores a module setting as if staff had saved it. The module's props are under `modules.<name>` in `assert_inertia()`, and its policy origins show in the `content-security-policy` header when `APP_DEBUG=false`.
 
 CI removes every module, checks that the core alone builds, passes its tests and type-checks, then adds them back and checks the committed files come back unchanged.
 

@@ -1,24 +1,24 @@
 //! The example pages (`EXAMPLES_ENABLED`): off by default, staff-only in the admin, and each demo works.
 
-use app::models::{Page, Role, User};
+use app::models::{Page, User};
 use app::modules::examples::{ExampleAnnouncement, ExampleChatMessage, ExampleClicked, ExampleMessage};
+use app::testing::{set_module_setting, staff_with, sudo, with_module};
 use laravel::broadcast;
 use laravel::db;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
 fn examples_off() -> Application {
-    app::testing::configure().with_env("EXAMPLES_ENABLED", "false").create()
+    with_module("examples", false).create()
 }
 
 fn examples_on() -> Application {
-    app::testing::configure().with_env("EXAMPLES_ENABLED", "true").create()
+    with_module("examples", true).create()
 }
 
 fn examples_on_with_reverb() -> Application {
-    app::testing::configure()
+    with_module("examples", true)
         .with_envs([
-            ("EXAMPLES_ENABLED", "true"),
             ("BROADCAST_CONNECTION", "reverb"),
             ("REVERB_APP_ID", "cms"),
             ("REVERB_APP_KEY", "key"),
@@ -33,14 +33,7 @@ async fn staff() -> laravel::Result<User> {
 
 /// A role granted the module's permission next to a core one.
 async fn announcer() -> laravel::Result<User> {
-    create!(Role {
-        key: "announcer",
-        name: "Announcer",
-        permissions: r#"["admin.access","examples.announce"]"#,
-    })
-    .await?;
-
-    User::factory().role("announcer").with_two_factor().create().await
+    staff_with(&["admin.access", "examples.announce"]).await
 }
 
 #[laravel::test(app = examples_off)]
@@ -299,7 +292,7 @@ async fn ex_8_the_roles_editor_offers_the_modules_permission(app: Application) -
     app.post("/admin/roles")
         .acting_as(&admin)
         // Changing roles asks for the password again.
-        .with_session(json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } }))
+        .with_session(sudo())
         .json(json!({ "name": "Announcer", "key": "announcer", "permissions": ["admin.access", "examples.announce"] }))
         .await
         .assert_redirect();
@@ -367,12 +360,19 @@ async fn ex_9_staff_change_the_modules_settings(app: Application) -> laravel::Re
     Ok(())
 }
 
+#[laravel::test(app = examples_on)]
+async fn ex_9_the_public_page_reads_the_saved_intro(app: Application) -> laravel::Result<()> {
+    set_module_setting("examples", "intro", "Hi there").await?;
+
+    app.get("/examples").await.assert_inertia().equals("intro", "Hi there");
+
+    Ok(())
+}
+
 // --- Checks --------------------------------------------------------------------------------------
 
 fn examples_in_production() -> Application {
-    app::testing::configure()
-        .with_envs([("EXAMPLES_ENABLED", "true"), ("APP_DEBUG", "false")])
-        .create()
+    with_module("examples", true).with_env("APP_DEBUG", "false").create()
 }
 
 #[laravel::test(app = examples_in_production)]

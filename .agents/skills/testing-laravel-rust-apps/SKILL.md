@@ -64,6 +64,15 @@ async fn users_can_create_a_post(app: Application) -> laravel::Result<()> {
 }
 ```
 
+### This app's shared helpers (`app::testing`)
+
+Use these instead of hand-writing the setup (see "Testing a module" in `docs/modules.md`):
+
+- `staff_with(&["admin.access", "pages.view"]).await?` — a two-factor staff user in a fresh role granting exactly those permissions, module ones included. Don't `create!(Role { .. })` unless the test needs a named role.
+- `.with_session(sudo())` — the password confirmed just now, for routes behind password confirmation.
+- `with_module("examples", true).create()` — an app with `EXAMPLES_ENABLED` set (a builder, so more `.with_env(..)` can follow).
+- `set_module_setting("examples", "intro", "Hi").await?` — store a module setting directly.
+
 ### Request Helpers
 
 - Route URLs: `route!(posts::show, &post)?` and `.assert_redirect_to(route!(posts::index)?)` (available via `laravel::testing::prelude::*`, avoiding hardcoded path strings).

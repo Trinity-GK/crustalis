@@ -3,13 +3,10 @@
 
 use app::models::{AuditLog, Page, User, Webhook};
 use app::support::webhooks::{self, DeliverWebhook};
+use app::testing::sudo;
 use laravel::http::client;
 use laravel::model::create;
 use laravel::testing::prelude::*;
-
-fn sudo() -> serde_json::Value {
-    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
-}
 
 #[laravel::test]
 async fn hook_3_settings_admins_manage_webhooks(app: Application) -> laravel::Result<()> {

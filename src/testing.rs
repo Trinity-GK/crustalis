@@ -1,7 +1,12 @@
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
+use laravel::model::create;
+
+use crate::models::{Role, User};
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
 pub fn create() -> Application {
@@ -36,6 +41,39 @@ pub fn configure() -> ApplicationBuilder {
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()
+}
+
+/// A test application with the module `name` switched on or off through `<NAME>_ENABLED`.
+pub fn with_module(name: &str, enabled: bool) -> ApplicationBuilder {
+    configure().with_env(format!("{}_ENABLED", name.to_uppercase()), enabled.to_string())
+}
+
+/// A staff user with two-factor set up, in a new role granting exactly `permissions` (core or module
+/// keys, such as `"admin.access"` or `"reviews.manage"`).
+pub async fn staff_with(permissions: &[&str]) -> laravel::Result<User> {
+    static ROLES: AtomicUsize = AtomicUsize::new(0);
+    // The factory keeps a `&'static` role key; a few leaked strings per test run are fine.
+    let key: &'static str = format!("test-role-{}", ROLES.fetch_add(1, Ordering::Relaxed)).leak();
+    let permissions = serde_json::to_string(permissions)?;
+
+    create!(Role {
+        key,
+        name: key,
+        permissions,
+    })
+    .await?;
+
+    User::factory().role(key).with_two_factor().create().await
+}
+
+/// Session values for a password confirmed just now ("sudo mode"), for `.with_session(...)`.
+pub fn sudo() -> serde_json::Value {
+    serde_json::json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
+}
+
+/// Stores a module setting directly, as if staff had saved it in the admin.
+pub async fn set_module_setting(module: &str, key: &'static str, value: &str) -> laravel::Result<()> {
+    crate::modules::settings::save(module, &BTreeMap::from([(key, value.to_owned())])).await
 }
 
 /// sqlx panics building a URL from a drive-letter path like `G:\app\test.sqlite`, so on Windows the

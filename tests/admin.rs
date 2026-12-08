@@ -1,12 +1,8 @@
 use app::models::User;
+use app::testing::sudo;
 use laravel::testing::prelude::*;
 
 const PASSWORD: &str = "Correct-Horse-42";
-
-/// A session whose password was confirmed just now ("sudo mode").
-fn sudo() -> serde_json::Value {
-    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
-}
 
 fn app_without_staff_two_factor() -> Application {
     app::testing::configure()

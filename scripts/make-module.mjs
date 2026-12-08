@@ -337,13 +337,13 @@ async fn ${name}_1_the_site_page_renders(app: Application) {
     admin &&
         `#[laravel::test]
 async fn ${name}_2_the_admin_page_needs_the_modules_permission(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().with_two_factor().create().await?;
+    let manager = staff_with(&["admin.access", "${name}.manage"]).await?;
     // Staff, but without \`${name}.manage\` until a role grants it.
     let editor = User::factory().editor().with_two_factor().create().await?;
     let customer = User::factory().create().await?;
 
     app.get("/admin/${slug}")
-        .acting_as(&admin)
+        .acting_as(&manager)
         .await
         .assert_inertia()
         .component("admin/${name}/Index");
@@ -377,13 +377,26 @@ async fn ${name}_5_the_block_renders_sanitized(_app: Application) {
 
     assert!(html.contains(r#"<div class="${name}-block"><h2>&lt;b&gt;Hi&lt;/b&gt;</h2>"#), "{html}");
 }`,
+    `#[laravel::test]
+async fn ${name}_6_the_page_shows_the_saved_heading(app: Application) -> laravel::Result<()> {
+    set_module_setting("${name}", "heading", "Stored").await?;
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get("${site ? `/${slug}` : `/admin/${slug}`}")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("heading", "Stored");
+
+    Ok(())
+}`,
     `#[laravel::test(app = ${name}_off)]
 async fn ${name}_3_the_module_can_be_switched_off(app: Application) {
 ${[site && `    app.get("/${slug}").await.assert_not_found();`, admin && `    app.get("/admin/${slug}").await.assert_not_found();`].filter(Boolean).join('\n')}
 }
 
 fn ${name}_off() -> Application {
-    app::testing::configure().with_env("${ENV}", "false").create()
+    with_module("${name}", false).create()
 }`,
 ].filter(Boolean);
 
@@ -392,6 +405,7 @@ create(
     `//! The ${Title.toLowerCase()} module (scaffolded by \`npm run make:module\`; extend with your own rules).
 
 use app::models::User;
+use app::testing::{${admin ? 'set_module_setting, staff_with, with_module' : 'set_module_setting, with_module'}};
 use laravel::testing::prelude::*;
 
 ${tests.join('\n\n')}

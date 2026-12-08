@@ -3,12 +3,9 @@
 use std::collections::BTreeSet;
 
 use app::models::{Page, User};
+use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
-
-fn sudo() -> serde_json::Value {
-    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
-}
 
 async fn token(app: &Application, user: &User) -> String {
     app.post("/settings/api-tokens")

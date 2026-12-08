@@ -1,6 +1,7 @@
 use app::config::schedule::ScheduleConfig;
 use app::models::{Media, User};
 use app::support::{backups, deployment_checks};
+use app::testing::sudo;
 use laravel::http::client::Attachment;
 use laravel::storage;
 use laravel::testing::prelude::*;
@@ -104,7 +105,7 @@ async fn dep_1_backups_go_to_the_backup_disk_and_only_the_newest_are_kept(app: A
 
     app.get("/admin/system/backups/backup-20220101-000000.sqlite")
         .acting_as(&admin)
-        .with_session(json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } }))
+        .with_session(sudo())
         .await
         .assert_ok()
         .assert_header_contains("content-disposition", "backup-20220101-000000.sqlite");

@@ -439,11 +439,13 @@ async fn ${table}_can_be_made_by_their_factory(_app: Application) -> laravel::Re
         `//! ${Plural} in the admin (scaffolded by \`npm run make:resource\`; extend with your own rules).
 
 ${module ? `use app::models::User;\nuse app::${modelModule}::${Model};` : `use app::models::{${Model}, User};`}
+use app::testing::staff_with;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
 async fn ${table}_can_be_created_edited_and_deleted(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().with_two_factor().create().await?;
+    // ${module ? `Staff holding the module's permission manage them.` : 'Any staff member with admin access manages them.'}
+    let admin = staff_with(&[${module ? `"admin.access", "${module}.manage"` : '"admin.access"'}]).await?;
 
     app.get("${adminUrl}").acting_as(&admin).await.assert_ok();
     app.post("${adminUrl}")

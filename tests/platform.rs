@@ -1,13 +1,10 @@
 use app::models::{AuditLog, Media, Page, PageRevision, PageStatus, PersonalAccessToken, Role, User};
+use app::testing::sudo;
 use laravel::http::client::Attachment;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
 const PASSWORD: &str = "Correct-Horse-42";
-
-fn sudo() -> serde_json::Value {
-    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
-}
 
 async fn admin() -> laravel::Result<User> {
     create!(User::factory().admin().with_two_factor() { password: PASSWORD }).await

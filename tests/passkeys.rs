@@ -2,6 +2,7 @@
 //! full ceremony with a real (virtual) authenticator runs in the browser tests.
 
 use app::models::{Passkey, User};
+use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -11,10 +12,6 @@ fn app_on_localhost() -> Application {
     app::testing::configure()
         .with_env("APP_URL", "http://localhost")
         .create()
-}
-
-fn sudo() -> serde_json::Value {
-    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
 }
 
 async fn passkey_for(user: &User, name: &str) -> laravel::Result<Passkey> {

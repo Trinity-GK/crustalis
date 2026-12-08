@@ -1,15 +1,12 @@
 //! Third-party scripts load only after a visitor agrees in the consent banner.
 
 use app::models::{AuditLog, ConsentRecord, ThirdPartyScript, User};
+use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
 fn production_mode() -> Application {
     app::testing::configure().with_env("APP_DEBUG", "false").create()
-}
-
-fn sudo() -> serde_json::Value {
-    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
 }
 
 #[laravel::test]

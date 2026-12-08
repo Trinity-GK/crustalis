@@ -1,7 +1,8 @@
 //! What search engines and old links see: titles and descriptions rendered on the server, and
 //! permanent redirects from addresses a page used to have.
 
-use app::models::{Page, PageChange, Role, User};
+use app::models::{Page, PageChange, User};
+use app::testing::staff_with;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -10,14 +11,7 @@ async fn editor() -> laravel::Result<User> {
 }
 
 async fn writer() -> laravel::Result<User> {
-    create!(Role {
-        key: "writer",
-        name: "Writer",
-        permissions: r#"["admin.access","pages.view","pages.create","pages.edit"]"#,
-    })
-    .await?;
-
-    User::factory().role("writer").with_two_factor().create().await
+    staff_with(&["admin.access", "pages.view", "pages.create", "pages.edit"]).await
 }
 
 fn site_name() -> String {

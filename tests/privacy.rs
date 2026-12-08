@@ -2,14 +2,11 @@
 //! and 20).
 
 use app::models::{ContactMessage, Page, PersonalAccessToken, User};
+use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
 const PASSWORD: &str = "Correct-Horse-42";
-
-fn sudo() -> serde_json::Value {
-    json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } })
-}
 
 #[laravel::test]
 async fn gdpr_1_people_can_download_their_data(app: Application) -> laravel::Result<()> {
