@@ -29,3 +29,6 @@
 /e2e/.auth
 /test-results
 /playwright-report
+
+# File sessions from local runs
+/storage/framework/sessions/*

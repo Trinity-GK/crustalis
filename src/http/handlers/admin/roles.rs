@@ -50,6 +50,8 @@ pub struct EditRole {
 struct PermissionOption {
     key: &'static str,
     label: String,
+    /// The name of the module that adds it, for people; `None` for the core's.
+    module: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -203,11 +205,17 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, role: Role) -> la
 }
 
 fn options() -> Vec<PermissionOption> {
-    Permission::ALL
+    Permission::all()
         .into_iter()
         .map(|permission| PermissionOption {
             key: permission.key(),
             label: i18n::trans(permission.label()),
+            module: match permission {
+                Permission::Module(key) => {
+                    crate::modules::permission(key).map(|declared| crate::modules::title(declared.module))
+                }
+                _ => None,
+            },
         })
         .collect()
 }

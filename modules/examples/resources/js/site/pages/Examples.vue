@@ -13,6 +13,8 @@ defineProps<{
     recent: { title: string; url: string }[];
     renderedAt: string;
     markdown: string;
+    /** From the module's settings (Admin → Settings → Examples). */
+    intro: string;
 }>();
 
 const page = usePage();
@@ -40,6 +42,7 @@ const live = realtimeEnabled();
         description="Server rendering, SEO tags, prefetching, local time, responsive images and live updates, each working on one page."
     >
         <h1 class="mb-2 text-3xl font-semibold tracking-tight">Examples</h1>
+        <p v-if="intro" class="mb-4 max-w-2xl whitespace-pre-line">{{ intro }}</p>
         <p class="mb-10 max-w-2xl text-muted-foreground">
             Everything on this page is a working feature of the site. Each card says where its code lives.
         </p>

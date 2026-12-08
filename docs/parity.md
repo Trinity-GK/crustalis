@@ -37,7 +37,7 @@ What this base offers compared with [Nuxt](https://nuxt.com) (the frontend side)
 | `nuxt-security` | CSP with nonces, headers, rate limits, CSRF | ✅ |
 | WebSockets | Reverb + Echo, live props, presence, whispers | ✅ |
 | Forms | Precognition live validation; contact forms with an inbox | ✅ |
-| Modules / layers | In-repo modules listed in `cms.modules.json` ([modules.md](modules.md)) | 🟡 module permissions and settings panels: [roadmap](roadmap.md) |
+| Modules / layers | In-repo modules listed in `cms.modules.json` ([modules.md](modules.md)) | ✅ including module permissions and settings panels |
 
 ## Loco.rs
 

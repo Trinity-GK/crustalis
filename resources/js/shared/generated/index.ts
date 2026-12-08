@@ -41,6 +41,8 @@ export type * from './RoleOption';
 export type * from './RoleRow';
 export type * from './SearchResult';
 export type * from './ServerClock';
+export type * from './SettingField';
+export type * from './SettingOption';
 export type * from './SharedAuth';
 export type * from './SharedLinks';
 export type * from './SharedProps';

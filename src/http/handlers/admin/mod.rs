@@ -6,6 +6,7 @@ pub mod media;
 pub mod media_library;
 pub mod menu_item_positions;
 pub mod menu_items;
+pub mod module_settings;
 pub mod page_change_approvals;
 pub mod page_changes;
 pub mod page_copies;

@@ -1,0 +1,10 @@
+{
+    "messages": {
+        "Examples": "サンプル",
+        "Introduction": "紹介文",
+        "Recent pages to list": "表示する最近のページ数",
+        "Send example announcements to the public site": "公開サイトにサンプルのお知らせを送信する",
+        "Shown at the top of the public examples page.": "公開サンプルページの上部に表示されます。",
+        "You may not send announcements to the public site.": "公開サイトにお知らせを送信する権限がありません。"
+    }
+}

@@ -9,6 +9,8 @@ import { useI18n } from '@/shared/i18n';
 const props = defineProps<{
     settings: SiteSettings;
     fonts: FontChoice[];
+    /** Installed modules with settings of their own (Module::settings). */
+    moduleSettings: { name: string; title: string }[];
 }>();
 
 const { t } = useI18n();
@@ -71,4 +73,19 @@ useUnsavedChanges(form);
         </p>
         <UButton type="submit" :label="t('Save settings')" :loading="form.processing" />
     </form>
+
+    <section v-if="moduleSettings.length" class="mt-10 max-w-xl space-y-3">
+        <h2 class="text-sm font-semibold text-highlighted">{{ t('Module settings') }}</h2>
+        <div class="flex flex-wrap gap-2">
+            <UButton
+                v-for="module in moduleSettings"
+                :key="module.name"
+                :label="module.title"
+                icon="i-lucide-puzzle"
+                color="neutral"
+                variant="outline"
+                :to="`/admin/settings/modules/${module.name}`"
+            />
+        </div>
+    </section>
 </template>

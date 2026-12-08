@@ -3,10 +3,15 @@
 //!
 //! A module is compiled into the app: its Rust code (`src/lib.rs`) is a module of this crate, so it
 //! uses the models, middleware and helpers directly. It hands the core a [`Module`], and the core
-//! asks every installed module for its routes, broadcast channels, shared props and the origins its
-//! pages need in the content security policy. Anything else (events, config sections, ts-rs types)
+//! asks every installed module for its routes, broadcast channels, shared props, the origins its
+//! pages need in the content security policy, the permissions it adds to the roles editor and the
+//! settings staff edit under Admin → Settings. Anything else (events, config sections, ts-rs types)
 //! is discovered like the core's own. The frontend half (pages, admin navigation, translations) is
 //! wired up by resources/js/vite/modules.ts from the same list.
+
+pub mod settings;
+
+use std::sync::OnceLock;
 
 use laravel::broadcast::Channels;
 use laravel::config::Config;
@@ -14,7 +19,10 @@ use laravel::prelude::*;
 use serde_json::{Map, Value};
 
 use crate::config::cms::AppRole;
+use crate::models::Permission;
 use crate::support::i18n::Bundle;
+
+pub use settings::Setting;
 
 // Written by build.rs: `pub mod <name>;` per installed module, `INSTALLED` and `PAGES`.
 include!(concat!(env!("OUT_DIR"), "/modules.rs"));
@@ -50,6 +58,104 @@ pub trait Module: Sync {
     fn csp(&self, _bundle: Bundle) -> Csp {
         Csp::default()
     }
+
+    /// Permissions the module adds to the roles editor, each with its label (translated like the
+    /// core's, so add it to the module's `lang/<locale>/server.json`). Each is a
+    /// `Permission::Module` keyed `<module>.<what>`, such as `Permission::Module("reviews.manage")`;
+    /// others are left out with a warning. Admins hold them all, other roles once granted.
+    fn permissions(&self) -> &'static [(Permission, &'static str)] {
+        &[]
+    }
+
+    /// Settings staff with `settings.manage` edit under Admin → Settings, read with
+    /// [`settings::of`]. Keys are lowercase letters, digits and `_`.
+    fn settings(&self) -> &'static [Setting] {
+        &[]
+    }
+}
+
+/// A permission an installed module adds.
+#[derive(Debug, Clone, Copy)]
+pub struct ModulePermission {
+    pub module: &'static str,
+    pub permission: Permission,
+    pub label: &'static str,
+}
+
+/// Every installed module's permissions, in module order; the badly named ones left out.
+pub fn permissions() -> &'static [ModulePermission] {
+    static PERMISSIONS: OnceLock<Vec<ModulePermission>> = OnceLock::new();
+    PERMISSIONS.get_or_init(|| declared_permissions(INSTALLED))
+}
+
+/// The module permission keyed `key`, if an installed module declares it.
+pub fn permission(key: &str) -> Option<&'static ModulePermission> {
+    permissions().iter().find(|declared| declared.permission.key() == key)
+}
+
+fn declared_permissions(modules: &[&dyn Module]) -> Vec<ModulePermission> {
+    let mut declared: Vec<ModulePermission> = Vec::new();
+    for module in modules {
+        for &(permission, label) in module.permissions() {
+            let valid = matches!(permission, Permission::Module(key) if is_module_key(module.name(), key))
+                && !declared.iter().any(|other| other.permission == permission);
+            if valid {
+                declared.push(ModulePermission {
+                    module: module.name(),
+                    permission,
+                    label,
+                });
+            } else {
+                tracing::warn!(
+                    module = module.name(),
+                    permission = permission.key(),
+                    "a module permission must be a Permission::Module named `<module>.<what>`, once; ignored"
+                );
+            }
+        }
+    }
+    declared
+}
+
+/// `reviews.manage` for the module `reviews`: its name, a dot, then lowercase letters, digits, `_`.
+fn is_module_key(module: &str, key: &str) -> bool {
+    key.strip_prefix(module)
+        .and_then(|rest| rest.strip_prefix('.'))
+        .is_some_and(|rest| {
+            !rest.is_empty()
+                && rest
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        })
+}
+
+/// A module's name for people, in the viewer's language: `site_search` → `Site search`, translated
+/// like any server string (so a module can name itself in its `lang/<locale>/server.json`).
+pub fn title(name: &str) -> String {
+    let words = name.replace('_', " ");
+    let mut chars = words.chars();
+    let title: String = match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    };
+    crate::support::i18n::trans(&title)
+}
+
+/// The installed module called `name`, if it has settings.
+pub fn with_settings(name: &str) -> Option<&'static dyn Module> {
+    INSTALLED
+        .iter()
+        .copied()
+        .find(|module| module.name() == name && !module.settings().is_empty())
+}
+
+/// The installed modules with settings, for the links on Admin → Settings.
+pub fn all_with_settings() -> Vec<&'static dyn Module> {
+    INSTALLED
+        .iter()
+        .copied()
+        .filter(|module| !module.settings().is_empty())
+        .collect()
 }
 
 /// Origins for the policy's `img-src`, `connect-src`, `font-src` and `frame-src`. Scripts need no
@@ -187,5 +293,33 @@ mod tests {
 
         assert_eq!(csp.img, ["https://cdn.example.com"]);
         assert_eq!(csp.connect, ["https://*.example.com", "https://api.example.com:8443"]);
+    }
+
+    struct Reviews;
+
+    impl Module for Reviews {
+        fn name(&self) -> &'static str {
+            "reviews"
+        }
+
+        fn permissions(&self) -> &'static [(Permission, &'static str)] {
+            &[
+                (Permission::Module("reviews.manage"), "Manage reviews"),
+                (Permission::Module("reviews.manage"), "Twice"),
+                (Permission::Module("pages.delete"), "Someone else's prefix"),
+                (Permission::Module("reviewsx.manage"), "Not a dot"),
+                (Permission::Module("reviews.Manage"), "Not lowercase"),
+                (Permission::PagesDelete, "A core permission"),
+            ]
+        }
+    }
+
+    #[test]
+    fn module_2_a_module_adds_only_permissions_named_for_it() {
+        let declared = declared_permissions(&[&Reviews]);
+
+        assert_eq!(declared.len(), 1);
+        assert_eq!(declared[0].permission.key(), "reviews.manage");
+        assert_eq!(declared[0].module, "reviews");
     }
 }

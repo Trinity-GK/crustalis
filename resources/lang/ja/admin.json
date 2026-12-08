@@ -375,5 +375,7 @@
     "Upload :count files": ":count 件のファイルをアップロード",
     "Uploading :current of :total…": ":total 件中 :current 件目をアップロード中…",
     "Duplicate": "複製",
-    "Save your changes first.": "先に変更を保存してください。"
+    "Save your changes first.": "先に変更を保存してください。",
+    "Module settings": "モジュールの設定",
+    "Settings: :name": ":name の設定"
 }

@@ -304,6 +304,12 @@
         "Try again": "再試行",
         "Choose an icon from the list.": "一覧からアイコンを選択してください。",
         "Page copied. You're editing the copy, a draft.": "ページを複製しました。下書きの複製を編集しています。",
-        "Copied page “:title”": "ページ「:title」を複製しました"
+        "Copied page “:title”": "ページ「:title」を複製しました",
+        "Enter text.": "テキストを入力してください。",
+        "This is too long.": "長すぎます。",
+        "Choose on or off.": "オンかオフを選んでください。",
+        "Choose a whole number in the allowed range.": "許可された範囲内の整数を選んでください。",
+        "Choose one of the options.": "選択肢から選んでください。",
+        "Updated the “:name” settings": "「:name」の設定を更新しました"
     }
 }

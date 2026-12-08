@@ -65,6 +65,30 @@ modules/examples/
 | `channels(channels)` | Who may listen to its private and presence broadcast channels. |
 | `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
 | `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://` origins are accepted; the core drops anything else and logs a warning. |
+| `permissions()` | Permissions it adds to the roles editor, as `(Permission::Module("<module>.<what>"), "Label")`. Shown under the module's name in Admin → Roles; admins hold them all. Keys not named for the module are dropped with a warning. |
+| `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `crate::modules::settings::of("<module>")`. |
+
+### Permissions
+
+Check a module permission like a core one: `require_permission(MANAGE)` on routes, or `user.can_do(MANAGE).await?` in a handler, with `pub const MANAGE: Permission = Permission::Module("reviews.manage");`. In Vue, `page.props.auth.permissions.includes('reviews.manage')`. Translate the label in the module's `lang/<locale>/server.json` (`messages`). Roles store permission keys, so removing a module leaves its keys in the roles that had them; they grant nothing until it's added back, and saving such a role drops them.
+
+### Settings
+
+```rust
+const SETTINGS: &[Setting] = &[
+    Setting::text("heading", "Heading").default("Reviews"),
+    Setting::long_text("intro", "Introduction").help("Shown above the reviews."),
+    Setting::toggle("moderate", "Hold new reviews for approval"),
+    Setting::number("per_page", "Reviews per page", 5, 50, "10"),
+    Setting::choice("order", "Order", &[("newest", "Newest first"), ("best", "Best rated first")]),
+];
+
+// In a handler:
+let settings = crate::modules::settings::of("reviews".to_owned()).await?;
+let per_page = settings.number("per_page");
+```
+
+The core draws the form from these declarations ([src/modules/settings.rs](../src/modules/settings.rs)) and checks every value against them when it's saved: text and long text up to 255 and 5,000 characters, numbers in their range, choices from their list. Values are stored in the `settings` table as `<module>.<key>`; until someone saves one, and when a saved value no longer fits (a narrowed range), the default applies. Labels, help and option names are translated like the permission labels.
 
 Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler path without `app::modules::`, so `examples::admin::chat::index` is `route('examples.admin.chat.index')`.
 
@@ -87,4 +111,4 @@ CI removes every module, checks that the core alone builds, passes its tests and
 
 ## Not modules yet
 
-Phase 0 covers what the examples need. Still to come, as later modules ask for them: permissions a module adds to the roles editor, settings panels, Markdown and page-field hooks, startup checks, and modules as separate crates from outside this repository (that needs the core split into its own crate first).
+Still to come, as later modules ask for them: Markdown and page-field hooks, startup checks, and modules as separate crates from outside this repository (that needs the core split into its own crate first).

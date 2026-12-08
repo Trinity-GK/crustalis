@@ -36,9 +36,11 @@ npm run make:module -- reviews [--site] [--admin] [--description="Customer revie
 Neither `--site` nor `--admin` means both. Creates `modules/reviews/` (see docs/modules.md):
 
 - `module.json` with a `REVIEWS_ENABLED` setting (on by default) and the CMS version range;
-- `src/lib.rs`: the `Module` with `ReviewsConfig`, the routes, and an admin prop for the sidebar entry;
-- `src/site.rs` → `/reviews`, page `reviews/Index`; `src/admin.rs` → `/admin/reviews`, page `admin/reviews/Index`, behind the core's admin guards;
-- the Vue pages, `resources/js/admin/nav.ts`, `lang/<locale>/` and `tests/mod.rs` (renders, staff only, switched off).
+- `src/lib.rs`: the `Module` with `ReviewsConfig`, the routes, an admin prop for the sidebar entry, the permission `reviews.manage` (`MANAGE`, admin half only) and a `heading` setting (`SETTINGS`);
+- `src/site.rs` → `/reviews`, page `reviews/Index`; `src/admin.rs` → `/admin/reviews`, page `admin/reviews/Index`, behind the core's admin guards plus `reviews.manage`; both show the heading setting;
+- the Vue pages, `resources/js/admin/nav.ts` (shown to holders of `reviews.manage`), `lang/<locale>/` (including `server.json` for the permission and setting labels) and `tests/mod.rs` (renders, needs the permission, switched off, heading changed in settings).
+
+Grant `reviews.manage` to roles in Admin → Roles; admins hold it already. Add settings to `SETTINGS` (`text`, `long_text`, `toggle`, `number`, `choice`; docs/modules.md has the API) and more permissions to `permissions()`; the admin forms follow.
 
 Then installs it with `module:add` (cms.modules.json, tsconfig, `.env.example`, generated types and routes), unless `--no-add`. Run its tests with `cargo test --test modules reviews`.
 

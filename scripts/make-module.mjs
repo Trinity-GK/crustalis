@@ -1,5 +1,6 @@
 // Scaffolds a module (an add-on in modules/<name>/, see docs/modules.md) that works from the first
-// build: its manifest, the Rust `Module` with an on/off setting, a public page and/or an admin page
+// build: its manifest, the Rust `Module` with an on/off setting, a setting staff edit under Admin →
+// Settings, a public page and/or an admin page behind the module's own `<name>.manage` permission
 // with its sidebar entry, translations and feature tests. Then installs it with `module:add`.
 //
 //   npm run make:module -- reviews                      a site page at /reviews and an admin page
@@ -68,7 +69,7 @@ const imports = [
     'use crate::config::cms::AppRole;',
     admin && 'use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};',
     admin && 'use crate::models::Permission;',
-    'use crate::modules::Module;',
+    'use crate::modules::{Module, Setting};',
     admin && 'use crate::support::i18n::Bundle;',
 ].filter((line) => line !== false);
 
@@ -79,12 +80,13 @@ const routes = [
         }`,
     admin &&
         `        if role.serves_admin() {
-            // The same guards as the core's admin pages.
+            // The same guards as the core's admin pages, plus the module's own permission.
             route
                 .prefix("/admin/${slug}")
                 .middleware((
                     Authenticate,
                     require_permission(Permission::AdminAccess),
+                    require_permission(MANAGE),
                     require_verified_email,
                     require_staff_two_factor,
                 ))
@@ -111,6 +113,16 @@ ${imports.join('\n')}
 pub static MODULE: ${Name} = ${Name};
 
 pub struct ${Name};
+${
+    admin
+        ? `
+/// Staff need this for the module's admin pages; grant it in Admin → Roles (admins hold it already).
+pub const MANAGE: Permission = Permission::Module("${name}.manage");
+`
+        : ''
+}
+/// Staff change these under Admin → Settings → ${Title}; read them with \`crate::modules::settings::of\`.
+const SETTINGS: &[Setting] = &[Setting::text("heading", "Heading").default("${Title}")];
 
 #[derive(Debug, Clone, Section)]
 pub struct ${Name}Config {
@@ -130,6 +142,18 @@ impl Module for ${Name} {
 
     fn routes(&self, route: &mut Router, role: AppRole) {
 ${routes}
+    }
+${
+    admin
+        ? `
+    fn permissions(&self) -> &'static [(Permission, &'static str)] {
+        &[(MANAGE, "Manage ${Title.toLowerCase()}")]
+    }
+`
+        : ''
+}
+    fn settings(&self) -> &'static [Setting] {
+        SETTINGS
     }
 ${
     admin
@@ -158,8 +182,9 @@ use crate::support::seo;
 pub async fn index() -> laravel::Result<Page> {
     // The title and description search engines see, rendered on the server.
     seo::describe("${Title}", None).await?;
+    let settings = crate::modules::settings::of("${name}".to_owned()).await?;
 
-    Ok(inertia::render("${name}/Index", props! {}))
+    Ok(inertia::render("${name}/Index", props! { "heading" => settings.text("heading") }))
 }
 `,
     );
@@ -171,8 +196,10 @@ if (admin) {
         `use laravel::inertia::{self, Page, props};
 
 /// The staff page at \`/admin/${slug}\`.
-pub async fn index() -> Page {
-    inertia::render("admin/${name}/Index", props! {})
+pub async fn index() -> laravel::Result<Page> {
+    let settings = crate::modules::settings::of("${name}".to_owned()).await?;
+
+    Ok(inertia::render("admin/${name}/Index", props! { "heading" => settings.text("heading") }))
 }
 `,
     );
@@ -187,13 +214,15 @@ if (site) {
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { useI18n } from '@/shared/i18n';
 
-// Server side: modules/${name}/src/site.rs.
+// Server side: modules/${name}/src/site.rs. The heading is a setting (Admin → Settings → ${Title}).
+defineProps<{ heading: string }>();
+
 const { t } = useI18n();
 </script>
 
 <template>
     <SiteLayout :title="t('${Title}')">
-        <p>{{ t('${Title}') }}</p>
+        <h1 class="text-3xl font-semibold tracking-tight">{{ heading }}</h1>
     </SiteLayout>
 </template>
 `,
@@ -207,13 +236,15 @@ if (admin) {
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 
-// Server side: modules/${name}/src/admin.rs.
+// Server side: modules/${name}/src/admin.rs. The heading is a setting (Admin → Settings → ${Title}).
+defineProps<{ heading: string }>();
+
 const { t } = useI18n();
 </script>
 
 <template>
     <PageMeta :title="t('${Title}')" />
-    <p>{{ t('${Title}') }}</p>
+    <p>{{ heading }}</p>
 </template>
 `,
     );
@@ -222,9 +253,11 @@ const { t } = useI18n();
         `${dir}/resources/js/admin/nav.ts`,
         `import type { ModuleNav } from '@/admin/modules';
 
-// Shown while the server serves the module (${ENV}). The server still checks access on every route.
+// Shown while the server serves the module (${ENV}) to staff with its permission. The server still
+// checks access on every route.
 const nav: ModuleNav = ({ t, props }) =>
-    (props.modules.${name} as { enabled?: boolean } | undefined)?.enabled
+    (props.modules.${name} as { enabled?: boolean } | undefined)?.enabled &&
+    props.auth.permissions.includes('${name}.manage')
         ? [{ label: t('${Title}'), icon: 'i-lucide-puzzle', to: '/admin/${slug}' }]
         : [];
 
@@ -238,6 +271,12 @@ for (const locale of readdirSync('resources/lang').filter((code) => code !== 'en
     for (const bundle of [site && 'site', admin && 'admin'].filter(Boolean)) {
         create(`${dir}/lang/${locale}/${bundle}.json`, `${JSON.stringify({ [Title]: Title }, null, 4)}\n`);
     }
+    // Strings the server translates: the module's name, its settings and its permission.
+    const server = [Title, 'Heading', admin && `Manage ${Title.toLowerCase()}`].filter(Boolean);
+    create(
+        `${dir}/lang/${locale}/server.json`,
+        `${JSON.stringify({ messages: Object.fromEntries(server.map((text) => [text, text])) }, null, 4)}\n`,
+    );
 }
 
 // --- Tests ---------------------------------------------------------------------------------------
@@ -250,8 +289,10 @@ async fn ${name}_1_the_site_page_renders(app: Application) {
 }`,
     admin &&
         `#[laravel::test]
-async fn ${name}_2_the_admin_page_is_for_staff(app: Application) -> laravel::Result<()> {
+async fn ${name}_2_the_admin_page_needs_the_modules_permission(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;
+    // Staff, but without \`${name}.manage\` until a role grants it.
+    let editor = User::factory().editor().with_two_factor().create().await?;
     let customer = User::factory().create().await?;
 
     app.get("/admin/${slug}")
@@ -260,7 +301,25 @@ async fn ${name}_2_the_admin_page_is_for_staff(app: Application) -> laravel::Res
         .assert_inertia()
         .component("admin/${name}/Index");
     app.get("/admin/${slug}").await.assert_redirect_to("/login");
+    app.get("/admin/${slug}").acting_as(&editor).await.assert_forbidden();
     app.get("/admin/${slug}").acting_as(&customer).await.assert_forbidden();
+
+    Ok(())
+}`,
+    `#[laravel::test]
+async fn ${name}_4_staff_change_the_heading_in_settings(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.put("/admin/settings/modules/${name}")
+        .acting_as(&admin)
+        .json(json!({ "values": { "heading": "Fresh" } }))
+        .await
+        .assert_redirect();
+    app.get("${site ? `/${slug}` : `/admin/${slug}`}")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("heading", "Fresh");
 
     Ok(())
 }`,
@@ -278,7 +337,8 @@ create(
     `${dir}/tests/mod.rs`,
     `//! The ${Title.toLowerCase()} module (scaffolded by \`npm run make:module\`; extend with your own rules).
 
-${admin ? 'use app::models::User;\n' : ''}use laravel::testing::prelude::*;
+use app::models::User;
+use laravel::testing::prelude::*;
 
 ${tests.join('\n\n')}
 `,
@@ -298,5 +358,6 @@ console.log(`
 ${dryRun ? 'Dry run: nothing was written.\n' : ''}Next:
   1. Build the feature in ${dir}/src (handlers) and ${dir}/resources/js (pages).
   2. Tables: npm run make:migration -- create_${name}_table --module=${name}, then list them in module.json "tables".
-  3. Translate "${Title}" in ${dir}/lang/*/.
-  4. cargo test --test modules ${name}`);
+  3. Translate the English placeholders in ${dir}/lang/*/.
+  4. More settings: add to SETTINGS in ${dir}/src/lib.rs (text, long_text, toggle, number, choice).
+  5. cargo test --test modules ${name}`);

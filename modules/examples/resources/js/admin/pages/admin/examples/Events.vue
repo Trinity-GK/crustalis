@@ -43,11 +43,12 @@ function send(): void {
     <div class="max-w-2xl">
         <RealtimeNotice />
         <form class="flex flex-wrap items-start gap-3" @submit.prevent="send">
-            <UFormField name="text" :error="form.errors.text" class="min-w-64 flex-1">
+            <UFormField name="text" :error="form.errors.text ?? form.errors.everyone" class="min-w-64 flex-1">
                 <UInput v-model="form.text" placeholder="Say something" class="w-full" maxlength="200" />
             </UFormField>
             <UButton type="submit" icon="i-lucide-send" label="Send" :loading="form.processing" />
             <UCheckbox
+                v-if="page.props.auth.permissions.includes('examples.announce')"
                 v-model="form.everyone"
                 label="Send to the public site instead (anyone on /examples sees it)"
                 class="basis-full"

@@ -4,9 +4,10 @@
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::validation::invalid;
 
-use crate::modules::examples::{ExampleAnnouncement, ExampleMessage};
 use crate::models::User;
+use crate::modules::examples::{ANNOUNCE, ExampleAnnouncement, ExampleMessage};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -27,6 +28,11 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<NewMessage>,
 ) -> laravel::Result<Redirect> {
+    // A module permission is checked like the core's.
+    if input.everyone && !user.can_do(ANNOUNCE).await? {
+        invalid!(everyone => "You may not send announcements to the public site.");
+    }
+
     if input.everyone {
         ExampleAnnouncement { text: input.text }.dispatch().await?;
     } else {

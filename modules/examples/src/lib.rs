@@ -17,11 +17,20 @@ use crate::config::cms::AppRole;
 use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
 use crate::models::{Permission, User};
-use crate::modules::Module;
+use crate::modules::{Module, Setting};
 use crate::routes::channels::is_staff;
 use crate::support::i18n::Bundle;
 
 pub static MODULE: Examples = Examples;
+
+/// A module's own permission: sending to the public site, granted in Admin → Roles.
+pub const ANNOUNCE: Permission = Permission::Module("examples.announce");
+
+/// A module's own settings, under Admin → Settings → Examples.
+const SETTINGS: &[Setting] = &[
+    Setting::long_text("intro", "Introduction").help("Shown at the top of the public examples page."),
+    Setting::number("recent_pages", "Recent pages to list", 1, 10, "3"),
+];
 
 pub struct Examples;
 
@@ -62,6 +71,14 @@ impl Module for Examples {
         channel.presence("examples.chat", lobby);
     }
 
+    fn permissions(&self) -> &'static [(Permission, &'static str)] {
+        &[(ANNOUNCE, "Send example announcements to the public site")]
+    }
+
+    fn settings(&self) -> &'static [Setting] {
+        SETTINGS
+    }
+
     /// Tells the admin whether to show the Examples entry (resources/js/admin/nav.ts).
     fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
         match bundle {
@@ -91,9 +108,7 @@ fn admin_routes(route: &mut Router) {
                 .post("/messages", admin::messages::store)
                 .middleware(Throttle::per_minute(30).bucket("example-messages"));
             route.get("/signups/create", admin::signups::create);
-            route
-                .post("/signups", admin::signups::store)
-                .middleware(precognitive);
+            route.post("/signups", admin::signups::store).middleware(precognitive);
             route.get("/clock", admin::clock::show);
             route.get("/chat", admin::chat::index);
             route

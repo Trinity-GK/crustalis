@@ -2,6 +2,7 @@
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import type { PermissionOption, Role } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 
@@ -14,6 +15,15 @@ const props = defineProps<{
 const { t } = useI18n();
 
 const isAdminRole = props.role?.key === 'admin';
+
+// The core's permissions first, then each module's under its name.
+const groups = computed(() => {
+    const byModule = new Map<string | null, PermissionOption[]>();
+    for (const permission of props.permissions) {
+        byModule.set(permission.module, [...(byModule.get(permission.module) ?? []), permission]);
+    }
+    return [...byModule].map(([module, permissions]) => ({ module, permissions }));
+});
 
 // Precognition: the role's rules are checked live by the same Rust validation as the save.
 const form = useForm(props.role ? 'put' : 'post', props.role ? `/admin/roles/${props.role.id}` : '/admin/roles', {
@@ -65,16 +75,19 @@ useUnsavedChanges(form);
                 :title="t('The admin role always has every permission.')"
                 class="mb-3"
             />
-            <div class="grid gap-2 sm:grid-cols-2">
-                <UCheckbox
-                    v-for="permission in permissions"
-                    :key="permission.key"
-                    :model-value="isAdminRole || form.permissions.includes(permission.key)"
-                    :disabled="isAdminRole"
-                    :label="permission.label"
-                    :description="permission.key"
-                    @update:model-value="(on: boolean | 'indeterminate') => toggle(permission.key, on)"
-                />
+            <div v-for="group in groups" :key="group.module ?? ''" class="mb-4">
+                <USeparator v-if="group.module" :label="group.module" class="mb-3" />
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <UCheckbox
+                        v-for="permission in group.permissions"
+                        :key="permission.key"
+                        :model-value="isAdminRole || form.permissions.includes(permission.key)"
+                        :disabled="isAdminRole"
+                        :label="permission.label"
+                        :description="permission.key"
+                        @update:model-value="(on: boolean | 'indeterminate') => toggle(permission.key, on)"
+                    />
+                </div>
             </div>
         </UFormField>
 

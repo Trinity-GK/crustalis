@@ -342,6 +342,8 @@ fn admin(route: &mut Router) {
                 .group(|route| {
                     route.get("/settings", admin::settings::edit);
                     route.put("/settings", admin::settings::update).middleware(precognitive);
+                    route.get("/settings/modules/{module}", admin::module_settings::edit);
+                    route.put("/settings/modules/{module}", admin::module_settings::update);
                     route.get("/webhooks", admin::webhooks::index);
                     route.get("/webhooks/create", admin::webhooks::create);
                     route

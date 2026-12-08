@@ -20,6 +20,8 @@ export const routes = {
     'admin.menu_items.index': { methods: ['GET'], uri: '/admin/menus' },
     'admin.menu_items.store': { methods: ['POST'], uri: '/admin/menus' },
     'admin.menu_items.update': { methods: ['PUT'], uri: '/admin/menus/{menu_item}' },
+    'admin.module_settings.edit': { methods: ['GET'], uri: '/admin/settings/modules/{module}' },
+    'admin.module_settings.update': { methods: ['PUT'], uri: '/admin/settings/modules/{module}' },
     'admin.page_change_approvals.store': { methods: ['POST'], uri: '/admin/page-changes/{page_change}/approval' },
     'admin.page_changes.destroy': { methods: ['DELETE'], uri: '/admin/page-changes/{page_change}' },
     'admin.page_copies.store': { methods: ['POST'], uri: '/admin/pages/{page}/copies' },

@@ -4,48 +4,37 @@ use std::sync::Arc;
 use laravel::auth::{Access, policy};
 use laravel::model::model;
 use laravel::time::Timestamp;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::models::User;
 use ts_rs::TS;
 
 /// Something a role may do. Stored as its dotted name, like `pages.publish`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Permission {
-    #[serde(rename = "admin.access")]
     AdminAccess,
-    #[serde(rename = "pages.view")]
     PagesView,
-    #[serde(rename = "pages.create")]
     PagesCreate,
-    #[serde(rename = "pages.edit")]
     PagesEdit,
-    #[serde(rename = "pages.publish")]
     PagesPublish,
-    #[serde(rename = "pages.delete")]
     PagesDelete,
-    #[serde(rename = "media.manage")]
     MediaManage,
-    #[serde(rename = "users.manage")]
     UsersManage,
-    #[serde(rename = "users.impersonate")]
     UsersImpersonate,
-    #[serde(rename = "roles.manage")]
     RolesManage,
-    #[serde(rename = "menus.manage")]
     MenusManage,
-    #[serde(rename = "messages.read")]
     MessagesRead,
-    #[serde(rename = "settings.manage")]
     SettingsManage,
-    #[serde(rename = "audit.view")]
     AuditView,
-    #[serde(rename = "system.manage")]
     SystemManage,
+    /// A permission an installed module adds, by its key, such as `Permission::Module("reviews.manage")`.
+    /// The module lists it in `Module::permissions`; a key no module lists is held by no one but admins.
+    Module(&'static str),
 }
 
 impl Permission {
-    pub const ALL: [Self; 15] = [
+    /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
+    pub const CORE: [Self; 15] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
@@ -80,6 +69,7 @@ impl Permission {
             Self::SettingsManage => "settings.manage",
             Self::AuditView => "audit.view",
             Self::SystemManage => "system.manage",
+            Self::Module(key) => key,
         }
     }
 
@@ -100,11 +90,36 @@ impl Permission {
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
             Self::SystemManage => "Jobs, backups and system health",
+            Self::Module(key) => crate::modules::permission(key).map_or(key, |declared| declared.label),
         }
     }
 
+    /// Every permission a role can hold: the core's, then each installed module's.
+    pub fn all() -> Vec<Self> {
+        Self::CORE
+            .into_iter()
+            .chain(crate::modules::permissions().iter().map(|declared| declared.permission))
+            .collect()
+    }
+
     pub fn from_key(key: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|permission| permission.key() == key)
+        Self::CORE
+            .into_iter()
+            .find(|permission| permission.key() == key)
+            .or_else(|| crate::modules::permission(key).map(|declared| declared.permission))
+    }
+}
+
+impl Serialize for Permission {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.key())
+    }
+}
+
+impl<'de> Deserialize<'de> for Permission {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let key = String::deserialize(deserializer)?;
+        Self::from_key(&key).ok_or_else(|| serde::de::Error::custom(format!("unknown permission `{key}`")))
     }
 }
 
@@ -157,7 +172,7 @@ fn decode(permissions: &str) -> BTreeSet<Permission> {
     let keys: Vec<String> = serde_json::from_str(permissions).unwrap_or_default();
 
     if keys.iter().any(|key| key == "*") {
-        return Permission::ALL.into_iter().collect();
+        return Permission::all().into_iter().collect();
     }
 
     keys.iter().filter_map(|key| Permission::from_key(key)).collect()

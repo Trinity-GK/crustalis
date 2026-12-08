@@ -2,6 +2,8 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use serde_json::json;
+
 use crate::http::precognition::Form;
 use crate::models::{Permission, User};
 use crate::support::audit::Entry;
@@ -31,10 +33,19 @@ pub async fn edit(user: Authenticated<User>) -> laravel::Result<Page> {
     laravel::abort_unless(user.can_do(Permission::SettingsManage).await?, 403)?;
 
     let settings = settings::current().await?;
+    // Not `modules`: that's the shared prop module pages and the sidebar read.
+    let module_settings: Vec<_> = crate::modules::all_with_settings()
+        .into_iter()
+        .map(|module| json!({ "name": module.name(), "title": crate::modules::title(module.name()) }))
+        .collect();
 
     Ok(inertia::render(
         "admin/Settings",
-        props! { "settings" => settings.as_ref(), "fonts" => fonts::available() },
+        props! {
+            "settings" => settings.as_ref(),
+            "fonts" => fonts::available(),
+            "moduleSettings" => module_settings,
+        },
     ))
 }
 

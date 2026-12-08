@@ -18,10 +18,13 @@ pub async fn index() -> laravel::Result<Page> {
     )
     .await?;
 
+    // The module's settings (Admin → Settings → Examples), with their defaults until saved.
+    let settings = crate::modules::settings::of("examples".to_owned()).await?;
+
     // Not `links`: that name is taken by a shared prop every page gets.
     let recent: Vec<serde_json::Value> = CmsPage::live()
         .order_by(CmsPage::published_at.desc())
-        .limit(3)
+        .limit(settings.number("recent_pages").clamp(1, 10) as u64)
         .get()
         .await?
         .into_iter()
@@ -32,6 +35,7 @@ pub async fn index() -> laravel::Result<Page> {
         "Examples",
         props! {
             recent,
+            "intro" => settings.text("intro"),
             "renderedAt" => laravel::now().timestamp(),
             "markdown" => sample_html().await?,
         },

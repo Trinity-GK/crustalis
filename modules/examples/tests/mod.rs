@@ -1,8 +1,9 @@
 //! The example pages (`EXAMPLES_ENABLED`): off by default, staff-only in the admin, and each demo works.
 
+use app::models::{Role, User};
 use app::modules::examples::{ExampleAnnouncement, ExampleChatMessage, ExampleClicked, ExampleMessage};
-use app::models::User;
 use laravel::broadcast;
+use laravel::model::create;
 use laravel::testing::prelude::*;
 
 fn examples_off() -> Application {
@@ -27,6 +28,18 @@ fn examples_on_with_reverb() -> Application {
 
 async fn staff() -> laravel::Result<User> {
     User::factory().editor().with_two_factor().create().await
+}
+
+/// A role granted the module's permission next to a core one.
+async fn announcer() -> laravel::Result<User> {
+    create!(Role {
+        key: "announcer",
+        name: "Announcer",
+        permissions: r#"["admin.access","examples.announce"]"#,
+    })
+    .await?;
+
+    User::factory().role("announcer").with_two_factor().create().await
 }
 
 #[laravel::test(app = examples_off)]
@@ -132,8 +145,14 @@ async fn ex_3_messages_go_to_staff_or_to_everyone(app: Application) -> laravel::
         .json(json!({ "text": "Hi staff" }))
         .await
         .assert_redirect();
+    // Sending to the public site takes the module's own permission, which editors don't hold.
     app.post("/admin/examples/messages")
         .acting_as(&editor)
+        .json(json!({ "text": "Hi world", "everyone": true }))
+        .await
+        .assert_invalid(&["everyone"]);
+    app.post("/admin/examples/messages")
+        .acting_as(&announcer().await?)
         .json(json!({ "text": "Hi world", "everyone": true }))
         .await
         .assert_redirect();
@@ -256,6 +275,93 @@ async fn ex_7_chat_keeps_history_and_tells_everyone_else(app: Application) -> la
             // Published right away: a queued broadcast waits for the worker's next poll.
             && !event.queued
     });
+
+    Ok(())
+}
+
+#[laravel::test(app = examples_on)]
+async fn ex_8_the_roles_editor_offers_the_modules_permission(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get("/admin/roles/create")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .contains(
+            "permissions",
+            json!({
+                "key": "examples.announce",
+                "label": "Send example announcements to the public site",
+                "module": "Examples",
+            }),
+        );
+    app.post("/admin/roles")
+        .acting_as(&admin)
+        // Changing roles asks for the password again.
+        .with_session(json!({ "auth": { "password_confirmed_at": laravel::now().timestamp().as_second() } }))
+        .json(json!({ "name": "Announcer", "key": "announcer", "permissions": ["admin.access", "examples.announce"] }))
+        .await
+        .assert_redirect();
+    app.assert_database_has(
+        "roles",
+        json!({ "key": "announcer", "permissions": r#"["admin.access","examples.announce"]"# }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test(app = examples_on)]
+async fn ex_9_staff_change_the_modules_settings(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let editor = staff().await?;
+
+    app.get("/admin/settings")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .contains("moduleSettings", json!({ "name": "examples", "title": "Examples" }));
+    app.get("/admin/settings/modules/examples")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("admin/ModuleSettings")
+        .equals("values", json!({ "intro": "", "recent_pages": 3 }))
+        .equals("fields.1.kind", "number");
+    app.get("/admin/settings/modules/examples")
+        .acting_as(&editor)
+        .await
+        .assert_forbidden();
+    app.get("/admin/settings/modules/nothing")
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+
+    app.put("/admin/settings/modules/examples")
+        .acting_as(&admin)
+        .json(json!({ "values": { "intro": "Hello", "recent_pages": 99 } }))
+        .await
+        .assert_invalid(&["values.recent_pages"]);
+    app.put("/admin/settings/modules/examples")
+        .acting_as(&admin)
+        .json(json!({ "values": { "intro": "  Try everything below.  ", "recent_pages": 1 } }))
+        .await
+        .assert_redirect();
+
+    app.assert_database_has(
+        "settings",
+        json!({ "key": "examples.intro", "value": "Try everything below." }),
+    )
+    .await;
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "module_settings.updated", "actor_id": admin.id }),
+    )
+    .await;
+    app.get("/examples")
+        .await
+        .assert_inertia()
+        .equals("intro", "Try everything below.");
 
     Ok(())
 }

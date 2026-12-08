@@ -61,6 +61,7 @@ const DESCRIPTIONS: &[&str] = &[
     "Rejected changes to “About us”",
     "Created page “About us”",
     "Copied page “About us”",
+    "Updated the “Examples” settings",
     "Saved page “About us”",
     "Permanently deleted page “About us”",
     "Restored page “About us” from the trash",
@@ -144,7 +145,7 @@ async fn i18n_8_the_audit_log_reads_in_the_viewers_language(app: Application) ->
 
 #[laravel::test]
 async fn i18n_9_every_permission_has_a_japanese_name(app: Application) -> laravel::Result<()> {
-    let untranslated: Vec<&str> = app::models::Permission::ALL
+    let untranslated: Vec<&str> = app::models::Permission::all()
         .into_iter()
         .map(|permission| permission.label())
         .filter(|label| i18n::translate("ja", label) == *label)
@@ -160,7 +161,7 @@ async fn i18n_9_every_permission_has_a_japanese_name(app: Application) -> larave
         .assert_inertia()
         .contains(
             "permissions",
-            json!({ "key": "admin.access", "label": "管理画面を開く" }),
+            json!({ "key": "admin.access", "label": "管理画面を開く", "module": null }),
         );
 
     Ok(())

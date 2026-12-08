@@ -29,7 +29,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 
         let mut permissions = Vec::new();
         if let Some(user) = &user {
-            for permission in Permission::ALL {
+            for permission in Permission::all() {
                 if user.can_do(permission).await? {
                     permissions.push(permission.key());
                 }
