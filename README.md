@@ -220,4 +220,4 @@ Please review [our security policy](https://github.com/laravel/rust/security/pol
 
 ## License
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Copyright © 2026 Trinity G.K. All rights reserved. This is proprietary software; see [LICENSE.md](LICENSE.md). Third-party components, including Laravel for Rust (MIT), keep their own licences.

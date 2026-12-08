@@ -1,5 +1,6 @@
 {
     "private": true,
+    "license": "UNLICENSED",
     "type": "module",
     "scripts": {
         "dev": "concurrently --kill-others --names site,admin,queue,vite --prefix-colors blue,cyan,green,magenta \"npm run dev:site\" \"npm run dev:admin\" \"npm run dev:queue\" \"npm run dev:vite\"",
