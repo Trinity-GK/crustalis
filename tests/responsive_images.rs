@@ -41,7 +41,8 @@ async fn media_4_page_images_from_the_library_are_responsive(app: Application) -
             html.contains(&format!(
                 r#"<picture><source type="image/avif" srcset="{}""#,
                 srcset("avif")
-            )) && html.contains(r#"src="/storage/media/01demo/large.jpg""#)
+            )) && html.contains(&format!(r#"<source type="image/webp" srcset="{}""#, srcset("webp")))
+                && html.contains(r#"src="/storage/media/01demo/large.jpg""#)
                 && html.contains(&format!(r#"srcset="{}""#, srcset("jpg")))
                 && html.contains(r#"width="1600" height="800""#)
                 && html.contains(r#"alt="Banner""#)
@@ -95,7 +96,7 @@ async fn image_2_sized_copies_are_made_on_demand_and_kept(app: Application) -> l
     assert_eq!((small.width(), small.height()), (320, 160));
 
     // Only listed widths, and only AVIF or the image's own format.
-    for variant in ["w500.jpg", "w640.png", "w640.webp", "640.jpg", "w640", "w99999.avif"] {
+    for variant in ["w500.jpg", "w640.png", "w640.bmp", "640.jpg", "w640", "w99999.avif"] {
         app.get(format!("/img/{}/{variant}", media.id)).await.assert_not_found();
     }
 
@@ -159,7 +160,7 @@ async fn image_3_imgproxy_serves_signed_sizes(app: Application) -> laravel::Resu
         .skip(1)
         .map(|rest| rest.split([' ', '"']).next().unwrap())
         .collect();
-    assert_eq!(urls.len(), 12, "{html}");
+    assert_eq!(urls.len(), 18, "{html}");
     for url in &urls {
         let (signature, path) = url.split_once('/').unwrap();
         let mut mac = Hmac::<sha2::Sha256>::new_from_slice(b"secret").unwrap();

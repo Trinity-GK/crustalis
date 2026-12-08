@@ -1,0 +1,22 @@
+{
+    "thumbnail": {
+        "width": 640,
+        "sizes": "(min-width: 80rem) 20rem, (min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw",
+        "class": "aspect-video w-full object-cover"
+    },
+    "content": {
+        "width": 1920,
+        "sizes": "(min-width: 48rem) 48rem, 100vw",
+        "class": "h-auto w-full"
+    },
+    "hero": {
+        "width": 2560,
+        "sizes": "100vw",
+        "class": "aspect-[21/9] w-full object-cover"
+    },
+    "og": {
+        "width": 1280,
+        "sizes": "1200px",
+        "class": "aspect-[1200/630] w-full object-cover"
+    }
+}

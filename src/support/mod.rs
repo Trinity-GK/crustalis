@@ -16,6 +16,7 @@ pub mod fonts;
 pub mod heartbeat;
 pub mod honeypot;
 pub mod i18n;
+pub mod image_presets;
 pub mod image_providers;
 pub mod image_sizes;
 pub mod images;

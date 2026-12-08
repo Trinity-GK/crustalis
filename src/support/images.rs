@@ -22,6 +22,8 @@ pub struct Processed {
     pub original: Vec<u8>,
     pub large: Vec<u8>,
     pub thumb: Vec<u8>,
+    /// A blurred stand-in shown until the image loads (see `placeholder`).
+    pub placeholder: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -84,6 +86,7 @@ fn process_blocking(bytes: &[u8]) -> Result<Processed, ImageError> {
         original: encode(&image, out_format)?,
         large: encode(&fit(&image, LARGE), out_format)?,
         thumb: encode(&fit(&image, THUMB), out_format)?,
+        placeholder: placeholder_of(&image)?,
     })
 }
 
@@ -91,11 +94,65 @@ fn process_blocking(bytes: &[u8]) -> Result<Processed, ImageError> {
 /// a handful of variants to make and cache, however the URL is altered.
 pub const WIDTHS: [u32; 7] = [320, 640, 960, 1280, 1600, 1920, 2560];
 
-/// A variant's format: AVIF (smallest, for browsers that take it) or the upload's own format.
+/// A variant's format: AVIF (smallest, for browsers that take it), WebP (for those that don't) or
+/// the upload's own format.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VariantFormat {
     Avif,
+    Webp,
     Original,
+}
+
+/// The longest side of a placeholder: enough for a blur, small enough to inline in every page.
+pub const PLACEHOLDER: u32 = 16;
+
+/// A tiny JPEG of the image as a `data:` URI (a few hundred bytes), shown blurred until the real
+/// image loads. A data URI rather than a style, so it works under the site's CSP (`img-src` allows
+/// `data:`; inline styles aren't allowed) and is in the server-rendered HTML.
+/// A crop applies first, so the placeholder matches the image as shown.
+pub async fn placeholder(bytes: Vec<u8>, crop: Option<Crop>) -> Result<String, ImageError> {
+    tokio::task::spawn_blocking(move || {
+        let image = decode(&bytes)?;
+        let image = match crop {
+            Some(crop) => {
+                let (left, top, width, height) = crop.pixels(image.width(), image.height());
+                image.crop_imm(left, top, width, height)
+            }
+            None => image,
+        };
+        placeholder_of(&image)
+    })
+    .await
+    .map_err(|_| ImageError::Unreadable)?
+}
+
+fn placeholder_of(image: &DynamicImage) -> Result<String, ImageError> {
+    use base64::Engine;
+
+    let tiny = DynamicImage::ImageRgb8(image.thumbnail(PLACEHOLDER, PLACEHOLDER).to_rgb8());
+    let mut bytes = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 70)
+        .encode_image(&tiny)
+        .map_err(|_| ImageError::Unreadable)?;
+
+    Ok(format!(
+        "data:image/jpeg;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    ))
+}
+
+/// A stored image decoded with the same limits as uploads.
+fn decode(bytes: &[u8]) -> Result<DynamicImage, ImageError> {
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(MAX_DIMENSION);
+    limits.max_image_height = Some(MAX_DIMENSION);
+    limits.max_alloc = Some(256 * 1024 * 1024);
+
+    let mut reader = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|_| ImageError::Unreadable)?;
+    reader.limits(limits);
+    reader.decode().map_err(|_| ImageError::Unreadable)
 }
 
 /// The part of an image staff chose to show, as percentages of the whole, so it fits the original
@@ -197,6 +254,9 @@ fn variant_blocking(
 
     match format {
         VariantFormat::Original => encode(&image, source),
+        // The encoder here is lossless only: larger than a lossy WebP, but only browsers without
+        // AVIF fetch it.
+        VariantFormat::Webp => encode(&DynamicImage::ImageRgba8(image.to_rgba8()), ImageFormat::WebP),
         VariantFormat::Avif => {
             let mut bytes = Vec::new();
             // Speed 8 of 10 and quality 60: close to a JPEG at 80 in looks, at a fraction of the size,
@@ -275,6 +335,24 @@ mod tests {
 
         let avif = variant_blocking(&source, 640, VariantFormat::Avif, None).unwrap();
         assert_eq!(&avif[4..12], b"ftypavif");
+
+        let webp = variant_blocking(&source, 640, VariantFormat::Webp, None).unwrap();
+        assert_eq!((&webp[..4], &webp[8..12]), (&b"RIFF"[..], &b"WEBP"[..]));
+        let webp = image::load_from_memory(&webp).unwrap();
+        assert_eq!((webp.width(), webp.height()), (640, 320));
+    }
+
+    #[test]
+    fn image_5_uploads_get_a_tiny_placeholder() {
+        use base64::Engine;
+
+        let processed = process_blocking(&png(2400, 1200)).unwrap();
+        let data = processed.placeholder.strip_prefix("data:image/jpeg;base64,").unwrap();
+        let bytes = base64::engine::general_purpose::STANDARD.decode(data).unwrap();
+        let tiny = image::load_from_memory(&bytes).unwrap();
+
+        assert_eq!((tiny.width(), tiny.height()), (16, 8));
+        assert!(processed.placeholder.len() < 1_500, "{}", processed.placeholder.len());
     }
 
     #[test]

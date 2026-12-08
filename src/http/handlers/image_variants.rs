@@ -1,7 +1,7 @@
-//! `/img/{media}/w{width}[-{framing}].{avif|jpg|png|gif}`: a media-library image at one of the fixed widths in
-//! `images::WIDTHS`, as AVIF or in its own format, like @nuxt/image's local provider. Made on the
+//! `/img/{media}/w{width}[-{framing}].{avif|webp|jpg|png|gif}`: a media-library image at one of the fixed widths in
+//! `images::WIDTHS`, as AVIF, WebP or in its own format, like @nuxt/image's local provider. Made on the
 //! first request from the stored upload, kept next to it on the media disk, and served with a
-//! year-long immutable cache header. Only listed widths and those two formats are accepted, so a
+//! year-long immutable cache header. Only listed widths and those formats are accepted, so a
 //! visitor can't make the server encode endless sizes; that's why the URLs needn't be signed. An image
 //! with a crop or focal point carries `Media::framing_key` in its names, and only the current key is
 //! accepted, so a changed crop makes new copies instead of serving the old ones.
@@ -21,6 +21,7 @@ pub async fn show(media: Media, Params((_, variant)): Params<(u64, String)>) -> 
 
     let mime = match format {
         VariantFormat::Avif => "image/avif",
+        VariantFormat::Webp => "image/webp",
         VariantFormat::Original => media.mime.as_str(),
     };
 
@@ -52,7 +53,8 @@ fn parse(variant: &str, media: &Media) -> Option<(u32, VariantFormat)> {
     }
 
     match extension {
-        "avif" => Some((width, VariantFormat::Avif)),
+        "avif" if media.has_avif() => Some((width, VariantFormat::Avif)),
+        "webp" if media.has_avif() => Some((width, VariantFormat::Webp)),
         own if own == media.extension() => Some((width, VariantFormat::Original)),
         _ => None,
     }

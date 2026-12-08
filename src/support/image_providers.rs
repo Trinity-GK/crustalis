@@ -98,6 +98,7 @@ pub fn url(media: &Media, width: u32, format: VariantFormat) -> String {
     let provider = laravel::config().section::<ImageConfig>().resolve();
     let extension = match format {
         VariantFormat::Avif => "avif",
+        VariantFormat::Webp => "webp",
         VariantFormat::Original => media.extension(),
     };
 
@@ -132,6 +133,7 @@ pub fn url(media: &Media, width: u32, format: VariantFormat) -> String {
         Provider::Cloudflare { base } => {
             let mut format = match format {
                 VariantFormat::Avif => ",format=avif",
+                VariantFormat::Webp => ",format=webp",
                 VariantFormat::Original => "",
             }
             .to_owned();

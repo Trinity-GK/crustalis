@@ -5,13 +5,14 @@
 use laravel::inertia;
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::storage;
 use laravel::validation::invalid;
 
 use crate::models::{Media, Permission, User};
 use crate::support::audit::Entry;
 use crate::support::content_cache;
 use crate::support::image_sizes::PrepareImageSizes;
-use crate::support::images::Crop;
+use crate::support::images::{self, Crop};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -60,6 +61,18 @@ pub async fn update(
         crop_aspect: crop.and(input.crop_aspect.clone()),
     })
     .await?;
+
+    // The placeholder shows the image as cropped; a file that can't be read keeps the old one.
+    if let Ok(thumb) = storage::disk(&media.disk)?
+        .get_with_limit(&media.path("thumb"), 16 * 1024 * 1024)
+        .await
+        && let Ok(placeholder) = images::placeholder(thumb.to_vec(), media.crop()).await
+    {
+        update!(media {
+            placeholder: Some(placeholder)
+        })
+        .await?;
+    }
 
     // Cached pages carry the old image URLs, which `/img` no longer serves.
     content_cache::changed().await?;

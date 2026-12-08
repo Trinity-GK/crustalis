@@ -170,8 +170,8 @@ function size(bytes: number): string {
                 v-if="item.sources"
                 :sources="item.sources"
                 :alt="item.alt ?? ''"
-                sizes="(min-width: 80rem) 20rem, (min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
-                class="aspect-video w-full rounded-t-lg bg-muted object-cover"
+                preset="thumbnail"
+                class="rounded-t-lg bg-muted"
             />
             <a
                 v-else

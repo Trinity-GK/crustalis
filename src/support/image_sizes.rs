@@ -14,6 +14,7 @@ pub fn name(media: &Media, width: u32, format: VariantFormat) -> String {
     let key = media.framing_key().map(|key| format!("-{key}")).unwrap_or_default();
     let extension = match format {
         VariantFormat::Avif => "avif",
+        VariantFormat::Webp => "webp",
         VariantFormat::Original => media.extension(),
     };
 
@@ -21,7 +22,7 @@ pub fn name(media: &Media, width: u32, format: VariantFormat) -> String {
 }
 
 /// Every copy a `srcset` can ask for: the listed widths below the image's own, plus the first one
-/// that covers it, in its own format and (except GIFs) as AVIF.
+/// that covers it, in its own format and (except GIFs) as AVIF and WebP.
 pub fn wanted(media: &Media) -> Vec<(u32, VariantFormat)> {
     if !media.is_image() {
         return Vec::new();
@@ -33,7 +34,7 @@ pub fn wanted(media: &Media) -> Vec<(u32, VariantFormat)> {
         .position(|&width| width >= own)
         .unwrap_or(WIDTHS.len() - 1);
     let formats: &[VariantFormat] = match media.has_avif() {
-        true => &[VariantFormat::Original, VariantFormat::Avif],
+        true => &[VariantFormat::Original, VariantFormat::Avif, VariantFormat::Webp],
         false => &[VariantFormat::Original],
     };
 

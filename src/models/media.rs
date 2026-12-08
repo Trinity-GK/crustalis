@@ -37,6 +37,10 @@ pub struct Media {
     pub crop_height: Option<f64>,
     /// The aspect ratio the crop was drawn with, such as `16:9`, for the editor; `None` is free.
     pub crop_aspect: Option<String>,
+    /// A tiny JPEG `data:` URI shown blurred until the image loads (see `images::placeholder`).
+    #[serde(skip)]
+    #[ts(skip)]
+    pub placeholder: Option<String>,
     #[ts(type = "string")]
     pub created_at: Timestamp,
     #[ts(type = "string")]
@@ -51,6 +55,9 @@ pub struct ImageSources {
     pub src: String,
     pub srcset: String,
     pub avif: Option<String>,
+    pub webp: Option<String>,
+    /// A tiny blurred stand-in as a `data:` URI, if one was made.
+    pub placeholder: Option<String>,
     pub width: i32,
     pub height: i32,
     /// The focal point as CSS `object-position`, such as `30% 70%`.
@@ -125,6 +132,12 @@ impl Media {
         entries.join(", ")
     }
 
+    /// `sources` sized for a named preset (see `image_presets`), or `None` for documents and
+    /// unknown names.
+    pub fn preset_sources(&self, preset: &str) -> Option<ImageSources> {
+        self.sources(crate::support::image_presets::get(preset)?.width)
+    }
+
     /// `srcset`s up to `max` pixels wide for `Image.vue`, or `None` for documents.
     pub fn sources(&self, max: u32) -> Option<ImageSources> {
         if !self.is_image() {
@@ -137,6 +150,8 @@ impl Media {
         Some(ImageSources {
             src,
             avif: self.has_avif().then(|| self.srcset(VariantFormat::Avif, max)),
+            webp: self.has_avif().then(|| self.srcset(VariantFormat::Webp, max)),
+            placeholder: self.placeholder.clone(),
             srcset,
             width: i32::try_from(self.shown_size().0).unwrap_or(i32::MAX),
             height: i32::try_from(self.shown_size().1).unwrap_or(i32::MAX),
@@ -210,7 +225,7 @@ impl Media {
         Some(hex::encode(&digest[..4]))
     }
 
-    /// Whether `/img` offers an AVIF copy: GIFs keep only their own format.
+    /// Whether `/img` offers AVIF and WebP copies: GIFs keep only their own format.
     pub fn has_avif(&self) -> bool {
         self.is_image() && self.mime != "image/gif"
     }

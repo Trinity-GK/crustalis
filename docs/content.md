@@ -63,7 +63,7 @@ Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/i
 
 | Provider | Where copies come from | Settings |
 | --- | --- | --- |
-| `local` (default) | `/img/{id}/w{width}.{avif\|ext}` on this server: made on the first request, then kept on `MEDIA_DISK` | none |
+| `local` (default) | `/img/{id}/w{width}.{avif\|webp\|ext}` on this server: made on the first request, then kept on `MEDIA_DISK` | none |
 | `imgproxy` | A self-hosted [imgproxy](https://imgproxy.net) | `IMGPROXY_URL`, plus `IMGPROXY_KEY` and `IMGPROXY_SALT` (hex), the same values imgproxy runs with |
 | `cloudflare` | [Cloudflare image transformations](https://developers.cloudflare.com/images/transform-images/) at `/cdn-cgi/image/…` | `CLOUDFLARE_IMAGES_URL` when another zone resizes; unset, the site's own zone does |
 
@@ -71,6 +71,12 @@ Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/i
 - **Cloudflare:** turn on transformations for the zone and limit them to your own origins in Cloudflare's dashboard.
 - The provider's origin is added to the content security policy's `img-src`.
 - Page bodies are cached with their image URLs, so run `cache:clear` after changing the provider.
+
+**Formats.** `<Image>` and Markdown images are a `<picture>` with AVIF first, then WebP for browsers without AVIF, then the upload's own format. imgproxy gets a `.webp` extension and Cloudflare `format=webp`. `/img` makes WebP losslessly (the encoder here has no lossy mode), so it's larger than a lossy WebP, but only browsers without AVIF fetch it. GIFs keep their own format only.
+
+**Placeholders.** Each upload stores a tiny blurred stand-in: the image at 16 px, as a JPEG `data:` URI of a few hundred bytes. `<Image>` shows it behind the image until the image loads. It's an `<img>` rather than a CSS background, so it's in the server-rendered HTML and needs no inline style (the site's CSP allows none, and `img-src` already allows `data:`). Saving a crop remakes it from the cropped image. For images uploaded before placeholders, run `media:placeholders` once; it only fills in missing ones and skips files it can't read.
+
+**Presets.** Named presets are defined once in [image-presets.json](../resources/js/shared/image-presets.json): each has the widest copy to offer (`width`, one of the fixed widths), `sizes`, and Tailwind classes for its shape. Use them as `<Image :sources preset="hero">` on either bundle, with `media.preset_sources("hero")` on the server building the `sources`. `thumbnail`, `content`, `hero` and `og` come built in; a `sizes` or `class` on the component adds to or overrides the preset's.
 
 ### Focal point and crop
 

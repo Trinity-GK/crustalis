@@ -45,8 +45,7 @@ impl From<Media> for MediaItem {
     fn from(media: Media) -> Self {
         Self {
             urls: media.urls(),
-            // The grid's cards are at most 640 px wide.
-            sources: media.sources(640),
+            sources: media.preset_sources("thumbnail"),
             media,
         }
     }
@@ -108,6 +107,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
         width: i32::try_from(processed.width).unwrap_or(i32::MAX),
         height: i32::try_from(processed.height).unwrap_or(i32::MAX),
         alt: input.alt.clone(),
+        placeholder: Some(processed.placeholder.clone()),
     })
     .await?;
 

@@ -35,6 +35,8 @@ The first release, to be tagged `v0.1.0`.
 - An icon for menu links, chosen with the admin's icon picker from `src/support/content_icons.json`.
 - Page-view analytics on the admin overview (views, daily visitors, top pages and referrers), counted on the server without cookies, scripts or stored personal data, behind the `analytics.view` permission and a switch in Settings.
 - A command palette in the admin (Ctrl+K / ⌘K) for screens, pages and common actions; a warning before leaving unsaved edits; multi-file drag-and-drop uploads; and *Duplicate* for pages.
+- Focal points and crops for media-library images, set under *Framing* in Media: the focal point is `object-position` and provider gravity, the crop applies to every resized copy without touching the upload.
+- A WebP fallback after AVIF for `<Image>` and Markdown images, blurred placeholders shown until an image loads (`media:placeholders` fills them in for existing media), and named image presets (`<Image preset="hero">`) defined once in `resources/js/shared/image-presets.json`.
 
 ### Upgrade notes
 
@@ -45,6 +47,7 @@ For installs running an earlier checkout of `main`:
 - The Docker image now installs fonts (Inter, IPA Gothic) for Open Graph images; if you build your own image, install fonts for the languages you publish in.
 - The example pages moved to `modules/examples`, and their routes are now named `examples.*` (such as `examples.admin.index`). `EXAMPLES_ENABLED` works as before. If you changed the examples, move your changes there. If you build your own Docker image, copy `modules/` and `cms.modules.json` into each stage, as the bundled Dockerfile does.
 - `<Image>` now takes `sources` (from `media.sources(max)` on the server) instead of `media` and `max`. If you build your own Docker image, copy `src/support/content_icons.json` into the assets stage, as the bundled Dockerfile does.
+- Run `media:placeholders` once to give existing images their blurred placeholder. If you build your own Docker image, copy `resources/js/shared/image-presets.json` into the server stage, as the bundled Dockerfile does.
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 

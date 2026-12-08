@@ -4,7 +4,11 @@
  * What an `<img>`/`<picture>` needs for a media-library image (see `Image.vue`): built on the
  * server because an image provider's URLs may be signed.
  */
-export type ImageSources = { src: string, srcset: string, avif: string | null, width: number, height: number, 
+export type ImageSources = { src: string, srcset: string, avif: string | null, webp: string | null, 
+/**
+ * A tiny blurred stand-in as a `data:` URI, if one was made.
+ */
+placeholder: string | null, width: number, height: number, 
 /**
  * The focal point as CSS `object-position`, such as `30% 70%`.
  */

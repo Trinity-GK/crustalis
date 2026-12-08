@@ -1,6 +1,6 @@
 //! Responsive images for rendered pages, like `nuxt/image`. A Markdown image from the media library
 //! (`/storage/media/{directory}/{variant}.{ext}`) becomes a `<picture>`: an AVIF `srcset` for
-//! browsers that take it, then the image's own format, both at the widths `/img` makes on demand
+//! browsers that take it, then WebP, then the image's own format, all at the widths `/img` makes on demand
 //! (see `handlers::image_variants`), with `sizes`, its real `width`/`height` (so the page doesn't
 //! jump as it loads) and lazy loading. Other images only get lazy loading.
 //!
@@ -128,8 +128,9 @@ fn rewrite(tag: &str, media: &[Media], remote: Option<&str>) -> String {
 
     match item.has_avif() {
         true => format!(
-            r#"<picture><source type="image/avif" srcset="{}" sizes="{SIZES}">{img}</picture>"#,
+            r#"<picture><source type="image/avif" srcset="{}" sizes="{SIZES}"><source type="image/webp" srcset="{}" sizes="{SIZES}">{img}</picture>"#,
             item.srcset(VariantFormat::Avif, MAX_WIDTH),
+            item.srcset(VariantFormat::Webp, MAX_WIDTH),
         ),
         false => img,
     }

@@ -97,7 +97,7 @@ The **Rust side** is a framework [service provider](https://laravel.com/rust/doc
 
 ### Images (`cms-images`, like `@nuxt/image`)
 
-**Status: mostly shipped in core** (see [Content → Image providers](content.md#image-providers)): `<Image>`, on-demand sizes as AVIF, Markdown images, and the `local`, `imgproxy` and `cloudflare` providers. Still open: imgix and Bunny providers, WebP, placeholders, focal points and named presets. The original plan, for reference:
+**Status: mostly shipped in core** (see [Content → Image providers](content.md#image-providers)): `<Image>`, on-demand sizes as AVIF with a WebP fallback, Markdown images, blurred placeholders, focal points and crops, named presets, and the `local`, `imgproxy` and `cloudflare` providers. Still open: imgix and Bunny providers. The original plan, for reference:
 
 - An `<Image>` / `<Picture>` component for both bundles: `src`, `width`, `height`, `sizes`, `format`, `quality`, `fit`, `loading`, `placeholder`.
 - **Providers:**

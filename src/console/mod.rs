@@ -2,6 +2,7 @@ mod create_admin;
 mod doctor;
 mod inspire;
 mod maintenance;
+mod media;
 
 use laravel::config::Config;
 use laravel::schedule::{self, Schedule};
