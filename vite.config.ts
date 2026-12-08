@@ -8,6 +8,13 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 import vueDevTools from 'vite-plugin-vue-devtools';
 import icons from './resources/js/vite/icons';
 import modules from './resources/js/vite/modules';
+import { available, listed } from './scripts/lib/modules.mjs';
+
+// Modules in modules/ that aren't installed: their pages name routes that don't exist, so skip them.
+const installedModules = listed(process.cwd());
+const removedModules = available(process.cwd())
+    .filter((name) => !installedModules.includes(name))
+    .map((name) => `modules/${name}/**`);
 
 export default defineConfig({
     lint: {
@@ -19,6 +26,7 @@ export default defineConfig({
             'auto-imports.d.ts',
             'components.d.ts',
             'resources/js/shared/generated/**',
+            ...removedModules,
         ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },

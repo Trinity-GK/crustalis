@@ -50,6 +50,14 @@ function regenerate() {
     }
 }
 
+/** Formats the JSON this script wrote the way `npm run check` expects. */
+function format() {
+    const vp = join(root, 'node_modules', 'vite-plus', 'bin', 'vp');
+    if (existsSync(vp)) {
+        execFileSync(process.execPath, [vp, 'fmt', LIST, 'tsconfig.json'], { stdio: 'ignore' });
+    }
+}
+
 /** Type-checks only installed modules: a removed module's pages name routes that no longer exist. */
 function syncTsconfig(names) {
     const path = join(root, 'tsconfig.json');
@@ -103,6 +111,7 @@ try {
             writeList([...names, name]);
             installed(root);
             syncTsconfig([...names, name]);
+            format();
             updateEnvExample(data, true);
             regenerate();
             console.log(`Installed "${name}". Restart \`npm run dev\` to load it.`);
@@ -118,6 +127,7 @@ try {
             const data = manifest(root, name);
             writeList(names.filter((module) => module !== name));
             syncTsconfig(names.filter((module) => module !== name));
+            format();
             updateEnvExample(data, false);
             regenerate();
             if (data.tables?.length) {
