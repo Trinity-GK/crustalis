@@ -114,3 +114,23 @@ export function addSortedModule(path, line) {
     const sorted = [...declarations, line].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
     update(path, [...others, ...sorted].join('\n') + '\n');
 }
+
+/**
+ * Rust `source` with the declaration `line` (`mod x;` or `pub mod x;`) added: in name order among
+ * the declarations already there, or else after the leading `//!` docs.
+ */
+export function withModDeclaration(source, line) {
+    const newline = source.includes('\r\n') ? '\r\n' : '\n';
+    const lines = source.replaceAll('\r\n', '\n').split('\n');
+    if (lines.includes(line)) return source;
+    const name = (l) => l.replace(/^(pub )?mod /, '').replace(';', '');
+    const declarations = lines.flatMap((l, index) => (/^(pub )?mod [a-z0-9_]+;$/.test(l) ? [index] : []));
+    if (declarations.length > 0) {
+        const before = declarations.filter((index) => name(lines[index]) < name(line));
+        lines.splice(before.length ? before.at(-1) + 1 : declarations[0], 0, line);
+    } else {
+        const docs = lines.findIndex((l) => !l.startsWith('//!'));
+        lines.splice(docs, 0, ...(docs > 0 ? ['', line] : [line, '']));
+    }
+    return lines.join(newline);
+}

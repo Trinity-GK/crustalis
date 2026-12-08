@@ -23,7 +23,7 @@ Run `npm run make` for the list. Run generators from the repository root. Pass a
 | A content type staff create, edit and delete | `npm run make:resource -- <plural> field:type …` |
 | A table and model without admin screens | `npm run make:model -- <plural> field:type …` |
 | A column, index or table change | `npm run make:migration -- add_<what>_to_<table>` |
-| A table owned by a module | `npm run make:migration -- create_<table>_table --module=<name>` |
+| A content type, model or table that belongs to a module | the same command with `--module=<name>` |
 
 Field types: `string` (up to 255 characters), `text`, `bool`, `int`; a trailing `?` makes one optional (not `bool`). The first field is the label shown in lists. Names: lowercase, `_` between words; resource and model names are the plural table name (`blog_posts` → `BlogPost`).
 
@@ -42,7 +42,22 @@ Neither `--site` nor `--admin` means both. Creates `modules/reviews/` (see docs/
 
 Then installs it with `module:add` (cms.modules.json, tsconfig, `.env.example`, generated types and routes), unless `--no-add`. Run its tests with `cargo test --test modules reviews`.
 
-Grow it in place: more handlers as files in `modules/reviews/src/`, routes in `routes()`, pages in `modules/reviews/resources/js/<bundle>/pages/`, models in the module's `src/` with `crate::` paths. Route names drop `app::modules::`, so `reviews::admin::index` is `route('reviews.admin.index')`.
+Grow it in place: more handlers as files in `modules/reviews/src/`, routes in `routes()`, pages in `modules/reviews/resources/js/<bundle>/pages/`. Route names drop `app::modules::`, so `reviews::admin::index` is `route('reviews.admin.index')`.
+
+## --module for make:resource, make:model and make:migration
+
+With `--module=reviews`, everything goes into `modules/reviews/` instead of the core:
+
+| Piece | Where |
+| --- | --- |
+| Migration | `database/migrations/`, and the table is added to `module.json` `"tables"` |
+| Model and factory | `src/models/<singular>.rs`, as `app::modules::reviews::models::<Model>` (`pub mod models;` is added to `lib.rs`) |
+| Admin handlers (`make:resource`) | `src/admin/<table>.rs`, routed at `/admin/reviews/<table>` inside the module's admin group, named `reviews.admin.<table>.*` |
+| Pages | `resources/js/admin/pages/admin/reviews/<table>/` |
+| Translations | `lang/<locale>/admin.json`, only strings the core doesn't already have |
+| Tests | `tests/<table>.rs`, declared in `tests/mod.rs`; `cargo test --test modules <table>` |
+
+`make:resource --module` needs the module's admin group to have the route marker comment that `make:module` writes (`// … adds admin routes above this line.`); a site-only module, or one written by hand, gets a message saying so and nothing changes. Model names share one TypeScript folder, so a name the core or another module already uses is refused.
 
 ## Migrations
 

@@ -90,6 +90,8 @@ const routes = [
                 ))
                 .group(|route| {
                     route.get("/", admin::index);
+
+                    // \`npm run make:resource -- … --module=${name}\` adds admin routes above this line.
                 });
         }`,
 ]

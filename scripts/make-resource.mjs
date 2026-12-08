@@ -4,6 +4,7 @@
 //
 //   npm run make:resource -- projects title:string body:text? done:bool budget:int?
 //   npm run make:model -- projects title:string done:bool      only the migration, model and factory
+//   npm run make:resource -- reviews body:text --module=shop   inside modules/shop instead of the core
 //
 // Field types: string (up to 255 characters), text, bool, int. A trailing `?` makes a field
 // optional (not for bool). The name is the plural table name; the model is its singular.
@@ -11,25 +12,32 @@
 // sidebar in resources/js/admin/layouts/AdminLayout.vue if it should have one. --dry-run lists the
 // files without writing them; --no-generate skips formatting and the generated types and routes.
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import {
     addSortedModule,
     create as write,
     dryRun,
+    fail,
     migrationFiles,
     migrationStamp,
+    parseArgs,
     refuseExisting,
     run,
     update,
+    withModDeclaration,
 } from './lib/scaffold.mjs';
 
-const [name, ...fieldArgs] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
-const skipGenerate = process.argv.includes('--no-generate');
-const modelOnly = process.argv.includes('--model-only');
+const { positional, flags } = parseArgs();
+const [name, ...fieldArgs] = positional;
+const skipGenerate = Boolean(flags['no-generate']);
+const modelOnly = Boolean(flags['model-only']);
+const module = typeof flags.module === 'string' ? flags.module : null;
 const command = modelOnly ? 'make:model' : 'make:resource';
 
 if (!name || !/^[a-z][a-z0-9_]*s$/.test(name) || fieldArgs.length === 0) {
-    console.error(`Usage: npm run ${command} -- <plural_name> field:type[?] ... [--dry-run] [--no-generate]`);
+    console.error(
+        `Usage: npm run ${command} -- <plural_name> field:type[?] ... [--module=<name>] [--dry-run] [--no-generate]`,
+    );
     console.error(`  e.g. npm run ${command} -- projects title:string body:text? done:bool`);
     console.error('  types: string, text, bool, int; ? makes a field optional');
     process.exit(1);
@@ -99,32 +107,53 @@ const label = fields[0];
 
 const stamp = migrationStamp();
 
+// In a module, everything goes in modules/<name>/: the admin pages at /admin/<module>/<table>, behind
+// the module's own admin guards, and the model at app::modules::<module>::models.
+const root = module ? `modules/${module}/` : '';
+if (module && !existsSync(`${root}module.json`)) {
+    fail(`modules/${module} isn't a module (create one with npm run make:module -- ${module}).`);
+}
+const adminUrl = module ? `/admin/${module.replaceAll('_', '-')}/${table}` : `/admin/${table}`;
+const routeName = module ? `${module}.admin.${table}` : `admin.${table}`;
+const component = module ? `admin/${module}/${table}` : `admin/${table}`;
+const modelModule = module ? `modules::${module}::models` : 'models';
+
 const files = {
-    migration: `database/migrations/${stamp}_create_${table}_table.rs`,
-    model: `src/models/${singular}.rs`,
+    migration: `${root}database/migrations/${stamp}_create_${table}_table.rs`,
+    model: `${root}src/models/${singular}.rs`,
     ...(modelOnly
         ? {}
         : {
-              handler: `src/http/handlers/admin/${table}.rs`,
-              index: `resources/js/admin/pages/admin/${table}/Index.vue`,
-              form: `resources/js/admin/pages/admin/${table}/Form.vue`,
+              handler: module ? `${root}src/admin/${table}.rs` : `src/http/handlers/admin/${table}.rs`,
+              index: `${root}resources/js/admin/pages/${component}/Index.vue`,
+              form: `${root}resources/js/admin/pages/${component}/Form.vue`,
           }),
-    test: `tests/${table}.rs`,
+    test: `${root}tests/${table}.rs`,
 };
 
 refuseExisting(Object.values(files));
 if (migrationFiles().some((file) => file.endsWith(`_create_${table}_table.rs`))) {
-    console.error(`A migration creating ${table} already exists; nothing was changed.`);
-    process.exit(1);
+    fail(`A migration creating ${table} already exists; nothing was changed.`);
+}
+// Model types share one TypeScript folder, the core's and every module's.
+if (existsSync(`resources/js/shared/generated/${Model}.ts`)) {
+    fail(`A type named ${Model} already exists in resources/js/shared/generated; choose another name.`);
 }
 
-const routes = 'src/routes/web.rs';
-const marker = '            // `npm run make:page -- admin/…` adds admin pages above this line.';
-const routesSource = readFileSync(routes, 'utf8');
-if (!routesSource.includes(marker)) {
-    console.error(`Couldn't find the admin route marker in ${routes}.`);
-    process.exit(1);
+const routes = module ? `${root}src/lib.rs` : 'src/routes/web.rs';
+const markerText = module ? 'adds admin routes above this line.' : 'adds admin pages above this line.';
+let routesSource = readFileSync(routes, 'utf8');
+const marker = routesSource.split(/\r?\n/).find((line) => line.trim().startsWith('//') && line.includes(markerText));
+if (!modelOnly && !marker) {
+    fail(
+        module
+            ? `${routes} has no admin route marker. Modules made by make:module have one in their admin group:\n` +
+                  `    // \`npm run make:resource -- … --module=${module}\` adds admin routes above this line.`
+            : `Couldn't find the admin route marker in ${routes}.`,
+    );
 }
+const adminParent = existsSync(`${root}src/admin/mod.rs`) ? `${root}src/admin/mod.rs` : `${root}src/admin.rs`;
+if (!modelOnly && module && !existsSync(adminParent)) fail(`modules/${module} has no admin (src/admin.rs).`);
 
 // --- Migration -------------------------------------------------------------------------------------
 
@@ -205,7 +234,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::http::precognition::Form;
-use crate::models::${Model};
+use crate::${modelModule}::${Model};
 
 #[laravel::input(fills = ${Model})]
 #[validate(authenticated)]
@@ -220,11 +249,11 @@ pub async fn index() -> laravel::Result<Page> {
         .await?
         .with_query_string();
 
-    Ok(inertia::render("admin/${table}/Index", props! { ${table} }))
+    Ok(inertia::render("${component}/Index", props! { ${table} }))
 }
 
 pub async fn create() -> Page {
-    inertia::render("admin/${table}/Form", props! { "${singular}" => None::<${Model}> })
+    inertia::render("${component}/Form", props! { "${singular}" => None::<${Model}> })
 }
 
 pub async fn store(Form(input): Form<${Model}Input>) -> laravel::Result<Redirect> {
@@ -235,7 +264,7 @@ pub async fn store(Form(input): Form<${Model}Input>) -> laravel::Result<Redirect
 }
 
 pub async fn edit(${singular}: ${Model}) -> Page {
-    inertia::render("admin/${table}/Form", props! { "${singular}" => Some(${singular}) })
+    inertia::render("${component}/Form", props! { "${singular}" => Some(${singular}) })
 }
 
 pub async fn update(mut ${singular}: ${Model}, Form(input): Form<${Model}Input>) -> laravel::Result<Redirect> {
@@ -299,7 +328,7 @@ ${columns}
 <template>
     <PageMeta :title="t('${Title(table)}')" />
     <PageActions>
-        <UButton :label="t('New ${words(singular)}')" icon="i-lucide-plus" :to="route('admin.${table}.create')" />
+        <UButton :label="t('New ${words(singular)}')" icon="i-lucide-plus" :to="route('${routeName}.create')" />
     </PageActions>
 
     <UTable :data="${table}.data" :columns="columns" class="rounded-lg border border-default">
@@ -312,10 +341,10 @@ ${boolCells}        <template #actions-cell="{ row }">
                     variant="ghost"
                     size="sm"
                     :aria-label="t('Edit')"
-                    :to="route('admin.${table}.edit', { ${singular}: row.original.id })"
+                    :to="route('${routeName}.edit', { ${singular}: row.original.id })"
                 />
                 <ConfirmDelete
-                    :url="route('admin.${table}.destroy', { ${singular}: row.original.id })"
+                    :url="route('${routeName}.destroy', { ${singular}: row.original.id })"
                     :title="t('Delete this ${words(singular)}?')"
                     :description="String(row.original.${label.name} ?? '')"
                 />
@@ -364,7 +393,7 @@ const { t } = useI18n();
 // Precognition: each field is checked against the Rust rules (${Model}Input) as it loses focus.
 const form = useForm(
     props.${singular} ? 'put' : 'post',
-    props.${singular} ? route('admin.${table}.update', { ${singular}: props.${singular}.id }) : route('admin.${table}.store'),
+    props.${singular} ? route('${routeName}.update', { ${singular}: props.${singular}.id }) : route('${routeName}.store'),
     {
 ${formDefaults.replaceAll('\n    ', '\n        ').replace(/^ {4}/, '        ')}
     },
@@ -391,7 +420,7 @@ if (modelOnly) {
         files.test,
         `//! ${Plural} (scaffolded by \`npm run make:model\`; extend with your own rules).
 
-use app::models::${Model};
+use app::${modelModule}::${Model};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -409,29 +438,29 @@ async fn ${table}_can_be_made_by_their_factory(_app: Application) -> laravel::Re
         files.test,
         `//! ${Plural} in the admin (scaffolded by \`npm run make:resource\`; extend with your own rules).
 
-use app::models::{${Model}, User};
+${module ? `use app::models::User;\nuse app::${modelModule}::${Model};` : `use app::models::{${Model}, User};`}
 use laravel::testing::prelude::*;
 
 #[laravel::test]
 async fn ${table}_can_be_created_edited_and_deleted(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;
 
-    app.get("/admin/${table}").acting_as(&admin).await.assert_ok();
-    app.post("/admin/${table}")
+    app.get("${adminUrl}").acting_as(&admin).await.assert_ok();
+    app.post("${adminUrl}")
         .acting_as(&admin)
         .json(json!({ ${fields.map((f) => `"${f.name}": ${sample(f, 1)}`).join(', ')} }))
         .await
         .assert_redirect();
 
     let ${singular} = ${Model}::query().first().await?.expect("it was created");
-    app.put(format!("/admin/${table}/{}", ${singular}.id))
+    app.put(format!("${adminUrl}/{}", ${singular}.id))
         .acting_as(&admin)
         .json(json!({ ${fields.map((f) => `"${f.name}": ${sample(f, 2)}`).join(', ')} }))
         .await
         .assert_redirect();
     assert_eq!(${Model}::find_or_fail(${singular}.id).await?.${label.name}, ${label.optional ? 'Some(' : ''}${sample(label, 2)}${label.type === 'string' || label.type === 'text' ? '.to_owned()' : ''}${label.optional ? ')' : ''});
 
-    app.delete(format!("/admin/${table}/{}", ${singular}.id)).acting_as(&admin).await.assert_redirect();
+    app.delete(format!("${adminUrl}/{}", ${singular}.id)).acting_as(&admin).await.assert_redirect();
     assert_eq!(${Model}::query().count().await?, 0);
 
     Ok(())
@@ -442,9 +471,9 @@ async fn ${table}_are_for_staff_only(app: Application) -> laravel::Result<()> {
     let customer = User::factory().create().await?;
     let ${singular} = ${Model}::factory().create().await?;
 
-    app.get("/admin/${table}").await.assert_redirect_to("/login");
-    app.get("/admin/${table}").acting_as(&customer).await.assert_forbidden();
-    app.delete(format!("/admin/${table}/{}", ${singular}.id)).acting_as(&customer).await.assert_forbidden();
+    app.get("${adminUrl}").await.assert_redirect_to("/login");
+    app.get("${adminUrl}").acting_as(&customer).await.assert_forbidden();
+    app.delete(format!("${adminUrl}/{}", ${singular}.id)).acting_as(&customer).await.assert_forbidden();
 
     Ok(())
 }
@@ -454,14 +483,21 @@ async fn ${table}_are_for_staff_only(app: Application) -> laravel::Result<()> {
 
 // --- Registration ------------------------------------------------------------------------------
 
-if (!modelOnly) addSortedModule('src/http/handlers/admin/mod.rs', `pub mod ${table};`);
+if (!modelOnly) {
+    if (module) {
+        update(adminParent, withModDeclaration(readFileSync(adminParent, 'utf8'), `pub mod ${table};`));
+    } else {
+        addSortedModule('src/http/handlers/admin/mod.rs', `pub mod ${table};`);
+    }
+}
 
-// src/models/mod.rs: a private `mod` and a `pub use`, each kept in sorted order.
+// The models' mod.rs: a private `mod` and a `pub use`, each kept in sorted order.
 {
-    const path = 'src/models/mod.rs';
+    const path = `${root}src/models/mod.rs`;
+    const exists = existsSync(path);
     // One entry per statement: rustfmt wraps a long `pub use` over several lines.
     const lines = [];
-    for (const line of readFileSync(path, 'utf8').replaceAll('\r\n', '\n').trimEnd().split('\n')) {
+    for (const line of (exists ? readFileSync(path, 'utf8') : '').replaceAll('\r\n', '\n').trimEnd().split('\n')) {
         const open = lines.length > 0 && lines.at(-1).startsWith('pub use ') && !lines.at(-1).trimEnd().endsWith(';');
         if (open) {
             lines[lines.length - 1] += `\n${line}`;
@@ -478,10 +514,44 @@ if (!modelOnly) addSortedModule('src/http/handlers/admin/mod.rs', `pub mod ${tab
     uses.push(`pub use ${singular}::{${Model}, ${Model}Factory};`);
     mods.sort((a, b) => (modName(a) < modName(b) ? -1 : 1));
     uses.sort((a, b) => (useName(a) < useName(b) ? -1 : 1));
-    update(path, [...rest, ...mods, '', ...uses].join('\n') + '\n');
+    (exists ? update : write)(path, [...rest, ...mods, '', ...uses].join('\n') + '\n');
 }
 
-if (!modelOnly) {
+if (module) {
+    // The module's lib.rs gets `pub mod models;` and the routes in one write.
+    let lib = withModDeclaration(routesSource, 'pub mod models;');
+    if (!modelOnly) {
+        const indent = marker.match(/^\s*/)[0];
+        const handler = (action) => `admin::${table}::${action}`;
+        const precognitive = '.middleware(crate::http::precognition::precognitive)';
+        const lines = [
+            `route.get("/${table}", ${handler('index')});`,
+            `route.get("/${table}/create", ${handler('create')});`,
+            `route.post("/${table}", ${handler('store')})${precognitive};`,
+            `route.get("/${table}/{${singular}}/edit", ${handler('edit')});`,
+            `route.put("/${table}/{${singular}}", ${handler('update')})${precognitive};`,
+            `route.delete("/${table}/{${singular}}", ${handler('destroy')});`,
+        ];
+        lib = lib.replace(marker, `${lines.map((line) => indent + line).join('\n')}\n\n${marker}`);
+    }
+    if (lib !== routesSource) update(routes, lib, modelOnly ? 'pub mod models' : adminUrl);
+
+    const testsPath = `${root}tests/mod.rs`;
+    if (existsSync(testsPath)) {
+        update(testsPath, withModDeclaration(readFileSync(testsPath, 'utf8'), `mod ${table};`));
+    } else {
+        write(testsPath, `mod ${table};\n`);
+    }
+
+    const manifestPath = `${root}module.json`;
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    if (!manifest.tables?.includes(table)) {
+        manifest.tables = [...(manifest.tables ?? []), table];
+        update(manifestPath, `${JSON.stringify(manifest, null, 4)}\n`, `tables: ${manifest.tables.join(', ')}`);
+    }
+}
+
+if (!modelOnly && !module) {
     const indent = '            ';
     const resourceRoutes = [
         `route.get("/${table}", admin::${table}::index);`,
@@ -494,15 +564,19 @@ if (!modelOnly) {
         .map((line) => indent + line)
         .join('\n');
     update(routes, routesSource.replace(marker, `${resourceRoutes}\n\n${marker}`), `/admin/${table}`);
+}
 
+if (!modelOnly) {
     // Translation keys: added with the English text so the checks pass; translate them.
     for (const locale of readdirSync('resources/lang').filter((code) => code !== 'en')) {
-        const path = `resources/lang/${locale}/admin.json`;
-        const catalog = JSON.parse(readFileSync(path, 'utf8'));
-        const added = [...strings].filter((key) => !(key in catalog));
+        const path = `${root}${module ? 'lang' : 'resources/lang'}/${locale}/admin.json`;
+        const catalog = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
+        // A module's catalog needs only what the core doesn't translate already.
+        const core = module ? JSON.parse(readFileSync(`resources/lang/${locale}/admin.json`, 'utf8')) : {};
+        const added = [...strings].filter((key) => !(key in catalog) && !(key in core));
         added.forEach((key) => (catalog[key] = key));
         if (added.length)
-            update(
+            (existsSync(path) ? update : write)(
                 path,
                 JSON.stringify(catalog, null, 4) + '\n',
                 `${added.length} keys to translate: ${added.join(', ')}`,
@@ -513,6 +587,8 @@ if (!modelOnly) {
 if (!skipGenerate) {
     console.log('\nFormatting, then generating TypeScript types and routes...');
     run('cargo', ['fmt']);
+    // cargo fmt doesn't reach modules: build.rs includes them from a generated file.
+    if (module) run('rustfmt', ['--edition', '2024', `${root}src/lib.rs`, `${root}tests/mod.rs`]);
     run('npm', ['run', '-s', 'check:fix']);
     run('npm', ['run', '-s', 'types:generate']);
     if (!modelOnly) run('npm', ['run', '-s', 'routes:generate']);
@@ -524,11 +600,11 @@ console.log(
 ${dryRun ? 'Dry run: nothing was written.\n' : ''}Next:
   1. cargo run -- migrate
   2. Add relationships, scopes and a policy in ${files.model} (database-and-models skill)
-  3. cargo test ${table}`
+  3. cargo test ${module ? `--test modules ` : ''}${table}`
         : `
 ${dryRun ? 'Dry run: nothing was written.\n' : ''}Next:
   1. cargo run -- migrate
-  2. Translate the new keys in resources/lang/*/admin.json
-  3. Add the screen to the sidebar in resources/js/admin/layouts/AdminLayout.vue if it needs one
-  4. cargo test ${table}`,
+  2. Translate the new keys in ${module ? `${root}lang` : 'resources/lang'}/*/admin.json
+  3. Add the screen to the sidebar in ${module ? `${root}resources/js/admin/nav.ts` : 'resources/js/admin/layouts/AdminLayout.vue'} if it needs one
+  4. cargo test ${module ? `--test modules ` : ''}${table}`,
 );

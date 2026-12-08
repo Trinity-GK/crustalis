@@ -9,6 +9,7 @@ console.log(`Generators (each takes --dry-run; details in .agents/skills/cms-gen
                                                  admin CRUD: migration, model + factory, handlers, routes,
                                                  list and form pages, translations, tests
   npm run make:model -- projects title:string    migration, model + factory and a test, no screens
+                                                 make:resource and make:model take --module=<name> too
   npm run make:migration -- add_rating_to_reviews [--module=reviews]
                                                  an empty, create_<table>_table or add_<x>_to_<table> migration
   npm run make:module -- reviews [--site] [--admin] [--description="…"] [--no-add]

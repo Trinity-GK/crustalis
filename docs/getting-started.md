@@ -66,8 +66,9 @@ then run `npm run dev:reverb` in a second terminal next to `npm run dev`.
 | `npm run make:page -- pricing` | Scaffold handler, route, Vue page and test (`admin/reports` for a staff page) |
 | `npm run make:resource -- projects title:string done:bool` | Admin CRUD: migration, model, handlers, pages, translations, tests |
 | `npm run make:model -- projects title:string` | Migration, model and factory, no screens |
-| `npm run make:migration -- add_rating_to_reviews` | A migration (`--module=<name>` for a module's) |
+| `npm run make:migration -- add_rating_to_reviews` | A migration |
 | `npm run make:module -- reviews` | A module with site and admin pages, an on/off setting and tests, installed |
+| `… --module=reviews` | `make:resource`, `make:model` and `make:migration` inside a module instead of the core |
 | `cargo run -- route:list` | All routes |
 | `cargo run -- schedule:list` | Scheduled tasks and next runs |
 

@@ -22,7 +22,7 @@ The first release, to be tagged `v0.1.0`.
 - Images in AVIF with sizes made on demand (`/img/...`), served through `<picture>` and the `<Image>` component.
 - Generated Open Graph images for pages and the site (`/og/...`) for link previews.
 - Modules: optional features in `modules/<name>/` (Rust, Vue pages, admin sidebar entries, translations, migrations, tests), switched on and off with `npm run module:add` and `module:remove`. The examples are the first.
-- Generators for people and AI agents: `npm run make:module`, `make:page`, `make:resource`, `make:model` and `make:migration` write working, tested code, list every file they touch, refuse to overwrite, and take `--dry-run`. `npm run make` lists them; the `cms-generators` skill tells agents when to use which.
+- Generators for people and AI agents: `npm run make:module`, `make:page`, `make:resource`, `make:model` and `make:migration` write working, tested code, list every file they touch, refuse to overwrite, and take `--dry-run`. `--module=<name>` puts resources, models and migrations inside a module. `npm run make` lists them; the `cms-generators` skill tells agents when to use which.
 - The site installs as an app (manifest and generated icons), and a service worker shows an offline page when the network is gone.
 - OpenTelemetry tracing over OTLP, off until an endpoint is set.
 - Docker Compose deployment with Postgres, Redis (password required), a queue worker, the scheduler, SSR and Reverb.

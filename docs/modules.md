@@ -70,7 +70,7 @@ Everything else is found the way the core's own code is: `#[derive(Event)]` even
 
 ## Database tables
 
-Migrations in `database/migrations/` run with the core's, in name order, once the module is installed (whether or not it's switched on). Add one with `npm run make:migration -- create_reviews_table --module=reviews`. Names are shared with the core's and other modules', since all are recorded in one table, so the generator refuses a duplicate. List the tables in `module.json` `"tables"`. Removing a module leaves its tables and their migration records; adding it back runs only migrations that haven't run.
+Migrations in `database/migrations/` run with the core's, in name order, once the module is installed (whether or not it's switched on). Add one with `npm run make:migration -- create_reviews_table --module=reviews`, or a table with its model (`make:model -- reviews body:text --module=reviews`) or with admin screens too (`make:resource … --module=reviews`). Names are shared with the core's and other modules', since all are recorded in one table, so the generator refuses a duplicate. List the tables in `module.json` `"tables"`. Removing a module leaves its tables and their migration records; adding it back runs only migrations that haven't run.
 
 ## The frontend half
 
