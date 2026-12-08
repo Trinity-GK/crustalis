@@ -300,14 +300,19 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
         false => format!("frame-src{}; ", joined(&frames)),
     };
 
-    let response = response.with_header(
-        "content-security-policy",
-        format!(
-            "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; style-src {style_src}; \
-             img-src {img_src}; font-src {font_src}; connect-src {connect_src}; {frame_src}worker-src 'self'; object-src 'none'; \
-             base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-        ),
-    );
+    // Violations go to /csp-reports on this service: `report-to` for current browsers (through the
+    // Reporting-Endpoints header) and `report-uri` for those that only know the old directive.
+    let reports = format!("{}/csp-reports", app.url.to_string().trim_end_matches('/'));
+    let response = response
+        .with_header("reporting-endpoints", format!("csp=\"{reports}\""))
+        .with_header(
+            "content-security-policy",
+            format!(
+                "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; style-src {style_src}; \
+                 img-src {img_src}; font-src {font_src}; connect-src {connect_src}; {frame_src}worker-src 'self'; object-src 'none'; \
+                 base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri {reports}; report-to csp"
+            ),
+        );
 
     if app.url.to_string().starts_with("https://") {
         return response.with_header("strict-transport-security", "max-age=31536000; includeSubDomains");

@@ -36,6 +36,7 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | `messages.read` | The contact form inbox |
 | `settings.manage` | Site settings |
 | `audit.view` | Audit log |
+| `csp_reports.view` | Content-Security-Policy violation reports |
 | `system.manage` | Failed jobs and backups |
 
 The server checks every action (route middleware plus `#[policy]` structs); the frontend's `auth.can` only hides buttons. An admin can't remove their own admin role, suspend or delete themselves.
@@ -63,6 +64,7 @@ Sign-ins, failures, lockouts, 2FA events and every admin change are recorded wit
 ## HTTP hardening
 
 - Content security policy with per-request script nonces outside debug mode; the site allows no inline styles (Nuxt UI needs them in the admin). CDN, media and WebSocket origins are added from config.
+- CSP violation reports: the policy names `/csp-reports` on each service (`report-to` through `Reporting-Endpoints`, plus `report-uri` for older browsers). The endpoint takes `application/csp-report` and `application/reports+json`, needs no session or CSRF token, accepts 32 KB and 30 requests a minute per client, and keeps counts per directive, blocked origin and page path: no IP address, query string or full blocked URL. Staff with `csp_reports.view` read them at `/admin/csp-reports`; `cms:prune` deletes those not seen for 30 days.
 - `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, COOP; HSTS when `APP_URL` is HTTPS.
 - CSRF protection, encrypted sessions, HttpOnly cookies; separate cookie names per service.
 - Rate limits on sign-in, sign-up, resets, 2FA, uploads and example endpoints.

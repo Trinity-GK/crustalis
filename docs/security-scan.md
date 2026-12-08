@@ -62,3 +62,12 @@ Ignored advisories have their reason next to them in `deny.toml` and in `scripts
 | RUSTSEC-2026-0387 | `crypto-bigint` 0.5, through `p256`/`p384` and `webauthn_rp` | Some constant-time operations can branch on secret values. Passkey checks only verify signatures with public keys and public data. The fix (0.7) can't be reached from the 0.13 elliptic-curve crates. |
 | RUSTSEC-2026-0620 | `curve25519-dalek` 4.1, through `ed25519-dalek` and `webauthn_rp` | It gives wrong results on the AVX-512 backend, which 4.x only selects on nightly Rust. Releases build on stable. |
 | GHSA-mrhx-c7xc-m3w5 | `zod` <4.6.6, through `shadcn-vue` | It is only in the shadcn-vue CLI, a dev tool for adding components that is pinned by an override in `package.json`. It never ships in the site or admin bundles. |
+
+## CSP violation reports
+
+Both services' Content-Security-Policy now ends in `report-uri <APP_URL>/csp-reports; report-to csp`, with a matching `Reporting-Endpoints: csp="…"` header. Browsers report what the policy blocked there. Staff with `csp_reports.view` see the reports at Admin → CSP reports.
+
+- A steady stream for one source usually means a legitimate origin is missing from the policy, such as a new embed or CDN.
+- A burst on one page can mean injected markup.
+
+Rules CSP-1 to CSP-5 are in [business-rules.md](business-rules.md); the tests are in `tests/csp_reports.rs`.

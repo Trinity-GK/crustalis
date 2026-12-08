@@ -32,6 +32,7 @@ pub enum Permission {
     SettingsManage,
     AuditView,
     AnalyticsView,
+    CspReportsView,
     SystemManage,
     /// A permission an installed module adds, by its key, such as `Permission::Module("reviews.manage")`.
     /// The module lists it in `Module::permissions`; a key no module lists is held by no one but admins.
@@ -40,7 +41,7 @@ pub enum Permission {
 
 impl Permission {
     /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
-    pub const CORE: [Self; 21] = [
+    pub const CORE: [Self; 22] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
@@ -61,6 +62,7 @@ impl Permission {
         Self::SettingsManage,
         Self::AuditView,
         Self::AnalyticsView,
+        Self::CspReportsView,
         Self::SystemManage,
     ];
 
@@ -86,6 +88,7 @@ impl Permission {
             Self::SettingsManage => "settings.manage",
             Self::AuditView => "audit.view",
             Self::AnalyticsView => "analytics.view",
+            Self::CspReportsView => "csp_reports.view",
             Self::SystemManage => "system.manage",
             Self::Module(key) => key,
         }
@@ -113,6 +116,7 @@ impl Permission {
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
             Self::AnalyticsView => "View site analytics",
+            Self::CspReportsView => "View Content-Security-Policy violation reports",
             Self::SystemManage => "Jobs, backups and system health",
             Self::Module(key) => crate::modules::permission(key).map_or(key, |declared| declared.label),
         }

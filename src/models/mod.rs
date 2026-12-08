@@ -1,5 +1,6 @@
 mod audit_log;
 mod contact_message;
+mod csp_report;
 mod media;
 mod menu_item;
 mod page;
@@ -18,6 +19,9 @@ mod webhook;
 
 pub use audit_log::AuditLog;
 pub use contact_message::{ContactMessage, ContactMessageFactory};
+pub use csp_report::{
+    CspReport, MAX_KINDS as CSP_REPORT_KINDS, RETENTION_DAYS as CSP_REPORT_RETENTION_DAYS, Violation,
+};
 pub use media::{ImageSources, Media, MediaUrls};
 pub use menu_item::{MENUS, MenuItem, is_safe_url};
 pub use page::{Page, PageFactory, PagePolicy, PageStatus};

@@ -37,6 +37,7 @@ The first release, to be tagged `v0.1.0`.
 - A command palette in the admin (Ctrl+K / ⌘K) for screens, pages and common actions; a warning before leaving unsaved edits; multi-file drag-and-drop uploads; and *Duplicate* for pages.
 - Focal points and crops for media-library images, set under *Framing* in Media: the focal point is `object-position` and provider gravity, the crop applies to every resized copy without touching the upload.
 - A WebP fallback after AVIF for `<Image>` and Markdown images, blurred placeholders shown until an image loads (`media:placeholders` fills them in for existing media), and named image presets (`<Image preset="hero">`) defined once in `resources/js/shared/image-presets.json`.
+- Content-Security-Policy violation reports: the policy reports to `/csp-reports` (`report-to` and `report-uri`). Reports are counted per directive, blocked origin and page, without IP addresses, and listed under Admin → CSP reports for roles with the new `csp_reports.view` permission. `cms:prune` deletes those not seen for 30 days.
 
 ### Upgrade notes
 

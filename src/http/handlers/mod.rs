@@ -7,6 +7,7 @@ pub mod api_tokens;
 pub mod browser_sessions;
 pub mod consent_records;
 pub mod contact_messages;
+pub mod csp_reports;
 pub mod dashboard;
 pub mod email_verifications;
 pub mod feeds;

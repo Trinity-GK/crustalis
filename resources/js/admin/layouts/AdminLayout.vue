@@ -42,6 +42,7 @@ const items = computed<NavigationMenuItem[][]>(() => [
         ...entry(t('Webhooks'), 'i-lucide-webhook', '/admin/webhooks', can.value.manageSettings),
         ...entry(t('Scripts'), 'i-lucide-cookie', '/admin/scripts', can.value.manageSettings),
         ...entry(t('Audit log'), 'i-lucide-scroll-text', '/admin/audit', can.value.viewAudit),
+        ...entry(t('CSP reports'), 'i-lucide-shield-alert', '/admin/csp-reports', can.value.viewCspReports),
         ...entry(t('System'), 'i-lucide-server', '/admin/system', can.value.manageSystem),
         ...entry(t('Modules'), 'i-lucide-puzzle', '/admin/modules', can.value.manageSystem),
         ...moduleEntries(moduleNav, { t, props: page.props }, (to) => page.url.startsWith(to)),

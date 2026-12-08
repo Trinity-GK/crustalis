@@ -1,5 +1,6 @@
 pub mod audit_logs;
 pub mod contact_messages;
+pub mod csp_reports;
 pub mod dashboard;
 pub mod entries;
 pub mod markdown_previews;

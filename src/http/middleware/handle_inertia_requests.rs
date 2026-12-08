@@ -101,6 +101,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     read_messages: has(Permission::MessagesRead),
                     manage_settings: has(Permission::SettingsManage),
                     view_audit: has(Permission::AuditView),
+                    view_csp_reports: has(Permission::CspReportsView),
                     manage_system: has(Permission::SystemManage),
                 },
                 user,
@@ -234,6 +235,7 @@ pub struct Can {
     read_messages: bool,
     manage_settings: bool,
     view_audit: bool,
+    view_csp_reports: bool,
     manage_system: bool,
 }
 
