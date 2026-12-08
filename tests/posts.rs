@@ -139,8 +139,8 @@ async fn type_3_posts_live_on_the_blog(app: Application) -> laravel::Result<()> 
         .assert_ok()
         .assert_inertia()
         .component("pages/Show")
-        .equals("fields.0.key", "byline")
-        .equals("fields.0.value", "Ada");
+        .equals("typeFields.0.key", "byline")
+        .equals("typeFields.0.value", "Ada");
 
     app.get("/blog/draft-post").await.assert_not_found();
     // Each item is served at its own type's address only.

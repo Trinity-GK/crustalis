@@ -14,7 +14,7 @@ const props = defineProps<{
     alternates: PageAlternate[];
     ancestors: PageCrumb[];
     tags: PageTag[];
-    fields: ShownField[];
+    typeFields: ShownField[];
     bodyHtml: string;
     ogImage: string;
 }>();
@@ -91,8 +91,8 @@ function absolute(path: string): string {
                 <p v-if="published" class="mb-2 text-sm text-muted-foreground">{{ published }}</p>
                 <h1 class="text-4xl font-semibold tracking-tight text-balance">{{ page.title }}</h1>
                 <p v-if="page.excerpt" class="mt-3 text-xl text-muted-foreground">{{ page.excerpt }}</p>
-                <dl v-if="fields.length" class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
-                    <div v-for="field in fields" :key="field.key" class="flex gap-1.5">
+                <dl v-if="typeFields.length" class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+                    <div v-for="field in typeFields" :key="field.key" class="flex gap-1.5">
                         <dt>{{ t(field.label) }}:</dt>
                         <dd class="text-foreground">{{ fieldValue(field) }}</dd>
                     </div>

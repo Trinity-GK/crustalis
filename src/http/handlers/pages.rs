@@ -114,13 +114,13 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
         false => seo::hide_from_search(),
     }
 
-    let fields = shown_fields(&original);
+    let type_fields = shown_fields(&original);
 
     Ok(inertia::render(
         "pages/Show",
         props! {
-            fields,
             page,
+            "typeFields" => type_fields,
             "alternates" => rendered.alternates,
             "ancestors" => rendered.ancestors,
             "tags" => rendered.tags,
