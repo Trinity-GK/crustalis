@@ -427,5 +427,15 @@
     "Leave empty to use the generated card with the title.": "空欄ならタイトル入りの自動生成カードを使います。",
     "Choose image": "画像を選択",
     "Hide from search engines": "検索エンジンに表示しない",
-    "Adds noindex and leaves it out of the sitemap. Visitors can still open it.": "noindex を付け、サイトマップから除外します。訪問者は引き続き閲覧できます。"
+    "Adds noindex and leaves it out of the sitemap. Visitors can still open it.": "noindex を付け、サイトマップから除外します。訪問者は引き続き閲覧できます。",
+    "Site visits": "サイトへの訪問",
+    "Counted without cookies or personal data. Visitors are counted once a day.": "Cookie や個人データを使わずに計測しています。訪問者は1日ごとに数えます。",
+    "Top pages (30 days)": "よく見られたページ（30日間）",
+    "Top referrers (30 days)": "主な参照元（30日間）",
+    "Views, 7 days": "表示回数（7日間）",
+    "Visitors, 7 days": "訪問者数（7日間）",
+    "Views, 30 days": "表示回数（30日間）",
+    "Visitors, 30 days": "訪問者数（30日間）",
+    "Counts page views and daily visitors without cookies or personal data, shown on the overview.": "Cookie や個人データを使わずにページの表示回数と1日ごとの訪問者数を数え、概要に表示します。",
+    "Count page views": "ページの表示回数を数える"
 }

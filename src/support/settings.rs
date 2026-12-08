@@ -18,6 +18,8 @@ pub struct SiteSettings {
     /// The font for body text and headings: an alias from `vite.config.ts`'s `fonts`, or `system`.
     pub body_font: String,
     pub heading_font: String,
+    /// Count page views (see `support::analytics`).
+    pub analytics: bool,
 }
 
 impl Default for SiteSettings {
@@ -29,6 +31,7 @@ impl Default for SiteSettings {
             footer_text: String::new(),
             body_font: "inter".to_owned(),
             heading_font: "lora".to_owned(),
+            analytics: true,
         }
     }
 }
@@ -53,6 +56,7 @@ pub async fn current() -> laravel::Result<Arc<SiteSettings>> {
             "footer_text" => settings.footer_text = row.value,
             "body_font" => settings.body_font = row.value,
             "heading_font" => settings.heading_font = row.value,
+            "analytics" => settings.analytics = row.value != "0",
             _ => {}
         }
     }
@@ -63,6 +67,11 @@ pub async fn current() -> laravel::Result<Arc<SiteSettings>> {
 pub async fn save(settings: &SiteSettings) -> laravel::Result<()> {
     let now = laravel::now().timestamp();
 
+    let analytics = match settings.analytics {
+        true => "1".to_owned(),
+        false => "0".to_owned(),
+    };
+
     for (key, value) in [
         ("site_name", &settings.site_name),
         ("tagline", &settings.tagline),
@@ -70,6 +79,7 @@ pub async fn save(settings: &SiteSettings) -> laravel::Result<()> {
         ("footer_text", &settings.footer_text),
         ("body_font", &settings.body_font),
         ("heading_font", &settings.heading_font),
+        ("analytics", &analytics),
     ] {
         db::table("settings")
             .upsert(

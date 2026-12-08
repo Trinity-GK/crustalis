@@ -1,6 +1,6 @@
 # Operations
 
-Production extras for running the CMS unattended: off-site encrypted backups, uptime and heartbeat monitoring, and error reporting. Each is configured by environment variables, off by default, and needs something set up on your side, listed under **What you set up** in each section. Every setting is also in [Configuration](configuration.md) and `.env.example`.
+Production extras for running the CMS unattended: off-site encrypted backups, uptime and heartbeat monitoring, error reporting, and page-view analytics. The first three are configured by environment variables, off by default, and need something set up on your side, listed under **What you set up** in each section. Analytics is on by default and needs nothing. Every setting is also in [Configuration](configuration.md) and `.env.example`.
 
 `laravel doctor` (or `cargo run -- doctor`) and the startup logs in production warn about any of these that are switched on but can't work.
 
@@ -82,3 +82,17 @@ No SDK is involved: the app posts events to the DSN's envelope endpoint with the
 1. A project in Sentry (platform "Other" is fine) or GlitchTip/Bugsink, and its DSN in `SENTRY_DSN`.
 2. In the project's settings, turn on the server-side data scrubbers and IP address storage prevention as a second line of defence, and set up alert rules.
 3. If you serve the site with `APP_DEBUG=false` behind a CDN that adds its own CSP, allow the DSN's origin there too.
+
+## Analytics
+
+The CMS counts page views on the public site itself and shows them on the admin overview to staff with the **View site analytics** permission (`analytics.view`): views and visitors for the last 7 and 30 days, and the top pages and referring sites of the last 30 days. Switch it off under **Admin → Settings → Count page views**.
+
+It needs no consent banner because nothing personal is stored or sent anywhere:
+
+- **No cookies, scripts or third parties.** Views are counted on the server as pages are served.
+- **No addresses or browsers.** A visitor is a SHA-256 hash of the IP address, browser string and site under a salt that's random each day and kept only in the cache (it expires after two days). The same person counts once a day; the next day they get a different hash, and once the salt is gone no hash can be traced back. "Visitors" over 7 or 30 days are those daily counts added up.
+- **Only the referring site's host** (`news.example.org`), never the full URL with its query.
+
+**What's counted**: successful `GET`s of HTML pages and Inertia visits on the site. **What isn't**: the admin panel, account screens (`/login`, `/settings`, ...), feeds, files, errors, prefetches, bots and scripts (by browser string, including any that don't claim to be a browser), and signed-in staff who can open the admin panel.
+
+**How it's stored**: views are kept in memory and written to `page_views` in batches (`ANALYTICS_BATCH_SIZE`, default 25, or once the oldest is `ANALYTICS_FLUSH_SECONDS` old, default 10), so a page view usually costs no database write. A restart loses at most one unwritten batch per process. The scheduler's `analytics:aggregate` (`SCHEDULE_ANALYTICS`, every 10 minutes) rolls them up into daily totals per path (`page_view_totals`) and per referrer (`page_view_referrers`), then deletes raw views from before yesterday. The overview reads the totals, so it lags by up to one run plus one batch. Totals are kept until you delete them.

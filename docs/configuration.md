@@ -27,6 +27,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `SENTRY_DSN` | | Report server errors (and, sampled, browser errors) to Sentry or a compatible service, scrubbed. See [Operations](operations.md#error-reporting) |
 | `SENTRY_SAMPLE_RATE` / `SENTRY_FRONTEND_SAMPLE_RATE` | `1.0` / `0.1` | Share of server / browser errors sent; `SENTRY_FRONTEND_SAMPLE_RATE=0` keeps browsers from reporting (and the CSP unchanged) |
 | `SENTRY_ENVIRONMENT` | `APP_ENV` | The environment errors are filed under |
+| `ANALYTICS_BATCH_SIZE` / `ANALYTICS_FLUSH_SECONDS` | `25` / `10` | Page views kept in memory before they're written together, and the most seconds one waits. `1` writes each view at once. Switch counting off in Admin → Settings. See [Operations](operations.md#analytics) |
 | `PORT` | | When a platform sets it, the app listens on it on every interface |
 | `SERVER_HOST` / `SERVER_PORT` | `127.0.0.1` / `8000` | Explicit bind address |
 | `LOG_CHANNEL`, `LOG_LEVEL` | | Logging |
@@ -111,6 +112,7 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `SCHEDULE_BACKUP` | `30 3 * * *` | Database backup |
 | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` | Forget failed jobs older than 30 days |
 | `SCHEDULE_PUBLISH` | `* * * * *` | Refresh the site's caches when a scheduled page goes live |
+| `SCHEDULE_ANALYTICS` | `*/10 * * * *` | Roll page views up into daily totals, delete old raw views |
 | `SCHEDULE_HEARTBEAT` | `*/5 * * * *` | Ping `HEARTBEAT_URL` (only when it's set) |
 
 Cron expressions in UTC, or `off`.

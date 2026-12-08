@@ -57,6 +57,7 @@ pub fn configure() -> ApplicationBuilder {
 
             middleware.web(|web| {
                 web.append(ensure_account_is_active)
+                    .append(crate::support::analytics::count_page_views)
                     .append(set_locale)
                     .append(translate_messages)
                     .append(share_fonts)

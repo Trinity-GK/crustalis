@@ -124,7 +124,7 @@ Order chosen by how often a CMS needs them:
 | `cms-blocks` | `@nuxt/content` components | Structured page blocks (hero, gallery, CTA) alongside Markdown, with live preview | In core |
 | `cms-scripts` | `@nuxt/scripts` | Third-party scripts (analytics, embeds) with consent | In core |
 | `cms-consent` | Cookie consent modules | Consent banner and record, gating `cms-scripts` | In core |
-| `cms-analytics` | Plausible/Umami modules | Privacy-friendly, self-hosted page views in the overview | Open |
+| `cms-analytics` | Plausible/Umami modules | Privacy-friendly, self-hosted page views in the overview | In core |
 | `cms-feeds` | `@nuxtjs/feed` | RSS/Atom for pages | In core (Atom) |
 | `cms-pwa` | `@vite-pwa/nuxt` | Manifest, offline page, app icons | In core |
 | `cms-social-login` | `nuxt-auth-utils` | Google/GitHub sign-in through the framework's social login | In core |

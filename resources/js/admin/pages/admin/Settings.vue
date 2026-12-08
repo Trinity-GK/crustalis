@@ -23,6 +23,7 @@ const form = useForm('put', '/admin/settings', {
     footer_text: props.settings.footerText,
     body_font: props.settings.bodyFont,
     heading_font: props.settings.headingFont,
+    analytics: props.settings.analytics,
 });
 
 // The families configured in vite.config.ts (self-hosted at build time), plus the visitor's own
@@ -71,6 +72,13 @@ useUnsavedChanges(form);
         <p v-if="fonts.length === 0" class="text-sm text-muted">
             {{ t('No fonts are built yet: run npm run build. Until then the site uses system fonts.') }}
         </p>
+        <UFormField
+            name="analytics"
+            :help="t('Counts page views and daily visitors without cookies or personal data, shown on the overview.')"
+            :error="form.errors.analytics"
+        >
+            <USwitch v-model="form.analytics" :label="t('Count page views')" />
+        </UFormField>
         <UButton type="submit" :label="t('Save settings')" :loading="form.processing" />
     </form>
 

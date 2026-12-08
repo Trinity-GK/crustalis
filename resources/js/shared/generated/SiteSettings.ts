@@ -4,4 +4,8 @@ export type SiteSettings = { siteName: string, tagline: string, contactEmail: st
 /**
  * The font for body text and headings: an alias from `vite.config.ts`'s `fonts`, or `system`.
  */
-bodyFont: string, headingFont: string, };
+bodyFont: string, headingFont: string, 
+/**
+ * Count page views (see `support::analytics`).
+ */
+analytics: boolean, };

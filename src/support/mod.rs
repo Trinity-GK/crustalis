@@ -1,3 +1,4 @@
+pub mod analytics;
 pub mod audit;
 pub mod backups;
 pub mod blocks;

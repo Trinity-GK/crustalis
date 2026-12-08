@@ -27,6 +27,8 @@ pub struct SettingsInput {
     body_font: Option<String>,
     #[validate(max_length(64))]
     heading_font: Option<String>,
+    /// Left out, the current choice stays.
+    analytics: Option<bool>,
 }
 
 pub async fn edit(user: Authenticated<User>) -> laravel::Result<Page> {
@@ -75,6 +77,7 @@ pub async fn update(
         footer_text: input.footer_text.unwrap_or_default(),
         body_font,
         heading_font,
+        analytics: input.analytics.unwrap_or(current.analytics),
     })
     .await?;
 

@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::{audit_logs, trashed_pages};
 use crate::models::Page;
-use crate::support::{backups, content_cache, heartbeat, webhooks};
+use crate::support::{analytics, backups, content_cache, heartbeat, webhooks};
 
 /// Daily housekeeping: purge pages trashed over 30 days ago and audit entries past retention.
 #[command("cms:prune")]
@@ -14,6 +14,16 @@ pub async fn prune(console: &mut Console) -> laravel::Result<()> {
     let logs = audit_logs::prune().await?;
 
     console.info(format!("Purged {pages} trashed page(s) and {logs} old audit entries."));
+
+    Ok(())
+}
+
+/// Rolls page views up into daily totals and deletes raw views from before yesterday.
+#[command("analytics:aggregate")]
+pub async fn aggregate_analytics(console: &mut Console) -> laravel::Result<()> {
+    let pruned = analytics::aggregate().await?;
+
+    console.info(format!("Page views rolled up; {pruned} old raw view(s) deleted."));
 
     Ok(())
 }
