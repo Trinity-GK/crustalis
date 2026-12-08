@@ -5,12 +5,12 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    admin, api_docs, api_tokens, browser_sessions, contact_messages, dashboard, examples, health, home, impersonations,
-    locales, page_translations, pages, password, password_confirmations, password_reset_links, password_resets,
-    profile, recovery_codes, registrations, search, seo, sessions, two_factor, two_factor_challenges,
-    two_factor_confirmations,
+    account_exports, accounts, admin, api_docs, api_tokens, browser_sessions, contact_messages, dashboard,
+    email_verifications, examples, health, home, impersonations, locales, page_translations, pages, password,
+    password_confirmations, password_reset_links, password_resets, profile, recovery_codes, registrations, search, seo,
+    sessions, two_factor, two_factor_challenges, two_factor_confirmations,
 };
-use crate::http::middleware::{require_password, require_permission, require_staff_two_factor};
+use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
 use crate::models::Permission;
 
@@ -83,6 +83,7 @@ fn admin_examples(route: &mut Router) {
         .middleware((
             Authenticate,
             require_permission(Permission::AdminAccess),
+            require_verified_email,
             require_staff_two_factor,
         ))
         .group(|route| {
@@ -142,7 +143,17 @@ fn sign_in(route: &mut Router, role: AppRole) {
 fn account(route: &mut Router, role: AppRole) {
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", sessions::destroy);
-        route.get("/dashboard", dashboard::show);
+        route
+            .get("/dashboard", dashboard::show)
+            .middleware(require_verified_email);
+
+        route.get("/verify-email", email_verifications::create);
+        route
+            .post("/verify-email", email_verifications::store)
+            .middleware(Throttle::per_minute(6).bucket("verification-resend"));
+        route
+            .get("/verify-email/{id}/{hash}", email_verifications::show)
+            .middleware(Throttle::per_minute(6).bucket("verification-verify"));
 
         route.get("/confirm-password", password_confirmations::create);
         route
@@ -169,6 +180,14 @@ fn account(route: &mut Router, role: AppRole) {
                     route.post("/settings/two-factor/recovery-codes", recovery_codes::store);
                 });
 
+            route.get("/settings/account", accounts::show);
+            route
+                .get("/settings/account/export", account_exports::show)
+                .middleware((require_password, Throttle::per_minute(3).bucket("account-export")));
+            route
+                .delete("/settings/account", accounts::destroy)
+                .middleware(Throttle::per_minute(6).bucket("account-delete"));
+
             route.get("/settings/sessions", browser_sessions::index);
             route
                 .delete("/settings/sessions", browser_sessions::destroy_others)
@@ -178,11 +197,13 @@ fn account(route: &mut Router, role: AppRole) {
                 .middleware(require_password);
 
             if role.serves_site() {
-                route.get("/settings/api-tokens", api_tokens::index);
-                route
-                    .post("/settings/api-tokens", api_tokens::store)
-                    .middleware((require_password, Throttle::per_minute(6).bucket("api-tokens")));
-                route.delete("/settings/api-tokens/{personal_access_token}", api_tokens::destroy);
+                route.middleware(require_verified_email).group(|route| {
+                    route.get("/settings/api-tokens", api_tokens::index);
+                    route
+                        .post("/settings/api-tokens", api_tokens::store)
+                        .middleware((require_password, Throttle::per_minute(6).bucket("api-tokens")));
+                    route.delete("/settings/api-tokens/{personal_access_token}", api_tokens::destroy);
+                });
             }
         });
     });
@@ -194,6 +215,7 @@ fn admin(route: &mut Router) {
         .middleware((
             Authenticate,
             require_permission(Permission::AdminAccess),
+            require_verified_email,
             require_staff_two_factor,
         ))
         .group(|route| {

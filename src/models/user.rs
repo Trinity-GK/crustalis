@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use laravel::auth::{Access, Authenticatable, RememberToken, policy};
+use laravel::auth::{Access, Authenticatable, MustVerifyEmail, RememberToken, policy};
 use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
@@ -12,7 +12,7 @@ use crate::support::two_factor;
 use ts_rs::TS;
 
 #[model]
-#[derive(Authenticatable, TS)]
+#[derive(Authenticatable, MustVerifyEmail, TS)]
 #[ts(export)]
 pub struct User {
     pub id: u64,

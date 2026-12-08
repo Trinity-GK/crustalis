@@ -19,6 +19,20 @@ pub struct Cms {
     #[env("REGISTRATION_ENABLED", default = true)]
     pub registration_enabled: bool,
 
+    /// Whether people must confirm their email address (by a link sent to it) before they use their
+    /// account: the dashboard, API tokens and the admin panel. Changing the address asks again.
+    #[env("REQUIRE_EMAIL_VERIFICATION", default = true)]
+    pub require_email_verification: bool,
+
+    /// How long support staff may view the site as a customer before the session ends by itself.
+    #[env("IMPERSONATION_MINUTES", default = 60)]
+    pub impersonation_minutes: i64,
+
+    /// Whether new passwords are checked against Have I Been Pwned's list of breached passwords
+    /// (only the first five characters of the password's SHA-1 hash are sent).
+    #[env("PASSWORD_BREACH_CHECK", default = true)]
+    pub password_breach_check: bool,
+
     /// Whether editors and admins must confirm 2FA before they can open the admin panel.
     #[env("REQUIRE_STAFF_2FA", default = true)]
     pub require_staff_two_factor: bool,

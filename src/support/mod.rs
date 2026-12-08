@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod backups;
+pub mod breached_passwords;
 pub mod content_cache;
 pub mod deployment_checks;
 pub mod documents;

@@ -5,6 +5,18 @@ use laravel::testing::prelude::*;
 
 const PASSWORD: &str = "Correct-Horse-42";
 
+fn app_without_email_verification() -> Application {
+    app::testing::configure()
+        .with_env("REQUIRE_EMAIL_VERIFICATION", "false")
+        .create()
+}
+
+fn app_checking_breached_passwords() -> Application {
+    app::testing::configure()
+        .with_env("PASSWORD_BREACH_CHECK", "true")
+        .create()
+}
+
 fn app_without_registration() -> Application {
     app::testing::configure()
         .with_env("REGISTRATION_ENABLED", "false")
@@ -317,6 +329,186 @@ async fn bot_2_reset_requests_from_bots_look_successful_but_send_nothing(app: Ap
         .assert_session_has("status", "If that email has an account, we've sent it a reset link.");
 
     assert!(mail.queued::<app::mail::ResetPasswordEmail>().is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn auth_11_new_accounts_confirm_their_email_before_using_it(app: Application) -> laravel::Result<()> {
+    let mail = laravel::mail::fake();
+    let token = honeypot::issue()?.token;
+    app.travel(3.seconds());
+
+    app.post("/register")
+        .form([
+            ("name", "Ada"),
+            ("email", "ada@example.com"),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
+            ("form_token", token.as_str()),
+        ])
+        .await
+        .assert_redirect_to("/dashboard");
+
+    let user = User::first_where(User::email.eq("ada@example.com")).await?.unwrap();
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/verify-email");
+    app.get("/verify-email").acting_as(&user).await.assert_ok();
+    app.get("/settings/profile").acting_as(&user).await.assert_ok();
+
+    let emails = mail.queued::<app::mail::VerifyEmailEmail>();
+    assert_eq!(emails.len(), 1);
+    assert!(emails[0].has_to("ada@example.com"));
+    let link = emails[0].mailable().url.clone();
+
+    // The link only works for its own account.
+    let other = User::factory().unverified().create().await?;
+    app.get(&link)
+        .acting_as(&other)
+        .await
+        .assert_redirect_to("/verify-email");
+    assert!(other.fresh().await?.unwrap().email_verified_at.is_none());
+
+    app.get(&link).acting_as(&user).await.assert_redirect_to("/dashboard");
+    let user = user.fresh().await?.unwrap();
+    assert!(user.email_verified_at.is_some());
+    app.get("/dashboard").acting_as(&user).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn auth_11_staff_confirm_their_email_before_the_admin_panel(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().unverified().create().await?;
+
+    app.get("/admin")
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to("/verify-email");
+    app.get("/admin/pages")
+        .acting_as(&editor)
+        .header("accept", "application/json")
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test(app = app_without_email_verification)]
+async fn auth_11_verification_can_be_switched_off(app: Application) -> laravel::Result<()> {
+    let user = User::factory().unverified().create().await?;
+
+    app.get("/dashboard").acting_as(&user).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn auth_12_a_new_email_is_confirmed_again_and_the_old_one_is_told(app: Application) -> laravel::Result<()> {
+    let mail = laravel::mail::fake();
+    let user = create!(User::factory() { email: "old@example.com", password: PASSWORD }).await?;
+
+    app.put("/settings/profile")
+        .acting_as(&user)
+        .form([
+            ("name", user.name.as_str()),
+            ("email", "new@example.com"),
+            ("current_password", PASSWORD),
+        ])
+        .await
+        .assert_redirect();
+
+    let user = user.fresh().await?.unwrap();
+    assert!(user.email_verified_at.is_none());
+    mail.assert_queued_where::<app::mail::VerifyEmailEmail>(|email| email.has_to("new@example.com"));
+    mail.assert_queued_where::<app::mail::EmailChangedEmail>(|email| {
+        email.has_to("old@example.com") && email.mailable().new_email == "new@example.com"
+    });
+    app.get("/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/verify-email");
+
+    // Saving the profile without a new address changes nothing about verification.
+    let verified = create!(User::factory() { password: PASSWORD }).await?;
+    app.put("/settings/profile")
+        .acting_as(&verified)
+        .form([
+            ("name", "Renamed"),
+            ("email", verified.email.as_str()),
+            ("current_password", PASSWORD),
+        ])
+        .await
+        .assert_redirect();
+    assert!(verified.fresh().await?.unwrap().email_verified_at.is_some());
+
+    Ok(())
+}
+
+#[laravel::test(app = app_checking_breached_passwords)]
+async fn auth_13_passwords_from_data_breaches_are_refused(app: Application) -> laravel::Result<()> {
+    use laravel::http::client;
+
+    let user = create!(User::factory() { password: PASSWORD }).await?;
+
+    // The reply lists the new password's hash suffix as seen 42 times.
+    let breached = "Breached-Password-1";
+    let suffix = {
+        use sha1::{Digest, Sha1};
+        let hash: String = Sha1::digest(breached.as_bytes())
+            .iter()
+            .map(|b| format!("{b:02X}"))
+            .collect();
+        hash[5..].to_owned()
+    };
+    let http = client::fake().with("api.pwnedpasswords.com/range/*", format!("{suffix}:42\r\nABCDEF:0"));
+
+    app.put("/settings/password")
+        .acting_as(&user)
+        .form([
+            ("current_password", PASSWORD),
+            ("password", breached),
+            ("password_confirmation", breached),
+        ])
+        .await
+        .assert_invalid(&["password"]);
+
+    // Only the hash prefix leaves the server.
+    http.assert_sent(|request| {
+        request.url().contains("/range/") && !request.url().contains(breached) && !request.url().contains(&suffix)
+    });
+
+    app.put("/settings/password")
+        .acting_as(&user)
+        .form([
+            ("current_password", PASSWORD),
+            ("password", "Never-Seen-Before-77"),
+            ("password_confirmation", "Never-Seen-Before-77"),
+        ])
+        .await
+        .assert_redirect();
+
+    Ok(())
+}
+
+#[laravel::test(app = app_checking_breached_passwords)]
+async fn auth_13_an_outage_never_blocks_a_password_change(app: Application) -> laravel::Result<()> {
+    use laravel::http::client;
+
+    let user = create!(User::factory() { password: PASSWORD }).await?;
+    let _http = client::fake().with("api.pwnedpasswords.com/*", client::failed_connection());
+
+    app.put("/settings/password")
+        .acting_as(&user)
+        .form([
+            ("current_password", PASSWORD),
+            ("password", "Never-Seen-Before-77"),
+            ("password_confirmation", "Never-Seen-Before-77"),
+        ])
+        .await
+        .assert_redirect();
 
     Ok(())
 }

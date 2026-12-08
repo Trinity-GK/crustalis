@@ -54,6 +54,8 @@ x-app: &app
         ADMIN_URL: ${ADMIN_URL:-http://admin.localhost:8001}
         REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
         REQUIRE_STAFF_2FA: ${REQUIRE_STAFF_2FA:-true}
+        REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-true}
+        PASSWORD_BREACH_CHECK: ${PASSWORD_BREACH_CHECK:-true}
         APP_LOCALE: ${APP_LOCALE:-en}
         APP_LOCALES: ${APP_LOCALES:-en,ja}
         # /health answers only with this bearer token; leave empty to disable it.

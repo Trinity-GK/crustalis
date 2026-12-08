@@ -35,6 +35,12 @@ const sections = computed<NavigationMenuItem[]>(() => [
         to: '/settings/sessions',
         active: page.url.startsWith('/settings/sessions'),
     },
+    {
+        label: t('Your data'),
+        icon: 'i-lucide-database',
+        to: '/settings/account',
+        active: page.url.startsWith('/settings/account'),
+    },
 ]);
 </script>
 

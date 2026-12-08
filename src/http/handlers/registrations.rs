@@ -1,4 +1,4 @@
-use laravel::auth::Auth;
+use laravel::auth::{Auth, EmailVerification};
 use laravel::config::Section;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
@@ -9,8 +9,9 @@ use laravel::validation::invalid;
 use crate::config::cms::Cms;
 use crate::emit;
 use crate::events::Registered;
-use crate::http::handlers::dashboard;
+use crate::http::handlers::{dashboard, email_verifications};
 use crate::models::User;
+use crate::support::breached_passwords::NotBreached;
 use crate::support::{honeypot, i18n};
 
 #[laravel::input]
@@ -21,7 +22,7 @@ pub struct SignUp {
     #[transform(lowercase)]
     #[validate(required, email, max_length(255), unique(User::email))]
     email: String,
-    #[validate(required, password, confirmed)]
+    #[validate(required, password, confirmed, NotBreached)]
     password: Password,
     #[serde(default)]
     website: Option<String>,
@@ -38,7 +39,12 @@ pub async fn create(cms: Section<Cms>) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn store(cms: Section<Cms>, auth: Auth<User>, Valid(form): Valid<SignUp>) -> laravel::Result<Redirect> {
+pub async fn store(
+    cms: Section<Cms>,
+    auth: Auth<User>,
+    verification: EmailVerification<User>,
+    Valid(form): Valid<SignUp>,
+) -> laravel::Result<Redirect> {
     laravel::abort_unless(cms.registration_enabled, 404)?;
 
     if !honeypot::passes(form.website.as_deref(), form.form_token.as_deref()) {
@@ -56,6 +62,10 @@ pub async fn store(cms: Section<Cms>, auth: Auth<User>, Valid(form): Valid<SignU
     auth.login(&user).await?;
 
     emit!(Registered { user_id: user.id });
+
+    if cms.require_email_verification {
+        email_verifications::send_link(&user, &verification).await?;
+    }
 
     Ok(redirect!(dashboard::show))
 }

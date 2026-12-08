@@ -6,13 +6,14 @@ use laravel::prelude::*;
 use crate::emit;
 use crate::events::PasswordUpdated;
 use crate::models::{PersonalAccessToken, User};
+use crate::support::breached_passwords::NotBreached;
 
 #[laravel::input]
 #[validate(authenticated)]
 pub struct UpdatePassword {
     #[validate(required, current_password)]
     current_password: Password,
-    #[validate(required, password, confirmed)]
+    #[validate(required, password, confirmed, NotBreached)]
     password: Password,
 }
 

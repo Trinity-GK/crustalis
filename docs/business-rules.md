@@ -41,6 +41,11 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **AUTH-8** A suspended user can't log in, and any session they already have ends on their next request.
 - **AUTH-9** With `REGISTRATION_ENABLED=false`, `/register` returns `404`. Admins can still create users.
 - **AUTH-10** The forgot-password response is identical whether or not the email exists.
+- **AUTH-11** With `REQUIRE_EMAIL_VERIFICATION` on (the default), a new account gets a signed link (valid 60 minutes, for that account and address only) and confirms it before the dashboard, API tokens or the admin panel; until then those redirect to `/verify-email` (JSON requests get `403`). Profile and password settings stay open, so a mistyped address can be fixed.
+- **AUTH-12** Changing the email address clears its confirmation and sends a new link to the new address; the old address gets an email saying it changed.
+- **AUTH-13** A new password (sign-up, change, reset, set by an admin) that appears in Have I Been Pwned is refused. Only the first five characters of its SHA-1 hash are sent; if the service can't be reached within 3 seconds the password is accepted.
+- **GDPR-1** Anyone signed in can download what the CMS keeps about them as JSON (profile, sessions, API tokens, audit entries by or about them, pages written, media uploaded, contact messages from their address) after confirming their password. Password hashes, 2FA secrets and token hashes are never included.
+- **GDPR-2** Anyone can delete their own account with their current password: the account, its sessions, API tokens and contact messages from its address go; pages they wrote stay without an author and audit entries stay without naming them. The only admin can't delete themselves. Not available while impersonating.
 - **BOT-1** Sign-up has a hidden honeypot field and an encrypted timestamp. A request that fills the trap, has no valid timestamp, or arrives within 2 seconds of the form loading (or more than a day later) is refused.
 - **BOT-2** A password-reset request that fails the same check gets the normal success message, but no email is sent.
 
@@ -114,6 +119,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 
 - **IMP-1** An admin with `users.manage` can sign in to the public site as a customer to see what they see. A banner shows it the whole time, and ending it signs back out without touching the customer's sessions or "remember me" cookies on their own devices. Only an impersonated session can end one (anyone else gets `404`, so customers never learn the admin URL). The hand-off token works once, for 60 seconds.
 - **IMP-3** An impersonation ends on the next request once the admin who started it is suspended, deleted or loses the right to impersonate.
+- **IMP-5** An impersonation ends by itself `IMPERSONATION_MINUTES` (60) after it started.
 - **IMP-2** Staff (anyone with `admin.access`), suspended users and yourself can't be impersonated. While impersonating, account settings (password, email, 2FA, sessions, API tokens) are off limits.
 
 ## Operations

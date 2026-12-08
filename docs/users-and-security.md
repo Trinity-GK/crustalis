@@ -2,7 +2,10 @@
 
 ## Accounts
 
-- Sign-up (turn off with `REGISTRATION_ENABLED=false`), sign-in, password reset, email verification fields, profile and password settings.
+- Sign-up (turn off with `REGISTRATION_ENABLED=false`), sign-in, password reset, profile and password settings.
+- **Email verification:** new accounts get a signed link (60 minutes) and confirm it before the dashboard, API tokens or the admin panel (`REQUIRE_EMAIL_VERIFICATION`, on by default). Changing the address asks again, and the old address is told about the change.
+- **Breached passwords:** new passwords are checked against Have I Been Pwned with k-anonymity: only the first five characters of the password's SHA-1 hash leave the server, and the padded reply is searched locally (`PASSWORD_BREACH_CHECK`). If the service doesn't answer within 3 seconds, the password is accepted.
+- **Your data:** Settings → Your data downloads everything kept about the person as JSON (after a password confirmation) or deletes the account with its sessions, tokens and contact messages. Pages they wrote stay, without an author; the last admin can't delete themselves.
 - Bot protection on public forms: a honeypot field and a minimum fill time.
 - The first admin is created on the command line: `user:create-admin`.
 - Suspended users are signed out on their next request.
@@ -36,7 +39,7 @@ Sensitive actions (changing another user's role, password or suspension, deletin
 
 ## Signing in as a customer
 
-Admins can view the site as a customer (impersonation) to help with support. A banner shows it; the session ends if the admin loses the right, and account settings are blocked while impersonating.
+Admins can view the site as a customer (impersonation) to help with support. A banner shows it; the session ends after `IMPERSONATION_MINUTES` (60) or as soon as the admin loses the right, and account settings are blocked while impersonating.
 
 ## Sessions and devices
 

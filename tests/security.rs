@@ -215,6 +215,38 @@ async fn imp_3_suspending_the_admin_ends_their_impersonation(app: Application) -
     Ok(())
 }
 
+#[laravel::test]
+async fn imp_5_impersonation_ends_after_its_time_limit(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let customer = User::factory().create().await?;
+
+    let issued = app
+        .post(format!("/admin/users/{}/impersonate", customer.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await;
+    let location = issued
+        .headers()
+        .get("location")
+        .and_then(|v| v.to_str().ok())
+        .unwrap()
+        .to_owned();
+    let path = location[location.find("/impersonate/").unwrap()..].to_owned();
+
+    let entered = app.get(&path).await;
+    app.travel(59.minutes());
+    app.get("/dashboard").with_cookies_from(&entered).await.assert_ok();
+
+    app.travel(2.minutes());
+    app.get("/dashboard")
+        .with_cookies_from(&entered)
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    Ok(())
+}
+
 // --- 2FA-11: slow guessing is capped per day and the owner is told --------------------------------
 
 #[laravel::test]

@@ -7,6 +7,7 @@ use crate::emit;
 use crate::events::PasswordReset;
 use crate::http::handlers::sessions;
 use crate::models::{PersonalAccessToken, User};
+use crate::support::breached_passwords::NotBreached;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -16,7 +17,7 @@ pub struct ResetPassword {
     #[transform(lowercase)]
     #[validate(required, email)]
     email: String,
-    #[validate(required, password, confirmed)]
+    #[validate(required, password, confirmed, NotBreached)]
     password: Password,
 }
 

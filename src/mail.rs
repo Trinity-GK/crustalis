@@ -100,3 +100,59 @@ impl Mailable for ContactMessageEmail {
             )))
     }
 }
+
+/// The link that confirms an email address, in place of the framework's English-only email.
+pub struct VerifyEmailEmail {
+    pub url: String,
+    pub locale: String,
+}
+
+impl Mailable for VerifyEmailEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let t = |text: &str| i18n::translate(&self.locale, text);
+
+        Ok(Message::new()
+            .subject(t("Confirm your email address"))
+            .view(view(
+                "mail.verify-email",
+                data! {
+                    url => self.url,
+                    lang => self.locale,
+                    heading => t("Confirm your email address"),
+                    intro => t("Use the button below to confirm that this address is yours."),
+                    button => t("Confirm email address"),
+                    expiry => t("This link expires in 60 minutes. If you didn't create an account or change your email address, you can ignore this email."),
+                    fallback => t("If the button doesn't work, paste this URL into your browser:"),
+                },
+            )))
+    }
+}
+
+/// Sent to the old address when an account's email address changes, so a takeover doesn't go
+/// unnoticed.
+pub struct EmailChangedEmail {
+    pub new_email: String,
+    pub locale: String,
+}
+
+impl Mailable for EmailChangedEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let t = |text: &str| i18n::translate(&self.locale, text);
+
+        Ok(Message::new()
+            .subject(t("Your email address was changed"))
+            .view(view(
+                "mail.email-changed",
+                data! {
+                    lang => self.locale,
+                    heading => t("Your email address was changed"),
+                    intro => i18n::translate_with(
+                        &self.locale,
+                        "The email address of your account was changed to :email.",
+                        &[("email", &self.new_email)],
+                    ),
+                    advice => t("If you didn't do this, reset your password from the login page right away and contact us."),
+                },
+            )))
+    }
+}

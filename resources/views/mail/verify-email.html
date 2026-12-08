@@ -1,0 +1,16 @@
+{#- Sent by src/mail.rs; every string arrives already translated into the recipient's language. -#}
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1 lang="{{ lang }}">{{ heading }}</h1>
+    <p>{{ intro }}</p>
+
+    {{ mail.button(button, url) }}
+
+    <p>{{ expiry }}</p>
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}{{ fallback }} <a href="{{ url }}">{{ url }}</a>{% endcall %}
+{% endblock %}

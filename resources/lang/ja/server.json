@@ -240,6 +240,20 @@
         "This item has a submenu of its own, so it stays at the top level.": "この項目には独自のサブメニューがあるため、最上位のままになります。",
         "A page can't sit under itself, a page below it, or more than 8 levels deep.": "ページを自分自身やその下のページの下、または8階層より深くに置くことはできません。",
         "Upload an image, or a PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text or ZIP file.": "画像、または PDF、Word、Excel、PowerPoint、OpenDocument、CSV、テキスト、ZIP ファイルをアップロードしてください。",
-        "That file's content doesn't match its type.": "ファイルの内容が種類と一致しません。"
+        "That file's content doesn't match its type.": "ファイルの内容が種類と一致しません。",
+        "We've sent you a new link. Check your inbox.": "新しいリンクを送信しました。受信トレイを確認してください。",
+        "That link has expired or is for another address. Ask for a new one below.": "このリンクは期限切れか、別のアドレス用です。下から新しいリンクを請求してください。",
+        "Your email address is confirmed.": "メールアドレスを確認しました。",
+        "Profile updated. We've sent a link to your new address to confirm it.": "プロフィールを更新しました。確認のため、新しいアドレスにリンクを送信しました。",
+        "Confirm your email address": "メールアドレスを確認してください",
+        "Use the button below to confirm that this address is yours.": "下のボタンを使って、このアドレスがあなたのものであることを確認してください。",
+        "Confirm email address": "メールアドレスを確認",
+        "This link expires in 60 minutes. If you didn't create an account or change your email address, you can ignore this email.": "このリンクの有効期限は 60 分です。アカウントの作成やメールアドレスの変更に心当たりがない場合は、このメールを無視してください。",
+        "Your email address was changed": "メールアドレスが変更されました",
+        "The email address of your account was changed to :email.": "アカウントのメールアドレスが :email に変更されました。",
+        "If you didn't do this, reset your password from the login page right away and contact us.": "心当たりがない場合は、すぐにログインページからパスワードをリセットし、お問い合わせください。",
+        "This password has appeared in a data breach, so attackers try it first. Choose a different one.": "このパスワードはデータ漏えいで流出しており、攻撃者が真っ先に試すものです。別のパスワードを選んでください。",
+        "You're the only admin. Make someone else an admin before deleting your account.": "管理者はあなた一人です。アカウントを削除する前に、他の人を管理者にしてください。",
+        "Your account and its data have been deleted.": "アカウントとそのデータを削除しました。"
     }
 }

@@ -15,6 +15,7 @@ const sections = computed(() => [
     { label: t('Password'), href: '/settings/password' },
     { label: t('Two-factor authentication'), href: '/settings/two-factor' },
     { label: t('Sessions and devices'), href: '/settings/sessions' },
+    { label: t('Your data'), href: '/settings/account' },
     { label: t('API tokens'), href: '/settings/api-tokens' },
 ]);
 </script>

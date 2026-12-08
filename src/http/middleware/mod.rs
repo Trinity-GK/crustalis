@@ -49,6 +49,39 @@ pub async fn require_staff_two_factor(auth: Auth<User>, request: Request, next: 
     Ok(next.run(request).await)
 }
 
+/// Accounts must confirm their email address before they're used (when
+/// `REQUIRE_EMAIL_VERIFICATION` is on): browsers go to `/verify-email` and come back once the link
+/// is opened; JSON clients get `403`.
+#[middleware]
+pub async fn require_verified_email(
+    auth: Auth<User>,
+    session: Session,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
+    use laravel::auth::MustVerifyEmail;
+
+    let required = laravel::config().section::<Cms>().require_email_verification;
+    let unverified = match auth.user().await? {
+        Some(user) => !user.has_verified_email(),
+        None => false,
+    };
+
+    if !required || !unverified {
+        return Ok(next.run(request).await);
+    }
+
+    if request.wants_json() {
+        laravel::abort!(403);
+    }
+
+    if request.method().as_str() == "GET" {
+        session.put("url.intended", local_path(&request.full_url()));
+    }
+
+    Ok(Redirect::to("/verify-email").into_response())
+}
+
 /// "Sudo mode": sensitive actions need a password confirmed within the last three hours. Browsers go
 /// to `/confirm-password` and come back; JSON clients get `423 Locked`.
 ///

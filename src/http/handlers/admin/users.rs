@@ -10,6 +10,7 @@ use crate::http::handlers::admin::pages::escape_like;
 use crate::http::precognition::Form;
 use crate::models::{PersonalAccessToken, Role, User, UserPolicy};
 use crate::support::audit::Entry;
+use crate::support::breached_passwords::NotBreached;
 use ts_rs::TS;
 
 #[laravel::input(fills = User)]
@@ -22,7 +23,7 @@ pub struct NewUser {
     email: String,
     #[validate(required, exists(Role::key))]
     role: String,
-    #[validate(required, password, confirmed)]
+    #[validate(required, password, confirmed, NotBreached)]
     password: Password,
 }
 
@@ -40,7 +41,7 @@ pub struct EditUser {
     #[serde(default)]
     suspended: bool,
     #[fill(skip)]
-    #[validate(password, confirmed)]
+    #[validate(password, confirmed, NotBreached)]
     password: Option<Password>,
 }
 

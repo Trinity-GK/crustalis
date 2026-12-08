@@ -130,5 +130,22 @@
     "Message": "メッセージ",
     "Send message": "送信",
     "This page is scheduled for :time. Only editors and admins can see it until then.": "このページは :time に公開予定です。それまでは編集者と管理者だけが閲覧できます。",
-    "Breadcrumb": "パンくずリスト"
+    "Breadcrumb": "パンくずリスト",
+    "Your data": "あなたのデータ",
+    "Confirm your email address": "メールアドレスを確認してください",
+    "We sent a link to :email. Open it to finish setting up your account.": ":email にリンクを送信しました。リンクを開いてアカウントの設定を完了してください。",
+    "Send a new link": "新しいリンクを送信",
+    "Wrong address? Change it": "アドレスが違いますか？変更する",
+    "Download what we keep about you, or delete your account.": "保存されているあなたのデータをダウンロードするか、アカウントを削除します。",
+    "Download your data": "データをダウンロード",
+    "One JSON file with your profile, sessions, API tokens, account activity, and the pages, files and messages linked to you.": "プロフィール、セッション、API トークン、アカウントのアクティビティ、あなたに関連するページ・ファイル・メッセージを含む 1 つの JSON ファイルです。",
+    "Download (JSON)": "ダウンロード（JSON）",
+    "Delete your account": "アカウントを削除",
+    "Delete account…": "アカウントを削除…",
+    "Enter your password to confirm": "確認のためパスワードを入力してください",
+    "Delete my account": "アカウントを削除する",
+    "This removes :email, your sessions, API tokens and messages for good. Pages you wrote stay, without your name. It can't be undone.": ":email、セッション、API トークン、メッセージが完全に削除されます。あなたが書いたページは名前なしで残ります。元に戻すことはできません。",
+    "Cancel": "キャンセル",
+    "This address isn't confirmed yet.": "このアドレスはまだ確認されていません。",
+    "Confirm it": "確認する"
 }

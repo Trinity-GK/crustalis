@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import type { User } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 
 const props = defineProps<{ user: User }>();
 
 const form = useForm({ name: props.user.name, email: props.user.email, current_password: '' });
+
+const emailHelp = computed(() =>
+    props.user.email_verified_at ? undefined : t("This address isn't confirmed yet. Open /verify-email to confirm it."),
+);
 
 function submit(): void {
     form.put('/settings/profile', { preserveScroll: true, onFinish: () => form.reset('current_password') });
@@ -21,7 +26,7 @@ const { t } = useI18n();
         <UFormField :label="t('Name')" name="name" required :error="form.errors.name">
             <UInput v-model="form.name" autocomplete="name" maxlength="255" class="w-full" />
         </UFormField>
-        <UFormField :label="t('Email')" name="email" required :error="form.errors.email">
+        <UFormField :label="t('Email')" name="email" required :error="form.errors.email" :help="emailHelp">
             <UInput v-model="form.email" type="email" autocomplete="username" maxlength="255" class="w-full" />
         </UFormField>
         <UFormField

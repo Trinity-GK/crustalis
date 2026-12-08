@@ -4,7 +4,7 @@
 //!
 //! Guard rails: needs `users.impersonate` and a fresh password confirmation; staff, suspended users
 //! and yourself can't be impersonated; account security pages are off-limits while impersonating;
-//! and every start and stop is in the audit log.
+//! it ends by itself after `IMPERSONATION_MINUTES` (60); and every start and stop is in the audit log.
 
 use laravel::auth::Auth;
 use laravel::cache;
@@ -12,6 +12,7 @@ use laravel::config::Section;
 use laravel::http::{Next, middleware};
 use laravel::inertia::{self, HttpResponse};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::config::cms::Cms;
@@ -34,6 +35,9 @@ struct Ticket {
 struct Impersonator {
     id: u64,
     name: String,
+    /// Sessions from before the time limit have none, and end at once.
+    #[serde(default)]
+    started_at: Option<Timestamp>,
 }
 
 /// Admin service: issue a one-time link and send the admin to the site with it.
@@ -86,6 +90,7 @@ pub async fn show(auth: Auth<User>, session: Session, Params(token): Params<Stri
         Impersonator {
             id: admin.id,
             name: ticket.admin_name,
+            started_at: Some(laravel::now().timestamp()),
         },
     );
 
@@ -142,13 +147,19 @@ pub async fn forbid_while_impersonating(session: Session, request: Request, next
     Ok(next.run(request).await)
 }
 
-/// Whether a session impersonating `user` may continue: the admin who started it must still exist
-/// and still be allowed to impersonate them. Checked on every request, so suspending or demoting the
-/// admin ends their impersonation right away.
+/// Whether a session impersonating `user` may continue: within its time limit, and the admin who
+/// started it must still exist and still be allowed to impersonate them. Checked on every request,
+/// so suspending or demoting the admin ends their impersonation right away.
 pub async fn still_allowed(session: &Session, user: &User) -> laravel::Result<bool> {
     let Some(impersonator) = session.get::<Impersonator>(IMPERSONATOR) else {
         return Ok(true);
     };
+
+    let minutes = laravel::config().section::<Cms>().impersonation_minutes;
+    let cutoff = laravel::now().minus(minutes.minutes()).timestamp();
+    if impersonator.started_at.is_none_or(|started| started < cutoff) {
+        return Ok(false);
+    }
 
     match User::find(impersonator.id).await? {
         Some(admin) => admin.can(UserPolicy::impersonate, user).await,

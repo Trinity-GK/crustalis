@@ -11,6 +11,9 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `SITE_URL` / `ADMIN_URL` | | How each service links to the other |
 | `REGISTRATION_ENABLED` | `true` | Public sign-up |
 | `REQUIRE_STAFF_2FA` | `true` | Staff need 2FA to open the admin |
+| `IMPERSONATION_MINUTES` | `60` | How long support staff may view the site as a customer |
+| `REQUIRE_EMAIL_VERIFICATION` | `true` | Accounts confirm their email (a link) before the dashboard, API tokens or the admin; a changed address is confirmed again |
+| `PASSWORD_BREACH_CHECK` | `true` | Refuse new passwords found in Have I Been Pwned (k-anonymity: only 5 hash characters are sent; accepted if the service is down) |
 | `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default and offered languages |
 | `EXAMPLES_ENABLED` | `false` | Serve `/examples` and `/admin/examples` |
 | `TRUSTED_PROXIES` | | Load balancer IPs/CIDRs (or `*`) whose forwarded headers are believed |

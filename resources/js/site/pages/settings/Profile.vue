@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import InputError from '@/site/components/InputError.vue';
 import SettingsLayout from '@/site/layouts/SettingsLayout.vue';
 import { Button } from '@/site/components/ui/button';
@@ -47,6 +47,12 @@ function submit(): void {
                     :aria-invalid="Boolean(form.errors.email)"
                 />
                 <InputError :message="form.errors.email" />
+                <p v-if="!user.email_verified_at" class="text-sm text-muted-foreground">
+                    {{ t(`This address isn't confirmed yet.`) }}
+                    <Link href="/verify-email" class="text-primary underline-offset-4 hover:underline">{{
+                        t(`Confirm it`)
+                    }}</Link>
+                </p>
             </div>
 
             <div class="grid gap-2">
