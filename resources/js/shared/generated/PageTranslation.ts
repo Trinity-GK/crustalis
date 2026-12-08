@@ -4,4 +4,8 @@
  * A page's content in a language other than the default. Status, publishing and the trash belong
  * to the page, so a translation is live exactly when its page is.
  */
-export type PageTranslation = { id: number, page_id: number, locale: string, title: string, slug: string, excerpt: string | null, body: string, created_at: string, updated_at: string, };
+export type PageTranslation = { id: number, page_id: number, locale: string, title: string, slug: string, 
+/**
+ * Like the page's path, with the translated slugs of the parents that have one.
+ */
+path: string, excerpt: string | null, body: string, created_at: string, updated_at: string, };

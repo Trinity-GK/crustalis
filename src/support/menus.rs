@@ -27,6 +27,8 @@ pub struct MenuLink {
     /// Leaves the site (`http(s)` or `mailto`), so it's a plain link rather than an Inertia visit.
     pub external: bool,
     pub new_tab: bool,
+    /// The submenu: links listed under this one.
+    pub children: Vec<MenuLink>,
 }
 
 pub async fn for_site(locale: &str) -> laravel::Result<SiteMenus> {
@@ -64,11 +66,14 @@ async fn build(locale: &str) -> laravel::Result<SiteMenus> {
     };
 
     let mut menus = SiteMenus::default();
+    let mut submenus: BTreeMap<u64, Vec<MenuLink>> = BTreeMap::new();
+    let mut top: Vec<(u64, String, MenuLink)> = Vec::new();
+
     for item in items {
         let url = match (item.page_id, &item.url) {
             (Some(page_id), _) => match (pages.get(&page_id), translations.get(&page_id)) {
-                (Some(_), Some(translation)) => page_path(locale, &translation.slug),
-                (Some(page), None) => format!("/pages/{}", page.slug),
+                (Some(_), Some(translation)) => page_path(locale, translation.address()),
+                (Some(page), None) => page_path("", page.address()),
                 // The page is a draft, trashed or gone: no dead links.
                 (None, _) => continue,
             },
@@ -80,10 +85,21 @@ async fn build(locale: &str) -> laravel::Result<SiteMenus> {
             label: item.label_in(locale),
             external: !url.starts_with('/'),
             new_tab: item.new_tab,
+            children: Vec::new(),
             url,
         };
 
-        match item.menu.as_str() {
+        match item.parent_id {
+            Some(parent) => submenus.entry(parent).or_default().push(link),
+            None => top.push((item.id, item.menu, link)),
+        }
+    }
+
+    // A submenu whose parent link was dropped (a page that isn't live) goes with it.
+    for (id, menu, mut link) in top {
+        link.children = submenus.remove(&id).unwrap_or_default();
+
+        match menu.as_str() {
             "footer" => menus.footer.push(link),
             _ => menus.main.push(link),
         }

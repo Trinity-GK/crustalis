@@ -8,6 +8,7 @@ use laravel::config::Section;
 /// | `SCHEDULE_PRUNE` | `0 3 * * *` (03:00 daily) | Empty the 30-day page trash, prune the audit log |
 /// | `SCHEDULE_BACKUP` | `30 3 * * *` (03:30 daily) | Back up the database to `BACKUP_DISK` |
 /// | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` (Sundays) | Forget failed jobs older than 30 days |
+/// | `SCHEDULE_PUBLISH` | `* * * * *` (every minute) | Refresh the site's caches when a scheduled page goes live |
 ///
 /// The scheduler is safe to run on as many servers as you like (`schedule:work` as a service, or
 /// `schedule:run` every minute from cron, a Kubernetes CronJob or your platform's scheduler): every
@@ -22,6 +23,9 @@ pub struct ScheduleConfig {
 
     #[env("SCHEDULE_QUEUE_FLUSH", default = "0 0 * * 0")]
     pub queue_flush: String,
+
+    #[env("SCHEDULE_PUBLISH", default = "* * * * *")]
+    pub publish: String,
 }
 
 impl ScheduleConfig {

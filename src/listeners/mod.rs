@@ -12,7 +12,7 @@ use crate::events::{
 };
 use crate::models::{Page, PageChange, PageRedirect, PageTranslation};
 use crate::support::audit::Entry;
-use crate::support::content_cache;
+use crate::support::{content_cache, page_paths};
 
 #[listener]
 pub async fn audit_registered(event: Event<Registered>) {
@@ -201,6 +201,49 @@ pub async fn change_proposed(_: Event<Created<PageChange>>) {
 #[listener]
 pub async fn change_resolved(_: Event<Deleted<PageChange>>) {
     crate::emit!(ContentChanged {});
+}
+
+// --- Nested addresses ----------------------------------------------------------------------------
+//
+// A page's path spells out its parents' slugs, so a new page, a new parent or a new slug anywhere
+// above it changes it. Inside the write's transaction, like the redirects below.
+
+#[listener(at_dispatch)]
+pub async fn path_on_page_created(_: Event<Created<Page>>) -> laravel::Result<()> {
+    page_paths::rebuild().await
+}
+
+#[listener(at_dispatch)]
+pub async fn path_on_page_updated(event: Event<Updated<Page>>) -> laravel::Result<()> {
+    if event.changes.has(Page::slug) || event.changes.has(Page::parent_id) {
+        page_paths::rebuild().await?;
+    }
+
+    Ok(())
+}
+
+#[listener(at_dispatch)]
+pub async fn path_on_page_deleted(_: Event<Deleted<Page>>) -> laravel::Result<()> {
+    page_paths::rebuild().await
+}
+
+#[listener(at_dispatch)]
+pub async fn path_on_translation_created(_: Event<Created<PageTranslation>>) -> laravel::Result<()> {
+    page_paths::rebuild().await
+}
+
+#[listener(at_dispatch)]
+pub async fn path_on_translation_updated(event: Event<Updated<PageTranslation>>) -> laravel::Result<()> {
+    if event.changes.has(PageTranslation::slug) {
+        page_paths::rebuild().await?;
+    }
+
+    Ok(())
+}
+
+#[listener(at_dispatch)]
+pub async fn path_on_translation_deleted(_: Event<Deleted<PageTranslation>>) -> laravel::Result<()> {
+    page_paths::rebuild().await
 }
 
 // --- Old addresses ------------------------------------------------------------------------------

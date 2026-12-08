@@ -73,6 +73,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `SCHEDULE_PRUNE` | `0 3 * * *` | Empty the 30-day trash, prune the audit log |
 | `SCHEDULE_BACKUP` | `30 3 * * *` | Database backup |
 | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` | Forget failed jobs older than 30 days |
+| `SCHEDULE_PUBLISH` | `* * * * *` | Refresh the site's caches when a scheduled page goes live |
 
 Cron expressions in UTC, or `off`.
 

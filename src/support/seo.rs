@@ -6,6 +6,7 @@ use laravel::head::schema::{Article, Breadcrumbs, Organization, WebSite};
 use laravel::head::{self, Head};
 
 use crate::config::cms::Cms;
+use crate::http::handlers::pages::Crumb;
 use crate::models::LocalizedPage;
 use crate::support::settings;
 
@@ -52,7 +53,7 @@ pub async fn describe_site() -> laravel::Result<()> {
 
 /// Structured data for a live page: an `Article` (headline, description, dates, publisher) and its
 /// breadcrumb trail, so search results can show the date and where the page sits on the site.
-pub async fn describe_article(page: &LocalizedPage) -> laravel::Result<()> {
+pub async fn describe_article(page: &LocalizedPage, ancestors: &[Crumb]) -> laravel::Result<()> {
     let site = settings::current().await?;
     let base = site_base();
     let url = format!("{base}{}", page.url);
@@ -76,12 +77,15 @@ pub async fn describe_article(page: &LocalizedPage) -> laravel::Result<()> {
         article = article.date_published(published_at);
     }
 
+    let mut breadcrumbs = Breadcrumbs::new().item(&site.site_name, format!("{base}/"));
+    for crumb in ancestors {
+        breadcrumbs = breadcrumbs.item(&crumb.title, format!("{base}{}", crumb.url));
+    }
+
     head::merge(
-        Head::new().schema(article).schema(
-            Breadcrumbs::new()
-                .item(&site.site_name, format!("{base}/"))
-                .item(&page.page.title, url),
-        ),
+        Head::new()
+            .schema(article)
+            .schema(breadcrumbs.item(&page.page.title, url)),
     );
 
     Ok(())

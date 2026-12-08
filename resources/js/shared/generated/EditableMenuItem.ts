@@ -3,7 +3,7 @@
 /**
  * A menu item as the editor shows it.
  */
-export type EditableMenuItem = { id: number, menu: string, label: string, labels: { [key in string]: string }, pageId: number | null, 
+export type EditableMenuItem = { id: number, menu: string, parentId: number | null, label: string, labels: { [key in string]: string }, pageId: number | null, 
 /**
  * The linked page's title, or `None` for a URL (or a page that was deleted).
  */

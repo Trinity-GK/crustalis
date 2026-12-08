@@ -3,13 +3,24 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { EyeOff, Languages } from '@lucide/vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription } from '@/site/components/ui/alert';
-import type { LocalizedPage, PageAlternate } from '@/shared/types';
+import type { LocalizedPage, PageAlternate, PageCrumb } from '@/shared/types';
 import { formatDate, LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 
 const { t, locale } = useI18n();
 const shared = usePage();
 
-const props = defineProps<{ page: LocalizedPage; alternates: PageAlternate[]; bodyHtml: string }>();
+const props = defineProps<{
+    page: LocalizedPage;
+    alternates: PageAlternate[];
+    ancestors: PageCrumb[];
+    bodyHtml: string;
+}>();
+
+// Only staff ever see a page before its publish time, so this never reaches the cache.
+const scheduled =
+    props.page.status === 'published' &&
+    props.page.published_at !== null &&
+    new Date(props.page.published_at) > new Date();
 
 const published = props.page.published_at
     ? formatDate(props.page.published_at, locale.value, { dateStyle: 'long' })
@@ -42,6 +53,24 @@ function absolute(path: string): string {
                     t(`This page is a draft. Only editors and admins can see it.`)
                 }}</AlertDescription>
             </Alert>
+            <Alert v-else-if="scheduled" class="mb-6">
+                <EyeOff />
+                <AlertDescription>{{
+                    t('This page is scheduled for :time. Only editors and admins can see it until then.', {
+                        time: formatDate(page.published_at!, locale, { dateStyle: 'long', timeStyle: 'short' }),
+                    })
+                }}</AlertDescription>
+            </Alert>
+
+            <nav v-if="ancestors.length" :aria-label="t('Breadcrumb')" class="mb-4 text-sm text-muted-foreground">
+                <ol class="flex flex-wrap items-center gap-1.5">
+                    <li v-for="crumb in ancestors" :key="crumb.url" class="flex items-center gap-1.5">
+                        <Link prefetch :href="crumb.url" class="hover:text-foreground">{{ crumb.title }}</Link>
+                        <span aria-hidden="true">/</span>
+                    </li>
+                    <li aria-current="page" class="text-foreground">{{ page.title }}</li>
+                </ol>
+            </nav>
 
             <header class="mb-8 border-b pb-8">
                 <p v-if="published" class="mb-2 text-sm text-muted-foreground">{{ published }}</p>

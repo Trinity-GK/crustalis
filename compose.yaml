@@ -81,6 +81,7 @@ x-app: &app
         SCHEDULE_PRUNE: ${SCHEDULE_PRUNE:-0 3 * * *}
         SCHEDULE_BACKUP: ${SCHEDULE_BACKUP:-30 3 * * *}
         SCHEDULE_QUEUE_FLUSH: ${SCHEDULE_QUEUE_FLUSH:-0 0 * * 0}
+        SCHEDULE_PUBLISH: ${SCHEDULE_PUBLISH:-* * * * *}
     volumes:
         - media:/app/storage/app/public
     networks: [default, backend]

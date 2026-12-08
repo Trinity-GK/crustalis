@@ -6,6 +6,7 @@ import { useHttp } from '@inertiajs/vue3';
 import { ref, useTemplateRef } from 'vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
+import { fileType, isImage, mediaMarkdown } from '@/admin/lib/media';
 import type { MarkdownPreview, MediaItem } from '@/shared/types';
 
 defineProps<{ rows?: number; lang?: string }>();
@@ -41,9 +42,9 @@ async function openPicker(): Promise<void> {
 
 const textarea = useTemplateRef<{ textareaRef?: HTMLTextAreaElement }>('textarea');
 
-/** Inserts the image's Markdown at the cursor (or at the end) and returns to writing. */
+/** Inserts the image's (or the document link's) Markdown at the cursor (or at the end) and returns to writing. */
 function insert(item: MediaItem): void {
-    const markdown = `![${item.alt ?? ''}](${item.urls.large})`;
+    const markdown = mediaMarkdown(item);
     const element = textarea.value?.textareaRef;
     const at = element ? element.selectionStart : body.value.length;
     const before = body.value.slice(0, at);
@@ -117,7 +118,7 @@ function insert(item: MediaItem): void {
                 </form>
 
                 <p v-if="!library.processing && images.length === 0" class="text-sm text-muted">
-                    {{ t('No images found. Upload them on the Media page.') }}
+                    {{ t('No files found. Upload them on the Media page.') }}
                 </p>
 
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -129,11 +130,19 @@ function insert(item: MediaItem): void {
                         @click="insert(item)"
                     >
                         <img
+                            v-if="isImage(item)"
                             :src="item.urls.thumb"
                             :alt="item.alt ?? ''"
                             class="aspect-video w-full object-cover"
                             loading="lazy"
                         />
+                        <span
+                            v-else
+                            class="flex aspect-video w-full flex-col items-center justify-center gap-1 bg-muted"
+                        >
+                            <UIcon name="i-lucide-file-text" class="size-8 text-muted" />
+                            <span class="text-xs font-medium text-muted">{{ fileType(item) }}</span>
+                        </span>
                         <span class="block truncate p-1.5 text-xs text-muted">{{
                             item.alt || item.original_name
                         }}</span>

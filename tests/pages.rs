@@ -193,3 +193,60 @@ async fn page_7_deleting_a_user_keeps_their_pages(app: Application) -> laravel::
 
     Ok(())
 }
+
+#[laravel::test]
+async fn page_17_pages_nest_under_parents(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    let about = create!(Page::factory().published() { slug: "about", title: "About" }).await?;
+
+    app.post("/admin/pages")
+        .acting_as(&editor)
+        .json(json!({ "title": "Team", "slug": "team", "body": "x", "status": "published", "parent_id": about.id }))
+        .await
+        .assert_redirect_to("/admin/pages");
+
+    app.get("/pages/about/team")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("page.url", "/pages/about/team")
+        .equals("ancestors", json!([{ "title": "About", "url": "/pages/about" }]));
+    app.get("/pages/team").await.assert_redirect_to("/pages/about/team");
+    app.get("/sitemap.xml").await.assert_see("/pages/about/team");
+
+    // Renaming the parent moves the child; the old address still leads there.
+    app.put(format!("/admin/pages/{}", about.id))
+        .acting_as(&editor)
+        .json(json!({ "title": "About", "slug": "company", "body": "x", "status": "published" }))
+        .await
+        .assert_redirect();
+    app.get("/pages/company/team").await.assert_ok();
+    app.get("/pages/about/team")
+        .await
+        .assert_redirect_to("/pages/company/team");
+
+    // A page can't go under itself or under a page below it.
+    let team = Page::first_where(Page::slug.eq("team")).await?.unwrap();
+    for parent in [about.id, team.id] {
+        app.put(format!("/admin/pages/{}", about.id))
+            .acting_as(&editor)
+            .json(
+                json!({ "title": "About", "slug": "company", "body": "x", "status": "published", "parent_id": parent }),
+            )
+            .await
+            .assert_invalid(&["parent_id"]);
+    }
+
+    // A parent that isn't live is left out of the trail.
+    app.put(format!("/admin/pages/{}", about.id))
+        .acting_as(&editor)
+        .json(json!({ "title": "About", "slug": "company", "body": "x", "status": "draft" }))
+        .await
+        .assert_redirect();
+    app.get("/pages/company/team")
+        .await
+        .assert_inertia()
+        .equals("ancestors", json!([]));
+
+    Ok(())
+}

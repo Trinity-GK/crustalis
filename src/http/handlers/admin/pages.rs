@@ -1,6 +1,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde_json::json;
 
@@ -11,6 +12,7 @@ use crate::models::{
 };
 use crate::support::audit::Entry;
 use crate::support::i18n::LocaleConfig;
+use crate::support::page_paths;
 use ts_rs::TS;
 
 #[laravel::input(fills = CmsPage)]
@@ -26,6 +28,10 @@ pub struct NewPage {
     #[validate(required, max_length(100000))]
     body: String,
     status: PageStatus,
+    /// When a published page goes live; empty means now. A later time schedules it.
+    published_at: Option<Timestamp>,
+    #[validate(exists(CmsPage::id))]
+    parent_id: Option<u64>,
 }
 
 #[laravel::input(fills = CmsPage)]
@@ -41,6 +47,10 @@ pub struct EditPage {
     #[validate(required, max_length(100000))]
     body: String,
     status: PageStatus,
+    /// When a published page goes live; empty means now. A later time schedules it.
+    published_at: Option<Timestamp>,
+    #[validate(exists(CmsPage::id))]
+    parent_id: Option<u64>,
 }
 
 #[laravel::query]
@@ -100,6 +110,7 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
             "revisions" => Vec::<PageRevision>::new(),
             "translations" => Vec::<PageTranslation>::new(),
             "languages" => languages(),
+            "parents" => parents().await?,
             "canPublish" => user.can(PagePolicy::publish, ()).await?,
         },
     ))
@@ -110,7 +121,16 @@ pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<N
         invalid!(status => "Your role can't publish pages. Save it as a draft for an editor to publish.");
     }
 
-    let published_at = (input.status == PageStatus::Published).then(|| laravel::now().timestamp());
+    if let Some(parent) = input.parent_id
+        && !page_paths::may_nest(None, parent).await?
+    {
+        invalid!(parent_id => "A page can't sit under itself, a page below it, or more than 8 levels deep.");
+    }
+
+    let published_at = match input.status {
+        PageStatus::Published => Some(input.published_at.unwrap_or_else(|| laravel::now().timestamp())),
+        PageStatus::Draft => None,
+    };
 
     let page = create!(CmsPage {
         author_id: user.id,
@@ -149,6 +169,7 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
             page,
             revisions,
             "languages" => languages(),
+            "parents" => parents().await?,
             "canPublish" => user.can(PagePolicy::publish, ()).await?,
         },
     ))
@@ -163,12 +184,23 @@ pub async fn update(
         invalid!(status => "Your role can't publish or unpublish pages.");
     }
 
+    if let Some(parent) = input.parent_id
+        && !page_paths::may_nest(Some(page.id), parent).await?
+    {
+        invalid!(parent_id => "A page can't sit under itself, a page below it, or more than 8 levels deep.");
+    }
+
     if user.can(PagePolicy::edits_need_approval, &page).await? {
         return propose(&user, &page, &input).await;
     }
 
     let published_at = match input.status {
-        PageStatus::Published => Some(page.published_at.unwrap_or_else(|| laravel::now().timestamp())),
+        PageStatus::Published => Some(
+            input
+                .published_at
+                .or(page.published_at)
+                .unwrap_or_else(|| laravel::now().timestamp()),
+        ),
         PageStatus::Draft => None,
     };
 
@@ -285,6 +317,20 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut page: CmsPage
 }
 
 /// The page's own language, and the languages it can be translated into.
+/// Pages a page may be put under, with their paths so the form can leave out the page itself and
+/// the pages below it.
+async fn parents() -> laravel::Result<Vec<serde_json::Value>> {
+    Ok(CmsPage::query()
+        .filter(CmsPage::deleted_at.is_null())
+        .order_by(CmsPage::path.asc())
+        .limit(2000)
+        .get()
+        .await?
+        .into_iter()
+        .map(|page| json!({ "id": page.id, "title": page.title, "path": page.address() }))
+        .collect())
+}
+
 fn languages() -> serde_json::Value {
     let config = laravel::config().section::<LocaleConfig>().clone();
     let original = config.content_default();

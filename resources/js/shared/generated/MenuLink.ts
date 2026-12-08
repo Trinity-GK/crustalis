@@ -4,4 +4,8 @@ export type MenuLink = { label: string, url: string,
 /**
  * Leaves the site (`http(s)` or `mailto`), so it's a plain link rather than an Inertia visit.
  */
-external: boolean, newTab: boolean, };
+external: boolean, newTab: boolean, 
+/**
+ * The submenu: links listed under this one.
+ */
+children: Array<MenuLink>, };

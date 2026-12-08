@@ -97,7 +97,7 @@ const language = LANGUAGE_NAMES[props.locale] ?? props.locale;
                 icon="i-lucide-eye"
                 color="neutral"
                 variant="outline"
-                :to="siteUrl(`/${locale}/pages/${translation.slug}`)"
+                :to="siteUrl(`/${locale}/pages/${translation.path || translation.slug}`)"
                 target="_blank"
             />
             <ConfirmDelete

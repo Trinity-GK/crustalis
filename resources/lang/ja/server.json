@@ -233,6 +233,13 @@
         "New message on :site": ":siteに新しいメッセージ",
         "From": "差出人",
         "Reply to this email to answer them.": "このメールに返信すると相手に届きます。",
-        "Open the inbox": "受信箱を開く"
+        "Open the inbox": "受信箱を開く",
+        "File uploaded.": "ファイルをアップロードしました。",
+        "File deleted.": "ファイルを削除しました。",
+        "Choose a top-level item of this menu.": "このメニューの最上位の項目を選択してください。",
+        "This item has a submenu of its own, so it stays at the top level.": "この項目には独自のサブメニューがあるため、最上位のままになります。",
+        "A page can't sit under itself, a page below it, or more than 8 levels deep.": "ページを自分自身やその下のページの下、または8階層より深くに置くことはできません。",
+        "Upload an image, or a PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text or ZIP file.": "画像、または PDF、Word、Excel、PowerPoint、OpenDocument、CSV、テキスト、ZIP ファイルをアップロードしてください。",
+        "That file's content doesn't match its type.": "ファイルの内容が種類と一致しません。"
     }
 }

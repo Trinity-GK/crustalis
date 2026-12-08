@@ -45,13 +45,13 @@ impl PageRedirect {
         };
 
         if locale.is_empty() {
-            return Ok(Some(format!("/pages/{}", page.slug)));
+            return Ok(Some(page_path("", page.address())));
         }
 
         let translation =
             PageTranslation::first_where(PageTranslation::page_id.eq(page.id) & PageTranslation::locale.eq(locale))
                 .await?;
 
-        Ok(translation.map(|translation| page_path(locale, &translation.slug)))
+        Ok(translation.map(|translation| page_path(locale, translation.address())))
     }
 }

@@ -23,6 +23,7 @@ export type * from './MediaUrls';
 export type * from './MenuLink';
 export type * from './PageAlternate';
 export type * from './PageChange';
+export type * from './PageCrumb';
 export type * from './PageRevision';
 export type * from './PageStatus';
 export type * from './PageTranslation';

@@ -1,7 +1,11 @@
+use laravel::cache;
 use laravel::console::{Console, command};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::{audit_logs, trashed_pages};
-use crate::support::backups;
+use crate::models::Page;
+use crate::support::{backups, content_cache};
 
 /// Daily housekeeping: purge pages trashed over 30 days ago and audit entries past retention.
 #[command("cms:prune")]
@@ -10,6 +14,31 @@ pub async fn prune(console: &mut Console) -> laravel::Result<()> {
     let logs = audit_logs::prune().await?;
 
     console.info(format!("Purged {pages} trashed page(s) and {logs} old audit entries."));
+
+    Ok(())
+}
+
+/// Scheduled pages go live by themselves once their time comes; this refreshes what's cached for
+/// visitors (the home page list, menus, the sitemap) when one did since the last run.
+#[command("pages:publish-scheduled")]
+pub async fn publish_scheduled(console: &mut Console) -> laravel::Result<()> {
+    const CHECKED: &str = "pages:scheduled-checked-at";
+
+    let now = laravel::now().timestamp();
+    let since: Option<Timestamp> = cache::get(CHECKED).await?;
+
+    let went_live = match since {
+        Some(since) => Page::went_live_since(since).await?,
+        None => true,
+    };
+
+    if went_live {
+        content_cache::changed().await?;
+        crate::emit!(crate::events::ContentChanged {});
+        console.info("Scheduled pages went live; the site's caches were refreshed.");
+    }
+
+    cache::put(CHECKED, now, 7.days()).await?;
 
     Ok(())
 }

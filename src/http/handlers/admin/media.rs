@@ -9,7 +9,7 @@ use serde::Serialize;
 use crate::config::cms::Cms;
 use crate::models::{Media, MediaUrls, Permission, User};
 use crate::support::audit::Entry;
-use crate::support::images;
+use crate::support::{documents, images};
 use ts_rs::TS;
 
 /// Uploads stay under the framework's default 16 MB form limit, so no extra middleware is needed.
@@ -69,6 +69,10 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
     let original_name: String = input.file.client_name().chars().take(255).collect();
     let bytes = input.file.bytes().await?.to_vec();
 
+    if documents::is_document_name(&original_name) {
+        return store_document(&user, original_name, bytes, input.alt.clone()).await;
+    }
+
     let processed = match images::process(bytes).await {
         Ok(processed) => processed,
         Err(error) => invalid!(file => error.to_string()),
@@ -114,6 +118,47 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
     Ok(Redirect::back())
 }
 
+async fn store_document(
+    user: &User,
+    original_name: String,
+    bytes: Vec<u8>,
+    alt: Option<String>,
+) -> laravel::Result<Redirect> {
+    let document = match documents::identify(&original_name, &bytes) {
+        Ok(document) => document,
+        Err(error) => invalid!(file => error.to_string()),
+    };
+
+    let disk_name = laravel::config().section::<Cms>().media_disk.clone();
+    let directory = laravel::str::Ulid::new().to_string().to_lowercase();
+    let path = Media::document_path(&directory, &original_name, document.extension);
+
+    storage::disk(&disk_name)?.put(&path, bytes.as_slice()).await?;
+
+    let media = create!(Media {
+        uploaded_by: user.id,
+        disk: &disk_name,
+        directory: &directory,
+        original_name: &original_name,
+        mime: document.mime,
+        size: i64::try_from(bytes.len()).unwrap_or(i64::MAX),
+        width: 0,
+        height: 0,
+        alt,
+    })
+    .await?;
+
+    Entry::new("media.uploaded", format!("Uploaded {original_name}"))
+        .by(user.id)
+        .on("media", media.id)
+        .record()
+        .await;
+
+    inertia::flash("toast", "File uploaded.")?;
+
+    Ok(Redirect::back())
+}
+
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut media: Media,
@@ -144,7 +189,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, media: Media) -> 
         .record()
         .await;
 
-    inertia::flash("toast", "Image deleted.")?;
+    inertia::flash("toast", "File deleted.")?;
 
     Ok(Redirect::back())
 }

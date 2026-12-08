@@ -25,7 +25,7 @@ pub async fn index() -> laravel::Result<Page> {
         .get()
         .await?
         .into_iter()
-        .map(|page| json!({ "title": page.title, "url": format!("/pages/{}", page.slug) }))
+        .map(|page| json!({ "title": page.title, "url": format!("/pages/{}", page.address()) }))
         .collect();
 
     Ok(inertia::render(

@@ -18,6 +18,7 @@ const props = defineProps<{
     translations: PageTranslation[];
     changes?: PendingChange[];
     languages: { original: string; translations: string[] };
+    parents: { id: number; title: string; path: string }[];
     canPublish: boolean;
 }>();
 
@@ -38,7 +39,38 @@ const form = useForm(props.page ? 'put' : 'post', props.page ? `/admin/pages/${p
     excerpt: startFrom?.excerpt ?? '',
     body: startFrom?.body ?? '',
     status: (props.page?.status ?? 'draft') as PageStatus,
+    published_at: toLocalInput(props.page?.published_at ?? null),
+    parent_id: props.page?.parent_id ?? 0,
 });
+
+// The page itself and the pages below it can't become its parent. `0` stands for none: a select
+// item can't hold null.
+const parentOptions = computed(() => [
+    { label: t('None (top level)'), value: 0 },
+    ...props.parents
+        .filter(
+            (candidate) =>
+                !props.page || (candidate.id !== props.page.id && !candidate.path.startsWith(`${props.page.path}/`)),
+        )
+        .map((candidate) => ({ label: `${candidate.title} — /pages/${candidate.path}`, value: candidate.id })),
+]);
+
+// `datetime-local` shows and edits the time in the editor's own zone; the server gets UTC.
+function toLocalInput(value: string | null): string {
+    if (!value) return '';
+    const date = new Date(value);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function toUtc(value: string): string | null {
+    return value ? new Date(value).toISOString().replace(/\.\d{3}Z$/, 'Z') : null;
+}
+
+const parentHelp = computed(() => t("Its address goes under the parent's, like /pages/about/team."));
+
+const scheduled = computed(
+    () => form.status === 'published' && form.published_at !== '' && new Date(form.published_at) > new Date(),
+);
 
 const statuses = computed(() => [
     { label: t('Draft'), value: 'draft' },
@@ -107,7 +139,13 @@ function restore(revision: PageRevision): void {
 }
 
 function submit(): void {
-    form.submit({ preserveScroll: true });
+    form.transform((data) => ({
+        ...data,
+        published_at: toUtc(data.published_at),
+        parent_id: data.parent_id || null,
+    })).submit({
+        preserveScroll: true,
+    });
 }
 </script>
 
@@ -120,7 +158,7 @@ function submit(): void {
             icon="i-lucide-eye"
             color="neutral"
             variant="outline"
-            :to="siteUrl(`/pages/${page.slug}`)"
+            :to="siteUrl(`/pages/${page.path || page.slug}`)"
             target="_blank"
         />
     </PageActions>
@@ -200,6 +238,10 @@ function submit(): void {
                 <MarkdownEditor v-model="form.body" @blur="form.validate('body')" />
             </UFormField>
 
+            <UFormField :label="t('Parent page')" name="parent_id" :help="parentHelp" :error="form.errors.parent_id">
+                <USelect v-model="form.parent_id" :items="parentOptions" class="w-full max-w-md" />
+            </UFormField>
+
             <UFormField
                 :label="t('Status')"
                 name="status"
@@ -207,6 +249,20 @@ function submit(): void {
                 :error="form.errors.status"
             >
                 <USelect v-model="form.status" :items="statuses" class="w-48" :disabled="!canPublish" />
+            </UFormField>
+
+            <UFormField
+                v-if="form.status === 'published' && canPublish"
+                :label="t('Publish at')"
+                name="published_at"
+                :help="
+                    scheduled
+                        ? t('Scheduled: the page stays hidden until then.')
+                        : t('Leave empty to publish now, or pick a later time to schedule it.')
+                "
+                :error="form.errors.published_at"
+            >
+                <UInput v-model="form.published_at" type="datetime-local" class="w-64" />
             </UFormField>
 
             <div class="flex gap-2">

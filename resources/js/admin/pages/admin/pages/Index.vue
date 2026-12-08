@@ -29,6 +29,10 @@ const statuses = computed(() => [
     { label: t('Published'), value: 'published' },
 ]);
 
+function isScheduled(page: CmsPage): boolean {
+    return page.status === 'published' && page.published_at !== null && new Date(page.published_at) > new Date();
+}
+
 function filter(): void {
     router.get(
         '/admin/pages',
@@ -82,11 +86,20 @@ const columns = computed<TableColumn<CmsPage>[]>(() => [
             <span class="font-medium text-highlighted">{{ row.original.title }}</span>
         </template>
         <template #slug-cell="{ row }">
-            <span class="text-muted">/pages/{{ row.original.slug }}</span>
+            <span class="text-muted">/pages/{{ row.original.path || row.original.slug }}</span>
         </template>
         <template #status-cell="{ row }">
             <div class="flex flex-wrap gap-1">
                 <UBadge
+                    v-if="isScheduled(row.original)"
+                    color="info"
+                    variant="subtle"
+                    icon="i-lucide-calendar-clock"
+                    :label="t('Scheduled')"
+                    :title="new Date(row.original.published_at!).toLocaleString(locale)"
+                />
+                <UBadge
+                    v-else
                     :color="row.original.status === 'published' ? 'success' : 'warning'"
                     variant="subtle"
                     :label="row.original.status === 'published' ? t('Published') : t('Draft')"
@@ -112,7 +125,7 @@ const columns = computed<TableColumn<CmsPage>[]>(() => [
                     variant="ghost"
                     size="sm"
                     :aria-label="t('View')"
-                    :to="siteUrl(`/pages/${row.original.slug}`)"
+                    :to="siteUrl(`/pages/${row.original.path || row.original.slug}`)"
                     target="_blank"
                 />
                 <UButton

@@ -4,6 +4,8 @@
 
 Pages have a title, slug, excerpt, Markdown body and status (`draft` or `published`). Published pages live at `/pages/{slug}`.
 
+- **Nesting:** a page can have a parent page; its address then spells out the chain (`/pages/about/team`) and it shows a breadcrumb trail. Each page stores its full path ([page_paths.rs](../src/support/page_paths.rs)), recomputed whenever a slug or a parent changes, and any older path to a page redirects to the current one. Slugs stay unique site-wide, so the last segment always identifies the page.
+- **Scheduling:** a publisher can give a published page a publish time in the future. It stays hidden from visitors until then and goes live by itself; `pages:publish-scheduled` (every minute, `SCHEDULE_PUBLISH`) refreshes the cached lists, menus and sitemap when it does.
 - **Revisions:** every save snapshots the previous version; the editor lists the last 20 and can restore one.
 - **Trash:** deleting moves a page to the trash for 30 days, then `cms:prune` removes it for good.
 - **Approval:** roles with `pages.edit` but not `pages.publish` can't change a live page directly. Their edits (and translation edits and restores) become a *pending change* that a publisher approves or rejects; the author can withdraw it. Approval re-checks the slug. Drafts are edited directly.
@@ -11,7 +13,7 @@ Pages have a title, slug, excerpt, Markdown body and status (`draft` or `publish
 
 ## Translations
 
-Each extra language in `APP_LOCALES` gets a tab in the editor. A translation has its own title, slug, excerpt and body and lives at `/{locale}/pages/{slug}`. Publishing and the trash follow the original page. The sitemap includes `hreflang` alternates.
+Each extra language in `APP_LOCALES` gets a tab in the editor. A translation has its own title, slug, excerpt and body and lives at `/{locale}/pages/{path}`, where the path uses the parents' translated slugs where they have them. Publishing and the trash follow the original page. The sitemap includes `hreflang` alternates.
 
 ## Markdown
 
@@ -24,6 +26,7 @@ Uploads ([media.rs](../src/http/handlers/admin/media.rs)) are checked to be real
 - Stored on `MEDIA_DISK` (`public` locally, or `s3` for any S3-compatible store), served from `/storage` or `MEDIA_URL`.
 - In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../src/support/responsive_images.rs)).
 - The editor's image picker inserts them.
+- **Documents:** PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text and ZIP files can be uploaded too ([documents.rs](../src/support/documents.rs)). The content must match the extension (a `.pdf` has to start like a PDF), and nothing a browser would run (HTML, SVG, scripts) is accepted. They're stored once, as `media/{dir}/{name}.{ext}`, and the editor inserts them as download links.
 - Deleting media removes the files, but browsers and any CDN may keep copies for up to a year (they're sent as `immutable`): purge the CDN when you delete something sensitive.
 
 ## Search
@@ -38,7 +41,7 @@ It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `
 
 ## Menus
 
-The site has a main menu (header) and a footer menu, edited at `/admin/menus` by roles with `menus.manage`. Each item links to a CMS page or a URL, has a label per language, and can open in a new tab; arrows reorder items. Page links follow the page: its current slug, the visitor's language version, and they disappear while the page isn't live. Menus are part of the content cache and every site page receives them in the shared `menus` prop ([menus.rs](../src/support/menus.rs)). Until the main menu has items, the header shows a Home link.
+The site has a main menu (header) and a footer menu, edited at `/admin/menus` by roles with `menus.manage`. Each item links to a CMS page or a URL, has a label per language, and can open in a new tab; arrows reorder items. A top-level item can have a submenu (one level deep), shown as a dropdown in the header and inline in the footer. Page links follow the page: its current slug, the visitor's language version, and they disappear while the page isn't live. Menus are part of the content cache and every site page receives them in the shared `menus` prop ([menus.rs](../src/support/menus.rs)). Until the main menu has items, the header shows a Home link.
 
 ## Site settings
 

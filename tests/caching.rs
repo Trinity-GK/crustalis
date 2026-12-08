@@ -111,3 +111,51 @@ async fn page_14_staff_previews_of_drafts_are_never_cached(app: Application) -> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn page_16_scheduled_pages_go_live_at_their_time(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let at = laravel::now().plus(2.hours()).timestamp();
+
+    app.post("/admin/pages")
+        .acting_as(&editor)
+        .json(json!({ "title": "Launch", "slug": "launch", "body": "soon", "status": "published", "published_at": at }))
+        .await
+        .assert_redirect_to("/admin/pages");
+
+    let page = Page::first_where(Page::slug.eq("launch")).await?.unwrap();
+    assert!(page.is_scheduled());
+
+    app.get("/pages/launch").await.assert_not_found();
+    app.get("/pages/launch").acting_as(&editor).await.assert_ok();
+    app.get("/").await.assert_inertia().equals("pages", json!([]));
+    app.get("/sitemap.xml").await.assert_ok().assert_dont_see("launch");
+    app.command("pages:publish-scheduled").await.assert_successful();
+
+    app.travel(3.hours());
+
+    app.get("/pages/launch").await.assert_ok();
+    app.command("pages:publish-scheduled").await.assert_successful();
+    app.get("/").await.assert_inertia().equals("pages.0.title", "Launch");
+    app.get("/sitemap.xml").await.assert_ok().assert_see("launch");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_16_publishers_can_move_a_live_page_to_later(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let page = create!(Page::factory().published() { slug: "live" }).await?;
+    let later = laravel::now().plus(1.days()).timestamp();
+
+    app.put(format!("/admin/pages/{}", page.id))
+        .acting_as(&editor)
+        .json(json!({ "title": "Live", "slug": "live", "body": "x", "status": "published", "published_at": later }))
+        .await
+        .assert_redirect();
+
+    assert!(page.fresh().await?.unwrap().is_scheduled());
+    app.get("/pages/live").await.assert_not_found();
+
+    Ok(())
+}

@@ -24,9 +24,14 @@ pub enum PageStatus {
 pub struct Page {
     pub id: u64,
     pub author_id: Option<u64>,
+    /// The page this one sits under, if any.
+    pub parent_id: Option<u64>,
     #[search(weight = 3)]
     pub title: String,
     pub slug: String,
+    /// The address below `/pages/`: the parents' slugs and this one's (see `page_paths`).
+    #[default]
+    pub path: String,
     #[search(weight = 2)]
     pub excerpt: Option<String>,
     #[search]
@@ -56,13 +61,38 @@ impl Page {
         self.status == PageStatus::Published
     }
 
+    /// Published, out of the trash, and its publish time has come: what visitors may see.
+    pub fn is_live(&self) -> bool {
+        self.is_published() && !self.is_trashed() && self.published_at.is_none_or(|at| at <= laravel::now().timestamp())
+    }
+
+    /// Published but waiting for its publish time.
+    pub fn is_scheduled(&self) -> bool {
+        self.is_published() && !self.is_live() && !self.is_trashed()
+    }
+
+    /// The address below `/pages/`. A page just created may not have its stored path yet.
+    pub fn address(&self) -> &str {
+        if self.path.is_empty() { &self.slug } else { &self.path }
+    }
+
     pub fn is_trashed(&self) -> bool {
         self.deleted_at.is_some()
     }
 
-    /// Pages visible on the public site: published and not in the trash.
+    /// Pages visible on the public site: published, not in the trash, and due.
     pub fn live() -> laravel::db::Builder<Self> {
-        Self::query().filter(Self::status.eq(PageStatus::Published) & Self::deleted_at.is_null())
+        Self::query().filter(
+            Self::status.eq(PageStatus::Published)
+                & Self::deleted_at.is_null()
+                & Self::published_at.le(laravel::now().timestamp()),
+        )
+    }
+
+    /// Whether a scheduled page went live after `since`. Pages cached for visitors (lists, menus,
+    /// the sitemap) were built before then, so they need rebuilding.
+    pub async fn went_live_since(since: Timestamp) -> laravel::Result<bool> {
+        Ok(Self::live().filter(Self::published_at.gt(since)).count().await? > 0)
     }
 }
 
@@ -75,7 +105,7 @@ impl PagePolicy {
             return Ok(Access::deny_as_not_found());
         }
 
-        if page.is_published() {
+        if page.is_live() {
             return Ok(Access::allow());
         }
 

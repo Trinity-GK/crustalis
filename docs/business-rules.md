@@ -90,14 +90,17 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **SEO-3** Search engines get structured data (JSON-LD): the home page describes the site (`WebSite`, `Organization`), each live page an `Article` (headline, description, dates, publisher) with its breadcrumb trail. Drafts previewed by staff get none.
 - **MEDIA-4** Images from the media library used in a page get a `srcset` of their thumbnail and large versions, their dimensions and lazy loading; other images get lazy loading.
 - **PAGE-15** The page editor previews Markdown exactly as the site renders it and can insert images from the media library; both are open to anyone who can write pages, and closed to everyone else.
+- **PAGE-16** A publisher can schedule a page by giving it a publish time in the future. Until then it's hidden from visitors exactly like a draft (404, not in lists, menus, search, feeds or the sitemap) while staff can preview it; at that time it goes live by itself, and the site's caches refresh within a minute (`pages:publish-scheduled`, `SCHEDULE_PUBLISH`). Moving a live page's publish time to later takes it offline until then.
+- **PAGE-17** A page can sit under another page (8 levels at most); its address is its parents' slugs and its own (`/pages/about/team`), and translations use the parents' translated slugs where they exist. A page can't be put under itself or a page below it. Renaming or moving a page moves everything below it, and any earlier path redirects (`301`) to the current one. Live parents appear as a breadcrumb trail, on the page and in its structured data; a parent that isn't live is left out.
 - **SVC-8** *(design)* Admin layouts stay mounted while pages change; navigating never rebuilds the sidebar or loses toasts.
 - **SVC-6** *(design)* Only the public site is rendered on the server; the admin panel always renders in the browser. If the SSR server is unavailable, pages still work, rendered in the browser.
-- **PAGE-10** A page is written in the default language (`APP_LOCALE`) at `/pages/{slug}` and can have one translation per other language at `/{locale}/pages/{slug}`. A translation is visible exactly when its page is: drafts and trashed pages return `404` in every language. Each version links to the others and carries `hreflang` tags, the sitemap lists every version, and the home page shows each page in the visitor's language when it has that translation.
+- **PAGE-10** A page is written in the default language (`APP_LOCALE`) at `/pages/{path}` and can have one translation per other language at `/{locale}/pages/{path}`. A translation is visible exactly when its page is: drafts and trashed pages return `404` in every language. Each version links to the others and carries `hreflang` tags, the sitemap lists every version, and the home page shows each page in the visitor's language when it has that translation.
 - **PAGE-11** A translation's slug is unique within its language. Only staff who can edit the page can translate it, and only into supported languages other than the default.
 
 ## Media, settings and SEO
 
-- **MEDIA-1** Uploads must decode as a JPEG, PNG, GIF or WebP no larger than 10 MB, 12,000 px a side and 40 megapixels in total (checked before decoding). They are re-encoded, which strips metadata such as GPS, and a 400 px thumbnail and 1,600 px large version are made. Anything else is refused.
+- **MEDIA-1** Image uploads must decode as a JPEG, PNG, GIF or WebP no larger than 10 MB, 12,000 px a side and 40 megapixels in total (checked before decoding). They are re-encoded, which strips metadata such as GPS, and a 400 px thumbnail and 1,600 px large version are made. Anything else is refused.
+- **MEDIA-5** The media library also takes documents: PDF, DOCX, XLSX, PPTX, ODT, ODS, CSV, TXT and ZIP, up to 10 MB. The content must match the extension (PDFs start with `%PDF-`, office files are ZIP archives, CSV and text are UTF-8 without control characters); HTML, SVG and anything else are refused. They're stored once under a URL-safe version of their name.
 - **SET-1** Site name, tagline, contact email and footer text are edited in `/admin/settings` and take effect on the next request, with no deploy.
 - **SEO-1** `/sitemap.xml` lists the home page and published pages only, never drafts or trashed pages. `robots.txt` points to it.
 
@@ -179,6 +182,7 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 
 - **MENU-1** Only roles with `menus.manage` (admins, and any role given it) can change the main and footer menus at `/admin/menus`. Every change is in the audit log.
 - **MENU-2** Visitors see each menu in order, with labels in their language. A link to a page points at the page's current address in the visitor's language and disappears while the page is a draft or trashed. With no main-menu items, the header shows a Home link.
+- **MENU-4** A top-level menu item can have a submenu of items from the same menu, one level deep: an item in a submenu can't have one of its own, and an item with a submenu stays at the top. Moving an item to the other menu takes its submenu along; removing it removes the submenu.
 - **MENU-3** A menu link is a page that exists or a URL that's a path on the site, `http(s)` or `mailto`; `javascript:`, protocol-relative `//` links and anything else are refused. Links that leave the site, or open in a new tab, are plain links with `rel="noopener noreferrer"` for new tabs.
 
 ## Search engines and old links

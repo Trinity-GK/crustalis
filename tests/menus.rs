@@ -91,11 +91,11 @@ async fn menu_2_visitors_see_the_menus_in_their_language(app: Application) -> la
         .has_count("menus.main", 1)
         .equals(
             "menus.main.0",
-            json!({ "label": "About us", "url": "/pages/about", "external": false, "newTab": false }),
+            json!({ "label": "About us", "url": "/pages/about", "external": false, "newTab": false, "children": [] }),
         )
         .equals(
             "menus.footer.0",
-            json!({ "label": "GitHub", "url": "https://github.com/example", "external": true, "newTab": true }),
+            json!({ "label": "GitHub", "url": "https://github.com/example", "external": true, "newTab": true, "children": [] }),
         );
 
     app.get("/")
@@ -216,6 +216,75 @@ async fn menu_3_the_admin_panel_gets_no_menus(app: Application) -> laravel::Resu
         .await
         .assert_inertia()
         .equals("menus", serde_json::Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn menu_4_links_can_open_a_submenu(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(url_link("main", "Company", "/company"))
+        .await
+        .assert_redirect();
+    let company = item("Company").await?;
+
+    let mut child = url_link("main", "Jobs", "/jobs");
+    child["parent_id"] = json!(company.id);
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(child)
+        .await
+        .assert_redirect();
+    let jobs = item("Jobs").await?;
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .has_count("menus.main", 1)
+        .equals("menus.main.0.children.0.label", "Jobs");
+
+    // One level deep: nothing goes under a submenu item, and an item with a submenu stays on top.
+    let mut deeper = url_link("main", "Deeper", "/deeper");
+    deeper["parent_id"] = json!(jobs.id);
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(deeper)
+        .await
+        .assert_invalid(&["parent_id"]);
+
+    let mut footer = url_link("footer", "Elsewhere", "/x");
+    footer["parent_id"] = json!(company.id);
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(footer)
+        .await
+        .assert_invalid(&["parent_id"]);
+
+    let other = {
+        app.post("/admin/menus")
+            .acting_as(&admin)
+            .json(url_link("main", "Other", "/other"))
+            .await
+            .assert_redirect();
+        item("Other").await?
+    };
+    let mut nested_parent = url_link("main", "Company", "/company");
+    nested_parent["parent_id"] = json!(other.id);
+    app.put(format!("/admin/menus/{}", company.id))
+        .acting_as(&admin)
+        .json(nested_parent)
+        .await
+        .assert_invalid(&["parent_id"]);
+
+    // Removing the parent removes its submenu.
+    app.delete(format!("/admin/menus/{}", company.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+    assert!(MenuItem::find(jobs.id).await?.is_none());
 
     Ok(())
 }

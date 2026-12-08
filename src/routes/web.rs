@@ -51,8 +51,8 @@ pub fn routes(route: &mut Router, role: AppRole, examples: bool) {
 
 fn site(route: &mut Router) {
     route.get("/", home::show);
-    route.get("/pages/{slug}", pages::show);
-    route.get("/{locale}/pages/{slug}", page_translations::show);
+    route.get("/pages/{*path}", pages::show);
+    route.get("/{locale}/pages/{*path}", page_translations::show);
     route
         .get("/search", search::index)
         .middleware(Throttle::per_minute(60).bucket("search"));

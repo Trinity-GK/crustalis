@@ -18,6 +18,7 @@ fn schedule(schedule: &mut Schedule, config: &Config) {
         ("cms:prune", &times.prune),
         ("backup:run", &times.backup),
         ("queue:flush --hours=720", &times.queue_flush),
+        ("pages:publish-scheduled", &times.publish),
     ];
 
     for (command, expression) in tasks {

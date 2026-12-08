@@ -21,6 +21,9 @@ pub struct PageTranslation {
     #[search(weight = 3)]
     pub title: String,
     pub slug: String,
+    /// Like the page's path, with the translated slugs of the parents that have one.
+    #[default]
+    pub path: String,
     #[search(weight = 2)]
     pub excerpt: Option<String>,
     #[search]
@@ -36,6 +39,11 @@ pub struct PageTranslation {
 impl Searchable for PageTranslation {}
 
 impl PageTranslation {
+    /// The address below `/{locale}/pages/`.
+    pub fn address(&self) -> &str {
+        if self.path.is_empty() { &self.slug } else { &self.path }
+    }
+
     /// Creates or replaces `page`'s translation into `locale`.
     pub async fn save(
         page: &Page,
@@ -131,7 +139,7 @@ impl From<LocalizedPage> for PublicPage {
 impl LocalizedPage {
     pub fn original(page: Page) -> Self {
         let locale = laravel::config().section::<LocaleConfig>().content_default();
-        let url = page_path(&locale, &page.slug);
+        let url = page_path(&locale, page.address());
 
         Self { page, locale, url }
     }
@@ -139,11 +147,12 @@ impl LocalizedPage {
     pub fn translated(mut page: Page, translation: &PageTranslation) -> Self {
         page.title.clone_from(&translation.title);
         page.slug.clone_from(&translation.slug);
+        page.path = translation.address().to_owned();
         page.excerpt.clone_from(&translation.excerpt);
         page.body.clone_from(&translation.body);
 
         Self {
-            url: page_path(&translation.locale, &translation.slug),
+            url: page_path(&translation.locale, translation.address()),
             locale: translation.locale.clone(),
             page,
         }
@@ -158,11 +167,11 @@ impl LocalizedPage {
     }
 }
 
-/// `/pages/{slug}` in the default language, `/{locale}/pages/{slug}` in the others.
-pub fn page_path(locale: &str, slug: &str) -> String {
-    if locale == laravel::config().section::<LocaleConfig>().content_default() {
-        format!("/pages/{slug}")
+/// `/pages/{path}` in the default language, `/{locale}/pages/{path}` in the others.
+pub fn page_path(locale: &str, path: &str) -> String {
+    if locale.is_empty() || locale == laravel::config().section::<LocaleConfig>().content_default() {
+        format!("/pages/{path}")
     } else {
-        format!("/{locale}/pages/{slug}")
+        format!("/{locale}/pages/{path}")
     }
 }

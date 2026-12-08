@@ -4,9 +4,12 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::config::cms::Cms;
+use crate::support::documents;
 
-/// An uploaded image. Files live on the public disk under `media/{directory}/` as `original.{ext}`
-/// plus resized `thumb.{ext}` and `large.{ext}` copies, all re-encoded so no upload metadata survives.
+/// An uploaded image or document. Files live on the media disk under `media/{directory}/`. Images
+/// are stored as `original.{ext}` plus resized `thumb.{ext}` and `large.{ext}` copies, all
+/// re-encoded so no upload metadata survives. Documents (PDFs and the like, see `documents`) are
+/// stored once, as they were uploaded, under a URL-safe version of their name.
 #[model]
 #[derive(TS)]
 #[ts(export)]
@@ -36,17 +39,30 @@ pub struct MediaUrls {
 }
 
 impl Media {
+    pub fn is_image(&self) -> bool {
+        self.mime.starts_with("image/")
+    }
+
     pub fn extension(&self) -> &'static str {
         match self.mime.as_str() {
             "image/png" => "png",
             "image/gif" => "gif",
             "image/webp" => "webp",
-            _ => "jpg",
+            "image/jpeg" => "jpg",
+            other => documents::extension_for(other).unwrap_or("bin"),
         }
     }
 
+    /// Where a variant is stored. Documents have one file, whatever the variant.
     pub fn path(&self, variant: &str) -> String {
-        format!("media/{}/{variant}.{}", self.directory, self.extension())
+        match self.is_image() {
+            true => format!("media/{}/{variant}.{}", self.directory, self.extension()),
+            false => Self::document_path(&self.directory, &self.original_name, self.extension()),
+        }
+    }
+
+    pub fn document_path(directory: &str, original_name: &str, extension: &str) -> String {
+        format!("media/{directory}/{}.{extension}", documents::file_stem(original_name))
     }
 
     /// Public URLs: relative (`/storage/…`) on the local public disk, so they work on both services

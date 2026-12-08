@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Menu, Search } from '@lucide/vue';
+import { ChevronDown, Menu, Search } from '@lucide/vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import FlashMessage from '@/site/components/FlashMessage.vue';
@@ -10,6 +10,13 @@ import MenuLink from '@/site/components/MenuLink.vue';
 import SeoHead from '@/site/components/SeoHead.vue';
 import UserMenu from '@/site/components/UserMenu.vue';
 import { Button } from '@/site/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/site/components/ui/dropdown-menu';
 import { Separator } from '@/site/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/site/components/ui/sheet';
 import { useI18n } from '@/shared/i18n';
@@ -31,13 +38,14 @@ const menuOpen = ref(false);
 const navigation = computed<MenuLinkData[]>(() =>
     page.props.menus?.main.length
         ? page.props.menus.main
-        : [{ label: t('Home'), url: '/', external: false, newTab: false }],
+        : [{ label: t('Home'), url: '/', external: false, newTab: false, children: [] }],
 );
-const footerLinks = computed(() => page.props.menus?.footer ?? []);
+// The footer lists submenus inline, after their parent.
+const footerLinks = computed(() => (page.props.menus?.footer ?? []).flatMap((link) => [link, ...link.children]));
 
 function isActive(link: MenuLinkData): boolean {
     if (link.external) return false;
-    return link.url === '/' ? page.url === '/' : page.url.startsWith(link.url);
+    return link.url === '/' ? page.url === '/' : page.url.startsWith(link.url) || link.children.some(isActive);
 }
 
 router.on('navigate', () => (menuOpen.value = false));
@@ -54,16 +62,35 @@ router.on('navigate', () => (menuOpen.value = false));
                 <Link prefetch href="/" class="font-semibold tracking-tight">{{ page.props.appName }}</Link>
 
                 <nav class="hidden items-center gap-1 md:flex">
-                    <Button
-                        v-for="item in navigation"
-                        :key="item.url"
-                        as-child
-                        variant="ghost"
-                        size="sm"
-                        :class="isActive(item) ? 'text-foreground' : 'text-muted-foreground'"
-                    >
-                        <MenuLink :link="item" />
-                    </Button>
+                    <template v-for="item in navigation" :key="item.url">
+                        <DropdownMenu v-if="item.children.length">
+                            <DropdownMenuTrigger as-child>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    :class="isActive(item) ? 'text-foreground' : 'text-muted-foreground'"
+                                >
+                                    {{ item.label }} <ChevronDown class="size-3.5" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start" class="min-w-48">
+                                <DropdownMenuItem as-child><MenuLink :link="item" /></DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem v-for="child in item.children" :key="child.url" as-child>
+                                    <MenuLink :link="child" />
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <Button
+                            v-else
+                            as-child
+                            variant="ghost"
+                            size="sm"
+                            :class="isActive(item) ? 'text-foreground' : 'text-muted-foreground'"
+                        >
+                            <MenuLink :link="item" />
+                        </Button>
+                    </template>
                 </nav>
 
                 <div class="ml-auto hidden items-center gap-2 md:flex">
@@ -94,15 +121,20 @@ router.on('navigate', () => (menuOpen.value = false));
                             <SheetTitle>{{ page.props.appName }}</SheetTitle>
                         </SheetHeader>
                         <nav class="grid gap-1 px-4">
-                            <Button
-                                v-for="item in navigation"
-                                :key="item.url"
-                                as-child
-                                variant="ghost"
-                                class="justify-start"
-                            >
-                                <MenuLink :link="item" />
-                            </Button>
+                            <template v-for="item in navigation" :key="item.url">
+                                <Button as-child variant="ghost" class="justify-start">
+                                    <MenuLink :link="item" />
+                                </Button>
+                                <Button
+                                    v-for="child in item.children"
+                                    :key="child.url"
+                                    as-child
+                                    variant="ghost"
+                                    class="justify-start pl-8 text-muted-foreground"
+                                >
+                                    <MenuLink :link="child" />
+                                </Button>
+                            </template>
                             <Button as-child variant="ghost" class="justify-start">
                                 <Link prefetch href="/search"><Search class="size-4" /> {{ t('Search') }}</Link>
                             </Button>

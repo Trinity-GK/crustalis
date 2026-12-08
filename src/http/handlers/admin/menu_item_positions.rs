@@ -1,4 +1,4 @@
-//! Moving a menu item up or down its menu.
+//! Moving a menu item up or down among its neighbours (the top level, or its submenu).
 
 use laravel::model::update;
 use laravel::prelude::*;
@@ -18,7 +18,11 @@ pub async fn update(
     item: MenuItem,
     Valid(input): Valid<Move>,
 ) -> laravel::Result<Redirect> {
-    let mut items = MenuItem::of(&item.menu).await?;
+    let mut items: Vec<MenuItem> = MenuItem::of(&item.menu)
+        .await?
+        .into_iter()
+        .filter(|other| other.parent_id == item.parent_id)
+        .collect();
     let Some(index) = items.iter().position(|other| other.id == item.id) else {
         laravel::abort!(404);
     };
@@ -31,7 +35,7 @@ pub async fn update(
     if let Some(target) = target {
         items.swap(index, target);
 
-        // Renumber the whole menu, so positions stay 0, 1, 2… however they were before.
+        // Renumber the neighbours, so positions stay 0, 1, 2… however they were before.
         for (position, mut other) in items.into_iter().enumerate() {
             let position = position as i64;
             if other.position != position {

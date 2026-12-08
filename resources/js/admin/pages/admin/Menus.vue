@@ -42,9 +42,31 @@ const blank = () => ({
     label: '',
     labels: Object.fromEntries(props.languages.map((code) => [code, ''])) as Record<string, string>,
     page_id: null as number | null,
+    parent_id: 0,
     url: '',
     new_tab: false,
 });
+
+// Top-level items, each followed by its submenu, as the site shows them.
+const ordered = computed(() =>
+    props.items
+        .filter((entry) => entry.parentId === null)
+        .flatMap((entry) => [entry, ...props.items.filter((child) => child.parentId === entry.id)]),
+);
+
+function siblings(entry: EditableMenuItem): EditableMenuItem[] {
+    return props.items.filter((other) => other.parentId === entry.parentId);
+}
+
+// `0` stands for the top level: a select item can't hold null. An item can't go under itself, and
+// one with a submenu of its own stays at the top.
+const parentItems = computed(() => [
+    { label: t('Top level'), value: 0 },
+    ...props.items
+        .filter((entry) => entry.parentId === null && entry.id !== editing.value?.id)
+        .map((entry) => ({ label: entry.label, value: entry.id })),
+]);
+const hasSubmenu = computed(() => !!editing.value && props.items.some((entry) => entry.parentId === editing.value!.id));
 
 const draft = useForm(blank());
 
@@ -71,6 +93,7 @@ function startEdit(entry: EditableMenuItem): void {
         label: entry.label,
         labels: Object.fromEntries(props.languages.map((code) => [code, entry.labels[code] ?? ''])),
         page_id: entry.pageId,
+        parent_id: entry.parentId ?? 0,
         url: entry.url ?? '',
         new_tab: entry.newTab,
     });
@@ -102,6 +125,7 @@ function save(): void {
         ...data,
         page_id: kind.value === 'page' ? data.page_id : null,
         url: kind.value === 'url' ? data.url : '',
+        parent_id: data.parent_id || null,
     }));
 
     const options = { preserveScroll: true, onSuccess: startNew };
@@ -142,7 +166,13 @@ function target(entry: EditableMenuItem): string {
     <div class="grid max-w-5xl gap-6 lg:grid-cols-[1fr_22rem]">
         <UCard :ui="{ body: 'p-0 sm:p-0' }">
             <ul class="divide-y divide-default">
-                <li v-for="(entry, index) in items" :key="entry.id" class="flex items-center gap-3 px-4 py-3">
+                <li
+                    v-for="entry in ordered"
+                    :key="entry.id"
+                    class="flex items-center gap-3 px-4 py-3"
+                    :class="entry.parentId ? 'pl-10' : ''"
+                >
+                    <UIcon v-if="entry.parentId" name="i-lucide-corner-down-right" class="size-4 shrink-0 text-muted" />
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-medium">
                             {{ entry.label }}
@@ -155,7 +185,7 @@ function target(entry: EditableMenuItem): string {
                         color="neutral"
                         variant="ghost"
                         size="sm"
-                        :disabled="index === 0"
+                        :disabled="siblings(entry)[0]?.id === entry.id"
                         :aria-label="t('Move up')"
                         @click="move(entry, 'up')"
                     />
@@ -164,7 +194,7 @@ function target(entry: EditableMenuItem): string {
                         color="neutral"
                         variant="ghost"
                         size="sm"
-                        :disabled="index === items.length - 1"
+                        :disabled="siblings(entry).at(-1)?.id === entry.id"
                         :aria-label="t('Move down')"
                         @click="move(entry, 'down')"
                     />
@@ -179,7 +209,11 @@ function target(entry: EditableMenuItem): string {
                     <ConfirmDelete
                         :url="route('admin.menu_items.destroy', { menu_item: entry.id })"
                         :title="t('Remove “:label” from the menu?', { label: entry.label })"
-                        :description="t('The page it links to stays as it is.')"
+                        :description="
+                            items.some((child) => child.parentId === entry.id)
+                                ? t('Its submenu is removed with it. The pages they link to stay as they are.')
+                                : t('The page it links to stays as it is.')
+                        "
                     />
                 </li>
                 <li v-if="items.length === 0" class="px-4 py-10 text-center text-sm text-muted">
@@ -221,6 +255,17 @@ function target(entry: EditableMenuItem): string {
                 </UFormField>
                 <UFormField v-else :label="t('Link')" name="url" :help="urlHelp" :error="draft.errors.url">
                     <UInput v-model="draft.url" class="w-full" :placeholder="urlPlaceholder" />
+                </UFormField>
+
+                <UFormField
+                    :label="t('Show under')"
+                    name="parent_id"
+                    :help="
+                        hasSubmenu ? t('This item has a submenu of its own, so it stays at the top level.') : undefined
+                    "
+                    :error="draft.errors.parent_id"
+                >
+                    <USelect v-model="draft.parent_id" :items="parentItems" class="w-full" :disabled="hasSubmenu" />
                 </UFormField>
 
                 <UFormField :label="t('Label')" name="label" required :error="draft.errors.label">

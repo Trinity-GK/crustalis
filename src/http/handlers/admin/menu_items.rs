@@ -38,6 +38,9 @@ pub struct MenuItemInput {
 
     page_id: Option<u64>,
 
+    /// The top-level item this one is listed under, as a submenu.
+    parent_id: Option<u64>,
+
     #[validate(max_length(2000))]
     url: Option<String>,
 
@@ -52,6 +55,7 @@ pub struct MenuItemInput {
 pub struct EditableMenuItem {
     id: u64,
     menu: String,
+    parent_id: Option<u64>,
     label: String,
     labels: BTreeMap<String, String>,
     page_id: Option<u64>,
@@ -89,6 +93,7 @@ pub async fn index(Query(query): Query<MenuQuery>) -> laravel::Result<Page> {
             labels: item.translated_labels(),
             id: item.id,
             menu: item.menu,
+            parent_id: item.parent_id,
             label: item.label,
             page_id: item.page_id,
             url: item.url,
@@ -115,15 +120,18 @@ pub async fn store(
     Form(input): Form<MenuItemInput>,
 ) -> laravel::Result<Redirect> {
     let target = link(&input).await?;
+    let parent_id = parent(&input, None).await?;
     let position = MenuItem::of(&input.menu)
         .await?
         .iter()
+        .filter(|item| item.parent_id == parent_id)
         .map(|item| item.position + 1)
         .max()
         .unwrap_or(0);
 
     let item = create!(MenuItem {
         menu: &input.menu,
+        parent_id,
         position,
         label: input.label.trim(),
         labels: labels_json(&input.labels),
@@ -150,12 +158,15 @@ pub async fn update(
     Form(input): Form<MenuItemInput>,
 ) -> laravel::Result<Redirect> {
     let (page_id, url) = link(&input).await?;
-    let position = match input.menu == item.menu {
+    let parent_id = parent(&input, Some(&item)).await?;
+    let moved_menu = input.menu != item.menu;
+    let position = match input.menu == item.menu && parent_id == item.parent_id {
         true => item.position,
-        // Moved to the other menu: it goes to the end there.
+        // Moved to the other menu or another submenu: it goes to the end there.
         false => MenuItem::of(&input.menu)
             .await?
             .iter()
+            .filter(|other| other.parent_id == parent_id)
             .map(|other| other.position + 1)
             .max()
             .unwrap_or(0),
@@ -163,6 +174,7 @@ pub async fn update(
 
     update!(item {
         menu: &input.menu,
+        parent_id,
         position,
         label: input.label.trim(),
         labels: labels_json(&input.labels),
@@ -171,6 +183,13 @@ pub async fn update(
         new_tab: input.new_tab,
     })
     .await?;
+
+    // Its submenu moves with it.
+    if moved_menu {
+        for mut child in MenuItem::query().filter(MenuItem::parent_id.eq(item.id)).get().await? {
+            update!(child { menu: &item.menu }).await?;
+        }
+    }
 
     changed(
         &user,
@@ -215,6 +234,34 @@ async fn link(input: &MenuItemInput) -> laravel::Result<(Option<u64>, Option<Str
     }
 
     Ok((None, Some(url.to_owned())))
+}
+
+/// The submenu `input` goes in: a top-level item of the same menu. Menus nest one level deep, so an
+/// item with a submenu of its own stays at the top.
+async fn parent(input: &MenuItemInput, item: Option<&MenuItem>) -> laravel::Result<Option<u64>> {
+    let Some(parent_id) = input.parent_id else {
+        return Ok(None);
+    };
+
+    let parent = MenuItem::find(parent_id).await?;
+    let fits = parent.is_some_and(|parent| {
+        parent.menu == input.menu && parent.parent_id.is_none() && item.is_none_or(|item| item.id != parent.id)
+    });
+    if !fits {
+        invalid!(parent_id => "Choose a top-level item of this menu.");
+    }
+
+    if let Some(item) = item
+        && MenuItem::query()
+            .filter(MenuItem::parent_id.eq(item.id))
+            .count()
+            .await?
+            > 0
+    {
+        invalid!(parent_id => "This item has a submenu of its own, so it stays at the top level.");
+    }
+
+    Ok(Some(parent_id))
 }
 
 fn labels_json(labels: &BTreeMap<String, Option<String>>) -> Option<String> {

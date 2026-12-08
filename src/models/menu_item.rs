@@ -16,6 +16,8 @@ pub struct MenuItem {
     #[default]
     pub position: i64,
     pub label: String,
+    /// The link this one is listed under, as a submenu; top-level links have none.
+    pub parent_id: Option<u64>,
     /// Labels in other languages, as a JSON object like `{"ja": "会社概要"}`.
     pub labels: Option<String>,
     pub page_id: Option<u64>,
