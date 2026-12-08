@@ -4,7 +4,7 @@
 use laravel::prelude::*;
 
 use crate::models::{LocalizedPage, Page as CmsPage, PageTranslation, Tag};
-use crate::support::content_cache;
+use crate::support::{content_cache, content_types};
 
 pub async fn sitemap() -> laravel::Result<Response> {
     let xml = content_cache::remember("sitemap", build_sitemap).await?;
@@ -60,6 +60,25 @@ async fn build_sitemap() -> laravel::Result<String> {
             }
 
             xml.push_str("</url>\n");
+        }
+    }
+
+    // Each type with live items has a list page of its own, like `/blog`.
+    for kind in content_types::ALL
+        .into_iter()
+        .filter(|kind| kind.key != content_types::PAGE.key)
+    {
+        if CmsPage::live()
+            .filter(CmsPage::content_type.eq(kind.key))
+            .exists()
+            .await?
+        {
+            xml.push_str(&format!(
+                "  <url><loc>{}/{}</loc></url>
+",
+                escape(&base),
+                kind.prefix
+            ));
         }
     }
 

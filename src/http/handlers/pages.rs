@@ -4,9 +4,8 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::models::{
-    LocalizedPage, Page as CmsPage, PagePolicy, PageRedirect, PageTranslation, Tag, TagLink, User, page_path,
-};
+use crate::models::{LocalizedPage, Page as CmsPage, PagePolicy, PageRedirect, PageTranslation, Tag, TagLink, User};
+use crate::support::content_types::{self, ContentType, FieldKind};
 use crate::support::{content_cache, markdown, page_paths, responsive_images, seo};
 
 /// A language the page can be read in, for the language links and `hreflang` tags.
@@ -40,10 +39,27 @@ struct Rendered {
     fields: serde_json::Map<String, serde_json::Value>,
 }
 
+/// One of a type's own fields as the site shows it.
+#[derive(Serialize, Deserialize, TS)]
+#[ts(export, rename = "ShownField")]
+pub struct ShownField {
+    key: String,
+    label: String,
+    /// `text` or `date`; dates are formatted in the reader's language.
+    kind: String,
+    value: String,
+}
+
 /// `/pages/{path}`. Slugs are unique, so the last segment finds the page; any other path to it
 /// (from before a parent changed, say) redirects to the current one.
 pub async fn show(auth: Auth<User>, Params(path): Params<String>) -> laravel::Result<Response> {
-    let slug = last_segment(&path);
+    serve(auth, &content_types::PAGE, &path).await
+}
+
+/// An item of `kind` at `path` below the type's prefix. An item of another type found by its slug
+/// redirects to its own address.
+pub async fn serve(auth: Auth<User>, kind: &ContentType, path: &str) -> laravel::Result<Response> {
+    let slug = last_segment(path);
     let Some(page) = CmsPage::first_where(CmsPage::slug.eq(slug)).await? else {
         return moved("", slug).await;
     };
@@ -53,8 +69,10 @@ pub async fn show(auth: Auth<User>, Params(path): Params<String>) -> laravel::Re
         return moved("", slug).await;
     }
 
-    if path != page.address() {
-        return Ok(Redirect::to(page_path("", page.address())).permanent().into_response());
+    if path != page.address() || content_types::of(&page).key != kind.key {
+        return Ok(Redirect::to(page.url_in("", page.address()))
+            .permanent()
+            .into_response());
     }
 
     Ok(render(page, None).await?.into_response())
@@ -96,9 +114,12 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
         false => seo::hide_from_search(),
     }
 
+    let fields = shown_fields(&original);
+
     Ok(inertia::render(
         "pages/Show",
         props! {
+            fields,
             page,
             "alternates" => rendered.alternates,
             "ancestors" => rendered.ancestors,
@@ -113,6 +134,27 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
             ),
         },
     ))
+}
+
+fn shown_fields(page: &CmsPage) -> Vec<ShownField> {
+    let kind = content_types::of(page);
+    let values = kind.values(page);
+
+    kind.fields
+        .iter()
+        .filter_map(|field| {
+            values.get(field.key).map(|value| ShownField {
+                key: field.key.to_owned(),
+                label: field.label.to_owned(),
+                kind: match field.kind {
+                    FieldKind::Text { .. } => "text",
+                    FieldKind::Date => "date",
+                }
+                .to_owned(),
+                value: value.clone(),
+            })
+        })
+        .collect()
 }
 
 /// `original` is the page as stored, in its own language; `page` is what this reader gets.

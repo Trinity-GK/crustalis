@@ -226,6 +226,14 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **MOD-2** A module can widen the content security policy only with `https://` origins for images, connections, fonts and frames; anything else is dropped and logged.
 - **MOD-3** *(design)* Module props are only under `modules.<name>`, and a module's translations never replace the core's wording.
 
+## Content types
+
+- **TYPE-1** Content types and their fields are declared in code. Every field value is checked on the server against its type's schema (kind, length, single line, real date); a field the type doesn't declare is refused, never stored.
+- **TYPE-2** Each type has its own view, create, edit, publish and delete permissions. Page permissions grant nothing on posts, and the reverse. Roles that held a page permission when types arrived got the matching post permission.
+- **TYPE-3** Posts live at `/blog/{slug}` and `/blog` lists live posts, newest first. Drafts and scheduled posts are hidden from visitors. An item asked for under another type's address redirects (`301`) to its own.
+- **TYPE-4** Live posts appear in the sitemap (with `/blog`), site search and the feed, at their own address.
+- **TYPE-5** Creating, saving and trashing an item is recorded in the audit log. Someone who can't publish a type can save drafts of it but can't change a live item.
+
 ## Search
 
 - **SEARCH-1** `/search` finds only live pages, never drafts or the trash, matching titles, excerpts and bodies regardless of case. Queries under two characters return nothing, and `%` and `_` match themselves.

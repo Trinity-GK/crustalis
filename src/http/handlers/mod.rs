@@ -28,6 +28,7 @@ pub mod password;
 pub mod password_confirmations;
 pub mod password_reset_links;
 pub mod password_resets;
+pub mod posts;
 pub mod profile;
 pub mod recovery_codes;
 pub mod registrations;

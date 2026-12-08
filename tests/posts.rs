@@ -1,0 +1,228 @@
+//! Posts: the first content type besides pages (see `docs/content-types.md`).
+
+use app::models::{AuditLog, Page, PageStatus, Role, User};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+async fn editor() -> laravel::Result<User> {
+    User::factory().editor().with_two_factor().create().await
+}
+
+fn post(slug: &str) -> serde_json::Value {
+    json!({
+        "title": "Hello world",
+        "slug": slug,
+        "excerpt": "A first post.",
+        "body": "Some **news**.",
+        "status": "published",
+        "fields": { "byline": "Ada", "reviewed_on": "2026-12-01" },
+    })
+}
+
+#[laravel::test]
+async fn type_1_fields_are_checked_against_the_schema(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+
+    app.post("/admin/content/post")
+        .acting_as(&editor)
+        .json(post("hello"))
+        .await
+        .assert_redirect_to("/admin/content/post");
+
+    let item = Page::first_where(Page::slug.eq("hello")).await?.unwrap();
+    assert_eq!(item.content_type, "post");
+    assert_eq!(
+        item.fields.as_deref(),
+        Some(r#"{"byline":"Ada","reviewed_on":"2026-12-01"}"#)
+    );
+
+    for (field, value) in [
+        ("reviewed_on", "yesterday".to_owned()),
+        ("byline", "x".repeat(121)),
+        (
+            "byline",
+            "two
+lines"
+                .to_owned(),
+        ),
+        ("script", "<script>alert(1)</script>".to_owned()),
+    ] {
+        let mut input = post("other");
+        input["fields"][field] = json!(value);
+
+        app.post("/admin/content/post")
+            .acting_as(&editor)
+            .json(input)
+            .await
+            .assert_invalid(&[format!("fields.{field}").as_str()]);
+    }
+
+    assert!(Page::first_where(Page::slug.eq("other")).await?.is_none());
+
+    // Pages have no screens here; an unknown type is a 404.
+    app.get("/admin/content/page")
+        .acting_as(&editor)
+        .await
+        .assert_not_found();
+    app.get("/admin/content/event")
+        .acting_as(&editor)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn type_2_each_type_has_its_own_permissions(app: Application) -> laravel::Result<()> {
+    create!(Role {
+        key: "pages_only",
+        name: "Pages only",
+        permissions: r#"["admin.access","pages.view","pages.create","pages.edit","pages.publish","pages.delete"]"#,
+    })
+    .await?;
+    let pages_only = User::factory().role("pages_only").with_two_factor().create().await?;
+    let draft = Page::factory().post().create().await?;
+
+    app.get("/admin/content/post")
+        .acting_as(&pages_only)
+        .await
+        .assert_forbidden();
+    app.post("/admin/content/post")
+        .acting_as(&pages_only)
+        .json(post("nope"))
+        .await
+        .assert_forbidden();
+    app.get(format!("/admin/content/post/{}/edit", draft.id))
+        .acting_as(&pages_only)
+        .await
+        .assert_forbidden();
+    // Page permissions don't reach posts through the page screens either, nor reveal drafts.
+    app.get(format!("/blog/{}", draft.slug))
+        .acting_as(&pages_only)
+        .await
+        .assert_not_found();
+
+    // The editor role was given the posts permissions alongside its pages ones.
+    app.get("/admin/content/post")
+        .acting_as(&editor().await?)
+        .await
+        .assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn type_3_posts_live_on_the_blog(app: Application) -> laravel::Result<()> {
+    let older = create!(Page::factory().post().published() { slug: "older", title: "Older" }).await?;
+    app.travel(1.hours());
+    let newer = create!(Page::factory().post().published() {
+        slug: "newer",
+        title: "Newer",
+        fields: Some(r#"{"byline":"Ada"}"#.to_owned()),
+    })
+    .await?;
+    create!(Page::factory().post() { slug: "draft-post" }).await?;
+    create!(Page::factory().published() { slug: "a-page" }).await?;
+
+    app.get("/blog")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("posts/Index")
+        .has_count("posts", 2)
+        .equals("posts.0.id", newer.id)
+        .equals("posts.0.url", "/blog/newer")
+        .equals("posts.1.id", older.id);
+
+    app.get("/blog/newer")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("pages/Show")
+        .equals("fields.0.key", "byline")
+        .equals("fields.0.value", "Ada");
+
+    app.get("/blog/draft-post").await.assert_not_found();
+    // Each item is served at its own type's address only.
+    app.get("/pages/newer").await.assert_redirect_to("/blog/newer");
+    app.get("/blog/a-page").await.assert_redirect_to("/pages/a-page");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn type_4_live_posts_are_in_the_sitemap_search_and_feed(app: Application) -> laravel::Result<()> {
+    create!(Page::factory().post().published() { slug: "launch", title: "Launch day", body: "We launched." }).await?;
+    create!(Page::factory().post() { slug: "secret", title: "Secret launch", body: "Not yet." }).await?;
+
+    let sitemap = app.get("/sitemap.xml").await.assert_ok().text();
+    assert!(sitemap.contains("/blog/launch</loc>"));
+    assert!(sitemap.contains("/blog</loc>"));
+    assert!(!sitemap.contains("secret"));
+
+    let feed = app.get("/feed.xml").await.assert_ok().text();
+    assert!(feed.contains("/blog/launch"));
+    assert!(!feed.contains("secret"));
+
+    app.get("/search?q=launch")
+        .await
+        .assert_inertia()
+        .has_count("results", 1)
+        .equals("results.0.url", "/blog/launch");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn type_5_changes_are_audited_and_live_posts_need_a_publisher(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+
+    app.post("/admin/content/post")
+        .acting_as(&editor)
+        .json(post("audited"))
+        .await;
+    let item = Page::first_where(Page::slug.eq("audited")).await?.unwrap();
+
+    let mut input = post("audited");
+    input["title"] = json!("Renamed");
+    app.put(format!("/admin/content/post/{}", item.id))
+        .acting_as(&editor)
+        .json(input)
+        .await
+        .assert_redirect_to(format!("/admin/content/post/{}/edit", item.id));
+
+    app.delete(format!("/admin/content/post/{}", item.id))
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to("/admin/content/post");
+
+    let events: Vec<String> = AuditLog::query()
+        .filter(AuditLog::subject_type.eq("post"))
+        .pluck(AuditLog::event)
+        .await?;
+    assert_eq!(events, ["entry.created", "entry.updated", "entry.trashed"]);
+    assert!(Page::find(item.id).await?.unwrap().is_trashed());
+
+    create!(Role {
+        key: "post_writer",
+        name: "Post writer",
+        permissions: r#"["admin.access","posts.view","posts.create","posts.edit"]"#,
+    })
+    .await?;
+    let writer = User::factory().role("post_writer").with_two_factor().create().await?;
+    let live = create!(Page::factory().post().published() { slug: "live-one" }).await?;
+
+    app.put(format!("/admin/content/post/{}", live.id))
+        .acting_as(&writer)
+        .json(post("live-one"))
+        .await
+        .assert_invalid(&["status"]);
+
+    let mut draft = post("writers-draft");
+    draft["status"] = json!("draft");
+    app.post("/admin/content/post").acting_as(&writer).json(draft).await;
+    let saved = Page::first_where(Page::slug.eq("writers-draft")).await?.unwrap();
+    assert_eq!(saved.status, PageStatus::Draft);
+
+    Ok(())
+}

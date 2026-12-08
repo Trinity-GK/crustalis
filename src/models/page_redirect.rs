@@ -1,7 +1,7 @@
 use laravel::model::{create, model};
 use laravel::time::Timestamp;
 
-use crate::models::{Page, PageTranslation, page_path};
+use crate::models::{Page, PageTranslation};
 
 /// A slug a page (or one of its translations) used to have. Old links and search results keep
 /// working: a request for the old address gets a permanent redirect to where the page is now.
@@ -45,13 +45,13 @@ impl PageRedirect {
         };
 
         if locale.is_empty() {
-            return Ok(Some(page_path("", page.address())));
+            return Ok(Some(page.url_in("", page.address())));
         }
 
         let translation =
             PageTranslation::first_where(PageTranslation::page_id.eq(page.id) & PageTranslation::locale.eq(locale))
                 .await?;
 
-        Ok(translation.map(|translation| page_path(locale, translation.address())))
+        Ok(translation.map(|translation| page.url_in(locale, translation.address())))
     }
 }

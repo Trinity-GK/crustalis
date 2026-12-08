@@ -5,6 +5,7 @@ pub mod breached_passwords;
 pub mod consent;
 pub mod content_cache;
 pub mod content_icons;
+pub mod content_types;
 pub mod deployment_checks;
 pub mod documents;
 pub mod error_reporting;

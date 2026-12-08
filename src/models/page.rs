@@ -9,6 +9,7 @@ use ts_rs::TS;
 
 use crate::models::role::Permission;
 use crate::models::{Tag, User};
+use crate::support::content_types::{self, Action};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum, TS)]
 #[serde(rename_all = "snake_case")]
@@ -24,6 +25,11 @@ pub enum PageStatus {
 pub struct Page {
     pub id: u64,
     pub author_id: Option<u64>,
+    /// The key of its type in `support::content_types`, like `page` or `post`.
+    #[default]
+    pub content_type: String,
+    /// The type's own fields as a JSON object, checked against its schema when saved.
+    pub fields: Option<String>,
     /// The page this one sits under, if any.
     pub parent_id: Option<u64>,
     #[search(weight = 3)]
@@ -80,6 +86,11 @@ impl Page {
         if self.path.is_empty() { &self.slug } else { &self.path }
     }
 
+    /// Where this item lives in `locale`, given its address there (a translation has its own).
+    pub fn url_in(&self, locale: &str, address: &str) -> String {
+        content_types::of(self).path(locale, address)
+    }
+
     pub fn is_trashed(&self) -> bool {
         self.deleted_at.is_some()
     }
@@ -114,7 +125,7 @@ impl PagePolicy {
         }
 
         match user {
-            Some(user) if user.can_do(Permission::PagesView).await? => Ok(Access::allow()),
+            Some(user) if content_types::of(page).allows(user, Action::View).await? => Ok(Access::allow()),
             _ => Ok(Access::deny_as_not_found()),
         }
     }
@@ -132,7 +143,7 @@ impl PagePolicy {
             return Ok(Access::deny_as_not_found());
         }
 
-        Ok(match user.can_do(Permission::PagesEdit).await? {
+        Ok(match content_types::of(page).allows(user, Action::Edit).await? {
             true => Access::allow(),
             false => Access::deny("This action is unauthorized."),
         })
@@ -145,11 +156,11 @@ impl PagePolicy {
     /// Whether `user`'s edits to `page` wait for approval instead of going live: the page is
     /// published and they can't publish.
     pub async fn edits_need_approval(user: &User, page: &Page) -> laravel::Result<bool> {
-        Ok(page.is_published() && !user.can_do(Permission::PagesPublish).await?)
+        Ok(page.is_published() && !content_types::of(page).allows(user, Action::Publish).await?)
     }
 
-    pub async fn delete(user: &User, _page: &Page) -> laravel::Result<bool> {
-        user.can_do(Permission::PagesDelete).await
+    pub async fn delete(user: &User, page: &Page) -> laravel::Result<bool> {
+        content_types::of(page).allows(user, Action::Delete).await
     }
 }
 
@@ -167,6 +178,10 @@ impl PageFactory {
 
     pub fn published(self) -> Self {
         self.state(|page, _| page.status(PageStatus::Published).published_at(laravel::now()))
+    }
+
+    pub fn post(self) -> Self {
+        self.state(|page, _| page.content_type("post"))
     }
 
     pub fn trashed(self) -> Self {

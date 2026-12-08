@@ -7,6 +7,7 @@ A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one
 | [Getting started](getting-started.md) | Install, run locally, first admin, demo data, common errors |
 | [Architecture](architecture.md) | Two services from one image, project layout, how a request flows |
 | [Content](content.md) | Pages, revisions, approvals, translations, trash, Markdown, media, page cache |
+| [Content types](content-types.md) | Posts and other types besides pages: the design, and adding a type |
 | [Users and security](users-and-security.md) | Sign-in, 2FA, roles and permissions, sudo mode, audit log, API tokens, headers |
 | [Frontend](frontend.md) | The two bundles, layouts, typed props and routes, forms, Nuxt-style helpers |
 | [Languages](languages.md) | Interface translations, server messages, translated pages |

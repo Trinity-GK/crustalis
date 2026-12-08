@@ -20,7 +20,7 @@ use laravel::validation::{Field, RuleError, ValidationRule};
 use serde_json::{Value, json};
 use sha2::Sha256;
 
-use crate::models::{Page, Webhook, page_path};
+use crate::models::{Page, Webhook};
 
 pub const SIGNATURE_HEADER: &str = "x-cms-signature";
 pub const EVENT_HEADER: &str = "x-cms-event";
@@ -71,12 +71,13 @@ fn page_data(page: &Page) -> Value {
         .unwrap_or_default();
     let url = page
         .is_live()
-        .then(|| format!("{}{}", site.trim_end_matches('/'), page_path("", page.address())));
+        .then(|| format!("{}{}", site.trim_end_matches('/'), page.url_in("", page.address())));
 
     json!({
         "page": {
             "id": page.id,
             "title": page.title,
+            "content_type": crate::support::content_types::of(page).key,
             "slug": page.slug,
             "path": page.address(),
             "status": page.status,

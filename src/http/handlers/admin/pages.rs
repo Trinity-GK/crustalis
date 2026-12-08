@@ -13,7 +13,7 @@ use crate::models::{
 use crate::modules::page_fields;
 use crate::support::audit::Entry;
 use crate::support::i18n::LocaleConfig;
-use crate::support::{content_cache, page_paths, tags};
+use crate::support::{content_cache, content_types, page_paths, tags};
 use ts_rs::TS;
 
 #[laravel::input(fills = CmsPage)]
@@ -80,7 +80,8 @@ pub struct PageFilters {
 pub async fn index(user: Authenticated<User>, Query(filters): Query<PageFilters>) -> laravel::Result<Page> {
     user.authorize(PagePolicy::view_any, ()).await?;
 
-    let mut query = CmsPage::query().filter(CmsPage::deleted_at.is_null());
+    let mut query =
+        CmsPage::query().filter(CmsPage::content_type.eq(content_types::PAGE.key) & CmsPage::deleted_at.is_null());
 
     if let Some(status) = filters.status {
         query = query.filter(CmsPage::status.eq(status));
@@ -355,7 +356,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut page: CmsPage
 /// the pages below it.
 async fn parents() -> laravel::Result<Vec<serde_json::Value>> {
     Ok(CmsPage::query()
-        .filter(CmsPage::deleted_at.is_null())
+        .filter(CmsPage::content_type.eq(content_types::PAGE.key) & CmsPage::deleted_at.is_null())
         .order_by(CmsPage::path.asc())
         .limit(2000)
         .get()

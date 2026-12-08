@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::models::{MenuItem, Page, PageTranslation, page_path};
+use crate::models::{MenuItem, Page, PageTranslation};
 use crate::support::content_cache;
 use crate::support::i18n::LocaleConfig;
 
@@ -75,8 +75,8 @@ async fn build(locale: &str) -> laravel::Result<SiteMenus> {
     for item in items {
         let url = match (item.page_id, &item.url) {
             (Some(page_id), _) => match (pages.get(&page_id), translations.get(&page_id)) {
-                (Some(_), Some(translation)) => page_path(locale, translation.address()),
-                (Some(page), None) => page_path("", page.address()),
+                (Some(page), Some(translation)) => page.url_in(locale, translation.address()),
+                (Some(page), None) => page.url_in("", page.address()),
                 // The page is a draft, trashed or gone: no dead links.
                 (None, _) => continue,
             },

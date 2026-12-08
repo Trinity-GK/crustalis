@@ -8,7 +8,7 @@ use crate::http::handlers::{
     account_exports, accounts, admin, api_docs, api_tokens, browser_sessions, consent_records, contact_messages,
     dashboard, email_verifications, feeds, health, home, image_variants, impersonations, locales, magic_link_logins,
     magic_links, og_images, page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations,
-    passkeys, password, password_confirmations, password_reset_links, password_resets, profile, recovery_codes,
+    passkeys, password, password_confirmations, password_reset_links, password_resets, posts, profile, recovery_codes,
     registrations, search, seo, sessions, social_logins, tag_feeds, tags, two_factor, two_factor_challenges,
     two_factor_confirmations, web_app,
 };
@@ -56,6 +56,9 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
     }
     route.get("/pages/{*path}", pages::show);
     route.get("/{locale}/pages/{*path}", page_translations::show);
+    route.get("/blog", posts::index);
+    route.get("/blog/{*path}", posts::show);
+    route.get("/{locale}/blog/{*path}", posts::translated);
     route
         .get("/search", search::index)
         .middleware(Throttle::per_minute(60).bucket("search"));
@@ -269,6 +272,16 @@ fn admin(route: &mut Router) {
                 .middleware(Throttle::per_minute(120).bucket("markdown-previews"));
             route.get("/media-library", admin::media_library::index);
             route.get("/page-search", admin::page_search::index);
+            route.get("/content/{content_type}", admin::entries::index);
+            route.get("/content/{content_type}/create", admin::entries::create);
+            route
+                .post("/content/{content_type}", admin::entries::store)
+                .middleware(precognitive);
+            route.get("/content/{content_type}/{page}/edit", admin::entries::edit);
+            route
+                .put("/content/{content_type}/{page}", admin::entries::update)
+                .middleware(precognitive);
+            route.delete("/content/{content_type}/{page}", admin::entries::destroy);
 
             route
                 .middleware(require_permission(Permission::MediaManage))

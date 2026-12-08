@@ -32,6 +32,8 @@ pub async fn store(Authenticated(user): Authenticated<User>, page: Page) -> lara
         slug,
         excerpt: page.excerpt.clone(),
         body: &page.body,
+        content_type: &page.content_type,
+        fields: page.fields.clone(),
         status: PageStatus::Draft,
     })
     .await?;

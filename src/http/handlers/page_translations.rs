@@ -4,25 +4,31 @@ use laravel::auth::Auth;
 use laravel::prelude::*;
 
 use crate::http::handlers::pages;
-use crate::models::{Page as CmsPage, PagePolicy, PageTranslation, User, page_path};
+use crate::models::{Page as CmsPage, PagePolicy, PageTranslation, User};
+use crate::support::content_types::{self, ContentType};
 
 pub async fn show(auth: Auth<User>, Params((locale, path)): Params<(String, String)>) -> laravel::Result<Response> {
-    let slug = pages::last_segment(&path);
+    serve(auth, &content_types::PAGE, &locale, &path).await
+}
+
+/// A translation of an item of `kind`, at `/{locale}/{prefix}/{path}`.
+pub async fn serve(auth: Auth<User>, kind: &ContentType, locale: &str, path: &str) -> laravel::Result<Response> {
+    let slug = pages::last_segment(path);
     let translation = PageTranslation::query()
-        .filter(PageTranslation::locale.eq(&locale) & PageTranslation::slug.eq(slug))
+        .filter(PageTranslation::locale.eq(locale) & PageTranslation::slug.eq(slug))
         .first()
         .await?;
     let Some(translation) = translation else {
-        return pages::moved(&locale, slug).await;
+        return pages::moved(locale, slug).await;
     };
 
     let page = CmsPage::find_or_fail(translation.page_id).await?;
     if !auth.can(PagePolicy::view, &page).await? {
-        return pages::moved(&locale, slug).await;
+        return pages::moved(locale, slug).await;
     }
 
-    if path != translation.address() {
-        return Ok(Redirect::to(page_path(&locale, translation.address()))
+    if path != translation.address() || content_types::of(&page).key != kind.key {
+        return Ok(Redirect::to(page.url_in(locale, translation.address()))
             .permanent()
             .into_response());
     }

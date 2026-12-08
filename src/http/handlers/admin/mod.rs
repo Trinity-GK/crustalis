@@ -1,6 +1,7 @@
 pub mod audit_logs;
 pub mod contact_messages;
 pub mod dashboard;
+pub mod entries;
 pub mod markdown_previews;
 pub mod media;
 pub mod media_framing;

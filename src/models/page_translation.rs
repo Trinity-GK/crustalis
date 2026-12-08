@@ -139,7 +139,7 @@ impl From<LocalizedPage> for PublicPage {
 impl LocalizedPage {
     pub fn original(page: Page) -> Self {
         let locale = laravel::config().section::<LocaleConfig>().content_default();
-        let url = page_path(&locale, page.address());
+        let url = page.url_in(&locale, page.address());
 
         Self { page, locale, url }
     }
@@ -152,7 +152,7 @@ impl LocalizedPage {
         page.body.clone_from(&translation.body);
 
         Self {
-            url: page_path(&translation.locale, translation.address()),
+            url: page.url_in(&translation.locale, translation.address()),
             locale: translation.locale.clone(),
             page,
         }
