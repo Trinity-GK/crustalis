@@ -49,14 +49,14 @@
         "@iconify/utils": "^3.1.8",
         "@playwright/test": "^1.65.2",
         "@types/node": "^22.13.5",
-        "concurrently": "^10.0.6",
+        "concurrently": "^10.1.0",
         "fontaine": "^0.8.2",
-        "laravel-vite-plugin": "^3.2.0",
-        "nodemon": "3.1.11",
+        "laravel-vite-plugin": "^3.2.1",
+        "nodemon": "3.1.14",
         "shadcn-vue": "^2.9.0",
         "vite-plugin-vue-devtools": "8.2.1",
-        "vite-plus": "1.8.0",
-        "vue-tsc": "^3.3.14"
+        "vite-plus": "1.9.0",
+        "vue-tsc": "^3.4.0"
     },
     "overrides": {
         "decode-uri-component": "^0.5.1",
