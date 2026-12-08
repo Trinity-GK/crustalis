@@ -268,7 +268,10 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
     let connect_src = match realtime::client() {
         Some(client) => format!("'self' {}{script_origins}", client.websocket_origin()),
         None => format!("'self'{script_origins}"),
-    } + &joined(&modules.connect);
+    } + &joined(&modules.connect)
+        + &crate::support::error_reporting::browser_origin(&laravel::config())
+            .map(|origin| format!(" {origin}"))
+            .unwrap_or_default();
 
     // Turnstile's check runs in an iframe from Cloudflare (its loader script is trusted by 'strict-dynamic').
     let mut frames = modules.frame;

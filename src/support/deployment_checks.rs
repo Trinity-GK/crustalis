@@ -10,10 +10,10 @@ use laravel::config::session::{Driver, Session};
 
 use crate::config::cms::Cms;
 use crate::modules::{self, Level, ModuleCheck};
-use crate::support::backups::BackupConfig;
+use crate::support::backups::{self, BackupConfig};
 use crate::support::image_providers::{self, ImageConfig};
 
-pub fn log(config: &Config) {
+pub async fn log(config: &Config) {
     for check in modules::checks(config) {
         match check.level {
             Level::Note => tracing::info!(module = check.module, "{}", check.message),
@@ -26,7 +26,7 @@ pub fn log(config: &Config) {
         return;
     }
 
-    for warning in warnings(config) {
+    for warning in warnings(config).into_iter().chain(offsite_warning().await) {
         tracing::warn!("{warning}");
     }
 }
@@ -34,6 +34,20 @@ pub fn log(config: &Config) {
 /// What the installed modules report, labelled with their names.
 pub fn module_checks(config: &Config) -> Vec<ModuleCheck> {
     modules::checks(config)
+}
+
+/// When off-site backup is on and its last upload failed.
+pub async fn offsite_warning() -> Option<String> {
+    let config = laravel::config();
+    let offsite = config.section::<BackupConfig>().offsite()?.to_owned();
+    let status = backups::offsite_status().await.filter(|status| !status.ok)?;
+
+    Some(format!(
+        "The last off-site backup ({}, at {}) couldn't be uploaded to BACKUP_OFFSITE_DISK={offsite}: {}",
+        status.name,
+        status.at,
+        status.error.unwrap_or_default()
+    ))
 }
 
 pub fn warnings(config: &Config) -> Vec<String> {
@@ -85,7 +99,56 @@ pub fn warnings(config: &Config) -> Vec<String> {
         ));
     }
 
+    warnings.extend(offsite_warnings(backups, filesystems, &bucket(&cms.media_disk)));
     warnings.extend(image_providers::warning(config.section::<ImageConfig>()));
+
+    warnings
+}
+
+/// Off-site backup that's switched on but can't work, or works less safely than it should.
+fn offsite_warnings(backups: &BackupConfig, filesystems: &Filesystems, media_bucket: &Option<String>) -> Vec<String> {
+    let mut warnings = Vec::new();
+
+    if let Err(error) = backups.key() {
+        warnings.push(format!("{error}: backups can't be made until it's fixed."));
+    }
+
+    let configured = backups
+        .offsite_disk
+        .as_deref()
+        .map(str::trim)
+        .filter(|disk| !disk.is_empty());
+    let Some(disk) = configured else {
+        return warnings;
+    };
+
+    if backups.offsite().is_none() {
+        warnings.push(format!(
+            "BACKUP_OFFSITE_DISK={disk} is the same disk as BACKUP_DISK, so there's no off-site copy."
+        ));
+        return warnings;
+    }
+
+    match filesystems.disks.get(disk) {
+        None => warnings.push(format!(
+            "BACKUP_OFFSITE_DISK={disk} isn't a configured disk: set BACKUP_S3_BUCKET (and BACKUP_S3_*)              for the `backups` disk."
+        )),
+        Some(DiskConfig::Local(_)) => warnings.push(format!(
+            "BACKUP_OFFSITE_DISK={disk} is a directory on this server, not off-site storage."
+        )),
+        Some(DiskConfig::S3(s3)) if Some(&s3.bucket) == media_bucket.as_ref() => warnings.push(format!(
+            "BACKUP_OFFSITE_DISK={disk} is the bucket media is served from ({}), which is public.",
+            s3.bucket
+        )),
+        Some(_) => {}
+    }
+
+    if matches!(backups.key(), Ok(None)) {
+        warnings.push(
+            "Off-site backups aren't encrypted: set BACKUP_ENCRYPTION_KEY (`backup:key` makes one) so              the storage provider can't read the database."
+                .to_owned(),
+        );
+    }
 
     warnings
 }

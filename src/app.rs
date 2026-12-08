@@ -63,7 +63,8 @@ pub fn configure() -> ApplicationBuilder {
                     .append(inertia::middleware(HandleInertiaRequests));
             });
         })
-        .booted(async |_| deployment_checks::log(&laravel::config()))
+        .with_errors(crate::support::error_reporting::register)
+        .booted(async |_| deployment_checks::log(&laravel::config()).await)
 }
 
 pub fn create() -> Application {

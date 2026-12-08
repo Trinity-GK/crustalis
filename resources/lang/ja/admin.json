@@ -393,5 +393,10 @@
     "Clear crop": "トリミングを解除",
     "Clear focal point": "フォーカルポイントを解除",
     "Focal point: :x% across, :y% down": "フォーカルポイント：横 :x%、縦 :y%",
-    "No focal point: the centre is used.": "フォーカルポイントなし：中央を使います。"
+    "No focal point: the centre is used.": "フォーカルポイントなし：中央を使います。",
+    "Last off-site copy: :name, :when": "前回のオフサイトコピー: :name（:when）",
+    "The last off-site copy failed (:when)": "前回のオフサイトコピーに失敗しました（:when）",
+    "Off-site copies go to :disk; none has been made yet.": "オフサイトコピーの保存先は :disk です。まだコピーはありません。",
+    "Encrypted before upload.": "アップロード前に暗号化されます。",
+    "Not encrypted: set BACKUP_ENCRYPTION_KEY.": "暗号化されていません: BACKUP_ENCRYPTION_KEY を設定してください。"
 }

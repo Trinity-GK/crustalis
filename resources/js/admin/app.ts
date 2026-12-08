@@ -9,6 +9,9 @@ import AdminAuthLayout from '@/admin/layouts/AdminAuthLayout.vue';
 import AdminLayout from '@/admin/layouts/AdminLayout.vue';
 import { prefetchOnHover } from '@/shared/prefetch';
 import { startRealtime } from '@/shared/realtime';
+import { reportError, startErrorReporting } from '@/shared/error-reporting';
+
+startErrorReporting('admin');
 
 void createInertiaApp({
     resolve: resolvePage(import.meta.glob('./pages/**/*.vue'), modulePages),
@@ -28,6 +31,10 @@ void createInertiaApp({
     },
     withApp: (app) => {
         app.use(ui);
+        app.config.errorHandler = (error) => {
+            reportError(error);
+            console.error(error);
+        };
     },
 });
 

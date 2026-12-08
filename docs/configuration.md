@@ -20,7 +20,13 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default and offered languages |
 | `EXAMPLES_ENABLED` | `false` | Serve `/examples` and `/admin/examples` (examples module) |
 | `TRUSTED_PROXIES` | | Load balancer IPs/CIDRs (or `*`) whose forwarded headers are believed |
-| `HEALTH_TOKEN` | | Bearer token for `/health`; unset returns 404 |
+| `HEALTH_TOKEN` | | Bearer token for the detailed `/health` check |
+| `HEALTH_ALLOWED_IPS` | | IPs/CIDRs allowed to read `/health` without the token; with neither set, `/health` is 404. `/up` is always public. See [Operations](operations.md#uptime-and-health) |
+| `HEALTH_MAX_FAILED_JOBS` | `10` | Failed jobs above this mark the queue `degraded` on `/health` |
+| `HEARTBEAT_URL` | | Pinged by the scheduler every 5 minutes (`SCHEDULE_HEARTBEAT`), so a monitor notices when it stops |
+| `SENTRY_DSN` | | Report server errors (and, sampled, browser errors) to Sentry or a compatible service, scrubbed. See [Operations](operations.md#error-reporting) |
+| `SENTRY_SAMPLE_RATE` / `SENTRY_FRONTEND_SAMPLE_RATE` | `1.0` / `0.1` | Share of server / browser errors sent; `SENTRY_FRONTEND_SAMPLE_RATE=0` keeps browsers from reporting (and the CSP unchanged) |
+| `SENTRY_ENVIRONMENT` | `APP_ENV` | The environment errors are filed under |
 | `PORT` | | When a platform sets it, the app listens on it on every interface |
 | `SERVER_HOST` / `SERVER_PORT` | `127.0.0.1` / `8000` | Explicit bind address |
 | `LOG_CHANNEL`, `LOG_LEVEL` | | Logging |
@@ -72,6 +78,10 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT` | | The imgproxy server and its signing key and salt (hex, as imgproxy takes them) |
 | `CLOUDFLARE_IMAGES_URL` | | The Cloudflare zone that resizes images, when it isn't the site's own |
 | `BACKUP_DISK` / `BACKUP_KEEP` | `local` / `14` | Where backups go, how many to keep |
+| `BACKUP_KEEP_DAYS` | `0` | Also delete backups older than this (0: by count only); the newest is always kept |
+| `BACKUP_OFFSITE_DISK` | | A second disk every backup is copied to, usually `backups` |
+| `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_KEY`, `BACKUP_S3_SECRET`, `BACKUP_S3_PATH_STYLE` | | The private `backups` disk; without `BACKUP_S3_KEY`/`_SECRET`/`_REGION`/`_ENDPOINT` it uses the `AWS_*` ones. `BACKUP_BUCKET` still works for the bucket |
+| `BACKUP_ENCRYPTION_KEY` | | Encrypt every backup (AES-256-GCM) before it's stored; `backup:key` makes one. Keep a copy away from the server |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_URL`, `AWS_USE_PATH_STYLE_ENDPOINT` | | The `s3` disk (S3, R2, B2, MinIO, Spaces…) |
 
 ## Search
@@ -101,6 +111,7 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `SCHEDULE_BACKUP` | `30 3 * * *` | Database backup |
 | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` | Forget failed jobs older than 30 days |
 | `SCHEDULE_PUBLISH` | `* * * * *` | Refresh the site's caches when a scheduled page goes live |
+| `SCHEDULE_HEARTBEAT` | `*/5 * * * *` | Ping `HEARTBEAT_URL` (only when it's set) |
 
 Cron expressions in UTC, or `off`.
 

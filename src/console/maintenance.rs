@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::{audit_logs, trashed_pages};
 use crate::models::Page;
-use crate::support::{backups, content_cache, webhooks};
+use crate::support::{backups, content_cache, heartbeat, webhooks};
 
 /// Daily housekeeping: purge pages trashed over 30 days ago and audit entries past retention.
 #[command("cms:prune")]
@@ -54,13 +54,36 @@ pub async fn backup(console: &mut Console) -> laravel::Result<()> {
 
     console.success(format!("Backup {name} created."));
 
+    // The local backup stands, but a failed off-site copy fails the run, so the scheduler logs it.
+    if backups::config().offsite().is_some() {
+        match backups::offsite_status().await {
+            Some(status) if status.name == name && status.ok => console.info("Copied off-site."),
+            Some(status) if status.name == name => {
+                return Err(laravel::Error::msg(format!(
+                    "The off-site copy failed: {}",
+                    status.error.unwrap_or_default()
+                )));
+            }
+            _ => {}
+        }
+    }
+
     Ok(())
 }
 
 /// List the backups on the backup disk, newest first.
 #[command("backup:list")]
-pub async fn list(console: &mut Console) -> laravel::Result<()> {
-    for backup in backups::list().await? {
+pub async fn list(
+    /// List the off-site copies (`BACKUP_OFFSITE_DISK`) instead.
+    #[arg(long)]
+    offsite: bool,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    let files = match offsite {
+        true => backups::list_offsite().await?,
+        false => backups::list().await?,
+    };
+    for backup in files {
         console.line(format!("{}  {} KB", backup.name, backup.size.div_ceil(1024)));
     }
 
@@ -73,6 +96,9 @@ pub async fn list(console: &mut Console) -> laravel::Result<()> {
 pub async fn restore(
     /// The backup's file name, as `backup:list` shows it.
     name: String,
+    /// Fetch it from the off-site disk (`BACKUP_OFFSITE_DISK`), as after losing this server.
+    #[arg(long)]
+    offsite: bool,
     /// Don't ask for confirmation.
     #[arg(long)]
     force: bool,
@@ -84,11 +110,31 @@ pub async fn restore(
         return Ok(1);
     }
 
-    let saved = backups::restore(&name).await?;
+    let saved = backups::restore(&name, offsite).await?;
 
     console.success(format!("Restored {name}. The database as it was is saved as {saved}."));
     console
         .info("If the backup is from an older version, run `migrate --force`; then restart the app and its workers.");
 
     Ok(0)
+}
+
+/// Print a new random key for `BACKUP_ENCRYPTION_KEY`. Keep a copy away from the server and the
+/// bucket: without it, encrypted backups can't be restored.
+#[command("backup:key")]
+pub async fn key(console: &mut Console) -> laravel::Result<()> {
+    console.line(backups::generate_key()?);
+
+    Ok(())
+}
+
+/// Tell the uptime monitor at `HEARTBEAT_URL` the scheduler is running (scheduled every few minutes).
+#[command("heartbeat:ping")]
+pub async fn ping(console: &mut Console) -> laravel::Result<()> {
+    match heartbeat::ping().await? {
+        true => console.info("Heartbeat sent."),
+        false => console.info("HEARTBEAT_URL isn't set; nothing to ping."),
+    }
+
+    Ok(())
 }

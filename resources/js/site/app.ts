@@ -3,7 +3,10 @@ import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePage } from '@/shared/modules';
 import { pages as modulePages } from 'virtual:cms-modules/site';
 import { startRealtime } from '@/shared/realtime';
+import { reportError, startErrorReporting } from '@/shared/error-reporting';
 import { withPageTransitions } from '@/shared/transitions';
+
+startErrorReporting('site');
 
 void createInertiaApp({
     resolve: resolvePage(import.meta.glob('./pages/**/*.vue'), modulePages),
@@ -15,6 +18,12 @@ void createInertiaApp({
     defaults: { visitOptions: withPageTransitions },
     // Live props and Echo (see shared/realtime.ts). Nothing connects until a page uses them.
     live: startRealtime(),
+    withApp: (app) => {
+        app.config.errorHandler = (error) => {
+            reportError(error);
+            console.error(error);
+        };
+    },
 });
 
 if (import.meta.env.DEV && typeof document !== 'undefined') {

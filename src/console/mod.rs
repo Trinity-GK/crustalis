@@ -7,6 +7,7 @@ use laravel::config::Config;
 use laravel::schedule::{self, Schedule};
 
 use crate::config::schedule::ScheduleConfig;
+use crate::support::heartbeat::HeartbeatConfig;
 
 /// Times come from `SCHEDULE_*` settings (see `ScheduleConfig`). Each task runs on one runner and
 /// never overlaps itself, so any number of schedulers may run (one per server, or a platform cron).
@@ -20,8 +21,12 @@ fn schedule(schedule: &mut Schedule, config: &Config) {
         ("queue:flush --hours=720", &times.queue_flush),
         ("pages:publish-scheduled", &times.publish),
     ];
+    let heartbeat = config
+        .section::<HeartbeatConfig>()
+        .url()
+        .map(|_| ("heartbeat:ping", &times.heartbeat));
 
-    for (command, expression) in tasks {
+    for (command, expression) in tasks.into_iter().chain(heartbeat) {
         if let Some(expression) = ScheduleConfig::when(expression) {
             schedule
                 .command(command)

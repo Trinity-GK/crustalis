@@ -13,6 +13,7 @@ use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations::IMPERSONATOR;
 use crate::models::{Permission, User};
 use crate::support::consent::{self, SiteConsent};
+use crate::support::error_reporting::{self, BrowserReporting};
 use crate::support::i18n::{self, Bundle, LocaleConfig};
 use crate::support::menus::{self, SiteMenus};
 use crate::support::realtime::{self, RealtimeClient};
@@ -76,6 +77,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             can_register: cms.role().serves_site() && cms.registration_enabled,
             impersonated_by: impersonator,
             realtime: realtime::client(),
+            error_reporting: error_reporting::browser(&config),
             modules: crate::modules::props(bundle),
             menus,
             consent,
@@ -175,6 +177,8 @@ pub struct SharedProps {
     impersonated_by: Option<String>,
     /// Where to open the WebSocket for live updates; `null` when broadcasting is off.
     realtime: Option<RealtimeClient>,
+    /// Where the browser reports errors (Sentry's protocol); `null` when that's off.
+    error_reporting: Option<BrowserReporting>,
     /// Props from installed modules, each under its name (src/modules/mod.rs).
     #[ts(type = "Record<string, unknown>")]
     modules: Map<String, serde_json::Value>,

@@ -3052,9 +3052,11 @@ dependencies = [
 name = "laravel-rust-cms"
 version = "0.1.0"
 dependencies = [
+ "aes-gcm",
  "ammonia",
  "base64 0.22.1",
  "constant_time_eq 0.6.2",
+ "getrandom 0.3.4",
  "hex",
  "hmac 0.13.0",
  "image",

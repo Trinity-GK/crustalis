@@ -57,7 +57,11 @@ pub async fn doctor(console: &mut Console) -> laravel::Result<u8> {
 
     // Settings that only work on one server, which matter in production (logged at startup too).
     let warnings = match config.app.env.is_production() {
-        true => deployment_checks::warnings(&config),
+        true => {
+            let mut warnings = deployment_checks::warnings(&config);
+            warnings.extend(deployment_checks::offsite_warning().await);
+            warnings
+        }
         false => Vec::new(),
     };
     for warning in warnings {

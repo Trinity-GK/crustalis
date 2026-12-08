@@ -1,0 +1,84 @@
+# Operations
+
+Production extras for running the CMS unattended: off-site encrypted backups, uptime and heartbeat monitoring, and error reporting. Each is configured by environment variables, off by default, and needs something set up on your side, listed under **What you set up** in each section. Every setting is also in [Configuration](configuration.md) and `.env.example`.
+
+`laravel doctor` (or `cargo run -- doctor`) and the startup logs in production warn about any of these that are switched on but can't work.
+
+## Off-site backups
+
+Backups (`backup:run`, daily at 03:30 by `SCHEDULE_BACKUP`, or **Admin → System → Back up now**) are stored on `BACKUP_DISK`, by default this server's private storage. A server that's lost takes those with it, so copy every backup to object storage somewhere else as well:
+
+```ini
+BACKUP_OFFSITE_DISK=backups
+BACKUP_S3_BUCKET=acme-cms-backups
+BACKUP_S3_REGION=auto
+BACKUP_S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com
+BACKUP_S3_KEY=...
+BACKUP_S3_SECRET=...
+BACKUP_ENCRYPTION_KEY=...   # from `laravel backup:key`
+BACKUP_KEEP=14
+BACKUP_KEEP_DAYS=30
+```
+
+- **`backups` disk.** `BACKUP_S3_*` describe a private bucket on any S3-compatible service: AWS S3, Cloudflare R2, Backblaze B2 (`https://s3.<region>.backblazeb2.com`), MinIO (`BACKUP_S3_PATH_STYLE=true`). Settings you leave out come from the media bucket's `AWS_*`, so a second bucket on the same account only needs `BACKUP_S3_BUCKET`. It's built on the framework's storage layer (`config/filesystems.rs`), the same S3 client media uses; nothing extra is compiled in.
+- **Encryption.** With `BACKUP_ENCRYPTION_KEY` (32 random bytes, base64), each dump is encrypted with AES-256-GCM before it's written anywhere, local copy included, and named `*.enc`. The provider sees only ciphertext, and a changed or truncated file fails to decrypt instead of restoring garbage. The key is separate from `APP_KEY` so that rotating one doesn't strand the other. This uses the `aes-gcm` crate, already in the dependency tree through the framework.
+- **Retention.** After each backup, each disk keeps the newest `BACKUP_KEEP` and, with `BACKUP_KEEP_DAYS`, drops anything older than that many days. The newest backup is never deleted. If you'd rather the provider handle retention (an R2 or S3 lifecycle rule, B2 lifecycle settings, or object lock for immutable copies), keep `BACKUP_KEEP` high and set the rule on the bucket.
+- **Status.** The outcome of the last upload is shown on **Admin → System** and kept in the cache. A failed upload keeps the local backup, makes `backup:run` exit with an error (so the scheduler logs it and the error tracker gets it), and adds a warning to `doctor` and the startup logs.
+
+### Restoring
+
+```sh
+laravel backup:list --offsite
+laravel backup:restore backup-20261208-033000-k3j….dump.enc --offsite
+```
+
+`--offsite` fetches from the bucket, which is what you need on a fresh server after losing the old one. Encrypted backups are decrypted with `BACKUP_ENCRYPTION_KEY`, so the new server needs the same key. The database as it is now is saved as a backup first, as with any restore.
+
+To read a backup elsewhere without the app, the file format is: the 10 bytes `CMSBACKUP1`, a 12-byte nonce, then the AES-256-GCM ciphertext with its 16-byte tag.
+
+### What you set up
+
+1. A **private** bucket (never the public media bucket: the startup checks flag that) at a different provider or region from the server.
+2. An access key that can only list, read, write and delete in that bucket. If you use a provider lifecycle rule or object lock instead of `BACKUP_KEEP`, the key doesn't need delete.
+3. An encryption key from `laravel backup:key`, stored in your password manager or secrets vault as well as in the server's environment. **Without it, encrypted backups can't be restored.** Don't keep it in the bucket.
+4. Now and then, a test restore on a spare database. A backup you haven't restored is a hope, not a backup.
+
+## Uptime and health
+
+| Route | For | Who can call it | Answers |
+| --- | --- | --- | --- |
+| `GET /up` | Liveness: is the process serving? Load balancers, container health checks, public uptime monitors | Anyone | `200` while the app is up. No checks, no details |
+| `GET /health` | Readiness: can it do its job? Alerting on dependencies | `Authorization: Bearer $HEALTH_TOKEN`, or an address in `HEALTH_ALLOWED_IPS` | JSON with `status` (`ok`, `degraded`, `down`) and one entry each for the database, cache, queue and storage; `503` when something is down |
+
+`/health` is a `404` until `HEALTH_TOKEN` or `HEALTH_ALLOWED_IPS` is set, and a `401` for anyone else. Its body has statuses, timings and counts only. Error messages, hostnames and versions never appear: a failing check is logged (and reported, with error reporting on) and only shows as `down`. It's `no-store`, so no cache keeps it.
+
+`HEALTH_ALLOWED_IPS` takes IPs and CIDR ranges (`203.0.113.7, 10.0.0.0/8, 2001:db8::/32`), for monitors that can't send headers. Behind a load balancer, set `TRUSTED_PROXIES` so the visitor's address is the one checked.
+
+### Heartbeat
+
+`HEARTBEAT_URL` turns on a dead man's switch for the scheduler: `heartbeat:ping` runs every five minutes (`SCHEDULE_HEARTBEAT`) and requests the URL. When the pings stop, because the scheduler crashed, its container was never started or its locks are stuck, the monitor raises an alert. Without it, a dead scheduler shows nothing until you notice backups stopped. The URL is treated as a secret: failures are logged by HTTP status only.
+
+### What you set up
+
+- **UptimeRobot, Better Stack, Pingdom…**: an HTTP monitor on `https://your-site/up` (and on the admin host's `/up`) expecting `200`. For dependencies, a second monitor on `/health` that sends the bearer token, or allow the monitor's published IP ranges in `HEALTH_ALLOWED_IPS`, expecting `200` and, where supported, the keyword `"status":"ok"`.
+- **Heartbeat**: a heartbeat or cron monitor (Better Stack heartbeats, Healthchecks.io, Cronitor, UptimeRobot heartbeat) with a period of 5 minutes and a grace period of about 10. Put its ping URL in `HEARTBEAT_URL`.
+
+## Error reporting
+
+With `SENTRY_DSN`, server failures (every 5xx error, plus anything passed to `laravel::report`) are sent to Sentry or anything that speaks its protocol: self-hosted Sentry, GlitchTip, Bugsink. Browser errors from both the site and the admin panel are sent too, sampled by `SENTRY_FRONTEND_SAMPLE_RATE`.
+
+No SDK is involved: the app posts events to the DSN's envelope endpoint with the framework's HTTP client, and the browsers use a small reporter in `resources/js/shared/error-reporting.ts` (about 2 KB) instead of `@sentry/browser` (tens of KB on every page of the site). The trade-off is fewer features: no performance tracing (use the [OpenTelemetry](configuration.md#tracing-opentelemetry) export for that), breadcrumbs or session replay.
+
+**What's sent**: the error's type and message, where it happened (server: file and line; browser: a stack trace without query strings), the service (`site` or `admin`), the environment and the release. Messages are scrubbed first: email addresses, credentials in URLs, `password=`/`token=`/`secret=`-style values, `Bearer` tokens and long token-like strings are replaced.
+
+**What's never sent**: request bodies, headers, cookies, query strings or fragments, the signed-in user, IP addresses (the reporter sends no user; set **Settings → Security & Privacy → Prevent storing IP addresses** in Sentry for its own logs too), form contents.
+
+**Volume**: `SENTRY_SAMPLE_RATE` samples server errors (default all of them), and at most 30 are sent per minute per process. Each page load sends at most 5 browser errors.
+
+**Content Security Policy**: the DSN's origin is added to `connect-src` only while browser reporting is on. `SENTRY_FRONTEND_SAMPLE_RATE=0` reports server errors only and leaves the policy as it was.
+
+### What you set up
+
+1. A project in Sentry (platform "Other" is fine) or GlitchTip/Bugsink, and its DSN in `SENTRY_DSN`.
+2. In the project's settings, turn on the server-side data scrubbers and IP address storage prevention as a second line of defence, and set up alert rules.
+3. If you serve the site with `APP_DEBUG=false` behind a CDN that adds its own CSP, allow the DSN's origin there too.

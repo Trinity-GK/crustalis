@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageMeta from '@/admin/components/PageMeta.vue';
 import type { BackupFile, FailedJob, ModuleCheck } from '@/shared/types';
+import type { OffsiteStatus } from '@/shared/generated/OffsiteStatus';
 import { router } from '@inertiajs/vue3';
 import { route } from '@/shared/routes';
 import { useI18n } from '@/shared/i18n';
@@ -10,6 +11,8 @@ defineProps<{
     queue: { pending: number | null; failed: number };
     failed: FailedJob[];
     backups: BackupFile[];
+    // Null unless BACKUP_OFFSITE_DISK is set.
+    offsite: { disk: string; encrypted: boolean; last: OffsiteStatus | null } | null;
     version: string;
     // Configuration problems installed modules report (`Module::checks`), also logged at startup.
     checks: ModuleCheck[];
@@ -21,6 +24,10 @@ function size(bytes: number): string {
     return bytes > 1024 * 1024
         ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
         : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function when(at: string): string {
+    return new Date(at).toLocaleString(locale.value);
 }
 
 function retry(id: string): void {
@@ -118,6 +125,31 @@ function backupNow(): void {
                 <UButton :label="t('Back up now')" icon="i-lucide-database-backup" @click="backupNow" />
             </div>
         </template>
+        <UAlert
+            v-if="offsite"
+            class="mb-4"
+            :color="offsite.last && !offsite.last.ok ? 'error' : offsite.last ? 'success' : 'neutral'"
+            variant="subtle"
+            :icon="offsite.last && !offsite.last.ok ? 'i-lucide-cloud-alert' : 'i-lucide-cloud-upload'"
+            :title="
+                offsite.last
+                    ? offsite.last.ok
+                        ? t('Last off-site copy: :name, :when', {
+                              name: offsite.last.name,
+                              when: when(offsite.last.at),
+                          })
+                        : t('The last off-site copy failed (:when)', { when: when(offsite.last.at) })
+                    : t('Off-site copies go to :disk; none has been made yet.', { disk: offsite.disk })
+            "
+            :description="
+                [
+                    offsite.last && !offsite.last.ok ? offsite.last.error : '',
+                    offsite.encrypted ? t('Encrypted before upload.') : t('Not encrypted: set BACKUP_ENCRYPTION_KEY.'),
+                ]
+                    .filter(Boolean)
+                    .join(' ')
+            "
+        />
         <ul v-if="backups.length" class="divide-y divide-default">
             <li v-for="backup in backups" :key="backup.name" class="flex items-center justify-between py-2 text-sm">
                 <span class="font-mono">{{ backup.name }}</span>

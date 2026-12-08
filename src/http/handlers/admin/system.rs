@@ -28,6 +28,20 @@ struct FailedJob {
     failed_at: Timestamp,
 }
 
+/// Off-site backup at a glance: where to, whether encrypted, and how the last upload went.
+async fn offsite() -> serde_json::Value {
+    let config = backups::config();
+    let Some(disk) = config.offsite() else {
+        return serde_json::Value::Null;
+    };
+
+    json!({
+        "disk": disk,
+        "encrypted": matches!(config.key(), Ok(Some(_))),
+        "last": backups::offsite_status().await,
+    })
+}
+
 pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     authorize(&user).await?;
 
@@ -54,6 +68,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
             "queue" => json!({ "pending": pending, "failed": failed_count }),
             failed,
             "backups" => backups::list().await?,
+            "offsite" => offsite().await,
             "version" => env!("CARGO_PKG_VERSION"),
             "checks" => deployment_checks::module_checks(&laravel::config()),
         },
