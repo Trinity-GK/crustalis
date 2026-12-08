@@ -1,7 +1,8 @@
 //! Compiles the installed modules into the app. `cms.modules.json` lists them; each lives in
 //! `modules/<name>/` with a `module.json` manifest. This checks every manifest (a module made for
 //! another CMS version fails the build), then writes the registry `src/modules/mod.rs` includes and
-//! the test crate `tests/modules.rs` includes. `npm run module:add` and `module:remove` edit the list.
+//! the test crate `tests/modules.rs` includes. A module with `database/migrations` gets them run
+//! with the core's. `npm run module:add` and `module:remove` edit the list.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -22,6 +23,7 @@ fn main() {
     let mut registry = String::new();
     let mut tests = String::new();
     let mut pages: BTreeMap<(String, String), String> = BTreeMap::new();
+    let mut migrations = Vec::new();
 
     for name in &modules {
         let dir = root.join("modules").join(name);
@@ -44,6 +46,15 @@ fn main() {
             fail(&format!("module `{name}` has no src/lib.rs"));
         }
         writeln!(registry, "#[path = {:?}]\npub mod {name};", slashes(&lib)).unwrap();
+
+        if dir.join("database/migrations").is_dir() {
+            writeln!(
+                registry,
+                "laravel::db::migrations!(fn {name}_migrations = \"modules/{name}/database/migrations\");"
+            )
+            .unwrap();
+            migrations.push(format!("{name}_migrations()"));
+        }
 
         let tests_dir = dir.join("tests");
         if tests_dir.is_dir() {
@@ -92,6 +103,25 @@ fn main() {
         writeln!(registry, "    ({bundle:?}, {component:?}, {entry:?}),").unwrap();
     }
     writeln!(registry, "];").unwrap();
+
+    writeln!(
+        registry,
+        "
+/// The installed modules' migrations, run with the core's."
+    )
+    .unwrap();
+    writeln!(registry, "#[allow(unused_mut, clippy::let_and_return)]").unwrap();
+    writeln!(registry, "pub fn migrations() -> laravel::db::Migrations {{").unwrap();
+    writeln!(registry, "    let mut all = laravel::db::Migrations::default();").unwrap();
+    for call in &migrations {
+        writeln!(registry, "    all.add({call});").unwrap();
+    }
+    writeln!(
+        registry,
+        "    all
+}}"
+    )
+    .unwrap();
 
     fs::write(out.join("modules.rs"), registry).unwrap();
     fs::write(out.join("module_tests.rs"), tests).unwrap();

@@ -43,7 +43,7 @@ What this base offers compared with [Nuxt](https://nuxt.com) (the frontend side)
 
 | Loco | Here | Status |
 | --- | --- | --- |
-| Generators: model, migration, controller, scaffold | `make:migration` (framework), `npm run make:page`, `npm run make:resource` (model + migration + admin CRUD + test) | ✅ |
+| Generators: model, migration, controller, scaffold | `npm run make:model`, `make:migration`, `make:page`, `make:resource` (model + migration + admin CRUD + test), `make:module`; all with `--dry-run` | ✅ |
 | Tasks (`cargo loco task`) | Console commands (`src/console`) | ✅ |
 | Workers (background jobs) | Queue on database or Redis, failed-job admin | ✅ |
 | Scheduler | `SCHEDULE_*` cron settings, one runner per task | ✅ |

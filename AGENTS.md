@@ -44,6 +44,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas. The
 - `cms-site-page` — Public pages: SEO on the server, content cache, SSR-safe Vue, shadcn-vue.
 - `cms-realtime` — Live updates: broadcast events, channel rules, live props, presence, whispers.
 - `cms-verify` — The checklist before a change is done, and browser checks with demo data.
+- `cms-generators` — The `npm run make:*` scaffolds (modules, pages, admin resources, models, migrations). Start new code from one instead of writing it by hand.
 
 Framework skills:
 

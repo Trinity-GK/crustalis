@@ -62,7 +62,12 @@ then run `npm run dev:reverb` in a second terminal next to `npm run dev`.
 | `npm run types:generate` | TypeScript types from Rust structs |
 | `npm run routes:generate` | Typed `route()` helper from the Rust router |
 | `npm run translations:check` | Every UI string has a Japanese translation |
-| `npm run make:page -- pricing` | Scaffold handler, route, Vue page and test |
+| `npm run make` | List the generators below (each takes `--dry-run`) |
+| `npm run make:page -- pricing` | Scaffold handler, route, Vue page and test (`admin/reports` for a staff page) |
+| `npm run make:resource -- projects title:string done:bool` | Admin CRUD: migration, model, handlers, pages, translations, tests |
+| `npm run make:model -- projects title:string` | Migration, model and factory, no screens |
+| `npm run make:migration -- add_rating_to_reviews` | A migration (`--module=<name>` for a module's) |
+| `npm run make:module -- reviews` | A module with site and admin pages, an on/off setting and tests, installed |
 | `cargo run -- route:list` | All routes |
 | `cargo run -- schedule:list` | Scheduled tasks and next runs |
 

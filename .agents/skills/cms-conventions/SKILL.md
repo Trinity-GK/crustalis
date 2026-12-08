@@ -27,7 +27,7 @@ This app is Laravel for Rust + Inertia v3 + **Vue 3** (not React: ignore React e
 | Config | Field on `Cms` (`src/config/cms.rs`) or a small `Section` struct; document it in `.env.example` and `docs/configuration.md` |
 | Vue page | `resources/js/<site|admin>/pages/...`, named by the component string the handler renders |
 
-Scaffold pages with `npm run make:page -- name` or `-- admin/name` (handler, route, Vue page, test).
+Start new code from a generator (`npm run make` lists them; see `cms-generators`): `make:page`, `make:resource`, `make:model`, `make:migration`, `make:module`. Each writes working, tested code and takes `--dry-run`.
 
 ## Types and routes come from Rust
 

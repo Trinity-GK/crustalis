@@ -10,6 +10,8 @@ npm run module:add examples      # and back on
 
 Adding or removing a module edits `cms.modules.json` and the type-checked folders in `tsconfig.json`, adds or removes its settings in `.env.example`, and regenerates the TypeScript types and routes. Restart `npm run dev` afterwards. The folder stays in `modules/` when removed, so it can be added again. A module's database tables stay too, since migrations only go forward; `module:remove` lists them.
 
+Start a new module with `npm run make:module -- <name>` (`--site` or `--admin` for one half, `--description="…"`): it writes a working module with an on/off setting, pages, a sidebar entry, translations and tests, then installs it. The `cms-generators` skill has the details.
+
 Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into the Rust app, and the Vite plugin in [resources/js/vite/modules.ts](../resources/js/vite/modules.ts) adds their pages to the bundles. A module that's listed but missing, listed twice, or made for another CMS version fails both builds with a message saying which.
 
 ## What's in a module
@@ -22,6 +24,7 @@ modules/examples/
 ├── resources/js/admin/pages/   # admin pages, optional
 ├── resources/js/admin/nav.ts   # admin sidebar entries, optional
 ├── lang/<locale>/              # site.json, admin.json, server.json, optional
+├── database/migrations/        # migrations, optional
 └── tests/mod.rs                # feature tests, optional
 ```
 
@@ -64,6 +67,10 @@ modules/examples/
 | `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://` origins are accepted; the core drops anything else and logs a warning. |
 
 Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler path without `app::modules::`, so `examples::admin::chat::index` is `route('examples.admin.chat.index')`.
+
+## Database tables
+
+Migrations in `database/migrations/` run with the core's, in name order, once the module is installed (whether or not it's switched on). Add one with `npm run make:migration -- create_reviews_table --module=reviews`. Names are shared with the core's and other modules', since all are recorded in one table, so the generator refuses a duplicate. List the tables in `module.json` `"tables"`. Removing a module leaves its tables and their migration records; adding it back runs only migrations that haven't run.
 
 ## The frontend half
 
