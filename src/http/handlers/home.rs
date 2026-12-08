@@ -6,6 +6,7 @@ use crate::support::{content_cache, i18n, seo};
 pub async fn show() -> laravel::Result<Page> {
     let locale = i18n::current();
     seo::describe("", None).await?;
+    seo::describe_site().await?;
 
     let pages = content_cache::remember(&format!("home:{locale}"), async || latest(&locale).await).await?;
 

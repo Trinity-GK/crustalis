@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Copy, KeyRound, Trash2 } from '@lucide/vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import InputError from '@/site/components/InputError.vue';
 import SettingsLayout from '@/site/layouts/SettingsLayout.vue';
@@ -55,6 +55,9 @@ function abilityList(json: string): string[] {
         :description="t(`Tokens let scripts and apps read your account and published pages through the API.`)"
     >
         <div class="grid gap-6">
+            <p class="text-sm text-muted-foreground">
+                <Link prefetch href="/api/docs" class="underline underline-offset-4">{{ t(`API reference`) }}</Link>
+            </p>
             <Alert v-if="createdToken" class="border-primary/30">
                 <KeyRound />
                 <AlertTitle>{{ t(`Copy your new token now`) }}</AlertTitle>

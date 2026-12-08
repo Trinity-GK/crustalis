@@ -1,0 +1,40 @@
+//! The inbox for the site's contact form, for roles with `messages.read`.
+
+use laravel::inertia::{self, Page, props};
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::ContactMessage;
+
+pub async fn index() -> laravel::Result<Page> {
+    let messages = ContactMessage::query()
+        .order_by(ContactMessage::id.desc())
+        .paginate(25)
+        .await?
+        .with_query_string();
+    let unread = ContactMessage::query()
+        .filter(ContactMessage::read_at.is_null())
+        .count()
+        .await?;
+
+    Ok(inertia::render("admin/messages/Index", props! { messages, unread }))
+}
+
+/// Opening a message marks it read.
+pub async fn show(mut message: ContactMessage) -> laravel::Result<Page> {
+    if message.read_at.is_none() {
+        update!(message {
+            read_at: laravel::now()
+        })
+        .await?;
+    }
+
+    Ok(inertia::render("admin/messages/Show", props! { message }))
+}
+
+pub async fn destroy(message: ContactMessage) -> laravel::Result<Redirect> {
+    message.delete().await?;
+    inertia::flash("toast", "Message deleted.")?;
+
+    Ok(redirect!(index))
+}

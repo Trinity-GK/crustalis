@@ -86,6 +86,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **PAGE-14** What the public site builds from content (the home page list, a live page's rendered body and language links, the sitemap) is cached, and any change to a page or translation (edit, publish, unpublish, trash, translate, approve) shows on the next request. Staff previews of drafts are never cached.
 - **SVC-7** Visitors can choose system, light or dark; the choice is remembered per browser and applied before the page paints, by a script that carries the CSP nonce.
 - **SEO-2** Public pages carry a description, canonical URL and Open Graph/Twitter tags in the server-rendered HTML; drafts, account and sign-in pages are marked `noindex`. The document language matches the page's language.
+- **SEO-3** Search engines get structured data (JSON-LD): the home page describes the site (`WebSite`, `Organization`), each live page an `Article` (headline, description, dates, publisher) with its breadcrumb trail. Drafts previewed by staff get none.
 - **MEDIA-4** Images from the media library used in a page get a `srcset` of their thumbnail and large versions, their dimensions and lazy loading; other images get lazy loading.
 - **PAGE-15** The page editor previews Markdown exactly as the site renders it and can insert images from the media library; both are open to anyone who can write pages, and closed to everyone else.
 - **SVC-8** *(design)* Admin layouts stay mounted while pages change; navigating never rebuilds the sidebar or loses toasts.
@@ -127,6 +128,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **I18N-6** Password reset email is written in the user's saved language, or the language of the page they requested it from.
 - **I18N-7** The site and admin each receive only their own interface strings.
 - **I18N-8** Audit log entries are stored in English and shown in the viewer's language (overview activity and audit log). Every description the app records has a Japanese pattern; when adding a new kind of entry, add it to `tests/audit_translations.rs` and `resources/lang/ja/server.json`.
+- **I18N-9** Permission names in the roles editor are shown in the viewer's language; every permission has a Japanese name.
 
 ## Services
 
@@ -152,6 +154,12 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **LIVE-2** Saving a page, or proposing a change to it, tells staff screens that content changed (with no data) and tells everyone else in that page's editor who saved it. The tab that saved isn't told.
 - **LIVE-3** Browsers receive the WebSocket server's public address and key, never its secret. Without a WebSocket server, pages aren't live and nothing else changes. Outside debug mode, the content security policy allows connections to that address only.
 - **LIVE-4** *(design)* The overview's counts and approval queue and the pages list (pages, trash count, waiting approvals) refresh by themselves while open.
+
+## Contact form
+
+- **CONTACT-1** Anyone can send a message from `/contact` (name, email, 10 to 5,000 characters). It's kept for the admin inbox and, when Settings has a contact email, emailed there with the sender as the reply-to address. Five messages a minute per visitor.
+- **CONTACT-2** Submissions with the hidden field filled in, or sent within two seconds of the form appearing, are refused, as are invalid fields; nothing is kept.
+- **CONTACT-3** Only roles with `messages.read` (admins, and any role given it) can read and delete messages at `/admin/messages`; opening a message marks it read.
 
 ## Search
 

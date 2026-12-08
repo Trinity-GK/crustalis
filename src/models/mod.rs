@@ -1,4 +1,5 @@
 mod audit_log;
+mod contact_message;
 mod media;
 mod menu_item;
 mod page;
@@ -11,6 +12,7 @@ pub mod role;
 mod user;
 
 pub use audit_log::AuditLog;
+pub use contact_message::{ContactMessage, ContactMessageFactory};
 pub use media::{Media, MediaUrls};
 pub use menu_item::{MENUS, MenuItem, is_safe_url};
 pub use page::{Page, PageFactory, PagePolicy, PageStatus};

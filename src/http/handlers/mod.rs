@@ -1,7 +1,9 @@
 pub mod admin;
 pub mod api;
+pub mod api_docs;
 pub mod api_tokens;
 pub mod browser_sessions;
+pub mod contact_messages;
 pub mod dashboard;
 pub mod examples;
 pub mod health;

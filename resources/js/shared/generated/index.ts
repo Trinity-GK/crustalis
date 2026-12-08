@@ -10,6 +10,7 @@ export type * from './BrowserSession';
 export type * from './Can';
 export type * from './ChatMessage';
 export type * from './CmsPage';
+export type * from './ContactMessage';
 export type * from './EditableMenuItem';
 export type * from './FailedJob';
 export type * from './FontChoice';

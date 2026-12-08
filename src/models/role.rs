@@ -34,6 +34,8 @@ pub enum Permission {
     RolesManage,
     #[serde(rename = "menus.manage")]
     MenusManage,
+    #[serde(rename = "messages.read")]
+    MessagesRead,
     #[serde(rename = "settings.manage")]
     SettingsManage,
     #[serde(rename = "audit.view")]
@@ -43,7 +45,7 @@ pub enum Permission {
 }
 
 impl Permission {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
@@ -55,6 +57,7 @@ impl Permission {
         Self::UsersImpersonate,
         Self::RolesManage,
         Self::MenusManage,
+        Self::MessagesRead,
         Self::SettingsManage,
         Self::AuditView,
         Self::SystemManage,
@@ -73,6 +76,7 @@ impl Permission {
             Self::UsersImpersonate => "users.impersonate",
             Self::RolesManage => "roles.manage",
             Self::MenusManage => "menus.manage",
+            Self::MessagesRead => "messages.read",
             Self::SettingsManage => "settings.manage",
             Self::AuditView => "audit.view",
             Self::SystemManage => "system.manage",
@@ -92,6 +96,7 @@ impl Permission {
             Self::UsersImpersonate => "View the site as another user",
             Self::RolesManage => "Manage roles and permissions",
             Self::MenusManage => "Edit the site's menus",
+            Self::MessagesRead => "Read contact form messages",
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
             Self::SystemManage => "Jobs, backups and system health",

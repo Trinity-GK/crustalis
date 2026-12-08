@@ -48,13 +48,14 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
         None => LocalizedPage::original(original.clone()),
     };
 
-    // Live pages are the same for every reader, so they're cached; drafts (seen only by staff
-    // previewing them) are always rendered fresh...
     seo::describe(&page.page.title, page.page.excerpt.as_deref()).await?;
-    if !page.page.is_published() || page.page.is_trashed() {
-        seo::hide_from_search();
+    match page.page.is_published() && !page.page.is_trashed() {
+        true => seo::describe_article(&page).await?,
+        false => seo::hide_from_search(),
     }
 
+    // Live pages are the same for every reader, so they're cached; drafts (seen only by staff
+    // previewing them) are always rendered fresh...
     let rendered = match page.page.is_published() && !page.page.is_trashed() {
         true => {
             let key = format!("page:{}:{}", page.page.id, page.locale);

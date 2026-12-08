@@ -12,6 +12,7 @@ use crate::http::precognition::Form;
 use crate::models::role::{SUPER_ROLE, encode};
 use crate::models::{Permission, Role, RolePolicy, User};
 use crate::support::audit::Entry;
+use crate::support::i18n;
 use ts_rs::TS;
 
 #[laravel::input]
@@ -48,7 +49,7 @@ pub struct EditRole {
 #[ts(export)]
 struct PermissionOption {
     key: &'static str,
-    label: &'static str,
+    label: String,
 }
 
 #[derive(Serialize)]
@@ -206,7 +207,7 @@ fn options() -> Vec<PermissionOption> {
         .into_iter()
         .map(|permission| PermissionOption {
             key: permission.key(),
-            label: permission.label(),
+            label: i18n::trans(permission.label()),
         })
         .collect()
 }

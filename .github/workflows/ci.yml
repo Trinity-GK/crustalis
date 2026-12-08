@@ -60,6 +60,49 @@ jobs:
                     exit 1
                   fi
 
+    # `npm run make:resource` must keep producing code that builds and passes its tests, so CI
+    # scaffolds a throwaway resource with every field type and checks it like real code.
+    scaffold:
+        name: Scaffold generator
+        runs-on: ubuntu-latest
+        env:
+            CARGO_BUILD_BUILD_DIR: target
+            CODEGEN_TARGET_DIR: target
+            CARGO_TERM_COLOR: always
+        steps:
+            - uses: actions/checkout@v5
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+
+            - uses: Swatinem/rust-cache@v2
+
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - run: npm ci --no-audit --no-fund
+
+            - name: Create a throwaway .env with a fresh APP_KEY
+              run: |
+                  cp .env.example .env
+                  cargo run --quiet --locked -- key:generate
+
+            - name: Scaffold a resource with every field type
+              run: npm run make:resource -- widgets name:string notes:text? done:bool count:int?
+
+            - name: The scaffold builds, passes its tests and type-checks
+              run: |
+                  cargo clippy --all-targets --locked -- -D warnings
+                  cargo test --locked --test widgets
+                  # The build writes Nuxt UI's auto-import types, which the checks below need.
+                  npm run build
+                  npm run check
+                  npm run types:check
+                  npm run translations:check
+
     frontend:
         name: Frontend (lint, types, translations, build)
         runs-on: ubuntu-latest

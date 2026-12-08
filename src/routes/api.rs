@@ -5,7 +5,7 @@ use serde_json::json;
 
 use crate::config::cms::AppRole;
 use crate::http::guards::ApiTokens;
-use crate::http::handlers::api;
+use crate::http::handlers::{api, api_docs};
 
 /// The API is part of the public site service: `Authorization: Bearer cms_…` with a personal access
 /// token, throttled per token owner.
@@ -13,6 +13,8 @@ pub fn routes(route: &mut Router, role: AppRole) {
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
 
     if role.serves_site() {
+        route.get("/openapi.json", api_docs::index);
+
         route
             .middleware((Authenticate::via::<ApiTokens>(), Throttle::per_minute(60).bucket("api")))
             .group(|route| {

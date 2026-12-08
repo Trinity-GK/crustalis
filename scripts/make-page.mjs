@@ -63,32 +63,56 @@ function write(path, contents) {
 
 write(
     files.handler,
-    `use laravel::inertia::{self, Page, props};
+    admin
+        ? `use laravel::inertia::{self, Page, props};
 
 /// The ${title.toLowerCase()} page at \`${url}\`.
 pub async fn show() -> Page {
     inertia::render("${component}", props! {})
 }
+`
+        : `use laravel::inertia::{self, Page, props};
+
+use crate::support::seo;
+
+/// The ${title.toLowerCase()} page at \`${url}\`.
+pub async fn show() -> laravel::Result<Page> {
+    // The title and description search engines see, rendered on the server.
+    seo::describe("${title}", None).await?;
+
+    Ok(inertia::render("${component}", props! {}))
+}
 `,
 );
 
-const layout = admin
-    ? { name: 'AdminLayout', path: '@/admin/layouts/AdminLayout.vue' }
-    : { name: 'SiteLayout', path: '@/site/layouts/SiteLayout.vue' };
-
+// Admin pages get the persistent layout automatically (admin/app.ts) and set the header with
+// <PageMeta>; site pages wrap themselves in <SiteLayout>, which also renders their SEO tags.
 write(
     files.page,
-    `<script setup lang="ts">
-import ${layout.name} from '${layout.path}';
+    admin
+        ? `<script setup lang="ts">
+import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 
 const { t } = useI18n();
 </script>
 
 <template>
-    <${layout.name} :title="t('${title}')">
+    <PageMeta :title="t('${title}')" />
+    <p>{{ t('${title}') }}</p>
+</template>
+`
+        : `<script setup lang="ts">
+import SiteLayout from '@/site/layouts/SiteLayout.vue';
+import { useI18n } from '@/shared/i18n';
+
+const { t } = useI18n();
+</script>
+
+<template>
+    <SiteLayout :title="t('${title}')">
         <p>{{ t('${title}') }}</p>
-    </${layout.name}>
+    </SiteLayout>
 </template>
 `,
 );

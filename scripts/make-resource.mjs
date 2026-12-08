@@ -1,0 +1,499 @@
+// Scaffolds a full admin resource, like `cargo loco generate scaffold` or Rails' scaffold: a
+// migration, a model with its factory, CRUD handlers and routes in the admin, the Nuxt UI list and
+// form pages, translation keys and a feature test.
+//
+//   npm run make:resource -- projects title:string body:text? done:bool budget:int?
+//
+// Field types: string (up to 255 characters), text, bool, int. A trailing `?` makes a field
+// optional (not for bool). The name is the plural table name; the model is its singular.
+// Afterwards: `cargo run -- migrate`, translate the new keys, and add the screen to the admin
+// sidebar in resources/js/admin/layouts/AdminLayout.vue if it should have one.
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+const [name, ...fieldArgs] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
+const skipGenerate = process.argv.includes('--no-generate');
+
+if (!name || !/^[a-z][a-z0-9_]*s$/.test(name) || fieldArgs.length === 0) {
+    console.error('Usage: npm run make:resource -- <plural_name> field:type[?] ...');
+    console.error('  e.g. npm run make:resource -- projects title:string body:text? done:bool');
+    console.error('  types: string, text, bool, int; ? makes a field optional');
+    process.exit(1);
+}
+
+const TYPES = {
+    string: {
+        rust: 'String',
+        column: (c) => `table.string("${c}");`,
+        fake: 'fake.words(3)',
+        rule: 'max_length(255)',
+        ts: 'string',
+    },
+    text: {
+        rust: 'String',
+        column: (c) => `table.text("${c}");`,
+        fake: 'fake.paragraph()',
+        rule: 'max_length(100000)',
+        ts: 'string',
+    },
+    bool: {
+        rust: 'bool',
+        column: (c) => `table.boolean("${c}").default(false);`,
+        fake: 'fake.boolean(50)',
+        rule: null,
+        ts: 'boolean',
+    },
+    int: {
+        rust: 'i64',
+        column: (c) => `table.big_integer("${c}");`,
+        fake: 'fake.number(1..=100)',
+        rule: null,
+        ts: 'number',
+    },
+};
+
+const fields = fieldArgs.map((arg) => {
+    const match = /^([a-z][a-z0-9_]*):(string|text|bool|int)(\?)?$/.exec(arg);
+    if (!match) {
+        console.error(`Couldn't read the field "${arg}": write name:type, like title:string or body:text?`);
+        process.exit(1);
+    }
+    const [, field, type, optional] = match;
+    if (type === 'bool' && optional) {
+        console.error(`"${arg}": a bool can't be optional (it defaults to false).`);
+        process.exit(1);
+    }
+    if (['id', 'created_at', 'updated_at'].includes(field)) {
+        console.error(`"${field}" is added for you.`);
+        process.exit(1);
+    }
+    return { name: field, type, optional: Boolean(optional), ...TYPES[type] };
+});
+
+const table = name;
+const singular = name.endsWith('ies') ? `${name.slice(0, -3)}y` : name.replace(/s$/, '');
+const pascal = (text) =>
+    text
+        .split('_')
+        .map((word) => word[0].toUpperCase() + word.slice(1))
+        .join('');
+const Model = pascal(singular);
+const Plural = pascal(table);
+const words = (text) => text.replaceAll('_', ' ');
+const Title = (text) => words(text)[0].toUpperCase() + words(text).slice(1);
+const label = fields[0];
+
+const stamp = new Date()
+    .toISOString()
+    .replace(/[-:T]/g, '')
+    .slice(0, 14)
+    .replace(/^(\d{4})(\d{2})(\d{2})(\d{6})$/, '$1_$2_$3_$4');
+
+const files = {
+    migration: `database/migrations/${stamp}_create_${table}_table.rs`,
+    model: `src/models/${singular}.rs`,
+    handler: `src/http/handlers/admin/${table}.rs`,
+    index: `resources/js/admin/pages/admin/${table}/Index.vue`,
+    form: `resources/js/admin/pages/admin/${table}/Form.vue`,
+    test: `tests/${table}.rs`,
+};
+
+for (const path of Object.values(files)) {
+    if (existsSync(path)) {
+        console.error(`${path} already exists; nothing was changed.`);
+        process.exit(1);
+    }
+}
+if (readdirSync('database/migrations').some((file) => file.endsWith(`_create_${table}_table.rs`))) {
+    console.error(`A migration creating ${table} already exists; nothing was changed.`);
+    process.exit(1);
+}
+
+const routes = 'src/routes/web.rs';
+const marker = '            // `npm run make:page -- admin/…` adds admin pages above this line.';
+const routesSource = readFileSync(routes, 'utf8');
+if (!routesSource.includes(marker)) {
+    console.error(`Couldn't find the admin route marker in ${routes}.`);
+    process.exit(1);
+}
+
+function write(path, contents) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, contents);
+    console.log(`created  ${path}`);
+}
+
+// --- Migration -------------------------------------------------------------------------------------
+
+write(
+    files.migration,
+    `use laravel::db::AnyTransaction;
+
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+    tx.schema()
+        .create("${table}", |table| {
+            table.id();
+${fields.map((f) => `            ${f.column(f.name).replace(/;$/, f.optional ? '.nullable();' : ';')}`).join('\n')}
+            table.timestamps();
+        })
+        .await
+}
+`,
+);
+
+// --- Model -------------------------------------------------------------------------------------
+
+const rustType = (f) => (f.optional ? `Option<${f.rust}>` : f.rust);
+write(
+    files.model,
+    `use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::time::Timestamp;
+use ts_rs::TS;
+
+#[model]
+#[derive(TS)]
+#[ts(export)]
+pub struct ${Model} {
+    pub id: u64,
+${fields.map((f) => `${f.type === 'bool' ? '    #[default]\n' : ''}    pub ${f.name}: ${rustType(f)},`).join('\n')}
+    #[ts(type = "string")]
+    pub created_at: Timestamp,
+    #[ts(type = "string")]
+    pub updated_at: Timestamp,
+}
+
+#[factory(${Model})]
+pub struct ${Model}Factory;
+
+impl ${Model}Factory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<${Model}> {
+        create!(${Model} {
+${fields.map((f) => `            ${f.name}: ${f.fake},`).join('\n')}
+        })
+    }
+}
+`,
+);
+
+// --- Handlers ----------------------------------------------------------------------------------
+
+const inputFields = fields
+    .map((f) => {
+        const rules = [!f.optional && f.type !== 'bool' ? 'required' : null, f.rule].filter(Boolean);
+        const attributes = [
+            f.type === 'bool' ? '    #[serde(default)]' : null,
+            rules.length ? `    #[validate(${rules.join(', ')})]` : null,
+        ].filter(Boolean);
+        return [...attributes, `    ${f.name}: ${rustType(f)},`].join('\n');
+    })
+    .join('\n');
+
+write(
+    files.handler,
+    `//! ${Plural} in the admin panel (\`npm run make:resource\`). Every staff member with admin access
+//! can manage them; for a dedicated permission, add one to \`Permission\` and wrap the routes in
+//! \`require_permission(...)\`.
+
+use laravel::inertia::{self, Page, props};
+use laravel::model::{create, update};
+use laravel::prelude::*;
+
+use crate::http::precognition::Form;
+use crate::models::${Model};
+
+#[laravel::input(fills = ${Model})]
+#[validate(authenticated)]
+pub struct ${Model}Input {
+${inputFields}
+}
+
+pub async fn index() -> laravel::Result<Page> {
+    let ${table} = ${Model}::query()
+        .order_by(${Model}::id.desc())
+        .paginate(20)
+        .await?
+        .with_query_string();
+
+    Ok(inertia::render("admin/${table}/Index", props! { ${table} }))
+}
+
+pub async fn create() -> Page {
+    inertia::render("admin/${table}/Form", props! { "${singular}" => None::<${Model}> })
+}
+
+pub async fn store(Form(input): Form<${Model}Input>) -> laravel::Result<Redirect> {
+    create!(${Model} { ..input }).await?;
+    inertia::flash("toast", "${Title(singular)} created.")?;
+
+    Ok(redirect!(index))
+}
+
+pub async fn edit(${singular}: ${Model}) -> Page {
+    inertia::render("admin/${table}/Form", props! { "${singular}" => Some(${singular}) })
+}
+
+pub async fn update(mut ${singular}: ${Model}, Form(input): Form<${Model}Input>) -> laravel::Result<Redirect> {
+    update!(${singular} { ..input }).await?;
+    inertia::flash("toast", "${Title(singular)} saved.")?;
+
+    Ok(redirect!(index))
+}
+
+pub async fn destroy(${singular}: ${Model}) -> laravel::Result<Redirect> {
+    ${singular}.delete().await?;
+    inertia::flash("toast", "${Title(singular)} deleted.")?;
+
+    Ok(redirect!(index))
+}
+`,
+);
+
+// --- Vue pages ---------------------------------------------------------------------------------
+
+const strings = new Set([Title(table), `New ${words(singular)}`, `Edit ${words(singular)}`, 'Save', 'Edit']);
+fields.forEach((f) => strings.add(Title(f.name)));
+strings.add(`Delete this ${words(singular)}?`);
+strings.add(`No ${words(table)} yet.`);
+
+// Yes/no fields show a check mark rather than "true"/"false".
+const boolCells = fields
+    .filter((f) => f.type === 'bool')
+    .map(
+        (f) =>
+            `        <template #${f.name}-cell="{ row }">\n            <UIcon v-if="row.original.${f.name}" name="i-lucide-check" class="size-4 text-success" />\n        </template>\n`,
+    )
+    .join('');
+
+const columns = fields
+    .filter((f) => f.type !== 'text')
+    .map((f) => `    { accessorKey: '${f.name}', header: t('${Title(f.name)}') },`)
+    .join('\n');
+
+write(
+    files.index,
+    `<script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui';
+import { computed } from 'vue';
+import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
+import PageActions from '@/admin/components/PageActions.vue';
+import PageMeta from '@/admin/components/PageMeta.vue';
+import { useI18n } from '@/shared/i18n';
+import { route } from '@/shared/routes';
+import type { ${Model} } from '@/shared/types';
+
+defineProps<{ ${table}: { data: ${Model}[] } }>();
+
+const { t } = useI18n();
+
+const columns = computed<TableColumn<${Model}>[]>(() => [
+${columns}
+    { id: 'actions', header: '', meta: { class: { td: 'text-right' } } },
+]);
+</script>
+
+<template>
+    <PageMeta :title="t('${Title(table)}')" />
+    <PageActions>
+        <UButton :label="t('New ${words(singular)}')" icon="i-lucide-plus" :to="route('admin.${table}.create')" />
+    </PageActions>
+
+    <UTable :data="${table}.data" :columns="columns" class="rounded-lg border border-default">
+        <template #empty>{{ t('No ${words(table)} yet.') }}</template>
+${boolCells}        <template #actions-cell="{ row }">
+            <div class="flex justify-end gap-1">
+                <UButton
+                    icon="i-lucide-pencil"
+                    color="neutral"
+                    variant="ghost"
+                    size="sm"
+                    :aria-label="t('Edit')"
+                    :to="route('admin.${table}.edit', { ${singular}: row.original.id })"
+                />
+                <ConfirmDelete
+                    :url="route('admin.${table}.destroy', { ${singular}: row.original.id })"
+                    :title="t('Delete this ${words(singular)}?')"
+                    :description="String(row.original.${label.name} ?? '')"
+                />
+            </div>
+        </template>
+    </UTable>
+</template>
+`,
+);
+
+const formDefaults = fields
+    .map((f) => {
+        const fallback = f.type === 'bool' ? 'false' : f.type === 'int' ? 'null as number | null' : "''";
+        return `    ${f.name}: props.${singular}?.${f.name} ?? ${fallback},`;
+    })
+    .join('\n');
+
+const formFields = fields
+    .map((f) => {
+        const attrs = `name="${f.name}"${!f.optional && f.type !== 'bool' ? ' required' : ''} :error="form.errors.${f.name}"`;
+        const blur = `@blur="form.validate('${f.name}')"`;
+        const control = {
+            string: `<UInput v-model="form.${f.name}" class="w-full" maxlength="255" ${blur} />`,
+            text: `<UTextarea v-model="form.${f.name}" class="w-full" :rows="6" ${blur} />`,
+            int: `<UInput v-model.number="form.${f.name}" type="number" class="w-48" ${blur} />`,
+            bool: `<UCheckbox v-model="form.${f.name}" :label="t('${Title(f.name)}')" />`,
+        }[f.type];
+        const fieldLabel = f.type === 'bool' ? '' : ` :label="t('${Title(f.name)}')"`;
+        return `        <UFormField${fieldLabel} ${attrs}>\n            ${control}\n        </UFormField>`;
+    })
+    .join('\n');
+
+write(
+    files.form,
+    `<script setup lang="ts">
+import { useForm } from '@inertiajs/vue3';
+import PageMeta from '@/admin/components/PageMeta.vue';
+import { useI18n } from '@/shared/i18n';
+import { route } from '@/shared/routes';
+import type { ${Model} } from '@/shared/types';
+
+const props = defineProps<{ ${singular}: ${Model} | null }>();
+
+const { t } = useI18n();
+
+// Precognition: each field is checked against the Rust rules (${Model}Input) as it loses focus.
+const form = useForm(
+    props.${singular} ? 'put' : 'post',
+    props.${singular} ? route('admin.${table}.update', { ${singular}: props.${singular}.id }) : route('admin.${table}.store'),
+    {
+${formDefaults.replaceAll('\n    ', '\n        ').replace(/^ {4}/, '        ')}
+    },
+);
+</script>
+
+<template>
+    <PageMeta :title="${singular} ? t('Edit ${words(singular)}') : t('New ${words(singular)}')" />
+    <form class="max-w-xl space-y-5" novalidate @submit.prevent="form.submit()">
+${formFields}
+        <UButton type="submit" :label="t('Save')" :loading="form.processing" />
+    </form>
+</template>
+`,
+);
+
+// --- Test --------------------------------------------------------------------------------------
+
+const sample = (f, n) =>
+    ({ string: `"${Title(f.name)} ${n}"`, text: `"Some ${words(f.name)}."`, bool: 'true', int: `${n}` })[f.type];
+write(
+    files.test,
+    `//! ${Plural} in the admin (scaffolded by \`npm run make:resource\`; extend with your own rules).
+
+use app::models::{${Model}, User};
+use laravel::testing::prelude::*;
+
+#[laravel::test]
+async fn ${table}_can_be_created_edited_and_deleted(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get("/admin/${table}").acting_as(&admin).await.assert_ok();
+    app.post("/admin/${table}")
+        .acting_as(&admin)
+        .json(json!({ ${fields.map((f) => `"${f.name}": ${sample(f, 1)}`).join(', ')} }))
+        .await
+        .assert_redirect();
+
+    let ${singular} = ${Model}::query().first().await?.expect("it was created");
+    app.put(format!("/admin/${table}/{}", ${singular}.id))
+        .acting_as(&admin)
+        .json(json!({ ${fields.map((f) => `"${f.name}": ${sample(f, 2)}`).join(', ')} }))
+        .await
+        .assert_redirect();
+    assert_eq!(${Model}::find_or_fail(${singular}.id).await?.${label.name}, ${label.optional ? 'Some(' : ''}${sample(label, 2)}${label.type === 'string' || label.type === 'text' ? '.to_owned()' : ''}${label.optional ? ')' : ''});
+
+    app.delete(format!("/admin/${table}/{}", ${singular}.id)).acting_as(&admin).await.assert_redirect();
+    assert_eq!(${Model}::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn ${table}_are_for_staff_only(app: Application) -> laravel::Result<()> {
+    let customer = User::factory().create().await?;
+    let ${singular} = ${Model}::factory().create().await?;
+
+    app.get("/admin/${table}").await.assert_redirect_to("/login");
+    app.get("/admin/${table}").acting_as(&customer).await.assert_forbidden();
+    app.delete(format!("/admin/${table}/{}", ${singular}.id)).acting_as(&customer).await.assert_forbidden();
+
+    Ok(())
+}
+`,
+);
+
+// --- Registration ------------------------------------------------------------------------------
+
+function addSortedModule(path, line) {
+    const lines = readFileSync(path, 'utf8').replaceAll('\r\n', '\n').split('\n');
+    const declarations = lines.filter((l) => l.startsWith('pub mod '));
+    const others = lines.filter((l) => !l.startsWith('pub mod ') && l.trim() !== '');
+    const key = (l) => l.slice('pub mod '.length, -1);
+    const sorted = [...declarations, line].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+    writeFileSync(path, [...others, ...sorted].join('\n') + '\n');
+    console.log(`updated  ${path}`);
+}
+
+addSortedModule('src/http/handlers/admin/mod.rs', `pub mod ${table};`);
+
+// src/models/mod.rs: a private `mod` and a `pub use`, each kept in sorted order.
+{
+    const path = 'src/models/mod.rs';
+    const lines = readFileSync(path, 'utf8').replaceAll('\r\n', '\n').trimEnd().split('\n');
+    const mods = lines.filter((l) => /^(pub )?mod /.test(l));
+    const uses = lines.filter((l) => l.startsWith('pub use '));
+    const rest = lines.filter((l) => !/^(pub )?mod /.test(l) && !l.startsWith('pub use ') && l.trim() !== '');
+    const modName = (l) => l.replace(/^(pub )?mod /, '').replace(';', '');
+    const useName = (l) => l.replace('pub use ', '');
+    mods.push(`mod ${singular};`);
+    uses.push(`pub use ${singular}::{${Model}, ${Model}Factory};`);
+    mods.sort((a, b) => (modName(a) < modName(b) ? -1 : 1));
+    uses.sort((a, b) => (useName(a) < useName(b) ? -1 : 1));
+    writeFileSync(path, [...rest, ...mods, '', ...uses].join('\n') + '\n');
+    console.log(`updated  ${path}`);
+}
+
+const indent = '            ';
+const resourceRoutes = [
+    `route.get("/${table}", admin::${table}::index);`,
+    `route.get("/${table}/create", admin::${table}::create);`,
+    `route.post("/${table}", admin::${table}::store).middleware(precognitive);`,
+    `route.get("/${table}/{${singular}}/edit", admin::${table}::edit);`,
+    `route.put("/${table}/{${singular}}", admin::${table}::update).middleware(precognitive);`,
+    `route.delete("/${table}/{${singular}}", admin::${table}::destroy);`,
+]
+    .map((line) => indent + line)
+    .join('\n');
+writeFileSync(routes, routesSource.replace(marker, `${resourceRoutes}\n\n${marker}`));
+console.log(`updated  ${routes}  (/admin/${table})`);
+
+// Translation keys: added with the English text so the checks pass; translate them.
+for (const locale of readdirSync('resources/lang').filter((code) => code !== 'en')) {
+    const path = `resources/lang/${locale}/admin.json`;
+    const catalog = JSON.parse(readFileSync(path, 'utf8'));
+    const added = [...strings].filter((key) => !(key in catalog));
+    added.forEach((key) => (catalog[key] = key));
+    writeFileSync(path, JSON.stringify(catalog, null, 4) + '\n');
+    if (added.length) console.log(`updated  ${path}  (${added.length} keys to translate: ${added.join(', ')})`);
+}
+
+if (!skipGenerate) {
+    console.log('\nFormatting, then generating TypeScript types and routes...');
+    execFileSync('cargo', ['fmt'], { stdio: 'inherit', shell: true });
+    execFileSync('npm', ['run', '-s', 'check:fix'], { stdio: 'inherit', shell: true });
+    execFileSync('npm', ['run', '-s', 'types:generate'], { stdio: 'inherit', shell: true });
+    execFileSync('npm', ['run', '-s', 'routes:generate'], { stdio: 'inherit', shell: true });
+}
+
+console.log(`
+Next:
+  1. cargo run -- migrate
+  2. Translate the new keys in resources/lang/*/admin.json
+  3. Add the screen to the sidebar in resources/js/admin/layouts/AdminLayout.vue if it needs one
+  4. cargo test ${table}`);

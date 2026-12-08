@@ -243,5 +243,14 @@
     "Body font": "本文のフォント",
     "Heading font": "見出しのフォント",
     "No fonts are built yet: run npm run build. Until then the site uses system fonts.": "フォントがまだビルドされていません。npm run build を実行してください。それまではシステムフォントを使います。",
-    "Same as body text": "本文と同じ"
+    "Same as body text": "本文と同じ",
+    "Messages": "メッセージ",
+    ":count unread": "未読 :count件",
+    "Everything is read.": "すべて既読です。",
+    "Unread": "未読",
+    "No messages yet. They arrive from the contact form at /contact.": "メッセージはまだありません。/contact のお問い合わせフォームから届きます。",
+    "Message from :name": ":nameさんからのメッセージ",
+    "Reply by email": "メールで返信",
+    "Delete this message?": "このメッセージを削除しますか？",
+    "Back to messages": "メッセージ一覧へ"
 }

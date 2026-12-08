@@ -127,3 +127,27 @@ async fn i18n_8_the_audit_log_reads_in_the_viewers_language(app: Application) ->
 
     Ok(())
 }
+
+#[laravel::test]
+async fn i18n_9_every_permission_has_a_japanese_name(app: Application) -> laravel::Result<()> {
+    let untranslated: Vec<&str> = app::models::Permission::ALL
+        .into_iter()
+        .map(|permission| permission.label())
+        .filter(|label| i18n::translate("ja", label) == *label)
+        .collect();
+    assert!(untranslated.is_empty(), "no Japanese name for: {untranslated:#?}");
+
+    // The roles editor shows them in the viewer's language.
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    app.get("/admin/roles/create")
+        .acting_as(&admin)
+        .header("accept-language", "ja")
+        .await
+        .assert_inertia()
+        .contains(
+            "permissions",
+            json!({ "key": "admin.access", "label": "管理画面を開く" }),
+        );
+
+    Ok(())
+}

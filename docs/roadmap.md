@@ -11,7 +11,7 @@ Already built in, but hard-wired rather than modular:
 | `@nuxt/icon` | Nuxt UI icons in the admin, bundled at build time; Lucide components on the site | Two icon systems, no shared `<Icon>` |
 | `@nuxt/fonts` | Done: self-hosted at build time via `laravel-vite-plugin`, metric fallbacks, preloads, font choice in Settings | Not yet a removable module |
 | `@nuxt/image` | `srcset`/`sizes`/lazy for media-library images in Markdown; three fixed sizes at upload | No `<Image>` component, no on-demand sizes, no AVIF, no image CDN providers |
-| `@nuxtjs/seo` | Sitemap, robots, server titles and descriptions, `SeoHead.vue`, slug redirects | No JSON-LD, no OG images |
+| `@nuxtjs/seo` | Sitemap, robots, server titles and descriptions, JSON-LD, `SeoHead.vue`, slug redirects | No OG images |
 | `@nuxtjs/i18n` | Built in | Not a module (fine to keep in core) |
 | `@nuxtjs/color-mode` | Built in | Not a module (fine to keep in core) |
 
@@ -112,7 +112,7 @@ Order chosen by how often a CMS needs them:
 
 | Module | Like | Scope |
 | --- | --- | --- |
-| `cms-seo` | `@nuxtjs/seo` | JSON-LD (Article, Organization, Breadcrumb), OG image generation, per-page SEO fields (server titles and slug redirects are already in core) |
+| `cms-seo` | `@nuxtjs/seo` | OG image generation and per-page SEO fields (server titles, slug redirects and JSON-LD are already in core) |
 | `cms-forms` | Nuxt form modules | Form builder in the admin, submissions inbox, email notifications, spam protection with the existing honeypot |
 | `cms-search` | `@nuxt/content` search | Done in core: `/search` per language on the framework's search; typo tolerance by switching `SEARCH_ENGINE` |
 | `cms-blocks` | `@nuxt/content` components | Structured page blocks (hero, gallery, CTA) alongside Markdown, with live preview |

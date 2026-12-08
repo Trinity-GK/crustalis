@@ -23,6 +23,7 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | `users.manage`, `roles.manage` | Users and roles |
 | `users.impersonate` | View the site as a customer |
 | `menus.manage` | The site's main and footer menus |
+| `messages.read` | The contact form inbox |
 | `settings.manage` | Site settings |
 | `audit.view` | Audit log |
 | `system.manage` | Failed jobs and backups |

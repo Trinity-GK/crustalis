@@ -1,4 +1,5 @@
 mod create_admin;
+mod doctor;
 mod inspire;
 mod maintenance;
 

@@ -5,9 +5,10 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    admin, api_tokens, browser_sessions, dashboard, examples, health, home, impersonations, locales, page_translations,
-    pages, password, password_confirmations, password_reset_links, password_resets, profile, recovery_codes,
-    registrations, search, seo, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
+    admin, api_docs, api_tokens, browser_sessions, contact_messages, dashboard, examples, health, home, impersonations,
+    locales, page_translations, pages, password, password_confirmations, password_reset_links, password_resets,
+    profile, recovery_codes, registrations, search, seo, sessions, two_factor, two_factor_challenges,
+    two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor};
 use crate::http::precognition::precognitive;
@@ -54,7 +55,12 @@ fn site(route: &mut Router) {
     route
         .get("/search", search::index)
         .middleware(Throttle::per_minute(60).bucket("search"));
+    route.get("/contact", contact_messages::create);
+    route
+        .post("/contact", contact_messages::store)
+        .middleware((precognitive, Throttle::per_minute(5).bucket("contact")));
     route.get("/sitemap.xml", seo::sitemap);
+    route.get("/api/docs", api_docs::show);
     route.get("/robots.txt", seo::robots);
 
     route
@@ -265,6 +271,14 @@ fn admin(route: &mut Router) {
                     route
                         .delete("/roles/{role}", admin::roles::destroy)
                         .middleware(require_password);
+                });
+
+            route
+                .middleware(require_permission(Permission::MessagesRead))
+                .group(|route| {
+                    route.get("/messages", admin::contact_messages::index);
+                    route.get("/messages/{contact_message}", admin::contact_messages::show);
+                    route.delete("/messages/{contact_message}", admin::contact_messages::destroy);
                 });
 
             route

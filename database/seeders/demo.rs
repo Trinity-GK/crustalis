@@ -113,7 +113,7 @@ pub async fn demo() -> laravel::Result<()> {
         position: 0,
         label: "Contact",
         labels: r#"{"ja":"お問い合わせ"}"#,
-        url: "mailto:hello@example.test",
+        url: "/contact",
     })
     .await?;
 

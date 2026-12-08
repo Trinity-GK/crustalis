@@ -31,6 +31,10 @@ Uploads ([media.rs](../src/http/handlers/admin/media.rs)) are checked to be real
 
 It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `LIKE`, no extra service). For typo tolerance or many thousands of pages, switch to Meilisearch or Typesense with environment variables; the code doesn't change, and only live pages are indexed ([page.rs](../src/models/page.rs), [search.rs](../src/http/handlers/search.rs)).
 
+## Contact form
+
+`/contact` is a ready-made contact form (link it from a menu). Messages are kept in an inbox at `/admin/messages` (permission `messages.read`), with unread ones marked, and emailed to Settings → Contact email when one is set; replying to the email answers the sender. Bots are kept out by the honeypot and timing check used on sign-up, and a rate limit ([contact_messages.rs](../src/http/handlers/contact_messages.rs)).
+
 ## Menus
 
 The site has a main menu (header) and a footer menu, edited at `/admin/menus` by roles with `menus.manage`. Each item links to a CMS page or a URL, has a label per language, and can open in a new tab; arrows reorder items. Page links follow the page: its current slug, the visitor's language version, and they disappear while the page isn't live. Menus are part of the content cache and every site page receives them in the shared `menus` prop ([menus.rs](../src/support/menus.rs)). Until the main menu has items, the header shows a Home link.
@@ -45,7 +49,7 @@ The public site caches the home list (per language), each page's rendered body a
 
 ## SEO
 
-`/sitemap.xml` (with `hreflang`) and `/robots.txt`. Every public handler sets the `<title>` (`Page · Site name`) and description on the server with `seo::describe` ([seo.rs](../src/support/seo.rs)), so crawlers see them without JavaScript; drafts previewed by staff get `noindex`. Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../resources/js/site/components/SeoHead.vue).
+`/sitemap.xml` (with `hreflang`) and `/robots.txt`. Every public handler sets the `<title>` (`Page · Site name`) and description on the server with `seo::describe` ([seo.rs](../src/support/seo.rs)), so crawlers see them without JavaScript; drafts previewed by staff get `noindex`. Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../resources/js/site/components/SeoHead.vue). Structured data (JSON-LD) is rendered on the server too: `WebSite` and `Organization` on the home page, and an `Article` with dates and a breadcrumb trail on every live page (`seo::describe_site`, `seo::describe_article`).
 
 ## Old addresses
 

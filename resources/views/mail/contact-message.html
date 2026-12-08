@@ -1,0 +1,13 @@
+{#- Sent by src/mail.rs; every string arrives already translated. The message is the visitor's text,
+    escaped like everything else in the template. -#}
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1 lang="{{ lang }}">{{ heading }}</h1>
+    <p><strong>{{ from_label }}:</strong> {{ name }} &lt;{{ email }}&gt;</p>
+    <p style="white-space: pre-wrap">{{ message }}</p>
+    <p>{{ reply }}</p>
+
+    {{ mail.button(button, url) }}
+{% endblock %}

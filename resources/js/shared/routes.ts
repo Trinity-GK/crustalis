@@ -2,6 +2,9 @@
 
 export const routes = {
     'admin.audit_logs.index': { methods: ['GET'], uri: '/admin/audit' },
+    'admin.contact_messages.destroy': { methods: ['DELETE'], uri: '/admin/messages/{contact_message}' },
+    'admin.contact_messages.index': { methods: ['GET'], uri: '/admin/messages' },
+    'admin.contact_messages.show': { methods: ['GET'], uri: '/admin/messages/{contact_message}' },
     'admin.dashboard.show': { methods: ['GET'], uri: '/admin' },
     'admin.examples.chat.index': { methods: ['GET'], uri: '/admin/examples/chat' },
     'admin.examples.chat.store': { methods: ['POST'], uri: '/admin/examples/chat' },
@@ -59,6 +62,8 @@ export const routes = {
     'admin.users.index': { methods: ['GET'], uri: '/admin/users' },
     'admin.users.store': { methods: ['POST'], uri: '/admin/users' },
     'admin.users.update': { methods: ['PUT'], uri: '/admin/users/{user}' },
+    'api_docs.index': { methods: ['GET'], uri: '/api/openapi.json' },
+    'api_docs.show': { methods: ['GET'], uri: '/api/docs' },
     'api_tokens.destroy': { methods: ['DELETE'], uri: '/settings/api-tokens/{personal_access_token}' },
     'api_tokens.index': { methods: ['GET'], uri: '/settings/api-tokens' },
     'api_tokens.store': { methods: ['POST'], uri: '/settings/api-tokens' },
@@ -67,6 +72,8 @@ export const routes = {
     'browser_sessions.destroy': { methods: ['DELETE'], uri: '/settings/sessions/{id}' },
     'browser_sessions.destroy_others': { methods: ['DELETE'], uri: '/settings/sessions' },
     'browser_sessions.index': { methods: ['GET'], uri: '/settings/sessions' },
+    'contact_messages.create': { methods: ['GET'], uri: '/contact' },
+    'contact_messages.store': { methods: ['POST'], uri: '/contact' },
     'dashboard.show': { methods: ['GET'], uri: '/dashboard' },
     'examples.index': { methods: ['GET'], uri: '/examples' },
     'health.show': { methods: ['GET'], uri: '/health' },

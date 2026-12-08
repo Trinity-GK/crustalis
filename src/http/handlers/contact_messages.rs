@@ -1,0 +1,72 @@
+//! The site's contact form at `/contact`: messages are kept for the admin inbox and emailed to the
+//! contact address in Settings. Bots are kept out by the honeypot and a per-visitor rate limit.
+
+use laravel::inertia::{self, Page, props};
+use laravel::mail;
+use laravel::model::create;
+use laravel::prelude::*;
+use laravel::validation::invalid;
+
+use crate::http::precognition::Form;
+use crate::mail::ContactMessageEmail;
+use crate::models::ContactMessage;
+use crate::support::i18n::{self, LocaleConfig};
+use crate::support::{honeypot, seo, settings};
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct NewContactMessage {
+    #[validate(required, max_length(120))]
+    name: String,
+    #[transform(lowercase)]
+    #[validate(required, email, max_length(255))]
+    email: String,
+    #[validate(required, min_length(10), max_length(5000))]
+    message: String,
+    #[serde(default)]
+    website: Option<String>,
+    #[serde(default)]
+    form_token: Option<String>,
+}
+
+pub async fn create() -> laravel::Result<Page> {
+    seo::describe(&i18n::trans("Contact"), None).await?;
+
+    Ok(inertia::render("Contact", props! { "honeypot" => honeypot::issue()? }))
+}
+
+pub async fn store(Form(input): Form<NewContactMessage>) -> laravel::Result<Redirect> {
+    if !honeypot::passes(input.website.as_deref(), input.form_token.as_deref()) {
+        invalid!(message => "We couldn't send your message. Please reload the page and try again.");
+    }
+
+    let message = create!(ContactMessage {
+        name: input.name.trim(),
+        email: &input.email,
+        message: input.message.trim(),
+        locale: i18n::current(),
+    })
+    .await?;
+
+    let site = settings::current().await?;
+    if !site.contact_email.is_empty() {
+        let admin_url = laravel::config()
+            .section::<crate::config::cms::Cms>()
+            .admin_url
+            .clone()
+            .unwrap_or_default();
+
+        mail::to(site.contact_email.as_str())
+            .queue(ContactMessageEmail {
+                inbox_url: format!("{}/admin/messages/{}", admin_url.trim_end_matches('/'), message.id),
+                site_name: site.site_name.clone(),
+                locale: laravel::config().section::<LocaleConfig>().content_default(),
+                message,
+            })
+            .await?;
+    }
+
+    inertia::flash("toast", "Thank you! Your message was sent.")?;
+
+    Ok(Redirect::to("/contact"))
+}
