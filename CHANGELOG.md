@@ -23,6 +23,8 @@ The first release, to be tagged `v0.1.0`.
 - Generated Open Graph images for pages and the site (`/og/...`) for link previews.
 - Modules: optional features in `modules/<name>/` (Rust, Vue pages, admin sidebar entries, translations, migrations, tests), switched on and off with `npm run module:add` and `module:remove`. The examples are the first.
 - Module permissions and settings: a module adds permissions to the roles editor (grouped under its name) and settings staff edit under Admin → Settings, declared in Rust and checked on save. The examples show both.
+- Module checks: a module reports problems in its configuration (`Module::checks`), shown in the startup logs, by `doctor` (an error fails it) and on Admin → System.
+- Admin → Modules: every installed module with its description, version, CMS compatibility, whether it's on (and its env variable), its checks, permissions, tables and a link to its settings. Read-only, for staff with `system.manage`.
 - Generators for people and AI agents: `npm run make:module`, `make:page`, `make:resource`, `make:model` and `make:migration` write working, tested code, list every file they touch, refuse to overwrite, and take `--dry-run`. `--module=<name>` puts resources, models and migrations inside a module. `npm run make` lists them; the `cms-generators` skill tells agents when to use which.
 - The site installs as an app (manifest and generated icons), and a service worker shows an offline page when the network is gone.
 - OpenTelemetry tracing over OTLP, off until an endpoint is set.

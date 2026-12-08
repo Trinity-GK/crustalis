@@ -71,11 +71,15 @@ const preparing = ref(false);
 // Makes every image's copies for phones, tablets and screens in the background, so visitors never
 // wait for one to be made.
 function prepareSizes(): void {
-    router.post(route('admin.media_sizes.store'), {}, {
-        preserveScroll: true,
-        onStart: () => (preparing.value = true),
-        onFinish: () => (preparing.value = false),
-    });
+    router.post(
+        route('admin.media_sizes.store'),
+        {},
+        {
+            preserveScroll: true,
+            onStart: () => (preparing.value = true),
+            onFinish: () => (preparing.value = false),
+        },
+    );
 }
 
 function size(bytes: number): string {

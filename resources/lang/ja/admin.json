@@ -408,5 +408,14 @@
     "Byline": "執筆者",
     "Last reviewed": "最終確認日",
     "Prepare sizes": "サイズを作成",
-    "Make all image sizes for phones, tablets and screens now, so pages load fast.": "スマートフォン・タブレット・画面向けの全画像サイズを今すぐ作成し、ページを速く表示します。"
+    "Make all image sizes for phones, tablets and screens now, so pages load fast.": "スマートフォン・タブレット・画面向けの全画像サイズを今すぐ作成し、ページを速く表示します。",
+    "Modules": "モジュール",
+    "Modules are added and removed with npm run module:add and npm run module:remove, then a rebuild. This page only reports on them.": "モジュールは npm run module:add と npm run module:remove で追加・削除し、再ビルドします。このページは状態を表示するだけです。",
+    "No modules are installed.": "モジュールはインストールされていません。",
+    "Version :version, for CMS :cms": "バージョン :version（CMS :cms 用）",
+    "Switched on by": "有効にする設定",
+    "Always on": "常に有効",
+    "Tables": "テーブル",
+    "Checks": "チェック",
+    "No problems found.": "問題は見つかりませんでした。"
 }

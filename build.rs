@@ -92,6 +92,17 @@ fn main() {
         .map(|name| format!("&{name}::MODULE"))
         .collect::<Vec<_>>()
         .join(", ");
+    writeln!(
+        registry,
+        "\n/// Each installed module's module.json, for Admin → Modules."
+    )
+    .unwrap();
+    writeln!(registry, "pub const MANIFESTS: &[(&str, &str)] = &[").unwrap();
+    for name in &modules {
+        let manifest = slashes(&root.join("modules").join(name).join("module.json"));
+        writeln!(registry, "    ({name:?}, include_str!({manifest:?})),").unwrap();
+    }
+    writeln!(registry, "];").unwrap();
     writeln!(registry, "\nconst INSTALLED: &[&dyn Module] = &[{list}];").unwrap();
     writeln!(
         registry,

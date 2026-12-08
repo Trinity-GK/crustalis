@@ -56,7 +56,7 @@ The **Rust side** is a framework [service provider](https://laravel.com/rust/doc
 
 ## Phase 0: the module system
 
-**Status: done for in-repo modules** (see [Modules](modules.md)). Modules are folders in `modules/` compiled into the app rather than separate crates, since a module crate can't depend on the CMS crate that depends on it; separate crates wait for the core to move into its own crate. Module permissions and settings panels are in too. Still open from the list below: test helpers beyond the ordinary feature tests (6).
+**Status: done for in-repo modules** (see [Modules](modules.md)). Modules are folders in `modules/` compiled into the app rather than separate crates, since a module crate can't depend on the CMS crate that depends on it; separate crates wait for the core to move into its own crate. Module permissions, settings panels, startup checks and test helpers are in too, so every item below is done.
 
 1. Write the `cms-module.json` schema and version compatibility checks (fail the build on an incompatible module).
 2. Add the core hooks above: CSP, permissions, admin nav, settings panels, namespaced props, translations.
@@ -133,7 +133,7 @@ Features "in core" can move into modules later; that is packaging, not missing f
 
 ## Phase 3: ecosystem
 
-- A module registry: a JSON index and a "Modules" admin page listing what's installed and what's available.
+- A module registry: a JSON index of what's available. The "Modules" admin page listing what's installed is done (Admin → Modules).
 - Starter template: `npm run module:new my-module` scaffolds the crate, npm package, manifest and tests.
 - Compatibility CI: each official module is tested against CMS releases.
 - Docs per module, generated from its manifest and config section.

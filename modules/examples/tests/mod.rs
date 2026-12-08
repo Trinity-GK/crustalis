@@ -495,3 +495,53 @@ async fn ex_15_fields_of_a_removed_module_are_ignored(app: Application) -> larav
 
     Ok(())
 }
+
+// --- Admin → Modules -----------------------------------------------------------------------------
+
+#[laravel::test(app = examples_in_production)]
+async fn ex_11_the_modules_page_describes_each_module(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get("/admin/modules")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("admin/Modules")
+        .satisfies("modules", |modules: Vec<serde_json::Value>| {
+            let examples = &modules[0];
+            examples["name"] == "examples"
+                && examples["enabled"] == true
+                && examples["version"] == "0.1.0"
+                && examples["cms"] == ">=0.1.0, <0.2.0"
+                && examples["env"] == serde_json::json!(["EXAMPLES_ENABLED"])
+                && examples["hasSettings"] == true
+                && examples["permissions"][0]["key"] == "examples.announce"
+                && examples["checks"][0]["level"] == "warning"
+        });
+
+    Ok(())
+}
+
+#[laravel::test(app = examples_off)]
+async fn ex_11_a_switched_off_module_is_listed_as_off(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get("/admin/modules")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("modules", |modules: Vec<serde_json::Value>| {
+            modules[0]["enabled"] == false && modules[0]["checks"][0]["level"] == "note"
+        });
+
+    Ok(())
+}
+
+#[laravel::test(app = examples_on)]
+async fn ex_11_the_modules_page_needs_system_manage(app: Application) -> laravel::Result<()> {
+    let editor = staff().await?;
+
+    app.get("/admin/modules").acting_as(&editor).await.assert_forbidden();
+
+    Ok(())
+}

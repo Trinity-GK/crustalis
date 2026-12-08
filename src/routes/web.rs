@@ -400,6 +400,7 @@ fn admin(route: &mut Router) {
                 .middleware(require_permission(Permission::SystemManage))
                 .group(|route| {
                     route.get("/system", admin::system::show);
+                    route.get("/modules", admin::modules::index);
                     route.post("/system/jobs/{job}/retry", admin::system::retry);
                     route.delete("/system/jobs/{job}", admin::system::forget);
                     route

@@ -112,6 +112,10 @@ fn checks(&self, config: &Config) -> Vec<Check> {
 
 Each result is labelled with the module's name and shows up in three places: the startup logs (in every environment, `warn` or `error`), `laravel doctor` (as `⚠ Module reviews: …` or `✗ Module reviews: …`; an error makes it exit 1, like a failing core check) and the "Module checks" card on Admin → System. A module that's switched off isn't asked; it's listed once as "installed but switched off". The examples module warns when `EXAMPLES_ENABLED` is on without `APP_DEBUG`.
 
+### Admin → Modules
+
+Staff with `system.manage` see every installed module on Admin → Modules: its `description`, `version` and `cms` range from `module.json`, whether it's switched on and which `env` variables do it, its checks, its permissions, the `tables` it owns and a link to its settings panel. The page is read-only: add and remove modules with `npm run module:add` / `module:remove` and rebuild. `build.rs` embeds each `module.json` (`modules::MANIFESTS`), so the page works where `modules/` isn't shipped.
+
 ### Blocks
 
 ```rust
