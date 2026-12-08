@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import Image from '@/shared/components/Image.vue';
+import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
+import { route } from '@/shared/routes';
 import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
@@ -64,6 +66,18 @@ async function copyMarkdown(item: MediaItem): Promise<void> {
     });
 }
 
+const preparing = ref(false);
+
+// Makes every image's copies for phones, tablets and screens in the background, so visitors never
+// wait for one to be made.
+function prepareSizes(): void {
+    router.post(route('admin.media_sizes.store'), {}, {
+        preserveScroll: true,
+        onStart: () => (preparing.value = true),
+        onFinish: () => (preparing.value = false),
+    });
+}
+
 function size(bytes: number): string {
     return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
 }
@@ -71,6 +85,18 @@ function size(bytes: number): string {
 
 <template>
     <PageMeta :title="t('Media')" />
+    <PageActions>
+        <UTooltip :text="t('Make all image sizes for phones, tablets and screens now, so pages load fast.')">
+            <UButton
+                :label="t('Prepare sizes')"
+                icon="i-lucide-images"
+                color="neutral"
+                variant="outline"
+                :loading="preparing"
+                @click="prepareSizes"
+            />
+        </UTooltip>
+    </PageActions>
     <UCard class="mb-6">
         <form class="space-y-3" @submit.prevent="submit">
             <UFileUpload

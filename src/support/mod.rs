@@ -16,6 +16,7 @@ pub mod heartbeat;
 pub mod honeypot;
 pub mod i18n;
 pub mod image_providers;
+pub mod image_sizes;
 pub mod images;
 pub mod markdown;
 pub mod menus;

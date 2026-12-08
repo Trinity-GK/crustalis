@@ -9,6 +9,7 @@ use serde::Serialize;
 use crate::config::cms::Cms;
 use crate::models::{ImageSources, Media, MediaUrls, Permission, User};
 use crate::support::audit::Entry;
+use crate::support::image_sizes::PrepareImageSizes;
 use crate::support::{documents, images};
 use ts_rs::TS;
 
@@ -115,6 +116,9 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
         .on("media", media.id)
         .record()
         .await;
+
+    // Make the copies for phones, tablets and screens now, so the first visitors don't wait.
+    PrepareImageSizes { media }.dispatch().await?;
 
     inertia::flash("toast", "Image uploaded.")?;
 

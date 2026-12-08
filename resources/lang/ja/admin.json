@@ -406,5 +406,7 @@
     "New": "新規作成",
     "Nothing here yet.": "まだ何もありません。",
     "Byline": "執筆者",
-    "Last reviewed": "最終確認日"
+    "Last reviewed": "最終確認日",
+    "Prepare sizes": "サイズを作成",
+    "Make all image sizes for phones, tablets and screens now, so pages load fast.": "スマートフォン・タブレット・画面向けの全画像サイズを今すぐ作成し、ページを速く表示します。"
 }

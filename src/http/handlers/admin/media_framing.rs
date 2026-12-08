@@ -10,6 +10,7 @@ use laravel::validation::invalid;
 use crate::models::{Media, Permission, User};
 use crate::support::audit::Entry;
 use crate::support::content_cache;
+use crate::support::image_sizes::PrepareImageSizes;
 use crate::support::images::Crop;
 
 #[laravel::input]
@@ -62,6 +63,7 @@ pub async fn update(
 
     // Cached pages carry the old image URLs, which `/img` no longer serves.
     content_cache::changed().await?;
+    PrepareImageSizes { media: media.clone() }.dispatch().await?;
 
     Entry::new(
         "media.framed",
