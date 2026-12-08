@@ -7,7 +7,7 @@
 # A second, small image (target `ssr`) renders the public site's first HTML on the server.
 
 # --- Frontend: both Vite bundles, plus the site's server-rendering bundle ------
-FROM node:24-bookworm-slim AS assets
+FROM node:26-bookworm-slim AS assets
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -19,7 +19,7 @@ RUN npm run build:ssr
 
 # --- SSR: renders the public site's pages for the site container ---------------
 # The bundle carries its own dependencies (Vite `ssr.noExternal`), so it needs only Node.
-FROM node:24-bookworm-slim AS ssr
+FROM node:26-bookworm-slim AS ssr
 WORKDIR /app
 COPY --from=assets --chown=node:node /app/bootstrap/ssr ./bootstrap/ssr
 RUN echo '{"type":"module"}' > package.json
