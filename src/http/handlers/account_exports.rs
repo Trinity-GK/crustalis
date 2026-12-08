@@ -1,5 +1,6 @@
 //! "Download my data": everything the CMS keeps about the signed-in person, as one JSON file
-//! (GDPR article 15 and 20). Secrets (password hash, 2FA secret, token hashes) are left out.
+//! (GDPR article 15 and 20). Secrets (password hash, 2FA secret, token hashes, passkey keys) are
+//! left out.
 
 use laravel::db::{self, col};
 use laravel::http::Download;
@@ -7,7 +8,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use crate::models::{AuditLog, ContactMessage, Media, Page, PersonalAccessToken, User};
+use crate::models::{AuditLog, ContactMessage, Media, Page, Passkey, PersonalAccessToken, SocialAccount, User};
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Download> {
     let export = json!({
@@ -26,6 +27,8 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<D
         },
         "sessions": sessions(&user).await?,
         "api_tokens": api_tokens(&user).await?,
+        "passkeys": passkeys(&user).await?,
+        "linked_accounts": linked_accounts(&user).await?,
         "activity": activity(&user).await?,
         "pages_written": pages(&user).await?,
         "media_uploaded": media(&user).await?,
@@ -65,6 +68,26 @@ async fn api_tokens(user: &User) -> laravel::Result<Value> {
                 "created_at": token.created_at,
             })
         })
+        .collect())
+}
+
+async fn passkeys(user: &User) -> laravel::Result<Value> {
+    Ok(Passkey::query()
+        .filter(Passkey::user_id.eq(user.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|passkey| json!({ "name": passkey.name, "last_used_at": passkey.last_used_at, "created_at": passkey.created_at }))
+        .collect())
+}
+
+async fn linked_accounts(user: &User) -> laravel::Result<Value> {
+    Ok(SocialAccount::query()
+        .filter(SocialAccount::user_id.eq(user.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|account| json!({ "provider": account.provider.as_str(), "linked_at": account.created_at }))
         .collect())
 }
 

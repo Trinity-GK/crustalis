@@ -36,6 +36,7 @@ totp-rs = { version = "6", features = ["qr", "gen_secret", "otpauth"] }
 tracing = "0.1"
 ts-rs = { version = "12", features = ["serde-json-impl", "no-serde-warnings"] }
 url = "2"
+webauthn_rp = { version = "0.3", default-features = false, features = ["serde_relaxed", "serializable_server_state"] }
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]

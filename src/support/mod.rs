@@ -12,6 +12,7 @@ pub mod images;
 pub mod markdown;
 pub mod menus;
 pub mod page_paths;
+pub mod passkeys;
 pub mod queue_info;
 pub mod realtime;
 pub mod request_info;

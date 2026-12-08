@@ -9,7 +9,7 @@ use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 
 use crate::emit;
-use crate::events::{Login, RecoveryCodeUsed, TwoFactorChallengeFailed};
+use crate::events::{Login, LoginMethod, RecoveryCodeUsed, TwoFactorChallengeFailed};
 use crate::http::handlers::{dashboard, sessions};
 use crate::mail::TwoFactorAlertEmail;
 use crate::models::User;
@@ -139,7 +139,7 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Challe
     emit!(Login {
         user_id: user.id,
         remember: pending.remember,
-        via_two_factor: true,
+        method: LoginMethod::TwoFactor,
     });
 
     Ok(Redirect::intended(dashboard::show, ()))

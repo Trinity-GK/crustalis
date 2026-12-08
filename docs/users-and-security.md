@@ -6,6 +6,7 @@
 - **Email verification:** new accounts get a signed link (60 minutes) and confirm it before the dashboard, API tokens or the admin panel (`REQUIRE_EMAIL_VERIFICATION`, on by default). Changing the address asks again, and the old address is told about the change.
 - **Breached passwords:** new passwords are checked against Have I Been Pwned with k-anonymity: only the first five characters of the password's SHA-1 hash leave the server, and the padded reply is searched locally (`PASSWORD_BREACH_CHECK`). If the service doesn't answer within 3 seconds, the password is accepted.
 - **Your data:** Settings → Your data downloads everything kept about the person as JSON (after a password confirmation) or deletes the account with its sessions, tokens and contact messages. Pages they wrote stay, without an author; the last admin can't delete themselves.
+- **Other ways to sign in:** a one-time link by email (15 minutes, used by pressing a button so mail scanners can't spend it; `MAGIC_LINKS_ENABLED`), Google, GitHub or Microsoft accounts (`SOCIAL_PROVIDERS`), and passkeys (below). A linked account must share a *confirmed* email address; linking one to an account whose address was never confirmed removes that account's password, so whoever signed up with someone else's address first loses access. Authenticator-app 2FA still applies to email links and linked accounts.
 - Bot protection on public forms: a honeypot field and a minimum fill time.
 - The first admin is created on the command line: `user:create-admin`.
 - Suspended users are signed out on their next request.
@@ -13,6 +14,12 @@
 ## Two-factor authentication
 
 TOTP (any authenticator app) with 8 single-use recovery codes. Codes can't be reused inside their 30-second window, challenges expire after 5 minutes and lock after 5 wrong codes, and secrets are encrypted with `APP_KEY`. Staff must enable it before opening the admin (`REQUIRE_STAFF_2FA`, on by default). Admins can reset another user's 2FA.
+
+## Passkeys
+
+Settings → Passkeys adds a passkey (Face ID, Touch ID, Windows Hello, an Android phone or a security key) after a password confirmation; "Sign in with a passkey" on the login page then signs in without a password. Only the public key is stored, the browser only offers it on this site's own domain, and user verification (fingerprint, face or PIN) is required, so a passkey sign-in counts as two factors and skips the authenticator-app code; staff may use one instead of TOTP.
+
+The relying party is the service's own `APP_URL`, never the request's `Host` header (a phishing proxy could set that). Browsers refuse IP addresses, so passkeys are hidden when `APP_URL` is like `http://127.0.0.1:8000`; use `http://localhost:8000` locally. Site and admin are separate relying parties: a passkey made on one isn't offered on the other.
 
 ## Roles and permissions
 

@@ -6,7 +6,7 @@ use laravel::model::{Created, Deleted, Updated};
 use serde_json::json;
 
 use crate::events::{
-    ContentChanged, Failed, Lockout, Login, Logout, OtherDeviceLogout, PasswordConfirmed, PasswordReset,
+    ContentChanged, Failed, Lockout, Login, LoginMethod, Logout, OtherDeviceLogout, PasswordConfirmed, PasswordReset,
     PasswordResetLinkSent, PasswordUpdated, RecoveryCodeUsed, RecoveryCodesGenerated, Registered, SessionRevoked,
     TwoFactorChallengeFailed, TwoFactorDisabled, TwoFactorEnabled,
 };
@@ -25,16 +25,18 @@ pub async fn audit_registered(event: Event<Registered>) {
 
 #[listener]
 pub async fn audit_login(event: Event<Login>) {
-    let how = if event.via_two_factor {
-        "with 2FA"
-    } else {
-        "with a password"
+    let description = match event.method {
+        LoginMethod::Password => "Signed in with a password",
+        LoginMethod::TwoFactor => "Signed in with 2FA",
+        LoginMethod::MagicLink => "Signed in with an email link",
+        LoginMethod::Social => "Signed in with a linked account",
+        LoginMethod::Passkey => "Signed in with a passkey",
     };
 
-    Entry::new("auth.login", format!("Signed in {how}"))
+    Entry::new("auth.login", description)
         .by(event.user_id)
         .on("user", event.user_id)
-        .with(json!({ "remember": event.remember, "two_factor": event.via_two_factor }))
+        .with(json!({ "remember": event.remember, "method": event.method.as_str() }))
         .record()
         .await;
 }

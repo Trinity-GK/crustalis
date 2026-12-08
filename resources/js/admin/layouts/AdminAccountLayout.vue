@@ -30,6 +30,12 @@ const sections = computed<NavigationMenuItem[]>(() => [
         active: page.url.startsWith('/settings/two-factor'),
     },
     {
+        label: t('Passkeys'),
+        icon: 'i-lucide-fingerprint',
+        to: '/settings/passkeys',
+        active: page.url.startsWith('/settings/passkeys'),
+    },
+    {
         label: t('Sessions'),
         icon: 'i-lucide-monitor-smartphone',
         to: '/settings/sessions',

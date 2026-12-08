@@ -1,15 +1,18 @@
 use laravel::auth::Auth;
+use laravel::config::Section;
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
+use crate::config::cms::Cms;
 use crate::emit;
-use crate::events::{Failed, Lockout, Login as LoggedIn, Logout};
-use crate::http::handlers::dashboard;
+use crate::events::{Failed, Lockout, Login as LoggedIn, LoginMethod, Logout};
 use crate::http::handlers::two_factor_challenges::{self, PendingLogin};
+use crate::http::handlers::{dashboard, social_logins};
 use crate::models::User;
+use crate::support::passkeys;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -24,8 +27,15 @@ pub struct Login {
 }
 
 #[laravel::auth::page(login)]
-pub async fn create() -> Page {
-    inertia::render("auth/Login", props! {})
+pub async fn create(cms: Section<Cms>) -> Page {
+    inertia::render(
+        "auth/Login",
+        props! {
+            "socialProviders" => social_logins::providers(&cms),
+            "magicLinks" => cms.magic_links_enabled,
+            "passkeys" => passkeys::available(),
+        },
+    )
 }
 
 /// Wrong passwords allowed per account per hour from all addresses together, on top of the
@@ -76,7 +86,7 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     emit!(LoggedIn {
         user_id: user.id,
         remember: login.remember,
-        via_two_factor: false,
+        method: LoginMethod::Password,
     });
 
     Ok(Redirect::intended(dashboard::show, ()))

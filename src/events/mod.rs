@@ -12,7 +12,29 @@ pub struct Registered {
 pub struct Login {
     pub user_id: u64,
     pub remember: bool,
-    pub via_two_factor: bool,
+    pub method: LoginMethod,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoginMethod {
+    Password,
+    /// A password (or email link) followed by an authenticator-app or recovery code.
+    TwoFactor,
+    MagicLink,
+    Social,
+    Passkey,
+}
+
+impl LoginMethod {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Password => "password",
+            Self::TwoFactor => "two_factor",
+            Self::MagicLink => "magic_link",
+            Self::Social => "social",
+            Self::Passkey => "passkey",
+        }
+    }
 }
 
 #[derive(Event)]

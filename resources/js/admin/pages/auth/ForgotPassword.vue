@@ -2,8 +2,12 @@
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useForm } from '@inertiajs/vue3';
 import { useI18n } from '@/shared/i18n';
+import type { Honeypot } from '@/shared/types';
 
-const form = useForm({ email: '' });
+const props = defineProps<{ honeypot: Honeypot }>();
+
+// The server ignores requests without the timing token (see support/honeypot.rs).
+const form = useForm({ email: '', website: '', form_token: props.honeypot.token });
 
 const { t } = useI18n();
 </script>

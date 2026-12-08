@@ -6,7 +6,7 @@ setup('sign in to the admin panel', async ({ page }) => {
     await page.goto(`${ADMIN_URL}/login`);
     await page.getByLabel('Email').fill('demo-admin@example.test');
     await page.getByLabel('Password').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
     await expect(page).toHaveURL(`${ADMIN_URL}/admin`);
     await page.context().storageState({ path: AUTH.admin });

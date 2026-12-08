@@ -44,7 +44,19 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **AUTH-11** With `REQUIRE_EMAIL_VERIFICATION` on (the default), a new account gets a signed link (valid 60 minutes, for that account and address only) and confirms it before the dashboard, API tokens or the admin panel; until then those redirect to `/verify-email` (JSON requests get `403`). Profile and password settings stay open, so a mistyped address can be fixed.
 - **AUTH-12** Changing the email address clears its confirmation and sends a new link to the new address; the old address gets an email saying it changed.
 - **AUTH-13** A new password (sign-up, change, reset, set by an admin) that appears in Have I Been Pwned is refused. Only the first five characters of its SHA-1 hash are sent; if the service can't be reached within 3 seconds the password is accepted.
-- **GDPR-1** Anyone signed in can download what the CMS keeps about them as JSON (profile, sessions, API tokens, audit entries by or about them, pages written, media uploaded, contact messages from their address) after confirming their password. Password hashes, 2FA secrets and token hashes are never included.
+- **SOCIAL-1** Only providers listed in `SOCIAL_PROVIDERS` (google, github, microsoft) are offered; others return `404`. Someone new signs up through a provider only if it shares a confirmed email address, and the account starts confirmed with a random password.
+- **SOCIAL-2** A returning person is found by the provider's ID for them, even if their email changed there.
+- **SOCIAL-3** A provider address that isn't confirmed never links or signs up. Linking to an existing account whose address was never confirmed first replaces its password and remember token, then marks the address confirmed.
+- **SOCIAL-4** Authenticator-app 2FA still applies; with registration off no account is created; cancelling at the provider goes back to the login page. Suspended accounts can't sign in.
+- **LINK-1** With `MAGIC_LINKS_ENABLED` (the default), `/login/link` emails a link valid for 15 minutes. Opening it shows a button; pressing the button signs in and spends the link, so a mail scanner opening it changes nothing.
+- **LINK-2** Unknown and suspended addresses get the same answer as real ones, and no email.
+- **LINK-3** Authenticator-app 2FA still applies after the link.
+- **PASSKEY-1** Settings → Passkeys needs a recent password confirmation and lists only your own passkeys, never their keys or IDs. At most 10 per account.
+- **PASSKEY-2** The browser is asked for a resident passkey with user verification, for the `APP_URL` host; your other passkeys are excluded so a device isn't registered twice.
+- **PASSKEY-3** A registration or sign-in answer is accepted only for a ceremony this session started (once, within 5 minutes), from the `APP_URL` origin, with a valid signature. A passkey sign-in skips the authenticator-app code (it is two factors already).
+- **PASSKEY-4** You can rename and remove only your own passkeys (others get `404`).
+- **PASSKEY-5** With an IP address as `APP_URL`, passkeys aren't offered and their endpoints return `404`.
+- **GDPR-1** Anyone signed in can download what the CMS keeps about them as JSON (profile, sessions, API tokens, passkey names, linked accounts, audit entries by or about them, pages written, media uploaded, contact messages from their address) after confirming their password. Password hashes, 2FA secrets, token hashes and passkey keys are never included.
 - **GDPR-2** Anyone can delete their own account with their current password: the account, its sessions, API tokens and contact messages from its address go; pages they wrote stay without an author and audit entries stay without naming them. The only admin can't delete themselves. Not available while impersonating.
 - **BOT-1** Sign-up has a hidden honeypot field and an encrypted timestamp. A request that fills the trap, has no valid timestamp, or arrives within 2 seconds of the form loading (or more than a day later) is refused.
 - **BOT-2** A password-reset request that fails the same check gets the normal success message, but no email is sent.

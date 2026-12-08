@@ -1,0 +1,72 @@
+//! Signing in with a one-time link sent by email.
+
+use app::mail::MagicLinkEmail;
+use app::models::User;
+use app::support::honeypot;
+use laravel::testing::prelude::*;
+
+/// Asks for a link for `email` the way the form does, and returns the path of the link sent, if any.
+async fn request_link(app: &Application, email: &str) -> laravel::Result<Option<String>> {
+    let mail = laravel::mail::fake();
+    let token = honeypot::issue()?.token;
+    app.travel(3.seconds());
+
+    app.post("/login/link")
+        .form([("email", email), ("form_token", token.as_str())])
+        .await
+        .assert_redirect()
+        .assert_session_has("status", "If that email has an account, we've sent it a sign-in link.");
+
+    Ok(mail.queued::<MagicLinkEmail>().first().map(|email| {
+        let url = &email.mailable().url;
+        url[url.find("/login/link/").unwrap()..].to_owned()
+    }))
+}
+
+#[laravel::test]
+async fn link_1_a_link_signs_in_once(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let link = request_link(&app, &user.email).await?.expect("a link was sent");
+
+    // Opening it (as a mail scanner would) doesn't use it up.
+    app.get(&link).await.assert_ok().assert_guest();
+    app.get(&link).await.assert_ok();
+
+    app.post(&link)
+        .await
+        .assert_redirect_to("/dashboard")
+        .assert_authenticated_as(&user);
+    app.post(&link).await.assert_redirect_to("/login/link").assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn link_2_unknown_and_suspended_addresses_get_the_same_answer_and_no_link(
+    app: Application,
+) -> laravel::Result<()> {
+    assert!(request_link(&app, "nobody@example.com").await?.is_none());
+
+    let suspended = User::factory().suspended().create().await?;
+    assert!(request_link(&app, &suspended.email).await?.is_none());
+
+    app.post("/login/link/not-a-real-token")
+        .await
+        .assert_redirect_to("/login/link")
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn link_3_two_factor_still_applies(app: Application) -> laravel::Result<()> {
+    let user = User::factory().with_two_factor().create().await?;
+    let link = request_link(&app, &user.email).await?.unwrap();
+
+    app.post(&link)
+        .await
+        .assert_redirect_to("/two-factor-challenge")
+        .assert_guest();
+
+    Ok(())
+}

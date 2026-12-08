@@ -24,6 +24,15 @@ pub struct Cms {
     #[env("REQUIRE_EMAIL_VERIFICATION", default = true)]
     pub require_email_verification: bool,
 
+    /// Whether people may ask for a one-time sign-in link by email instead of typing their password.
+    #[env("MAGIC_LINKS_ENABLED", default = true)]
+    pub magic_links_enabled: bool,
+
+    /// The providers people may sign in with, comma separated: `google`, `github`, `microsoft`.
+    /// Each also needs its `{PROVIDER}_CLIENT_ID` and `{PROVIDER}_CLIENT_SECRET`.
+    #[env("SOCIAL_PROVIDERS", separator = ",")]
+    pub social_providers: Vec<String>,
+
     /// How long support staff may view the site as a customer before the session ends by itself.
     #[env("IMPERSONATION_MINUTES", default = 60)]
     pub impersonation_minutes: i64,

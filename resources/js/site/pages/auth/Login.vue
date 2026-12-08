@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import { Fingerprint } from '@lucide/vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import InputError from '@/site/components/InputError.vue';
+import SocialButtons from '@/site/components/SocialButtons.vue';
 import AuthLayout from '@/site/layouts/AuthLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
 import { useI18n } from '@/shared/i18n';
+import { usePasskeys } from '@/shared/passkeys';
+
+defineProps<{ socialProviders: string[]; magicLinks: boolean; passkeys: boolean }>();
 
 const { t } = useI18n();
 
@@ -15,6 +21,14 @@ const form = useForm({ email: '', password: '', remember: false });
 
 function submit(): void {
     form.post('/login', { onFinish: () => form.reset('password') });
+}
+
+const passkey = usePasskeys();
+const passkeyError = ref<string | undefined>();
+
+function signInWithPasskey(): Promise<void> {
+    passkeyError.value = undefined;
+    return passkey.signIn((errors) => (passkeyError.value = errors.credential));
 }
 </script>
 
@@ -60,6 +74,21 @@ function submit(): void {
 
             <Button type="submit" class="w-full" :disabled="form.processing">{{ t(`Log in`) }}</Button>
         </form>
+
+        <template v-if="passkeys && passkey.available.value">
+            <Button variant="outline" class="mt-2 w-full" :disabled="passkey.busy.value" @click="signInWithPasskey">
+                <Fingerprint />
+                {{ t(`Sign in with a passkey`) }}
+            </Button>
+            <InputError :message="passkeyError" class="mt-1" />
+            <InputError v-if="passkey.failed.value" :message="t(`That didn't work. Try again.`)" class="mt-1" />
+        </template>
+
+        <Button v-if="magicLinks" variant="ghost" class="mt-2 w-full" as-child>
+            <Link href="/login/link">{{ t(`Email me a sign-in link instead`) }}</Link>
+        </Button>
+
+        <SocialButtons :providers="socialProviders" class="mt-4" />
 
         <template #footer>
             <p v-if="page.props.canRegister" class="text-sm text-muted-foreground">
