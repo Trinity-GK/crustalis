@@ -315,6 +315,23 @@
         "Choose on or off.": "オンかオフを選んでください。",
         "Choose a whole number in the allowed range.": "許可された範囲内の整数を選んでください。",
         "Choose one of the options.": "選択肢から選んでください。",
-        "Updated the “:name” settings": "「:name」の設定を更新しました"
+        "Updated the “:name” settings": "「:name」の設定を更新しました",
+        "Blog": "ブログ",
+        "Saved.": "保存しました。",
+        "Moved to the trash.": "ゴミ箱に移動しました。",
+        "View all posts, including drafts": "下書きを含むすべての投稿の閲覧",
+        "Create posts": "投稿の作成",
+        "Edit posts": "投稿の編集",
+        "Publish and unpublish posts": "投稿の公開・非公開",
+        "Delete and restore posts": "投稿の削除・復元",
+        "Created post “:title”": "投稿「:title」を作成しました",
+        "Saved post “:title”": "投稿「:title」を保存しました",
+        "Moved post “:title” to the trash": "投稿「:title」をゴミ箱に移動しました",
+        "Your role can't publish this. Save it as a draft for an editor to publish.": "あなたのロールでは公開できません。下書きとして保存し、編集者に公開を依頼してください。",
+        "Your role can't change published items or publish them.": "あなたのロールでは公開済みの項目の変更や公開はできません。",
+        "This field is not part of this content type.": "この項目はこのコンテンツタイプにありません。",
+        "The byline may not be longer than 120 characters.": "執筆者は120文字以内で入力してください。",
+        "The byline must be a single line of text.": "執筆者は1行で入力してください。",
+        "The last reviewed must be a date.": "最終確認日は日付で入力してください。"
     }
 }

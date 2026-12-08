@@ -398,5 +398,13 @@
     "The last off-site copy failed (:when)": "前回のオフサイトコピーに失敗しました（:when）",
     "Off-site copies go to :disk; none has been made yet.": "オフサイトコピーの保存先は :disk です。まだコピーはありません。",
     "Encrypted before upload.": "アップロード前に暗号化されます。",
-    "Not encrypted: set BACKUP_ENCRYPTION_KEY.": "暗号化されていません: BACKUP_ENCRYPTION_KEY を設定してください。"
+    "Not encrypted: set BACKUP_ENCRYPTION_KEY.": "暗号化されていません: BACKUP_ENCRYPTION_KEY を設定してください。",
+    "Posts": "投稿",
+    "Post": "投稿",
+    "Translations": "翻訳",
+    "Date": "日付",
+    "New": "新規作成",
+    "Nothing here yet.": "まだ何もありません。",
+    "Byline": "執筆者",
+    "Last reviewed": "最終確認日"
 }

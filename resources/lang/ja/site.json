@@ -181,5 +181,9 @@
     "Reject all": "すべて拒否",
     "Save choices": "選択を保存",
     "Accept all": "すべて許可",
-    "Privacy choices": "プライバシー設定"
+    "Privacy choices": "プライバシー設定",
+    "Blog": "ブログ",
+    "No posts yet.": "まだ投稿はありません。",
+    "Byline": "執筆者",
+    "Last reviewed": "最終確認日"
 }

@@ -3,7 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import Icon from '@/shared/components/Icon.vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription } from '@/site/components/ui/alert';
-import type { LocalizedPage, PageAlternate, PageCrumb, PageTag } from '@/shared/types';
+import type { LocalizedPage, PageAlternate, PageCrumb, PageTag, ShownField } from '@/shared/types';
 import { formatDate, LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 
 const { t, locale } = useI18n();
@@ -14,6 +14,7 @@ const props = defineProps<{
     alternates: PageAlternate[];
     ancestors: PageCrumb[];
     tags: PageTag[];
+    fields: ShownField[];
     bodyHtml: string;
     ogImage: string;
 }>();
@@ -27,6 +28,12 @@ const scheduled =
 const published = props.page.published_at
     ? formatDate(props.page.published_at, locale.value, { dateStyle: 'long' })
     : null;
+
+function fieldValue(field: ShownField): string {
+    return field.kind === 'date'
+        ? formatDate(field.value, locale.value, { dateStyle: 'long', timeZone: 'UTC' })
+        : field.value;
+}
 
 const others = props.alternates.filter((alternate) => alternate.locale !== props.page.locale);
 
@@ -84,6 +91,12 @@ function absolute(path: string): string {
                 <p v-if="published" class="mb-2 text-sm text-muted-foreground">{{ published }}</p>
                 <h1 class="text-4xl font-semibold tracking-tight text-balance">{{ page.title }}</h1>
                 <p v-if="page.excerpt" class="mt-3 text-xl text-muted-foreground">{{ page.excerpt }}</p>
+                <dl v-if="fields.length" class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+                    <div v-for="field in fields" :key="field.key" class="flex gap-1.5">
+                        <dt>{{ t(field.label) }}:</dt>
+                        <dd class="text-foreground">{{ fieldValue(field) }}</dd>
+                    </div>
+                </dl>
                 <p v-if="others.length" class="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     <Icon name="lucide:languages" class="size-4" />
                     {{ t('Also in') }}

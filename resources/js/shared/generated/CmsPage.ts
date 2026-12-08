@@ -3,6 +3,14 @@ import type { PageStatus } from "./PageStatus";
 
 export type CmsPage = { id: number, author_id: number | null, 
 /**
+ * The key of its type in `support::content_types`, like `page` or `post`.
+ */
+content_type: string, 
+/**
+ * The type's own fields as a JSON object, checked against its schema when saved.
+ */
+fields: string | null, 
+/**
  * The page this one sits under, if any.
  */
 parent_id: number | null, title: string, slug: string, 
