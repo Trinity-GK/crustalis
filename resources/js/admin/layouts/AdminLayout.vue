@@ -3,6 +3,7 @@ import { useUiLocale } from '@/admin/lib/locale';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { computed } from 'vue';
+import CommandPalette from '@/admin/components/CommandPalette.vue';
 import FlashToaster from '@/admin/components/FlashToaster.vue';
 import LanguageSwitcher from '@/admin/components/LanguageSwitcher.vue';
 import ThemeToggle from '@/admin/components/ThemeToggle.vue';
@@ -54,6 +55,9 @@ const items = computed<NavigationMenuItem[][]>(() => [
     ],
 ]);
 
+// Everything in the sidebar is also in the command palette.
+const destinations = computed(() => [...items.value[0], ...items.value[1]]);
+
 function logout(): void {
     router.post('/logout');
 }
@@ -67,6 +71,7 @@ const uiLocale = useUiLocale();
         <FlashToaster />
 
         <UDashboardGroup>
+            <CommandPalette :navigation="destinations" />
             <UDashboardSidebar collapsible :ui="{ footer: 'border-t border-default' }">
                 <template #header="{ collapsed }">
                     <div class="flex items-center gap-2 px-1 font-semibold">
@@ -76,6 +81,7 @@ const uiLocale = useUiLocale();
                 </template>
 
                 <template #default="{ collapsed }">
+                    <UDashboardSearchButton :collapsed="collapsed" :label="t('Search…')" />
                     <UNavigationMenu :items="items[0]" orientation="vertical" :collapsed="collapsed" />
                     <UNavigationMenu :items="items[1]" orientation="vertical" :collapsed="collapsed" class="mt-auto" />
                 </template>

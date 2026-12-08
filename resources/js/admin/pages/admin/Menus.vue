@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { router, useForm } from '@inertiajs/vue3';
 import type { TabsItem } from '@nuxt/ui';
 import { computed, ref } from 'vue';
@@ -154,6 +155,8 @@ function target(entry: EditableMenuItem): string {
     if (entry.pageId) return entry.pageTitle ? t('Page: :title', { title: entry.pageTitle }) : t('Page removed');
     return entry.url ?? '';
 }
+
+useUnsavedChanges(draft);
 </script>
 
 <template>

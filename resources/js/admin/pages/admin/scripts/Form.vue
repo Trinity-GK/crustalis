@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useForm } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
@@ -29,6 +30,8 @@ const categoryItems = props.categories.map((value) => ({
     value,
     label: value === 'analytics' ? t('Analytics') : t('Marketing'),
 }));
+
+useUnsavedChanges(form);
 </script>
 
 <template>

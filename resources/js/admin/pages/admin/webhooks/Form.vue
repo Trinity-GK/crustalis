@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { router, useForm } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
@@ -48,6 +49,8 @@ function ping(): void {
         router.post(route('admin.webhook_pings.store', { webhook: props.webhook.id }), {}, { preserveScroll: true });
     }
 }
+
+useUnsavedChanges(form);
 </script>
 
 <template>

@@ -112,6 +112,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **IMAGE-3** `IMAGE_PROVIDER` hands resizing to imgproxy (signed with `IMGPROXY_KEY`/`IMGPROXY_SALT`) or Cloudflare. URLs are built on the server, and the provider's origin joins the CSP. If imgproxy has no key and salt, or the provider is unknown, images are resized locally and a startup warning names the missing setting.
 - **PAGE-15** The page editor previews Markdown exactly as the site renders it and can insert images from the media library; both are open to anyone who can write pages, and closed to everyone else.
 - **PAGE-16** A publisher can schedule a page by giving it a publish time in the future. Until then it's hidden from visitors exactly like a draft (404, not in lists, menus, search, feeds or the sitemap) while staff can preview it; at that time it goes live by itself, and the site's caches refresh within a minute (`pages:publish-scheduled`, `SCHEDULE_PUBLISH`). Moving a live page's publish time to later takes it offline until then.
+- **PAGE-18** Anyone who can create pages can duplicate one that isn't in the trash: the copy is a draft with the same text, parent, tags and translations, titled "… (copy)", with the first free slug (`about-copy`, `about-copy-2`…) in each language. It opens in the editor and is in the audit log.
 - **PAGE-17** A page can sit under another page (8 levels at most); its address is its parents' slugs and its own (`/pages/about/team`), and translations use the parents' translated slugs where they exist. A page can't be put under itself or a page below it. Renaming or moving a page moves everything below it, and any earlier path redirects (`301`) to the current one. Live parents appear as a breadcrumb trail, on the page and in its structured data; a parent that isn't live is left out.
 - **SVC-8** *(design)* Admin layouts stay mounted while pages change; navigating never rebuilds the sidebar or loses toasts.
 - **SVC-6** *(design)* Only the public site is rendered on the server; the admin panel always renders in the browser. If the SSR server is unavailable, pages still work, rendered in the browser.
@@ -261,6 +262,8 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 
 - **ADMIN-1** An admin can't remove their own admin role, suspend themselves, or delete themselves, so there's always at least one admin who can log in.
 - **ADMIN-2** Setting a new password for another user signs that user out everywhere.
+- **ADMIN-4** The admin's command palette (Ctrl+K / ⌘K) lists the screens the user may open, a few common actions, and pages whose title or slug matches what they type (`/admin/page-search`), which only people who may see the pages list can search; trashed pages aren't listed.
+- **ADMIN-5** *(design)* Admin forms ask before leaving with unsaved changes, whether by a link, back/forward or closing the tab; saving resets that. Media uploads accept several files at once, dropped or chosen, each checked like a single upload.
 - **ADMIN-3** *(design)* The first admin is created from the command line (`user:create-admin`), never through a web form.
 
 ## Validation

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import type { FontChoice, SiteSettings } from '@/shared/types';
 import { useForm } from '@inertiajs/vue3';
@@ -27,6 +28,8 @@ const form = useForm('put', '/admin/settings', {
 const families = computed(() => props.fonts.map((font) => ({ label: font.family, value: font.alias })));
 const bodyFonts = computed(() => [{ label: t('System font'), value: 'system' }, ...families.value]);
 const headingFonts = computed(() => [{ label: t('Same as body text'), value: 'system' }, ...families.value]);
+
+useUnsavedChanges(form);
 </script>
 
 <template>

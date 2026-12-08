@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm } from '@inertiajs/vue3';
@@ -43,6 +44,8 @@ function resetTwoFactor(): void {
         onFinish: () => (resetOpen.value = false),
     });
 }
+
+useUnsavedChanges(form);
 </script>
 
 <template>

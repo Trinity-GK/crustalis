@@ -54,6 +54,11 @@ Only `Form<T>` handlers may get the middleware: a `Valid<T>` handler has no earl
 
 Handlers call `inertia::flash("toast", "Page saved.")`; the admin shows it as a toast. Server strings are translated on the way out.
 
+## Admin conveniences
+
+- **Command palette:** Ctrl+K / ⌘K, or *Search…* at the top of the sidebar ([CommandPalette.vue](../resources/js/admin/components/CommandPalette.vue)). It lists every sidebar screen, a few actions (new page, upload media, add user, view site, light/dark), and pages matching what you type, from `admin.page_search.index`. Screens and actions follow the user's permissions, and the server checks the page search too. A module's sidebar entries show up there automatically.
+- **Unsaved changes:** `useUnsavedChanges(form)` ([unsaved.ts](../resources/js/admin/lib/unsaved.ts)) asks before leaving a form with unsaved edits, by link, back/forward or closing the tab. A successful save resets it. The admin's editing forms use it; add it to new ones.
+
 ## Fonts
 
 Fonts are self-hosted, like `@nuxt/fonts`: the families in `vite.config.ts` (`fonts: [google('Inter', …), google('Lora', …)]`, from `laravel-vite-plugin/fonts`; also `bunny()`, `fontsource()` and `local()`) are downloaded during the build and served from `/build` with the other assets. Browsers never contact Google, and the CSP stays `font-src 'self'`. The plugin also generates metric-matched fallback faces, so text doesn't jump when the font arrives.

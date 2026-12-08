@@ -60,6 +60,7 @@ const DESCRIPTIONS: &[&str] = &[
     "Withdrew changes to “About us”",
     "Rejected changes to “About us”",
     "Created page “About us”",
+    "Copied page “About us”",
     "Saved page “About us”",
     "Permanently deleted page “About us”",
     "Restored page “About us” from the trash",

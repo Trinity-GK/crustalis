@@ -28,6 +28,7 @@ The first release, to be tagged `v0.1.0`.
 - Feature tests for every business rule, and browser tests with Playwright.
 - Image providers: `IMAGE_PROVIDER` hands resizing to imgproxy (signed URLs) or Cloudflare instead of this server; `<Image>` takes `sources` the server builds.
 - An icon for menu links, chosen with the admin's icon picker from `src/support/content_icons.json`.
+- A command palette in the admin (Ctrl+K / ⌘K) for screens, pages and common actions; a warning before leaving unsaved edits; multi-file drag-and-drop uploads; and *Duplicate* for pages.
 
 ### Upgrade notes
 

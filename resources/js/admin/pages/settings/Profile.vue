@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -18,6 +19,8 @@ function submit(): void {
 }
 
 const { t } = useI18n();
+
+useUnsavedChanges(form);
 </script>
 
 <template>

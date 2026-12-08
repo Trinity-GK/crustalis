@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useForm } from '@inertiajs/vue3';
 import type { PermissionOption, Role } from '@/shared/types';
@@ -25,6 +26,8 @@ const form = useForm(props.role ? 'put' : 'post', props.role ? `/admin/roles/${p
 function toggle(key: string, on: boolean | 'indeterminate'): void {
     form.permissions = on === true ? [...form.permissions, key] : form.permissions.filter((p) => p !== key);
 }
+
+useUnsavedChanges(form);
 </script>
 
 <template>

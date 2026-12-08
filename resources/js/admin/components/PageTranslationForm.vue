@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useForm } from '@inertiajs/vue3';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
@@ -30,6 +31,8 @@ const form = useForm('put', url, {
 });
 
 const language = LANGUAGE_NAMES[props.locale] ?? props.locale;
+
+useUnsavedChanges(form);
 </script>
 
 <template>

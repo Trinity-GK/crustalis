@@ -251,6 +251,7 @@ fn admin(route: &mut Router) {
                 .put("/pages/{page}", admin::pages::update)
                 .middleware(precognitive);
             route.delete("/pages/{page}", admin::pages::destroy);
+            route.post("/pages/{page}/copies", admin::page_copies::store);
             route.put("/pages/{page}/revisions/{revision}", admin::page_revisions::update);
             route
                 .put("/pages/{page}/translations/{locale}", admin::page_translations::update)
@@ -265,6 +266,7 @@ fn admin(route: &mut Router) {
                 .post("/markdown-previews", admin::markdown_previews::store)
                 .middleware(Throttle::per_minute(120).bucket("markdown-previews"));
             route.get("/media-library", admin::media_library::index);
+            route.get("/page-search", admin::page_search::index);
 
             route
                 .middleware(require_permission(Permission::MediaManage))

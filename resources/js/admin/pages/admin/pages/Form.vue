@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 import type { TabsItem } from '@nuxt/ui';
 import { computed, ref } from 'vue';
 import EditorPresence from '@/admin/components/EditorPresence.vue';
@@ -10,6 +11,7 @@ import PageTranslationForm from '@/admin/components/PageTranslationForm.vue';
 import PendingChangePanel from '@/admin/components/PendingChangePanel.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
+import { route } from '@/shared/routes';
 import type { CmsPage, PageRevision, PageStatus, PageTranslation, PendingChange } from '@/shared/types';
 
 const props = defineProps<{
@@ -140,6 +142,13 @@ function restore(revision: PageRevision): void {
     );
 }
 
+const may = (permission: string) => usePage().props.auth.permissions.includes(permission);
+
+// The copy is made from the saved page, so unsaved edits would be missing from it: save first.
+function duplicate(): void {
+    if (props.page) router.post(route('admin.page_copies.store', { page: props.page.id }));
+}
+
 function submit(): void {
     form.transform((data) => ({
         ...data,
@@ -149,11 +158,23 @@ function submit(): void {
         preserveScroll: true,
     });
 }
+
+useUnsavedChanges(form);
 </script>
 
 <template>
     <PageMeta :title="page ? t('Edit: :title', { title: page.title }) : t('New page')" />
     <PageActions>
+        <UButton
+            v-if="page && may('pages.create')"
+            :label="t('Duplicate')"
+            icon="i-lucide-copy"
+            color="neutral"
+            variant="outline"
+            :disabled="form.isDirty"
+            :title="form.isDirty ? t('Save your changes first.') : undefined"
+            @click="duplicate"
+        />
         <UButton
             v-if="page"
             :label="t('View')"

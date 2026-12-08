@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import type { TableColumn } from '@nuxt/ui';
 import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import { useSiteUrl } from '@/admin/lib/site';
+import { route } from '@/shared/routes';
 import type { CmsPage, Paginated, PageStatus } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 
@@ -19,6 +20,7 @@ const props = defineProps<{
 
 const { t, locale } = useI18n();
 const siteUrl = useSiteUrl();
+const may = (permission: string) => usePage().props.auth.permissions.includes(permission);
 
 const search = ref(props.filters.search);
 const status = ref<string>(props.filters.status ?? 'all');
@@ -39,6 +41,11 @@ function filter(): void {
         { search: search.value || undefined, status: status.value === 'all' ? undefined : status.value },
         { preserveState: true, preserveScroll: true, replace: true },
     );
+}
+
+// A draft copy with the same text, parent, tags and translations; the editor opens on it.
+function duplicate(id: number): void {
+    router.post(route('admin.page_copies.store', { page: id }));
 }
 
 function pageUrl(page: number): string {
@@ -135,6 +142,16 @@ const columns = computed<TableColumn<CmsPage>[]>(() => [
                     size="sm"
                     :aria-label="t('Edit')"
                     :to="`/admin/pages/${row.original.id}/edit`"
+                />
+                <UButton
+                    v-if="may('pages.create')"
+                    icon="i-lucide-copy"
+                    color="neutral"
+                    variant="ghost"
+                    size="sm"
+                    :aria-label="t('Duplicate')"
+                    :title="t('Duplicate')"
+                    @click="duplicate(row.original.id)"
                 />
                 <ConfirmDelete
                     :url="`/admin/pages/${row.original.id}`"

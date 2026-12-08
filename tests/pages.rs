@@ -250,3 +250,109 @@ async fn page_17_pages_nest_under_parents(app: Application) -> laravel::Result<(
 
     Ok(())
 }
+
+#[laravel::test]
+async fn page_18_a_page_can_be_duplicated_as_a_draft(app: Application) -> laravel::Result<()> {
+    use app::models::PageTranslation;
+
+    let editor = editor().await?;
+    let parent = create!(Page::factory().published() { slug: "company", title: "Company" }).await?;
+    let page = create!(Page::factory().published() {
+        slug: "about",
+        title: "About",
+        body: "Who we are.",
+        parent_id: parent.id,
+    })
+    .await?;
+    app.put(format!("/admin/pages/{}", page.id))
+        .acting_as(&editor)
+        .json(json!({ "title": "About", "slug": "about", "body": "Who we are.", "status": "published", "parent_id": parent.id, "tags": ["Team"] }))
+        .await
+        .assert_redirect();
+    create!(PageTranslation {
+        page_id: page.id,
+        locale: "ja",
+        title: "会社概要",
+        slug: "gaiyou",
+        body: "私たちについて。",
+    })
+    .await?;
+
+    let response = app
+        .post(format!("/admin/pages/{}/copies", page.id))
+        .acting_as(&editor)
+        .await;
+    let copy = Page::first_where(Page::slug.eq("about-copy")).await?.expect("the copy");
+    response.assert_redirect_to(format!("/admin/pages/{}/edit", copy.id));
+
+    assert_eq!(copy.title, "About (copy)");
+    assert_eq!(copy.body, "Who we are.");
+    assert_eq!(copy.status, PageStatus::Draft);
+    assert_eq!(copy.published_at, None);
+    assert_eq!(copy.parent_id, Some(parent.id));
+    assert_eq!(copy.author_id, Some(editor.id));
+    let tags: Vec<String> = copy.tags().get().await?.into_iter().map(|tag| tag.name).collect();
+    assert_eq!(tags, ["Team"]);
+    let translations = PageTranslation::of(&copy).await?;
+    assert_eq!(translations.len(), 1);
+    assert_eq!(
+        (translations[0].title.as_str(), translations[0].slug.as_str()),
+        ("会社概要", "gaiyou-copy")
+    );
+
+    // A draft: visitors can't see it. A second copy takes the next free slug.
+    app.get("/pages/company/about-copy").await.assert_not_found();
+    app.post(format!("/admin/pages/{}/copies", page.id))
+        .acting_as(&editor)
+        .await
+        .assert_redirect();
+    assert!(Page::first_where(Page::slug.eq("about-copy-2")).await?.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_18_only_people_who_create_pages_duplicate_them(app: Application) -> laravel::Result<()> {
+    let customer = User::factory().create().await?;
+    let page = Page::factory().create().await?;
+    let trashed = Page::factory().trashed().create().await?;
+
+    app.post(format!("/admin/pages/{}/copies", page.id))
+        .acting_as(&customer)
+        .await
+        .assert_forbidden();
+    app.post(format!("/admin/pages/{}/copies", trashed.id))
+        .acting_as(&editor().await?)
+        .await
+        .assert_not_found();
+    assert_eq!(Page::query().count().await?, 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admin_4_the_command_palette_finds_pages_by_title(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    create!(Page::factory() { title: "Pricing plans", slug: "pricing" }).await?;
+    create!(Page::factory().published() { title: "About", slug: "about" }).await?;
+    create!(Page::factory().trashed() { title: "Old pricing", slug: "old-pricing" }).await?;
+
+    app.get("/admin/page-search?search=pric")
+        .acting_as(&editor)
+        .await
+        .assert_ok()
+        .assert_json_count(1)
+        .assert_json_path("0.title", "Pricing plans")
+        .assert_json_path("0.status", "draft");
+    app.get("/admin/page-search")
+        .acting_as(&editor)
+        .await
+        .assert_ok()
+        .assert_json_count(2);
+    app.get("/admin/page-search?search=pric")
+        .acting_as(&User::factory().create().await?)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
