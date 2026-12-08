@@ -1,0 +1,14 @@
+{
+    "name": "forms",
+    "description": "A form builder: forms editors make in the admin and put on pages with a block.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["site", "admin"],
+    "env": {
+        "FORMS_ENABLED": {
+            "default": "true",
+            "description": "Serve the forms on the site (/forms/<slug>) and Admin → Forms."
+        }
+    },
+    "tables": ["forms"]
+}

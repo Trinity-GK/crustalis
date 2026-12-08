@@ -2,7 +2,8 @@ use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 use ts_rs::TS;
 
-/// A message sent with the site's contact form (`/contact`), read in the admin inbox.
+/// A message sent with the site's contact form (`/contact`) or another form (the forms module),
+/// read in the admin inbox.
 #[model]
 #[derive(TS)]
 #[ts(export)]
@@ -12,6 +13,10 @@ pub struct ContactMessage {
     pub email: String,
     pub message: String,
     pub locale: String,
+    /// The form that sent it, when it isn't the contact form.
+    pub form: Option<String>,
+    /// The form's answers, a JSON list of `{ "label": …, "value": … }`.
+    pub fields: Option<String>,
     #[ts(type = "string | null")]
     pub read_at: Option<Timestamp>,
     #[ts(type = "string")]

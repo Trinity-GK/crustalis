@@ -27,6 +27,8 @@ The first release, to be tagged `v0.1.0`.
 - Module checks: a module reports problems in its configuration (`Module::checks`), shown in the startup logs, by `doctor` (an error fails it) and on Admin → System.
 - Admin → Modules: every installed module with its description, version, CMS compatibility, whether it's on (and its env variable), its checks, permissions, tables and a link to its settings. Read-only, for staff with `system.manage`.
 - Generators for people and AI agents: `npm run make:module`, `make:page`, `make:resource`, `make:model` and `make:migration` write working, tested code, list every file they touch, refuse to overwrite, and take `--dry-run`. `--module=<name>` puts resources, models and migrations inside a module. `npm run make` lists them; the `cms-generators` skill tells agents when to use which.
+- Module content hooks: modules add blocks to page bodies (sanitized like the core's) and extra fields to pages (in a section of the page form, stored per page).
+- A form builder (the `forms` module): staff with `forms.manage` build forms under Admin → Forms, editors put them on pages with a `form` block, and submissions are checked against the fields, kept in the inbox with their answers and emailed to the form's addresses.
 - The site installs as an app (manifest and generated icons), and a service worker shows an offline page when the network is gone.
 - OpenTelemetry tracing over OTLP, off until an endpoint is set.
 - Docker Compose deployment with Postgres, Redis (password required), a queue worker, the scheduler, SSR and Reverb.

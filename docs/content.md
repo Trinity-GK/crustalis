@@ -97,6 +97,22 @@ It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `
 
 `/contact` is a ready-made contact form (link it from a menu). Messages are kept in an inbox at `/admin/messages` (permission `messages.read`), with unread ones marked, and emailed to Settings → Contact email when one is set; replying to the email answers the sender. Bots are kept out by the honeypot and timing check used on sign-up, and a rate limit ([contact_messages.rs](../src/http/handlers/contact_messages.rs)).
 
+## Forms
+
+Other forms (a quote request, a newsletter sign-up) are built without code under Admin → Forms, from the `forms` module (`FORMS_ENABLED`, permission `forms.manage`; [modules/forms](../modules/forms)). A form has a name, a slug, fields, a success message and optional notification addresses. Each field has a label, a kind (text, email, long text, number, choice or checkbox), whether it's required, optional help, and for a choice its options, one per line. Each field's key comes from its label when the form is saved. Creating, saving and deleting a form is recorded in the audit log.
+
+A form lives at `/forms/<slug>`. Put it on a page with a `form` block, which shows a button to it:
+
+````markdown
+```form
+form: quote-request
+text: Tell us about your project.
+button: Request a quote
+```
+````
+
+Answers are checked on the server against the form's fields: required fields, valid email addresses and numbers, choices from the list, up to 255 characters of text and 5,000 of long text. Bots are kept out by the same honeypot and timing check as the contact form, and by a rate limit of five a minute per visitor. Submissions land in the same inbox as contact messages, marked with the form's name and showing each answer under its label. They are also emailed to the form's notification addresses. The visitor then sees the form's success message. Removing the module leaves its submissions in the inbox.
+
 ## Webhooks
 
 Admin → Webhooks (permission `settings.manage`) sends every content change to other services: a static-site rebuild, a search index, a chat channel. Each active webhook gets a `POST` of JSON for `page.created`, `page.updated` (including translations and the trash), `page.deleted` and `page.went_live` (a scheduled page's time came), plus `ping` from **Send a test**:

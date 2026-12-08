@@ -19,6 +19,8 @@
         "resources/js/**/*.vue",
         "modules/examples/resources/js/**/*.ts",
         "modules/examples/resources/js/**/*.vue",
+        "modules/forms/resources/js/**/*.ts",
+        "modules/forms/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

@@ -1,0 +1,31 @@
+{
+    "messages": {
+        "A choice needs 1 to 30 options of up to 120 characters.": "選択肢は120文字以内で1〜30個必要です。",
+        "A form can have up to 30 fields.": "フォームの項目は30個までです。",
+        "Add at least one field.": "項目を1つ以上追加してください。",
+        "Another form already uses this slug.": "このスラッグは別のフォームで使われています。",
+        "Choose one of the options.": "選択肢から選んでください。",
+        "Choose what kind of field this is.": "項目の種類を選んでください。",
+        "Created form “:name”": "フォーム「:name」を作成しました",
+        "Deleted form “:name”": "フォーム「:name」を削除しました",
+        "Enter a number.": "数値を入力してください。",
+        "Enter a valid email address.": "有効なメールアドレスを入力してください。",
+        "Enter up to 10 email addresses, separated by commas.": "メールアドレスをカンマ区切りで10件まで入力してください。",
+        "Form created.": "フォームを作成しました。",
+        "Form deleted.": "フォームを削除しました。",
+        "Form saved.": "フォームを保存しました。",
+        "Forms": "フォーム",
+        "Give the field a label of up to 120 characters.": "項目に120文字以内のラベルを付けてください。",
+        "Keep the help to 255 characters.": "ヘルプは255文字以内にしてください。",
+        "Keep this to 255 characters.": "255文字以内で入力してください。",
+        "Keep this to 5,000 characters.": "5,000文字以内で入力してください。",
+        "Manage forms": "フォームを管理",
+        "Open the form": "フォームを開く",
+        "Saved form “:name”": "フォーム「:name」を保存しました",
+        "The slug may only contain lowercase letters, numbers and single dashes.": "スラッグには小文字の英字、数字、単一のハイフンのみ使用できます。",
+        "This answer isn't valid.": "この回答は無効です。",
+        "This field is required.": "この項目は必須です。",
+        "We couldn't send your message. Please reload the page and try again.": "送信できませんでした。ページを再読み込みしてもう一度お試しください。",
+        "Yes": "はい"
+    }
+}

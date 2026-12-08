@@ -32,7 +32,15 @@ const { t } = useI18n();
                     />
                     <div class="min-w-0 flex-1">
                         <p class="flex justify-between gap-4">
-                            <span :class="message.read_at ? '' : 'font-semibold'">{{ message.name }}</span>
+                            <span :class="message.read_at ? '' : 'font-semibold'">
+                                <UBadge
+                                    v-if="message.form"
+                                    :label="t('Form')"
+                                    variant="subtle"
+                                    size="sm"
+                                    class="me-1"
+                                />{{ message.name }}</span
+                            >
                             <span class="shrink-0 text-xs text-muted"><LocalTime :value="message.created_at" /></span>
                         </p>
                         <p class="truncate text-sm text-muted">{{ message.message }}</p>
