@@ -180,10 +180,10 @@ impl ValidationRule for PublicHttpsUrl {
 pub fn check_url(url: &str) -> Result<(), &'static str> {
     let url = url::Url::parse(url.trim()).map_err(|_| "Enter a full https:// address.")?;
     if url.scheme() != "https" {
-        return Err("Webhooks are only sent to https:// addresses.");
+        return Err("Only https:// addresses are allowed.");
     }
     if !url.username().is_empty() || url.password().is_some() {
-        return Err("Put credentials in the secret, not the address.");
+        return Err("Leave the username and password out of the address.");
     }
 
     match url.host() {
@@ -194,13 +194,13 @@ pub fn check_url(url: &str) -> Result<(), &'static str> {
                 || domain.ends_with(".internal")
                 || !domain.contains('.')
             {
-                return Err("Webhooks can't be sent to this server or a private network.");
+                return Err("This address points at this server or a private network.");
             }
             Ok(())
         }
         Some(url::Host::Ipv4(ip)) if is_public(IpAddr::V4(ip)) => Ok(()),
         Some(url::Host::Ipv6(ip)) if is_public(IpAddr::V6(ip)) => Ok(()),
-        Some(_) => Err("Webhooks can't be sent to this server or a private network."),
+        Some(_) => Err("This address points at this server or a private network."),
         None => Err("Enter a full https:// address."),
     }
 }

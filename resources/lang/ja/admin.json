@@ -342,5 +342,19 @@
     "Nothing sent yet": "まだ送信されていません",
     "Remove the :name webhook?": "Webhook「:name」を削除しますか？",
     "No webhooks yet.": "Webhookはまだありません。",
-    "Version :version. See CHANGELOG.md before upgrading.": "バージョン :version。アップグレードの前に CHANGELOG.md を確認してください。"
+    "Version :version. See CHANGELOG.md before upgrading.": "バージョン :version。アップグレードの前に CHANGELOG.md を確認してください。",
+    "Scripts": "スクリプト",
+    "Analytics": "アクセス解析",
+    "Marketing": "マーケティング",
+    "Edit script: :name": "スクリプトを編集: :name",
+    "New script": "新しいスクリプト",
+    "Shown to visitors in the consent banner.": "同意バナーで訪問者に表示されます。",
+    "Script address": "スクリプトのアドレス",
+    "Category": "カテゴリー",
+    "Also sends data to": "その他の送信先",
+    "Other https origins the script reports to, one per line. Its own origin is allowed already.": "スクリプトがデータを送信するその他の https オリジン（1行に1つ）。スクリプト自身のオリジンはすでに許可されています。",
+    "Add script": "スクリプトを追加",
+    "Analytics and marketing scripts from other services. The site asks visitors first, and loads each only for those who agree to its category.": "外部サービスのアクセス解析やマーケティング用スクリプトです。サイトはまず訪問者に確認し、そのカテゴリーに同意した訪問者にのみ読み込みます。",
+    "Remove the :name script?": "スクリプト「:name」を削除しますか？",
+    "No scripts. Visitors see no consent banner and get no third-party cookies.": "スクリプトはありません。訪問者に同意バナーは表示されず、サードパーティのCookieも使われません。"
 }

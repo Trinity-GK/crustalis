@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Laptop, LogOut } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import InputError from '@/site/components/InputError.vue';
 import SettingsLayout from '@/site/layouts/SettingsLayout.vue';
@@ -30,7 +30,7 @@ function signOut(session: BrowserSession): void {
         <div class="grid gap-6">
             <ul class="divide-y rounded-lg border bg-card">
                 <li v-for="session in sessions" :key="session.id" class="flex items-center gap-4 p-4">
-                    <Laptop class="size-5 shrink-0 text-muted-foreground" />
+                    <Icon name="lucide:laptop" class="size-5 shrink-0 text-muted-foreground" />
                     <div class="min-w-0 flex-1">
                         <p class="flex items-center gap-2 text-sm font-medium">
                             {{ session.device }}
@@ -48,7 +48,7 @@ function signOut(session: BrowserSession): void {
                         :aria-label="t(`Sign out this device`)"
                         @click="signOut(session)"
                     >
-                        <LogOut />
+                        <Icon name="lucide:log-out" />
                         {{ t(`Sign out`) }}
                     </Button>
                 </li>

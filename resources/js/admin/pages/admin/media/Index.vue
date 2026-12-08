@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Image from '@/shared/components/Image.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
@@ -93,12 +94,12 @@ function size(bytes: number): string {
 
     <div v-if="media.data.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <UCard v-for="item in media.data" :key="item.id" :ui="{ body: 'p-0 sm:p-0' }">
-            <img
+            <Image
                 v-if="isImage(item)"
-                :src="item.urls.thumb"
-                :alt="item.alt ?? ''"
+                :media="item"
+                :max="640"
+                sizes="(min-width: 80rem) 20rem, (min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
                 class="aspect-video w-full rounded-t-lg bg-muted object-cover"
-                loading="lazy"
             />
             <a
                 v-else

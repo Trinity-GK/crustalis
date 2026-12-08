@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, KeyRound, Trash2 } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import InputError from '@/site/components/InputError.vue';
@@ -59,7 +59,7 @@ function abilityList(json: string): string[] {
                 <Link prefetch href="/api/docs" class="underline underline-offset-4">{{ t(`API reference`) }}</Link>
             </p>
             <Alert v-if="createdToken" class="border-primary/30">
-                <KeyRound />
+                <Icon name="lucide:key-round" />
                 <AlertTitle>{{ t(`Copy your new token now`) }}</AlertTitle>
                 <AlertDescription>
                     <p>{{ t(`For your security it won't be shown again.`) }}</p>
@@ -68,7 +68,7 @@ function abilityList(json: string): string[] {
                             createdToken
                         }}</code>
                         <Button size="sm" variant="outline" @click="copy(createdToken)">
-                            <Copy />
+                            <Icon name="lucide:copy" />
                             {{ copied ? t(`Copied`) : t(`Copy`) }}
                         </Button>
                     </div>
@@ -141,7 +141,7 @@ function abilityList(json: string): string[] {
                         </div>
                     </div>
                     <Button variant="ghost" size="sm" :aria-label="t(`Revoke`)" @click="revoke(token)">
-                        <Trash2 />
+                        <Icon name="lucide:trash-2" />
                         {{ t(`Revoke`) }}
                     </Button>
                 </li>

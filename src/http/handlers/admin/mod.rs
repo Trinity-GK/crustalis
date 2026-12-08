@@ -15,6 +15,7 @@ pub mod pages;
 pub mod roles;
 pub mod settings;
 pub mod system;
+pub mod third_party_scripts;
 pub mod trashed_pages;
 pub mod two_factor_resets;
 pub mod users;

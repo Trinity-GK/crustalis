@@ -9,8 +9,8 @@ use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations;
 use crate::http::precognition::{self, is_precognitive};
 use crate::models::{Permission, User};
+use crate::support::{consent, realtime, turnstile};
 use crate::support::{fonts, settings};
-use crate::support::{realtime, turnstile};
 
 pub use handle_inertia_requests::HandleInertiaRequests;
 
@@ -238,13 +238,24 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
         .media_origin()
         .map(|origin| format!(" {origin}"))
         .unwrap_or_default();
-    let img_src = format!("'self' data:{media_origin}{asset_origin}");
+    // Third-party scripts a visitor may agree to (support::consent) report to their own origins,
+    // often with an image beacon. Only on the site, and only while such scripts are active.
+    let script_origins = match admin {
+        true => String::new(),
+        false => consent::config()
+            .await
+            .ok()
+            .flatten()
+            .map(|config| config.origins.iter().map(|origin| format!(" {origin}")).collect())
+            .unwrap_or_default(),
+    };
+    let img_src = format!("'self' data:{media_origin}{asset_origin}{script_origins}");
     let font_src = format!("'self'{asset_origin}");
     let style_src = format!("{style_src}{asset_origin}");
     // Live updates open a WebSocket to the Reverb server, which usually has its own host or port.
     let connect_src = match realtime::client() {
-        Some(client) => format!("'self' {}", client.websocket_origin()),
-        None => "'self'".to_owned(),
+        Some(client) => format!("'self' {}{script_origins}", client.websocket_origin()),
+        None => format!("'self'{script_origins}"),
     };
 
     // Turnstile's check runs in an iframe from Cloudflare (its loader script is trusted by 'strict-dynamic').
@@ -257,7 +268,7 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
         "content-security-policy",
         format!(
             "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; style-src {style_src}; \
-             img-src {img_src}; font-src {font_src}; connect-src {connect_src}; {frame_src}object-src 'none'; \
+             img-src {img_src}; font-src {font_src}; connect-src {connect_src}; {frame_src}worker-src 'self'; object-src 'none'; \
              base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         ),
     );

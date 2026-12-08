@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Languages } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { Button } from '@/site/components/ui/button';
 import {
@@ -22,7 +22,7 @@ function choose(locale: string): void {
     <DropdownMenu v-if="page.props.locales.length > 1">
         <DropdownMenuTrigger as-child>
             <Button variant="ghost" size="sm" :aria-label="t('Language')">
-                <Languages />
+                <Icon name="lucide:languages" />
                 <span class="uppercase">{{ page.props.locale }}</span>
             </Button>
         </DropdownMenuTrigger>

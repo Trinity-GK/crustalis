@@ -202,6 +202,20 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **HOOK-4** Every active webhook is sent `page.created`, `page.updated` (page or translation), `page.deleted` and `page.went_live` events. Paused webhooks get nothing, including queued retries.
 - **HOOK-5** A delivery that fails or answers other than 2xx is retried up to 6 attempts in all; the latest outcome is shown. An address that fails HOOK-1 at delivery time (changed behind the form's back) is never contacted and isn't retried. Names resolving only to internal addresses fail, and redirects aren't followed.
 
+## Third-party scripts
+
+- **CONSENT-1** Third-party script addresses follow HOOK-1, and the other origins a script sends data to must be bare `https://` origins on public hosts.
+- **CONSENT-2** With no active scripts there is no consent banner and no optional cookie. Otherwise the site offers the active scripts by category (analytics, marketing), and loads none of them until the visitor agrees to its category; refusing, or never answering, loads nothing.
+- **CONSENT-3** The content security policy lets in images and requests to the active scripts' origins and the origins they report to, and nothing else from them.
+- **CONSENT-4** Each choice is recorded with a random visitor ID from the consent cookie, the categories agreed to, and the version of the script list: no account, IP address or browser details. The banner asks again whenever the list changes, and the footer's **Privacy choices** reopens it; withdrawing consent reloads the page so loaded scripts stop.
+- **CONSENT-5** Only roles with `settings.manage` manage scripts; changes need a confirmed password, are in the audit log, and reach the site at once.
+
+## Installable site
+
+- **PWA-1** The site's app icons (180, 192 and 512 pixels) are drawn from the first letter of the site name; no other icon addresses exist.
+- **PWA-2** The site has a web app manifest (name and description from Settings, the default language, standalone display from `/`), so browsers offer to install it.
+- **PWA-3** In production the site registers a service worker that fetches every page from the network and shows a script-free offline page when that fails. It keeps only that page and hashed build files, never pages, so nothing a signed-in visitor saw stays on the device. The policy allows workers from the site itself only.
+
 ## Search
 
 - **SEARCH-1** `/search` finds only live pages, never drafts or the trash, matching titles, excerpts and bodies regardless of case. Queries under two characters return nothing, and `%` and `_` match themselves.

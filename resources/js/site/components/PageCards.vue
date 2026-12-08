@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { Link } from '@inertiajs/vue3';
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/site/components/ui/card';
 import type { LocalizedPage } from '@/shared/types';
@@ -25,7 +25,7 @@ function published(date: string | null): string {
             </CardHeader>
             <CardFooter class="mt-auto justify-between text-sm text-muted-foreground">
                 <span>{{ published(item.published_at) }}</span>
-                <ArrowRight class="size-4 transition-transform group-hover:translate-x-1" />
+                <Icon name="lucide:arrow-right" class="size-4 transition-transform group-hover:translate-x-1" />
             </CardFooter>
         </Card>
     </div>

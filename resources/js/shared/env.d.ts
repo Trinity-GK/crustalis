@@ -5,3 +5,8 @@ declare module '*.vue' {
     const component: DefineComponent<object, object, unknown>;
     export default component;
 }
+
+declare module 'virtual:cms-icons' {
+    const icons: Record<string, { body: string; viewBox: string }>;
+    export default icons;
+}

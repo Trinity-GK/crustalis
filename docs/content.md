@@ -83,6 +83,20 @@ Deliveries come from the queue and are retried five times over about seven hours
 
 Webhooks only go to public `https://` addresses: `localhost`, single-label names, `.internal`, private, loopback, link-local (cloud metadata) and other reserved addresses are refused when saved, and again at delivery by a resolver that drops internal IPs, so a name re-pointed later can't reach them either. Redirects aren't followed. See [webhooks.rs](../src/support/webhooks.rs).
 
+## Third-party scripts and consent
+
+Admin → Scripts (permission `settings.manage`) adds analytics or marketing scripts from other services by address, such as `https://stats.example.com/script.js`. Under **Also sends data to**, list any other origins the script reports to (one per line), so the content security policy allows them.
+
+While at least one script is active, the site shows a consent banner. Each script loads only for visitors who agree to its category, and nothing loads before they choose. The choice is kept in the `cms_consent` cookie and recorded anonymously (a random ID, the categories and the list's version). The banner comes back when the list changes, and **Privacy choices** in the footer reopens it. With no active scripts, there is no banner and no optional cookie. See [consent.rs](../src/support/consent.rs).
+
+Scripts run with the page's full access, so add only ones you trust. Prefer self-hosted or privacy-friendly analytics where you can.
+
+## Installing the site
+
+Visitors can install the site as an app from their browser's menu, or with **Add to Home Screen** on a phone. The app's name and description come from Settings, and its icon is the site name's first letter on the brand colours (`/icons/app-512.png`); to change the drawing, edit `app_icon` in [og_images.rs](../src/support/og_images.rs).
+
+In production, a service worker ([sw.js](../src/http/handlers/sw.js)) shows an offline page when a page can't load. It stores that page and the hashed build files, never pages themselves. To drop everything an older worker stored, bump `VERSION` in it.
+
 ## Menus
 
 The site has a main menu (header) and a footer menu, edited at `/admin/menus` by roles with `menus.manage`. Each item links to a CMS page or a URL, has a label per language, and can open in a new tab; arrows reorder items. A top-level item can have a submenu (one level deep), shown as a dropdown in the header and inline in the footer. Page links follow the page: its current slug, the visitor's language version, and they disappear while the page isn't live. Menus are part of the content cache and every site page receives them in the shared `menus` prop ([menus.rs](../src/support/menus.rs)). Until the main menu has items, the header shows a Home link.

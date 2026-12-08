@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Rss, Tag } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import PageCards from '@/site/components/PageCards.vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import type { LocalizedPage, PageTag } from '@/shared/types';
@@ -15,7 +15,7 @@ const { t } = useI18n();
         <header class="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
                 <p class="mb-2 flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <Tag class="size-4" />
+                    <Icon name="lucide:tag" class="size-4" />
                     {{ t(`Tag`) }}
                 </p>
                 <h1 class="text-4xl font-semibold tracking-tight text-balance">{{ tag.name }}</h1>
@@ -24,7 +24,7 @@ const { t } = useI18n();
                 :href="`${tag.url}/feed.xml`"
                 class="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
             >
-                <Rss class="size-4" />
+                <Icon name="lucide:rss" class="size-4" />
                 {{ t(`Follow in a feed reader`) }}
             </a>
         </header>

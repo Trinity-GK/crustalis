@@ -14,7 +14,7 @@ ammonia = "4.2.6"
 constant_time_eq = "0.4"
 hex = "0.4.3"
 hmac = "0.13"
-image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "avif"] }
 inertia_core = { version = "=0.1.2", package = "inertia-laravel-rust", default-features = false, features = ["ssr"] }
 laravel-rust = { version = "0.2", features = [
     "database-sqlite",
@@ -28,6 +28,7 @@ laravel-rust = { version = "0.2", features = [
 mimalloc = "0.1"
 percent-encoding = "2"
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha1 = "0.11"
@@ -46,3 +47,10 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# The AV1 encoder behind AVIF images is unusably slow unoptimised, even in tests.
+[profile.dev.package.rav1e]
+opt-level = 3
+
+[profile.dev.package.ravif]
+opt-level = 3

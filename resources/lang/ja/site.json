@@ -173,5 +173,13 @@
     "Staff only. Every sign-in needs your 2FA code or a passkey.": "スタッフ専用です。ログインのたびに二要素認証のコードまたはパスキーが必要です。",
     "Tags": "タグ",
     "Tag": "タグ",
-    "Follow in a feed reader": "フィードリーダーで購読"
+    "Follow in a feed reader": "フィードリーダーで購読",
+    "Your privacy": "プライバシー設定",
+    "This site would like to load the services below. Nothing loads until you choose.": "このサイトでは以下のサービスを読み込みたいと考えています。選択するまで何も読み込まれません。",
+    "Analytics": "アクセス解析",
+    "Marketing": "マーケティング",
+    "Reject all": "すべて拒否",
+    "Save choices": "選択を保存",
+    "Accept all": "すべて許可",
+    "Privacy choices": "プライバシー設定"
 }

@@ -1,0 +1,34 @@
+//! Link-preview images: a card per live page and one for the site.
+
+use app::models::Page;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+#[laravel::test]
+async fn og_2_live_pages_and_the_site_have_preview_cards(app: Application) -> laravel::Result<()> {
+    let page = create!(Page::factory().published() { title: "About us", slug: "about" }).await?;
+    let draft = create!(Page::factory() { title: "Secret plans", slug: "secret" }).await?;
+
+    // The card itself (size, text, escaping) is tested in src/support/og_images.rs.
+    app.get(format!("/og/pages/{}/card.png", page.id))
+        .await
+        .assert_ok()
+        .assert_header("content-type", "image/png");
+
+    app.get(format!("/og/pages/{}/card.png", draft.id))
+        .await
+        .assert_not_found();
+    app.get("/og/site.png")
+        .await
+        .assert_ok()
+        .assert_header("content-type", "image/png");
+
+    app.get("/pages/about")
+        .await
+        .assert_inertia()
+        .satisfies("ogImage", |url: String| {
+            url.starts_with(&format!("/og/pages/{}/card.png?locale=en&v=", page.id))
+        });
+
+    Ok(())
+}

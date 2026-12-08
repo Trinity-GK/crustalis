@@ -101,6 +101,12 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
             "ancestors" => rendered.ancestors,
             "tags" => rendered.tags,
             "bodyHtml" => rendered.body_html,
+            "ogImage" => format!(
+                "/og/pages/{}/card.png?locale={}&v={}",
+                page.page.id,
+                page.locale,
+                page.page.updated_at.as_second()
+            ),
         },
     ))
 }

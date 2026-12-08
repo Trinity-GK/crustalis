@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { KeyRound, ShieldCheck } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { useForm } from '@inertiajs/vue3';
 import InputError from '@/site/components/InputError.vue';
 import SettingsLayout from '@/site/layouts/SettingsLayout.vue';
@@ -39,7 +39,7 @@ const keep = { preserveScroll: true };
     >
         <div class="grid gap-6">
             <Alert v-if="recoveryCodes" class="border-amber-300 bg-amber-50 text-amber-900">
-                <KeyRound />
+                <Icon name="lucide:key-round" />
                 <AlertTitle>{{ t(`Save these recovery codes now`) }}</AlertTitle>
                 <AlertDescription class="text-amber-900">
                     <p>{{ t(`Each one signs you in once if you lose your phone. They won't be shown again.`) }}</p>
@@ -52,7 +52,7 @@ const keep = { preserveScroll: true };
             <!-- On -->
             <template v-if="enabled">
                 <div class="flex items-center gap-3">
-                    <Badge class="gap-1"><ShieldCheck class="size-3" /> {{ t(`On`) }}</Badge>
+                    <Badge class="gap-1"><Icon name="lucide:shield-check" class="size-3" /> {{ t(`On`) }}</Badge>
                     <span class="text-sm text-muted-foreground">{{
                         t(`:count recovery codes left`, { count: recoveryCodesLeft ?? 0 })
                     }}</span>

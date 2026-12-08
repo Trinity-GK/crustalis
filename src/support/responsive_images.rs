@@ -1,20 +1,23 @@
 //! Responsive images for rendered pages, like `nuxt/image`. A Markdown image from the media library
-//! (`/storage/media/{directory}/{variant}.{ext}`) becomes an `<img>` with a `srcset` of the thumbnail
-//! and large versions, `sizes`, its real `width`/`height` (so the page doesn't jump as it loads) and
-//! lazy loading. Other images only get lazy loading.
+//! (`/storage/media/{directory}/{variant}.{ext}`) becomes a `<picture>`: an AVIF `srcset` for
+//! browsers that take it, then the image's own format, both at the widths `/img` makes on demand
+//! (see `handlers::image_variants`), with `sizes`, its real `width`/`height` (so the page doesn't
+//! jump as it loads) and lazy loading. Other images only get lazy loading.
 //!
 //! This runs on HTML the sanitizer has already cleaned, and the attributes it adds come from the
 //! media table, never from the page's text.
 
 use crate::config::cms::Cms;
 use crate::models::Media;
-use crate::support::images::{LARGE, THUMB};
+use crate::support::images::LARGE;
 
 /// Where media used to live, and still does on the local public disk; links saved in pages keep
 /// working after media moves to an object store.
 const LOCAL_PREFIX: &str = "/storage/media/";
 /// The article column is 48rem wide at most; below that, images span the screen.
 const SIZES: &str = "(min-width: 48rem) 48rem, 100vw";
+/// Wide enough for the column on a 2× screen.
+const MAX_WIDTH: u32 = 1920;
 
 pub async fn enhance(html: &str) -> laravel::Result<String> {
     let remote = laravel::config()
@@ -103,21 +106,27 @@ fn rewrite(tag: &str, media: &[Media], remote: Option<&str>) -> String {
         return format!("{body}{lazy}>");
     };
 
-    let urls = item.urls();
-    let (thumb_width, _) = fit(item, THUMB);
     let (large_width, large_height) = fit(item, LARGE);
 
-    // Point src at the large version (whichever variant the author linked) and describe both.
+    // Point src at the large version (whichever variant the author linked), for browsers without
+    // srcset, and let the others pick a width.
     let body = body.replacen(
         &format!(" src=\"{}\"", src(tag).unwrap_or_default()),
-        &format!(" src=\"{}\"", urls.large),
+        &format!(" src=\"{}\"", item.urls().large),
         1,
     );
+    let img = format!(
+        r#"{body} srcset="{}" sizes="{SIZES}" width="{large_width}" height="{large_height}"{lazy}>"#,
+        item.srcset(item.extension(), MAX_WIDTH),
+    );
 
-    format!(
-        r#"{body} srcset="{} {thumb_width}w, {} {large_width}w" sizes="{SIZES}" width="{large_width}" height="{large_height}"{lazy}>"#,
-        urls.thumb, urls.large,
-    )
+    match item.has_avif() {
+        true => format!(
+            r#"<picture><source type="image/avif" srcset="{}" sizes="{SIZES}">{img}</picture>"#,
+            item.srcset("avif", MAX_WIDTH),
+        ),
+        false => img,
+    }
 }
 
 /// A variant's size: the original scaled down so its longest side is at most `max`.

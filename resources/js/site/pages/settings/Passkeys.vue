@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Fingerprint, Pencil, Trash2 } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import InputError from '@/site/components/InputError.vue';
@@ -75,7 +75,7 @@ function remove(item: Passkey): void {
                         </div>
                         <div>
                             <Button type="submit" :disabled="passkey.busy.value">
-                                <Fingerprint />
+                                <Icon name="lucide:fingerprint" />
                                 {{ t(`Add a passkey`) }}
                             </Button>
                         </div>
@@ -85,7 +85,7 @@ function remove(item: Passkey): void {
 
             <ul class="divide-y rounded-lg border bg-card">
                 <li v-for="item in passkeys" :key="item.id" class="flex items-center gap-4 p-4">
-                    <Fingerprint class="size-5 text-muted-foreground" />
+                    <Icon name="lucide:fingerprint" class="size-5 text-muted-foreground" />
                     <div class="min-w-0 flex-1">
                         <p class="text-sm font-medium">{{ item.name }}</p>
                         <p class="text-xs text-muted-foreground">
@@ -98,10 +98,10 @@ function remove(item: Passkey): void {
                         </p>
                     </div>
                     <Button variant="ghost" size="sm" :aria-label="t(`Rename`)" @click="rename(item)">
-                        <Pencil />
+                        <Icon name="lucide:pencil" />
                     </Button>
                     <Button variant="ghost" size="sm" :aria-label="t(`Remove`)" @click="remove(item)">
-                        <Trash2 />
+                        <Icon name="lucide:trash-2" />
                         {{ t(`Remove`) }}
                     </Button>
                 </li>

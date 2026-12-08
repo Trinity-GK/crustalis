@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
@@ -51,7 +51,7 @@ function parts(text: string): { text: string; match: boolean }[] {
                 autofocus
             />
             <Button type="submit">
-                <Search class="size-4" />
+                <Icon name="lucide:search" class="size-4" />
                 {{ t('Search') }}
             </Button>
         </form>

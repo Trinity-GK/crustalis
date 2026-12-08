@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { KeyRound, LayoutDashboard, LogOut, PanelsTopLeft, ShieldCheck, UserRound } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { Avatar, AvatarFallback } from '@/site/components/ui/avatar';
@@ -48,30 +48,32 @@ const adminUrl = computed(() => (page.props.auth.can.managePages ? page.props.li
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem as-child>
-                <Link prefetch href="/dashboard"><LayoutDashboard /> {{ t(`Dashboard`) }}</Link>
+                <Link prefetch href="/dashboard"><Icon name="lucide:layout-dashboard" /> {{ t(`Dashboard`) }}</Link>
             </DropdownMenuItem>
             <!-- Account settings are off limits while staff view the site as this customer. -->
             <template v-if="!page.props.impersonatedBy">
                 <DropdownMenuItem as-child>
-                    <Link prefetch href="/settings/profile"><UserRound /> {{ t(`Profile`) }}</Link>
+                    <Link prefetch href="/settings/profile"><Icon name="lucide:user-round" /> {{ t(`Profile`) }}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem as-child>
-                    <Link prefetch href="/settings/password"><KeyRound /> {{ t(`Password`) }}</Link>
+                    <Link prefetch href="/settings/password"><Icon name="lucide:key-round" /> {{ t(`Password`) }}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem as-child>
                     <Link prefetch href="/settings/two-factor"
-                        ><ShieldCheck /> {{ t(`Two-factor authentication`) }}</Link
+                        ><Icon name="lucide:shield-check" /> {{ t(`Two-factor authentication`) }}</Link
                     >
                 </DropdownMenuItem>
             </template>
             <template v-if="adminUrl">
                 <DropdownMenuSeparator />
                 <DropdownMenuItem as-child>
-                    <a :href="`${adminUrl}/admin`"><PanelsTopLeft /> {{ t(`Admin panel`) }}</a>
+                    <a :href="`${adminUrl}/admin`"><Icon name="lucide:panels-top-left" /> {{ t(`Admin panel`) }}</a>
                 </DropdownMenuItem>
             </template>
             <DropdownMenuSeparator />
-            <DropdownMenuItem @select="router.post('/logout')"><LogOut /> {{ t(`Log out`) }}</DropdownMenuItem>
+            <DropdownMenuItem @select="router.post('/logout')"
+                ><Icon name="lucide:log-out" /> {{ t(`Log out`) }}</DropdownMenuItem
+            >
         </DropdownMenuContent>
     </DropdownMenu>
 </template>

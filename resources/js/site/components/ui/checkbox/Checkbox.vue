@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CheckboxRootEmits, CheckboxRootProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
-import { Check } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { reactiveOmit } from '@vueuse/core';
 import { cn } from 'cn';
 import { CheckboxIndicator, CheckboxRoot, useForwardPropsEmits } from 'reka-ui';
@@ -31,7 +31,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
             class="grid place-content-center text-current transition-none"
         >
             <slot v-bind="slotProps">
-                <Check class="size-3.5" />
+                <Icon name="lucide:check" class="size-3.5" />
             </slot>
         </CheckboxIndicator>
     </CheckboxRoot>

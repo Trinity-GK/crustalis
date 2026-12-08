@@ -70,6 +70,8 @@ Roles are records with permissions: `user`, `editor` and `admin` are built in, a
 | Users, roles and permissions, sign in as a customer | `/admin/users`, `/admin/roles` |
 | Site settings stored in the database | `/admin/settings` |
 | Webhooks: signed JSON on every content change, retried, public `https://` only | `/admin/webhooks` |
+| Analytics and marketing scripts behind a consent banner, allowed by the CSP only while active | `/admin/scripts` |
+| Installable as an app, with an offline page; generated Open Graph images and app icons | `/manifest.webmanifest`, `/og/...` |
 | Audit log of security events and admin changes (kept a year) | `/admin/audit` |
 | Failed jobs (retry/discard) and database backups | `/admin/system` |
 | Sitemap with `hreflang`, robots.txt, health check | `/sitemap.xml`, `/health` |

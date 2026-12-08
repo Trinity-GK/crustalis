@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Fingerprint } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import InputError from '@/site/components/InputError.vue';
@@ -77,7 +77,7 @@ function signInWithPasskey(): Promise<void> {
 
         <template v-if="passkeys && passkey.available.value">
             <Button variant="outline" class="mt-2 w-full" :disabled="passkey.busy.value" @click="signInWithPasskey">
-                <Fingerprint />
+                <Icon name="lucide:fingerprint" />
                 {{ t(`Sign in with a passkey`) }}
             </Button>
             <InputError :message="passkeyError" class="mt-1" />

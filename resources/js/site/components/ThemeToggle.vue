@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Monitor, Moon, Sun } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { computed } from 'vue';
 import { Button } from '@/site/components/ui/button';
 import {
@@ -15,9 +15,9 @@ const { t } = useI18n();
 const { preference, set } = useTheme();
 
 const options = computed(() => [
-    { value: 'system' as ThemePreference, label: t('System'), icon: Monitor },
-    { value: 'light' as ThemePreference, label: t('Light'), icon: Sun },
-    { value: 'dark' as ThemePreference, label: t('Dark'), icon: Moon },
+    { value: 'system' as ThemePreference, label: t('System'), icon: 'lucide:monitor' },
+    { value: 'light' as ThemePreference, label: t('Light'), icon: 'lucide:sun' },
+    { value: 'dark' as ThemePreference, label: t('Dark'), icon: 'lucide:moon' },
 ]);
 </script>
 
@@ -25,8 +25,8 @@ const options = computed(() => [
     <DropdownMenu>
         <DropdownMenuTrigger as-child>
             <Button variant="ghost" size="icon-sm" :aria-label="t('Theme')">
-                <Sun class="dark:hidden" />
-                <Moon class="hidden dark:block" />
+                <Icon name="lucide:sun" class="dark:hidden" />
+                <Icon name="lucide:moon" class="hidden dark:block" />
             </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -36,7 +36,7 @@ const options = computed(() => [
                 :class="option.value === preference ? 'font-medium' : ''"
                 @select="set(option.value)"
             >
-                <component :is="option.icon" /> {{ option.label }}
+                <Icon :name="option.icon" /> {{ option.label }}
             </DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>

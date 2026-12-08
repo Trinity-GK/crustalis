@@ -87,6 +87,59 @@ fn process_blocking(bytes: &[u8]) -> Result<Processed, ImageError> {
     })
 }
 
+/// The widths `/img` serves (see `handlers::image_variants`): a fixed list, so each image has at most
+/// a handful of variants to make and cache, however the URL is altered.
+pub const WIDTHS: [u32; 7] = [320, 640, 960, 1280, 1600, 1920, 2560];
+
+/// A variant's format: AVIF (smallest, for browsers that take it) or the upload's own format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VariantFormat {
+    Avif,
+    Original,
+}
+
+/// `bytes` (an image already processed on upload) scaled down to `width` (never up) and encoded as
+/// `format`. Decoding has the same limits as uploads; encoding runs on a blocking thread.
+pub async fn variant(bytes: Vec<u8>, width: u32, format: VariantFormat) -> Result<Vec<u8>, ImageError> {
+    tokio::task::spawn_blocking(move || variant_blocking(&bytes, width, format))
+        .await
+        .map_err(|_| ImageError::Unreadable)?
+}
+
+fn variant_blocking(bytes: &[u8], width: u32, format: VariantFormat) -> Result<Vec<u8>, ImageError> {
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(MAX_DIMENSION);
+    limits.max_image_height = Some(MAX_DIMENSION);
+    limits.max_alloc = Some(256 * 1024 * 1024);
+
+    let mut reader = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|_| ImageError::Unreadable)?;
+    let source = reader.format().ok_or(ImageError::Unsupported)?;
+    reader.limits(limits);
+    let image = reader.decode().map_err(|_| ImageError::Unreadable)?;
+
+    let image = match image.width() > width {
+        true => image.resize(width, u32::MAX, image::imageops::FilterType::Lanczos3),
+        false => image,
+    };
+
+    match format {
+        VariantFormat::Original => encode(&image, source),
+        VariantFormat::Avif => {
+            let mut bytes = Vec::new();
+            // Speed 8 of 10 and quality 60: close to a JPEG at 80 in looks, at a fraction of the size,
+            // and quick enough to make on the first request.
+            let encoder = image::codecs::avif::AvifEncoder::new_with_speed_quality(&mut bytes, 8, 60);
+            image
+                .to_rgba8()
+                .write_with_encoder(encoder)
+                .map_err(|_| ImageError::Unreadable)?;
+            Ok(bytes)
+        }
+    }
+}
+
 fn fit(image: &DynamicImage, max: u32) -> DynamicImage {
     if image.width() <= max && image.height() <= max {
         image.clone()
@@ -135,6 +188,31 @@ mod tests {
         assert_eq!((processed.width, processed.height), (2400, 1200));
         assert_eq!((thumb.width(), thumb.height()), (400, 200));
         assert_eq!((large.width(), large.height()), (1600, 800));
+    }
+
+    #[test]
+    fn image_1_the_frontend_offers_the_same_widths() {
+        let typescript = include_str!("../../resources/js/shared/images.ts");
+        let listed = WIDTHS.map(|width| width.to_string()).join(", ");
+
+        assert!(
+            typescript.contains(&format!("WIDTHS = [{listed}] as const")),
+            "update resources/js/shared/images.ts"
+        );
+    }
+
+    #[test]
+    fn image_1_variants_scale_down_only_and_make_avif() {
+        let source = process_blocking(&png(1200, 600)).unwrap().original;
+
+        let small = image::load_from_memory(&variant_blocking(&source, 320, VariantFormat::Original).unwrap()).unwrap();
+        assert_eq!((small.width(), small.height()), (320, 160));
+
+        let wide = image::load_from_memory(&variant_blocking(&source, 2560, VariantFormat::Original).unwrap()).unwrap();
+        assert_eq!((wide.width(), wide.height()), (1200, 600));
+
+        let avif = variant_blocking(&source, 640, VariantFormat::Avif).unwrap();
+        assert_eq!(&avif[4..12], b"ftypavif");
     }
 
     #[test]

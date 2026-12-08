@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Eye } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { Button } from '@/site/components/ui/button';
 import { useI18n } from '@/shared/i18n';
@@ -14,7 +14,7 @@ const { t } = useI18n();
         class="flex flex-wrap items-center justify-center gap-3 bg-amber-400 px-4 py-2 text-sm text-amber-950"
         role="status"
     >
-        <Eye class="size-4" />
+        <Icon name="lucide:eye" class="size-4" />
         <span>
             {{
                 t('You are viewing the site as :user (opened by :admin).', {

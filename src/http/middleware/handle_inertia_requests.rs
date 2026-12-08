@@ -12,6 +12,7 @@ use inertia_core::ssr::HttpGateway;
 use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations::IMPERSONATOR;
 use crate::models::{Permission, User};
+use crate::support::consent::{self, SiteConsent};
 use crate::support::i18n::{self, Bundle, LocaleConfig};
 use crate::support::menus::{self, SiteMenus};
 use crate::support::realtime::{self, RealtimeClient};
@@ -53,6 +54,10 @@ impl inertia::Middleware for HandleInertiaRequests {
             Bundle::Site => Some(menus::for_site(&locale).await?),
             Bundle::Admin => None,
         };
+        let consent = match bundle {
+            Bundle::Site => consent::config().await?.map(SiteConsent::from),
+            Bundle::Admin => None,
+        };
 
         let shared = SharedProps {
             locales: config.section::<LocaleConfig>().supported(),
@@ -73,6 +78,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             realtime: realtime::client(),
             examples: cms.examples_enabled,
             menus,
+            consent,
             links: SharedLinks {
                 site: cms.site_url.clone().unwrap_or_default(),
                 // Visitors aren't told where the admin panel lives...
@@ -173,6 +179,8 @@ pub struct SharedProps {
     examples: bool,
     /// The site's main and footer menus, in the visitor's language (site pages only).
     menus: Option<SiteMenus>,
+    /// Third-party scripts waiting for the visitor's consent; `null` when there are none (site only).
+    consent: Option<SiteConsent>,
     links: SharedLinks,
     auth: SharedAuth,
 }

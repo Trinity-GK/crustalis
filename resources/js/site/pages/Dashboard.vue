@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { KeyRound, PanelsTopLeft, ShieldCheck, ShieldAlert, UserRound } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
@@ -19,18 +19,23 @@ const impersonating = computed(() => Boolean(page.props.impersonatedBy));
 const adminUrl = computed(() => (page.props.auth.can.managePages ? page.props.links.admin : ''));
 
 const shortcuts = computed(() => [
-    { title: t(`Profile`), description: t(`Your name and email address.`), href: '/settings/profile', icon: UserRound },
+    {
+        title: t(`Profile`),
+        description: t(`Your name and email address.`),
+        href: '/settings/profile',
+        icon: 'lucide:user-round',
+    },
     {
         title: t(`Password`),
         description: t(`Change the password you sign in with.`),
         href: '/settings/password',
-        icon: KeyRound,
+        icon: 'lucide:key-round',
     },
     {
         title: t(`Two-factor authentication`),
         description: t(`Add a code from your phone to every sign-in.`),
         href: '/settings/two-factor',
-        icon: ShieldCheck,
+        icon: 'lucide:shield-check',
     },
 ]);
 </script>
@@ -41,7 +46,7 @@ const shortcuts = computed(() => [
         <p class="mt-1 text-muted-foreground">{{ t(`Here's your account at a glance.`) }}</p>
 
         <Alert v-if="!twoFactorOn && !impersonating" class="mt-6">
-            <ShieldAlert />
+            <Icon name="lucide:shield-alert" />
             <AlertTitle>{{ t(`Protect your account`) }}</AlertTitle>
             <AlertDescription>
                 {{ t(`Two-factor authentication is off.`) }}
@@ -62,7 +67,7 @@ const shortcuts = computed(() => [
         <div v-else class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Card v-for="shortcut in shortcuts" :key="shortcut.href" class="relative transition-shadow hover:shadow-md">
                 <CardHeader>
-                    <component :is="shortcut.icon" class="mb-2 size-5 text-primary" />
+                    <Icon :name="shortcut.icon" class="mb-2 size-5 text-primary" />
                     <CardTitle>
                         <Link prefetch :href="shortcut.href" class="after:absolute after:inset-0">{{
                             shortcut.title
@@ -74,7 +79,7 @@ const shortcuts = computed(() => [
         </div>
 
         <Button v-if="adminUrl" as-child variant="outline" class="mt-8">
-            <a :href="`${adminUrl}/admin`"><PanelsTopLeft /> {{ t(`Open the admin panel`) }}</a>
+            <a :href="`${adminUrl}/admin`"><Icon name="lucide:panels-top-left" /> {{ t(`Open the admin panel`) }}</a>
         </Button>
     </SiteLayout>
 </template>

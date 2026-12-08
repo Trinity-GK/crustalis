@@ -12,6 +12,7 @@ mod personal_access_token;
 pub mod role;
 mod social_account;
 mod tag;
+mod third_party_script;
 mod user;
 mod webhook;
 
@@ -29,5 +30,8 @@ pub use personal_access_token::PersonalAccessToken;
 pub use role::{Permission, Role, RolePolicy};
 pub use social_account::SocialAccount;
 pub use tag::{Tag, TagLink};
+pub use third_party_script::{
+    CATEGORIES as SCRIPT_CATEGORIES, ConsentRecord, ThirdPartyScript, ThirdPartyScriptFactory,
+};
 pub use user::{User, UserFactory, UserPolicy};
 pub use webhook::{Webhook, WebhookFactory};

@@ -17,6 +17,11 @@ The first release, to be tagged `v0.1.0`.
 - Staff tools: roles and permissions, an audit log, impersonation with a time limit, backups with `backup:restore`, and the version on Admin → System.
 - Outgoing webhooks: signed JSON for every page created, updated, deleted or going live, queued with retries, only to public `https://` addresses.
 - Optional Cloudflare Turnstile on sign-up and the contact form.
+- Third-party scripts (analytics, marketing) that load only after a visitor agrees in a consent banner, with anonymous consent records.
+- An `<Icon>` component that inlines Iconify icons (Lucide, plus your own SVGs in `resources/icons`) at build time, so pages ship only the icons they use.
+- Images in AVIF with sizes made on demand (`/img/...`), served through `<picture>` and the `<Image>` component.
+- Generated Open Graph images for pages and the site (`/og/...`) for link previews.
+- The site installs as an app (manifest and generated icons), and a service worker shows an offline page when the network is gone.
 - OpenTelemetry tracing over OTLP, off until an endpoint is set.
 - Docker Compose deployment with Postgres, Redis (password required), a queue worker, the scheduler, SSR and Reverb.
 - Feature tests for every business rule, and browser tests with Playwright.
@@ -27,6 +32,7 @@ For installs running an earlier checkout of `main`:
 
 - Run `migrate --force` (Compose's `migrate` service does) for the new tables.
 - Docker Compose: add `REDIS_PASSWORD` to `docker/compose.env` before `docker compose up`, or point `REDIS_URL` at a managed Redis.
+- The Docker image now installs fonts (Inter, IPA Gothic) for Open Graph images; if you build your own image, install fonts for the languages you publish in.
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 
 [Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/commits/main

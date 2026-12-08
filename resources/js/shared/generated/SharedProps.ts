@@ -3,6 +3,7 @@ import type { RealtimeClient } from "./RealtimeClient";
 import type { SharedAuth } from "./SharedAuth";
 import type { SharedLinks } from "./SharedLinks";
 import type { SharedSite } from "./SharedSite";
+import type { SiteConsent } from "./SiteConsent";
 import type { SiteMenus } from "./SiteMenus";
 
 /**
@@ -32,4 +33,8 @@ examples: boolean,
 /**
  * The site's main and footer menus, in the visitor's language (site pages only).
  */
-menus: SiteMenus | null, links: SharedLinks, auth: SharedAuth, };
+menus: SiteMenus | null, 
+/**
+ * Third-party scripts waiting for the visitor's consent; `null` when there are none (site only).
+ */
+consent: SiteConsent | null, links: SharedLinks, auth: SharedAuth, };

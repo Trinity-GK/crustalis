@@ -1,4 +1,4 @@
-import { ADMIN_URL, AUTH, expect, test } from './fixtures';
+import { ADMIN_URL, AUTH, PASSWORD, expect, test } from './fixtures';
 
 // The admin panel, signed in as the demo admin, and what its changes do to the public site.
 
@@ -44,4 +44,42 @@ test('settings saved in the admin change the site', async ({ page }) => {
 
     await page.goto('/');
     await expect(page.getByText('Fresh from the browser tests')).toBeVisible();
+});
+
+test('a third-party script loads only after the visitor agrees', async ({ page }) => {
+    // Stand-in for the analytics service, so nothing leaves the machine.
+    await page.route('https://stats.example.com/**', (route) =>
+        route.fulfill({ contentType: 'text/javascript', body: 'window.statsLoaded = true;' }),
+    );
+
+    // Adding and removing scripts are sensitive actions.
+    await page.goto(`${ADMIN_URL}/confirm-password`);
+    await page.getByLabel('Password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page).not.toHaveURL(/confirm-password/);
+
+    await page.goto(`${ADMIN_URL}/admin/scripts/create`);
+    await page.getByLabel('Name').fill('Stats');
+    await page.getByLabel('Script address').fill('https://stats.example.com/script.js');
+    await page.getByRole('button', { name: 'Add script' }).click();
+    await expect(page.getByText('Script added. Visitors are asked before it loads.', { exact: true })).toBeVisible();
+
+    await page.goto('/');
+    const banner = page.getByRole('dialog', { name: 'Your privacy' });
+    await expect(banner).toContainText('Stats');
+    await banner.getByRole('button', { name: 'Reject all' }).click();
+    await expect(banner).toBeHidden();
+    await page.reload();
+    await expect(banner).toBeHidden();
+    expect(await page.evaluate(() => 'statsLoaded' in window)).toBe(false);
+
+    await page.getByRole('button', { name: 'Privacy choices' }).click();
+    await banner.getByRole('button', { name: 'Accept all' }).click();
+    await page.waitForFunction(() => 'statsLoaded' in window);
+
+    // Removed again, so later tests see no banner.
+    await page.goto(`${ADMIN_URL}/admin/scripts`);
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByText('Script removed.', { exact: true })).toBeVisible();
 });

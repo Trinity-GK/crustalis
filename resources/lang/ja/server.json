@@ -286,11 +286,21 @@
         "Webhook removed.": "Webhookを削除しました。",
         "Test delivery sent. Its result shows here in a moment.": "テスト配信を送信しました。結果はまもなくここに表示されます。",
         "Enter a full https:// address.": "https:// から始まる完全なアドレスを入力してください。",
-        "Webhooks are only sent to https:// addresses.": "Webhookは https:// アドレスにのみ送信されます。",
-        "Put credentials in the secret, not the address.": "認証情報はアドレスではなくシークレットで扱ってください。",
-        "Webhooks can't be sent to this server or a private network.": "このサーバーやプライベートネットワークにはWebhookを送信できません。",
         "Added webhook “:name”": "Webhook「:name」を追加しました",
         "Changed webhook “:name”": "Webhook「:name」を変更しました",
-        "Removed webhook “:name”": "Webhook「:name」を削除しました"
+        "Removed webhook “:name”": "Webhook「:name」を削除しました",
+        "Only https:// addresses are allowed.": "https:// から始まるアドレスのみ使用できます。",
+        "Leave the username and password out of the address.": "アドレスにユーザー名やパスワードを含めないでください。",
+        "This address points at this server or a private network.": "このアドレスはこのサーバーまたはプライベートネットワークを指しています。",
+        "Enter https origins like https://stats.example.com, one per line.": "https://stats.example.com のような https のオリジンを1行に1つずつ入力してください。",
+        "Script added. Visitors are asked before it loads.": "スクリプトを追加しました。読み込む前に訪問者の同意を求めます。",
+        "Script saved.": "スクリプトを保存しました。",
+        "Script removed.": "スクリプトを削除しました。",
+        "Added script “:name”": "スクリプト「:name」を追加しました",
+        "Changed script “:name”": "スクリプト「:name」を変更しました",
+        "Removed script “:name”": "スクリプト「:name」を削除しました",
+        "You're offline": "オフラインです",
+        "This page can't be reached without a connection. Check it and try again.": "接続がないためこのページを表示できません。接続を確認して、もう一度お試しください。",
+        "Try again": "再試行"
     }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { EyeOff, Languages, Tag } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription } from '@/site/components/ui/alert';
 import type { LocalizedPage, PageAlternate, PageCrumb, PageTag } from '@/shared/types';
@@ -15,6 +15,7 @@ const props = defineProps<{
     ancestors: PageCrumb[];
     tags: PageTag[];
     bodyHtml: string;
+    ogImage: string;
 }>();
 
 // Only staff ever see a page before its publish time, so this never reaches the cache.
@@ -36,7 +37,13 @@ function absolute(path: string): string {
 </script>
 
 <template>
-    <SiteLayout :title="page.title" :description="page.excerpt" type="article" :noindex="page.status === 'draft'">
+    <SiteLayout
+        :title="page.title"
+        :description="page.excerpt"
+        type="article"
+        :noindex="page.status === 'draft'"
+        :image="ogImage"
+    >
         <Head>
             <link
                 v-for="alternate in alternates"
@@ -49,13 +56,13 @@ function absolute(path: string): string {
 
         <article class="mx-auto max-w-3xl" :lang="page.locale">
             <Alert v-if="page.status === 'draft'" class="mb-6">
-                <EyeOff />
+                <Icon name="lucide:eye-off" />
                 <AlertDescription>{{
                     t(`This page is a draft. Only editors and admins can see it.`)
                 }}</AlertDescription>
             </Alert>
             <Alert v-else-if="scheduled" class="mb-6">
-                <EyeOff />
+                <Icon name="lucide:eye-off" />
                 <AlertDescription>{{
                     t('This page is scheduled for :time. Only editors and admins can see it until then.', {
                         time: formatDate(page.published_at!, locale, { dateStyle: 'long', timeStyle: 'short' }),
@@ -78,7 +85,7 @@ function absolute(path: string): string {
                 <h1 class="text-4xl font-semibold tracking-tight text-balance">{{ page.title }}</h1>
                 <p v-if="page.excerpt" class="mt-3 text-xl text-muted-foreground">{{ page.excerpt }}</p>
                 <p v-if="others.length" class="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                    <Languages class="size-4" />
+                    <Icon name="lucide:languages" class="size-4" />
                     {{ t('Also in') }}
                     <Link
                         prefetch
@@ -98,7 +105,7 @@ function absolute(path: string): string {
             <div class="prose prose-zinc max-w-none dark:prose-invert prose-a:text-primary" v-html="bodyHtml" />
 
             <footer v-if="tags.length" class="mt-10 flex flex-wrap items-center gap-2 border-t pt-6 text-sm">
-                <Tag class="size-4 text-muted-foreground" />
+                <Icon name="lucide:tag" class="size-4 text-muted-foreground" />
                 <span class="sr-only">{{ t('Tags') }}</span>
                 <Link
                     prefetch

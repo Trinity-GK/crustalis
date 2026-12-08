@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ChevronDown, Menu, Search } from '@lucide/vue';
+import Icon from '@/shared/components/Icon.vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import ConsentBanner from '@/site/components/ConsentBanner.vue';
 import FlashMessage from '@/site/components/FlashMessage.vue';
 import ImpersonationBanner from '@/site/components/ImpersonationBanner.vue';
 import LanguageSwitcher from '@/site/components/LanguageSwitcher.vue';
@@ -27,12 +28,18 @@ defineProps<{
     description?: string | null;
     noindex?: boolean;
     type?: 'website' | 'article';
+    /** The link-preview image; the site's card when not given. */
+    image?: string;
 }>();
 
 const page = usePage();
 const { t } = useI18n();
 const user = computed(() => page.props.auth.user);
 const menuOpen = ref(false);
+
+function openConsent(): void {
+    window.dispatchEvent(new Event('consent:open'));
+}
 
 // The main menu from the admin (Menus), or a Home link until it has items.
 const navigation = computed<MenuLinkData[]>(() =>
@@ -52,7 +59,7 @@ router.on('navigate', () => (menuOpen.value = false));
 </script>
 
 <template>
-    <SeoHead :title="title" :description="description" :noindex="noindex" :type="type" />
+    <SeoHead :title="title" :description="description" :noindex="noindex" :type="type" :image="image" />
 
     <div class="flex min-h-screen flex-col" :lang="page.props.locale">
         <ImpersonationBanner />
@@ -70,7 +77,7 @@ router.on('navigate', () => (menuOpen.value = false));
                                     size="sm"
                                     :class="isActive(item) ? 'text-foreground' : 'text-muted-foreground'"
                                 >
-                                    {{ item.label }} <ChevronDown class="size-3.5" />
+                                    {{ item.label }} <Icon name="lucide:chevron-down" class="size-3.5" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start" class="min-w-48">
@@ -95,7 +102,7 @@ router.on('navigate', () => (menuOpen.value = false));
 
                 <div class="ml-auto hidden items-center gap-2 md:flex">
                     <Button as-child variant="ghost" size="icon" :aria-label="t('Search')">
-                        <Link prefetch href="/search"><Search class="size-4" /></Link>
+                        <Link prefetch href="/search"><Icon name="lucide:search" class="size-4" /></Link>
                     </Button>
                     <LanguageSwitcher />
                     <ThemeToggle />
@@ -113,7 +120,7 @@ router.on('navigate', () => (menuOpen.value = false));
                 <Sheet v-model:open="menuOpen">
                     <SheetTrigger as-child>
                         <Button variant="ghost" size="icon" class="ml-auto md:hidden" :aria-label="t('Open menu')">
-                            <Menu />
+                            <Icon name="lucide:menu" />
                         </Button>
                     </SheetTrigger>
                     <SheetContent side="right" class="w-72">
@@ -136,7 +143,9 @@ router.on('navigate', () => (menuOpen.value = false));
                                 </Button>
                             </template>
                             <Button as-child variant="ghost" class="justify-start">
-                                <Link prefetch href="/search"><Search class="size-4" /> {{ t('Search') }}</Link>
+                                <Link prefetch href="/search"
+                                    ><Icon name="lucide:search" class="size-4" /> {{ t('Search') }}</Link
+                                >
                             </Button>
                             <Separator class="my-2" />
                             <template v-if="user">
@@ -193,7 +202,17 @@ router.on('navigate', () => (menuOpen.value = false));
                 >
                     {{ page.props.site.contactEmail }}
                 </a>
+                <button
+                    v-if="page.props.consent"
+                    type="button"
+                    class="text-left hover:text-foreground"
+                    @click="openConsent"
+                >
+                    {{ t('Privacy choices') }}
+                </button>
             </div>
         </footer>
+
+        <ConsentBanner />
     </div>
 </template>

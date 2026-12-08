@@ -5,11 +5,12 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    account_exports, accounts, admin, api_docs, api_tokens, browser_sessions, contact_messages, dashboard,
-    email_verifications, examples, feeds, health, home, impersonations, locales, magic_link_logins, magic_links,
-    page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations, passkeys, password,
-    password_confirmations, password_reset_links, password_resets, profile, recovery_codes, registrations, search, seo,
-    sessions, social_logins, tag_feeds, tags, two_factor, two_factor_challenges, two_factor_confirmations,
+    account_exports, accounts, admin, api_docs, api_tokens, browser_sessions, consent_records, contact_messages,
+    dashboard, email_verifications, examples, feeds, health, home, image_variants, impersonations, locales,
+    magic_link_logins, magic_links, og_images, page_translations, pages, passkey_challenges, passkey_logins,
+    passkey_registrations, passkeys, password, password_confirmations, password_reset_links, password_resets, profile,
+    recovery_codes, registrations, search, seo, sessions, social_logins, tag_feeds, tags, two_factor,
+    two_factor_challenges, two_factor_confirmations, web_app,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -23,6 +24,11 @@ pub fn routes(route: &mut Router, role: AppRole, examples: bool) {
         .middleware(Throttle::per_minute(60).bucket("health"))
         .without_middleware::<PreventRequestForgery>();
     route.put("/locale", locales::update);
+    // Both services: page bodies (and their previews in the admin) use these addresses.
+    route
+        .get("/img/{media}/{variant}", image_variants::show)
+        .middleware(Throttle::per_minute(300).bucket("images"))
+        .without_middleware::<PreventRequestForgery>();
 
     if role.serves_site() {
         site(route);
@@ -65,8 +71,23 @@ fn site(route: &mut Router) {
     route.get("/feed.xml", feeds::show);
     route.get("/tags/{slug}/feed.xml", tag_feeds::show);
     route.get("/sitemap.xml", seo::sitemap);
+    route
+        .post("/consent", consent_records::store)
+        .middleware(Throttle::per_minute(10).bucket("consent"));
+    route
+        .get("/og/site.png", og_images::site)
+        .middleware(Throttle::per_minute(60).bucket("og-images"));
+    route
+        .get("/og/pages/{page}/card.png", og_images::page)
+        .middleware(Throttle::per_minute(60).bucket("og-images"));
     route.get("/api/docs", api_docs::show);
     route.get("/robots.txt", seo::robots);
+    route.get("/manifest.webmanifest", web_app::manifest);
+    route
+        .get("/icons/{icon}", web_app::icon)
+        .middleware(Throttle::per_minute(60).bucket("og-images"));
+    route.get("/sw.js", web_app::service_worker);
+    route.get("/offline", web_app::offline);
 
     route
         .get("/impersonate/{token}", impersonations::show)
@@ -373,6 +394,18 @@ fn admin(route: &mut Router) {
                         .middleware((require_password, precognitive));
                     route
                         .delete("/webhooks/{webhook}", admin::webhooks::destroy)
+                        .middleware(require_password);
+                    route.get("/scripts", admin::third_party_scripts::index);
+                    route.get("/scripts/create", admin::third_party_scripts::create);
+                    route
+                        .post("/scripts", admin::third_party_scripts::store)
+                        .middleware((require_password, precognitive));
+                    route.get("/scripts/{third_party_script}/edit", admin::third_party_scripts::edit);
+                    route
+                        .put("/scripts/{third_party_script}", admin::third_party_scripts::update)
+                        .middleware((require_password, precognitive));
+                    route
+                        .delete("/scripts/{third_party_script}", admin::third_party_scripts::destroy)
                         .middleware(require_password);
                     route
                         .post("/webhooks/{webhook}/ping", admin::webhook_pings::store)

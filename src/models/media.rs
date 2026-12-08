@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use crate::config::cms::Cms;
 use crate::support::documents;
+use crate::support::images::WIDTHS;
 
 /// An uploaded image or document. Files live on the media disk under `media/{directory}/`. Images
 /// are stored as `original.{ext}` plus resized `thumb.{ext}` and `large.{ext}` copies, all
@@ -76,5 +77,30 @@ impl Media {
             large: url("large"),
             thumb: url("thumb"),
         }
+    }
+
+    /// A `srcset` of `/img` variants up to `max` pixels wide, as `extension` (`avif` or the image's
+    /// own). Widths at or beyond the image's own are one entry at its real width, never upscaled.
+    pub fn srcset(&self, extension: &str, max: u32) -> String {
+        let own = u32::try_from(self.width.max(1)).unwrap_or(1);
+        let mut entries: Vec<String> = WIDTHS
+            .iter()
+            .filter(|&&width| width < own && width <= max)
+            .map(|width| format!("/img/{}/w{width}.{extension} {width}w", self.id))
+            .collect();
+
+        if let Some(&covering) = WIDTHS.iter().find(|&&width| width >= own.min(max)) {
+            let shown = own.min(covering);
+            if own <= max || entries.is_empty() {
+                entries.push(format!("/img/{}/w{covering}.{extension} {shown}w", self.id));
+            }
+        }
+
+        entries.join(", ")
+    }
+
+    /// Whether `/img` offers an AVIF copy: GIFs keep only their own format.
+    pub fn has_avif(&self) -> bool {
+        self.is_image() && self.mime != "image/gif"
     }
 }
