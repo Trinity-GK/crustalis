@@ -59,7 +59,7 @@ FROM debian:bookworm-slim AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl postgresql-common fonts-inter fonts-ipafont-gothic \
     && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
-    && apt-get install -y --no-install-recommends postgresql-client-17 \
+    && apt-get install -y --no-install-recommends postgresql-client-19 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --home /app app
 

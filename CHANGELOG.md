@@ -36,5 +36,6 @@ For installs running an earlier checkout of `main`:
 - The Docker image now installs fonts (Inter, IPA Gothic) for Open Graph images; if you build your own image, install fonts for the languages you publish in.
 - The example pages moved to `modules/examples`, and their routes are now named `examples.*` (such as `examples.admin.index`). `EXAMPLES_ENABLED` works as before. If you changed the examples, move your changes there. If you build your own Docker image, copy `modules/` and `cms.modules.json` into each stage, as the bundled Dockerfile does.
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
+- Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
 [Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/commits/main
