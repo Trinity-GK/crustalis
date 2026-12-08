@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SeoFields from '@/admin/components/SeoFields.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import ModuleFields from '@/admin/components/ModuleFields.vue';
@@ -33,6 +34,7 @@ const props = defineProps<{
     fieldSections: PageFieldSection[];
     fieldValues: Record<string, Record<string, string | number | boolean | null>>;
     canPublish: boolean;
+    seoImage: string | null;
 }>();
 
 const { t, locale } = useI18n();
@@ -53,6 +55,10 @@ const form = useForm(props.page ? 'put' : 'post', props.page ? `/admin/pages/${p
     body: startFrom?.body ?? '',
     status: (props.page?.status ?? 'draft') as PageStatus,
     published_at: toLocalInput(props.page?.published_at ?? null),
+    seo_title: props.page?.seo_title ?? '',
+    seo_description: props.page?.seo_description ?? '',
+    seo_image_id: props.page?.seo_image_id ?? null,
+    noindex: props.page?.noindex ?? false,
     parent_id: props.page?.parent_id ?? 0,
     tags: [...props.tags],
     // Module page fields, `{ module: { key: value } }` (Module::page_fields in Rust).
@@ -70,7 +76,10 @@ const parentOptions = computed(() => [
             (candidate) =>
                 !props.page || (candidate.id !== props.page.id && !candidate.path.startsWith(`${props.page.path}/`)),
         )
-        .map((candidate) => ({ label: `${candidate.title} — /pages/${candidate.path}`, value: candidate.id })),
+        .map((candidate) => ({
+            label: `${candidate.title} — /pages/${candidate.path}`,
+            value: candidate.id,
+        })),
 ]);
 
 // `datetime-local` shows and edits the time in the editor's own zone; the server gets UTC.
@@ -102,7 +111,11 @@ function languageName(code: string): string {
 // The original first, then one tab per language the page can be translated into. A new page has to
 // be saved before it can be translated.
 const tabs = computed<TabsItem[]>(() => [
-    { label: languageName(props.languages.original), value: 'original', slot: 'original' as const },
+    {
+        label: languageName(props.languages.original),
+        value: 'original',
+        slot: 'original' as const,
+    },
     ...(props.page
         ? props.languages.translations.map((code) => ({
               label: languageName(code),
@@ -310,6 +323,8 @@ useUnsavedChanges(form);
             >
                 <UInput v-model="form.published_at" type="datetime-local" class="w-64" />
             </UFormField>
+
+            <SeoFields :form="form" :image="seoImage" />
 
             <section
                 v-for="section in fieldSections"

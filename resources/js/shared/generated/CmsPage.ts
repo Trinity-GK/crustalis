@@ -17,7 +17,19 @@ parent_id: number | null, title: string, slug: string,
 /**
  * The address below `/pages/`: the parents' slugs and this one's (see `page_paths`).
  */
-path: string, excerpt: string | null, body: string, status: PageStatus, published_at: string | null, 
+path: string, excerpt: string | null, body: string, status: PageStatus, 
+/**
+ * Search and sharing overrides; each falls back when empty (see `support::seo`).
+ */
+seo_title: string | null, seo_description: string | null, 
+/**
+ * A library image shown in link previews instead of the generated card.
+ */
+seo_image_id: number | null, 
+/**
+ * Hidden from search engines: `noindex` in the head, left out of the sitemap.
+ */
+noindex: boolean, published_at: string | null, 
 /**
  * Set when the page is in the trash; trashed pages are hidden everywhere but the trash.
  */

@@ -44,6 +44,14 @@ pub struct Page {
     pub body: String,
     #[default]
     pub status: PageStatus,
+    /// Search and sharing overrides; each falls back when empty (see `support::seo`).
+    pub seo_title: Option<String>,
+    pub seo_description: Option<String>,
+    /// A library image shown in link previews instead of the generated card.
+    pub seo_image_id: Option<u64>,
+    /// Hidden from search engines: `noindex` in the head, left out of the sitemap.
+    #[default]
+    pub noindex: bool,
     #[ts(type = "string | null")]
     pub published_at: Option<Timestamp>,
     /// Set when the page is in the trash; trashed pages are hidden everywhere but the trash.

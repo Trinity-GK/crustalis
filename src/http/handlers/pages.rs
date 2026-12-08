@@ -108,10 +108,13 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
         false => build(&original, &page).await?,
     };
 
-    seo::describe(&page.page.title, page.page.excerpt.as_deref()).await?;
-    match page.page.is_live() {
-        true => seo::describe_article(&page, &rendered.ancestors).await?,
-        false => seo::hide_from_search(),
+    let search = seo::page_seo(&page).await?;
+    seo::describe(&search.title, search.description.as_deref()).await?;
+    if page.page.is_live() {
+        seo::describe_article(&page, &rendered.ancestors).await?;
+    }
+    if search.noindex {
+        seo::hide_from_search();
     }
 
     let type_fields = shown_fields(&original);
@@ -126,12 +129,7 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
             "tags" => rendered.tags,
             "bodyHtml" => rendered.body_html,
             "fields" => rendered.fields,
-            "ogImage" => format!(
-                "/og/pages/{}/card.png?locale={}&v={}",
-                page.page.id,
-                page.locale,
-                page.page.updated_at.as_second()
-            ),
+            "seo" => search,
         },
     ))
 }

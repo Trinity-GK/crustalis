@@ -3,7 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import Icon from '@/shared/components/Icon.vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription } from '@/site/components/ui/alert';
-import type { LocalizedPage, PageAlternate, PageCrumb, PageTag, ShownField } from '@/shared/types';
+import type { LocalizedPage, PageAlternate, PageCrumb, PageSeo, PageTag, ShownField } from '@/shared/types';
 import { formatDate, LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 
 const { t, locale } = useI18n();
@@ -16,7 +16,7 @@ const props = defineProps<{
     tags: PageTag[];
     typeFields: ShownField[];
     bodyHtml: string;
-    ogImage: string;
+    seo: PageSeo;
 }>();
 
 // Only staff ever see a page before its publish time, so this never reaches the cache.
@@ -45,11 +45,11 @@ function absolute(path: string): string {
 
 <template>
     <SiteLayout
-        :title="page.title"
-        :description="page.excerpt"
+        :title="seo.title"
+        :description="seo.description"
         type="article"
-        :noindex="page.status === 'draft'"
-        :image="ogImage"
+        :noindex="seo.noindex"
+        :image="seo.image"
     >
         <Head>
             <link

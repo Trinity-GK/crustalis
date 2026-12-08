@@ -417,5 +417,15 @@
     "Always on": "常に有効",
     "Tables": "テーブル",
     "Checks": "チェック",
-    "No problems found.": "問題は見つかりませんでした。"
+    "No problems found.": "問題は見つかりませんでした。",
+    "Search and sharing": "検索と共有",
+    "Search title": "検索用タイトル",
+    "Shown in search results and link previews. Leave empty to use the title.": "検索結果とリンクのプレビューに表示されます。空欄ならタイトルを使います。",
+    "Meta description": "メタディスクリプション",
+    "Leave empty to use the excerpt.": "空欄なら抜粋を使います。",
+    "Share image": "共有用画像",
+    "Leave empty to use the generated card with the title.": "空欄ならタイトル入りの自動生成カードを使います。",
+    "Choose image": "画像を選択",
+    "Hide from search engines": "検索エンジンに表示しない",
+    "Adds noindex and leaves it out of the sitemap. Visitors can still open it.": "noindex を付け、サイトマップから除外します。訪問者は引き続き閲覧できます。"
 }

@@ -17,7 +17,12 @@ pub async fn sitemap() -> laravel::Result<Response> {
 
 async fn build_sitemap() -> laravel::Result<String> {
     let base = base_url();
-    let pages = CmsPage::live().order_by(CmsPage::id).limit(10_000).get().await?;
+    let pages: Vec<CmsPage> = CmsPage::live()
+        .filter(CmsPage::noindex.eq(false))
+        .order_by(CmsPage::id)
+        .limit(10_000)
+        .get()
+        .await?;
     let ids: Vec<u64> = pages.iter().map(|page| page.id).collect();
     let translations = PageTranslation::query()
         .filter(PageTranslation::page_id.is_in(ids))

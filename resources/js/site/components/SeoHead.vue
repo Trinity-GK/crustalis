@@ -12,7 +12,7 @@ const props = defineProps<{
     noindex?: boolean;
     /** `article` for content pages, `website` otherwise. */
     type?: 'website' | 'article';
-    /** A path to the link-preview image (src/support/og_images.rs); the site's card by default. */
+    /** A path or URL to the link-preview image (src/support/og_images.rs); the site's card by default. */
     image?: string;
 }>();
 
@@ -23,7 +23,13 @@ const base = computed(() => page.props.links.site.replace(/\/$/, ''));
 // separate pages.
 const canonical = computed(() => `${base.value}${page.url.split('?')[0]}`);
 // Link previews need an absolute address for the image.
-const image = computed(() => `${base.value}${props.image ?? '/og/site.png'}`);
+const imagePath = computed(() => props.image ?? '/og/site.png');
+// A library image on a bucket or CDN is already absolute.
+const image = computed(() =>
+    /^https?:\/\//.test(imagePath.value) ? imagePath.value : `${base.value}${imagePath.value}`,
+);
+// Generated cards are always 1200×630; a chosen image has its own size.
+const generated = computed(() => imagePath.value.startsWith('/og/'));
 const description = computed(() => (props.description || page.props.site.tagline || '').slice(0, 300));
 const fullTitle = computed(() =>
     props.title && props.title !== page.props.appName ? `${props.title} · ${page.props.appName}` : page.props.appName,
@@ -43,8 +49,8 @@ const fullTitle = computed(() =>
         <meta v-if="base" head-key="og:url" property="og:url" :content="canonical" />
         <meta head-key="og:locale" property="og:locale" :content="page.props.locale" />
         <meta v-if="base" head-key="og:image" property="og:image" :content="image" />
-        <meta v-if="base" head-key="og:image:width" property="og:image:width" content="1200" />
-        <meta v-if="base" head-key="og:image:height" property="og:image:height" content="630" />
+        <meta v-if="base && generated" head-key="og:image:width" property="og:image:width" content="1200" />
+        <meta v-if="base && generated" head-key="og:image:height" property="og:image:height" content="630" />
 
         <meta head-key="twitter:card" name="twitter:card" :content="base ? 'summary_large_image' : 'summary'" />
         <meta head-key="twitter:title" name="twitter:title" :content="fullTitle" />

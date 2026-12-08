@@ -150,6 +150,10 @@ impl LocalizedPage {
         page.path = translation.address().to_owned();
         page.excerpt.clone_from(&translation.excerpt);
         page.body.clone_from(&translation.body);
+        // The search title and description are written in the original language; a translation
+        // falls back to its own title and excerpt. The share image and noindex carry over.
+        page.seo_title = None;
+        page.seo_description = None;
 
         Self {
             url: page.url_in(&translation.locale, translation.address()),

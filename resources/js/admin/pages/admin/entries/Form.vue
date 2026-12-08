@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SeoFields from '@/admin/components/SeoFields.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
@@ -16,6 +17,7 @@ const props = defineProps<{
     revisions: PageRevision[];
     tags: string[];
     canPublish: boolean;
+    seoImage: string | null;
 }>();
 
 const { t, locale } = useI18n();
@@ -29,6 +31,10 @@ const form = useForm(props.entry ? 'put' : 'post', props.entry ? `${base}/${prop
     body: props.entry?.body ?? '',
     status: (props.entry?.status ?? 'draft') as PageStatus,
     published_at: toLocalInput(props.entry?.published_at ?? null),
+    seo_title: props.entry?.seo_title ?? '',
+    seo_description: props.entry?.seo_description ?? '',
+    seo_image_id: props.entry?.seo_image_id ?? null,
+    noindex: props.entry?.noindex ?? false,
     tags: [...props.tags],
     fields: Object.fromEntries(props.contentType.fields.map((field) => [field.key, props.values[field.key] ?? ''])),
 });
@@ -194,6 +200,8 @@ useUnsavedChanges(form);
             <UInput v-model="form.published_at" type="datetime-local" class="w-64" />
         </UFormField>
 
+        <SeoFields :form="form" :image="seoImage" />
+
         <div class="flex gap-2">
             <UButton type="submit" :label="t('Save')" :loading="form.processing" />
             <UButton :label="t('Back')" color="neutral" variant="outline" :to="base" />
@@ -212,7 +220,9 @@ useUnsavedChanges(form);
             >
                 <div class="min-w-0">
                     <p class="truncate text-highlighted">{{ revision.title }}</p>
-                    <p class="text-xs text-muted">{{ new Date(revision.created_at).toLocaleString(locale) }}</p>
+                    <p class="text-xs text-muted">
+                        {{ new Date(revision.created_at).toLocaleString(locale) }}
+                    </p>
                 </div>
                 <UButton
                     :label="t('Restore')"

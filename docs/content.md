@@ -140,6 +140,17 @@ The public site caches the home list (per language), each page's rendered body a
 
 `/sitemap.xml` (with `hreflang`) and `/robots.txt`. Every public handler sets the `<title>` (`Page · Site name`) and description on the server with `seo::describe` ([seo.rs](../src/support/seo.rs)), so crawlers see them without JavaScript; drafts previewed by staff get `noindex`. Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../resources/js/site/components/SeoHead.vue). Structured data (JSON-LD) is rendered on the server too: `WebSite` and `Organization` on the home page, and an `Article` with dates and a breadcrumb trail on every live page (`seo::describe_site`, `seo::describe_article`).
 
+Each page (and each content type built on pages, like posts) has an optional **Search and sharing** section in its admin form:
+
+| Setting | Falls back to |
+| --- | --- |
+| Search title (up to 120 characters) | The page's title |
+| Meta description (up to 300 characters) | The excerpt, then the site's tagline |
+| Share image (an image from the media library) | The generated `/og/pages/…` card |
+| Hide from search engines | Off. When on, the page gets `noindex` and is left out of the sitemap; visitors can still open it |
+
+`seo::page_seo` works these out and the page's `seo` prop carries them to `SeoHead.vue`. A translation uses its own title and excerpt rather than the original's search title and description, and shares the image and the noindex switch. Changes proposed for approval don't include these settings yet.
+
 ## Old addresses
 
 Renaming a page or translation keeps its old address working: the old slug is stored in `page_redirects` and answers with a `301` to the current address. It works whatever changed the slug (a save, an approved change, a restored revision), because a listener on the model's update records it ([listeners/mod.rs](../src/listeners/mod.rs)). Redirects only lead to live pages.

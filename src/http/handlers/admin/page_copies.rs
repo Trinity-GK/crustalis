@@ -34,6 +34,10 @@ pub async fn store(Authenticated(user): Authenticated<User>, page: Page) -> lara
         body: &page.body,
         content_type: &page.content_type,
         fields: page.fields.clone(),
+        seo_title: page.seo_title.clone(),
+        seo_description: page.seo_description.clone(),
+        seo_image_id: page.seo_image_id,
+        noindex: page.noindex,
         status: PageStatus::Draft,
     })
     .await?;

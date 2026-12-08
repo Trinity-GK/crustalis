@@ -258,6 +258,10 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **SEO-1** Every public page's `<title>` (`Page · Site name`, or the site name on the home page) and description (the excerpt, else the site's tagline) are in the server's HTML, so crawlers and link previews see them without JavaScript. Drafts previewed by staff are marked `noindex`.
 - **SEO-2** When a page's or translation's slug changes, by whatever route (saving, approving a change, restoring a revision), the old address answers with a permanent (`301`) redirect to the current one. Every earlier address points straight at the newest, a slug in use again serves its page, and redirects lead only to live pages: drafts and trashed pages stay `404`. A draft given a live page's old slug doesn't break that page's redirect: visitors still follow it, while staff previewing see the draft.
 
+- **SEO-4** A page's search title, meta description and share image replace its title, excerpt and generated `/og/` card in the head when set; empty ones fall back. Translations fall back to their own title and excerpt.
+- **SEO-5** A page hidden from search engines is marked `noindex` and left out of the sitemap, and stays open to visitors.
+- **SEO-6** The search title is at most 120 characters, the description at most 300, and the share image must be an image in the media library; the same rules hold for posts.
+
 ## Examples
 
 - **EX-0** *(design)* The examples are a module (`modules/examples`): with it removed (`npm run module:remove examples`), the app builds and its tests pass without them. CI checks this.

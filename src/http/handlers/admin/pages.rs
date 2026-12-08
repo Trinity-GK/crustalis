@@ -13,7 +13,7 @@ use crate::models::{
 use crate::modules::page_fields;
 use crate::support::audit::Entry;
 use crate::support::i18n::LocaleConfig;
-use crate::support::{content_cache, content_types, page_paths, tags};
+use crate::support::{content_cache, content_types, page_paths, seo, tags};
 use ts_rs::TS;
 
 #[laravel::input(fills = CmsPage)]
@@ -31,6 +31,14 @@ pub struct NewPage {
     status: PageStatus,
     /// When a published page goes live; empty means now. A later time schedules it.
     published_at: Option<Timestamp>,
+    #[validate(max_length(120))]
+    seo_title: Option<String>,
+    #[validate(max_length(300))]
+    seo_description: Option<String>,
+    /// Checked to be an image in the library by `seo::check_share_image`.
+    seo_image_id: Option<u64>,
+    #[serde(default)]
+    noindex: bool,
     #[validate(exists(CmsPage::id))]
     parent_id: Option<u64>,
     #[fill(skip)]
@@ -58,6 +66,14 @@ pub struct EditPage {
     status: PageStatus,
     /// When a published page goes live; empty means now. A later time schedules it.
     published_at: Option<Timestamp>,
+    #[validate(max_length(120))]
+    seo_title: Option<String>,
+    #[validate(max_length(300))]
+    seo_description: Option<String>,
+    /// Checked to be an image in the library by `seo::check_share_image`.
+    seo_image_id: Option<u64>,
+    #[serde(default)]
+    noindex: bool,
     #[validate(exists(CmsPage::id))]
     parent_id: Option<u64>,
     #[fill(skip)]
@@ -125,6 +141,7 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
         "admin/pages/Form",
         props! {
             "page" => None::<CmsPage>,
+            "seoImage" => None::<String>,
             "tags" => Vec::<String>::new(),
             "revisions" => Vec::<PageRevision>::new(),
             "translations" => Vec::<PageTranslation>::new(),
@@ -149,6 +166,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<N
     }
 
     let fields = page_fields::accept(&input.fields)?;
+    seo::check_share_image(input.seo_image_id).await?;
 
     let published_at = match input.status {
         PageStatus::Published => Some(input.published_at.unwrap_or_else(|| laravel::now().timestamp())),
@@ -195,6 +213,7 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
             "changes" => pending_changes(&page).await?,
             "fieldSections" => page_fields::sections(),
             "fieldValues" => page_fields::json(page.id).await?,
+            "seoImage" => seo::share_image_thumb(page.seo_image_id).await?,
             page,
             revisions,
             "languages" => languages(),
@@ -220,6 +239,7 @@ pub async fn update(
     }
 
     let fields = page_fields::accept(&input.fields)?;
+    seo::check_share_image(input.seo_image_id).await?;
 
     // Proposed changes cover the title, slug, excerpt and body; module fields wait for a publisher.
     if user.can(PagePolicy::edits_need_approval, &page).await? {

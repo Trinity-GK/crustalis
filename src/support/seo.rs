@@ -7,7 +7,7 @@ use laravel::head::{self, Feed, Head};
 
 use crate::config::cms::Cms;
 use crate::http::handlers::pages::Crumb;
-use crate::models::{LocalizedPage, Tag};
+use crate::models::{LocalizedPage, Media, Tag};
 use crate::support::settings;
 
 /// Sets the page's title (`title · site name`, or just the site name when `title` is empty) and
@@ -115,4 +115,68 @@ pub fn tag_feed(tag: &Tag) {
 
 pub fn hide_from_search() {
     head::merge(Head::new().hidden_from_robots());
+}
+
+/// What search engines and link previews get for a page: its own overrides where set, else the
+/// title, the excerpt and the generated `/og/` card.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PageSeo {
+    pub title: String,
+    pub description: Option<String>,
+    /// A path or URL to the share image.
+    pub image: String,
+    pub noindex: bool,
+}
+
+pub async fn page_seo(page: &LocalizedPage) -> laravel::Result<PageSeo> {
+    let own = |value: &Option<String>| {
+        value
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(str::to_owned)
+    };
+
+    let image = match page.page.seo_image_id {
+        Some(id) => Media::find(id)
+            .await?
+            .filter(Media::is_image)
+            .map(|media| media.urls().large),
+        None => None,
+    };
+
+    Ok(PageSeo {
+        title: own(&page.page.seo_title).unwrap_or_else(|| page.page.title.clone()),
+        description: own(&page.page.seo_description).or_else(|| own(&page.page.excerpt)),
+        image: image.unwrap_or_else(|| {
+            format!(
+                "/og/pages/{}/card.png?locale={}&v={}",
+                page.page.id,
+                page.locale,
+                page.page.updated_at.as_second()
+            )
+        }),
+        noindex: page.page.noindex || !page.page.is_live(),
+    })
+}
+
+/// A share image must be an image in the media library.
+pub async fn check_share_image(id: Option<u64>) -> laravel::Result<()> {
+    if let Some(id) = id
+        && !Media::find(id).await?.is_some_and(|media| media.is_image())
+    {
+        laravel::validation::invalid!(seo_image_id => "Choose an image from the media library.");
+    }
+
+    Ok(())
+}
+
+/// The chosen share image's thumbnail, for the admin form.
+pub async fn share_image_thumb(id: Option<u64>) -> laravel::Result<Option<String>> {
+    Ok(match id {
+        Some(id) => Media::find(id).await?.map(|media| media.urls().thumb),
+        None => None,
+    })
 }

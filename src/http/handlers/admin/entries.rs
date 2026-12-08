@@ -17,7 +17,7 @@ use crate::http::precognition::Form;
 use crate::models::{Page as CmsPage, PageRevision, PageStatus, User};
 use crate::support::audit::Entry;
 use crate::support::content_types::{self, Action, ContentType};
-use crate::support::{content_cache, tags};
+use crate::support::{content_cache, seo, tags};
 
 #[laravel::input(fills = CmsPage)]
 #[validate(authenticated)]
@@ -34,6 +34,14 @@ pub struct NewEntry {
     status: PageStatus,
     /// When a published item goes live; empty means now. A later time schedules it.
     published_at: Option<Timestamp>,
+    #[validate(max_length(120))]
+    seo_title: Option<String>,
+    #[validate(max_length(300))]
+    seo_description: Option<String>,
+    /// Checked to be an image in the library by `seo::check_share_image`.
+    seo_image_id: Option<u64>,
+    #[serde(default)]
+    noindex: bool,
     #[fill(skip)]
     #[serde(default)]
     #[validate(max_items(10), each(max_length(40)))]
@@ -57,6 +65,14 @@ pub struct EditEntry {
     body: String,
     status: PageStatus,
     published_at: Option<Timestamp>,
+    #[validate(max_length(120))]
+    seo_title: Option<String>,
+    #[validate(max_length(300))]
+    seo_description: Option<String>,
+    /// Checked to be an image in the library by `seo::check_share_image`.
+    seo_image_id: Option<u64>,
+    #[serde(default)]
+    noindex: bool,
     #[fill(skip)]
     #[serde(default)]
     #[validate(max_items(10), each(max_length(40)))]
@@ -150,6 +166,7 @@ pub async fn create(Authenticated(user): Authenticated<User>, Params(key): Param
         props! {
             "contentType" => kind,
             "entry" => None::<CmsPage>,
+            "seoImage" => None::<String>,
             "values" => BTreeMap::<String, String>::new(),
             "tags" => Vec::<String>::new(),
             "revisions" => Vec::<PageRevision>::new(),
@@ -171,6 +188,7 @@ pub async fn store(
     }
 
     let fields = kind.check(&input.fields)?;
+    seo::check_share_image(input.seo_image_id).await?;
     let published_at = match input.status {
         PageStatus::Published => Some(input.published_at.unwrap_or_else(|| laravel::now().timestamp())),
         PageStatus::Draft => None,
@@ -223,6 +241,7 @@ pub async fn edit(
             "contentType" => kind,
             "values" => kind.values(&item),
             "tags" => item.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
+            "seoImage" => seo::share_image_thumb(item.seo_image_id).await?,
             "entry" => item,
             revisions,
             "canPublish" => kind.allows(&user, Action::Publish).await?,
@@ -247,6 +266,7 @@ pub async fn update(
     }
 
     let fields = kind.check(&input.fields)?;
+    seo::check_share_image(input.seo_image_id).await?;
     let published_at = match input.status {
         PageStatus::Published => Some(
             input
