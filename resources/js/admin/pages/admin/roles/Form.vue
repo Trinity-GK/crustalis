@@ -70,7 +70,7 @@ function toggle(key: string, on: boolean | 'indeterminate'): void {
                     :disabled="isAdminRole"
                     :label="permission.label"
                     :description="permission.key"
-                    @update:model-value="(on) => toggle(permission.key, on)"
+                    @update:model-value="(on: boolean | 'indeterminate') => toggle(permission.key, on)"
                 />
             </div>
         </UFormField>

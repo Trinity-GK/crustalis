@@ -26,6 +26,11 @@ jobs:
             # the runner's disk from filling up (that crashed the linker with "Bus error").
             CARGO_PROFILE_DEV_DEBUG: '0'
         steps:
+            # The test binaries outgrow the runner's free disk (the linker dies with "Bus error"), so
+            # drop preinstalled toolchains this project doesn't use: about 25 GB.
+            - name: Free disk space
+              run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
             - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -76,6 +81,11 @@ jobs:
             # the runner's disk from filling up (that crashed the linker with "Bus error").
             CARGO_PROFILE_DEV_DEBUG: '0'
         steps:
+            # The test binaries outgrow the runner's free disk (the linker dies with "Bus error"), so
+            # drop preinstalled toolchains this project doesn't use: about 25 GB.
+            - name: Free disk space
+              run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
             - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -120,6 +130,11 @@ jobs:
             CARGO_TERM_COLOR: always
             CARGO_PROFILE_DEV_DEBUG: '0'
         steps:
+            # The test binaries outgrow the runner's free disk (the linker dies with "Bus error"), so
+            # drop preinstalled toolchains this project doesn't use: about 25 GB.
+            - name: Free disk space
+              run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
             - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable

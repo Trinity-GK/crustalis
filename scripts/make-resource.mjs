@@ -445,7 +445,16 @@ addSortedModule('src/http/handlers/admin/mod.rs', `pub mod ${table};`);
 // src/models/mod.rs: a private `mod` and a `pub use`, each kept in sorted order.
 {
     const path = 'src/models/mod.rs';
-    const lines = readFileSync(path, 'utf8').replaceAll('\r\n', '\n').trimEnd().split('\n');
+    // One entry per statement: rustfmt wraps a long `pub use` over several lines.
+    const lines = [];
+    for (const line of readFileSync(path, 'utf8').replaceAll('\r\n', '\n').trimEnd().split('\n')) {
+        const open = lines.length > 0 && lines.at(-1).startsWith('pub use ') && !lines.at(-1).trimEnd().endsWith(';');
+        if (open) {
+            lines[lines.length - 1] += `\n${line}`;
+        } else {
+            lines.push(line);
+        }
+    }
     const mods = lines.filter((l) => /^(pub )?mod /.test(l));
     const uses = lines.filter((l) => l.startsWith('pub use '));
     const rest = lines.filter((l) => !/^(pub )?mod /.test(l) && !l.startsWith('pub use ') && l.trim() !== '');
