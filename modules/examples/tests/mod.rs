@@ -365,3 +365,41 @@ async fn ex_9_staff_change_the_modules_settings(app: Application) -> laravel::Re
 
     Ok(())
 }
+
+// --- Checks --------------------------------------------------------------------------------------
+
+fn examples_in_production() -> Application {
+    app::testing::configure()
+        .with_envs([("EXAMPLES_ENABLED", "true"), ("APP_DEBUG", "false")])
+        .create()
+}
+
+#[laravel::test(app = examples_in_production)]
+async fn ex_10_demos_without_debug_are_flagged_by_doctor_and_on_system(app: Application) -> laravel::Result<()> {
+    app.command("doctor")
+        .await
+        .assert_output_contains("⚠ Module examples: EXAMPLES_ENABLED is on without APP_DEBUG");
+
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    app.get("/admin/system")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("checks", |checks: Vec<serde_json::Value>| {
+            checks.iter().any(|check| {
+                check["module"] == "examples"
+                    && check["level"] == "warning"
+                    && check["message"].as_str().is_some_and(|m| m.contains("APP_DEBUG"))
+            })
+        });
+
+    Ok(())
+}
+
+#[laravel::test(app = examples_off)]
+async fn ex_10_a_switched_off_module_is_only_noted(app: Application) {
+    app.command("doctor")
+        .await
+        .assert_output_contains("✓ Module examples: installed but switched off")
+        .assert_output_missing("APP_DEBUG");
+}

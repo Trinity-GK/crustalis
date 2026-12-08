@@ -40,7 +40,7 @@ Neither `--site` nor `--admin` means both. Creates `modules/reviews/` (see docs/
 - `src/site.rs` → `/reviews`, page `reviews/Index`; `src/admin.rs` → `/admin/reviews`, page `admin/reviews/Index`, behind the core's admin guards plus `reviews.manage`; both show the heading setting;
 - the Vue pages, `resources/js/admin/nav.ts` (shown to holders of `reviews.manage`), `lang/<locale>/` (including `server.json` for the permission and setting labels) and `tests/mod.rs` (renders, needs the permission, switched off, heading changed in settings).
 
-Grant `reviews.manage` to roles in Admin → Roles; admins hold it already. Add settings to `SETTINGS` (`text`, `long_text`, `toggle`, `number`, `choice`; docs/modules.md has the API) and more permissions to `permissions()`; the admin forms follow.
+Grant `reviews.manage` to roles in Admin → Roles; admins hold it already. Add settings to `SETTINGS` (`text`, `long_text`, `toggle`, `number`, `choice`; docs/modules.md has the API) and more permissions to `permissions()`; the admin forms follow. The scaffold also carries a commented `checks` stub: uncomment it to report configuration problems (`Check::warning`, `Check::error`) at startup, in `doctor` and on Admin → System; an error fails `doctor`.
 
 Then installs it with `module:add` (cms.modules.json, tsconfig, `.env.example`, generated types and routes), unless `--no-add`. Run its tests with `cargo test --test modules reviews`.
 

@@ -377,5 +377,10 @@
     "Duplicate": "複製",
     "Save your changes first.": "先に変更を保存してください。",
     "Module settings": "モジュールの設定",
-    "Settings: :name": ":name の設定"
+    "Settings: :name": ":name の設定",
+    "Module checks": "モジュールのチェック",
+    "Problems installed modules found in their configuration.": "インストール済みモジュールが設定で見つけた問題です。",
+    "Error": "エラー",
+    "Warning": "警告",
+    "Note": "メモ"
 }

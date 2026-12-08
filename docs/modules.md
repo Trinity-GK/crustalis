@@ -90,6 +90,25 @@ let per_page = settings.number("per_page");
 
 The core draws the form from these declarations ([src/modules/settings.rs](../src/modules/settings.rs)) and checks every value against them when it's saved: text and long text up to 255 and 5,000 characters, numbers in their range, choices from their list. Values are stored in the `settings` table as `<module>.<key>`; until someone saves one, and when a saved value no longer fits (a narrowed range), the default applies. Labels, help and option names are translated like the permission labels.
 
+### Checks
+
+A module reports problems in its configuration the way the core does, from `checks`:
+
+```rust
+fn checks(&self, config: &Config) -> Vec<Check> {
+    let mut checks = Vec::new();
+    if config.section::<ReviewsConfig>().api_key.is_empty() {
+        checks.push(Check::error("REVIEWS_API_KEY is empty"));
+    }
+    if laravel::config().section::<laravel::config::queue::Queue>().default == "sync" {
+        checks.push(Check::warning("reviews are fetched in the background: run a queue worker"));
+    }
+    checks
+}
+```
+
+Each result is labelled with the module's name and shows up in three places: the startup logs (in every environment, `warn` or `error`), `laravel doctor` (as `⚠ Module reviews: …` or `✗ Module reviews: …`; an error makes it exit 1, like a failing core check) and the "Module checks" card on Admin → System. A module that's switched off isn't asked; it's listed once as "installed but switched off". The examples module warns when `EXAMPLES_ENABLED` is on without `APP_DEBUG`.
+
 Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler path without `app::modules::`, so `examples::admin::chat::index` is `route('examples.admin.chat.index')`.
 
 ## Database tables

@@ -72,6 +72,86 @@ pub trait Module: Sync {
     fn settings(&self) -> &'static [Setting] {
         &[]
     }
+
+    /// Configuration problems, reported like the core's own: logged at startup, listed by `doctor`
+    /// and on Admin → System. An error makes `doctor` fail. Only asked while the module is on.
+    fn checks(&self, _config: &Config) -> Vec<Check> {
+        Vec::new()
+    }
+}
+
+/// A problem a module finds in its configuration, such as `Check::error("REVIEWS_API_KEY is empty")`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Check {
+    pub level: Level,
+    pub message: String,
+}
+
+impl Check {
+    /// Works, but not as it should in production.
+    pub fn warning(message: impl Into<String>) -> Self {
+        Self {
+            level: Level::Warning,
+            message: message.into(),
+        }
+    }
+
+    /// Doesn't work: `doctor` fails until it's fixed.
+    pub fn error(message: impl Into<String>) -> Self {
+        Self {
+            level: Level::Error,
+            message: message.into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum Level {
+    Note,
+    Warning,
+    Error,
+}
+
+/// A check labelled with the module that reported it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, ts_rs::TS)]
+#[ts(export)]
+pub struct ModuleCheck {
+    pub module: &'static str,
+    pub level: Level,
+    pub message: String,
+}
+
+impl std::fmt::Display for ModuleCheck {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.module, self.message)
+    }
+}
+
+/// Every installed module's checks; a switched-off module gets one note instead.
+pub fn checks(config: &Config) -> Vec<ModuleCheck> {
+    checks_of(INSTALLED, config)
+}
+
+fn checks_of(modules: &[&dyn Module], config: &Config) -> Vec<ModuleCheck> {
+    let mut found = Vec::new();
+    for module in modules {
+        if !module.enabled(config) {
+            found.push(ModuleCheck {
+                module: module.name(),
+                level: Level::Note,
+                message: "installed but switched off".to_owned(),
+            });
+            continue;
+        }
+        found.extend(module.checks(config).into_iter().map(|check| ModuleCheck {
+            module: module.name(),
+            level: check.level,
+            message: check.message,
+        }));
+    }
+    found
 }
 
 /// A permission an installed module adds.
@@ -321,5 +401,38 @@ mod tests {
         assert_eq!(declared.len(), 1);
         assert_eq!(declared[0].permission.key(), "reviews.manage");
         assert_eq!(declared[0].module, "reviews");
+    }
+
+    struct Broken(bool);
+
+    impl Module for Broken {
+        fn name(&self) -> &'static str {
+            "broken"
+        }
+
+        fn enabled(&self, _config: &Config) -> bool {
+            self.0
+        }
+
+        fn checks(&self, _config: &Config) -> Vec<Check> {
+            vec![
+                Check::error("BROKEN_API_KEY is empty"),
+                Check::warning("needs a queue worker"),
+            ]
+        }
+    }
+
+    #[test]
+    fn module_3_checks_are_labelled_and_skipped_while_off() {
+        let config = Config::default();
+
+        let on = checks_of(&[&Broken(true)], &config);
+        assert_eq!(on.len(), 2);
+        assert_eq!((on[0].module, on[0].level), ("broken", Level::Error));
+        assert_eq!(on[0].to_string(), "broken: BROKEN_API_KEY is empty");
+
+        let off = checks_of(&[&Broken(false)], &config);
+        assert_eq!(off.len(), 1);
+        assert_eq!(off[0].level, Level::Note);
     }
 }

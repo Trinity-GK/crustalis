@@ -13,7 +13,7 @@ use serde_json::json;
 
 use crate::models::{Permission, User};
 use crate::support::audit::Entry;
-use crate::support::{backups, queue_info};
+use crate::support::{backups, deployment_checks, queue_info};
 use ts_rs::TS;
 
 #[derive(FromRow, Serialize)]
@@ -55,6 +55,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
             failed,
             "backups" => backups::list().await?,
             "version" => env!("CARGO_PKG_VERSION"),
+            "checks" => deployment_checks::module_checks(&laravel::config()),
         },
     ))
 }

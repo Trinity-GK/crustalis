@@ -17,7 +17,7 @@ use crate::config::cms::AppRole;
 use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
 use crate::models::{Permission, User};
-use crate::modules::{Module, Setting};
+use crate::modules::{Check, Module, Setting};
 use crate::routes::channels::is_staff;
 use crate::support::i18n::Bundle;
 
@@ -77,6 +77,15 @@ impl Module for Examples {
 
     fn settings(&self) -> &'static [Setting] {
         SETTINGS
+    }
+
+    fn checks(&self, config: &Config) -> Vec<Check> {
+        match config.app.debug {
+            true => Vec::new(),
+            false => vec![Check::warning(
+                "EXAMPLES_ENABLED is on without APP_DEBUG: the demos aren't meant for production.                  Set EXAMPLES_ENABLED=false or remove the module.",
+            )],
+        }
     }
 
     /// Tells the admin whether to show the Examples entry (resources/js/admin/nav.ts).

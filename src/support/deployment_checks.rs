@@ -1,6 +1,7 @@
 //! Settings that work on one server but break once a second instance (or a restart) comes along.
 //! Production logs a warning for each at startup, so a misconfigured deploy is obvious from the
-//! first lines of its logs, on whatever platform it runs.
+//! first lines of its logs, on whatever platform it runs. Installed modules report their own
+//! problems through `Module::checks`, logged in every environment and labelled with the module.
 
 use laravel::config::Config;
 use laravel::config::cache::{Cache, StoreConfig};
@@ -8,10 +9,19 @@ use laravel::config::filesystems::{DiskConfig, Filesystems};
 use laravel::config::session::{Driver, Session};
 
 use crate::config::cms::Cms;
+use crate::modules::{self, Level, ModuleCheck};
 use crate::support::backups::BackupConfig;
 use crate::support::image_providers::{self, ImageConfig};
 
 pub fn log(config: &Config) {
+    for check in modules::checks(config) {
+        match check.level {
+            Level::Note => tracing::info!(module = check.module, "{}", check.message),
+            Level::Warning => tracing::warn!(module = check.module, "{}", check.message),
+            Level::Error => tracing::error!(module = check.module, "{}", check.message),
+        }
+    }
+
     if !config.app.env.is_production() {
         return;
     }
@@ -19,6 +29,11 @@ pub fn log(config: &Config) {
     for warning in warnings(config) {
         tracing::warn!("{warning}");
     }
+}
+
+/// What the installed modules report, labelled with their names.
+pub fn module_checks(config: &Config) -> Vec<ModuleCheck> {
+    modules::checks(config)
 }
 
 pub fn warnings(config: &Config) -> Vec<String> {

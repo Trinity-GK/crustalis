@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PageMeta from '@/admin/components/PageMeta.vue';
-import type { BackupFile, FailedJob } from '@/shared/types';
+import type { BackupFile, FailedJob, ModuleCheck } from '@/shared/types';
 import { router } from '@inertiajs/vue3';
 import { route } from '@/shared/routes';
 import { useI18n } from '@/shared/i18n';
@@ -11,6 +11,8 @@ defineProps<{
     failed: FailedJob[];
     backups: BackupFile[];
     version: string;
+    // Configuration problems installed modules report (`Module::checks`), also logged at startup.
+    checks: ModuleCheck[];
 }>();
 
 const { t, locale } = useI18n();
@@ -39,6 +41,24 @@ function backupNow(): void {
     <p class="mb-4 text-sm text-muted">
         {{ t('Version :version. See CHANGELOG.md before upgrading.', { version }) }}
     </p>
+    <UCard v-if="checks.length" class="mb-6">
+        <template #header>
+            <p class="font-medium text-highlighted">{{ t('Module checks') }}</p>
+            <p class="text-sm text-muted">{{ t('Problems installed modules found in their configuration.') }}</p>
+        </template>
+        <ul class="divide-y divide-default">
+            <li v-for="(check, index) in checks" :key="index" class="flex items-start gap-3 py-2 text-sm">
+                <UBadge
+                    :color="check.level === 'error' ? 'error' : check.level === 'warning' ? 'warning' : 'neutral'"
+                    variant="subtle"
+                >
+                    {{ check.level === 'error' ? t('Error') : check.level === 'warning' ? t('Warning') : t('Note') }}
+                </UBadge>
+                <span class="font-medium text-highlighted">{{ check.module }}</span>
+                <span class="text-muted">{{ check.message }}</span>
+            </li>
+        </ul>
+    </UCard>
     <div class="grid gap-4 sm:grid-cols-2">
         <UCard>
             <p class="text-sm text-muted">{{ t('Jobs waiting') }}</p>

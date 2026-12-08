@@ -12,6 +12,7 @@ use laravel::storage;
 use laravel::time::ToSpan;
 
 use crate::config::cms::Cms;
+use crate::modules::{Level, ModuleCheck};
 use crate::support::{deployment_checks, queue_info, realtime};
 
 enum Outcome {
@@ -34,8 +35,16 @@ pub async fn doctor(console: &mut Console) -> laravel::Result<u8> {
         ("Backups", backups().await),
     ];
 
+    let config = laravel::config();
+    let modules = deployment_checks::module_checks(&config);
+    let module_checks = modules.iter().map(module_outcome);
+
     let mut failed = 0;
-    for (name, outcome) in checks {
+    for (name, outcome) in checks
+        .into_iter()
+        .map(|(name, outcome)| (name.to_owned(), outcome))
+        .chain(module_checks)
+    {
         match outcome {
             Outcome::Ok(detail) => console.line(format!("  ✓ {name}: {detail}")),
             Outcome::Warn(detail) => console.line(format!("  ⚠ {name}: {detail}")),
@@ -47,7 +56,6 @@ pub async fn doctor(console: &mut Console) -> laravel::Result<u8> {
     }
 
     // Settings that only work on one server, which matter in production (logged at startup too).
-    let config = laravel::config();
     let warnings = match config.app.env.is_production() {
         true => deployment_checks::warnings(&config),
         false => Vec::new(),
@@ -64,6 +72,16 @@ pub async fn doctor(console: &mut Console) -> laravel::Result<u8> {
         console.error(format!("{failed} check(s) failed."));
         Ok(1)
     }
+}
+
+/// A module's check as a line of its own; an error fails `doctor` like a core one.
+fn module_outcome(check: &ModuleCheck) -> (String, Outcome) {
+    let outcome = match check.level {
+        Level::Note => Outcome::Ok(check.message.clone()),
+        Level::Warning => Outcome::Warn(check.message.clone()),
+        Level::Error => Outcome::Fail(check.message.clone()),
+    };
+    (format!("Module {}", check.module), outcome)
 }
 
 async fn database() -> Outcome {
@@ -197,4 +215,22 @@ async fn reachable(host: &str, port: u16) -> bool {
     let connect = tokio::net::TcpStream::connect((host.trim_matches(['[', ']']), port));
 
     matches!(tokio::time::timeout(Duration::from_secs(3), connect).await, Ok(Ok(_)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doctor_1_a_module_error_fails_like_a_core_one() {
+        let check = ModuleCheck {
+            module: "reviews",
+            level: Level::Error,
+            message: "REVIEWS_API_KEY is empty".to_owned(),
+        };
+
+        let (name, outcome) = module_outcome(&check);
+        assert_eq!(name, "Module reviews");
+        assert!(matches!(outcome, Outcome::Fail(message) if message == "REVIEWS_API_KEY is empty"));
+    }
 }

@@ -155,6 +155,16 @@ ${
     fn settings(&self) -> &'static [Setting] {
         SETTINGS
     }
+
+    // Configuration problems, reported at startup, by \`doctor\` and on Admin → System. An error
+    // fails \`doctor\`. For example, with \`Check\` imported from crate::modules:
+    //
+    // fn checks(&self, config: &Config) -> Vec<Check> {
+    //     match config.section::<${Name}Config>().api_key.is_empty() {
+    //         true => vec![Check::error("${name.toUpperCase()}_API_KEY is empty")],
+    //         false => Vec::new(),
+    //     }
+    // }
 ${
     admin
         ? `
