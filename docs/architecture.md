@@ -20,7 +20,8 @@ In Docker Compose: `site`, `admin`, `worker`, `scheduler`, `ssr` (Node, renders 
 | --- | --- |
 | `src/app.rs` | Application setup: migrations, auth, routing, views, middleware, startup checks |
 | `src/routes/` | `web.rs` (pages), `api.rs` (token API), `channels.rs` (who may listen to which WebSocket channel) |
-| `src/http/handlers/` | Request handlers by resource; `admin/` for the panel, `admin/examples/` for demos |
+| `src/http/handlers/` | Request handlers by resource; `admin/` for the panel |
+| `src/modules/`, `modules/` | The module system and the optional modules it compiles in, listed in `cms.modules.json` ([modules](modules.md)) |
 | `src/http/middleware/` | Permissions, staff 2FA, sudo mode, security headers, shared Inertia props |
 | `src/http/precognition.rs` | Live form validation (`Form<T>` and the `precognitive` middleware) |
 | `src/models/` | Models with their factories and policies |
@@ -46,4 +47,4 @@ In Docker Compose: `site`, `admin`, `worker`, `scheduler`, `ssr` (Node, renders 
 
 ## Shared props
 
-Every page receives `SharedProps` ([handle_inertia_requests.rs](../src/http/middleware/handle_inertia_requests.rs)): locale and messages, site settings, the user and what they `can` do, links between services, `realtime` (WebSocket address or `null`) and `examples`. Don't name a page prop the same as a shared one: the page prop wins and shadows it.
+Every page receives `SharedProps` ([handle_inertia_requests.rs](../src/http/middleware/handle_inertia_requests.rs)): locale and messages, site settings, the user and what they `can` do, links between services, `realtime` (WebSocket address or `null`) and `modules` (each installed module's props under its name). Don't name a page prop the same as a shared one: the page prop wins and shadows it.

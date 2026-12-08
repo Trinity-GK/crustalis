@@ -17,7 +17,8 @@ Tests run against SQLite, each in a transaction that's rolled back. `app::testin
 | `caching.rs`, `responsive_images.rs` | Page cache, image markup |
 | `api.rs`, `editor_api.rs`, `precognition.rs` | Token API, JSON endpoints, live validation |
 | `deployment.rs` | Object storage, CDN headers, startup checks, schedule |
-| `realtime.rs`, `examples.rs` | Channels, broadcasts, examples |
+| `realtime.rs` | Channels and broadcasts |
+| `modules.rs` | Every installed module's tests (`modules/<name>/tests/mod.rs`), such as the examples |
 | `audit_translations.rs`, `demo.rs` | Audit log translations, demo seeder |
 
 Fakes: `storage::fake("s3")`, `broadcast::fake()`, `mail::fake()`, `queue::fake()`. Inertia pages: `.assert_inertia().component(..).equals(..)`; server head: `.assert_head().title(..)`.

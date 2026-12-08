@@ -5,7 +5,7 @@ use laravel::cache;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::events::ExampleClicked;
+use crate::modules::examples::ExampleClicked;
 
 const KEY: &str = "examples:clicks";
 

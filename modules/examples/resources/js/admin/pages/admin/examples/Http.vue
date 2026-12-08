@@ -2,14 +2,14 @@
 import { useHttp } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import ExampleSource from '@/admin/components/examples/ExampleSource.vue';
+import ExampleSource from '../../../components/ExampleSource.vue';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import { route } from '@/shared/routes';
 import type { ServerClock } from '@/shared/types';
 
 // useHttp is Inertia's typed fetch for data that isn't a page visit, like Nuxt's useFetch. The response
 // type is generated from the Rust struct, and route() names are checked by `npm run types:check`.
-const clock = useHttp<{ name: string }, ServerClock>('get', route('admin.examples.clock.show'), { name: '' });
+const clock = useHttp<{ name: string }, ServerClock>('get', route('examples.admin.clock.show'), { name: '' });
 const answer = ref<ServerClock | null>(null);
 
 async function ask(): Promise<void> {
@@ -37,10 +37,10 @@ async function ask(): Promise<void> {
 
         <ExampleSource
             :files="[
-                'src/http/handlers/admin/examples/clock.rs    (ClockQuery in, ServerClock out, #[derive(TS)])',
+                'modules/examples/src/admin/clock.rs          (ClockQuery in, ServerClock out, #[derive(TS)])',
                 'resources/js/shared/generated/ServerClock.ts (generated: npm run types:generate)',
                 'resources/js/shared/routes.ts                (generated: npm run routes:generate)',
-                'resources/js/admin/pages/admin/examples/Http.vue',
+                'modules/examples/resources/js/admin/pages/admin/examples/Http.vue',
             ]"
         />
     </div>

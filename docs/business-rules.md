@@ -216,6 +216,12 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **PWA-2** The site has a web app manifest (name and description from Settings, the default language, standalone display from `/`), so browsers offer to install it.
 - **PWA-3** In production the site registers a service worker that fetches every page from the network and shows a script-free offline page when that fails. It keeps only that page and hashed build files, never pages, so nothing a signed-in visitor saw stays on the device. The policy allows workers from the site itself only.
 
+## Modules
+
+- **MOD-1** *(design)* A module listed in `cms.modules.json` that's missing, listed twice, or made for another CMS version (its `cms` range) fails the Rust and frontend builds with a message naming it.
+- **MOD-2** A module can widen the content security policy only with `https://` origins for images, connections, fonts and frames; anything else is dropped and logged.
+- **MOD-3** *(design)* Module props are only under `modules.<name>`, and a module's translations never replace the core's wording.
+
 ## Search
 
 - **SEARCH-1** `/search` finds only live pages, never drafts or the trash, matching titles, excerpts and bodies regardless of case. Queries under two characters return nothing, and `%` and `_` match themselves.
@@ -241,6 +247,7 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 
 ## Examples
 
+- **EX-0** *(design)* The examples are a module (`modules/examples`): with it removed (`npm run module:remove examples`), the app builds and its tests pass without them. CI checks this.
 - **EX-1** The example pages exist only when `EXAMPLES_ENABLED` is on: otherwise `/examples` and `/admin/examples/*` return `404` and the admin shows no Examples link. The admin examples are for staff only, like the rest of the admin.
 - **EX-2** Example channels: only staff may listen on `examples` or join `examples.lobby` and `examples.chat`. Anything sent to the public `announcements` channel reaches every visitor of `/examples`.
 - **EX-3** *(design)* The examples change nothing but their own data in the cache (the click counter and the chat's last 50 messages): the form example validates and saves nothing.

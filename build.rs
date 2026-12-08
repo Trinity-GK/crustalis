@@ -1,4 +1,229 @@
+//! Compiles the installed modules into the app. `cms.modules.json` lists them; each lives in
+//! `modules/<name>/` with a `module.json` manifest. This checks every manifest (a module made for
+//! another CMS version fails the build), then writes the registry `src/modules/mod.rs` includes and
+//! the test crate `tests/modules.rs` includes. `npm run module:add` and `module:remove` edit the list.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+use std::{env, fs};
+
 fn main() {
     println!("cargo::rerun-if-changed=database/migrations");
     println!("cargo::rerun-if-changed=database/schema");
+    println!("cargo::rerun-if-changed=cms.modules.json");
+    println!("cargo::rerun-if-changed=modules");
+
+    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+    let out = PathBuf::from(env::var("OUT_DIR").unwrap());
+    let version = env::var("CARGO_PKG_VERSION").unwrap();
+
+    let modules = installed(&root).unwrap_or_else(|error| fail(&error));
+    let mut registry = String::new();
+    let mut tests = String::new();
+    let mut pages: BTreeMap<(String, String), String> = BTreeMap::new();
+
+    for name in &modules {
+        let dir = root.join("modules").join(name);
+        let manifest = manifest(&dir).unwrap_or_else(|error| fail(&format!("module `{name}`: {error}")));
+        if manifest.name != *name {
+            fail(&format!(
+                "module `{name}`: its module.json is named `{}`",
+                manifest.name
+            ));
+        }
+        if !compatible(&manifest.cms, &version) {
+            fail(&format!(
+                "module `{name}` needs CMS {}, but this is {version}. Update the module or remove it with `npm run module:remove {name}`.",
+                manifest.cms
+            ));
+        }
+
+        let lib = dir.join("src/lib.rs");
+        if !lib.is_file() {
+            fail(&format!("module `{name}` has no src/lib.rs"));
+        }
+        writeln!(registry, "#[path = {:?}]\npub mod {name};", slashes(&lib)).unwrap();
+
+        let tests_dir = dir.join("tests");
+        if tests_dir.is_dir() {
+            writeln!(tests, "#[path = {:?}]\nmod {name};", slashes(&tests_dir.join("mod.rs"))).unwrap();
+        }
+
+        for bundle in ["site", "admin"] {
+            let pages_dir = dir.join("resources/js").join(bundle).join("pages");
+            for file in vue_files(&pages_dir) {
+                let component = slashes(file.strip_prefix(&pages_dir).unwrap())
+                    .trim_end_matches(".vue")
+                    .to_owned();
+                let entry = slashes(file.strip_prefix(&root).unwrap());
+                let core = root
+                    .join("resources/js")
+                    .join(bundle)
+                    .join("pages")
+                    .join(format!("{component}.vue"));
+                if core.is_file() {
+                    fail(&format!(
+                        "module `{name}` adds the {bundle} page `{component}`, which the core already has"
+                    ));
+                }
+                if let Some(other) = pages.insert((bundle.to_owned(), component.clone()), entry) {
+                    fail(&format!(
+                        "module `{name}` adds the {bundle} page `{component}`, already added by {other}"
+                    ));
+                }
+            }
+        }
+    }
+
+    let list = modules
+        .iter()
+        .map(|name| format!("&{name}::MODULE"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    writeln!(registry, "\nconst INSTALLED: &[&dyn Module] = &[{list}];").unwrap();
+    writeln!(
+        registry,
+        "\n/// The Inertia pages modules add: (bundle, component, file for Vite)."
+    )
+    .unwrap();
+    writeln!(registry, "pub const PAGES: &[(&str, &str, &str)] = &[").unwrap();
+    for ((bundle, component), entry) in &pages {
+        writeln!(registry, "    ({bundle:?}, {component:?}, {entry:?}),").unwrap();
+    }
+    writeln!(registry, "];").unwrap();
+
+    fs::write(out.join("modules.rs"), registry).unwrap();
+    fs::write(out.join("module_tests.rs"), tests).unwrap();
+}
+
+struct Manifest {
+    name: String,
+    cms: String,
+}
+
+fn installed(root: &Path) -> Result<Vec<String>, String> {
+    let path = root.join("cms.modules.json");
+    let source = fs::read_to_string(&path).map_err(|error| format!("can't read cms.modules.json: {error}"))?;
+    let json: serde_json::Value =
+        serde_json::from_str(&source).map_err(|error| format!("cms.modules.json isn't valid JSON: {error}"))?;
+    let names = json["modules"]
+        .as_array()
+        .ok_or("cms.modules.json needs a `modules` list")?
+        .iter()
+        .map(|name| {
+            name.as_str()
+                .filter(|name| is_name(name))
+                .map(str::to_owned)
+                .ok_or_else(|| {
+                    format!("`{name}` in cms.modules.json isn't a module name (lowercase letters, digits and _)")
+                })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    for (index, name) in names.iter().enumerate() {
+        if names[..index].contains(name) {
+            return Err(format!("`{name}` is listed twice in cms.modules.json"));
+        }
+        if !root.join("modules").join(name).is_dir() {
+            return Err(format!(
+                "cms.modules.json lists `{name}`, but modules/{name} doesn't exist"
+            ));
+        }
+    }
+
+    Ok(names)
+}
+
+fn manifest(dir: &Path) -> Result<Manifest, String> {
+    let source =
+        fs::read_to_string(dir.join("module.json")).map_err(|error| format!("can't read module.json: {error}"))?;
+    let json: serde_json::Value = serde_json::from_str(&source).map_err(|error| format!("module.json: {error}"))?;
+    let field = |key: &str| {
+        json[key]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| format!("module.json needs a `{key}` string"))
+    };
+
+    Ok(Manifest {
+        name: field("name")?,
+        cms: field("cms")?,
+    })
+}
+
+/// Module names are Rust identifiers and folder names at once.
+fn is_name(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+/// Whether `version` meets every comparison in `range`, such as `>=0.1.0, <0.2.0` (the same rules
+/// as resources/js/vite/modules.ts).
+fn compatible(range: &str, version: &str) -> bool {
+    let Some(version) = parse(version) else {
+        return false;
+    };
+
+    range.split(',').map(str::trim).all(|comparison| {
+        let (operator, wanted) = match comparison {
+            c if c.starts_with(">=") => (">=", &c[2..]),
+            c if c.starts_with("<=") => ("<=", &c[2..]),
+            c if c.starts_with('>') => (">", &c[1..]),
+            c if c.starts_with('<') => ("<", &c[1..]),
+            c if c.starts_with('=') => ("=", &c[1..]),
+            c => ("=", c),
+        };
+        let Some(wanted) = parse(wanted.trim()) else {
+            return false;
+        };
+
+        match operator {
+            ">=" => version >= wanted,
+            "<=" => version <= wanted,
+            ">" => version > wanted,
+            "<" => version < wanted,
+            _ => version == wanted,
+        }
+    })
+}
+
+fn parse(version: &str) -> Option<(u64, u64, u64)> {
+    let mut parts = version
+        .split(['-', '+'])
+        .next()?
+        .split('.')
+        .map(|part| part.parse::<u64>().ok());
+    Some((
+        parts.next()??,
+        parts.next().unwrap_or(Some(0))?,
+        parts.next().unwrap_or(Some(0))?,
+    ))
+}
+
+fn vue_files(dir: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut files = Vec::new();
+    for path in entries.flatten().map(|entry| entry.path()) {
+        if path.is_dir() {
+            files.extend(vue_files(&path));
+        } else if path.extension().is_some_and(|extension| extension == "vue") {
+            files.push(path);
+        }
+    }
+    files.sort();
+    files
+}
+
+fn slashes(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
+}
+
+fn fail(message: &str) -> ! {
+    eprintln!("error: {message}");
+    std::process::exit(1);
 }

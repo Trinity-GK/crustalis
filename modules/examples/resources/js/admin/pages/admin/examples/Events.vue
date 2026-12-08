@@ -2,8 +2,8 @@
 import { useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import ExampleSource from '@/admin/components/examples/ExampleSource.vue';
-import RealtimeNotice from '@/admin/components/examples/RealtimeNotice.vue';
+import ExampleSource from '../../../components/ExampleSource.vue';
+import RealtimeNotice from '../../../components/RealtimeNotice.vue';
 import { useRealtime } from '@/shared/realtime';
 import { route } from '@/shared/routes';
 import type { SharedProps } from '@/shared/types';
@@ -28,7 +28,7 @@ const form = useForm({ text: '', everyone: false });
 function send(): void {
     const text = form.text;
 
-    form.post(route('admin.examples.messages.store'), {
+    form.post(route('examples.admin.messages.store'), {
         preserveScroll: true,
         onSuccess: () => {
             if (!form.everyone) add({ from: page.props.auth.user?.name ?? '', text }, true);
@@ -73,10 +73,10 @@ function send(): void {
 
         <ExampleSource
             :files="[
-                'src/http/handlers/admin/examples/messages.rs (broadcast::event(..).to_others(), or a public event)',
-                'src/events/mod.rs                            (ExampleMessage, ExampleAnnouncement)',
-                'resources/js/admin/pages/admin/examples/Events.vue',
-                'resources/js/admin/components/examples/ConnectionBadge.vue (useConnectionStatus)',
+                'modules/examples/src/admin/messages.rs       (broadcast::event(..).to_others(), or a public event)',
+                'modules/examples/src/lib.rs                  (ExampleMessage, ExampleAnnouncement)',
+                'modules/examples/resources/js/admin/pages/admin/examples/Events.vue',
+                'modules/examples/resources/js/admin/components/ConnectionBadge.vue (useConnectionStatus)',
             ]"
         />
     </div>

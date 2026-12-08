@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { realtimeEnabled } from '@/shared/realtime';
-import ConnectionBadge from '@/admin/components/examples/ConnectionBadge.vue';
+import ConnectionBadge from './ConnectionBadge.vue';
 
 // Live examples need a WebSocket server; say how to start one when there isn't.
 const enabled = realtimeEnabled();

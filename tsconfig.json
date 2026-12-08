@@ -17,6 +17,8 @@
     "include": [
         "resources/js/**/*.ts",
         "resources/js/**/*.vue",
+        "modules/examples/resources/js/**/*.ts",
+        "modules/examples/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

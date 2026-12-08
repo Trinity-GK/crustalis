@@ -27,9 +27,9 @@ impersonatedBy: string | null,
  */
 realtime: RealtimeClient | null, 
 /**
- * Whether the example pages are served (`EXAMPLES_ENABLED`).
+ * Props from installed modules, each under its name (src/modules/mod.rs).
  */
-examples: boolean, 
+modules: Record<string, unknown>, 
 /**
  * The site's main and footer menus, in the visitor's language (site pages only).
  */

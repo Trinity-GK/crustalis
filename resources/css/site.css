@@ -6,6 +6,7 @@
 
 @source '../js/site';
 @source '../js/shared';
+@source '../../modules/*/resources/js/site';
 
 @custom-variant dark (&:is(.dark *));
 

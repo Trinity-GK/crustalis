@@ -21,6 +21,7 @@ The first release, to be tagged `v0.1.0`.
 - An `<Icon>` component that inlines Iconify icons (Lucide, plus your own SVGs in `resources/icons`) at build time, so pages ship only the icons they use.
 - Images in AVIF with sizes made on demand (`/img/...`), served through `<picture>` and the `<Image>` component.
 - Generated Open Graph images for pages and the site (`/og/...`) for link previews.
+- Modules: optional features in `modules/<name>/` (Rust, Vue pages, admin sidebar entries, translations, tests), switched on and off with `npm run module:add` and `module:remove`. The examples are the first.
 - The site installs as an app (manifest and generated icons), and a service worker shows an offline page when the network is gone.
 - OpenTelemetry tracing over OTLP, off until an endpoint is set.
 - Docker Compose deployment with Postgres, Redis (password required), a queue worker, the scheduler, SSR and Reverb.
@@ -33,6 +34,7 @@ For installs running an earlier checkout of `main`:
 - Run `migrate --force` (Compose's `migrate` service does) for the new tables.
 - Docker Compose: add `REDIS_PASSWORD` to `docker/compose.env` before `docker compose up`, or point `REDIS_URL` at a managed Redis.
 - The Docker image now installs fonts (Inter, IPA Gothic) for Open Graph images; if you build your own image, install fonts for the languages you publish in.
+- The example pages moved to `modules/examples`, and their routes are now named `examples.*` (such as `examples.admin.index`). `EXAMPLES_ENABLED` works as before. If you changed the examples, move your changes there. If you build your own Docker image, copy `modules/` and `cms.modules.json` into each stage, as the bundled Dockerfile does.
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 
 [Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/commits/main

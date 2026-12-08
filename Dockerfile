@@ -13,8 +13,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
-COPY vite.config.ts tsconfig.json components.json ./
+COPY vite.config.ts tsconfig.json components.json Cargo.toml cms.modules.json ./
+COPY scripts/lib ./scripts/lib
 COPY resources ./resources
+COPY modules ./modules
 RUN npm run build:ssr
 
 # --- SSR: renders the public site's pages for the site container ---------------
@@ -36,9 +38,10 @@ WORKDIR /app
 # .cargo/config.toml moves build-dir into CARGO_HOME for local caching; keep it on the cache mount here...
 ENV CARGO_BUILD_BUILD_DIR=/app/target
 
-COPY Cargo.toml Cargo.lock build.rs rustfmt.toml ./
+COPY Cargo.toml Cargo.lock build.rs rustfmt.toml cms.modules.json ./
 COPY .cargo ./.cargo
 COPY src ./src
+COPY modules ./modules
 COPY database ./database
 COPY tests ./tests
 
@@ -67,6 +70,8 @@ COPY --from=assets /app/public ./public
 COPY public/favicon.ico ./public/favicon.ico
 COPY resources/views ./resources/views
 COPY resources/lang ./resources/lang
+# Installed modules' translations; their code is already in the binary and the built assets.
+COPY modules ./modules
 RUN mkdir -p storage/app/public storage/app/private/backups storage/logs && chown -R app:app storage
 
 ENV APP_ENV=production \

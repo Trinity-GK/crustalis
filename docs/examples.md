@@ -1,6 +1,6 @@
 # Examples
 
-With `EXAMPLES_ENABLED=true` each feature has a small working page that lists the files it's made of. Off unless set, so production has no such routes. Live examples need [Reverb running](realtime.md#setup).
+The examples are a [module](modules.md) in [modules/examples](../modules/examples). With `EXAMPLES_ENABLED=true` each feature has a small working page that lists the files it's made of. Off unless set, so production has no such routes. Live examples need [Reverb running](realtime.md#setup).
 
 ## Admin (`/admin/examples`, staff only)
 
@@ -14,12 +14,12 @@ With `EXAMPLES_ENABLED=true` each feature has a small working page that lists th
 | Typed requests | `useHttp` with a Rust-generated response type, typed routes | `clock.rs`, `Http.vue` |
 | Interface building blocks | `PageMeta`, `PageActions`, `ClientOnly`, `LocalTime`, `t()`, `route()` | `Interface.vue` |
 
-Handlers are in `src/http/handlers/admin/examples/`, pages in `resources/js/admin/pages/admin/examples/`.
+Handlers are in `modules/examples/src/admin/`, pages in `modules/examples/resources/js/admin/pages/admin/examples/`, and routes, channels and events in [modules/examples/src/lib.rs](../modules/examples/src/lib.rs).
 
 ## Site (`/examples`)
 
-Server rendering and hydration, a server-set title and description (`head::merge`), prefetching links, Markdown with a responsive image, color mode, and live announcements from the admin's Events example on a public channel. Files: [src/http/handlers/examples.rs](../src/http/handlers/examples.rs), [Examples.vue](../resources/js/site/pages/Examples.vue).
+Server rendering and hydration, a server-set title and description (`head::merge`), prefetching links, Markdown with a responsive image, color mode, and live announcements from the admin's Events example on a public channel. Files: [site.rs](../modules/examples/src/site.rs), [Examples.vue](../modules/examples/resources/js/site/pages/Examples.vue).
 
 ## Removing them
 
-Delete the handlers, pages, routes (`admin_examples` and `/examples` in `web.rs`), the `Example*` events, the example channels, `tests/examples.rs` and the `EXAMPLES_ENABLED` setting. They store nothing outside the cache.
+`npm run module:remove examples`, then delete `modules/examples` if you won't want it back. They store nothing outside the cache.

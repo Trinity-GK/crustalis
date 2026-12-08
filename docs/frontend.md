@@ -48,7 +48,7 @@ Only `Form<T>` handlers may get the middleware: a `Valid<T>` handler has no earl
 
 ## Data requests
 
-`useHttp<Request, Response>(method, route(...), data)` for JSON endpoints, with the response type from Rust. Example: the editor's Markdown preview and image picker ([MarkdownEditor.vue](../resources/js/admin/components/MarkdownEditor.vue)), and [Http.vue](../resources/js/admin/pages/admin/examples/Http.vue).
+`useHttp<Request, Response>(method, route(...), data)` for JSON endpoints, with the response type from Rust. Example: the editor's Markdown preview and image picker ([MarkdownEditor.vue](../resources/js/admin/components/MarkdownEditor.vue)), and [Http.vue](../modules/examples/resources/js/admin/pages/admin/examples/Http.vue).
 
 ## Toasts and notices
 

@@ -1,6 +1,6 @@
 //! The public site's example page (`EXAMPLES_ENABLED`): server rendering, SEO tags, prefetching
 //! links, the visitor's time zone, Markdown with responsive images, and a public realtime channel.
-//! Read it next to `resources/js/site/pages/Examples.vue`.
+//! Read it next to `resources/js/site/pages/Examples.vue` in this module.
 
 use laravel::inertia::{self, Page, props};
 use serde_json::json;

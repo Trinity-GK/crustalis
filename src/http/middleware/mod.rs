@@ -9,6 +9,7 @@ use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations;
 use crate::http::precognition::{self, is_precognitive};
 use crate::models::{Permission, User};
+use crate::support::i18n::Bundle;
 use crate::support::{consent, realtime, turnstile};
 use crate::support::{fonts, settings};
 
@@ -249,19 +250,32 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
             .map(|config| config.origins.iter().map(|origin| format!(" {origin}")).collect())
             .unwrap_or_default(),
     };
-    let img_src = format!("'self' data:{media_origin}{asset_origin}{script_origins}");
-    let font_src = format!("'self'{asset_origin}");
+    // Origins installed modules declare for this service (src/modules/mod.rs).
+    let modules = crate::modules::csp(match admin {
+        true => Bundle::Admin,
+        false => Bundle::Site,
+    });
+    let joined = |origins: &[String]| origins.iter().map(|origin| format!(" {origin}")).collect::<String>();
+    let img_src = format!(
+        "'self' data:{media_origin}{asset_origin}{script_origins}{}",
+        joined(&modules.img)
+    );
+    let font_src = format!("'self'{asset_origin}{}", joined(&modules.font));
     let style_src = format!("{style_src}{asset_origin}");
     // Live updates open a WebSocket to the Reverb server, which usually has its own host or port.
     let connect_src = match realtime::client() {
         Some(client) => format!("'self' {}{script_origins}", client.websocket_origin()),
         None => format!("'self'{script_origins}"),
-    };
+    } + &joined(&modules.connect);
 
     // Turnstile's check runs in an iframe from Cloudflare (its loader script is trusted by 'strict-dynamic').
-    let frame_src = match turnstile::site_key() {
-        Some(_) if !admin => format!("frame-src {}; ", turnstile::ORIGIN),
-        _ => String::new(),
+    let mut frames = modules.frame;
+    if turnstile::site_key().is_some() && !admin {
+        frames.insert(0, turnstile::ORIGIN.to_owned());
+    }
+    let frame_src = match frames.is_empty() {
+        true => String::new(),
+        false => format!("frame-src{}; ", joined(&frames)),
     };
 
     let response = response.with_header(

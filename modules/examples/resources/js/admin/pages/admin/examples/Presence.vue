@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import ExampleSource from '@/admin/components/examples/ExampleSource.vue';
-import RealtimeNotice from '@/admin/components/examples/RealtimeNotice.vue';
+import ExampleSource from '../../../components/ExampleSource.vue';
+import RealtimeNotice from '../../../components/RealtimeNotice.vue';
 import { usePresence } from '@/shared/realtime';
 import type { SharedProps } from '@/shared/types';
 
@@ -35,9 +35,9 @@ const { members, others } = usePresence('examples.lobby', page.props.auth.user?.
         </UCard>
         <ExampleSource
             :files="[
-                'src/routes/channels.rs                       (channel.presence(&quot;examples.lobby&quot;, lobby))',
-                'resources/js/shared/realtime.ts             (usePresence)',
-                'resources/js/admin/pages/admin/examples/Presence.vue',
+                'modules/examples/src/lib.rs                  (channel.presence(&quot;examples.lobby&quot;, lobby))',
+                'resources/js/shared/realtime.ts              (usePresence)',
+                'modules/examples/resources/js/admin/pages/admin/examples/Presence.vue',
                 'resources/js/admin/components/EditorPresence.vue (the same thing in the page editor)',
             ]"
         />

@@ -5,7 +5,7 @@ description: Adds live updates to this CMS with Reverb WebSockets, Laravel Echo 
 
 # Live updates
 
-Full guide: `docs/realtime.md`. Working references: `src/http/handlers/admin/examples/` (clicks, messages, chat) and `resources/js/admin/pages/admin/examples/`.
+Full guide: `docs/realtime.md`. Working references: the examples module, `modules/examples/src/admin/` (clicks, messages, chat) and `modules/examples/resources/js/admin/pages/admin/examples/`.
 
 ## 1. Event (`src/events/mod.rs`)
 

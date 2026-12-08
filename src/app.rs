@@ -24,17 +24,21 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_routing(|routing, config| {
             let cms = config.section::<Cms>();
-            let (role, examples) = (cms.role(), cms.examples_enabled);
+            let role = cms.role();
+            let modules = crate::modules::enabled(config);
+            let channel_modules = modules.clone();
 
             routing
-                .web(move |route| routes::web::routes(route, role, examples))
+                .web(move |route| routes::web::routes(route, role, &modules))
                 .api(move |route| routes::api::routes(route, role))
-                .channels(routes::channels::routes)
+                .channels(move |channel| routes::channels::routes(channel, &channel_modules))
                 .health("/up");
         })
         .with_views(|views, config| {
             // Built assets can come from a CDN (`ASSET_URL`); the root views rewrite their tags...
             views.share("asset_url", config.section::<Cms>().asset_base());
+            // Pages that modules add live in modules/<name>/; the root views look their files up here.
+            views.share("module_pages", crate::modules::pages());
         })
         .with_middleware(|middleware, config| {
             let proxies: Vec<String> = config

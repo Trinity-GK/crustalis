@@ -1,5 +1,5 @@
 //! One small, working demo per feature, for staff (`EXAMPLES_ENABLED`). Each is meant to be read
-//! next to its Vue page in `resources/js/admin/pages/admin/examples/` and copied from.
+//! next to its Vue page in `resources/js/admin/pages/admin/examples/` in this module and copied from.
 
 pub mod chat;
 pub mod clicks;

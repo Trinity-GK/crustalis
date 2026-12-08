@@ -7,6 +7,14 @@ import { google } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import vueDevTools from 'vite-plugin-vue-devtools';
 import icons from './resources/js/vite/icons';
+import modules from './resources/js/vite/modules';
+import { available, listed } from './scripts/lib/modules.mjs';
+
+// Modules in modules/ that aren't installed: their pages name routes that don't exist, so skip them.
+const installedModules = listed(process.cwd());
+const removedModules = available(process.cwd())
+    .filter((name) => !installedModules.includes(name))
+    .map((name) => `modules/${name}/**`);
 
 export default defineConfig({
     lint: {
@@ -18,6 +26,7 @@ export default defineConfig({
             'auto-imports.d.ts',
             'components.d.ts',
             'resources/js/shared/generated/**',
+            ...removedModules,
         ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
@@ -75,7 +84,9 @@ export default defineConfig({
         // <Icon name="lucide:house" /> in both bundles: only the icons the code names are bundled, at
         // build time, so nothing is fetched at runtime. Custom SVGs in resources/icons are the `cms`
         // set. Add sets by installing @iconify-json/<set> and listing them here.
-        icons({ sets: ['lucide'] }),
+        icons({ sets: ['lucide'], scan: ['resources/js', 'modules'] }),
+        // Pages and admin sidebar entries from the modules in cms.modules.json (docs/modules.md).
+        modules(),
         // Vue DevTools while developing (like Nuxt DevTools): Alt+Shift+D opens it in the page. The
         // pages come from Rust, not Vite's index.html, so it attaches to each app's entry instead.
         vueDevTools({ appendTo: /resources\/js\/(site|admin)\/app\.ts$/ }),
