@@ -81,5 +81,6 @@ pub async fn store(Form(input): Form<NewContactMessage>) -> laravel::Result<Redi
 
     inertia::flash("toast", "Thank you! Your message was sent.")?;
 
-    Ok(Redirect::to("/contact"))
+    // Back to wherever the form was: `/contact`, or a module's own window onto the same endpoint.
+    Ok(Redirect::back())
 }

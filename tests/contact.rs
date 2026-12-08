@@ -39,9 +39,17 @@ async fn contact_1_messages_are_kept_and_emailed(app: Application) -> laravel::R
         .has("honeypot.token");
 
     app.post("/contact")
+        .header("referer", "http://localhost/contact")
         .json(message("Hello, I'd like a quote."))
         .await
         .assert_redirect_to("/contact");
+
+    // A form elsewhere (like a module's contact window) is sent back to its own page.
+    app.post("/contact")
+        .header("referer", "http://localhost/")
+        .json(message("Hello from the home page."))
+        .await
+        .assert_redirect_to("/");
 
     let saved = ContactMessage::query().first().await?.expect("the message was kept");
     assert_eq!((saved.email.as_str(), saved.read_at), ("ada@example.com", None));
