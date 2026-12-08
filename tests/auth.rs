@@ -72,6 +72,26 @@ async fn auth_3_login_is_throttled_after_repeated_failures(app: Application) -> 
 }
 
 #[laravel::test]
+async fn auth_3_guesses_from_many_addresses_add_up_per_account(app: Application) -> laravel::Result<()> {
+    use app::http::handlers::sessions::ACCOUNT_LIMIT;
+
+    let user = create!(User::factory() { password: PASSWORD }).await?;
+
+    // Wrong passwords for this account from all over the internet, a few per address.
+    for _ in 0..30 {
+        laravel::rate_limit::hit(&format!("login:{}", user.email), ACCOUNT_LIMIT).await?;
+    }
+
+    app.post("/login")
+        .form([("email", user.email.to_uppercase().as_str()), ("password", PASSWORD)])
+        .await
+        .assert_too_many_requests()
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn auth_4_passwords_must_be_strong(app: Application) {
     app.post("/register")
         .form([

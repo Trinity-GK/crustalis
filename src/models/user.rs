@@ -80,6 +80,34 @@ impl User {
         Ok(theirs.is_subset(&mine))
     }
 
+    /// Staff who still have to set up 2FA (`REQUIRE_STAFF_2FA`) before they may use anything
+    /// staff-only: the admin panel, and the live channels that go with it.
+    pub async fn owes_two_factor(&self) -> laravel::Result<bool> {
+        let enforced = laravel::config()
+            .section::<crate::config::cms::Cms>()
+            .require_staff_two_factor;
+
+        Ok(enforced && !self.has_two_factor() && self.is_staff().await?)
+    }
+
+    /// Whether this user may manage `other`'s account (their details, password, 2FA, suspension):
+    /// only with strictly more power, so two managers can't take over each other's accounts.
+    /// Admins outrank everyone, other admins included, so someone can always recover an account.
+    pub async fn outranks(&self, other: &User) -> laravel::Result<bool> {
+        if self.is_admin() {
+            return Ok(true);
+        }
+
+        if other.is_admin() {
+            return Ok(false);
+        }
+
+        let mine = permissions_for(self.role.clone()).await?;
+        let theirs = permissions_for(other.role.clone()).await?;
+
+        Ok(theirs.is_subset(&mine) && theirs.len() < mine.len())
+    }
+
     /// Whether this user holds every one of `permissions` (admins hold them all).
     pub async fn holds_all(&self, permissions: &BTreeSet<Permission>) -> laravel::Result<bool> {
         if self.is_admin() {
@@ -123,9 +151,11 @@ impl UserPolicy {
             return Ok(Access::deny("This action is unauthorized."));
         }
 
-        // Managing someone with more power than you would be an escalation...
-        if user.id != target.id && !user.may_grant_role(&target.role).await? {
-            return Ok(Access::deny("You can't manage a user with more permissions than you."));
+        // Managing someone with as much power as you would let you take over their account...
+        if user.id != target.id && !user.outranks(target).await? {
+            return Ok(Access::deny(
+                "You can only manage users with fewer permissions than you.",
+            ));
         }
 
         Ok(Access::allow())

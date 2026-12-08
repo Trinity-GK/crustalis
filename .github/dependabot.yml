@@ -25,3 +25,9 @@ updates:
       directory: /
       schedule:
           interval: weekly
+
+    # The postgres, redis and pgbouncer images in compose.yaml.
+    - package-ecosystem: docker-compose
+      directory: /
+      schedule:
+          interval: weekly

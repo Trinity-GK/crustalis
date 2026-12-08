@@ -1,3 +1,5 @@
+use laravel::auth::RememberToken;
+use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
@@ -31,11 +33,18 @@ pub async fn store(
 
     let codes = two_factor::generate_recovery_codes();
 
+    // Whoever was already signed in elsewhere (perhaps the reason for turning 2FA on) is signed
+    // out: other sessions end and no "remember me" cookie works any more.
     update!(user {
         two_factor_recovery_codes: codes.clone(),
         two_factor_confirmed_at: laravel::now(),
+        remember_token: None::<RememberToken>,
     })
     .await?;
+    db::table("sessions")
+        .filter(db::col("user_id").eq(user.id) & db::col("id").ne(session.id()))
+        .delete()
+        .await?;
 
     session.flash("two_factor_recovery_codes", codes);
 

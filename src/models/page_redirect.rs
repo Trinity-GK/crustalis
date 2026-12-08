@@ -17,11 +17,12 @@ pub struct PageRedirect {
 }
 
 impl PageRedirect {
-    /// Remembers that `page_id` moved from `old` to `new` in `locale` (empty for the original). A
-    /// redirect away from `new` is dropped: something lives there now.
+    /// Remembers that `page_id` moved from `old` to `new` in `locale` (empty for the original). The
+    /// page's own redirect away from `new` is dropped, since it lives there again; another page's
+    /// redirect from `new` stays, so a draft taking a live page's old address can't break its links.
     pub async fn remember(page_id: u64, locale: &str, old: &str, new: &str) -> laravel::Result<()> {
         Self::query()
-            .filter(Self::locale.eq(locale) & (Self::slug.eq(old) | Self::slug.eq(new)))
+            .filter(Self::locale.eq(locale) & (Self::slug.eq(old) | (Self::slug.eq(new) & Self::page_id.eq(page_id))))
             .delete()
             .await?;
 

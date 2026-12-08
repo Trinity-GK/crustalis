@@ -8,7 +8,7 @@ pub async fn show() -> laravel::Result<Page> {
     seo::describe("", None).await?;
     seo::describe_site().await?;
 
-    let pages = content_cache::remember(&format!("home:{locale}"), async || latest(&locale).await).await?;
+    let pages = content_cache::remember(&format!("home-pages:{locale}"), async || latest(&locale).await).await?;
 
     Ok(inertia::render("Home", props! { pages }))
 }

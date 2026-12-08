@@ -24,7 +24,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **ROLE-4** Only admins can create users, change roles, suspend, or delete users.
 - **ROLE-5** Roles are never taken from public input: sign-up always creates a `user`, even if the request sends `role`.
 - **PERM-1** A role with `pages.create`/`pages.edit` but not `pages.publish` can save drafts but gets a validation error when it tries to publish.
-- **PERM-2** Nobody can give a user a role with permissions they don't have themselves, or edit a user whose role outranks theirs.
+- **PERM-2** Nobody can give a user a role with permissions they don't have themselves, or manage (edit, suspend, delete, reset 2FA for) a user unless they have strictly more permissions than that user, so two managers can't take over each other's accounts. Admins can manage everyone.
 - **PERM-4** Someone who manages roles but isn't an admin can't edit built-in roles (every sign-up holds `user`) or their own role, can't edit a role with permissions they lack, and can't give any role a permission they don't hold.
 - **PERM-5** Renaming a role's key moves its users to the new key, so nobody silently loses their role.
 - **PERM-3** Built-in roles can't be deleted or have their key changed, the `admin` role always keeps every permission, and a role that's still assigned to someone can't be deleted.
@@ -33,7 +33,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 
 - **AUTH-1** Guests visiting a protected page are redirected to `/login`, then back to that page after logging in.
 - **AUTH-2** Wrong credentials get one generic message, whether or not the email exists.
-- **AUTH-3** After 5 failed logins for the same email and IP within a minute, further attempts get `429`, even with the right password.
+- **AUTH-3** After 5 failed logins for the same email and IP within a minute, further attempts get `429`, even with the right password. On top of that, 30 failures for one account within an hour, from any number of addresses, lock that account's sign-in for the rest of the hour.
 - **AUTH-4** Passwords need at least 12 characters, with upper case, lower case and a number.
 - **AUTH-5** Emails are stored lower-case, and an email can belong to only one account.
 - **AUTH-6** Changing your email, name or password requires your current password.
@@ -54,6 +54,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 
 - **SESS-1** Users can see where they're signed in (device, IP, last activity). Real session IDs never reach the browser; each row carries a hash.
 - **SESS-2** Users can sign out one other device, or every other device with their current password. Signing out a device also invalidates its "remember me" cookie.
+- **SESS-3** Turning on 2FA signs out every other session and ends every "remember me" cookie, so whoever was already signed in elsewhere is locked out.
 
 ## Two-factor authentication (TOTP)
 
@@ -77,12 +78,12 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **PAGE-3** Editors and admins can preview drafts at the public URL.
 - **PAGE-4** `published_at` is set the first time a page is published and kept on later edits. Moving back to draft clears it.
 - **PAGE-5** The home page lists only published pages, newest first.
-- **PAGE-6** Page bodies are Markdown, rendered to HTML on the server and passed through an allowlist sanitizer: scripts, event handlers, iframes, inline styles and `javascript:` URLs are removed, and links get `rel="noopener noreferrer nofollow"`.
+- **PAGE-6** Page bodies are Markdown, rendered to HTML on the server and passed through an allowlist sanitizer: scripts, event handlers, iframes, inline styles and `javascript:` URLs are removed, and links get `rel="noopener noreferrer nofollow"`. The only inputs kept are task-list checkboxes. Visitors get the rendered HTML, never the raw Markdown (which can hold comments the sanitizer drops) or the author.
 - **PAGE-7** Deleting a user keeps their pages and sets the author to none.
 - **PAGE-8** Deleting a page moves it to the trash: it disappears from the site and admin list at once, can be restored, and is deleted for good after 30 days.
 - **PAGE-9** Every save keeps the previous version as a revision (the newest 50 are kept). Restoring a revision saves the current version first. Revisions cover the original language only, not translations.
 - **PAGE-12** Someone who can edit pages but not publish them edits drafts directly, but their changes to a published page (its text, a translation, or restoring a revision) wait as proposed changes, one set per page and language, and the live page stays as it is. Saving again replaces their waiting changes. Taking a live translation down needs publishing rights.
-- **PAGE-13** Someone with `pages.publish` approves waiting changes, which puts them live and keeps the replaced version as a revision, or rejects them; the author can withdraw their own. Approval re-checks the slug, and a slug taken in the meantime leaves the changes waiting. Publishers see the queue on the overview, and pages with waiting changes are marked in the page list.
+- **PAGE-13** Someone with `pages.publish` approves waiting changes, which puts them live and keeps the replaced version as a revision, or rejects them; the author can withdraw their own. Approval re-checks the slug, and a slug taken in the meantime leaves the changes waiting. Saving again replaces waiting changes under a new id, so an approval only ever publishes the version the publisher looked at: approving an older one gets `404`. Publishers see the queue on the overview, and pages with waiting changes are marked in the page list.
 - **PAGE-14** What the public site builds from content (the home page list, a live page's rendered body and language links, the sitemap) is cached, and any change to a page or translation (edit, publish, unpublish, trash, translate, approve) shows on the next request. Staff previews of drafts are never cached.
 - **SVC-7** Visitors can choose system, light or dark; the choice is remembered per browser and applied before the page paints, by a script that carries the CSP nonce.
 - **SEO-2** Public pages carry a description, canonical URL and Open Graph/Twitter tags in the server-rendered HTML; drafts, account and sign-in pages are marked `noindex`. The document language matches the page's language.
@@ -108,7 +109,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 
 ## Sign in as a user (impersonation)
 
-- **IMP-1** An admin with `users.manage` can sign in to the public site as a customer to see what they see. A banner shows it the whole time, and ending it signs back out. The hand-off token works once, for 60 seconds.
+- **IMP-1** An admin with `users.manage` can sign in to the public site as a customer to see what they see. A banner shows it the whole time, and ending it signs back out without touching the customer's sessions or "remember me" cookies on their own devices. Only an impersonated session can end one (anyone else gets `404`, so customers never learn the admin URL). The hand-off token works once, for 60 seconds.
 - **IMP-3** An impersonation ends on the next request once the admin who started it is suspended, deleted or loses the right to impersonate.
 - **IMP-2** Staff (anyone with `admin.access`), suspended users and yourself can't be impersonated. While impersonating, account settings (password, email, 2FA, sessions, API tokens) are off limits.
 
@@ -119,7 +120,8 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **HEALTH-2** With the token, it reports the database, cache, queue and media storage, and returns `503` if any check fails.
 - **API-1** Users can create personal API tokens on the site. A token is shown once and stored only as a SHA-256 hash; it can be revoked and can expire. Requests to `/api` authenticate with `Authorization: Bearer cms_…`.
 - **API-2** Changing or resetting a password, or an admin setting a new one, revokes all of that user's API tokens.
-- **SYS-1** Only roles with `system.manage` can see failed jobs (and retry or discard them) and create or download database backups. Backups also run on a schedule and the newest `BACKUP_KEEP` (14) are kept.
+- **API-3** API requests are limited per address (120 a minute) before the token is checked, so requests with bad tokens are limited too, and per token owner (60 a minute) after.
+- **SYS-1** Only roles with `system.manage` can see failed jobs (and retry or discard them) and create or download database backups. Backups also run on a schedule and the newest `BACKUP_KEEP` (14) are kept. Backup names end in a random part, and the database password never appears on `pg_dump`'s command line.
 - **I18N-1** The interface language (site and admin) is the visitor's choice in this session, otherwise a signed-in user's saved language, otherwise the best match for their browser's `Accept-Language`, otherwise `APP_LOCALE`.
 - **I18N-2** A visitor's language choice is remembered in their session, and unsupported languages are ignored.
 - **I18N-3** Validation errors, notices and toasts written by the server reach the page in the visitor's language, including live (Precognition) validation, with field names translated.
@@ -143,14 +145,14 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 ## Deployment
 
 - **DEP-1** Uploads go to `MEDIA_DISK` and are served from `MEDIA_URL` when it's set; backups go to `BACKUP_DISK`, and only the newest `BACKUP_KEEP` stay there.
-- **DEP-2** Outside debug mode, the content security policy also allows images and fonts from the `MEDIA_URL` and `ASSET_URL` origins. Uploaded media and hashed build assets are sent with `Cache-Control: public, max-age=31536000, immutable`; pages never are.
-- **DEP-3** Startup checks flag every setting that only works on a single server (an in-memory cache, file or in-memory sessions, a local media or backup disk), and production logs them as warnings.
+- **DEP-2** Outside debug mode, the content security policy also allows images and fonts from the `MEDIA_URL` and `ASSET_URL` origins. Uploaded media and hashed build assets are sent with `Cache-Control: public, max-age=31536000, immutable`; everything else without its own header gets `private, no-cache`, so no CDN or shared proxy keeps per-visitor pages.
+- **DEP-3** Startup checks flag every setting that only works on a single server (an in-memory cache, file or in-memory sessions, a local media or backup disk) and backups stored in the public media bucket, and production logs them as warnings.
 - **DEP-4** Each maintenance task runs at its `SCHEDULE_*` cron time (UTC), or never when set to `off`. *(design)* Every task runs on one runner only and never overlaps itself, so any number of schedulers may run.
 - **DEP-5** *(design)* When the platform sets `PORT`, the app listens on it on every interface unless `SERVER_PORT`/`SERVER_HOST` say otherwise.
 
 ## Live updates
 
-- **LIVE-1** Only staff (`admin.access`) may listen for content changes, and only people who may edit a page may join its editor channel. Members of an editor channel see each other's name and id, nothing else. Guests and unregistered channels are refused.
+- **LIVE-1** Only staff (`admin.access`, with 2FA set up when `REQUIRE_STAFF_2FA` is on) may listen for content changes, and only people who may edit a page may join its editor channel. Members of an editor channel see each other's name and id, nothing else. Guests and unregistered channels are refused.
 - **LIVE-2** Saving a page, or proposing a change to it, tells staff screens that content changed (with no data) and tells everyone else in that page's editor who saved it. The tab that saved isn't told.
 - **LIVE-3** Browsers receive the WebSocket server's public address and key, never its secret. Without a WebSocket server, pages aren't live and nothing else changes. Outside debug mode, the content security policy allows connections to that address only.
 - **LIVE-4** *(design)* The overview's counts and approval queue and the pages list (pages, trash count, waiting approvals) refresh by themselves while open.
@@ -165,7 +167,7 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 
 - **SEARCH-1** `/search` finds only live pages, never drafts or the trash, matching titles, excerpts and bodies regardless of case. Queries under two characters return nothing, and `%` and `_` match themselves.
 - **SEARCH-2** Visitors search in their language: matching translations first, then pages matching in their original language, linked in the visitor's language when a translation exists.
-- **SEARCH-3** Result snippets are plain text (no HTML from page bodies), and result pages are hidden from search engines.
+- **SEARCH-3** Result snippets are plain text (no HTML from page bodies), and result pages are hidden from search engines. Text whose letters change length when lowercased (`İ`, `K`) never breaks a snippet.
 
 ## Fonts
 
@@ -181,7 +183,7 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 ## Search engines and old links
 
 - **SEO-1** Every public page's `<title>` (`Page · Site name`, or the site name on the home page) and description (the excerpt, else the site's tagline) are in the server's HTML, so crawlers and link previews see them without JavaScript. Drafts previewed by staff are marked `noindex`.
-- **SEO-2** When a page's or translation's slug changes, by whatever route (saving, approving a change, restoring a revision), the old address answers with a permanent (`301`) redirect to the current one. Every earlier address points straight at the newest, a slug in use again serves its page, and redirects lead only to live pages: drafts and trashed pages stay `404`.
+- **SEO-2** When a page's or translation's slug changes, by whatever route (saving, approving a change, restoring a revision), the old address answers with a permanent (`301`) redirect to the current one. Every earlier address points straight at the newest, a slug in use again serves its page, and redirects lead only to live pages: drafts and trashed pages stay `404`. A draft given a live page's old slug doesn't break that page's redirect: visitors still follow it, while staff previewing see the draft.
 
 ## Examples
 

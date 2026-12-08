@@ -77,9 +77,8 @@ pub async fn show(auth: Auth<User>, session: Session, Params(token): Params<Stri
 
     laravel::abort_unless(admin.can(UserPolicy::impersonate, &user).await?, 403)?;
 
-    if auth.check().await? {
-        auth.logout().await?;
-    }
+    // Not `logout`: that would also sign whoever was here out of every other device.
+    session.invalidate()?;
 
     auth.login(&user).await?;
     session.put(
@@ -102,12 +101,14 @@ pub async fn show(auth: Auth<User>, session: Session, Params(token): Params<Stri
     Ok(redirect!(dashboard::show))
 }
 
-/// Site service: end the impersonation and sign out.
+/// Site service: end the impersonation and sign out. Only an impersonated session gets here: anyone
+/// else would learn where the admin panel lives.
 pub async fn destroy(auth: Auth<User>, session: Session, cms: Section<Cms>) -> laravel::Result<HttpResponse> {
-    let impersonator: Option<Impersonator> = session.get(IMPERSONATOR);
-    let user = auth.user().await?;
+    let Some(impersonator) = session.get::<Impersonator>(IMPERSONATOR) else {
+        laravel::abort!(404);
+    };
 
-    if let (Some(impersonator), Some(user)) = (&impersonator, &user) {
+    if let Some(user) = auth.user().await? {
         Entry::new(
             "impersonation.stopped",
             format!("Stopped viewing the site as {}", user.email),
@@ -118,12 +119,18 @@ pub async fn destroy(auth: Auth<User>, session: Session, cms: Section<Cms>) -> l
         .await;
     }
 
-    session.forget(IMPERSONATOR);
-    auth.logout().await?;
+    end(&session)?;
 
     let admin = cms.admin_url.clone().unwrap_or_default();
 
     inertia::location(format!("{admin}/admin/users"))
+}
+
+/// Signs the impersonated session out. Not `logout`, which would give the customer a new remember
+/// token and so sign them out on all their own devices.
+pub fn end(session: &Session) -> laravel::Result<()> {
+    session.forget(IMPERSONATOR);
+    session.invalidate()
 }
 
 /// Account security pages (password, 2FA, sessions, API tokens, profile) aren't available while

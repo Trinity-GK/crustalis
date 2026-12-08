@@ -28,7 +28,12 @@ fn sanitizer() -> Builder<'static> {
         .url_relative(UrlRelative::PassThrough)
         .link_rel(Some("noopener noreferrer nofollow"))
         .add_tag_attributes("input", ["type", "checked", "disabled"])
-        .add_tags(["input"]);
+        .add_tags(["input"])
+        // Inputs are only there for task-list checkboxes: no text or password fields on pages.
+        .attribute_filter(|element, attribute, value| match (element, attribute) {
+            ("input", "type") if value != "checkbox" => Some("checkbox".into()),
+            _ => Some(value.into()),
+        });
 
     builder
 }
@@ -55,5 +60,17 @@ mod tests {
         for forbidden in ["<script", "onerror", "javascript:", "<iframe", "style="] {
             assert!(!html.contains(forbidden), "{forbidden} survived: {html}");
         }
+    }
+
+    #[test]
+    fn page_6_inputs_are_only_task_list_checkboxes() {
+        let html = to_safe_html(
+            "- [x] done
+
+<input type=\"password\" placeholder=\"Your password\">",
+        );
+
+        assert!(html.contains(r#"type="checkbox""#));
+        assert!(!html.contains("password"), "{html}");
     }
 }

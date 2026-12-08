@@ -28,11 +28,21 @@ pub async fn create() -> Page {
     inertia::render("auth/Login", props! {})
 }
 
+/// Wrong passwords allowed per account per hour from all addresses together, on top of the
+/// per-address limit, so guesses spread over many IPs don't add up.
+pub const ACCOUNT_LIMIT: Limit = Limit::per_hour(30);
+
 pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
     let limit = Limit::per_minute(5);
-    let key = format!("login:{}|{}", login.email, login.request().ip());
+    let email = login.email.to_lowercase();
+    let key = format!("login:{email}|{}", login.request().ip());
+    let account_key = format!("login:{email}");
 
-    if let Err(error) = rate_limit::check(&key, limit).await? {
+    let checked = match rate_limit::check(&key, limit).await? {
+        Ok(_) => rate_limit::check(&account_key, ACCOUNT_LIMIT).await?,
+        locked => locked,
+    };
+    if let Err(error) = checked {
         emit!(Lockout {
             email: login.email.clone()
         });
@@ -41,6 +51,7 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     let Some(user) = auth.validate(&login.email, &login.password).await? else {
         rate_limit::hit(&key, limit).await?;
+        rate_limit::hit(&account_key, ACCOUNT_LIMIT).await?;
         emit!(Failed {
             email: login.email.clone()
         });
@@ -52,6 +63,7 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     }
 
     rate_limit::clear(&key).await?;
+    rate_limit::clear(&account_key).await?;
 
     if user.has_two_factor() {
         PendingLogin::start(login.request().session()?, &user, login.remember)?;

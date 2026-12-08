@@ -225,6 +225,42 @@ async fn sess_2_another_device_can_be_signed_out(app: Application) -> laravel::R
     Ok(())
 }
 
+#[laravel::test(app = database_sessions)]
+async fn sess_3_turning_on_2fa_signs_out_other_devices(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: PASSWORD }).await?;
+    let login = || {
+        app.post("/login")
+            .form([("email", user.email.as_str()), ("password", PASSWORD)])
+    };
+    let phone = login().await;
+    let intruder = login().await;
+
+    app.post("/settings/two-factor")
+        .with_cookies_from(&phone)
+        .form([("current_password", PASSWORD)])
+        .await
+        .assert_redirect();
+    let pending = User::find_or_fail(user.id).await?;
+    let secret = pending.two_factor_secret.as_ref().unwrap();
+    let now = u64::try_from(laravel::now().timestamp().as_second()).unwrap();
+    let code = app::support::two_factor::code_at(secret, now)?;
+
+    app.post("/settings/two-factor/confirmation")
+        .with_cookies_from(&phone)
+        .form([("code", code.as_str())])
+        .await
+        .assert_redirect();
+
+    app.get("/dashboard")
+        .with_cookies_from(&intruder)
+        .await
+        .assert_redirect_to("/login");
+    app.get("/dashboard").with_cookies_from(&phone).await.assert_ok();
+    assert!(User::find_or_fail(user.id).await?.remember_token.is_none());
+
+    Ok(())
+}
+
 // --- Roles and permissions -----------------------------------------------------------------------
 
 #[laravel::test]
@@ -279,6 +315,42 @@ async fn perm_2_nobody_can_grant_more_than_they_have(app: Application) -> larave
         .form([("name", "Owned"), ("email", admin.email.as_str()), ("role", "user")])
         .await
         .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn perm_2_managers_cannot_take_over_each_other(app: Application) -> laravel::Result<()> {
+    role("manager", r#"["admin.access","users.manage"]"#).await?;
+    let manager = User::factory().role("manager").with_two_factor().create().await?;
+    let colleague = User::factory().role("manager").with_two_factor().create().await?;
+    let customer = User::factory().create().await?;
+
+    app.delete(format!("/admin/users/{}/two-factor", colleague.id))
+        .acting_as(&manager)
+        .with_session(sudo())
+        .await
+        .assert_forbidden();
+    app.put(format!("/admin/users/{}", colleague.id))
+        .acting_as(&manager)
+        .with_session(sudo())
+        .form([("name", "Owned"), ("email", "mine@example.com"), ("role", "manager")])
+        .await
+        .assert_forbidden();
+    assert!(User::find_or_fail(colleague.id).await?.has_two_factor());
+
+    // Users with less power are still theirs to manage.
+    app.put(format!("/admin/users/{}", customer.id))
+        .acting_as(&manager)
+        .with_session(sudo())
+        .form([
+            ("name", "Renamed"),
+            ("email", customer.email.as_str()),
+            ("role", "user"),
+        ])
+        .await
+        .assert_redirect();
+    assert_eq!(User::find_or_fail(customer.id).await?.name, "Renamed");
 
     Ok(())
 }

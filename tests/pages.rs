@@ -149,6 +149,34 @@ async fn page_6_bodies_are_markdown_rendered_and_sanitized(app: Application) -> 
 }
 
 #[laravel::test]
+async fn page_6_visitors_never_get_the_raw_markdown(app: Application) -> laravel::Result<()> {
+    let author = User::factory().editor().create().await?;
+    create!(Page::factory().published() {
+        slug: "notes",
+        author_id: author.id,
+        body: "Hello <!-- internal: price TBD -->",
+    })
+    .await?;
+
+    let page = app.get("/pages/notes").await;
+    page.assert_dont_see_html("price TBD")
+        .assert_inertia()
+        .has("page.title")
+        .missing("page.body")
+        .missing("page.author_id")
+        .missing("page.deleted_at");
+
+    app.get("/")
+        .await
+        .assert_dont_see_html("price TBD")
+        .assert_inertia()
+        .has("pages.0.url")
+        .missing("pages.0.body");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn page_7_deleting_a_user_keeps_their_pages(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;
     let author = User::factory().editor().with_two_factor().create().await?;

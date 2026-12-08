@@ -2,10 +2,6 @@
 import type { PageStatus } from "./PageStatus";
 
 /**
- * A page as a reader sees it in one language: the page with that language's text, and its URL.
+ * A page as visitors get it, in one language: what the site shows, and its URL.
  */
-export type LocalizedPage = { locale: string, url: string, id: number, author_id: number | null, title: string, slug: string, excerpt: string | null, body: string, status: PageStatus, published_at: string | null, 
-/**
- * Set when the page is in the trash; trashed pages are hidden everywhere but the trash.
- */
-deleted_at: string | null, created_at: string, updated_at: string, };
+export type LocalizedPage = { id: number, title: string, slug: string, excerpt: string | null, status: PageStatus, published_at: string | null, updated_at: string, locale: string, url: string, };

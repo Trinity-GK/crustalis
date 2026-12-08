@@ -17,14 +17,19 @@ pub fn routes(channel: &mut Channels) {
     channel.presence("examples.chat", lobby);
 }
 
-/// Content changes, for the admin panel's live lists.
+/// Content changes, for the admin panel's live lists. Like the panel itself, staff channels wait
+/// until 2FA is set up when it's required.
 async fn staff(user: Authenticated<User>) -> laravel::Result<bool> {
-    user.can_do(Permission::AdminAccess).await
+    is_staff(&user).await
+}
+
+async fn is_staff(user: &User) -> laravel::Result<bool> {
+    Ok(user.can_do(Permission::AdminAccess).await? && !user.owes_two_factor().await?)
 }
 
 /// Staff on the presence or chat example.
 async fn lobby(user: Authenticated<User>) -> laravel::Result<Option<Member>> {
-    if !user.can_do(Permission::AdminAccess).await? {
+    if !is_staff(&user).await? {
         return Ok(None);
     }
 
@@ -36,7 +41,7 @@ async fn lobby(user: Authenticated<User>) -> laravel::Result<Option<Member>> {
 
 /// Who else has this page's editor open. Members see each other's name only.
 async fn page_editors(page: Page, user: Authenticated<User>) -> laravel::Result<Option<Member>> {
-    if !user.can(PagePolicy::update, &page).await? {
+    if !user.can(PagePolicy::update, &page).await? || user.owes_two_factor().await? {
         return Ok(None);
     }
 

@@ -2606,6 +2606,7 @@ dependencies = [
  "inertia-laravel-rust",
  "laravel-rust",
  "mimalloc",
+ "percent-encoding",
  "pulldown-cmark",
  "serde",
  "serde_json",
@@ -2615,6 +2616,7 @@ dependencies = [
  "totp-rs",
  "tracing",
  "ts-rs",
+ "url",
 ]
 
 [[package]]

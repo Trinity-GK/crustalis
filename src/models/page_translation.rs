@@ -3,7 +3,7 @@ use laravel::search::Searchable;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::models::Page;
+use crate::models::{Page, PageStatus};
 use crate::support::i18n::LocaleConfig;
 use ts_rs::TS;
 
@@ -85,13 +85,47 @@ impl PageTranslation {
 }
 
 /// A page as a reader sees it in one language: the page with that language's text, and its URL.
-#[derive(Clone, Debug, Serialize, TS)]
-#[ts(export)]
+/// Visitors get only what the site shows ([`PublicPage`]): never the raw Markdown, which can hold
+/// comments and markup the sanitizer strips, nor who wrote it.
+#[derive(Clone, Debug, Serialize)]
+#[serde(into = "PublicPage")]
 pub struct LocalizedPage {
-    #[serde(flatten)]
     pub page: Page,
     pub locale: String,
     pub url: String,
+}
+
+/// A page as visitors get it, in one language: what the site shows, and its URL.
+#[derive(Serialize, TS)]
+#[ts(export, rename = "LocalizedPage")]
+pub struct PublicPage {
+    pub id: u64,
+    pub title: String,
+    pub slug: String,
+    pub excerpt: Option<String>,
+    pub status: PageStatus,
+    #[ts(type = "string | null")]
+    pub published_at: Option<Timestamp>,
+    #[ts(type = "string")]
+    pub updated_at: Timestamp,
+    pub locale: String,
+    pub url: String,
+}
+
+impl From<LocalizedPage> for PublicPage {
+    fn from(LocalizedPage { page, locale, url }: LocalizedPage) -> Self {
+        Self {
+            id: page.id,
+            title: page.title,
+            slug: page.slug,
+            excerpt: page.excerpt,
+            status: page.status,
+            published_at: page.published_at,
+            updated_at: page.updated_at,
+            locale,
+            url,
+        }
+    }
 }
 
 impl LocalizedPage {

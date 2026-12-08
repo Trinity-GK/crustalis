@@ -182,6 +182,30 @@ async fn seo_2_redirects_never_reveal_unpublished_pages(app: Application) -> lar
     Ok(())
 }
 
+#[laravel::test]
+async fn seo_2_a_draft_cant_take_over_a_live_pages_old_address(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    let writer = writer().await?;
+    let live = create!(Page::factory().published() { slug: "pricing" }).await?;
+    rename(&app, &editor, &live, "plans").await;
+
+    let draft = create!(Page::factory() { slug: "scratch" }).await?;
+    app.put(format!("/admin/pages/{}", draft.id))
+        .acting_as(&writer)
+        .json(json!({ "title": draft.title, "slug": "pricing", "excerpt": "", "body": draft.body, "status": "draft" }))
+        .await
+        .assert_redirect();
+    assert_eq!(Page::find_or_fail(draft.id).await?.slug, "pricing");
+
+    // Visitors still follow the live page's redirect; staff previewing see the draft.
+    app.get("/pages/pricing")
+        .await
+        .assert_header("location", "/pages/plans");
+    app.get("/pages/pricing").acting_as(&editor).await.assert_ok();
+
+    Ok(())
+}
+
 // --- Structured data -----------------------------------------------------------------------------
 
 #[laravel::test]

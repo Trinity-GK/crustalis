@@ -48,38 +48,28 @@ impl PageChange {
             .await
     }
 
-    /// Saves a proposal, replacing any earlier one for the same page and language.
+    /// Saves a proposal, replacing any earlier one for the same page and language. The replacement
+    /// gets a new id rather than being edited in place: an approval names the id the publisher
+    /// reviewed, so content changed after they looked can never go live on their click.
     pub async fn propose(page: &Page, locale: &str, user_id: u64, proposal: Proposal<'_>) -> laravel::Result<Self> {
-        let existing = Self::query()
-            .filter(Self::page_id.eq(page.id) & Self::locale.eq(locale))
-            .first()
-            .await?;
-
-        match existing {
-            Some(mut change) => {
-                update!(change {
-                    user_id: Some(user_id),
-                    title: proposal.title,
-                    slug: proposal.slug,
-                    excerpt: proposal.excerpt,
-                    body: proposal.body,
-                })
+        laravel::db::transaction(async |_| {
+            Self::query()
+                .filter(Self::page_id.eq(page.id) & Self::locale.eq(locale))
+                .delete()
                 .await?;
-                Ok(change)
-            }
-            None => {
-                create!(PageChange {
-                    page_id: page.id,
-                    locale,
-                    user_id: Some(user_id),
-                    title: proposal.title,
-                    slug: proposal.slug,
-                    excerpt: proposal.excerpt,
-                    body: proposal.body,
-                })
-                .await
-            }
-        }
+
+            create!(PageChange {
+                page_id: page.id,
+                locale,
+                user_id: Some(user_id),
+                title: proposal.title,
+                slug: proposal.slug,
+                excerpt: proposal.excerpt,
+                body: proposal.body,
+            })
+            .await
+        })
+        .await
     }
 
     pub fn is_original(&self) -> bool {

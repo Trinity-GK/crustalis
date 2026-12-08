@@ -11,6 +11,11 @@
 #   docker compose --env-file docker/compose.env up --build
 #
 # Site:  http://localhost:8000          Admin: http://admin.localhost:8001
+#
+# Ports are published on 127.0.0.1 only: in production a TLS proxy on the host forwards to them.
+# Published on every interface, they'd let anyone skip the proxy (and with TRUSTED_PROXIES set,
+# claim any client IP). BIND_ADDRESS=0.0.0.0 publishes them everywhere if you really need that.
+# Postgres and Redis sit on an internal network that only the app's own services join.
 # First admin: docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
 
 x-app: &app
@@ -62,6 +67,8 @@ x-app: &app
         MEDIA_URL: ${MEDIA_URL:-}
         ASSET_URL: ${ASSET_URL:-}
         BACKUP_DISK: ${BACKUP_DISK:-local}
+        # A private bucket for BACKUP_DISK=backups (same AWS_* account): never the public media bucket.
+        BACKUP_BUCKET: ${BACKUP_BUCKET:-}
         BACKUP_KEEP: ${BACKUP_KEEP:-14}
         AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
         AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
@@ -76,6 +83,7 @@ x-app: &app
         SCHEDULE_QUEUE_FLUSH: ${SCHEDULE_QUEUE_FLUSH:-0 0 * * 0}
     volumes:
         - media:/app/storage/app/public
+    networks: [default, backend]
     depends_on:
         migrate:
             condition: service_completed_successfully
@@ -92,6 +100,7 @@ services:
             POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in docker/compose.env}
         volumes:
             - db-data:/var/lib/postgresql/data
+        networks: [backend]
         healthcheck:
             test: ['CMD-SHELL', 'pg_isready -U cms -d cms']
             interval: 5s
@@ -105,6 +114,7 @@ services:
         command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
         volumes:
             - redis-data:/data
+        networks: [backend]
         healthcheck:
             test: ['CMD', 'redis-cli', 'ping']
             interval: 5s
@@ -124,6 +134,7 @@ services:
             MAX_PREPARED_STATEMENTS: 200
             MAX_CLIENT_CONN: 1000
             DEFAULT_POOL_SIZE: 20
+        networks: [backend]
         depends_on:
             db:
                 condition: service_healthy
@@ -154,9 +165,11 @@ services:
             INERTIA_SSR: 'true'
             SSR_URL: http://ssr:13714
         ports:
-            - '8000:8000'
+            - '${BIND_ADDRESS:-127.0.0.1}:8000:8000'
 
-    # Renders the public site's pages to HTML for the site container. Not published to the host.
+    # Renders the public site's pages to HTML for the site container. Not published to the host, and
+    # kept off the backend network: it runs page content through Node, so it can't reach the
+    # database or Redis.
     ssr:
         build:
             context: .
@@ -175,7 +188,7 @@ services:
             - media:/app/storage/app/public
             - backups:/app/storage/app/private/backups
         ports:
-            - '8001:8000'
+            - '${BIND_ADDRESS:-127.0.0.1}:8001:8000'
 
     worker:
         <<: *app
@@ -200,7 +213,7 @@ services:
             # Browsers may connect only from the site and admin hostnames.
             REVERB_APP_ALLOWED_ORIGINS: ${REVERB_APP_ALLOWED_ORIGINS:-localhost,admin.localhost}
         ports:
-            - '8080:8080'
+            - '${BIND_ADDRESS:-127.0.0.1}:8080:8080'
         healthcheck:
             disable: true
 
@@ -218,6 +231,10 @@ services:
             - backups:/app/storage/app/private/backups
         healthcheck:
             disable: true
+
+networks:
+    backend:
+        internal: true
 
 volumes:
     db-data:

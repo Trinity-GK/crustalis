@@ -153,3 +153,16 @@ async fn live_3_the_content_security_policy_allows_the_websocket(app: Applicatio
         "connect-src 'self' wss://ws.example.com:443;",
     );
 }
+
+#[laravel::test(app = with_reverb)]
+async fn live_1_staff_without_required_2fa_hear_nothing_yet(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let page = Page::factory().create().await?;
+
+    subscribe(&app, Some(&editor), "private-staff").await.assert_forbidden();
+    subscribe(&app, Some(&editor), &format!("presence-pages.{}", page.id))
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}

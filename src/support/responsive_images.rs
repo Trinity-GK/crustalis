@@ -38,7 +38,7 @@ pub async fn enhance(html: &str) -> laravel::Result<String> {
     let mut rest = html;
 
     while let Some(start) = rest.find("<img ") {
-        let Some(length) = rest[start..].find('>') else {
+        let Some(length) = tag_end(&rest[start..]) else {
             break;
         };
         let tag = &rest[start..start + length + 1];
@@ -54,8 +54,22 @@ pub async fn enhance(html: &str) -> laravel::Result<String> {
 
 fn images(html: &str) -> impl Iterator<Item = &str> {
     html.match_indices("<img ").filter_map(move |(start, _)| {
-        let length = html[start..].find('>')?;
+        let length = tag_end(&html[start..])?;
         Some(&html[start..=start + length])
+    })
+}
+
+/// Where the tag at the start of `html` closes: the first `>` outside a quoted attribute value. The
+/// sanitizer escapes `>` in values today, but splitting a tag inside one would let the rest of the
+/// value through as markup, so this doesn't rely on it.
+fn tag_end(html: &str) -> Option<usize> {
+    let mut quoted = false;
+
+    html.bytes().position(|byte| {
+        if byte == b'"' {
+            quoted = !quoted;
+        }
+        byte == b'>' && !quoted
     })
 }
 
@@ -116,7 +130,15 @@ fn fit(media: &Media, max: u32) -> (u32, u32) {
 
 #[cfg(test)]
 mod tests {
-    use super::{directory_of, src};
+    use super::{directory_of, src, tag_end};
+
+    #[test]
+    fn a_closing_bracket_inside_an_attribute_does_not_end_the_tag() {
+        let html = r#"<img alt="a><svg onload=alert(1)>" src="/x.jpg"><p>after</p>"#;
+
+        assert_eq!(tag_end(html), html.find("<p>").map(|at| at - 1));
+        assert_eq!(tag_end("<img src=\"/x.jpg\">"), Some(17));
+    }
 
     #[test]
     fn media_4_only_media_library_paths_are_recognised() {

@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::view;
 
 use crate::config::cms::{AppRole, Cms};
-use crate::http::handlers::impersonations::{self, IMPERSONATOR};
+use crate::http::handlers::impersonations;
 use crate::http::precognition::{self, is_precognitive};
 use crate::models::{Permission, User};
 use crate::support::realtime;
@@ -38,12 +38,8 @@ pub async fn require_permission(
 /// Staff must confirm 2FA before they reach the admin panel (when `REQUIRE_STAFF_2FA` is on)...
 #[middleware]
 pub async fn require_staff_two_factor(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
-    let enforced = laravel::config().section::<Cms>().require_staff_two_factor;
-
-    if enforced
-        && let Some(user) = auth.user().await?
-        && !user.has_two_factor()
-        && user.is_staff().await?
+    if let Some(user) = auth.user().await?
+        && user.owes_two_factor().await?
     {
         return Ok(Redirect::to("/settings/two-factor")
             .with("status", "Set up two-factor authentication to use the admin panel.")
@@ -73,13 +69,30 @@ pub async fn require_password(session: Session, request: Request, next: Next) ->
         laravel::abort!(423);
     }
 
-    if request.method().as_str() == "GET" {
-        session.put("url.intended", request.full_url());
-    } else if let Some(referer) = request.header("referer") {
-        session.put("url.intended", referer.to_owned());
+    // Only a path on this site is kept, so where the user lands after confirming can't be steered
+    // elsewhere by a Host or Referer header.
+    let back = match request.method().as_str() {
+        "GET" => Some(request.full_url()),
+        _ => request.header("referer").map(str::to_owned),
+    };
+    if let Some(back) = back {
+        session.put("url.intended", local_path(&back));
     }
 
     Ok(Redirect::to("/confirm-password").into_response())
+}
+
+/// The path and query of `url`, or `/` when that isn't a plain path on this site.
+fn local_path(url: &str) -> String {
+    let path = match url.split_once("://") {
+        Some((_, rest)) => rest.find('/').map_or("/", |at| &rest[at..]),
+        None => url,
+    };
+
+    match path.starts_with('/') && !path.starts_with("//") && !path.starts_with("/\\") {
+        true => path.to_owned(),
+        false => "/".to_owned(),
+    }
 }
 
 pub fn password_recently_confirmed(session: &Session) -> bool {
@@ -108,8 +121,7 @@ pub async fn ensure_account_is_active(
     }
 
     if !impersonations::still_allowed(&session, &user).await? {
-        session.forget(IMPERSONATOR);
-        auth.logout().await?;
+        impersonations::end(&session)?;
 
         return Ok(Redirect::to("/login")
             .with("status", "Your session viewing the site as a customer has ended.")
@@ -159,9 +171,15 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
 
     // Built assets have content-hashed names and media files are never rewritten (each upload gets
     // its own folder), so browsers and CDNs may keep both for a year...
-    let response = match is_immutable_asset(&path) && response.status().is_success() {
-        true => response.with_header("cache-control", "public, max-age=31536000, immutable"),
-        false => response,
+    // Everything else is per visitor (session cookie, CSRF token, maybe a signed-in user's data), so
+    // a CDN or shared proxy must never keep it, whatever "cache everything" rule it's given.
+    // Handlers that are safe to share (the sitemap, say) set their own header.
+    let response = if is_immutable_asset(&path) && response.status().is_success() {
+        response.with_header("cache-control", "public, max-age=31536000, immutable")
+    } else if response.headers().contains_key("cache-control") {
+        response
+    } else {
+        response.with_header("cache-control", "private, no-cache")
     };
 
     // Vite's dev server injects styles and a websocket client, so the strict policy only applies outside debug mode...
@@ -210,4 +228,19 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
     }
 
     response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::local_path;
+
+    #[test]
+    fn only_local_paths_are_kept_for_after_confirming() {
+        assert_eq!(local_path("https://cms.test/admin/users?page=2"), "/admin/users?page=2");
+        assert_eq!(local_path("https://cms.test"), "/");
+        assert_eq!(local_path("/settings"), "/settings");
+        assert_eq!(local_path("//evil.test/x"), "/");
+        assert_eq!(local_path("/\\evil.test"), "/");
+        assert_eq!(local_path("javascript:alert(1)"), "/");
+    }
 }

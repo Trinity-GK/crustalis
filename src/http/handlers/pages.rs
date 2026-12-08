@@ -27,7 +27,10 @@ pub async fn show(auth: Auth<User>, Params(slug): Params<String>) -> laravel::Re
         return moved("", &slug).await;
     };
 
-    auth.authorize(PagePolicy::view, &page).await?;
+    // A draft may sit at an address a live page used to have: visitors still follow the redirect.
+    if !auth.can(PagePolicy::view, &page).await? {
+        return moved("", &slug).await;
+    }
 
     Ok(render(page, None).await?.into_response())
 }

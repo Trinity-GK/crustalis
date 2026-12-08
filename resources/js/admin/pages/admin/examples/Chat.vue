@@ -31,7 +31,9 @@ async function add(message: ChatMessage): Promise<void> {
 
 // --- Who's typing: whispers between browsers, never stored or sent through the app. --------------
 
-type Typing = { id: number; name: string };
+// Whispers go browser to browser unchecked, so only the id is taken from one, and the name shown
+// is the one the server vouched for when that person joined.
+type Typing = { id: number };
 const typing = ref<Record<number, { name: string; until: number }>>({});
 const now = ref(Date.now());
 
@@ -55,15 +57,22 @@ const { members, whisper } = usePresence<{ message: ChatMessage }, Typing>(
     'examples.chat',
     me?.id,
     { ExampleChatMessage: ({ message }) => void add(message) },
-    { typing: ({ id, name }) => (typing.value = { ...typing.value, [id]: { name, until: Date.now() + 3000 } }) },
+    { typing: ({ id }) => noteTyping(id) },
 );
+
+function noteTyping(id: number): void {
+    const member = members.value.find((member) => member.id === id && member.id !== me?.id);
+    if (!member) return;
+
+    typing.value = { ...typing.value, [id]: { name: member.name, until: Date.now() + 3000 } };
+}
 
 let lastWhisper = 0;
 function announceTyping(): void {
     if (!me || Date.now() - lastWhisper < 1000) return;
 
     lastWhisper = Date.now();
-    whisper('typing', { id: me.id, name: me.name });
+    whisper('typing', { id: me.id });
 }
 
 // --- Sending: a typed JSON request; the answer is the saved message. -----------------------------

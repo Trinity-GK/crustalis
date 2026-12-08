@@ -2,6 +2,11 @@
 //! written to a temporary file, then stored on `BACKUP_DISK` under `backups/`: the private `local`
 //! disk by default (`storage/app/private/backups`), or an object store such as `s3` so that every
 //! instance lists the same backups and none are lost with a server. The newest `BACKUP_KEEP` are kept.
+//!
+//! A dump is the whole database (password hashes, 2FA secrets, tokens), so: names end in a random
+//! part nobody can guess, even on a bucket that turns out to be public; the scratch folder is
+//! readable by this user only; and the database password never appears on a command line, where
+//! other users could see it in the process list or an error message could carry it into the logs.
 
 use laravel::config::Section;
 use laravel::config::database::{Database, Source};
@@ -9,6 +14,8 @@ use laravel::db;
 use laravel::process;
 use laravel::storage::{self, Disk, FileResponse};
 use laravel::stream::TryStreamExt;
+use laravel::time::ToSpan;
+use percent_encoding::percent_decode_str;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -32,11 +39,15 @@ pub struct BackupFile {
 }
 
 pub async fn run() -> laravel::Result<String> {
-    let stamp = laravel::now().strftime("%Y%m%d-%H%M%S").to_string();
+    let stamp = format!(
+        "{}-{}",
+        laravel::now().strftime("%Y%m%d-%H%M%S"),
+        laravel::str::random(16)
+    );
     let url = database_url()?;
 
     let scratch = std::env::temp_dir().join(format!("cms-backup-{}", laravel::str::random(12)));
-    tokio::fs::create_dir_all(&scratch).await?;
+    private_dir(&scratch).await?;
 
     let dumped = match dump(&url, &stamp, &scratch).await {
         // The whole dump is read into memory, which is fine for a CMS database; stream it instead
@@ -100,9 +111,21 @@ async fn dump(url: &str, stamp: &str, scratch: &std::path::Path) -> laravel::Res
         let path = scratch.join(&name);
         let file = path.to_string_lossy().to_string();
 
-        process::run(["pg_dump", "--format=custom", "--no-owner", "--file", file.as_str(), url])
-            .await?
-            .ensure_successful()?;
+        let (url, password) = split_password(url)?;
+        let mut pg_dump = process::Process::new([
+            "pg_dump",
+            "--format=custom",
+            "--no-owner",
+            "--file",
+            file.as_str(),
+            url.as_str(),
+        ])
+        .timeout(30.minutes());
+        if let Some(password) = password {
+            pg_dump = pg_dump.env("PGPASSWORD", password);
+        }
+
+        pg_dump.run().await?.ensure_successful()?;
 
         Ok((name, path))
     } else {
@@ -114,6 +137,27 @@ async fn dump(url: &str, stamp: &str, scratch: &std::path::Path) -> laravel::Res
 
         Ok((name, path))
     }
+}
+
+/// Creates `path` so that only this user can read what goes in it.
+async fn private_dir(path: &std::path::Path) -> laravel::Result<()> {
+    let mut builder = tokio::fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    builder.mode(0o700);
+
+    Ok(builder.create(path).await?)
+}
+
+/// The database URL without its password, and the password (for `PGPASSWORD`).
+fn split_password(url: &str) -> laravel::Result<(String, Option<String>)> {
+    let mut parsed = url::Url::parse(url).map_err(|_| laravel::Error::msg("DATABASE_URL isn't a valid URL"))?;
+    let password = parsed
+        .password()
+        .map(|password| percent_decode_str(password).decode_utf8_lossy().into_owned());
+    let _ = parsed.set_password(None);
+
+    Ok((parsed.to_string(), password))
 }
 
 fn is_backup_name(name: &str) -> bool {
@@ -155,5 +199,19 @@ fn database_url() -> laravel::Result<String> {
         _ => Err(laravel::Error::msg(
             "backups need the database configured by URL (DATABASE_URL)",
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split_password;
+
+    #[test]
+    fn the_password_is_taken_out_of_the_database_url() {
+        let (url, password) = split_password("postgres://cms:p%40ss%3Aword@db:5432/cms?sslmode=require").unwrap();
+
+        assert_eq!(url, "postgres://cms@db:5432/cms?sslmode=require");
+        assert_eq!(password.as_deref(), Some("p@ss:word"));
+        assert_eq!(split_password("postgres://db/cms").unwrap().1, None);
     }
 }

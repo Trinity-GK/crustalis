@@ -31,16 +31,16 @@ The app listens on `PORT` when the platform sets it. Health checks: `/up` for lo
 | --- | --- |
 | Cache, sessions, queue | Redis (the Compose default) or the database; never `memory` or file sessions |
 | Database connections | Keep instances × `DB_MAX_CONNECTIONS` under Postgres' limit; beyond that, PgBouncer in transaction mode with `max_prepared_statements` > 0 |
-| Uploads and backups | `MEDIA_DISK=s3` and `BACKUP_DISK=s3`, or one shared volume |
-| CDN | `MEDIA_URL` and `ASSET_URL`; hashed assets and media are sent as `immutable` |
+| Uploads and backups | `MEDIA_DISK=s3` and `BACKUP_DISK=backups` with a private `BACKUP_BUCKET` (never the public media bucket), or one shared volume |
+| CDN | `MEDIA_URL` and `ASSET_URL`; hashed assets and media are sent as `immutable`, everything else as `private, no-cache` |
 | Scheduler | Safe on many runners: each task takes a cache lock and never overlaps |
 | WebSockets | A managed or clustered Pusher-protocol server |
 
-In production the app logs a warning at startup for each single-server setting (in-memory cache, file sessions, local media or backup disk).
+In production the app logs a warning at startup for each single-server setting (in-memory cache, file sessions, local media or backup disk), and when backups would land in the public media bucket.
 
 ## Backups
 
-`backup:run` (scheduled) dumps Postgres with `pg_dump` or SQLite with `VACUUM INTO`, stores it on `BACKUP_DISK` under `backups/`, and keeps the newest `BACKUP_KEEP`. Admins with `system.manage` create and download backups at `/admin/system`. Restore Postgres dumps with `pg_restore`.
+`backup:run` (scheduled) dumps Postgres with `pg_dump` or SQLite with `VACUUM INTO`, stores it on `BACKUP_DISK` under `backups/`, and keeps the newest `BACKUP_KEEP`. A dump holds everything (password hashes, 2FA secrets, tokens), so names end in a random part, the scratch folder is private to the app's user, and the database password reaches `pg_dump` through `PGPASSWORD`, never the command line. Admins with `system.manage` create and download backups at `/admin/system`. Restore Postgres dumps with `pg_restore`.
 
 ## Production checklist
 
@@ -49,8 +49,9 @@ In production the app logs a warning at startup for each single-server setting (
 - `npm run build:ssr`, then the release binary or the Docker image
 - A queue worker and a scheduler running
 - A real `MAIL_MAILER`
-- `TRUSTED_PROXIES` behind a load balancer
+- `TRUSTED_PROXIES` behind a load balancer: its addresses, not `*`
+- App ports reachable only through your proxy (Compose publishes them on `127.0.0.1`)
 - `HEALTH_TOKEN` for monitoring
-- `BACKUP_DISK` off the server
+- `BACKUP_DISK` off the server, in a private bucket
 - `EXAMPLES_ENABLED` unset
 - No startup warnings in the logs

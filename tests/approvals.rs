@@ -225,3 +225,32 @@ async fn page_13_approval_rechecks_the_slug(app: Application) -> laravel::Result
 
     Ok(())
 }
+
+#[laravel::test]
+async fn page_13_an_approval_only_publishes_what_the_publisher_reviewed(app: Application) -> laravel::Result<()> {
+    let writer = writer().await?;
+    let publisher = publisher().await?;
+    let page = create!(Page::factory().published() { title: "Live", slug: "live" }).await?;
+
+    app.put(format!("/admin/pages/{}", page.id))
+        .acting_as(&writer)
+        .json(edits("Harmless", "live"))
+        .await;
+    let reviewed = change_for(&page).await?.unwrap();
+
+    // The writer swaps the content while the publisher is looking at the first version.
+    app.put(format!("/admin/pages/{}", page.id))
+        .acting_as(&writer)
+        .json(edits("Swapped", "live"))
+        .await;
+
+    app.post(format!("/admin/page-changes/{}/approval", reviewed.id))
+        .acting_as(&publisher)
+        .await
+        .assert_not_found();
+
+    assert_eq!(Page::find(page.id).await?.unwrap().title, "Live");
+    assert_eq!(change_for(&page).await?.unwrap().title, "Swapped");
+
+    Ok(())
+}

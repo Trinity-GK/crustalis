@@ -340,3 +340,46 @@ async fn perm_4_the_roles_list_offers_only_editable_roles(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test]
+async fn imp_4_ending_an_impersonation_keeps_the_customer_signed_in_elsewhere(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let customer = User::factory().create().await?;
+    let token = |user: &User| user.remember_token.as_ref().map(|token| token.0.clone());
+    let before = token(&User::find_or_fail(customer.id).await?);
+
+    let issued = app
+        .post(format!("/admin/users/{}/impersonate", customer.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await;
+    let location = issued
+        .headers()
+        .get("location")
+        .and_then(|v| v.to_str().ok())
+        .unwrap()
+        .to_owned();
+    let entered = app.get(&location[location.find("/impersonate/").unwrap()..]).await;
+
+    app.post("/impersonate/stop")
+        .with_cookies_from(&entered)
+        .await
+        .assert_guest();
+
+    assert_eq!(token(&User::find_or_fail(customer.id).await?), before);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn imp_4_only_an_impersonated_session_can_stop_impersonating(app: Application) -> laravel::Result<()> {
+    let customer = User::factory().create().await?;
+
+    // Answering would tell any customer where the admin panel lives.
+    app.post("/impersonate/stop")
+        .acting_as(&customer)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}

@@ -24,6 +24,7 @@ Uploads ([media.rs](../src/http/handlers/admin/media.rs)) are checked to be real
 - Stored on `MEDIA_DISK` (`public` locally, or `s3` for any S3-compatible store), served from `/storage` or `MEDIA_URL`.
 - In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../src/support/responsive_images.rs)).
 - The editor's image picker inserts them.
+- Deleting media removes the files, but browsers and any CDN may keep copies for up to a year (they're sent as `immutable`): purge the CDN when you delete something sensitive.
 
 ## Search
 

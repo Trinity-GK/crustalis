@@ -19,6 +19,7 @@ use crate::models::Permission;
 pub fn routes(route: &mut Router, role: AppRole, examples: bool) {
     route
         .get("/health", health::show)
+        .middleware(Throttle::per_minute(60).bucket("health"))
         .without_middleware::<PreventRequestForgery>();
     route.put("/locale", locales::update);
 

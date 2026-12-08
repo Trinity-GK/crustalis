@@ -34,7 +34,9 @@ fn shared_everything() -> Application {
             ("CACHE_STORE", "redis"),
             ("SESSION_DRIVER", "redis"),
             ("MEDIA_DISK", "s3"),
-            ("BACKUP_DISK", "s3"),
+            ("AWS_BUCKET", "cms-media"),
+            ("BACKUP_DISK", "backups"),
+            ("BACKUP_BUCKET", "cms-backups"),
         ])
         .create()
 }
@@ -132,12 +134,10 @@ async fn dep_2_uploaded_media_may_be_cached_forever(app: Application) -> laravel
         .assert_ok()
         .assert_header("cache-control", "public, max-age=31536000, immutable");
 
-    let page = app.get("/login").await;
-    assert_ne!(
-        page.header("cache-control"),
-        Some("public, max-age=31536000, immutable"),
-        "pages are never cached forever"
-    );
+    // Pages are per visitor: no CDN or shared proxy may keep them.
+    app.get("/login")
+        .await
+        .assert_header("cache-control", "private, no-cache");
 
     Ok(())
 }
@@ -151,6 +151,16 @@ async fn dep_3_single_server_settings_are_flagged(_app: Application) {
     for setting in ["CACHE_STORE", "SESSION_DRIVER", "MEDIA_DISK", "BACKUP_DISK"] {
         assert!(warnings.contains(setting), "{setting} is flagged in:\n{warnings}");
     }
+}
+
+#[laravel::test(app = object_storage)]
+async fn dep_3_backups_in_the_public_media_bucket_are_flagged(_app: Application) {
+    let warnings = deployment_checks::warnings(&laravel::config()).join(
+        "
+",
+    );
+
+    assert!(warnings.contains("BACKUP_BUCKET"), "{warnings}");
 }
 
 #[laravel::test(app = shared_everything)]

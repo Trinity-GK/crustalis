@@ -110,9 +110,8 @@ async fn live_pages(ids: Vec<u64>) -> laravel::Result<BTreeMap<u64, CmsPage>> {
 /// match is only in the title.
 fn snippet(page: &CmsPage, q: &str) -> String {
     let body = plain_text(&page.body);
-    let lower = body.to_lowercase();
 
-    let Some(at) = lower.find(&q.to_lowercase()) else {
+    let Some(at) = find_ignoring_case(&body, q) else {
         return page
             .excerpt
             .clone()
@@ -122,6 +121,22 @@ fn snippet(page: &CmsPage, q: &str) -> String {
 
     let start = body[..at].char_indices().rev().nth(60).map_or(0, |(index, _)| index);
     truncate(&body, start, 180)
+}
+
+/// Where `needle` first appears in `text`, ignoring case, as a byte offset into `text`. Lowercasing
+/// can change a character's length (`İ` grows, the Kelvin sign shrinks), so each byte of the
+/// lowercased text remembers where its character starts in the original.
+fn find_ignoring_case(text: &str, needle: &str) -> Option<usize> {
+    let mut lower = String::with_capacity(text.len());
+    let mut origin = Vec::with_capacity(text.len());
+    for (index, char) in text.char_indices() {
+        for lowered in char.to_lowercase() {
+            lower.push(lowered);
+            origin.extend(std::iter::repeat_n(index, lowered.len_utf8()));
+        }
+    }
+
+    lower.find(&needle.to_lowercase()).map(|at| origin[at])
 }
 
 fn truncate(text: &str, start: usize, chars: usize) -> String {
@@ -177,7 +192,7 @@ fn plain_text(markdown: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{plain_text, truncate};
+    use super::{find_ignoring_case, plain_text, truncate};
 
     #[test]
     fn markdown_becomes_one_line_of_text() {
@@ -187,6 +202,16 @@ mod tests {
             ),
             "Hello We build fast sites. See the docs. Rust Vue - fast"
         );
+    }
+
+    #[test]
+    fn snippets_survive_text_that_changes_length_when_lowercased() {
+        // Dotted capital I, the Kelvin sign and capital sharp s.
+        let text = "\u{130}\u{130} \u{212A} \u{1E9E} ééé";
+
+        assert_eq!(find_ignoring_case(text, "ÉÉ"), text.find("éé"));
+        assert_eq!(find_ignoring_case(text, "k"), text.find('\u{212A}'));
+        assert_eq!(find_ignoring_case(text, "nope"), None);
     }
 
     #[test]

@@ -47,8 +47,8 @@ It's one image (or one binary plus `public/`) configured entirely by environment
 | Services | Same image, different role/command: web `APP_ROLE=site` / `admin`, `queue:work`, `schedule:work`, `migrate --force` as a release/pre-deploy step | `APP_ROLE` |
 | Cache, sessions, queue | Redis (or Valkey) is the standard; `database` works without it | `REDIS_URL`, `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION` |
 | Database pool | `instances × DB_MAX_CONNECTIONS` must stay under Postgres' limit; above that, put PgBouncer in front (transaction mode, `max_prepared_statements` > 0; `compose.yaml` has a `pgbouncer` profile). Run migrations against Postgres directly. Read replicas: `DB_READ_HOSTS`. | `DB_MAX_CONNECTIONS`, `DB_ACQUIRE_TIMEOUT`, `DB_IDLE_TIMEOUT`, `DB_MAX_LIFETIME` |
-| Media & backups | Local disks need one shared volume; with more than one server use any S3-compatible store (S3, R2, B2, MinIO, Spaces) | `MEDIA_DISK=s3`, `BACKUP_DISK=s3`, `AWS_*` |
-| CDN | Media from `MEDIA_URL` (bucket or CDN); built JS/CSS from `ASSET_URL`; both are added to the CSP. Hashed assets and media get `Cache-Control: immutable`, so a CDN in front of the whole site works too | `MEDIA_URL`, `ASSET_URL` |
+| Media & backups | Local disks need one shared volume; with more than one server use any S3-compatible store (S3, R2, B2, MinIO, Spaces). Media is served from its bucket, so it's public: backups go to a second, private bucket | `MEDIA_DISK=s3`, `BACKUP_DISK=backups`, `BACKUP_BUCKET`, `AWS_*` |
+| CDN | Media from `MEDIA_URL` (bucket or CDN); built JS/CSS from `ASSET_URL`; both are added to the CSP. Hashed assets and media get `Cache-Control: immutable`; pages are `private, no-cache`, so a CDN in front of the whole site caches only what's safe to share | `MEDIA_URL`, `ASSET_URL` |
 | Scheduler | Either a long-running `schedule:work` service, or `schedule:run` every minute from cron / a Kubernetes CronJob / the platform's cron. Each task takes a cache lock, so extra runners never double-run anything | `SCHEDULE_PRUNE`, `SCHEDULE_BACKUP`, `SCHEDULE_QUEUE_FLUSH` (cron, UTC, or `off`) |
 | Health | `/up` for load balancers; `/health` (bearer token) checks database, cache, queue and storage | `HEALTH_TOKEN` |
 | WebSockets | Any Pusher-protocol server: the bundled `reverb:start` (one process, connections in memory), Laravel Cloud's managed Reverb, Pusher, or another compatible server. The app publishes to `REVERB_HOST`; browsers connect to `REVERB_PUBLIC_URL`, learned at runtime | `BROADCAST_CONNECTION=reverb`, `REVERB_*` |
@@ -140,7 +140,7 @@ Events that update open screens are declared with `immediately` (`#[event(broadc
 | `INERTIA_SSR` / `SSR_URL` | `false` / – | Server-render public pages; where the SSR server listens when it isn't on the same machine |
 | `TRUSTED_PROXIES` | – | Load balancer IPs/CIDRs (or `*`) whose `X-Forwarded-*` headers are believed; set it behind any proxy |
 | `HEALTH_TOKEN` | – | Bearer token for `/health`; unset, the endpoint returns `404` |
-| `BACKUP_DISK` / `BACKUP_KEEP` | `local` / `14` | Where backups are stored (`s3` keeps them off the server); how many to keep |
+| `BACKUP_DISK` / `BACKUP_BUCKET` / `BACKUP_KEEP` | `local` / – / `14` | Where backups are stored (`backups` = the private `BACKUP_BUCKET` on the `AWS_*` account, off the server); how many to keep |
 | `MEDIA_DISK` / `MEDIA_URL` / `ASSET_URL` | `public` / – / – | Upload storage, and CDN addresses for media and built assets (see [Deploying anywhere](#deploying-anywhere)) |
 
 Page bodies are Markdown, rendered and sanitized on the server ([src/support/markdown.rs](src/support/markdown.rs)) and styled with Tailwind's `prose` classes. To add shadcn-vue components to the site, run `npm run shadcn -- add <component>`.
