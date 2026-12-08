@@ -2,4 +2,17 @@
 import type { ImageSources } from "./ImageSources";
 import type { MediaUrls } from "./MediaUrls";
 
-export type MediaItem = { urls: MediaUrls, sources: ImageSources | null, id: number, uploaded_by: number | null, disk: string, directory: string, original_name: string, mime: string, size: number, width: number, height: number, alt: string | null, created_at: string, updated_at: string, };
+export type MediaItem = { urls: MediaUrls, sources: ImageSources | null, id: number, uploaded_by: number | null, disk: string, directory: string, original_name: string, mime: string, size: number, width: number, height: number, alt: string | null, 
+/**
+ * Where the eye should land, as percentages across and down; `None` is the centre. Used for
+ * CSS `object-position` and an image service's gravity.
+ */
+focal_x: number | null, focal_y: number | null, 
+/**
+ * The part of the image to show, as percentages (see `images::Crop`); `None` is all of it.
+ */
+crop_x: number | null, crop_y: number | null, crop_width: number | null, crop_height: number | null, 
+/**
+ * The aspect ratio the crop was drawn with, such as `16:9`, for the editor; `None` is free.
+ */
+crop_aspect: string | null, created_at: string, updated_at: string, };

@@ -3,6 +3,7 @@ pub mod contact_messages;
 pub mod dashboard;
 pub mod markdown_previews;
 pub mod media;
+pub mod media_framing;
 pub mod media_library;
 pub mod menu_item_positions;
 pub mod menu_items;

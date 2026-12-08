@@ -72,6 +72,15 @@ Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/i
 - The provider's origin is added to the content security policy's `img-src`.
 - Page bodies are cached with their image URLs, so run `cache:clear` after changing the provider.
 
+### Focal point and crop
+
+Under **Framing** on an image in **Media**, staff click the picture to set a focal point, or switch to **Crop** and drag a rectangle (free, or held to a ratio such as 16:9). Both are stored on the media record as percentages of the original, and the server clamps them to 0–100 and to a rectangle inside the image at least 1 % on each side. The uploaded file is never cut: clear the crop and the whole image is back.
+
+- **Crops** apply wherever the site resizes: `/img` copies are cut before they're scaled, imgproxy gets `c:{w}:{h}:nowe:{x}:{y}` and Cloudflare `trim=top;right;bottom;left` (pixels of the copy they resize from). The `width`/`height` the site sends are the cropped size, so pages don't jump. The stored `large` copy (and so a Markdown image's fallback `src` link) shows the whole image; the site swaps in a cropped copy for it.
+- **The focal point** is `object-position` on `<Image>` wherever CSS crops an image (`object-cover`), set from script because the site's CSP allows no inline styles. It's also imgproxy's gravity (`g:fp:x:y`) and Cloudflare's (`gravity=XxY`), which matter where they fill a box. Inside a crop, it's measured within the crop.
+- **Caching:** an image with either setting has a short fingerprint of both in every resized copy's name and URL (`/img/{id}/w640-{key}.avif`), and `/img` only accepts the current one, so changing them makes new copies rather than serving year-cached old ones. Provider URLs change with the values too, and saving clears the page cache, whose bodies hold the old URLs. Copies made for older framings stay on the disk until the image is deleted.
+- The editor shows the stored large copy, never a `blob:` URL, which the admin CSP forbids.
+
 ## Search
 
 `/search?q=…` (the magnifier in the header) searches live pages: titles first, then excerpts and bodies. Visitors search in their language: matching translations come first, then pages matching in the original language, shown in the visitor's language when translated. Results show a plain-text snippet with the match highlighted, and result pages are `noindex`.

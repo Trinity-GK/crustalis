@@ -101,20 +101,50 @@ pub fn url(media: &Media, width: u32, format: VariantFormat) -> String {
         VariantFormat::Original => media.extension(),
     };
 
+    let (focus_x, focus_y) = media.focus();
+    // The crop in pixels of the copy the service resizes from.
+    let crop = media.crop().map(|crop| {
+        let (source_width, source_height) = source_size(media, width);
+        (crop.pixels(source_width, source_height), (source_width, source_height))
+    });
+
     match provider.unwrap_or(Provider::Local) {
-        Provider::Local => format!("/img/{}/w{width}.{extension}", media.id),
+        Provider::Local => match media.framing_key() {
+            Some(key) => format!("/img/{}/w{width}-{key}.{extension}", media.id),
+            None => format!("/img/{}/w{width}.{extension}", media.id),
+        },
         Provider::Imgproxy { url, key, salt } => {
+            // imgproxy crops before it resizes, whatever the order here; `nowe` measures the offset
+            // from the top-left corner. The focus point is its gravity for anything it fills.
+            let crop = crop
+                .map(|((left, top, width, height), _)| format!("/c:{width}:{height}:nowe:{left}:{top}"))
+                .unwrap_or_default();
+            let gravity = match media.focal_x.is_some() || media.focal_y.is_some() {
+                true => format!("/g:fp:{}:{}", decimal(focus_x), decimal(focus_y)),
+                false => String::new(),
+            };
             let path = format!(
-                "/rs:fit:{width}:0/{}.{extension}",
+                "{crop}/rs:fit:{width}:0{gravity}/{}.{extension}",
                 URL_SAFE_NO_PAD.encode(absolute(&source(media, width)))
             );
             format!("{url}/{}{path}", sign(&key, &salt, &path))
         }
         Provider::Cloudflare { base } => {
-            let format = match format {
+            let mut format = match format {
                 VariantFormat::Avif => ",format=avif",
                 VariantFormat::Original => "",
-            };
+            }
+            .to_owned();
+            // `trim` cuts pixels off each side (top;right;bottom;left) before resizing; `gravity` is
+            // the focal point as fractions.
+            if let Some(((left, top, crop_width, crop_height), (source_width, source_height))) = crop {
+                let right = source_width - left - crop_width;
+                let bottom = source_height - top - crop_height;
+                format.push_str(&format!(",trim={top};{right};{bottom};{left}"));
+            }
+            if media.focal_x.is_some() || media.focal_y.is_some() {
+                format.push_str(&format!(",gravity={}x{}", decimal(focus_x), decimal(focus_y)));
+            }
             let source = source(media, width);
             // On the same zone the source is a path; another zone needs the full address.
             let source = match base.is_empty() {
@@ -133,6 +163,25 @@ fn source(media: &Media, width: u32) -> String {
         true => urls.large,
         false => urls.original,
     }
+}
+
+/// The size of the copy `source` picks: the large one is the original fitted inside `LARGE`.
+fn source_size(media: &Media, width: u32) -> (u32, u32) {
+    let original_width = u32::try_from(media.width.max(1)).unwrap_or(1);
+    let original_height = u32::try_from(media.height.max(1)).unwrap_or(1);
+    if width > LARGE {
+        return (original_width, original_height);
+    }
+
+    let scale = (f64::from(LARGE) / f64::from(original_width.max(original_height))).min(1.0);
+    let fit = |side: u32| ((f64::from(side) * scale).round() as u32).max(1);
+    (fit(original_width), fit(original_height))
+}
+
+/// A fraction with at most three places and no trailing zeros: `0.3`, `0.125`, `1`.
+fn decimal(value: f64) -> String {
+    let text = format!("{:.3}", value.clamp(0.0, 1.0));
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
 /// Media on the local disk has relative URLs (`/storage/…`); an image service needs the full address.

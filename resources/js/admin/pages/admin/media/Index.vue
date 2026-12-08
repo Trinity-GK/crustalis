@@ -4,6 +4,7 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
+import MediaFraming from '@/admin/components/MediaFraming.vue';
 import type { MediaItem, Paginated } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 import { fileType, isImage, mediaMarkdown } from '@/admin/lib/media';
@@ -173,6 +174,7 @@ function size(bytes: number): string {
                         variant="ghost"
                         @click="copyMarkdown(item)"
                     />
+                    <MediaFraming v-if="isImage(item)" :item="item" />
                     <ConfirmDelete
                         :url="`/admin/media/${item.id}`"
                         :title="t('Delete :name?', { name: item.original_name })"

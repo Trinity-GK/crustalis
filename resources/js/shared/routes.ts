@@ -10,6 +10,7 @@ export const routes = {
     'admin.contact_messages.show': { methods: ['GET'], uri: '/admin/messages/{contact_message}' },
     'admin.dashboard.show': { methods: ['GET'], uri: '/admin' },
     'admin.markdown_previews.store': { methods: ['POST'], uri: '/admin/markdown-previews' },
+    'admin.media_framing.update': { methods: ['PUT'], uri: '/admin/media/{media}/framing' },
     'admin.media_library.index': { methods: ['GET'], uri: '/admin/media-library' },
     'admin.media.destroy': { methods: ['DELETE'], uri: '/admin/media/{media}' },
     'admin.media.index': { methods: ['GET'], uri: '/admin/media' },

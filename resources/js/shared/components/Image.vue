@@ -4,11 +4,12 @@
 // builds the URLs (`Media::sources`), since a provider's may be signed. `sizes` tells the browser how
 // wide it's shown so it fetches no more than it needs; width/height keep the page from jumping.
 import type { ImageSources } from '@/shared/types';
+import { onMounted, ref, watch } from 'vue';
 
 // Attributes such as class belong on the <img>, not the <picture> around it.
 defineOptions({ inheritAttrs: false });
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         sources: ImageSources;
         alt: string;
@@ -17,12 +18,22 @@ withDefaults(
     }>(),
     { sizes: '100vw', loading: 'lazy' },
 );
+
+// The focal point, for wherever CSS crops the image (object-cover). Set through the CSSOM rather than
+// a style attribute: the public site's CSP allows no inline styles, and that rule doesn't cover this.
+const img = ref<HTMLImageElement>();
+function position(): void {
+    if (img.value) img.value.style.objectPosition = props.sources.position;
+}
+onMounted(position);
+watch(() => props.sources.position, position);
 </script>
 
 <template>
     <picture>
         <source v-if="sources.avif" type="image/avif" :srcset="sources.avif" :sizes="sizes" />
         <img
+            ref="img"
             :src="sources.src"
             :srcset="sources.srcset"
             :sizes="sizes"

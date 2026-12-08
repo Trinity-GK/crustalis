@@ -6,7 +6,7 @@ use ts_rs::TS;
 use crate::config::cms::Cms;
 use crate::support::documents;
 use crate::support::image_providers;
-use crate::support::images::{VariantFormat, WIDTHS};
+use crate::support::images::{Crop, VariantFormat, WIDTHS};
 
 /// An uploaded image or document. Files live on the media disk under `media/{directory}/`. Images
 /// are stored as `original.{ext}` plus resized `thumb.{ext}` and `large.{ext}` copies, all
@@ -26,6 +26,17 @@ pub struct Media {
     pub width: i32,
     pub height: i32,
     pub alt: Option<String>,
+    /// Where the eye should land, as percentages across and down; `None` is the centre. Used for
+    /// CSS `object-position` and an image service's gravity.
+    pub focal_x: Option<f64>,
+    pub focal_y: Option<f64>,
+    /// The part of the image to show, as percentages (see `images::Crop`); `None` is all of it.
+    pub crop_x: Option<f64>,
+    pub crop_y: Option<f64>,
+    pub crop_width: Option<f64>,
+    pub crop_height: Option<f64>,
+    /// The aspect ratio the crop was drawn with, such as `16:9`, for the editor; `None` is free.
+    pub crop_aspect: Option<String>,
     #[ts(type = "string")]
     pub created_at: Timestamp,
     #[ts(type = "string")]
@@ -42,6 +53,8 @@ pub struct ImageSources {
     pub avif: Option<String>,
     pub width: i32,
     pub height: i32,
+    /// The focal point as CSS `object-position`, such as `30% 70%`.
+    pub position: String,
 }
 
 #[derive(Serialize, TS)]
@@ -95,7 +108,7 @@ impl Media {
     /// A `srcset` of resized copies (from the image provider) up to `max` pixels wide, as `format`.
     /// Widths at or beyond the image's own are one entry at its real width, never upscaled.
     pub fn srcset(&self, format: VariantFormat, max: u32) -> String {
-        let own = u32::try_from(self.width.max(1)).unwrap_or(1);
+        let own = self.shown_size().0;
         let mut entries: Vec<String> = WIDTHS
             .iter()
             .filter(|&&width| width < own && width <= max)
@@ -125,9 +138,76 @@ impl Media {
             src,
             avif: self.has_avif().then(|| self.srcset(VariantFormat::Avif, max)),
             srcset,
-            width: self.width,
-            height: self.height,
+            width: i32::try_from(self.shown_size().0).unwrap_or(i32::MAX),
+            height: i32::try_from(self.shown_size().1).unwrap_or(i32::MAX),
+            position: self.object_position(),
         })
+    }
+
+    /// The saved crop, clamped again so a row edited by hand can't reach outside the image.
+    pub fn crop(&self) -> Option<Crop> {
+        match (self.crop_x, self.crop_y, self.crop_width, self.crop_height) {
+            (Some(x), Some(y), Some(width), Some(height)) => {
+                Crop::clamped(x, y, width, height).filter(|crop| !crop.is_whole())
+            }
+            _ => None,
+        }
+    }
+
+    /// The focal point as fractions (0–1) across and down the image as shown, after the crop.
+    pub fn focus(&self) -> (f64, f64) {
+        let fraction = |value: Option<f64>| {
+            value
+                .filter(|value| value.is_finite())
+                .unwrap_or(50.0)
+                .clamp(0.0, 100.0)
+        };
+        let (x, y) = (fraction(self.focal_x), fraction(self.focal_y));
+
+        match self.crop() {
+            Some(crop) => (
+                ((x - crop.x) / crop.width).clamp(0.0, 1.0),
+                ((y - crop.y) / crop.height).clamp(0.0, 1.0),
+            ),
+            None => (x / 100.0, y / 100.0),
+        }
+    }
+
+    pub fn object_position(&self) -> String {
+        let (x, y) = self.focus();
+        format!("{}% {}%", (x * 1000.0).round() / 10.0, (y * 1000.0).round() / 10.0)
+    }
+
+    /// The original's size after the crop.
+    pub fn shown_size(&self) -> (u32, u32) {
+        let width = u32::try_from(self.width.max(1)).unwrap_or(1);
+        let height = u32::try_from(self.height.max(1)).unwrap_or(1);
+
+        match self.crop() {
+            Some(crop) => {
+                let (_, _, width, height) = crop.pixels(width, height);
+                (width, height)
+            }
+            None => (width, height),
+        }
+    }
+
+    /// A short fingerprint of the focal point and crop, part of every resized copy's name and URL,
+    /// so changing either makes new copies rather than serving cached ones. `None` when neither is
+    /// set, which keeps the plain names (`w640.jpg`) of untouched images.
+    pub fn framing_key(&self) -> Option<String> {
+        use sha2::{Digest, Sha256};
+
+        let crop = self.crop();
+        if crop.is_none() && self.focal_x.is_none() && self.focal_y.is_none() {
+            return None;
+        }
+
+        let (x, y) = self.focus();
+        let crop = crop.map(|crop| format!("{:.2},{:.2},{:.2},{:.2}", crop.x, crop.y, crop.width, crop.height));
+        let digest = Sha256::digest(format!("{x:.4},{y:.4}|{}", crop.unwrap_or_default()));
+
+        Some(hex::encode(&digest[..4]))
     }
 
     /// Whether `/img` offers an AVIF copy: GIFs keep only their own format.

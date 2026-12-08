@@ -98,15 +98,78 @@ pub enum VariantFormat {
     Original,
 }
 
-/// `bytes` (an image already processed on upload) scaled down to `width` (never up) and encoded as
-/// `format`. Decoding has the same limits as uploads; encoding runs on a blocking thread.
-pub async fn variant(bytes: Vec<u8>, width: u32, format: VariantFormat) -> Result<Vec<u8>, ImageError> {
-    tokio::task::spawn_blocking(move || variant_blocking(&bytes, width, format))
+/// The part of an image staff chose to show, as percentages of the whole, so it fits the original
+/// and its resized copies alike. The stored file is never cut; variants are cropped as they're made.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Crop {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// The smallest crop, as a percentage of each side: anything less is a slip of the mouse.
+pub const MIN_CROP: f64 = 1.0;
+
+impl Crop {
+    /// A crop inside the image whatever it's given: the corner within 0–99 %, the size at least
+    /// `MIN_CROP` and no further than the far edge. `None` for values that aren't numbers.
+    pub fn clamped(x: f64, y: f64, width: f64, height: f64) -> Option<Self> {
+        if ![x, y, width, height].iter().all(|value| value.is_finite()) {
+            return None;
+        }
+
+        let x = x.clamp(0.0, 100.0 - MIN_CROP);
+        let y = y.clamp(0.0, 100.0 - MIN_CROP);
+
+        Some(Self {
+            x,
+            y,
+            width: width.clamp(MIN_CROP, 100.0 - x),
+            height: height.clamp(MIN_CROP, 100.0 - y),
+        })
+    }
+
+    /// Whether this is the whole image, so there's nothing to cut.
+    pub fn is_whole(&self) -> bool {
+        self.x <= 0.0 && self.y <= 0.0 && self.width >= 100.0 && self.height >= 100.0
+    }
+
+    /// The crop in pixels of an image `width`×`height`: (left, top, width, height), at least 1×1.
+    pub fn pixels(&self, width: u32, height: u32) -> (u32, u32, u32, u32) {
+        let scale = |percent: f64, of: u32| ((percent / 100.0) * f64::from(of)).round() as u32;
+        let left = scale(self.x, width).min(width.saturating_sub(1));
+        let top = scale(self.y, height).min(height.saturating_sub(1));
+
+        (
+            left,
+            top,
+            scale(self.width, width).clamp(1, width - left),
+            scale(self.height, height).clamp(1, height - top),
+        )
+    }
+}
+
+/// `bytes` (an image already processed on upload), cut to `crop` if there is one, scaled down to
+/// `width` (never up) and encoded as `format`. Decoding has the same limits as uploads; encoding
+/// runs on a blocking thread.
+pub async fn variant(
+    bytes: Vec<u8>,
+    width: u32,
+    format: VariantFormat,
+    crop: Option<Crop>,
+) -> Result<Vec<u8>, ImageError> {
+    tokio::task::spawn_blocking(move || variant_blocking(&bytes, width, format, crop))
         .await
         .map_err(|_| ImageError::Unreadable)?
 }
 
-fn variant_blocking(bytes: &[u8], width: u32, format: VariantFormat) -> Result<Vec<u8>, ImageError> {
+fn variant_blocking(
+    bytes: &[u8],
+    width: u32,
+    format: VariantFormat,
+    crop: Option<Crop>,
+) -> Result<Vec<u8>, ImageError> {
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_DIMENSION);
     limits.max_image_height = Some(MAX_DIMENSION);
@@ -118,6 +181,14 @@ fn variant_blocking(bytes: &[u8], width: u32, format: VariantFormat) -> Result<V
     let source = reader.format().ok_or(ImageError::Unsupported)?;
     reader.limits(limits);
     let image = reader.decode().map_err(|_| ImageError::Unreadable)?;
+
+    let image = match crop {
+        Some(crop) => {
+            let (left, top, crop_width, crop_height) = crop.pixels(image.width(), image.height());
+            image.crop_imm(left, top, crop_width, crop_height)
+        }
+        None => image,
+    };
 
     let image = match image.width() > width {
         true => image.resize(width, u32::MAX, image::imageops::FilterType::Lanczos3),
@@ -194,14 +265,47 @@ mod tests {
     fn image_1_variants_scale_down_only_and_make_avif() {
         let source = process_blocking(&png(1200, 600)).unwrap().original;
 
-        let small = image::load_from_memory(&variant_blocking(&source, 320, VariantFormat::Original).unwrap()).unwrap();
+        let small =
+            image::load_from_memory(&variant_blocking(&source, 320, VariantFormat::Original, None).unwrap()).unwrap();
         assert_eq!((small.width(), small.height()), (320, 160));
 
-        let wide = image::load_from_memory(&variant_blocking(&source, 2560, VariantFormat::Original).unwrap()).unwrap();
+        let wide =
+            image::load_from_memory(&variant_blocking(&source, 2560, VariantFormat::Original, None).unwrap()).unwrap();
         assert_eq!((wide.width(), wide.height()), (1200, 600));
 
-        let avif = variant_blocking(&source, 640, VariantFormat::Avif).unwrap();
+        let avif = variant_blocking(&source, 640, VariantFormat::Avif, None).unwrap();
         assert_eq!(&avif[4..12], b"ftypavif");
+    }
+
+    #[test]
+    fn image_4_variants_are_cut_to_the_crop() {
+        let source = process_blocking(&png(1200, 600)).unwrap().original;
+        let crop = Crop::clamped(25.0, 0.0, 50.0, 100.0);
+
+        let cut = variant_blocking(&source, 2560, VariantFormat::Original, crop).unwrap();
+        let cut = image::load_from_memory(&cut).unwrap();
+        assert_eq!((cut.width(), cut.height()), (600, 600));
+
+        let small = variant_blocking(&source, 320, VariantFormat::Original, crop).unwrap();
+        let small = image::load_from_memory(&small).unwrap();
+        assert_eq!((small.width(), small.height()), (320, 320));
+    }
+
+    #[test]
+    fn image_4_crops_are_clamped_inside_the_image() {
+        let crop = Crop::clamped(-20.0, 150.0, 500.0, 0.0).unwrap();
+        assert_eq!((crop.x, crop.y, crop.width, crop.height), (0.0, 99.0, 100.0, 1.0));
+        assert_eq!(Crop::clamped(80.0, 10.0, 50.0, 50.0).unwrap().width, 20.0);
+        assert!(Crop::clamped(f64::NAN, 0.0, 10.0, 10.0).is_none());
+        assert!(Crop::clamped(0.0, 0.0, f64::INFINITY, 10.0).is_none());
+        assert_eq!(
+            Crop::clamped(10.0, 20.0, 50.0, 40.0).unwrap().pixels(1000, 500),
+            (100, 100, 500, 200)
+        );
+        assert_eq!(
+            Crop::clamped(99.0, 99.0, 1.0, 1.0).unwrap().pixels(10, 10),
+            (9, 9, 1, 1)
+        );
     }
 
     #[test]

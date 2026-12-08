@@ -54,6 +54,7 @@ const DESCRIPTIONS: &[&str] = &[
     "Stopped viewing the site as casey@example.test",
     "Deleted photo.png",
     "Uploaded photo.png",
+    "Changed the framing of photo.png",
     "Approved changes to “About us”",
     "Sent changes to “About us” for approval",
     "Sent the ja translation of “About us” for approval",

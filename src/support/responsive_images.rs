@@ -9,6 +9,7 @@
 
 use crate::config::cms::Cms;
 use crate::models::Media;
+use crate::support::image_providers;
 use crate::support::images::{LARGE, VariantFormat};
 
 /// Where media used to live, and still does on the local public disk; links saved in pages keep
@@ -109,10 +110,15 @@ fn rewrite(tag: &str, media: &[Media], remote: Option<&str>) -> String {
     let (large_width, large_height) = fit(item, LARGE);
 
     // Point src at the large version (whichever variant the author linked), for browsers without
-    // srcset, and let the others pick a width.
+    // srcset, and let the others pick a width. A cropped image's stored copies show all of it, so
+    // its fallback is a cropped copy too.
+    let fallback = match item.crop() {
+        Some(_) => image_providers::url(item, LARGE, VariantFormat::Original),
+        None => item.urls().large,
+    };
     let body = body.replacen(
         &format!(" src=\"{}\"", src(tag).unwrap_or_default()),
-        &format!(" src=\"{}\"", item.urls().large),
+        &format!(" src=\"{fallback}\""),
         1,
     );
     let img = format!(
@@ -129,9 +135,10 @@ fn rewrite(tag: &str, media: &[Media], remote: Option<&str>) -> String {
     }
 }
 
-/// A variant's size: the original scaled down so its longest side is at most `max`.
+/// A variant's size: the original (after any crop) scaled down so its longest side is at most `max`.
 fn fit(media: &Media, max: u32) -> (u32, u32) {
-    let (width, height) = (media.width.max(1) as f64, media.height.max(1) as f64);
+    let (width, height) = media.shown_size();
+    let (width, height) = (f64::from(width), f64::from(height));
     let scale = (f64::from(max) / width.max(height)).min(1.0);
 
     ((width * scale).round() as u32, (height * scale).round() as u32)
