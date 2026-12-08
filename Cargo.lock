@@ -3053,6 +3053,7 @@ name = "laravel-rust-cms"
 version = "0.1.0"
 dependencies = [
  "ammonia",
+ "base64 0.22.1",
  "constant_time_eq 0.6.2",
  "hex",
  "hmac 0.13.0",

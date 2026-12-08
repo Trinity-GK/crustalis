@@ -45,7 +45,7 @@ function openConsent(): void {
 const navigation = computed<MenuLinkData[]>(() =>
     page.props.menus?.main.length
         ? page.props.menus.main
-        : [{ label: t('Home'), url: '/', external: false, newTab: false, children: [] }],
+        : [{ label: t('Home'), url: '/', external: false, newTab: false, icon: null, children: [] }],
 );
 // The footer lists submenus inline, after their parent.
 const footerLinks = computed(() => (page.props.menus?.footer ?? []).flatMap((link) => [link, ...link.children]));
@@ -77,6 +77,7 @@ router.on('navigate', () => (menuOpen.value = false));
                                     size="sm"
                                     :class="isActive(item) ? 'text-foreground' : 'text-muted-foreground'"
                                 >
+                                    <Icon v-if="item.icon" :name="item.icon" class="size-4" />
                                     {{ item.label }} <Icon name="lucide:chevron-down" class="size-3.5" />
                                 </Button>
                             </DropdownMenuTrigger>

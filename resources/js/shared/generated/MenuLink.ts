@@ -6,6 +6,10 @@ export type MenuLink = { label: string, url: string,
  */
 external: boolean, newTab: boolean, 
 /**
+ * An icon shown before the label (`<Icon :name>`), from `support::content_icons`.
+ */
+icon: string | null, 
+/**
  * The submenu: links listed under this one.
  */
 children: Array<MenuLink>, };

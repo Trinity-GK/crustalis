@@ -14,8 +14,8 @@ use crate::events::ContentChanged;
 use crate::http::precognition::Form;
 use crate::models::{MENUS, MenuItem, Page as CmsPage, User, is_safe_url};
 use crate::support::audit::Entry;
-use crate::support::content_cache;
 use crate::support::i18n::LocaleConfig;
+use crate::support::{content_cache, content_icons};
 
 #[laravel::query]
 pub struct MenuQuery {
@@ -46,6 +46,9 @@ pub struct MenuItemInput {
 
     #[serde(default)]
     new_tab: bool,
+
+    /// One of `support::content_icons`, or none.
+    icon: Option<String>,
 }
 
 /// A menu item as the editor shows it.
@@ -63,6 +66,7 @@ pub struct EditableMenuItem {
     page_title: Option<String>,
     url: Option<String>,
     new_tab: bool,
+    icon: Option<String>,
 }
 
 pub async fn index(Query(query): Query<MenuQuery>) -> laravel::Result<Page> {
@@ -98,6 +102,7 @@ pub async fn index(Query(query): Query<MenuQuery>) -> laravel::Result<Page> {
             page_id: item.page_id,
             url: item.url,
             new_tab: item.new_tab,
+            icon: item.icon,
         })
         .collect();
 
@@ -111,7 +116,7 @@ pub async fn index(Query(query): Query<MenuQuery>) -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "admin/Menus",
-        props! { menu, items, pages, "languages" => translations },
+        props! { menu, items, pages, "languages" => translations, "icons" => content_icons::all() },
     ))
 }
 
@@ -121,6 +126,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let target = link(&input).await?;
     let parent_id = parent(&input, None).await?;
+    let icon = icon(&input)?;
     let position = MenuItem::of(&input.menu)
         .await?
         .iter()
@@ -138,6 +144,7 @@ pub async fn store(
         page_id: target.0,
         url: target.1,
         new_tab: input.new_tab,
+        icon,
     })
     .await?;
 
@@ -159,6 +166,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     let (page_id, url) = link(&input).await?;
     let parent_id = parent(&input, Some(&item)).await?;
+    let icon = icon(&input)?;
     let moved_menu = input.menu != item.menu;
     let position = match input.menu == item.menu && parent_id == item.parent_id {
         true => item.position,
@@ -181,6 +189,7 @@ pub async fn update(
         page_id,
         url,
         new_tab: input.new_tab,
+        icon,
     })
     .await?;
 
@@ -262,6 +271,15 @@ async fn parent(input: &MenuItemInput, item: Option<&MenuItem>) -> laravel::Resu
     }
 
     Ok(Some(parent_id))
+}
+
+/// The chosen icon, if it's one the site bundles.
+fn icon(input: &MenuItemInput) -> laravel::Result<Option<String>> {
+    match input.icon.as_deref().map(str::trim).filter(|icon| !icon.is_empty()) {
+        None => Ok(None),
+        Some(icon) if content_icons::is_allowed(icon) => Ok(Some(icon.to_owned())),
+        Some(_) => invalid!(icon => "Choose an icon from the list."),
+    }
 }
 
 fn labels_json(labels: &BTreeMap<String, Option<String>>) -> Option<String> {

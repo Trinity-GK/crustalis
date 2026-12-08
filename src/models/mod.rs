@@ -18,7 +18,7 @@ mod webhook;
 
 pub use audit_log::AuditLog;
 pub use contact_message::{ContactMessage, ContactMessageFactory};
-pub use media::{Media, MediaUrls};
+pub use media::{ImageSources, Media, MediaUrls};
 pub use menu_item::{MENUS, MenuItem, is_safe_url};
 pub use page::{Page, PageFactory, PagePolicy, PageStatus};
 pub use page_change::{Conflict, PageChange, Proposal};

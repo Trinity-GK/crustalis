@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { google } from 'laravel-vite-plugin/fonts';
+import { readFileSync } from 'node:fs';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import vueDevTools from 'vite-plugin-vue-devtools';
 import icons from './resources/js/vite/icons';
@@ -12,6 +13,8 @@ import { available, listed } from './scripts/lib/modules.mjs';
 
 // Modules in modules/ that aren't installed: their pages name routes that don't exist, so skip them.
 const installedModules = listed(process.cwd());
+// Icons editors can choose for content (src/support/content_icons.json, the list the server accepts).
+const contentIcons = JSON.parse(readFileSync('src/support/content_icons.json', 'utf8')) as string[];
 const removedModules = available(process.cwd())
     .filter((name) => !installedModules.includes(name))
     .map((name) => `modules/${name}/**`);
@@ -84,7 +87,7 @@ export default defineConfig({
         // <Icon name="lucide:house" /> in both bundles: only the icons the code names are bundled, at
         // build time, so nothing is fetched at runtime. Custom SVGs in resources/icons are the `cms`
         // set. Add sets by installing @iconify-json/<set> and listing them here.
-        icons({ sets: ['lucide'], scan: ['resources/js', 'modules'] }),
+        icons({ sets: ['lucide'], scan: ['resources/js', 'modules'], safelist: contentIcons }),
         // Pages and admin sidebar entries from the modules in cms.modules.json (docs/modules.md).
         modules(),
         // Vue DevTools while developing (like Nuxt DevTools): Alt+Shift+D opens it in the page. The

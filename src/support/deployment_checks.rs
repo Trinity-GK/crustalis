@@ -9,6 +9,7 @@ use laravel::config::session::{Driver, Session};
 
 use crate::config::cms::Cms;
 use crate::support::backups::BackupConfig;
+use crate::support::image_providers::{self, ImageConfig};
 
 pub fn log(config: &Config) {
     if !config.app.env.is_production() {
@@ -68,6 +69,8 @@ pub fn warnings(config: &Config) -> Vec<String> {
             backups.disk
         ));
     }
+
+    warnings.extend(image_providers::warning(config.section::<ImageConfig>()));
 
     warnings
 }

@@ -5,7 +5,8 @@ use ts_rs::TS;
 
 use crate::config::cms::Cms;
 use crate::support::documents;
-use crate::support::images::WIDTHS;
+use crate::support::image_providers;
+use crate::support::images::{VariantFormat, WIDTHS};
 
 /// An uploaded image or document. Files live on the media disk under `media/{directory}/`. Images
 /// are stored as `original.{ext}` plus resized `thumb.{ext}` and `large.{ext}` copies, all
@@ -29,6 +30,18 @@ pub struct Media {
     pub created_at: Timestamp,
     #[ts(type = "string")]
     pub updated_at: Timestamp,
+}
+
+/// What an `<img>`/`<picture>` needs for a media-library image (see `Image.vue`): built on the
+/// server because an image provider's URLs may be signed.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct ImageSources {
+    pub src: String,
+    pub srcset: String,
+    pub avif: Option<String>,
+    pub width: i32,
+    pub height: i32,
 }
 
 #[derive(Serialize, TS)]
@@ -79,24 +92,42 @@ impl Media {
         }
     }
 
-    /// A `srcset` of `/img` variants up to `max` pixels wide, as `extension` (`avif` or the image's
-    /// own). Widths at or beyond the image's own are one entry at its real width, never upscaled.
-    pub fn srcset(&self, extension: &str, max: u32) -> String {
+    /// A `srcset` of resized copies (from the image provider) up to `max` pixels wide, as `format`.
+    /// Widths at or beyond the image's own are one entry at its real width, never upscaled.
+    pub fn srcset(&self, format: VariantFormat, max: u32) -> String {
         let own = u32::try_from(self.width.max(1)).unwrap_or(1);
         let mut entries: Vec<String> = WIDTHS
             .iter()
             .filter(|&&width| width < own && width <= max)
-            .map(|width| format!("/img/{}/w{width}.{extension} {width}w", self.id))
+            .map(|&width| format!("{} {width}w", image_providers::url(self, width, format)))
             .collect();
 
         if let Some(&covering) = WIDTHS.iter().find(|&&width| width >= own.min(max)) {
             let shown = own.min(covering);
             if own <= max || entries.is_empty() {
-                entries.push(format!("/img/{}/w{covering}.{extension} {shown}w", self.id));
+                entries.push(format!("{} {shown}w", image_providers::url(self, covering, format)));
             }
         }
 
         entries.join(", ")
+    }
+
+    /// `srcset`s up to `max` pixels wide for `Image.vue`, or `None` for documents.
+    pub fn sources(&self, max: u32) -> Option<ImageSources> {
+        if !self.is_image() {
+            return None;
+        }
+
+        let srcset = self.srcset(VariantFormat::Original, max);
+        let src = srcset.rsplit(", ").next()?.split(' ').next()?.to_owned();
+
+        Some(ImageSources {
+            src,
+            avif: self.has_avif().then(|| self.srcset(VariantFormat::Avif, max)),
+            srcset,
+            width: self.width,
+            height: self.height,
+        })
     }
 
     /// Whether `/img` offers an AVIF copy: GIFs keep only their own format.

@@ -7,4 +7,4 @@ export type EditableMenuItem = { id: number, menu: string, parentId: number | nu
 /**
  * The linked page's title, or `None` for a URL (or a page that was deleted).
  */
-pageTitle: string | null, url: string | null, newTab: boolean, };
+pageTitle: string | null, url: string | null, newTab: boolean, icon: string | null, };

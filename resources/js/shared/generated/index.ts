@@ -16,6 +16,7 @@ export type * from './EditableMenuItem';
 export type * from './FailedJob';
 export type * from './FontChoice';
 export type * from './Honeypot';
+export type * from './ImageSources';
 export type * from './LocalizedPage';
 export type * from './MarkdownPreview';
 export type * from './Media';

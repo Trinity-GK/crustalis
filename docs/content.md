@@ -49,10 +49,26 @@ Every value is escaped, links go through the same URL check as the rest of the p
 Uploads ([media.rs](../src/http/handlers/admin/media.rs)) are checked to be real images, re-encoded (metadata stripped) and stored as `original`, `large` and `thumb` under `media/{dir}/`. Each upload gets its own folder, so files are never rewritten and can be cached forever.
 
 - Stored on `MEDIA_DISK` (`public` locally, or `s3` for any S3-compatible store), served from `/storage` or `MEDIA_URL`.
-- In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../src/support/responsive_images.rs)).
+- In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../src/support/responsive_images.rs)), with AVIF for browsers that take it.
+- In Vue pages, `<Image :sources="item.sources" alt="…">` ([Image.vue](../resources/js/shared/components/Image.vue)) does the same. A handler sends `media.sources(max)`, where `max` is the widest copy the layout needs.
 - The editor's image picker inserts them.
 - **Documents:** PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text and ZIP files can be uploaded too ([documents.rs](../src/support/documents.rs)). The content must match the extension (a `.pdf` has to start like a PDF), and nothing a browser would run (HTML, SVG, scripts) is accepted. They're stored once, as `media/{dir}/{name}.{ext}`, and the editor inserts them as download links.
 - Deleting media removes the files, but browsers and any CDN may keep copies for up to a year (they're sent as `immutable`): purge the CDN when you delete something sensitive.
+
+### Image providers
+
+Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/image_providers.rs)), like @nuxt/image's providers. Every URL is built on the server, at fixed widths (320 to 2,560 px), never upscaled:
+
+| Provider | Where copies come from | Settings |
+| --- | --- | --- |
+| `local` (default) | `/img/{id}/w{width}.{avif\|ext}` on this server: made on the first request, then kept on `MEDIA_DISK` | none |
+| `imgproxy` | A self-hosted [imgproxy](https://imgproxy.net) | `IMGPROXY_URL`, plus `IMGPROXY_KEY` and `IMGPROXY_SALT` (hex), the same values imgproxy runs with |
+| `cloudflare` | [Cloudflare image transformations](https://developers.cloudflare.com/images/transform-images/) at `/cdn-cgi/image/…` | `CLOUDFLARE_IMAGES_URL` when another zone resizes; unset, the site's own zone does |
+
+- **imgproxy URLs are signed:** the key never leaves the server, so nobody can make the proxy encode sizes or images the site doesn't offer. Without a key and salt (or with an unknown provider) the site keeps resizing locally and logs a warning at startup.
+- **Cloudflare:** turn on transformations for the zone and limit them to your own origins in Cloudflare's dashboard.
+- The provider's origin is added to the content security policy's `img-src`.
+- Page bodies are cached with their image URLs, so run `cache:clear` after changing the provider.
 
 ## Search
 

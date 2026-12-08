@@ -301,6 +301,7 @@
         "Removed script “:name”": "スクリプト「:name」を削除しました",
         "You're offline": "オフラインです",
         "This page can't be reached without a connection. Check it and try again.": "接続がないためこのページを表示できません。接続を確認して、もう一度お試しください。",
-        "Try again": "再試行"
+        "Try again": "再試行",
+        "Choose an icon from the list.": "一覧からアイコンを選択してください。"
     }
 }

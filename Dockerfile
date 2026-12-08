@@ -15,6 +15,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 COPY vite.config.ts tsconfig.json components.json Cargo.toml cms.modules.json ./
 COPY scripts/lib ./scripts/lib
+# The icons editors may pick in content: the build bundles them (vite.config.ts).
+COPY src/support/content_icons.json ./src/support/content_icons.json
 COPY resources ./resources
 COPY modules ./modules
 RUN npm run build:ssr

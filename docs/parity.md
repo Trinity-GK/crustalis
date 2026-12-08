@@ -25,19 +25,19 @@ What this base offers compared with [Nuxt](https://nuxt.com) (the frontend side)
 | `@nuxtjs/i18n` | Languages, translated pages, server messages | ✅ |
 | `@nuxtjs/color-mode` | System / light / dark, no flash | ✅ |
 | `@nuxt/fonts` | Self-hosted at build time, choice in Settings | ✅ |
-| `@nuxt/icon` | Nuxt UI icons (admin), Lucide components (site) | 🟡 one `<Icon>` for both: [roadmap](roadmap.md) |
-| `@nuxt/image` | Responsive media-library images in Markdown | 🟡 `<Image>` with on-demand sizes: roadmap |
+| `@nuxt/icon` | One `<Icon>` for both bundles, bundled at build time; custom SVG set; icon picker for content | ✅ |
+| `@nuxt/image` | `<Image>` and Markdown images: on-demand sizes, AVIF; local, imgproxy or Cloudflare provider | ✅ (placeholders, focal points: [roadmap](roadmap.md)) |
 | `@nuxtjs/sitemap`, `robots` | `/sitemap.xml` with `hreflang`, `/robots.txt` | ✅ |
 | `nuxt-schema-org` | JSON-LD: WebSite, Organization, Article, breadcrumbs | ✅ |
-| `nuxt-og-image` | | ⬜ roadmap |
-| `@nuxt/content` | Pages in Markdown, revisions, approvals; site search | 🟡 page blocks: roadmap |
-| `@nuxt/scripts` + consent | | ⬜ roadmap |
-| `@nuxtjs/pwa` | | ⬜ roadmap |
-| `nuxt-auth-utils` | Sessions, 2FA, API tokens | 🟡 social login: roadmap |
+| `nuxt-og-image` | A generated preview image per page (`/og/…`) | ✅ |
+| `@nuxt/content` | Pages in Markdown with blocks (hero, CTA, gallery), revisions, approvals, tags, feeds; site search | ✅ |
+| `@nuxt/scripts` + consent | Third-party scripts gated by a consent banner, with consent records | ✅ |
+| `@nuxtjs/pwa` | Manifest, app icons, service worker with an offline page | ✅ |
+| `nuxt-auth-utils` | Sessions, 2FA, passkeys, social login, API tokens | ✅ |
 | `nuxt-security` | CSP with nonces, headers, rate limits, CSRF | ✅ |
 | WebSockets | Reverb + Echo, live props, presence, whispers | ✅ |
 | Forms | Precognition live validation; contact forms with an inbox | ✅ |
-| Modules / layers | Built-in features; module system planned | ⬜ [roadmap](roadmap.md) Phase 0 |
+| Modules / layers | In-repo modules listed in `cms.modules.json` ([modules.md](modules.md)) | 🟡 module permissions and settings panels: [roadmap](roadmap.md) |
 
 ## Loco.rs
 
@@ -50,7 +50,7 @@ What this base offers compared with [Nuxt](https://nuxt.com) (the frontend side)
 | Mailers with templates | Framework mail, localized password reset | ✅ |
 | Storage (local / S3, mirror) | Local or any S3-compatible disk for media and backups | ✅ |
 | Cache | Database, Redis or memory | ✅ |
-| Auth: sessions, JWT/API keys, verify, reset, magic link | Sessions, 2FA, personal API tokens, reset | 🟡 magic link: roadmap |
+| Auth: sessions, JWT/API keys, verify, reset, magic link | Sessions, 2FA, passkeys, personal API tokens, verification, reset, email sign-in links | ✅ |
 | Initializers | `booted` hooks, service providers | ✅ |
 | Config per environment | `.env` + typed config sections, startup warnings | ✅ |
 | `cargo loco doctor` | `doctor` command | ✅ |

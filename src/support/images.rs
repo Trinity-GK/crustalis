@@ -191,17 +191,6 @@ mod tests {
     }
 
     #[test]
-    fn image_1_the_frontend_offers_the_same_widths() {
-        let typescript = include_str!("../../resources/js/shared/images.ts");
-        let listed = WIDTHS.map(|width| width.to_string()).join(", ");
-
-        assert!(
-            typescript.contains(&format!("WIDTHS = [{listed}] as const")),
-            "update resources/js/shared/images.ts"
-        );
-    }
-
-    #[test]
     fn image_1_variants_scale_down_only_and_make_avif() {
         let source = process_blocking(&png(1200, 600)).unwrap().original;
 

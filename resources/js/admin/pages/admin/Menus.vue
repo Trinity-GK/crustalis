@@ -3,6 +3,8 @@ import { router, useForm } from '@inertiajs/vue3';
 import type { TabsItem } from '@nuxt/ui';
 import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
+import IconPicker from '@/admin/components/IconPicker.vue';
+import Icon from '@/shared/components/Icon.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
@@ -13,6 +15,7 @@ const props = defineProps<{
     items: EditableMenuItem[];
     pages: { id: number; title: string; status: string }[];
     languages: string[];
+    icons: string[];
 }>();
 
 const { t } = useI18n();
@@ -45,6 +48,7 @@ const blank = () => ({
     parent_id: 0,
     url: '',
     new_tab: false,
+    icon: null as string | null,
 });
 
 // Top-level items, each followed by its submenu, as the site shows them.
@@ -96,6 +100,7 @@ function startEdit(entry: EditableMenuItem): void {
         parent_id: entry.parentId ?? 0,
         url: entry.url ?? '',
         new_tab: entry.newTab,
+        icon: entry.icon,
     });
     draft.reset();
     draft.clearErrors();
@@ -175,6 +180,7 @@ function target(entry: EditableMenuItem): string {
                     <UIcon v-if="entry.parentId" name="i-lucide-corner-down-right" class="size-4 shrink-0 text-muted" />
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-medium">
+                            <Icon v-if="entry.icon" :name="entry.icon" class="mr-1 inline size-4 align-[-0.125em]" />
                             {{ entry.label }}
                             <UIcon v-if="entry.newTab" name="i-lucide-external-link" class="ml-1 size-3.5 text-muted" />
                         </p>
@@ -280,6 +286,10 @@ function target(entry: EditableMenuItem): string {
                     :help="t('Leave empty to use the label above.')"
                 >
                     <UInput v-model="draft.labels[code]" class="w-full" maxlength="80" />
+                </UFormField>
+
+                <UFormField :label="t('Icon')" name="icon" :error="draft.errors.icon">
+                    <IconPicker v-model="draft.icon" :icons="icons" />
                 </UFormField>
 
                 <UCheckbox v-model="draft.new_tab" :label="t('Open in a new tab')" />

@@ -9,7 +9,7 @@
 
 use crate::config::cms::Cms;
 use crate::models::Media;
-use crate::support::images::LARGE;
+use crate::support::images::{LARGE, VariantFormat};
 
 /// Where media used to live, and still does on the local public disk; links saved in pages keep
 /// working after media moves to an object store.
@@ -117,13 +117,13 @@ fn rewrite(tag: &str, media: &[Media], remote: Option<&str>) -> String {
     );
     let img = format!(
         r#"{body} srcset="{}" sizes="{SIZES}" width="{large_width}" height="{large_height}"{lazy}>"#,
-        item.srcset(item.extension(), MAX_WIDTH),
+        item.srcset(VariantFormat::Original, MAX_WIDTH),
     );
 
     match item.has_avif() {
         true => format!(
             r#"<picture><source type="image/avif" srcset="{}" sizes="{SIZES}">{img}</picture>"#,
-            item.srcset("avif", MAX_WIDTH),
+            item.srcset(VariantFormat::Avif, MAX_WIDTH),
         ),
         false => img,
     }

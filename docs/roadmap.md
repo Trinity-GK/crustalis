@@ -71,6 +71,8 @@ The **Rust side** is a framework [service provider](https://laravel.com/rust/doc
 
 ### Icons (`cms-icons`, like `@nuxt/icon`)
 
+**Status: shipped in core** (see [Frontend → Icons](frontend.md#icons)), including the icon picker, used by menu links. What remains is moving it into a module. The original plan, for reference:
+
 - One `<Icon name="lucide:home" />` for both bundles, from any Iconify set.
 - **Build-time bundling** of only the icons used: scan templates, plus a safelist for icons named in data such as page content or settings. Nothing is fetched from an icon API at runtime, so the CSP stays `'self'`.
 - Server-rendered on the site (inline SVG, no layout shift); `currentColor` and size props.
@@ -95,6 +97,8 @@ The **Rust side** is a framework [service provider](https://laravel.com/rust/doc
 
 ### Images (`cms-images`, like `@nuxt/image`)
 
+**Status: mostly shipped in core** (see [Content → Image providers](content.md#image-providers)): `<Image>`, on-demand sizes as AVIF, Markdown images, and the `local`, `imgproxy` and `cloudflare` providers. Still open: imgix and Bunny providers, WebP, placeholders, focal points and named presets. The original plan, for reference:
+
 - An `<Image>` / `<Picture>` component for both bundles: `src`, `width`, `height`, `sizes`, `format`, `quality`, `fit`, `loading`, `placeholder`.
 - **Providers:**
   - Local: an `/_img` endpoint that resizes on demand. URLs are signed so it can't be abused, and results go to a cache disk (local or S3).
@@ -112,18 +116,20 @@ The **Rust side** is a framework [service provider](https://laravel.com/rust/doc
 
 Order chosen by how often a CMS needs them:
 
-| Module | Like | Scope |
-| --- | --- | --- |
-| `cms-seo` | `@nuxtjs/seo` | OG image generation and per-page SEO fields (server titles, slug redirects and JSON-LD are already in core) |
-| `cms-forms` | Nuxt form modules | Form builder in the admin, submissions inbox, email notifications, spam protection with the existing honeypot |
-| `cms-search` | `@nuxt/content` search | Done in core: `/search` per language on the framework's search; typo tolerance by switching `SEARCH_ENGINE` |
-| `cms-blocks` | `@nuxt/content` components | Structured page blocks (hero, gallery, CTA) alongside Markdown, with live preview |
-| `cms-scripts` | `@nuxt/scripts` | Third-party scripts (analytics, embeds) with consent, loaded with CSP hashes |
-| `cms-consent` | Cookie consent modules | Consent banner and record, gating `cms-scripts` |
-| `cms-analytics` | Plausible/Umami modules | Privacy-friendly, self-hosted page views in the overview |
-| `cms-feeds` | `@nuxtjs/feed` | RSS/Atom for pages |
-| `cms-pwa` | `@vite-pwa/nuxt` | Manifest, offline page, icons from `cms-icons` |
-| `cms-social-login` | `nuxt-auth-utils` | Google/GitHub sign-in through the framework's social login |
+| Module | Like | Scope | Status |
+| --- | --- | --- | --- |
+| `cms-seo` | `@nuxtjs/seo` | OG image generation and per-page SEO fields (server titles, slug redirects and JSON-LD are already in core) | OG images in core; per-page SEO fields open |
+| `cms-forms` | Nuxt form modules | Form builder in the admin, submissions inbox, email notifications, spam protection with the existing honeypot | Contact form and inbox in core; builder open |
+| `cms-search` | `@nuxt/content` search | `/search` per language on the framework's search; typo tolerance by switching `SEARCH_ENGINE` | In core |
+| `cms-blocks` | `@nuxt/content` components | Structured page blocks (hero, gallery, CTA) alongside Markdown, with live preview | In core |
+| `cms-scripts` | `@nuxt/scripts` | Third-party scripts (analytics, embeds) with consent | In core |
+| `cms-consent` | Cookie consent modules | Consent banner and record, gating `cms-scripts` | In core |
+| `cms-analytics` | Plausible/Umami modules | Privacy-friendly, self-hosted page views in the overview | Open |
+| `cms-feeds` | `@nuxtjs/feed` | RSS/Atom for pages | In core (Atom) |
+| `cms-pwa` | `@vite-pwa/nuxt` | Manifest, offline page, app icons | In core |
+| `cms-social-login` | `nuxt-auth-utils` | Google/GitHub sign-in through the framework's social login | In core |
+
+Features "in core" can move into modules later; that is packaging, not missing functionality.
 
 ## Phase 3: ecosystem
 

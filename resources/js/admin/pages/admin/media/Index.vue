@@ -95,9 +95,9 @@ function size(bytes: number): string {
     <div v-if="media.data.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <UCard v-for="item in media.data" :key="item.id" :ui="{ body: 'p-0 sm:p-0' }">
             <Image
-                v-if="isImage(item)"
-                :media="item"
-                :max="640"
+                v-if="item.sources"
+                :sources="item.sources"
+                :alt="item.alt ?? ''"
                 sizes="(min-width: 80rem) 20rem, (min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
                 class="aspect-video w-full rounded-t-lg bg-muted object-cover"
             />

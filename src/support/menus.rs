@@ -27,6 +27,9 @@ pub struct MenuLink {
     /// Leaves the site (`http(s)` or `mailto`), so it's a plain link rather than an Inertia visit.
     pub external: bool,
     pub new_tab: bool,
+    /// An icon shown before the label (`<Icon :name>`), from `support::content_icons`.
+    #[serde(default)]
+    pub icon: Option<String>,
     /// The submenu: links listed under this one.
     pub children: Vec<MenuLink>,
 }
@@ -85,6 +88,7 @@ async fn build(locale: &str) -> laravel::Result<SiteMenus> {
             label: item.label_in(locale),
             external: !url.starts_with('/'),
             new_tab: item.new_tab,
+            icon: item.icon,
             children: Vec::new(),
             url,
         };

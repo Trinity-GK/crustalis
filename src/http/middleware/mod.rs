@@ -10,6 +10,7 @@ use crate::http::handlers::impersonations;
 use crate::http::precognition::{self, is_precognitive};
 use crate::models::{Permission, User};
 use crate::support::i18n::Bundle;
+use crate::support::image_providers::ImageConfig;
 use crate::support::{consent, realtime, turnstile};
 use crate::support::{fonts, settings};
 
@@ -235,10 +236,11 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
         .asset_origin()
         .map(|origin| format!(" {origin}"))
         .unwrap_or_default();
-    let media_origin = cms
-        .media_origin()
+    let media_origin = [cms.media_origin(), laravel::config().section::<ImageConfig>().origin()]
+        .into_iter()
+        .flatten()
         .map(|origin| format!(" {origin}"))
-        .unwrap_or_default();
+        .collect::<String>();
     // Third-party scripts a visitor may agree to (support::consent) report to their own origins,
     // often with an image beacon. Only on the site, and only while such scripts are active.
     let script_origins = match admin {

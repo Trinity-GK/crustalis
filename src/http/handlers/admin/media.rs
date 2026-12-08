@@ -7,7 +7,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::config::cms::Cms;
-use crate::models::{Media, MediaUrls, Permission, User};
+use crate::models::{ImageSources, Media, MediaUrls, Permission, User};
 use crate::support::audit::Entry;
 use crate::support::{documents, images};
 use ts_rs::TS;
@@ -37,12 +37,15 @@ pub struct MediaItem {
     #[serde(flatten)]
     media: Media,
     urls: MediaUrls,
+    sources: Option<ImageSources>,
 }
 
 impl From<Media> for MediaItem {
     fn from(media: Media) -> Self {
         Self {
             urls: media.urls(),
+            // The grid's cards are at most 640 px wide.
+            sources: media.sources(640),
             media,
         }
     }

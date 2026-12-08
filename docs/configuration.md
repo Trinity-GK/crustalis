@@ -68,6 +68,9 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `MEDIA_DISK` | `public` | Where uploads go (`s3` for object storage) |
 | `MEDIA_URL` | | Public address of media on a bucket or CDN |
 | `ASSET_URL` | | CDN for `public/build` |
+| `IMAGE_PROVIDER` | `local` | Who resizes media-library images: `local` (`/img` on this server), `imgproxy` or `cloudflare` (see [Content → Image providers](content.md#image-providers)) |
+| `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT` | | The imgproxy server and its signing key and salt (hex, as imgproxy takes them) |
+| `CLOUDFLARE_IMAGES_URL` | | The Cloudflare zone that resizes images, when it isn't the site's own |
 | `BACKUP_DISK` / `BACKUP_KEEP` | `local` / `14` | Where backups go, how many to keep |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_URL`, `AWS_USE_PATH_STYLE_ENDPOINT` | | The `s3` disk (S3, R2, B2, MinIO, Spaces…) |
 

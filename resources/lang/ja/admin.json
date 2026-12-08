@@ -355,5 +355,10 @@
     "Add script": "スクリプトを追加",
     "Analytics and marketing scripts from other services. The site asks visitors first, and loads each only for those who agree to its category.": "外部サービスのアクセス解析やマーケティング用スクリプトです。サイトはまず訪問者に確認し、そのカテゴリーに同意した訪問者にのみ読み込みます。",
     "Remove the :name script?": "スクリプト「:name」を削除しますか？",
-    "No scripts. Visitors see no consent banner and get no third-party cookies.": "スクリプトはありません。訪問者に同意バナーは表示されず、サードパーティのCookieも使われません。"
+    "No scripts. Visitors see no consent banner and get no third-party cookies.": "スクリプトはありません。訪問者に同意バナーは表示されず、サードパーティのCookieも使われません。",
+    "No icon": "アイコンなし",
+    "Search icons": "アイコンを検索",
+    "No icons match.": "一致するアイコンがありません。",
+    "Remove icon": "アイコンを外す",
+    "Icon": "アイコン"
 }

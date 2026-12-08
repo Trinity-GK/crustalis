@@ -91,11 +91,11 @@ async fn menu_2_visitors_see_the_menus_in_their_language(app: Application) -> la
         .has_count("menus.main", 1)
         .equals(
             "menus.main.0",
-            json!({ "label": "About us", "url": "/pages/about", "external": false, "newTab": false, "children": [] }),
+            json!({ "label": "About us", "url": "/pages/about", "external": false, "newTab": false, "icon": null, "children": [] }),
         )
         .equals(
             "menus.footer.0",
-            json!({ "label": "GitHub", "url": "https://github.com/example", "external": true, "newTab": true, "children": [] }),
+            json!({ "label": "GitHub", "url": "https://github.com/example", "external": true, "newTab": true, "icon": null, "children": [] }),
         );
 
     app.get("/")
@@ -285,6 +285,61 @@ async fn menu_4_links_can_open_a_submenu(app: Application) -> laravel::Result<()
         .await
         .assert_redirect();
     assert!(MenuItem::find(jobs.id).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn menu_5_links_can_have_an_icon_from_the_list(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    let mut link = url_link("main", "Contact", "/contact");
+    link["icon"] = json!("lucide:not-an-icon");
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(&link)
+        .await
+        .assert_invalid(&["icon"]);
+    link["icon"] = json!("<svg onload=alert(1)>");
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(&link)
+        .await
+        .assert_invalid(&["icon"]);
+    assert_eq!(MenuItem::query().count().await?, 0);
+
+    link["icon"] = json!("lucide:mail");
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .json(&link)
+        .await
+        .assert_redirect();
+    let contact = item("Contact").await?;
+    assert_eq!(contact.icon.as_deref(), Some("lucide:mail"));
+
+    app.get("/admin/menus")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("items.0.icon", "lucide:mail")
+        .satisfies("icons", |icons: Vec<String>| icons.contains(&"lucide:mail".to_owned()));
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("menus.main.0.icon", "lucide:mail");
+
+    // Leaving it empty takes the icon off.
+    link["icon"] = json!("");
+    app.put(format!("/admin/menus/{}", contact.id))
+        .acting_as(&admin)
+        .json(&link)
+        .await
+        .assert_redirect();
+    assert_eq!(item("Contact").await?.icon, None);
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("menus.main.0.icon", json!(null));
 
     Ok(())
 }
