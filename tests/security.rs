@@ -412,3 +412,17 @@ async fn imp_4_only_an_impersonated_session_can_stop_impersonating(app: Applicat
 
     Ok(())
 }
+
+// --- ZAP-90004: other sites can't load pages or JSON as resources ---------------------------------
+
+#[laravel::test]
+async fn zap_90004_only_public_files_may_be_loaded_cross_origin(app: Application) {
+    app.get("/")
+        .await
+        .assert_header("cross-origin-resource-policy", "same-origin");
+
+    // A CDN or another site may load built assets and media, so they opt out.
+    app.get("/build/assets/missing.js")
+        .await
+        .assert_header("cross-origin-resource-policy", "cross-origin");
+}

@@ -209,6 +209,16 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
     // Everything else is per visitor (session cookie, CSRF token, maybe a signed-in user's data), so
     // a CDN or shared proxy must never keep it, whatever "cache everything" rule it's given.
     // Handlers that are safe to share (the sitemap, say) set their own header.
+    // Other origins may only embed the public files: an asset CDN serves the built scripts from its
+    // own host, and feed readers and shares load media. Pages and JSON stay same-origin (ZAP 90004).
+    let response = response.with_header(
+        "cross-origin-resource-policy",
+        match is_immutable_asset(&path) {
+            true => "cross-origin",
+            false => "same-origin",
+        },
+    );
+
     let response = if is_immutable_asset(&path) && response.status().is_success() {
         response.with_header("cache-control", "public, max-age=31536000, immutable")
     } else if response.headers().contains_key("cache-control") {
