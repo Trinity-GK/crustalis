@@ -17,7 +17,7 @@ use crate::config::cms::AppRole;
 use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
 use crate::models::{Permission, User};
-use crate::modules::{Check, Module, Setting};
+use crate::modules::{Block, Check, Fields, Module, Setting, escape};
 use crate::routes::channels::is_staff;
 use crate::support::i18n::Bundle;
 
@@ -31,6 +31,39 @@ const SETTINGS: &[Setting] = &[
     Setting::long_text("intro", "Introduction").help("Shown at the top of the public examples page."),
     Setting::number("recent_pages", "Recent pages to list", 1, 10, "3"),
 ];
+
+/// A module's own page block: a ```` ```testimonial ```` fence in a page body.
+const BLOCKS: &[Block] = &[Block {
+    kind: "testimonial",
+    render: testimonial,
+    classes: &[("figure", &["examples-testimonial"])],
+}];
+
+/// A module's own page fields, in a section of the page form.
+const PAGE_FIELDS: &[Setting] = &[
+    Setting::toggle("featured", "Feature on the examples page"),
+    Setting::text("subtitle", "Subtitle").help("A line shown under the title on the examples page."),
+    Setting::choice("tone", "Tone", &[("calm", "Calm"), ("bold", "Bold")]),
+];
+
+/// ````markdown
+/// ```testimonial
+/// quote: It just works.
+/// author: A happy reader
+/// ```
+/// ````
+fn testimonial(source: &str) -> String {
+    let fields = Fields::parse(source);
+    let author = fields
+        .get("author")
+        .map(|author| format!("<figcaption>{}</figcaption>", escape(author)))
+        .unwrap_or_default();
+
+    format!(
+        r#"<figure class="examples-testimonial"><blockquote><p>{}</p></blockquote>{author}</figure>"#,
+        escape(fields.get("quote").unwrap_or_default())
+    )
+}
 
 pub struct Examples;
 
@@ -86,6 +119,14 @@ impl Module for Examples {
                 "EXAMPLES_ENABLED is on without APP_DEBUG: the demos aren't meant for production.                  Set EXAMPLES_ENABLED=false or remove the module.",
             )],
         }
+    }
+
+    fn blocks(&self) -> &'static [Block] {
+        BLOCKS
+    }
+
+    fn page_fields(&self) -> &'static [Setting] {
+        PAGE_FIELDS
     }
 
     /// Tells the admin whether to show the Examples entry (resources/js/admin/nav.ts).

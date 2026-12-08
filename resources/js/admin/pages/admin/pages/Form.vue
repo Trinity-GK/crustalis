@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
+import ModuleFields from '@/admin/components/ModuleFields.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import type { TabsItem } from '@nuxt/ui';
@@ -12,7 +13,14 @@ import PendingChangePanel from '@/admin/components/PendingChangePanel.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
-import type { CmsPage, PageRevision, PageStatus, PageTranslation, PendingChange } from '@/shared/types';
+import type {
+    CmsPage,
+    PageFieldSection,
+    PageRevision,
+    PageStatus,
+    PageTranslation,
+    PendingChange,
+} from '@/shared/types';
 
 const props = defineProps<{
     page: CmsPage | null;
@@ -22,6 +30,8 @@ const props = defineProps<{
     languages: { original: string; translations: string[] };
     parents: { id: number; title: string; path: string }[];
     tags: string[];
+    fieldSections: PageFieldSection[];
+    fieldValues: Record<string, Record<string, string | number | boolean | null>>;
     canPublish: boolean;
 }>();
 
@@ -45,6 +55,10 @@ const form = useForm(props.page ? 'put' : 'post', props.page ? `/admin/pages/${p
     published_at: toLocalInput(props.page?.published_at ?? null),
     parent_id: props.page?.parent_id ?? 0,
     tags: [...props.tags],
+    // Module page fields, `{ module: { key: value } }` (Module::page_fields in Rust).
+    fields: Object.fromEntries(
+        Object.entries(props.fieldValues).map(([module, values]) => [module, { ...values }]),
+    ) as Record<string, Record<string, string | number | boolean | null>>,
 });
 
 // The page itself and the pages below it can't become its parent. `0` stands for none: a select
@@ -296,6 +310,20 @@ useUnsavedChanges(form);
             >
                 <UInput v-model="form.published_at" type="datetime-local" class="w-64" />
             </UFormField>
+
+            <section
+                v-for="section in fieldSections"
+                :key="section.module"
+                class="space-y-5 border-t border-default pt-5"
+            >
+                <h2 class="font-semibold">{{ section.title }}</h2>
+                <ModuleFields
+                    v-model="form.fields[section.module]!"
+                    :fields="section.fields"
+                    :prefix="`fields.${section.module}`"
+                    :errors="form.errors as Record<string, string | undefined>"
+                />
+            </section>
 
             <div class="flex gap-2">
                 <UButton type="submit" :label="page ? t('Save') : t('Create page')" :loading="form.processing" />

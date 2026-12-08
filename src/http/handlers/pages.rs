@@ -35,6 +35,9 @@ struct Rendered {
     ancestors: Vec<Crumb>,
     #[serde(default)]
     tags: Vec<TagLink>,
+    /// Module page fields, `{ module: { key: value } }`.
+    #[serde(default)]
+    fields: serde_json::Map<String, serde_json::Value>,
 }
 
 /// `/pages/{path}`. Slugs are unique, so the last segment finds the page; any other path to it
@@ -101,6 +104,7 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
             "ancestors" => rendered.ancestors,
             "tags" => rendered.tags,
             "bodyHtml" => rendered.body_html,
+            "fields" => rendered.fields,
             "ogImage" => format!(
                 "/og/pages/{}/card.png?locale={}&v={}",
                 page.page.id,
@@ -132,6 +136,7 @@ async fn build(original: &CmsPage, page: &LocalizedPage) -> laravel::Result<Rend
         alternates,
         ancestors: ancestors(original, &page.locale).await?,
         tags: original.tags().get().await?.iter().map(Tag::link).collect(),
+        fields: crate::modules::page_fields::json(original.id).await?,
     })
 }
 

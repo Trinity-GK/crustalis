@@ -30,7 +30,7 @@ Field types: `string` (up to 255 characters), `text`, `bool`, `int`; a trailing 
 ## make:module
 
 ```
-npm run make:module -- reviews [--site] [--admin] [--description="Customer reviews."] [--no-add]
+npm run make:module -- reviews [--site] [--admin] [--block] [--description="Customer reviews."] [--no-add]
 ```
 
 Neither `--site` nor `--admin` means both. Creates `modules/reviews/` (see docs/modules.md):
@@ -38,9 +38,10 @@ Neither `--site` nor `--admin` means both. Creates `modules/reviews/` (see docs/
 - `module.json` with a `REVIEWS_ENABLED` setting (on by default) and the CMS version range;
 - `src/lib.rs`: the `Module` with `ReviewsConfig`, the routes, an admin prop for the sidebar entry, the permission `reviews.manage` (`MANAGE`, admin half only) and a `heading` setting (`SETTINGS`);
 - `src/site.rs` → `/reviews`, page `reviews/Index`; `src/admin.rs` → `/admin/reviews`, page `admin/reviews/Index`, behind the core's admin guards plus `reviews.manage`; both show the heading setting;
+- with `--block`, a ```` ```reviews ```` page block (`BLOCKS`, `blocks()`): `title` and `text` lines rendered into `<div class="reviews-block">`, and a test that it renders escaped;
 - the Vue pages, `resources/js/admin/nav.ts` (shown to holders of `reviews.manage`), `lang/<locale>/` (including `server.json` for the permission and setting labels) and `tests/mod.rs` (renders, needs the permission, switched off, heading changed in settings).
 
-Grant `reviews.manage` to roles in Admin → Roles; admins hold it already. Add settings to `SETTINGS` (`text`, `long_text`, `toggle`, `number`, `choice`; docs/modules.md has the API) and more permissions to `permissions()`; the admin forms follow. The scaffold also carries a commented `checks` stub: uncomment it to report configuration problems (`Check::warning`, `Check::error`) at startup, in `doctor` and on Admin → System; an error fails `doctor`.
+Grant `reviews.manage` to roles in Admin → Roles; admins hold it already. Add settings to `SETTINGS` (`text`, `long_text`, `toggle`, `number`, `choice`; docs/modules.md has the API) and more permissions to `permissions()`; the admin forms follow. The scaffold also carries a commented `checks` stub: uncomment it to report configuration problems (`Check::warning`, `Check::error`) at startup, in `doctor` and on Admin → System; an error fails `doctor`. Page fields work the same way: return a `&[Setting]` from `page_fields()` and the page form gets a section for them. Blocks and page fields are documented in docs/modules.md.
 
 Then installs it with `module:add` (cms.modules.json, tsconfig, `.env.example`, generated types and routes), unless `--no-add`. Run its tests with `cargo test --test modules reviews`.
 

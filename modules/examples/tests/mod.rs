@@ -1,8 +1,9 @@
 //! The example pages (`EXAMPLES_ENABLED`): off by default, staff-only in the admin, and each demo works.
 
-use app::models::{Role, User};
+use app::models::{Page, Role, User};
 use app::modules::examples::{ExampleAnnouncement, ExampleChatMessage, ExampleClicked, ExampleMessage};
 use laravel::broadcast;
+use laravel::db;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -402,4 +403,95 @@ async fn ex_10_a_switched_off_module_is_only_noted(app: Application) {
         .await
         .assert_output_contains("✓ Module examples: installed but switched off")
         .assert_output_missing("APP_DEBUG");
+}
+
+#[laravel::test]
+async fn ex_13_a_module_block_renders_sanitized_in_page_bodies(app: Application) -> laravel::Result<()> {
+    create!(Page::factory().published() {
+        slug: "quotes",
+        body: "```testimonial\nquote: <script>alert(1)</script> Great\nauthor: Ann\n```\n\n<figure class=\"examples-testimonial fixed\" onclick=\"x()\">y</figure>",
+    })
+    .await?;
+
+    app.get("/pages/quotes")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .satisfies("bodyHtml", |html: String| {
+            html.contains(r#"<figure class="examples-testimonial"><blockquote><p>&lt;script&gt;alert(1)&lt;/script&gt; Great</p></blockquote><figcaption>Ann</figcaption></figure>"#)
+                && !html.contains("<script")
+                && !html.contains("fixed")
+                && !html.contains("onclick")
+        });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn ex_14_page_fields_validate_save_and_reach_the_site(app: Application) -> laravel::Result<()> {
+    let editor = staff().await?;
+    let page = create!(Page::factory().published() { slug: "fielded" }).await?;
+    let save = |fields: serde_json::Value| {
+        app.put(format!("/admin/pages/{}", page.id)).acting_as(&editor).json(json!({
+            "title": page.title,
+            "slug": page.slug,
+            "body": page.body,
+            "status": "published",
+            "fields": fields,
+        }))
+    };
+
+    save(json!({ "examples": { "subtitle": "x".repeat(256), "tone": "loud", "featured": "yes" } }))
+        .await
+        .assert_invalid(&["fields.examples.subtitle", "fields.examples.tone", "fields.examples.featured"]);
+
+    save(json!({ "examples": { "subtitle": "Hello", "tone": "bold", "featured": true } }))
+        .await
+        .assert_redirect();
+    app.assert_database_has(
+        "page_fields",
+        json!({ "page_id": page.id, "module": "examples", "key": "tone", "value": "bold" }),
+    )
+    .await;
+
+    app.get(format!("/admin/pages/{}/edit", page.id))
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals("fieldSections.0.module", "examples")
+        .equals("fieldValues.examples.subtitle", "Hello");
+
+    app.get("/pages/fielded")
+        .await
+        .assert_inertia()
+        .equals("fields.examples.subtitle", "Hello")
+        .equals("fields.examples.featured", true)
+        .equals("fields.examples.tone", "bold");
+
+    // A save without the module's section keeps what was saved.
+    save(json!({})).await.assert_redirect();
+    app.get("/pages/fielded").await.assert_inertia().equals("fields.examples.tone", "bold");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn ex_15_fields_of_a_removed_module_are_ignored(app: Application) -> laravel::Result<()> {
+    let page = create!(Page::factory().published() { slug: "leftovers" }).await?;
+    for (module, key, value) in [("gone", "colour", "red"), ("examples", "retired", "1"), ("examples", "tone", "neon")] {
+        db::table("page_fields")
+            .insert(db::values! { page_id: page.id, module: module, key: key, value: value })
+            .await?;
+    }
+
+    app.get("/pages/leftovers")
+        .await
+        .assert_inertia()
+        .satisfies("fields", |fields: serde_json::Value| {
+            fields.get("gone").is_none()
+                && fields["examples"].get("retired").is_none()
+                && fields["examples"]["tone"] == "calm"
+        });
+
+    Ok(())
 }

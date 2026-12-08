@@ -10,6 +10,7 @@ use crate::http::precognition::Form;
 use crate::models::{
     Page as CmsPage, PageChange, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, User,
 };
+use crate::modules::page_fields;
 use crate::support::audit::Entry;
 use crate::support::i18n::LocaleConfig;
 use crate::support::{content_cache, page_paths, tags};
@@ -36,6 +37,10 @@ pub struct NewPage {
     #[serde(default)]
     #[validate(max_items(10), each(max_length(40)))]
     tags: Vec<String>,
+    /// Module page fields, `{ module: { key: value } }`; checked by `page_fields::accept`.
+    #[fill(skip)]
+    #[serde(default)]
+    fields: serde_json::Map<String, serde_json::Value>,
 }
 
 #[laravel::input(fills = CmsPage)]
@@ -59,6 +64,10 @@ pub struct EditPage {
     #[serde(default)]
     #[validate(max_items(10), each(max_length(40)))]
     tags: Vec<String>,
+    /// Module page fields, `{ module: { key: value } }`; checked by `page_fields::accept`.
+    #[fill(skip)]
+    #[serde(default)]
+    fields: serde_json::Map<String, serde_json::Value>,
 }
 
 #[laravel::query]
@@ -120,6 +129,8 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
             "translations" => Vec::<PageTranslation>::new(),
             "languages" => languages(),
             "parents" => parents().await?,
+            "fieldSections" => page_fields::sections(),
+            "fieldValues" => page_fields::json(0).await?,
             "canPublish" => user.can(PagePolicy::publish, ()).await?,
         },
     ))
@@ -136,6 +147,8 @@ pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<N
         invalid!(parent_id => "A page can't sit under itself, a page below it, or more than 8 levels deep.");
     }
 
+    let fields = page_fields::accept(&input.fields)?;
+
     let published_at = match input.status {
         PageStatus::Published => Some(input.published_at.unwrap_or_else(|| laravel::now().timestamp())),
         PageStatus::Draft => None,
@@ -148,6 +161,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<N
     })
     .await?;
     page.tags().sync(tags::ids_for(&input.tags).await?).await?;
+    page_fields::save(page.id, &fields).await?;
     content_cache::changed().await?;
 
     Entry::new("page.created", format!("Created page “{}”", page.title))
@@ -178,6 +192,8 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
             "translations" => PageTranslation::of(&page).await?,
             "tags" => page.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
             "changes" => pending_changes(&page).await?,
+            "fieldSections" => page_fields::sections(),
+            "fieldValues" => page_fields::json(page.id).await?,
             page,
             revisions,
             "languages" => languages(),
@@ -202,6 +218,9 @@ pub async fn update(
         invalid!(parent_id => "A page can't sit under itself, a page below it, or more than 8 levels deep.");
     }
 
+    let fields = page_fields::accept(&input.fields)?;
+
+    // Proposed changes cover the title, slug, excerpt and body; module fields wait for a publisher.
     if user.can(PagePolicy::edits_need_approval, &page).await? {
         return propose(&user, &page, &input).await;
     }
@@ -221,6 +240,7 @@ pub async fn update(
     let was = page.status;
     update!(page { published_at, ..&input }).await?;
     page.tags().sync(tags::ids_for(&input.tags).await?).await?;
+    page_fields::save(page.id, &fields).await?;
     content_cache::changed().await?;
 
     let event = match (was, page.status) {

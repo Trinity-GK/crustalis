@@ -136,7 +136,7 @@ impl Setting {
     }
 
     /// The stored value as JSON for the form: a string, a boolean or a number.
-    fn json(&self, stored: &str) -> Value {
+    pub(super) fn json(&self, stored: &str) -> Value {
         match self.kind {
             Kind::Toggle => Value::Bool(stored == "1"),
             Kind::Number { .. } => stored.parse::<i64>().map(Value::from).unwrap_or(Value::Null),
@@ -206,6 +206,24 @@ pub struct ModuleSettings {
 }
 
 impl ModuleSettings {
+    /// `declared` with their defaults, then each stored value that is still valid.
+    pub(super) fn new<'a>(declared: &'static [Setting], stored: impl IntoIterator<Item = (&'a str, String)>) -> Self {
+        let mut values: BTreeMap<&'static str, String> = declared
+            .iter()
+            .map(|setting| (setting.key, setting.default.to_owned()))
+            .collect();
+        for (key, value) in stored {
+            let Some(setting) = declared.iter().find(|setting| setting.key == key) else {
+                continue;
+            };
+            // A value saved under older rules (a narrowed range, a removed option) falls back to the default.
+            if setting.accept(&setting.json(&value)).is_ok() {
+                values.insert(setting.key, value);
+            }
+        }
+        Self { declared, values }
+    }
+
     /// The value of a text or choice setting.
     pub fn text(&self, key: &str) -> &str {
         self.raw(key)
@@ -245,10 +263,6 @@ struct Row {
 #[laravel::once]
 pub async fn of(module: String) -> laravel::Result<Arc<ModuleSettings>> {
     let declared = super::with_settings(&module).map_or(&[][..], |module| module.settings());
-    let mut values: BTreeMap<&'static str, String> = declared
-        .iter()
-        .map(|setting| (setting.key, setting.default.to_owned()))
-        .collect();
 
     let prefix = format!("{module}.");
     let rows: Vec<Row> = db::table("settings")
@@ -256,21 +270,11 @@ pub async fn of(module: String) -> laravel::Result<Arc<ModuleSettings>> {
         .filter(db::col("key").like(format!("{prefix}%")))
         .get()
         .await?;
-    for row in rows {
-        let Some(setting) = row
-            .key
-            .strip_prefix(&prefix)
-            .and_then(|key| declared.iter().find(|setting| setting.key == key))
-        else {
-            continue;
-        };
-        // A value saved under older rules (a narrowed range, a removed option) falls back to the default.
-        if setting.accept(&setting.json(&row.value)).is_ok() {
-            values.insert(setting.key, row.value);
-        }
-    }
+    let stored = rows
+        .iter()
+        .filter_map(|row| Some((row.key.strip_prefix(&prefix)?, row.value.clone())));
 
-    Ok(Arc::new(ModuleSettings { declared, values }))
+    Ok(Arc::new(ModuleSettings::new(declared, stored)))
 }
 
 /// Saves `values` (already accepted) for `module`.

@@ -22,14 +22,22 @@ pub async fn index() -> laravel::Result<Page> {
     let settings = crate::modules::settings::of("examples".to_owned()).await?;
 
     // Not `links`: that name is taken by a shared prop every page gets.
-    let recent: Vec<serde_json::Value> = CmsPage::live()
+    let pages = CmsPage::live()
         .order_by(CmsPage::published_at.desc())
         .limit(settings.number("recent_pages").clamp(1, 10) as u64)
         .get()
-        .await?
-        .into_iter()
-        .map(|page| json!({ "title": page.title, "url": format!("/pages/{}", page.address()) }))
-        .collect();
+        .await?;
+    let mut recent: Vec<serde_json::Value> = Vec::with_capacity(pages.len());
+    for page in pages {
+        // The module's own page fields (the Examples section of the page form).
+        let fields = crate::modules::page_fields::of(page.id, "examples").await?;
+        recent.push(json!({
+            "title": page.title,
+            "url": format!("/pages/{}", page.address()),
+            "subtitle": fields.text("subtitle"),
+            "featured": fields.toggle("featured"),
+        }));
+    }
 
     Ok(inertia::render(
         "Examples",

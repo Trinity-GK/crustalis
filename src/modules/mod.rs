@@ -5,10 +5,12 @@
 //! uses the models, middleware and helpers directly. It hands the core a [`Module`], and the core
 //! asks every installed module for its routes, broadcast channels, shared props, the origins its
 //! pages need in the content security policy, the permissions it adds to the roles editor and the
-//! settings staff edit under Admin → Settings. Anything else (events, config sections, ts-rs types)
+//! settings staff edit under Admin → Settings, the blocks it adds to page bodies and the fields it
+//! adds to pages. Anything else (events, config sections, ts-rs types)
 //! is discovered like the core's own. The frontend half (pages, admin navigation, translations) is
 //! wired up by resources/js/vite/modules.ts from the same list.
 
+pub mod page_fields;
 pub mod settings;
 
 use std::sync::OnceLock;
@@ -22,6 +24,7 @@ use crate::config::cms::AppRole;
 use crate::models::Permission;
 use crate::support::i18n::Bundle;
 
+pub use crate::support::blocks::{Block, Fields, escape};
 pub use settings::Setting;
 
 // Written by build.rs: `pub mod <name>;` per installed module, `INSTALLED` and `PAGES`.
@@ -70,6 +73,19 @@ pub trait Module: Sync {
     /// Settings staff with `settings.manage` edit under Admin → Settings, read with
     /// [`settings::of`]. Keys are lowercase letters, digits and `_`.
     fn settings(&self) -> &'static [Setting] {
+        &[]
+    }
+
+    /// Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Each kind is
+    /// lowercase letters, digits, `_` and `-`, and may not reuse a core or another module's kind.
+    /// The HTML goes through the page sanitizer; see [`Block`].
+    fn blocks(&self) -> &'static [Block] {
+        &[]
+    }
+
+    /// Extra fields on every page, edited in a section of the page form under the module's name
+    /// and read with [`page_fields::of`]. The same kinds and keys as [`Module::settings`].
+    fn page_fields(&self) -> &'static [Setting] {
         &[]
     }
 
@@ -158,6 +174,73 @@ fn checks_of(modules: &[&dyn Module], config: &Config) -> Vec<ModuleCheck> {
         }));
     }
     found
+}
+
+/// The module block whose fence is named `kind`, if an installed module adds one.
+pub fn block(kind: &str) -> Option<&'static Block> {
+    declared_blocks()
+        .iter()
+        .find(|(_, block)| block.kind == kind)
+        .map(|(_, block)| block)
+}
+
+/// The classes module blocks may keep, per element, for the sanitizer.
+pub fn block_classes() -> &'static [(&'static str, Vec<&'static str>)] {
+    static CLASSES: OnceLock<Vec<(&'static str, Vec<&'static str>)>> = OnceLock::new();
+    CLASSES.get_or_init(|| {
+        let mut classes: Vec<(&'static str, Vec<&'static str>)> = Vec::new();
+        for (module, block) in declared_blocks() {
+            for &(element, names) in block.classes {
+                let prefix = format!("{module}-");
+                let names = names.iter().copied().filter(|name| {
+                    let valid = name.starts_with(&prefix);
+                    if !valid {
+                        tracing::warn!(
+                            module,
+                            class = name,
+                            "a module block class must start with `<module>-`; ignored"
+                        );
+                    }
+                    valid
+                });
+                match classes.iter_mut().find(|(name, _)| *name == element) {
+                    Some((_, list)) => list.extend(names),
+                    None => classes.push((element, names.collect())),
+                }
+            }
+        }
+        classes
+    })
+}
+
+fn declared_blocks() -> &'static [(&'static str, Block)] {
+    static BLOCKS: OnceLock<Vec<(&'static str, Block)>> = OnceLock::new();
+    BLOCKS.get_or_init(|| collect_blocks(INSTALLED))
+}
+
+fn collect_blocks(modules: &[&dyn Module]) -> Vec<(&'static str, Block)> {
+    let mut declared: Vec<(&'static str, Block)> = Vec::new();
+    for module in modules {
+        for block in module.blocks() {
+            let valid = !block.kind.is_empty()
+                && block
+                    .kind
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
+                && !crate::support::blocks::KINDS.contains(&block.kind)
+                && !declared.iter().any(|(_, other)| other.kind == block.kind);
+            if valid {
+                declared.push((module.name(), *block));
+            } else {
+                tracing::warn!(
+                    module = module.name(),
+                    kind = block.kind,
+                    "a module block needs a lowercase kind no other block uses; ignored"
+                );
+            }
+        }
+    }
+    declared
 }
 
 /// A permission an installed module adds.
@@ -398,6 +481,50 @@ mod tests {
                 (Permission::PagesDelete, "A core permission"),
             ]
         }
+    }
+
+    struct Blocks;
+
+    impl Module for Blocks {
+        fn name(&self) -> &'static str {
+            "blocks"
+        }
+
+        fn blocks(&self) -> &'static [Block] {
+            fn render(_: &str) -> String {
+                String::new()
+            }
+            &[
+                Block {
+                    kind: "quote",
+                    render,
+                    classes: &[],
+                },
+                Block {
+                    kind: "quote",
+                    render,
+                    classes: &[],
+                },
+                Block {
+                    kind: "hero",
+                    render,
+                    classes: &[],
+                },
+                Block {
+                    kind: "Bad kind",
+                    render,
+                    classes: &[],
+                },
+            ]
+        }
+    }
+
+    #[test]
+    fn module_4_block_kinds_are_unique_and_never_the_cores() {
+        let declared = collect_blocks(&[&Blocks]);
+
+        assert_eq!(declared.len(), 1);
+        assert_eq!(declared[0].1.kind, "quote");
     }
 
     #[test]

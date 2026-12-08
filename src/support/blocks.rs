@@ -17,6 +17,9 @@
 //!
 //! `cta` takes `title`, `text` and `button`. Every value is escaped here, and the HTML still passes
 //! through the sanitizer afterwards, which only lets these blocks' own classes through.
+//!
+//! Modules add their own kinds with [`Module::blocks`](crate::modules::Module::blocks): the same
+//! fence syntax, rendered by the module, and sanitized like everything else.
 
 pub const KINDS: [&str; 3] = ["hero", "cta", "gallery"];
 
@@ -40,20 +43,37 @@ pub const CLASSES: [(&str, &[&str]); 6] = [
     ("figure", &["cms-gallery-item"]),
 ];
 
+/// A block a module adds: written as a fence named `kind`, rendered by `render` from the fence's
+/// text. The HTML still goes through the page sanitizer, so scripts, handlers, styles and unknown
+/// classes are dropped; `classes` lists the ones it may keep, per element, each starting with the
+/// module's name and a dash (`examples-reviews`).
+#[derive(Debug, Clone, Copy)]
+pub struct Block {
+    pub kind: &'static str,
+    pub render: fn(&str) -> String,
+    pub classes: &'static [(&'static str, &'static [&'static str])],
+}
+
+/// Whether a fence named `kind` is a block: a core one or one an installed module adds.
+pub fn is_block(kind: &str) -> bool {
+    KINDS.contains(&kind) || crate::modules::block(kind).is_some()
+}
+
 /// The block's HTML, or `None` for a fence that isn't a block (an ordinary code sample).
 pub fn render(kind: &str, source: &str) -> Option<String> {
     match kind {
         "hero" => Some(hero(&Fields::parse(source))),
         "cta" => Some(call_to_action(&Fields::parse(source))),
         "gallery" => Some(gallery(source)),
-        _ => None,
+        _ => crate::modules::block(kind).map(|block| (block.render)(source)),
     }
 }
 
-struct Fields<'a>(Vec<(&'a str, &'a str)>);
+/// `key: value` lines, as the hero and call to action take them; for module blocks too.
+pub struct Fields<'a>(Vec<(&'a str, &'a str)>);
 
 impl<'a> Fields<'a> {
-    fn parse(source: &'a str) -> Self {
+    pub fn parse(source: &'a str) -> Self {
         Self(
             source
                 .lines()
@@ -64,7 +84,7 @@ impl<'a> Fields<'a> {
         )
     }
 
-    fn get(&self, key: &str) -> Option<&'a str> {
+    pub fn get(&self, key: &str) -> Option<&'a str> {
         self.0
             .iter()
             .find(|(name, _)| name.eq_ignore_ascii_case(key))
@@ -140,7 +160,8 @@ fn gallery(source: &str) -> String {
     format!(r#"<div class="not-prose cms-block cms-gallery">{items}</div>"#)
 }
 
-fn escape(text: &str) -> String {
+/// Escapes text for HTML content and attribute values.
+pub fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")

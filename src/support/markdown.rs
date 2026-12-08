@@ -22,13 +22,13 @@ pub fn to_safe_html(markdown: &str) -> String {
     sanitizer().clean(&unsafe_html).to_string()
 }
 
-/// Turns ```` ```hero ````, ```` ```cta ```` and ```` ```gallery ```` fences into their blocks (see
-/// `blocks`); other fences stay code samples.
+/// Turns ```` ```hero ````, ```` ```cta ```` and ```` ```gallery ```` fences, and those of module
+/// blocks, into their blocks (see `blocks`); other fences stay code samples.
 fn with_blocks<'a>(events: impl Iterator<Item = Event<'a>>) -> impl Iterator<Item = Event<'a>> {
     let mut block: Option<(String, String)> = None;
 
     events.filter_map(move |event| match (&mut block, event) {
-        (None, Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(info)))) if blocks::KINDS.contains(&info.trim()) => {
+        (None, Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(info)))) if blocks::is_block(info.trim()) => {
             block = Some((info.trim().to_owned(), String::new()));
             None
         }
@@ -65,6 +65,9 @@ fn sanitizer() -> Builder<'static> {
             ("input", "type") if value != "checkbox" => Some("checkbox".into()),
             _ => Some(value.into()),
         });
+    for (element, classes) in crate::modules::block_classes() {
+        builder.add_allowed_classes(*element, classes.iter().copied());
+    }
 
     builder
 }

@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sit
 
 // The public site's features in one page (EXAMPLES_ENABLED). Server side: modules/examples/src/site.rs.
 defineProps<{
-    recent: { title: string; url: string }[];
+    recent: { title: string; url: string; subtitle: string; featured: boolean }[];
     renderedAt: string;
     markdown: string;
     /** From the module's settings (Admin → Settings → Examples). */
@@ -97,6 +97,8 @@ const live = realtimeEnabled();
                     <ul v-if="recent.length" class="list-disc space-y-1 pl-5">
                         <li v-for="link in recent" :key="link.url">
                             <Link prefetch :href="link.url" class="underline underline-offset-4">{{ link.title }}</Link>
+                            <span v-if="link.featured" aria-hidden="true"> ★</span>
+                            <span v-if="link.subtitle" class="text-muted-foreground"> — {{ link.subtitle }}</span>
                         </li>
                     </ul>
                     <p v-else class="text-muted-foreground">Publish a page to get links here.</p>

@@ -28,6 +28,7 @@ export type * from './ModuleCheck';
 export type * from './PageAlternate';
 export type * from './PageChange';
 export type * from './PageCrumb';
+export type * from './PageFieldSection';
 export type * from './PageHit';
 export type * from './PageRevision';
 export type * from './PageStatus';

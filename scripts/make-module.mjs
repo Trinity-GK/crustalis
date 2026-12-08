@@ -7,6 +7,7 @@
 //   npm run make:module -- reviews --site               only the site page
 //   npm run make:module -- reviews --admin              only the admin page (staff only)
 //   npm run make:module -- reviews --description="Customer reviews on product pages."
+//   npm run make:module -- reviews --block              also a ```reviews block for page bodies
 //
 // Flags: --no-add leaves it uninstalled; --dry-run lists what would be written and changes nothing.
 // Give it tables with `npm run make:migration -- create_reviews_table --module=reviews`.
@@ -19,11 +20,12 @@ const { positional, flags } = parseArgs();
 const name = positional[0] ?? '';
 if (!/^[a-z][a-z0-9_]*$/.test(name)) {
     fail(
-        'Usage: npm run make:module -- <name> [--site] [--admin] [--description="…"] [--no-add] [--dry-run]\n' +
+        'Usage: npm run make:module -- <name> [--site] [--admin] [--block] [--description="…"] [--no-add] [--dry-run]\n' +
             '  <name> is the folder and Rust module name: lowercase letters, digits and _',
     );
 }
 
+const block = Boolean(flags.block);
 const site = Boolean(flags.site) || !flags.admin;
 const admin = Boolean(flags.admin) || !flags.site;
 const dir = `modules/${name}`;
@@ -69,7 +71,7 @@ const imports = [
     'use crate::config::cms::AppRole;',
     admin && 'use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};',
     admin && 'use crate::models::Permission;',
-    'use crate::modules::{Module, Setting};',
+    block ? 'use crate::modules::{Block, Fields, Module, Setting, escape};' : 'use crate::modules::{Module, Setting};',
     admin && 'use crate::support::i18n::Bundle;',
 ].filter((line) => line !== false);
 
@@ -123,7 +125,34 @@ pub const MANAGE: Permission = Permission::Module("${name}.manage");
 }
 /// Staff change these under Admin → Settings → ${Title}; read them with \`crate::modules::settings::of\`.
 const SETTINGS: &[Setting] = &[Setting::text("heading", "Heading").default("${Title}")];
+${
+    block
+        ? `
+/// A block authors write in page bodies (see \`Module::blocks\`). Its HTML still passes through the
+/// page sanitizer, which keeps only the classes listed here; each starts with \`${name}-\`.
+const BLOCKS: &[Block] = &[Block {
+    kind: "${slug}",
+    render: render_block,
+    classes: &[("div", &["${name}-block"])],
+}];
 
+/// \`\`\`\`markdown
+/// \`\`\`${slug}
+/// title: Hello
+/// text: Written in the page body.
+/// \`\`\`
+/// \`\`\`\`
+fn render_block(source: &str) -> String {
+    let fields = Fields::parse(source);
+    format!(
+        r#"<div class="${name}-block"><h2>{}</h2><p>{}</p></div>"#,
+        escape(fields.get("title").unwrap_or_default()),
+        escape(fields.get("text").unwrap_or_default())
+    )
+}
+`
+        : ''
+}
 #[derive(Debug, Clone, Section)]
 pub struct ${Name}Config {
     /// Whether the module's pages are served.
@@ -166,8 +195,16 @@ ${
     //     }
     // }
 ${
-    admin
+    block
         ? `
+    fn blocks(&self) -> &'static [Block] {
+        BLOCKS
+    }
+`
+        : ''
+}${
+        admin
+            ? `
     /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
     fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
         match bundle {
@@ -176,8 +213,8 @@ ${
         }
     }
 `
-        : ''
-}}
+            : ''
+    }}
 `,
 );
 
@@ -332,6 +369,13 @@ async fn ${name}_4_staff_change_the_heading_in_settings(app: Application) -> lar
         .equals("heading", "Fresh");
 
     Ok(())
+}`,
+    block &&
+        `#[laravel::test]
+async fn ${name}_5_the_block_renders_sanitized(_app: Application) {
+    let html = app::support::markdown::to_safe_html("\`\`\`${slug}\\ntitle: <b>Hi</b>\\n\`\`\`");
+
+    assert!(html.contains(r#"<div class="${name}-block"><h2>&lt;b&gt;Hi&lt;/b&gt;</h2>"#), "{html}");
 }`,
     `#[laravel::test(app = ${name}_off)]
 async fn ${name}_3_the_module_can_be_switched_off(app: Application) {

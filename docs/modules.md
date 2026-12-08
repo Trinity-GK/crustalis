@@ -68,6 +68,8 @@ modules/examples/
 | `permissions()` | Permissions it adds to the roles editor, as `(Permission::Module("<module>.<what>"), "Label")`. Shown under the module's name in Admin → Roles; admins hold them all. Keys not named for the module are dropped with a warning. |
 | `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `crate::modules::settings::of("<module>")`. |
 | `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
+| `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
+| `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `crate::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
 
 ### Permissions
 
@@ -110,6 +112,40 @@ fn checks(&self, config: &Config) -> Vec<Check> {
 
 Each result is labelled with the module's name and shows up in three places: the startup logs (in every environment, `warn` or `error`), `laravel doctor` (as `⚠ Module reviews: …` or `✗ Module reviews: …`; an error makes it exit 1, like a failing core check) and the "Module checks" card on Admin → System. A module that's switched off isn't asked; it's listed once as "installed but switched off". The examples module warns when `EXAMPLES_ENABLED` is on without `APP_DEBUG`.
 
+### Blocks
+
+```rust
+const BLOCKS: &[Block] = &[Block {
+    kind: "reviews",
+    render: reviews,
+    classes: &[("div", &["reviews-block"])],
+}];
+
+fn reviews(source: &str) -> String {
+    let fields = Fields::parse(source); // `key: value` lines, as the hero takes them
+    format!(r#"<div class="reviews-block"><p>{}</p></div>"#, escape(fields.get("title").unwrap_or_default()))
+}
+```
+
+An author writes ```` ```reviews ```` … ```` ``` ```` in a page body, and the editor preview, the site and the feeds show what `render` returns in its place. `render` gets the fence's text and runs while the page renders, so it's synchronous and can't read the database; put what it needs in the fence, or in a [page field](#page-fields). Escape every value with `escape`.
+
+The output goes through the same allowlist sanitizer as the rest of the body ([src/support/markdown.rs](../src/support/markdown.rs)), so scripts, event handlers, inline styles, `javascript:` links and unknown tags are dropped whatever the module writes, and the CSP nonce model is untouched. Classes are dropped too, except those the block lists in `classes`, per element, each starting with the module's name and a dash. Images get `srcset` from the media library like any other. A kind is lowercase letters, digits, `_` and `-`; one the core or an earlier module uses is ignored with a warning. Once the module is removed its fences show as code samples.
+
+### Page fields
+
+```rust
+const PAGE_FIELDS: &[Setting] = &[
+    Setting::toggle("featured", "Feature this page"),
+    Setting::choice("tone", "Tone", &[("calm", "Calm"), ("bold", "Bold")]),
+];
+
+// In a handler:
+let fields = crate::modules::page_fields::of(page.id, "reviews").await?;
+let featured = fields.toggle("featured");
+```
+
+The same declarations and kinds as settings. The page form shows a section per module, the save checks every value (errors are keyed `fields.<module>.<key>`) and stores it in `page_fields` (page, module, key, value). The site's page component gets `{ module: { key: value } }` as `fields`, with defaults for what was never saved. Edits that wait for approval carry the title, slug, excerpt and body only; fields change when someone who can publish saves. A removed module's values, and those of a field a module no longer declares, stay in the table and are never read. Blocks and fields work whenever the module is installed, switched on or not, so content doesn't change shape with an env var.
+
 Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler path without `app::modules::`, so `examples::admin::chat::index` is `route('examples.admin.chat.index')`.
 
 ## Database tables
@@ -131,4 +167,4 @@ CI removes every module, checks that the core alone builds, passes its tests and
 
 ## Not modules yet
 
-Still to come, as later modules ask for them: Markdown and page-field hooks, startup checks, and modules as separate crates from outside this repository (that needs the core split into its own crate first).
+Still to come, as later modules ask for them: startup checks, and modules as separate crates from outside this repository (that needs the core split into its own crate first).
