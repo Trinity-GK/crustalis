@@ -182,6 +182,12 @@ fn is_immutable_asset(path: &str) -> bool {
     path.starts_with("/build/assets/") || path.starts_with("/storage/media/")
 }
 
+/// Files other sites may embed: built assets, uploads, image sizes (in feed readers' pages) and
+/// Open Graph cards.
+fn is_public_resource(path: &str) -> bool {
+    is_immutable_asset(path) || path.starts_with("/img/") || path.starts_with("/og/")
+}
+
 #[middleware]
 pub async fn security_headers(request: Request, next: Next) -> Response {
     let app = &laravel::config().app;
@@ -210,10 +216,11 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
     // a CDN or shared proxy must never keep it, whatever "cache everything" rule it's given.
     // Handlers that are safe to share (the sitemap, say) set their own header.
     // Other origins may only embed the public files: an asset CDN serves the built scripts from its
-    // own host, and feed readers and shares load media. Pages and JSON stay same-origin (ZAP 90004).
+    // own host, and feed readers and shared links load images. Pages and JSON stay same-origin
+    // (ZAP 90004).
     let response = response.with_header(
         "cross-origin-resource-policy",
-        match is_immutable_asset(&path) {
+        match is_public_resource(&path) {
             true => "cross-origin",
             false => "same-origin",
         },

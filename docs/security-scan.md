@@ -25,7 +25,7 @@ Raw reports aren't committed, because they hold session cookies and CSRF tokens.
 | 40018 | SQL Injection (boolean) | High | `POST /admin/pages` `tags[0]`; `PUT /settings/profile` `name`, `email` | **False positive.** Every query goes through the typed query builder with bound parameters. The only formatted SQL is `VACUUM INTO` for backups. The payloads `t OR 1=1 --` and `t AND 1=1 --` were saved verbatim as tag names. The response difference comes from app logic (new tag vs. existing slug, validation), not from SQL. |
 | 10055 | CSP: `style-src 'unsafe-inline'` | Medium | Admin only | **Accepted risk.** Nuxt UI injects its colour variables in a runtime `<style>` tag. Scripts stay nonce-only with `'strict-dynamic'`, so inline styles can't run code. The public site's `style-src` is nonce-only and wasn't flagged. |
 | 10098 | Cross-Domain Misconfiguration (`Access-Control-Allow-Origin: *`) | Medium | `GET /api/version` | **False positive / by design.** CORS is open only on `api/*`, with `credentials: false`. The API takes bearer tokens, so another origin can read only what it could already fetch without signing in. `/api/version` returns the framework version. |
-| 90004 | Cross-Origin-Resource-Policy missing | Low | Site and admin, all responses | **Fixed.** Pages and JSON now send `Cross-Origin-Resource-Policy: same-origin`. Built assets and media send `cross-origin`, because an asset CDN, feed readers and shared links load them from other origins. Test: `zap_90004_only_public_files_may_be_loaded_cross_origin` in `tests/security.rs`. |
+| 90004 | Cross-Origin-Resource-Policy missing | Low | Site and admin, all responses | **Fixed.** Pages and JSON now send `Cross-Origin-Resource-Policy: same-origin`. Built assets, uploads, image sizes (`/img/…`) and Open Graph cards (`/og/…`) send `cross-origin`, because an asset CDN, feed readers and shared links load them from other origins. Test: `zap_90004_only_public_files_may_be_loaded_cross_origin` in `tests/security.rs`. |
 | 90004 | Cross-Origin-Embedder-Policy missing | Low | Site and admin | **Accepted risk.** `require-corp` would block Turnstile, embeds and media CDNs that don't send CORP. The app doesn't use `SharedArrayBuffer` or other cross-origin-isolated APIs. COOP is already `same-origin`. |
 | 10010 | Cookie No HttpOnly Flag | Low | `XSRF-TOKEN` | **False positive / by design.** The frontend must read this cookie to send it back as `X-XSRF-TOKEN`. The session cookie is HttpOnly. |
 | 10096 | Timestamp Disclosure – Unix | Low | `/ja/pages/about` | **False positive.** The values (1796634783, 1796717087) are the demo pages' last-change times, which page addresses carry as cache-busters (e.g. the OG image's `?v=`). Public anyway. |
@@ -38,7 +38,7 @@ ZAP found no XSS (reflected or persistent), path traversal, remote file inclusio
 
 ## Fixed
 
-- **Cross-Origin-Resource-Policy** (`src/http/middleware/mod.rs`, `security_headers`): pages and JSON send `same-origin`, so other sites can't pull them in as `no-cors` resources (Spectre-style cross-origin reads). Built assets and media send `cross-origin`.
+- **Cross-Origin-Resource-Policy** (`src/http/middleware/mod.rs`, `security_headers`): pages and JSON send `same-origin`, so other sites can't pull them in as `no-cors` resources (Spectre-style cross-origin reads). Built assets, uploads, `/img/…` and `/og/…` send `cross-origin`.
 
 ## Notes for the next scan
 

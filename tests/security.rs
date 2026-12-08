@@ -421,8 +421,10 @@ async fn zap_90004_only_public_files_may_be_loaded_cross_origin(app: Application
         .await
         .assert_header("cross-origin-resource-policy", "same-origin");
 
-    // A CDN or another site may load built assets and media, so they opt out.
-    app.get("/build/assets/missing.js")
-        .await
-        .assert_header("cross-origin-resource-policy", "cross-origin");
+    // A CDN or another site may load built assets and images, so they opt out, even when missing.
+    for path in ["/build/assets/missing.js", "/img/999/large.avif", "/og/site.png"] {
+        app.get(path)
+            .await
+            .assert_header("cross-origin-resource-policy", "cross-origin");
+    }
 }
