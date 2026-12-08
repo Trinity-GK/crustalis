@@ -25,6 +25,24 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `SERVER_HOST` / `SERVER_PORT` | `127.0.0.1` / `8000` | Explicit bind address |
 | `LOG_CHANNEL`, `LOG_LEVEL` | | Logging |
 
+## Tracing (OpenTelemetry)
+
+Every request, queued job, scheduled task, database query, cache call, outgoing HTTP request and email is a span, exported over OTLP to Jaeger, Grafana Tempo, Honeycomb, Sentry or any other collector once an endpoint is set. Nothing is exported until then, and a collector that's down never slows the app.
+
+| Setting | Effect |
+| --- | --- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Collector base URL (`/v1/traces` is added), e.g. `http://localhost:4318` |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | The full traces URL instead (Sentry gives you one) |
+| `OTEL_EXPORTER_OTLP_HEADERS` | API keys and the like: `x-api-key=secret` |
+| `OTEL_SERVICE_NAME` | Defaults to `APP_NAME`; set `cms-site` and `cms-admin` to tell the services apart |
+| `OTEL_RESOURCE_ATTRIBUTES` | e.g. `deployment.environment.name=production` |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | Keep a share of traces on busy sites: `parentbased_traceidratio` and `0.1` |
+| `OTEL_SDK_DISABLED` | `true` stops exporting without removing the settings |
+
+Try it locally with `docker run --rm -p 4318:4318 -p 16686:16686 jaegertracing/jaeger` and open `http://localhost:16686`.
+
+Spans leave out query values, Redis arguments and email contents, but they do include request paths. A few paths carry one-time tokens (password reset, email sign-in links, email verification, impersonation hand-over); all expire within the hour and most work only once, but treat your tracing backend as sensitive and send traces only to one you control or trust.
+
 ## Database
 
 | Setting | Effect |

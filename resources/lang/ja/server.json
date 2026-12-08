@@ -280,6 +280,17 @@
         "Signed in with an email link": "メールのリンクでログインしました",
         "Signed in with a linked account": "連携アカウントでログインしました",
         "Signed in with a passkey": "パスキーでログインしました",
-        "Please complete the check that you're not a robot.": "ロボットではないことの確認を完了してください。"
+        "Please complete the check that you're not a robot.": "ロボットではないことの確認を完了してください。",
+        "Webhook added. Give its secret to the receiver.": "Webhookを追加しました。シークレットを受信側に設定してください。",
+        "Webhook saved.": "Webhookを保存しました。",
+        "Webhook removed.": "Webhookを削除しました。",
+        "Test delivery sent. Its result shows here in a moment.": "テスト配信を送信しました。結果はまもなくここに表示されます。",
+        "Enter a full https:// address.": "https:// から始まる完全なアドレスを入力してください。",
+        "Webhooks are only sent to https:// addresses.": "Webhookは https:// アドレスにのみ送信されます。",
+        "Put credentials in the secret, not the address.": "認証情報はアドレスではなくシークレットで扱ってください。",
+        "Webhooks can't be sent to this server or a private network.": "このサーバーやプライベートネットワークにはWebhookを送信できません。",
+        "Added webhook “:name”": "Webhook「:name」を追加しました",
+        "Changed webhook “:name”": "Webhook「:name」を変更しました",
+        "Removed webhook “:name”": "Webhook「:name」を削除しました"
     }
 }

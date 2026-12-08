@@ -1,0 +1,32 @@
+# Changelog
+
+Notable changes to this CMS. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/) as described in [docs/upgrading.md](docs/upgrading.md). Changes that need something from you when upgrading are listed under **Upgrade notes**.
+
+## [Unreleased]
+
+The first release, to be tagged `v0.1.0`.
+
+### Added
+
+- Separate site and admin services on Laravel for Rust: a shadcn-vue site with server rendering, and a Nuxt UI admin.
+- Pages in Markdown with translations, revisions, approval of changes to live pages, a trash, scheduled publishing, nesting, and blocks (hero, call to action, gallery).
+- Tags with tag pages, Atom feeds for the site and each tag, a sitemap, JSON-LD, and redirects for renamed pages.
+- Media with responsive images, and document downloads.
+- Menus, site search, a contact form, self-hosted fonts, and live updates over WebSockets.
+- Accounts: email verification, TOTP two-factor authentication, passkeys, one-time email sign-in links, Google/GitHub/Microsoft sign-in, breached-password checks, "Your data" export and account deletion.
+- Staff tools: roles and permissions, an audit log, impersonation with a time limit, backups with `backup:restore`, and the version on Admin → System.
+- Outgoing webhooks: signed JSON for every page created, updated, deleted or going live, queued with retries, only to public `https://` addresses.
+- Optional Cloudflare Turnstile on sign-up and the contact form.
+- OpenTelemetry tracing over OTLP, off until an endpoint is set.
+- Docker Compose deployment with Postgres, Redis (password required), a queue worker, the scheduler, SSR and Reverb.
+- Feature tests for every business rule, and browser tests with Playwright.
+
+### Upgrade notes
+
+For installs running an earlier checkout of `main`:
+
+- Run `migrate --force` (Compose's `migrate` service does) for the new tables.
+- Docker Compose: add `REDIS_PASSWORD` to `docker/compose.env` before `docker compose up`, or point `REDIS_URL` at a managed Redis.
+- Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
+
+[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/commits/main

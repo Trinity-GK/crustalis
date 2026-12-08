@@ -45,3 +45,4 @@ export type * from './SharedSite';
 export type * from './SiteMenus';
 export type * from './SiteSettings';
 export type * from './User';
+export type * from './Webhook';

@@ -95,8 +95,8 @@ impl Page {
 
     /// Whether a scheduled page went live after `since`. Pages cached for visitors (lists, menus,
     /// the sitemap) were built before then, so they need rebuilding.
-    pub async fn went_live_since(since: Timestamp) -> laravel::Result<bool> {
-        Ok(Self::live().filter(Self::published_at.gt(since)).count().await? > 0)
+    pub async fn went_live_since(since: Timestamp) -> laravel::Result<Vec<Self>> {
+        Self::live().filter(Self::published_at.gt(since)).get().await
     }
 }
 

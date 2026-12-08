@@ -360,6 +360,23 @@ fn admin(route: &mut Router) {
                 .group(|route| {
                     route.get("/settings", admin::settings::edit);
                     route.put("/settings", admin::settings::update).middleware(precognitive);
+                    route.get("/webhooks", admin::webhooks::index);
+                    route.get("/webhooks/create", admin::webhooks::create);
+                    route
+                        .post("/webhooks", admin::webhooks::store)
+                        .middleware((require_password, precognitive));
+                    route
+                        .get("/webhooks/{webhook}/edit", admin::webhooks::edit)
+                        .middleware(require_password);
+                    route
+                        .put("/webhooks/{webhook}", admin::webhooks::update)
+                        .middleware((require_password, precognitive));
+                    route
+                        .delete("/webhooks/{webhook}", admin::webhooks::destroy)
+                        .middleware(require_password);
+                    route
+                        .post("/webhooks/{webhook}/ping", admin::webhook_pings::store)
+                        .middleware(Throttle::per_minute(6).bucket("webhook-pings"));
                 });
 
             route

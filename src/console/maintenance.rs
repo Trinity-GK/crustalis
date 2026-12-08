@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::{audit_logs, trashed_pages};
 use crate::models::Page;
-use crate::support::{backups, content_cache};
+use crate::support::{backups, content_cache, webhooks};
 
 /// Daily housekeeping: purge pages trashed over 30 days ago and audit entries past retention.
 #[command("cms:prune")]
@@ -29,10 +29,14 @@ pub async fn publish_scheduled(console: &mut Console) -> laravel::Result<()> {
 
     let went_live = match since {
         Some(since) => Page::went_live_since(since).await?,
-        None => true,
+        None => Vec::new(),
     };
 
-    if went_live {
+    for page in &went_live {
+        webhooks::page_changed("page.went_live", page).await;
+    }
+
+    if since.is_none() || !went_live.is_empty() {
         content_cache::changed().await?;
         crate::emit!(crate::events::ContentChanged {});
         console.info("Scheduled pages went live; the site's caches were refreshed.");

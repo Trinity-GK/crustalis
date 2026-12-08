@@ -194,6 +194,14 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **CONTACT-2** Submissions with the hidden field filled in, or sent within two seconds of the form appearing, are refused, as are invalid fields; nothing is kept.
 - **CONTACT-3** Only roles with `messages.read` (admins, and any role given it) can read and delete messages at `/admin/messages`; opening a message marks it read.
 
+## Webhooks
+
+- **HOOK-1** Webhook addresses must be `https://` and public: no credentials in the address, no `localhost`, single-label or `.internal` names, and no private, loopback, link-local, shared, reserved or documentation IPs (v4 or v6, including IPv4-mapped and NAT64).
+- **HOOK-2** Deliveries are signed: `X-CMS-Signature: t=<unix seconds>,v1=<HMAC-SHA256 hex of "{t}.{body}">` with the webhook's secret, which is stored encrypted and shown only on its edit screen.
+- **HOOK-3** Only roles with `settings.manage` see and manage webhooks; adding, changing, viewing the secret and removing need a confirmed password. Each change is in the audit log.
+- **HOOK-4** Every active webhook is sent `page.created`, `page.updated` (page or translation), `page.deleted` and `page.went_live` events. Paused webhooks get nothing, including queued retries.
+- **HOOK-5** A delivery that fails or answers other than 2xx is retried up to 6 attempts in all; the latest outcome is shown. An address that fails HOOK-1 at delivery time (changed behind the form's back) is never contacted and isn't retried. Names resolving only to internal addresses fail, and redirects aren't followed.
+
 ## Search
 
 - **SEARCH-1** `/search` finds only live pages, never drafts or the trash, matching titles, excerpts and bodies regardless of case. Queries under two characters return nothing, and `%` and `_` match themselves.

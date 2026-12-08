@@ -10,6 +10,7 @@ defineProps<{
     queue: { pending: number | null; failed: number };
     failed: FailedJob[];
     backups: BackupFile[];
+    version: string;
 }>();
 
 const { t, locale } = useI18n();
@@ -35,6 +36,9 @@ function backupNow(): void {
 
 <template>
     <PageMeta :title="t('System')" />
+    <p class="mb-4 text-sm text-muted">
+        {{ t('Version :version. See CHANGELOG.md before upgrading.', { version }) }}
+    </p>
     <div class="grid gap-4 sm:grid-cols-2">
         <UCard>
             <p class="text-sm text-muted">{{ t('Jobs waiting') }}</p>

@@ -64,6 +64,25 @@ It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `
 
 `/contact` is a ready-made contact form (link it from a menu). Messages are kept in an inbox at `/admin/messages` (permission `messages.read`), with unread ones marked, and emailed to Settings → Contact email when one is set; replying to the email answers the sender. Bots are kept out by the honeypot and timing check used on sign-up, and a rate limit ([contact_messages.rs](../src/http/handlers/contact_messages.rs)).
 
+## Webhooks
+
+Admin → Webhooks (permission `settings.manage`) sends every content change to other services: a static-site rebuild, a search index, a chat channel. Each active webhook gets a `POST` of JSON for `page.created`, `page.updated` (including translations and the trash), `page.deleted` and `page.went_live` (a scheduled page's time came), plus `ping` from **Send a test**:
+
+```json
+{
+  "id": "0193b2c4-…",
+  "event": "page.updated",
+  "created_at": "2026-12-12T09:30:00Z",
+  "data": { "page": { "id": 4, "title": "About", "slug": "about", "path": "company/about", "status": "published",
+                      "live": true, "trashed": false, "published_at": "…", "updated_at": "…",
+                      "url": "https://example.com/pages/company/about" } }
+}
+```
+
+Deliveries come from the queue and are retried five times over about seven hours (30 s, 2 min, 10 min, 1 h, 6 h); the list shows each webhook's latest status. To check a delivery is genuine, recompute the `X-CMS-Signature` header: `t=<unix seconds>,v1=<hex HMAC-SHA256 of "{t}.{raw body}" with the webhook's secret>`, compare in constant time, and refuse times more than a few minutes old. The secret is on the webhook's edit screen (behind password confirmation); **New secret** replaces it.
+
+Webhooks only go to public `https://` addresses: `localhost`, single-label names, `.internal`, private, loopback, link-local (cloud metadata) and other reserved addresses are refused when saved, and again at delivery by a resolver that drops internal IPs, so a name re-pointed later can't reach them either. Redirects aren't followed. See [webhooks.rs](../src/support/webhooks.rs).
+
 ## Menus
 
 The site has a main menu (header) and a footer menu, edited at `/admin/menus` by roles with `menus.manage`. Each item links to a CMS page or a URL, has a label per language, and can open in a new tab; arrows reorder items. A top-level item can have a submenu (one level deep), shown as a dropdown in the header and inline in the footer. Page links follow the page: its current slug, the visitor's language version, and they disappear while the page isn't live. Menus are part of the content cache and every site page receives them in the shared `menus` prop ([menus.rs](../src/support/menus.rs)). Until the main menu has items, the header shows a Home link.

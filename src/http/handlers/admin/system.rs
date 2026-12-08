@@ -54,6 +54,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
             "queue" => json!({ "pending": pending, "failed": failed_count }),
             failed,
             "backups" => backups::list().await?,
+            "version" => env!("CARGO_PKG_VERSION"),
         },
     ))
 }

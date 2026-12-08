@@ -13,6 +13,7 @@ pub mod role;
 mod social_account;
 mod tag;
 mod user;
+mod webhook;
 
 pub use audit_log::AuditLog;
 pub use contact_message::{ContactMessage, ContactMessageFactory};
@@ -29,3 +30,4 @@ pub use role::{Permission, Role, RolePolicy};
 pub use social_account::SocialAccount;
 pub use tag::{Tag, TagLink};
 pub use user::{User, UserFactory, UserPolicy};
+pub use webhook::{Webhook, WebhookFactory};

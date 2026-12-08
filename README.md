@@ -9,7 +9,7 @@ Laravel for Rust + Inertia + Vue 3, deployed as **two services from one image**:
 
 Both share the models, policies, migrations and business rules in `src/`. Each service registers only its own routes, renders only its own bundle, and sends its own content security policy. The same image also runs `migrate --force`, `queue:work` and `schedule:work`.
 
-**Documentation:** [docs/](docs/README.md) covers getting started, architecture, content, security, the frontend, languages, realtime, configuration, deployment, testing and the examples. The [roadmap](docs/roadmap.md) plans Nuxt-style modules (icons, fonts, images and more).
+**Documentation:** [docs/](docs/README.md) covers getting started, architecture, content, security, the frontend, languages, realtime, configuration (including OpenTelemetry tracing), deployment, upgrading, testing and the examples. Changes are listed in the [CHANGELOG](CHANGELOG.md). The [roadmap](docs/roadmap.md) plans Nuxt-style modules (icons, fonts, images and more).
 
 ## Getting started (local)
 
@@ -61,7 +61,7 @@ Roles are records with permissions: `user`, `editor` and `admin` are built in, a
 
 | Area | Where |
 | --- | --- |
-| Sign-up, sign-in, password reset, TOTP 2FA, bot protection (honeypot + timing) | site and admin |
+| Sign-up, sign-in, password reset, TOTP 2FA, bot protection (honeypot + timing, optional Turnstile) | site and admin |
 | Password confirmation before sensitive actions (3 hours) | `/confirm-password` |
 | Signed-in devices, sign out one or all others | `/settings/sessions` |
 | Personal API tokens (hashed, expiring) and `/api/me`, `/api/pages` | `/settings/api-tokens` (site) |
@@ -69,6 +69,7 @@ Roles are records with permissions: `user`, `editor` and `admin` are built in, a
 | Image library: re-encoded, metadata stripped, thumbnail + large | `/admin/media` |
 | Users, roles and permissions, sign in as a customer | `/admin/users`, `/admin/roles` |
 | Site settings stored in the database | `/admin/settings` |
+| Webhooks: signed JSON on every content change, retried, public `https://` only | `/admin/webhooks` |
 | Audit log of security events and admin changes (kept a year) | `/admin/audit` |
 | Failed jobs (retry/discard) and database backups | `/admin/system` |
 | Sitemap with `hreflang`, robots.txt, health check | `/sitemap.xml`, `/health` |
