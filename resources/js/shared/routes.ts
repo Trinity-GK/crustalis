@@ -18,6 +18,7 @@ export const routes = {
     'admin.markdown_previews.store': { methods: ['POST'], uri: '/admin/markdown-previews' },
     'admin.media_framing.update': { methods: ['PUT'], uri: '/admin/media/{media}/framing' },
     'admin.media_library.index': { methods: ['GET'], uri: '/admin/media-library' },
+    'admin.media_sizes.store': { methods: ['POST'], uri: '/admin/media/sizes' },
     'admin.media.destroy': { methods: ['DELETE'], uri: '/admin/media/{media}' },
     'admin.media.index': { methods: ['GET'], uri: '/admin/media' },
     'admin.media.store': { methods: ['POST'], uri: '/admin/media' },

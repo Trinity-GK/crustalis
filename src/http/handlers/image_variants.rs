@@ -7,33 +7,17 @@
 //! accepted, so a changed crop makes new copies instead of serving the old ones.
 
 use laravel::prelude::*;
-use laravel::storage;
 
 use crate::models::Media;
-use crate::support::images::{self, LARGE, VariantFormat, WIDTHS};
+use crate::support::image_sizes;
+use crate::support::images::{VariantFormat, WIDTHS};
 
 pub async fn show(media: Media, Params((_, variant)): Params<(u64, String)>) -> laravel::Result<Response> {
     let Some((width, format)) = parse(&variant, &media) else {
         laravel::abort!(404);
     };
 
-    let disk = storage::disk(&media.disk)?;
-    let path = format!("media/{}/{variant}", media.directory);
-
-    let bytes = match disk.exists(&path).await? {
-        true => disk.get_with_limit(&path, 32 * 1024 * 1024).await?,
-        false => {
-            // The 1,600 px copy is plenty for the smaller widths and far quicker to decode.
-            let source = match width <= LARGE {
-                true => media.path("large"),
-                false => media.path("original"),
-            };
-            let original = disk.get_with_limit(&source, 64 * 1024 * 1024).await?;
-            let bytes = images::variant(original.to_vec(), width, format, media.crop()).await?;
-            disk.put(&path, bytes.as_slice()).await?;
-            bytes.into()
-        }
-    };
+    let bytes = image_sizes::ensure(&media, width, format).await?;
 
     let mime = match format {
         VariantFormat::Avif => "image/avif",
@@ -41,7 +25,6 @@ pub async fn show(media: Media, Params((_, variant)): Params<(u64, String)>) -> 
     };
 
     Ok(bytes
-        .to_vec()
         .into_response()
         .with_header("content-type", mime)
         .with_header("cache-control", "public, max-age=31536000, immutable")

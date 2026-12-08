@@ -333,5 +333,6 @@
         "The byline may not be longer than 120 characters.": "執筆者は120文字以内で入力してください。",
         "The byline must be a single line of text.": "執筆者は1行で入力してください。",
         "The last reviewed must be a date.": "最終確認日は日付で入力してください。"
-    }
+    },
+    "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

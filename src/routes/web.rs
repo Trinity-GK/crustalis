@@ -291,6 +291,7 @@ fn admin(route: &mut Router) {
                         .post("/media", admin::media::store)
                         .middleware(Throttle::per_minute(30).bucket("media-uploads"));
                     route.put("/media/{media}", admin::media::update);
+                    route.post("/media/sizes", admin::media_sizes::store);
                     route.put("/media/{media}/framing", admin::media_framing::update);
                     route.delete("/media/{media}", admin::media::destroy);
                 });

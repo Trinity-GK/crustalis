@@ -1,7 +1,9 @@
 use std::io::Cursor;
 
 use app::models::{Media, User};
+use app::support::image_sizes::PrepareImageSizes;
 use laravel::model::{create, update};
+use laravel::queue;
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -28,6 +30,7 @@ fn jpeg(width: u32, height: u32) -> Vec<u8> {
 
 #[laravel::test]
 async fn image_4_framing_is_clamped_and_validated(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
     let editor = User::factory().editor().with_two_factor().create().await?;
     let media = photo().await?;
     let url = format!("/admin/media/{}/framing", media.id);
@@ -49,6 +52,8 @@ async fn image_4_framing_is_clamped_and_validated(app: Application) -> laravel::
         (Some(0.0), Some(20.0), Some(100.0), Some(50.0))
     );
     assert_eq!(saved.crop_aspect.as_deref(), Some("16:9"));
+    // The new framing's copies are made ahead.
+    queue.assert_pushed::<PrepareImageSizes>();
 
     // Half a crop, half a focal point and unknown ratios are refused.
     for body in [
