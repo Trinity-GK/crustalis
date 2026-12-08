@@ -77,11 +77,11 @@ async fn contact_2_bots_and_bad_input_are_turned_away(app: Application) -> larav
     // The hidden field filled in, or a token issued just now: a bot.
     let mut filled = message("Buy cheap things now!!");
     filled[honeypot::FIELD] = json!("http://spam.example");
-    app.post("/contact").json(filled).await.assert_invalid(&["message"]);
+    app.post("/contact").json(filled).await.assert_invalid(&["form_token"]);
 
     let mut instant = message("Buy cheap things now!!");
     instant["form_token"] = json!(honeypot::issue()?.token);
-    app.post("/contact").json(instant).await.assert_invalid(&["message"]);
+    app.post("/contact").json(instant).await.assert_invalid(&["form_token"]);
 
     app.post("/contact")
         .json(json!({ "name": "", "email": "nope", "message": "short", "form_token": form_token() }))

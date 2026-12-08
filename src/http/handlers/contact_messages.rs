@@ -36,8 +36,9 @@ pub async fn create() -> laravel::Result<Page> {
 }
 
 pub async fn store(Form(input): Form<NewContactMessage>) -> laravel::Result<Redirect> {
+    // Not on a field: live validation of that field would clear it again a moment later.
     if !honeypot::passes(input.website.as_deref(), input.form_token.as_deref()) {
-        invalid!(message => "We couldn't send your message. Please reload the page and try again.");
+        invalid!(form_token => "We couldn't send your message. Please reload the page and try again.");
     }
 
     let message = create!(ContactMessage {

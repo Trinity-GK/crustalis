@@ -142,6 +142,43 @@ async fn dep_2_uploaded_media_may_be_cached_forever(app: Application) -> laravel
     Ok(())
 }
 
+#[laravel::test]
+async fn sys_2_restores_need_a_matching_backup_and_a_yes(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    backups::save("backup-20260101-000000-abc.sqlite", b"dump".to_vec()).await?;
+    backups::save("backup-20260101-000000-abc.dump", b"dump".to_vec()).await?;
+
+    app.command("backup:list")
+        .await
+        .assert_successful()
+        .assert_output_contains("backup-20260101-000000-abc.sqlite");
+
+    // Unknown names, path tricks and a PostgreSQL dump on this SQLite database are refused.
+    for (name, reason) in [
+        ("backup-29990101-000000-x.sqlite", "no backup named"),
+        ("../.env", "no backup named"),
+        ("backup-20260101-000000-abc.dump", "another kind of database"),
+    ] {
+        app.command_args(["backup:restore", name, "--force"])
+            .await
+            .assert_failed()
+            .assert_error_output_contains(reason);
+    }
+
+    // Without a yes, nothing happens.
+    app.command("backup:restore backup-20260101-000000-abc.sqlite")
+        .expects_confirmation(
+            "Replace everything in the database with backup-20260101-000000-abc.sqlite?",
+            false,
+        )
+        .await
+        .assert_exit_code(1);
+    assert_eq!(backups::list().await?.len(), 2, "no safety copy was made");
+    drop(disk);
+
+    Ok(())
+}
+
 // --- Startup checks ------------------------------------------------------------------------------
 
 #[laravel::test(app = single_server)]

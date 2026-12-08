@@ -150,6 +150,7 @@ Page bodies are Markdown, rendered and sanitized on the server ([src/support/mar
 ```sh
 cargo test                          # all business-rule tests
 cargo test --target-dir target/test # on Windows while `npm run dev` is running (it locks the main .exe)
+npm run test:e2e                    # browser tests (Playwright) on the production build: see docs/testing.md
 ```
 
 ## Two-factor authentication

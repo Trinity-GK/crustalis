@@ -19,7 +19,8 @@
         "make:page": "node scripts/make-page.mjs",
         "make:resource": "node scripts/make-resource.mjs",
         "dev:site": "nodemon --config nodemon.site.json",
-        "dev:admin": "nodemon --config nodemon.admin.json"
+        "dev:admin": "nodemon --config nodemon.admin.json",
+        "test:e2e": "playwright test"
     },
     "dependencies": {
         "@iconify-json/lucide": "^1.2.164",
@@ -44,6 +45,7 @@
         "vue": "^3.5.47"
     },
     "devDependencies": {
+        "@playwright/test": "^1.65.2",
         "@types/node": "^22.13.5",
         "concurrently": "^10.0.6",
         "fontaine": "^0.8.2",

@@ -24,3 +24,8 @@
 # Docker compose secrets
 /docker/compose.env
 /public/fonts-manifest.dev.json
+
+# Browser tests
+/e2e/.auth
+/test-results
+/playwright-report

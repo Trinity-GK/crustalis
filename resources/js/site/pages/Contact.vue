@@ -80,6 +80,7 @@ function send(): void {
 
             <div>
                 <Button type="submit" :disabled="form.processing">{{ t('Send message') }}</Button>
+                <InputError :message="form.errors.form_token" class="mt-2" />
             </div>
         </form>
     </SiteLayout>

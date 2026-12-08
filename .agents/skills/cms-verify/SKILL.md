@@ -16,6 +16,7 @@ npm run check                                             # lint + format (npm r
 npm run types:check
 npm run translations:check
 npm run build:ssr
+npm run test:e2e                                          # browser tests on the production build (stop npm run dev first)
 ```
 
 If CI fails but local passes, suspect `.env`: CI copies `.env.example`, so a test that relies on your local settings will differ. Set the setting in the test.

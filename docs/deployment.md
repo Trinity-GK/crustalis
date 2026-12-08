@@ -40,7 +40,7 @@ In production the app logs a warning at startup for each single-server setting (
 
 ## Backups
 
-`backup:run` (scheduled) dumps Postgres with `pg_dump` or SQLite with `VACUUM INTO`, stores it on `BACKUP_DISK` under `backups/`, and keeps the newest `BACKUP_KEEP`. A dump holds everything (password hashes, 2FA secrets, tokens), so names end in a random part, the scratch folder is private to the app's user, and the database password reaches `pg_dump` through `PGPASSWORD`, never the command line. Admins with `system.manage` create and download backups at `/admin/system`. Restore Postgres dumps with `pg_restore`.
+`backup:run` (scheduled) dumps Postgres with `pg_dump` or SQLite with `VACUUM INTO`, stores it on `BACKUP_DISK` under `backups/`, and keeps the newest `BACKUP_KEEP`. A dump holds everything (password hashes, 2FA secrets, tokens), so names end in a random part, the scratch folder is private to the app's user, and the database password reaches `pg_dump` through `PGPASSWORD`, never the command line. Admins with `system.manage` create and download backups at `/admin/system`. `backup:list` shows them; `backup:restore <name>` puts one back, after saving the database as it is now as a new backup, so a restore can be undone. Postgres restores in a single transaction (all or nothing); on SQLite, stop the app, its workers and the scheduler first (a database in use is refused). Afterwards run `migrate --force` if the backup is from an older version, and restart. Practise a restore now and then: a backup you've never restored isn't one yet.
 
 ## Production checklist
 
