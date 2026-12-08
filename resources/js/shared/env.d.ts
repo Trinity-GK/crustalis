@@ -6,6 +6,15 @@ declare module '*.vue' {
     export default component;
 }
 
+declare module 'virtual:cms-modules/site' {
+    export const pages: Record<string, () => Promise<unknown>>;
+}
+
+declare module 'virtual:cms-modules/admin' {
+    export const pages: Record<string, () => Promise<unknown>>;
+    export const nav: import('@/admin/modules').ModuleNav[];
+}
+
 declare module 'virtual:cms-icons' {
     const icons: Record<string, { body: string; viewBox: string }>;
     export default icons;

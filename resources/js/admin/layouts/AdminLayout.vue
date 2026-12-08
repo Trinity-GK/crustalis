@@ -7,6 +7,8 @@ import FlashToaster from '@/admin/components/FlashToaster.vue';
 import LanguageSwitcher from '@/admin/components/LanguageSwitcher.vue';
 import ThemeToggle from '@/admin/components/ThemeToggle.vue';
 import { useSiteUrl } from '@/admin/lib/site';
+import { moduleEntries } from '@/admin/modules';
+import { nav as moduleNav } from 'virtual:cms-modules/admin';
 import { useI18n } from '@/shared/i18n';
 
 // Stays mounted while pages change; pages set the title through <PageMeta> (named layout `app`).
@@ -39,7 +41,7 @@ const items = computed<NavigationMenuItem[][]>(() => [
         ...entry(t('Scripts'), 'i-lucide-cookie', '/admin/scripts', can.value.manageSettings),
         ...entry(t('Audit log'), 'i-lucide-scroll-text', '/admin/audit', can.value.viewAudit),
         ...entry(t('System'), 'i-lucide-server', '/admin/system', can.value.manageSystem),
-        ...entry(t('Examples'), 'i-lucide-flask-conical', '/admin/examples', page.props.examples),
+        ...moduleEntries(moduleNav, { t, props: page.props }, (to) => page.url.startsWith(to)),
     ],
     [
         { label: t('View site'), icon: 'i-lucide-external-link', to: siteUrl('/'), target: '_blank', active: false },

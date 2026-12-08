@@ -1,6 +1,15 @@
 {
-    "watch": ["src", "database/migrations", "database/schema", "Cargo.toml", "Cargo.lock", ".env"],
-    "ext": "rs,sql,toml,lock,env",
+    "watch": [
+        "src",
+        "modules",
+        "cms.modules.json",
+        "database/migrations",
+        "database/schema",
+        "Cargo.toml",
+        "Cargo.lock",
+        ".env"
+    ],
+    "ext": "rs,sql,toml,lock,env,json",
     "delay": 300,
     "signal": "SIGKILL",
     "env": {

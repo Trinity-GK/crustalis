@@ -43,7 +43,7 @@ Scaffold pages with `npm run make:page -- name` or `-- admin/name` (handler, rou
 
 ## Pitfalls that bit us
 
-- **Shared props shadow:** a page prop named like a shared one (`links`, `auth`, `site`, `locale`, `messages`, `realtime`, `examples`) silently replaces it. Pick another name.
+- **Shared props shadow:** a page prop named like a shared one (`links`, `auth`, `site`, `locale`, `messages`, `realtime`, `modules`) silently replaces it. Pick another name.
 - **SEO titles:** set `<title>` and description on the server with `seo::describe(title, description)` in the handler; Vue `<Head>` alone is invisible to crawlers.
 - **Slugs:** renames are redirected automatically (`PageRedirect`, recorded by a model listener). Don't add slug-handling to individual handlers.
 - **SSR safety:** no `window`/`document` in site templates or setup; use `onMounted` or `<ClientOnly>`. Format dates with `formatDate` / `<LocalTime>` to avoid hydration mismatches.

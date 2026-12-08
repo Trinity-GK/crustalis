@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import ExampleSource from '@/admin/components/examples/ExampleSource.vue';
+import ExampleSource from '../../../components/ExampleSource.vue';
 import { route } from '@/shared/routes';
 
 // Precognition: `useForm(method, url, data)` plus `form.validate(field)` on blur asks the server to
 // check just that field against the Rust rules (`NewSignup`), without running the handler.
-const form = useForm('post', route('admin.examples.signups.store'), {
+const form = useForm('post', route('examples.admin.signups.store'), {
     name: '',
     email: '',
     age: null as number | null,
@@ -49,9 +49,9 @@ const plans = [
         </form>
         <ExampleSource
             :files="[
-                'src/http/handlers/admin/examples/signups.rs  (NewSignup: the only copy of the rules)',
-                'src/routes/web.rs                            (.middleware(precognitive) on the POST route)',
-                'resources/js/admin/pages/admin/examples/Forms.vue',
+                'modules/examples/src/admin/signups.rs        (NewSignup: the only copy of the rules)',
+                'modules/examples/src/lib.rs                  (.middleware(precognitive) on the POST route)',
+                'modules/examples/resources/js/admin/pages/admin/examples/Forms.vue',
             ]"
         />
     </div>

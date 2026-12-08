@@ -1,0 +1,14 @@
+{
+    "name": "examples",
+    "description": "One small, working demo per feature: the public /examples page and staff-only demos under Admin → Examples.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["site", "admin"],
+    "env": {
+        "EXAMPLES_ENABLED": {
+            "default": "true",
+            "description": "Serve the example pages: /examples on the site and /admin/examples for staff. Leave this off in production."
+        }
+    },
+    "tables": []
+}

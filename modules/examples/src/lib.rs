@@ -1,0 +1,149 @@
+//! The examples module: one small, working demo per feature, meant to be read next to its Vue page
+//! and copied from. The public `/examples` page and staff-only demos under `/admin/examples`, served
+//! only with `EXAMPLES_ENABLED=true`. Remove the module with `npm run module:remove examples`.
+
+pub mod admin;
+pub mod site;
+
+use laravel::auth::Authenticate;
+use laravel::broadcast::{Channels, Member};
+use laravel::config::{Config, Section};
+use laravel::event::Event;
+use laravel::http::middleware::Throttle;
+use laravel::prelude::*;
+use serde_json::json;
+
+use crate::config::cms::AppRole;
+use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use crate::http::precognition::precognitive;
+use crate::models::{Permission, User};
+use crate::modules::Module;
+use crate::routes::channels::is_staff;
+use crate::support::i18n::Bundle;
+
+pub static MODULE: Examples = Examples;
+
+pub struct Examples;
+
+#[derive(Debug, Clone, Section)]
+pub struct ExamplesConfig {
+    /// Whether the example pages are served. Off by default, so a production install that keeps
+    /// the module doesn't show demos to the public.
+    #[env("EXAMPLES_ENABLED", default = false)]
+    pub enabled: bool,
+}
+
+fn enabled() -> bool {
+    laravel::config().section::<ExamplesConfig>().enabled
+}
+
+impl Module for Examples {
+    fn name(&self) -> &'static str {
+        "examples"
+    }
+
+    fn enabled(&self, config: &Config) -> bool {
+        config.section::<ExamplesConfig>().enabled
+    }
+
+    fn routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            route.get("/examples", site::index);
+        }
+        if role.serves_admin() {
+            admin_routes(route);
+        }
+    }
+
+    fn channels(&self, channel: &mut Channels) {
+        // `announcements` is public, so it needs no entry.
+        channel.private("examples", staff);
+        channel.presence("examples.lobby", lobby);
+        channel.presence("examples.chat", lobby);
+    }
+
+    /// Tells the admin whether to show the Examples entry (resources/js/admin/nav.ts).
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": enabled() })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+fn admin_routes(route: &mut Router) {
+    route
+        .prefix("/admin/examples")
+        .middleware((
+            Authenticate,
+            require_permission(Permission::AdminAccess),
+            require_verified_email,
+            require_staff_two_factor,
+        ))
+        .group(|route| {
+            route.get("/", admin::index);
+            route.get("/clicks", admin::clicks::index);
+            route
+                .post("/clicks", admin::clicks::store)
+                .middleware(Throttle::per_minute(60).bucket("example-clicks"));
+            route.get("/messages", admin::messages::index);
+            route
+                .post("/messages", admin::messages::store)
+                .middleware(Throttle::per_minute(30).bucket("example-messages"));
+            route.get("/signups/create", admin::signups::create);
+            route
+                .post("/signups", admin::signups::store)
+                .middleware(precognitive);
+            route.get("/clock", admin::clock::show);
+            route.get("/chat", admin::chat::index);
+            route
+                .post("/chat", admin::chat::store)
+                .middleware(Throttle::per_minute(30).bucket("example-chat"));
+            route.get("/{example}", admin::show);
+        });
+}
+
+async fn staff(user: Authenticated<User>) -> laravel::Result<bool> {
+    is_staff(&user).await
+}
+
+/// Staff on the presence or chat example.
+async fn lobby(user: Authenticated<User>) -> laravel::Result<Option<Member>> {
+    if !is_staff(&user).await? {
+        return Ok(None);
+    }
+
+    Ok(Some(Member::new(
+        user.id.to_string(),
+        json!({ "id": user.id, "name": user.name }),
+    )?))
+}
+
+/// Someone pressed the live-props example's button; the counter on every open copy reloads.
+#[derive(Event)]
+#[event(broadcast(private = "examples", immediately))]
+pub struct ExampleClicked {
+    pub clicks: u64,
+}
+
+/// A message for the other staff on the events example.
+#[derive(Event)]
+#[event(broadcast(private = "examples", immediately))]
+pub struct ExampleMessage {
+    pub from: String,
+    pub text: String,
+}
+
+/// A message in the chat example, for everyone else in the room.
+#[derive(Event)]
+#[event(broadcast(presence = "examples.chat", immediately))]
+pub struct ExampleChatMessage {
+    pub message: admin::chat::ChatMessage,
+}
+
+/// A message for everyone on the public site's example page (a public channel: anyone can hear it).
+#[derive(Event)]
+#[event(broadcast(public = "announcements", immediately))]
+pub struct ExampleAnnouncement {
+    pub text: String,
+}

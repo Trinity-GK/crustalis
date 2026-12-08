@@ -5,7 +5,8 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
-const PREFIX = 'app::http::handlers::';
+// Core handlers, and handlers in modules (`app::modules::<name>::…`, named `<name>.…`).
+const PREFIXES = ['app::http::handlers::', 'app::modules::'];
 
 const json = execFileSync(
     'cargo',
@@ -21,9 +22,10 @@ const json = execFileSync(
 const routes = new Map();
 
 for (const route of JSON.parse(json)) {
-    if (!route.handler.startsWith(PREFIX)) continue;
+    const prefix = PREFIXES.find((candidate) => route.handler.startsWith(candidate));
+    if (!prefix) continue;
 
-    const name = route.handler.slice(PREFIX.length).replaceAll('::', '.');
+    const name = route.handler.slice(prefix.length).replaceAll('::', '.');
     const methods = route.methods.filter((method) => method !== 'HEAD');
     const uri = route.uri.replace(/\{(\w+):\w+\}/g, '{$1}');
 

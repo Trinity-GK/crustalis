@@ -27,11 +27,13 @@
         {% if fonts.variables %}<style nonce="{{ csp_nonce() }}">:root { {{ fonts.variables | safe }}}</style>{% endif %}
         {% endif %}
 
+        {#- Pages from modules live in modules/<name>/ (src/modules/mod.rs). -#}
+        {% set page_entry = module_pages.admin[page.component] | default("resources/js/admin/pages/" ~ page.component ~ ".vue") %}
         {#- With ASSET_URL set, the built files load from that CDN instead of this server. -#}
         {% if asset_url %}
-        {{ vite("resources/js/admin/app.ts", "resources/js/admin/pages/" ~ page.component ~ ".vue") | replace('"/build/', '"' ~ asset_url ~ '/build/') | safe }}
+        {{ vite("resources/js/admin/app.ts", page_entry) | replace('"/build/', '"' ~ asset_url ~ '/build/') | safe }}
         {% else %}
-        {{ vite("resources/js/admin/app.ts", "resources/js/admin/pages/" ~ page.component ~ ".vue") }}
+        {{ vite("resources/js/admin/app.ts", page_entry) }}
         {% endif %}
         {{ inertia_head }}
     </head>

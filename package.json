@@ -21,7 +21,10 @@
         "make:resource": "node scripts/make-resource.mjs",
         "dev:site": "nodemon --config nodemon.site.json",
         "dev:admin": "nodemon --config nodemon.admin.json",
-        "test:e2e": "playwright test"
+        "test:e2e": "playwright test",
+        "module:list": "node scripts/modules.mjs list",
+        "module:add": "node scripts/modules.mjs add",
+        "module:remove": "node scripts/modules.mjs remove"
     },
     "dependencies": {
         "@iconify-json/lucide": "^1.2.164",

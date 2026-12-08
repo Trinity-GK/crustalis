@@ -5,7 +5,7 @@ description: Recipe for adding or changing a public page on the site service of 
 
 # Adding a public site page
 
-Follow `cms-conventions`. Reference implementations: `src/http/handlers/home.rs`, `pages.rs`, `examples.rs` and `resources/js/site/pages/`.
+Follow `cms-conventions`. Reference implementations: `src/http/handlers/home.rs`, `pages.rs`, `modules/examples/src/site.rs` and `resources/js/site/pages/`.
 
 ## Scaffold
 

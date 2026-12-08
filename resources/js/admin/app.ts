@@ -1,5 +1,7 @@
 import '../../css/admin.css';
 import { createInertiaApp, router } from '@inertiajs/vue3';
+import { resolvePage } from '@/shared/modules';
+import { pages as modulePages } from 'virtual:cms-modules/admin';
 import { withPageTransitions } from '@/shared/transitions';
 import ui from '@nuxt/ui/vue-plugin';
 import AdminAccountLayout from '@/admin/layouts/AdminAccountLayout.vue';
@@ -9,6 +11,7 @@ import { prefetchOnHover } from '@/shared/prefetch';
 import { startRealtime } from '@/shared/realtime';
 
 void createInertiaApp({
+    resolve: resolvePage(import.meta.glob('./pages/**/*.vue'), modulePages),
     progress: {
         color: '#4f46e5',
     },

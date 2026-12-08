@@ -76,7 +76,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             can_register: cms.role().serves_site() && cms.registration_enabled,
             impersonated_by: impersonator,
             realtime: realtime::client(),
-            examples: cms.examples_enabled,
+            modules: crate::modules::props(bundle),
             menus,
             consent,
             links: SharedLinks {
@@ -175,8 +175,9 @@ pub struct SharedProps {
     impersonated_by: Option<String>,
     /// Where to open the WebSocket for live updates; `null` when broadcasting is off.
     realtime: Option<RealtimeClient>,
-    /// Whether the example pages are served (`EXAMPLES_ENABLED`).
-    examples: bool,
+    /// Props from installed modules, each under its name (src/modules/mod.rs).
+    #[ts(type = "Record<string, unknown>")]
+    modules: Map<String, serde_json::Value>,
     /// The site's main and footer menus, in the visitor's language (site pages only).
     menus: Option<SiteMenus>,
     /// Third-party scripts waiting for the visitor's consent; `null` when there are none (site only).

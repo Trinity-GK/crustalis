@@ -1,9 +1,12 @@
 import '../../css/site.css';
 import { createInertiaApp, router } from '@inertiajs/vue3';
+import { resolvePage } from '@/shared/modules';
+import { pages as modulePages } from 'virtual:cms-modules/site';
 import { startRealtime } from '@/shared/realtime';
 import { withPageTransitions } from '@/shared/transitions';
 
 void createInertiaApp({
+    resolve: resolvePage(import.meta.glob('./pages/**/*.vue'), modulePages),
     // The site's CSP allows no inline <style>, so the progress bar's CSS ships in site.css instead...
     progress: {
         includeCSS: false,

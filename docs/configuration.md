@@ -18,7 +18,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `PASSWORD_BREACH_CHECK` | `true` | Refuse new passwords found in Have I Been Pwned (k-anonymity: only 5 hash characters are sent; accepted if the service is down) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | unset | With both set, sign-up and the contact form also need a Cloudflare Turnstile check (refused if Cloudflare can't be reached) |
 | `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default and offered languages |
-| `EXAMPLES_ENABLED` | `false` | Serve `/examples` and `/admin/examples` |
+| `EXAMPLES_ENABLED` | `false` | Serve `/examples` and `/admin/examples` (examples module) |
 | `TRUSTED_PROXIES` | | Load balancer IPs/CIDRs (or `*`) whose forwarded headers are believed |
 | `HEALTH_TOKEN` | | Bearer token for `/health`; unset returns 404 |
 | `PORT` | | When a platform sets it, the app listens on it on every interface |

@@ -1,6 +1,6 @@
 //! The example pages (`EXAMPLES_ENABLED`): off by default, staff-only in the admin, and each demo works.
 
-use app::events::{ExampleAnnouncement, ExampleChatMessage, ExampleClicked, ExampleMessage};
+use app::modules::examples::{ExampleAnnouncement, ExampleChatMessage, ExampleClicked, ExampleMessage};
 use app::models::User;
 use laravel::broadcast;
 use laravel::testing::prelude::*;
@@ -39,7 +39,7 @@ async fn ex_1_examples_are_off_unless_enabled(app: Application) -> laravel::Resu
         .acting_as(&editor)
         .await
         .assert_inertia()
-        .equals("examples", false);
+        .equals("modules.examples.enabled", false);
 
     Ok(())
 }

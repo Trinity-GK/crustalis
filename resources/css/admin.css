@@ -6,6 +6,7 @@
 
 @source '../js/admin';
 @source '../js/shared';
+@source '../../modules/*/resources/js/admin';
 
 @theme {
     /* --font-body is the font chosen in Settings (set in <head>, see src/support/fonts.rs). */

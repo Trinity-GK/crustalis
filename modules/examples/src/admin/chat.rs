@@ -13,7 +13,7 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::events::ExampleChatMessage;
+use crate::modules::examples::ExampleChatMessage;
 use crate::models::User;
 
 const KEY: &str = "examples:chat";

@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import ExampleSource from '@/admin/components/examples/ExampleSource.vue';
+import ExampleSource from '../../../components/ExampleSource.vue';
 import ClientOnly from '@/shared/components/ClientOnly.vue';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import { formatDate, useI18n } from '@/shared/i18n';
@@ -72,7 +72,7 @@ const pressed = ref(0);
                     <code>route('admin.pages.edit', { page: 3 })</code> →
                     <code>{{ route('admin.pages.edit', { page: 3 }) }}</code>
                 </li>
-                <li><code>route('admin.examples.index')</code> → <code>{{ route('admin.examples.index') }}</code></li>
+                <li><code>route('examples.admin.index')</code> → <code>{{ route('examples.admin.index') }}</code></li>
             </ul>
             <p class="mt-2 text-sm text-muted">
                 A mistyped name or missing parameter fails <code>npm run types:check</code>. Links in the admin prefetch
@@ -87,7 +87,7 @@ const pressed = ref(0);
             'resources/js/admin/app.ts                    (persistent layouts, prefetch on hover, transitions)',
             'resources/js/shared/components/ClientOnly.vue, LocalTime.vue',
             'resources/js/shared/i18n.ts, resources/lang/<locale>/admin.json',
-            'resources/js/admin/pages/admin/examples/Interface.vue',
+            'modules/examples/resources/js/admin/pages/admin/examples/Interface.vue',
         ]"
     />
 </template>

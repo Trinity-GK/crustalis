@@ -1,0 +1,62 @@
+// The frontend half of modules (src/modules/mod.rs is the Rust half). For each bundle, the virtual
+// module `virtual:cms-modules/site` or `virtual:cms-modules/admin` exports the pages the installed
+// modules add (loaded on demand, like core pages) and, for the admin, their sidebar entries from
+// `modules/<name>/resources/js/admin/nav.ts`. Nothing of a module reaches a bundle it doesn't serve.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Plugin } from 'vite';
+import { LIST, installed, pages } from '../../../scripts/lib/modules.mjs';
+
+const PREFIX = 'virtual:cms-modules/';
+const BUNDLES = ['site', 'admin'] as const;
+
+export default function modules(): Plugin {
+    const root = process.cwd();
+
+    return {
+        name: 'cms-modules',
+        resolveId(id) {
+            return id.startsWith(PREFIX) ? `\0${id}` : undefined;
+        },
+        load(id) {
+            if (!id.startsWith(`\0${PREFIX}`)) {
+                return undefined;
+            }
+            const bundle = id.slice(PREFIX.length + 1);
+            if (!BUNDLES.includes(bundle as (typeof BUNDLES)[number])) {
+                this.error(`Unknown module bundle "${bundle}": use site or admin.`);
+            }
+
+            const list = installed(root);
+            const lines: string[] = [];
+            const loaders: string[] = [];
+            const navs: string[] = [];
+
+            for (const module of list) {
+                for (const [component, file] of Object.entries(pages(root, module, bundle))) {
+                    loaders.push(`    ${JSON.stringify(component)}: () => import(${JSON.stringify(`/${file}`)}),`);
+                }
+                const nav = join(module.dir, 'resources', 'js', bundle, 'nav.ts');
+                if (bundle === 'admin' && existsSync(nav)) {
+                    lines.push(`import nav_${module.name} from ${JSON.stringify(nav.replaceAll('\\', '/'))};`);
+                    navs.push(`nav_${module.name}`);
+                }
+            }
+
+            lines.push(`export const pages = {\n${loaders.join('\n')}\n};`);
+            if (bundle === 'admin') {
+                lines.push(`export const nav = [${navs.join(', ')}];`);
+            }
+            return lines.join('\n');
+        },
+        // Switching a module on or off changes the bundles: rebuild from the new list.
+        configureServer(server) {
+            server.watcher.add(join(root, LIST));
+            server.watcher.on('change', (file) => {
+                if (file === join(root, LIST)) {
+                    void server.restart();
+                }
+            });
+        },
+    };
+}

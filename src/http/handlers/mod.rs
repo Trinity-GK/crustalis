@@ -9,7 +9,6 @@ pub mod consent_records;
 pub mod contact_messages;
 pub mod dashboard;
 pub mod email_verifications;
-pub mod examples;
 pub mod feeds;
 pub mod health;
 pub mod home;

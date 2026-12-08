@@ -2,8 +2,8 @@
 import { useHttp, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import ExampleSource from '@/admin/components/examples/ExampleSource.vue';
-import RealtimeNotice from '@/admin/components/examples/RealtimeNotice.vue';
+import ExampleSource from '../../../components/ExampleSource.vue';
+import RealtimeNotice from '../../../components/RealtimeNotice.vue';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import { usePresence } from '@/shared/realtime';
 import { route } from '@/shared/routes';
@@ -77,7 +77,7 @@ function announceTyping(): void {
 
 // --- Sending: a typed JSON request; the answer is the saved message. -----------------------------
 
-const draft = useHttp<{ text: string }, ChatMessage>('post', route('admin.examples.chat.store'), { text: '' });
+const draft = useHttp<{ text: string }, ChatMessage>('post', route('examples.admin.chat.store'), { text: '' });
 
 async function send(): Promise<void> {
     if (!draft.text.trim() || draft.processing) return;
@@ -160,11 +160,11 @@ onUnmounted(() => clearInterval(timer));
 
         <ExampleSource
             :files="[
-                'src/http/handlers/admin/examples/chat.rs     (history in the cache, broadcast with to_others())',
-                'src/events/mod.rs                            (ExampleChatMessage, on presence-examples.chat)',
-                'src/routes/channels.rs                       (who may join examples.chat)',
-                'resources/js/shared/realtime.ts             (usePresence: members, events and whispers)',
-                'resources/js/admin/pages/admin/examples/Chat.vue',
+                'modules/examples/src/admin/chat.rs           (history in the cache, broadcast with to_others())',
+                'modules/examples/src/lib.rs                  (ExampleChatMessage, on presence-examples.chat)',
+                'modules/examples/src/lib.rs                  (who may join examples.chat)',
+                'resources/js/shared/realtime.ts              (usePresence: members, events and whispers)',
+                'modules/examples/resources/js/admin/pages/admin/examples/Chat.vue',
             ]"
         />
     </div>

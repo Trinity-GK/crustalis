@@ -1,0 +1,83 @@
+# Modules
+
+A module is an optional feature kept apart from the core: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (icons, images, SEO and others as modules) is in the [roadmap](roadmap.md).
+
+```shell
+npm run module:list              # what's in modules/, and what's installed
+npm run module:remove examples   # switch it off
+npm run module:add examples      # and back on
+```
+
+Adding or removing a module edits `cms.modules.json` and the type-checked folders in `tsconfig.json`, adds or removes its settings in `.env.example`, and regenerates the TypeScript types and routes. Restart `npm run dev` afterwards. The folder stays in `modules/` when removed, so it can be added again. A module's database tables stay too, since migrations only go forward; `module:remove` lists them.
+
+Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into the Rust app, and the Vite plugin in [resources/js/vite/modules.ts](../resources/js/vite/modules.ts) adds their pages to the bundles. A module that's listed but missing, listed twice, or made for another CMS version fails both builds with a message saying which.
+
+## What's in a module
+
+```
+modules/examples/
+├── module.json                 # manifest (below)
+├── src/lib.rs                  # Rust: `pub static MODULE`, plus any submodules
+├── resources/js/site/pages/    # site pages (Inertia components), optional
+├── resources/js/admin/pages/   # admin pages, optional
+├── resources/js/admin/nav.ts   # admin sidebar entries, optional
+├── lang/<locale>/              # site.json, admin.json, server.json, optional
+└── tests/mod.rs                # feature tests, optional
+```
+
+`module.json`:
+
+```json
+{
+    "name": "examples",
+    "description": "One small, working demo per feature…",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["site", "admin"],
+    "env": {
+        "EXAMPLES_ENABLED": { "default": "true", "description": "Serve the example pages…" }
+    },
+    "tables": []
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `name` | The folder name: lowercase letters, digits and `_`. Also the module's Rust module name and its key in shared props. |
+| `version` | The module's own version. |
+| `cms` | The CMS versions it works with, as comparisons joined by commas (`>=0.1.0, <0.2.0`). Checked against `version` in `Cargo.toml` by both builds. |
+| `bundles` | Which bundles it adds to (`site`, `admin`), for readers; the files decide. |
+| `env` | Settings written to `.env.example` by `module:add`, with their local default. |
+| `tables` | Database tables it creates, named by `module:remove`. |
+
+## The Rust half
+
+`src/lib.rs` is compiled as `app::modules::<name>`, so it uses the core's models, middleware and helpers with `crate::` paths like any core file. It exports `pub static MODULE`, a value implementing [`Module`](../src/modules/mod.rs):
+
+| Method | What the core does with it |
+| --- | --- |
+| `name()` | The module's name. |
+| `enabled(config)` | Whether it's switched on in this configuration. Off adds no routes or channels. Default: on. |
+| `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. |
+| `channels(channels)` | Who may listen to its private and presence broadcast channels. |
+| `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
+| `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://` origins are accepted; the core drops anything else and logs a warning. |
+
+Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler path without `app::modules::`, so `examples::admin::chat::index` is `route('examples.admin.chat.index')`.
+
+## The frontend half
+
+- **Pages.** `resources/js/<bundle>/pages/` works like the core's: `admin/examples/Index.vue` is the component `admin/examples/Index`. A page with the same name as a core page or another module's fails the build. Import core code with `@/`, the module's own files with relative paths.
+- **Admin sidebar.** `resources/js/admin/nav.ts` default-exports a `ModuleNav` ([resources/js/admin/modules.ts](../resources/js/admin/modules.ts)): given `t` and the shared props, the entries to show. Hiding an entry is for tidiness; the server still checks access on every route.
+- **Translations.** Strings a module's pages pass to `t()` may be in the core catalogs or in its own `lang/<locale>/`. The server merges them, and the core's wording wins on a clash. `npm run translations:check` checks module strings too.
+- **Styles and icons.** Tailwind and `<Icon>` scan `modules/` like the core's folders.
+
+## Testing a module
+
+`tests/mod.rs` is compiled into the `modules` test crate ([tests/modules.rs](../tests/modules.rs)) while the module is installed, so `cargo test` runs it with the rest and `cargo test --test modules` runs only modules. Tests are ordinary feature tests with `#[laravel::test]` and `app::testing::configure()`; set the module's own settings with `.with_env(..)`, as the examples do with `EXAMPLES_ENABLED`. The module's props are under `modules.<name>` in `assert_inertia()`, and its policy origins show in the `content-security-policy` header when `APP_DEBUG=false`.
+
+CI removes every module, checks that the core alone builds, passes its tests and type-checks, then adds them back and checks the committed files come back unchanged.
+
+## Not modules yet
+
+Phase 0 covers what the examples need. Still to come, as later modules ask for them: permissions a module adds to the roles editor, settings panels, Markdown and page-field hooks, startup checks, and modules as separate crates from outside this repository (that needs the core split into its own crate first).

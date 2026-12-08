@@ -5,7 +5,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::events::{ExampleAnnouncement, ExampleMessage};
+use crate::modules::examples::{ExampleAnnouncement, ExampleMessage};
 use crate::models::User;
 
 #[laravel::input]

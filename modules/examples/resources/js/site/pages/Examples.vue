@@ -8,7 +8,7 @@ import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Badge } from '@/site/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/site/components/ui/card';
 
-// The public site's features in one page (EXAMPLES_ENABLED). Server side: src/http/handlers/examples.rs.
+// The public site's features in one page (EXAMPLES_ENABLED). Server side: modules/examples/src/site.rs.
 defineProps<{
     recent: { title: string; url: string }[];
     renderedAt: string;

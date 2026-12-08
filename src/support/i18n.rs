@@ -428,18 +428,50 @@ fn load() -> HashMap<String, Arc<Catalog>> {
             continue;
         };
 
-        catalogs.insert(locale, Arc::new(load_catalog(&path)));
+        // Installed modules ship their own strings in modules/<name>/lang/<locale>/.
+        let mut directories = vec![path];
+        directories.extend(crate::modules::installed().iter().map(|module| {
+            laravel::config()
+                .app
+                .base_path
+                .join("modules")
+                .join(module.name())
+                .join("lang")
+                .join(&locale)
+        }));
+        catalogs.insert(locale, Arc::new(load_catalog(&directories)));
     }
 
     catalogs
 }
 
-fn load_catalog(directory: &std::path::Path) -> Catalog {
+/// One locale's catalog from the core's folder and then each module's. The core's translation of
+/// a string wins, so a module can't change the core's wording.
+fn load_catalog(directories: &[std::path::PathBuf]) -> Catalog {
     let read = |name: &str| -> Map<String, Value> {
-        std::fs::read_to_string(directory.join(name))
-            .ok()
-            .and_then(|source| serde_json::from_str(&source).ok())
-            .unwrap_or_default()
+        let mut merged = Map::new();
+        for directory in directories {
+            let Some(Value::Object(map)) = std::fs::read_to_string(directory.join(name))
+                .ok()
+                .and_then(|source| serde_json::from_str(&source).ok())
+            else {
+                continue;
+            };
+            for (key, value) in map {
+                match (merged.get_mut(&key), value) {
+                    (Some(Value::Object(existing)), Value::Object(more)) => {
+                        for (key, value) in more {
+                            existing.entry(key).or_insert(value);
+                        }
+                    }
+                    (Some(_), _) => {}
+                    (None, value) => {
+                        merged.insert(key, value);
+                    }
+                }
+            }
+        }
+        merged
     };
 
     let strings = |value: Option<&Value>| -> HashMap<String, String> {

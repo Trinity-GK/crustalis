@@ -109,6 +109,63 @@ jobs:
                   npm run types:check
                   npm run translations:check
 
+    # Every module must come out cleanly: with all of them removed, the app still builds, type-checks
+    # and passes its tests, and adding them back restores the committed files exactly.
+    modules:
+        name: Modules (remove and add back)
+        runs-on: ubuntu-latest
+        env:
+            CARGO_BUILD_BUILD_DIR: target
+            CODEGEN_TARGET_DIR: target
+            CARGO_TERM_COLOR: always
+            CARGO_PROFILE_DEV_DEBUG: '0'
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+            - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+              with:
+                  components: clippy
+
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - run: npm ci --no-audit --no-fund
+
+            - name: Create a throwaway .env with a fresh APP_KEY
+              run: |
+                  cp .env.example .env
+                  cargo run --quiet --locked -- key:generate
+
+            - name: Remove every module
+              run: |
+                  for module in $(node -p "require('./cms.modules.json').modules.join(' ')"); do
+                    npm run module:remove -- "$module"
+                  done
+
+            - name: The core alone builds, passes its tests and type-checks
+              run: |
+                  cargo clippy --all-targets --locked -- -D warnings
+                  cargo test --locked
+                  npm run build:ssr
+                  npm run check
+                  npm run types:check
+                  npm run translations:check
+
+            - name: Adding them back restores the committed files
+              run: |
+                  for module in $(git show HEAD:cms.modules.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).modules.join(' ')"); do
+                    npm run module:add -- "$module"
+                  done
+                  if [ -n "$(git status --porcelain -- cms.modules.json .env.example resources/js/shared)" ]; then
+                    git diff -- cms.modules.json .env.example resources/js/shared
+                    echo "::error::Removing and adding the modules back doesn't restore the committed files."
+                    exit 1
+                  fi
+
     frontend:
         name: Frontend (lint, types, translations, build)
         runs-on: ubuntu-latest

@@ -11,45 +11,45 @@ const examples = [
     {
         title: 'Live props',
         icon: 'i-lucide-refresh-cw',
-        href: route('admin.examples.clicks.index'),
+        href: route('examples.admin.clicks.index'),
         description:
             'A prop that reloads itself on every open copy of the page when an event is broadcast. No WebSocket code in Vue.',
     },
     {
         title: 'Events and connection status',
         icon: 'i-lucide-radio',
-        href: route('admin.examples.messages.index'),
+        href: route('examples.admin.messages.index'),
         description:
             'useRealtime on a private channel, to_others(), a public broadcast to the site, and useConnectionStatus.',
     },
     {
         title: 'Chat',
         icon: 'i-lucide-messages-square',
-        href: route('admin.examples.chat.index'),
+        href: route('examples.admin.chat.index'),
         description: 'A staff chat room: history, live messages, who is online and who is typing (whispers).',
     },
     {
         title: 'Presence',
         icon: 'i-lucide-users',
-        href: route('admin.examples.show', { example: 'presence' }),
+        href: route('examples.admin.show', { example: 'presence' }),
         description: 'usePresence: who else has this page open, as a reactive list.',
     },
     {
         title: 'Forms with live validation',
         icon: 'i-lucide-list-checks',
-        href: route('admin.examples.signups.create'),
+        href: route('examples.admin.signups.create'),
         description: 'Precognition: one set of Rust rules checks each field as it loses focus, and again on submit.',
     },
     {
         title: 'Typed requests',
         icon: 'i-lucide-arrow-left-right',
-        href: route('admin.examples.show', { example: 'http' }),
+        href: route('examples.admin.show', { example: 'http' }),
         description: 'useHttp with request and response types generated from Rust structs, and typed route names.',
     },
     {
         title: 'Interface building blocks',
         icon: 'i-lucide-layout-template',
-        href: route('admin.examples.show', { example: 'interface' }),
+        href: route('examples.admin.show', { example: 'interface' }),
         description:
             'PageMeta and PageActions, persistent layouts, ClientOnly, LocalTime, translations and typed routes.',
     },
