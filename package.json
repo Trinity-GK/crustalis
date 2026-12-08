@@ -48,7 +48,7 @@
         "@iconify/types": "^2.0.0",
         "@iconify/utils": "^3.1.8",
         "@playwright/test": "^1.65.2",
-        "@types/node": "^22.13.5",
+        "@types/node": "^26.6.11",
         "concurrently": "^10.0.6",
         "fontaine": "^0.8.2",
         "laravel-vite-plugin": "^3.2.0",
