@@ -78,6 +78,12 @@ pub trait Module: Sync {
     fn checks(&self, _config: &Config) -> Vec<Check> {
         Vec::new()
     }
+
+    /// Whether the module serves the site's home page. The core then leaves `/` out, and the module
+    /// adds it in [`Module::routes`] where `role.serves_site()`. Only one enabled module should.
+    fn serves_home(&self) -> bool {
+        false
+    }
 }
 
 /// A problem a module finds in its configuration, such as `Check::error("REVIEWS_API_KEY is empty")`.
