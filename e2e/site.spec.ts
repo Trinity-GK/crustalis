@@ -35,6 +35,21 @@ test('a page can be read in another language', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: '私たちについて' })).toBeVisible();
 });
 
+test('pages show their blocks and tags, and each tag lists its pages with a feed', async ({ page, request }) => {
+    await page.goto('/pages/about');
+    await expect(page.getByRole('heading', { level: 2, name: 'Want a site like this?' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Get in touch' })).toHaveAttribute('href', '/contact');
+
+    await page.getByRole('link', { name: 'Company' }).click();
+    await expect(page).toHaveURL(/\/tags\/company$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Company' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'About us' })).toBeVisible();
+
+    const feed = await request.get('/tags/company/feed.xml');
+    expect(feed.headers()['content-type']).toContain('application/atom+xml');
+    expect(await feed.text()).toContain('<title>About us</title>');
+});
+
 test('search finds live pages only', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Search' }).first().click();

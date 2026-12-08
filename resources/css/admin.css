@@ -2,6 +2,7 @@
 @import 'tailwindcss' source(none);
 @import '@nuxt/ui';
 @plugin '@tailwindcss/typography';
+@import './blocks.css';
 
 @source '../js/admin';
 @source '../js/shared';

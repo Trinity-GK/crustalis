@@ -6,6 +6,8 @@ Pages have a title, slug, excerpt, Markdown body and status (`draft` or `publish
 
 - **Nesting:** a page can have a parent page; its address then spells out the chain (`/pages/about/team`) and it shows a breadcrumb trail. Each page stores its full path ([page_paths.rs](../src/support/page_paths.rs)), recomputed whenever a slug or a parent changes, and any older path to a page redirects to the current one. Slugs stay unique site-wide, so the last segment always identifies the page.
 - **Scheduling:** a publisher can give a published page a publish time in the future. It stays hidden from visitors until then and goes live by itself; `pages:publish-scheduled` (every minute, `SCHEDULE_PUBLISH`) refreshes the cached lists, menus and sitemap when it does.
+- **Tags:** up to 10 per page, typed freely in the editor ([tags.rs](../src/support/tags.rs)). Names are tidied and matched by their address, so `Rust` and `rust` are one tag. A page shows its tags; each tag has a page at `/tags/{slug}` listing its live pages, newest first, and its own feed. Tags change with a direct save; changes sent for approval carry text only (like the parent page and publish time).
+- **Feeds:** `/feed.xml` (Atom) has the 20 newest live pages with their full, sanitized HTML; `/tags/{slug}/feed.xml` has one tag's. Every public page links the site feed in its `<head>`, tag pages their own too. Feeds are cached with the rest of the site.
 - **Revisions:** every save snapshots the previous version; the editor lists the last 20 and can restore one.
 - **Trash:** deleting moves a page to the trash for 30 days, then `cms:prune` removes it for good.
 - **Approval:** roles with `pages.edit` but not `pages.publish` can't change a live page directly. Their edits (and translation edits and restores) become a *pending change* that a publisher approves or rejects; the author can withdraw it. Approval re-checks the slug. Drafts are edited directly.
@@ -18,6 +20,29 @@ Each extra language in `APP_LOCALES` gets a tab in the editor. A translation has
 ## Markdown
 
 Bodies are rendered and sanitized on the server ([markdown.rs](../src/support/markdown.rs), `ammonia` allowlist). Raw HTML and scripts are stripped. The editor's preview calls the same renderer.
+
+**Blocks** ([blocks.rs](../src/support/blocks.rs)) are fenced blocks the renderer turns into a hero, a call to action or a gallery; the editor's *Insert block* menu writes them:
+
+````markdown
+```hero
+title: Welcome
+text: What this site is about.
+image: /storage/media/banner/large.png
+button: Get in touch | /contact
+```
+
+```cta
+title: Ready to start?
+button: Get in touch | /contact
+```
+
+```gallery
+/storage/media/one/large.png | A caption
+/storage/media/two/large.png
+```
+````
+
+Every value is escaped, links go through the same URL check as the rest of the page, and the sanitizer lets through only the blocks' own classes, so authors still can't style or script the page. Other fences (`rust`, `js`…) stay code samples.
 
 ## Media
 

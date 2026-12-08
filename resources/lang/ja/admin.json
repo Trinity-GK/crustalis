@@ -310,5 +310,17 @@
     "No passkeys yet.": "パスキーはまだありません。",
     "Last used :date": "最終使用 :date",
     "Never used": "未使用",
-    "Staff only. Every sign-in needs your 2FA code or a passkey.": "スタッフ専用です。ログインのたびに二要素認証のコードまたはパスキーが必要です。"
+    "Staff only. Every sign-in needs your 2FA code or a passkey.": "スタッフ専用です。ログインのたびに二要素認証のコードまたはパスキーが必要です。",
+    "Hero": "ヒーロー",
+    "Headline": "見出し",
+    "A sentence or two about it.": "1〜2文の説明。",
+    "Get in touch": "お問い合わせ",
+    "Call to action": "行動喚起",
+    "Ready to start?": "始めてみませんか？",
+    "One line on why.": "理由をひとこと。",
+    "Gallery": "ギャラリー",
+    "Caption": "キャプション",
+    "Insert block": "ブロックを挿入",
+    "Tags": "タグ",
+    "Up to 10. Each tag gets a page listing its pages, and a feed.": "最大10個。タグごとに、そのページ一覧とフィードが作られます。"
 }

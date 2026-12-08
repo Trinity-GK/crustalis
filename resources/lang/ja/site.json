@@ -170,5 +170,8 @@
     "Rename": "名前を変更",
     "Remove": "削除",
     "No passkeys yet.": "パスキーはまだありません。",
-    "Staff only. Every sign-in needs your 2FA code or a passkey.": "スタッフ専用です。ログインのたびに二要素認証のコードまたはパスキーが必要です。"
+    "Staff only. Every sign-in needs your 2FA code or a passkey.": "スタッフ専用です。ログインのたびに二要素認証のコードまたはパスキーが必要です。",
+    "Tags": "タグ",
+    "Tag": "タグ",
+    "Follow in a feed reader": "フィードリーダーで購読"
 }

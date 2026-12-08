@@ -11,6 +11,7 @@ mod passkey;
 mod personal_access_token;
 pub mod role;
 mod social_account;
+mod tag;
 mod user;
 
 pub use audit_log::AuditLog;
@@ -26,4 +27,5 @@ pub use passkey::Passkey;
 pub use personal_access_token::PersonalAccessToken;
 pub use role::{Permission, Role, RolePolicy};
 pub use social_account::SocialAccount;
+pub use tag::{Tag, TagLink};
 pub use user::{User, UserFactory, UserPolicy};

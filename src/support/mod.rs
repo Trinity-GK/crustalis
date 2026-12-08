@@ -1,9 +1,11 @@
 pub mod audit;
 pub mod backups;
+pub mod blocks;
 pub mod breached_passwords;
 pub mod content_cache;
 pub mod deployment_checks;
 pub mod documents;
+pub mod feeds;
 pub mod fingerprint;
 pub mod fonts;
 pub mod honeypot;
@@ -19,4 +21,5 @@ pub mod request_info;
 pub mod responsive_images;
 pub mod seo;
 pub mod settings;
+pub mod tags;
 pub mod two_factor;

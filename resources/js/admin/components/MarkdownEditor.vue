@@ -3,7 +3,7 @@
 // renders it) and an image picker for the media library. Both talk to JSON endpoints through
 // Inertia's useHttp with response types generated from Rust, the way Nuxt pages use useFetch.
 import { useHttp } from '@inertiajs/vue3';
-import { ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import { fileType, isImage, mediaMarkdown } from '@/admin/lib/media';
@@ -44,7 +44,54 @@ const textarea = useTemplateRef<{ textareaRef?: HTMLTextAreaElement }>('textarea
 
 /** Inserts the image's (or the document link's) Markdown at the cursor (or at the end) and returns to writing. */
 function insert(item: MediaItem): void {
-    const markdown = mediaMarkdown(item);
+    insertText(mediaMarkdown(item));
+    pickerOpen.value = false;
+}
+
+// Page blocks (src/support/blocks.rs): fenced blocks the server renders as a hero, call to action or gallery.
+const blocks = computed(() => [
+    [
+        {
+            label: t('Hero'),
+            icon: 'i-lucide-panel-top',
+            onSelect: () =>
+                insertText(
+                    [
+                        '```hero',
+                        `title: ${t('Headline')}`,
+                        `text: ${t('A sentence or two about it.')}`,
+                        'image: ',
+                        `button: ${t('Get in touch')} | /contact`,
+                        '```',
+                    ].join('\n'),
+                ),
+        },
+        {
+            label: t('Call to action'),
+            icon: 'i-lucide-megaphone',
+            onSelect: () =>
+                insertText(
+                    [
+                        '```cta',
+                        `title: ${t('Ready to start?')}`,
+                        `text: ${t('One line on why.')}`,
+                        `button: ${t('Get in touch')} | /contact`,
+                        '```',
+                    ].join('\n'),
+                ),
+        },
+        {
+            label: t('Gallery'),
+            icon: 'i-lucide-images',
+            onSelect: () =>
+                insertText(
+                    ['```gallery', `/storage/media/... | ${t('Caption')}`, '/storage/media/...', '```'].join('\n'),
+                ),
+        },
+    ],
+]);
+
+function insertText(markdown: string): void {
     const element = textarea.value?.textareaRef;
     const at = element ? element.selectionStart : body.value.length;
     const before = body.value.slice(0, at);
@@ -52,7 +99,6 @@ function insert(item: MediaItem): void {
     const spacer = before && !before.endsWith('\n\n') ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
 
     body.value = `${before}${spacer}${markdown}\n\n${after}`;
-    pickerOpen.value = false;
     mode.value = 'write';
 }
 </script>
@@ -75,13 +121,21 @@ function insert(item: MediaItem): void {
                 :loading="preview.processing"
                 @click="showPreview"
             />
+            <UDropdownMenu :items="blocks" class="ms-auto">
+                <UButton
+                    :label="t('Insert block')"
+                    icon="i-lucide-layout-template"
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                />
+            </UDropdownMenu>
             <UButton
                 :label="t('Insert image')"
                 icon="i-lucide-image-plus"
                 size="xs"
                 color="neutral"
                 variant="ghost"
-                class="ms-auto"
                 @click="openPicker"
             />
         </div>

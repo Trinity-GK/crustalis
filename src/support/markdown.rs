@@ -5,7 +5,9 @@
 use std::collections::HashSet;
 
 use ammonia::{Builder, UrlRelative};
-use pulldown_cmark::{Options, Parser, html};
+use pulldown_cmark::{CodeBlockKind, CowStr, Event, Options, Parser, Tag, TagEnd, html};
+
+use crate::support::blocks;
 
 pub fn to_safe_html(markdown: &str) -> String {
     let mut options = Options::empty();
@@ -15,9 +17,32 @@ pub fn to_safe_html(markdown: &str) -> String {
     options.insert(Options::ENABLE_HEADING_ATTRIBUTES);
 
     let mut unsafe_html = String::with_capacity(markdown.len() * 3 / 2);
-    html::push_html(&mut unsafe_html, Parser::new_ext(markdown, options));
+    html::push_html(&mut unsafe_html, with_blocks(Parser::new_ext(markdown, options)));
 
     sanitizer().clean(&unsafe_html).to_string()
+}
+
+/// Turns ```` ```hero ````, ```` ```cta ```` and ```` ```gallery ```` fences into their blocks (see
+/// `blocks`); other fences stay code samples.
+fn with_blocks<'a>(events: impl Iterator<Item = Event<'a>>) -> impl Iterator<Item = Event<'a>> {
+    let mut block: Option<(String, String)> = None;
+
+    events.filter_map(move |event| match (&mut block, event) {
+        (None, Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(info)))) if blocks::KINDS.contains(&info.trim()) => {
+            block = Some((info.trim().to_owned(), String::new()));
+            None
+        }
+        (Some((_, source)), Event::Text(text)) => {
+            source.push_str(&text);
+            None
+        }
+        (Some(_), Event::End(TagEnd::CodeBlock)) => {
+            let (kind, source) = block.take()?;
+            blocks::render(&kind, &source).map(|html| Event::Html(CowStr::from(html)))
+        }
+        (Some(_), _) => None,
+        (None, event) => Some(event),
+    })
 }
 
 fn sanitizer() -> Builder<'static> {
@@ -29,6 +54,12 @@ fn sanitizer() -> Builder<'static> {
         .link_rel(Some("noopener noreferrer nofollow"))
         .add_tag_attributes("input", ["type", "checked", "disabled"])
         .add_tags(["input"])
+        .add_allowed_classes("div", blocks::CLASSES[0].1.iter().copied())
+        .add_allowed_classes("h2", blocks::CLASSES[1].1.iter().copied())
+        .add_allowed_classes("p", blocks::CLASSES[2].1.iter().copied())
+        .add_allowed_classes("a", blocks::CLASSES[3].1.iter().copied())
+        .add_allowed_classes("img", blocks::CLASSES[4].1.iter().copied())
+        .add_allowed_classes("figure", blocks::CLASSES[5].1.iter().copied())
         // Inputs are only there for task-list checkboxes: no text or password fields on pages.
         .attribute_filter(|element, attribute, value| match (element, attribute) {
             ("input", "type") if value != "checkbox" => Some("checkbox".into()),
@@ -60,6 +91,34 @@ mod tests {
         for forbidden in ["<script", "onerror", "javascript:", "<iframe", "style="] {
             assert!(!html.contains(forbidden), "{forbidden} survived: {html}");
         }
+    }
+
+    #[test]
+    fn block_1_fences_become_blocks_with_escaped_values() {
+        let html = to_safe_html(
+            "```hero\ntitle: Hello <b>there</b>\ntext: Welcome\nimage: /storage/media/x/large.png\nbutton: Contact us | /contact\n```\n\n```cta\ntitle: Ready?\nbutton: Go | javascript:alert(1)\n```\n\n```gallery\n/a.png | First\n/b.png\n```\n\n```rust\nlet hero = 1;\n```",
+        );
+
+        assert!(html.contains(r#"<div class="not-prose cms-block cms-hero">"#), "{html}");
+        assert!(html.contains("Hello &lt;b&gt;there&lt;/b&gt;"), "{html}");
+        assert!(
+            html.contains(r#"<a class="cms-button" href="/contact" rel="noopener noreferrer nofollow">Contact us</a>"#),
+            "{html}"
+        );
+        assert!(!html.contains("javascript:"), "{html}");
+        assert!(html.contains(r#"<figcaption>First</figcaption>"#), "{html}");
+        assert!(
+            html.contains("<pre><code>let hero = 1;"),
+            "ordinary fences stay code: {html}"
+        );
+    }
+
+    #[test]
+    fn block_1_authors_cannot_use_other_classes() {
+        let html = to_safe_html(r#"<div class="cms-hero fixed inset-0">x</div> <p class="hidden">y</p>"#);
+
+        assert!(html.contains(r#"<div class="cms-hero">"#), "{html}");
+        assert!(!html.contains("inset-0") && !html.contains("hidden"), "{html}");
     }
 
     #[test]

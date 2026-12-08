@@ -6,10 +6,10 @@ use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
     account_exports, accounts, admin, api_docs, api_tokens, browser_sessions, contact_messages, dashboard,
-    email_verifications, examples, health, home, impersonations, locales, magic_link_logins, magic_links,
+    email_verifications, examples, feeds, health, home, impersonations, locales, magic_link_logins, magic_links,
     page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations, passkeys, password,
     password_confirmations, password_reset_links, password_resets, profile, recovery_codes, registrations, search, seo,
-    sessions, social_logins, two_factor, two_factor_challenges, two_factor_confirmations,
+    sessions, social_logins, tag_feeds, tags, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -61,6 +61,9 @@ fn site(route: &mut Router) {
     route
         .post("/contact", contact_messages::store)
         .middleware((precognitive, Throttle::per_minute(5).bucket("contact")));
+    route.get("/tags/{slug}", tags::show);
+    route.get("/feed.xml", feeds::show);
+    route.get("/tags/{slug}/feed.xml", tag_feeds::show);
     route.get("/sitemap.xml", seo::sitemap);
     route.get("/api/docs", api_docs::show);
     route.get("/robots.txt", seo::robots);

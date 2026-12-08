@@ -19,6 +19,7 @@ const props = defineProps<{
     changes?: PendingChange[];
     languages: { original: string; translations: string[] };
     parents: { id: number; title: string; path: string }[];
+    tags: string[];
     canPublish: boolean;
 }>();
 
@@ -41,6 +42,7 @@ const form = useForm(props.page ? 'put' : 'post', props.page ? `/admin/pages/${p
     status: (props.page?.status ?? 'draft') as PageStatus,
     published_at: toLocalInput(props.page?.published_at ?? null),
     parent_id: props.page?.parent_id ?? 0,
+    tags: [...props.tags],
 });
 
 // The page itself and the pages below it can't become its parent. `0` stands for none: a select
@@ -240,6 +242,15 @@ function submit(): void {
 
             <UFormField :label="t('Parent page')" name="parent_id" :help="parentHelp" :error="form.errors.parent_id">
                 <USelect v-model="form.parent_id" :items="parentOptions" class="w-full max-w-md" />
+            </UFormField>
+
+            <UFormField
+                :label="t('Tags')"
+                name="tags"
+                :help="t('Up to 10. Each tag gets a page listing its pages, and a feed.')"
+                :error="form.errors.tags"
+            >
+                <UInputTags v-model="form.tags" :max="10" class="w-full max-w-md" />
             </UFormField>
 
             <UFormField

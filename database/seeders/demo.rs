@@ -6,6 +6,7 @@ use laravel::db::seeder;
 use laravel::model::create;
 
 use crate::models::{MenuItem, Page, PageChange, PageStatus, PageTranslation, Proposal, Role, User};
+use crate::support::tags;
 
 /// The password of every demo account. Local test data only.
 pub const DEMO_PASSWORD: &str = "Demo-Password-2026";
@@ -43,11 +44,15 @@ pub async fn demo() -> laravel::Result<()> {
         title: "About us",
         slug: "about",
         excerpt: "Who we are and what we do.",
-        body: "## Our story\n\nWe build **fast, secure** websites.\n\n- Rust on the server\n- Vue in the browser",
+        body: "## Our story\n\nWe build **fast, secure** websites.\n\n- Rust on the server\n- Vue in the browser\n\n```cta\ntitle: Want a site like this?\ntext: Tell us what you need.\nbutton: Get in touch | /contact\n```",
         status: PageStatus::Published,
         published_at: laravel::now(),
     })
     .await?;
+    about
+        .tags()
+        .sync(tags::ids_for(&["Company".to_owned(), "Rust".to_owned()]).await?)
+        .await?;
 
     create!(PageTranslation {
         page_id: about.id,
@@ -67,7 +72,7 @@ pub async fn demo() -> laravel::Result<()> {
             title: "About us",
             slug: "about",
             excerpt: Some("Who we are, what we do, and how to reach us.".to_owned()),
-            body: "## Our story\n\nWe build **fast, secure** websites.\n\n- Rust on the server\n- Vue in the browser\n\n## Contact\n\nWrite to hello@example.test.",
+            body: "## Our story\n\nWe build **fast, secure** websites.\n\n- Rust on the server\n- Vue in the browser\n\n## Contact\n\nWrite to hello@example.test.\n\n```cta\ntitle: Want a site like this?\ntext: Tell us what you need.\nbutton: Get in touch | /contact\n```",
         },
     )
     .await?;

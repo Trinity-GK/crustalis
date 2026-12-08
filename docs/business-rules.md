@@ -114,6 +114,14 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **PAGE-10** A page is written in the default language (`APP_LOCALE`) at `/pages/{path}` and can have one translation per other language at `/{locale}/pages/{path}`. A translation is visible exactly when its page is: drafts and trashed pages return `404` in every language. Each version links to the others and carries `hreflang` tags, the sitemap lists every version, and the home page shows each page in the visitor's language when it has that translation.
 - **PAGE-11** A translation's slug is unique within its language. Only staff who can edit the page can translate it, and only into supported languages other than the default.
 
+- **TAG-1** Tag names are trimmed and their inner spaces collapsed; names with the same address (`Release notes`, `release  NOTES`) are one tag, and an existing tag keeps its name. A page has at most 10 tags, each up to 40 characters.
+- **TAG-2** Saving a page with a list of tags sets exactly those tags; tags left out are removed from the page.
+- **TAG-3** A live page shows its tags, each linking to `/tags/{slug}`, which lists that tag's live pages, newest first (50 at most).
+- **TAG-4** A tag with no live pages has no page and no feed (`404`), so drafts don't leak through their tags. The sitemap lists the tags that have live pages.
+- **FEED-1** `/feed.xml` and `/tags/{slug}/feed.xml` are Atom feeds of the 20 newest live pages (site-wide or under the tag); drafts, scheduled and trashed pages never appear. Public pages link the feed in their `<head>`.
+- **FEED-2** Feed entries carry the page's HTML from the same sanitizer as the page itself.
+- **BLOCK-1** ```` ```hero ````, ```` ```cta ```` and ```` ```gallery ```` fences in a page body render as blocks; their values are escaped, their links pass the page's URL check (no `javascript:`), and only the blocks' own classes survive sanitizing, also in raw HTML. Other fences stay code.
+
 ## Media, settings and SEO
 
 - **MEDIA-1** Image uploads must decode as a JPEG, PNG, GIF or WebP no larger than 10 MB, 12,000 px a side and 40 megapixels in total (checked before decoding). They are re-encoded, which strips metadata such as GPS, and a 400 px thumbnail and 1,600 px large version are made. Anything else is refused.

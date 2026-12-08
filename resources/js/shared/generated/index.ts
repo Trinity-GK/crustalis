@@ -26,6 +26,7 @@ export type * from './PageChange';
 export type * from './PageCrumb';
 export type * from './PageRevision';
 export type * from './PageStatus';
+export type * from './PageTag';
 export type * from './PageTranslation';
 export type * from './Passkey';
 export type * from './PendingChange';

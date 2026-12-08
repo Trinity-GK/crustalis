@@ -1,14 +1,14 @@
 use laravel::auth::{Access, policy};
 use laravel::db::Builder;
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::search::Searchable;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::models::User;
 use crate::models::role::Permission;
+use crate::models::{Tag, User};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum, TS)]
 #[serde(rename_all = "snake_case")]
@@ -47,6 +47,10 @@ pub struct Page {
     pub created_at: Timestamp,
     #[ts(type = "string")]
     pub updated_at: Timestamp,
+
+    #[belongs_to_many]
+    #[ts(skip)]
+    pub tags: BelongsToMany<Tag>,
 }
 
 /// Site search (`/search`) finds live pages only: drafts and the trash never show up.

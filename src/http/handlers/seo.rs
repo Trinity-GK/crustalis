@@ -3,7 +3,7 @@
 
 use laravel::prelude::*;
 
-use crate::models::{LocalizedPage, Page as CmsPage, PageTranslation};
+use crate::models::{LocalizedPage, Page as CmsPage, PageTranslation, Tag};
 use crate::support::content_cache;
 
 pub async fn sitemap() -> laravel::Result<Response> {
@@ -61,6 +61,14 @@ async fn build_sitemap() -> laravel::Result<String> {
 
             xml.push_str("</url>\n");
         }
+    }
+
+    for tag in Tag::in_use().order_by(Tag::id).get().await? {
+        xml.push_str(&format!(
+            "  <url><loc>{}{}</loc></url>\n",
+            escape(&base),
+            escape(&tag.link().url)
+        ));
     }
 
     xml.push_str("</urlset>\n");

@@ -12,7 +12,7 @@ use crate::models::{
 };
 use crate::support::audit::Entry;
 use crate::support::i18n::LocaleConfig;
-use crate::support::page_paths;
+use crate::support::{content_cache, page_paths, tags};
 use ts_rs::TS;
 
 #[laravel::input(fills = CmsPage)]
@@ -32,6 +32,10 @@ pub struct NewPage {
     published_at: Option<Timestamp>,
     #[validate(exists(CmsPage::id))]
     parent_id: Option<u64>,
+    #[fill(skip)]
+    #[serde(default)]
+    #[validate(max_items(10), each(max_length(40)))]
+    tags: Vec<String>,
 }
 
 #[laravel::input(fills = CmsPage)]
@@ -51,6 +55,10 @@ pub struct EditPage {
     published_at: Option<Timestamp>,
     #[validate(exists(CmsPage::id))]
     parent_id: Option<u64>,
+    #[fill(skip)]
+    #[serde(default)]
+    #[validate(max_items(10), each(max_length(40)))]
+    tags: Vec<String>,
 }
 
 #[laravel::query]
@@ -107,6 +115,7 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
         "admin/pages/Form",
         props! {
             "page" => None::<CmsPage>,
+            "tags" => Vec::<String>::new(),
             "revisions" => Vec::<PageRevision>::new(),
             "translations" => Vec::<PageTranslation>::new(),
             "languages" => languages(),
@@ -135,9 +144,11 @@ pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<N
     let page = create!(CmsPage {
         author_id: user.id,
         published_at,
-        ..input
+        ..&input
     })
     .await?;
+    page.tags().sync(tags::ids_for(&input.tags).await?).await?;
+    content_cache::changed().await?;
 
     Entry::new("page.created", format!("Created page “{}”", page.title))
         .by(user.id)
@@ -165,6 +176,7 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
         "admin/pages/Form",
         props! {
             "translations" => PageTranslation::of(&page).await?,
+            "tags" => page.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
             "changes" => pending_changes(&page).await?,
             page,
             revisions,
@@ -207,7 +219,9 @@ pub async fn update(
     PageRevision::snapshot(&page, Some(user.id)).await?;
 
     let was = page.status;
-    update!(page { published_at, ..input }).await?;
+    update!(page { published_at, ..&input }).await?;
+    page.tags().sync(tags::ids_for(&input.tags).await?).await?;
+    content_cache::changed().await?;
 
     let event = match (was, page.status) {
         (PageStatus::Draft, PageStatus::Published) => "page.published",

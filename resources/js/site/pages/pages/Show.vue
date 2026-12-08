@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { EyeOff, Languages } from '@lucide/vue';
+import { EyeOff, Languages, Tag } from '@lucide/vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription } from '@/site/components/ui/alert';
-import type { LocalizedPage, PageAlternate, PageCrumb } from '@/shared/types';
+import type { LocalizedPage, PageAlternate, PageCrumb, PageTag } from '@/shared/types';
 import { formatDate, LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 
 const { t, locale } = useI18n();
@@ -13,6 +13,7 @@ const props = defineProps<{
     page: LocalizedPage;
     alternates: PageAlternate[];
     ancestors: PageCrumb[];
+    tags: PageTag[];
     bodyHtml: string;
 }>();
 
@@ -95,6 +96,20 @@ function absolute(path: string): string {
             <!-- bodyHtml is Markdown rendered and allowlist-sanitized on the server (src/support/markdown.rs). -->
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div class="prose prose-zinc max-w-none dark:prose-invert prose-a:text-primary" v-html="bodyHtml" />
+
+            <footer v-if="tags.length" class="mt-10 flex flex-wrap items-center gap-2 border-t pt-6 text-sm">
+                <Tag class="size-4 text-muted-foreground" />
+                <span class="sr-only">{{ t('Tags') }}</span>
+                <Link
+                    prefetch
+                    v-for="tag in tags"
+                    :key="tag.url"
+                    :href="tag.url"
+                    class="rounded-full border px-3 py-1 text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+                >
+                    {{ tag.name }}
+                </Link>
+            </footer>
         </article>
     </SiteLayout>
 </template>

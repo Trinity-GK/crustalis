@@ -4,7 +4,9 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::models::{LocalizedPage, Page as CmsPage, PagePolicy, PageRedirect, PageTranslation, User, page_path};
+use crate::models::{
+    LocalizedPage, Page as CmsPage, PagePolicy, PageRedirect, PageTranslation, Tag, TagLink, User, page_path,
+};
 use crate::support::{content_cache, markdown, page_paths, responsive_images, seo};
 
 /// A language the page can be read in, for the language links and `hreflang` tags.
@@ -31,6 +33,8 @@ struct Rendered {
     alternates: Vec<Alternate>,
     #[serde(default)]
     ancestors: Vec<Crumb>,
+    #[serde(default)]
+    tags: Vec<TagLink>,
 }
 
 /// `/pages/{path}`. Slugs are unique, so the last segment finds the page; any other path to it
@@ -95,6 +99,7 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
             page,
             "alternates" => rendered.alternates,
             "ancestors" => rendered.ancestors,
+            "tags" => rendered.tags,
             "bodyHtml" => rendered.body_html,
         },
     ))
@@ -120,6 +125,7 @@ async fn build(original: &CmsPage, page: &LocalizedPage) -> laravel::Result<Rend
         body_html: responsive_images::enhance(&markdown::to_safe_html(&page.page.body)).await?,
         alternates,
         ancestors: ancestors(original, &page.locale).await?,
+        tags: original.tags().get().await?.iter().map(Tag::link).collect(),
     })
 }
 

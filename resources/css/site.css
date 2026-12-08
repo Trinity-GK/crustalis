@@ -2,6 +2,7 @@
 @import 'tailwindcss' source(none);
 @import 'tw-animate-css';
 @plugin '@tailwindcss/typography';
+@import './blocks.css';
 
 @source '../js/site';
 @source '../js/shared';
