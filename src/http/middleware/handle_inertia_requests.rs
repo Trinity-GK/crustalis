@@ -103,6 +103,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     view_audit: has(Permission::AuditView),
                     view_csp_reports: has(Permission::CspReportsView),
                     manage_system: has(Permission::SystemManage),
+                    import_content: has(Permission::ContentImport),
                 },
                 user,
                 permissions,
@@ -237,6 +238,7 @@ pub struct Can {
     view_audit: bool,
     view_csp_reports: bool,
     manage_system: bool,
+    import_content: bool,
 }
 
 fn secure_origin(url: &str) -> bool {

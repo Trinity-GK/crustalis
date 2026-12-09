@@ -45,6 +45,7 @@ The first release, to be tagged `v0.1.0`.
 - A WebP fallback after AVIF for `<Image>` and Markdown images, blurred placeholders shown until an image loads (`media:placeholders` fills them in for existing media), and named image presets (`<Image preset="hero">`) defined once in `resources/js/shared/image-presets.json`.
 - Content-Security-Policy violation reports: the policy reports to `/csp-reports` (`report-to` and `report-uri`). Reports are counted per directive, blocked origin and page, without IP addresses, and listed under Admin → CSP reports for roles with the new `csp_reports.view` permission. `cms:prune` deletes those not seen for 30 days.
 - Editing locks: one editor at a time per page or entry, with "Take over", locks that lapse when the editor leaves or goes idle, and saves refused when the page changed since it was opened.
+- Importing from WordPress (a WXR export) and Markdown files with front matter: pages, posts, dates, parents, tags, authors, featured and inline images, and redirects from the old addresses. A dry-run summary first, then a queued run with progress under Admin → Import (new `content.import` permission), or `import:wordpress` / `import:markdown` on the server. Safe to re-run. See docs/importing.md.
 
 ### Upgrade notes
 

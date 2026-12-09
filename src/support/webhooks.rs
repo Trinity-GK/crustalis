@@ -183,6 +183,11 @@ pub fn check_url(url: &str) -> Result<(), &'static str> {
     if url.scheme() != "https" {
         return Err("Only https:// addresses are allowed.");
     }
+    check_host(&url)
+}
+
+/// Whether `url` names a host on the public internet, by name or by address, without credentials.
+pub fn check_host(url: &url::Url) -> Result<(), &'static str> {
     if !url.username().is_empty() || url.password().is_some() {
         return Err("Leave the username and password out of the address.");
     }

@@ -48,6 +48,7 @@ const items = computed<NavigationMenuItem[][]>(() => [
         ...entry(t('Settings'), 'i-lucide-settings', '/admin/settings', can.value.manageSettings),
         ...entry(t('Webhooks'), 'i-lucide-webhook', '/admin/webhooks', can.value.manageSettings),
         ...entry(t('Scripts'), 'i-lucide-cookie', '/admin/scripts', can.value.manageSettings),
+        ...entry(t('Import'), 'i-lucide-file-up', '/admin/imports', can.value.importContent),
         ...entry(t('Audit log'), 'i-lucide-scroll-text', '/admin/audit', can.value.viewAudit),
         ...entry(t('CSP reports'), 'i-lucide-shield-alert', '/admin/csp-reports', can.value.viewCspReports),
         ...entry(t('System'), 'i-lucide-server', '/admin/system', can.value.manageSystem),

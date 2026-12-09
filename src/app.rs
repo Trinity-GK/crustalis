@@ -3,7 +3,9 @@ use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
 use crate::config::cms::Cms;
-use crate::http::middleware::{HandleInertiaRequests, ensure_account_is_active, security_headers, share_fonts};
+use crate::http::middleware::{
+    HandleInertiaRequests, ensure_account_is_active, imported_redirects, security_headers, share_fonts,
+};
 use crate::models::User;
 use crate::routes;
 use crate::support::deployment_checks;
@@ -57,6 +59,7 @@ pub fn configure() -> ApplicationBuilder {
 
             middleware.web(|web| {
                 web.append(ensure_account_is_active)
+                    .append(imported_redirects)
                     .append(crate::support::analytics::count_page_views)
                     .append(set_locale)
                     .append(translate_messages)

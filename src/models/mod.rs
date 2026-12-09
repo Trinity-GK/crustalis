@@ -1,5 +1,6 @@
 mod audit_log;
 mod contact_message;
+mod content_import;
 mod csp_report;
 mod link;
 mod media;
@@ -22,6 +23,7 @@ mod webhook;
 
 pub use audit_log::AuditLog;
 pub use contact_message::{ContactMessage, ContactMessageFactory};
+pub use content_import::{ContentImport, ContentImportLink, ContentImportRedirect};
 pub use csp_report::{
     CspReport, MAX_KINDS as CSP_REPORT_KINDS, RETENTION_DAYS as CSP_REPORT_RETENTION_DAYS, Violation,
 };

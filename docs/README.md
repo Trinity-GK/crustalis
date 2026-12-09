@@ -17,6 +17,7 @@ A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one
 | [Operations](operations.md) | Off-site encrypted backups, uptime monitors, heartbeat, error reporting: what to set up on your side |
 | [Versions and upgrading](upgrading.md) | Semantic versioning, the CHANGELOG, upgrading safely, making a release |
 | [Testing](testing.md) | Test layout, fakes, checks CI runs |
+| [Importing](importing.md) | Bringing pages and posts over from WordPress or Markdown files |
 | [Modules](modules.md) | Optional features in `modules/`: adding, removing and writing one |
 | [Examples](examples.md) | The example pages (a module) and what each one teaches |
 | [Business rules](business-rules.md) | Every rule the app enforces, each with the test that proves it |

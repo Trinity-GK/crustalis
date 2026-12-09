@@ -298,6 +298,56 @@ fn encode(image: &DynamicImage, format: ImageFormat) -> Result<Vec<u8>, ImageErr
     Ok(bytes)
 }
 
+/// Saves a processed image to the media disk (original, large and thumbnail) and the library, and
+/// queues its resized copies so the first visitors don't wait.
+pub async fn store(
+    processed: Processed,
+    original_name: &str,
+    alt: Option<String>,
+    uploaded_by: Option<u64>,
+) -> laravel::Result<crate::models::Media> {
+    use laravel::model::create;
+
+    let directory = laravel::str::Ulid::new().to_string().to_lowercase();
+    let disk_name = laravel::config()
+        .section::<crate::config::cms::Cms>()
+        .media_disk
+        .clone();
+    let disk = laravel::storage::disk(&disk_name)?;
+
+    for (variant, data) in [
+        ("original", &processed.original),
+        ("large", &processed.large),
+        ("thumb", &processed.thumb),
+    ] {
+        disk.put(
+            &format!("media/{directory}/{variant}.{}", processed.extension),
+            data.as_slice(),
+        )
+        .await?;
+    }
+
+    let media = create!(crate::models::Media {
+        uploaded_by,
+        disk: &disk_name,
+        directory: &directory,
+        original_name,
+        mime: processed.mime,
+        size: i64::try_from(processed.original.len()).unwrap_or(i64::MAX),
+        width: i32::try_from(processed.width).unwrap_or(i32::MAX),
+        height: i32::try_from(processed.height).unwrap_or(i32::MAX),
+        alt,
+        placeholder: Some(processed.placeholder.clone()),
+    })
+    .await?;
+
+    crate::support::image_sizes::PrepareImageSizes { media: media.clone() }
+        .dispatch()
+        .await?;
+
+    Ok(media)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

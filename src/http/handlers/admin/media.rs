@@ -9,7 +9,6 @@ use serde::Serialize;
 use crate::config::cms::Cms;
 use crate::models::{ImageSources, Media, MediaUrls, Permission, User};
 use crate::support::audit::Entry;
-use crate::support::image_sizes::PrepareImageSizes;
 use crate::support::{documents, images};
 use ts_rs::TS;
 
@@ -81,44 +80,13 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
         Err(error) => invalid!(file => error.to_string()),
     };
 
-    let directory = laravel::str::Ulid::new().to_string().to_lowercase();
-    let disk_name = laravel::config().section::<Cms>().media_disk.clone();
-    let disk = storage::disk(&disk_name)?;
-
-    for (variant, data) in [
-        ("original", &processed.original),
-        ("large", &processed.large),
-        ("thumb", &processed.thumb),
-    ] {
-        disk.put(
-            &format!("media/{directory}/{variant}.{}", processed.extension),
-            data.as_slice(),
-        )
-        .await?;
-    }
-
-    let media = create!(Media {
-        uploaded_by: user.id,
-        disk: &disk_name,
-        directory: &directory,
-        original_name: &original_name,
-        mime: processed.mime,
-        size: i64::try_from(processed.original.len()).unwrap_or(i64::MAX),
-        width: i32::try_from(processed.width).unwrap_or(i32::MAX),
-        height: i32::try_from(processed.height).unwrap_or(i32::MAX),
-        alt: input.alt.clone(),
-        placeholder: Some(processed.placeholder.clone()),
-    })
-    .await?;
+    let media = images::store(processed, &original_name, input.alt.clone(), Some(user.id)).await?;
 
     Entry::new("media.uploaded", format!("Uploaded {original_name}"))
         .by(user.id)
         .on("media", media.id)
         .record()
         .await;
-
-    // Make the copies for phones, tablets and screens now, so the first visitors don't wait.
-    PrepareImageSizes { media }.dispatch().await?;
 
     inertia::flash("toast", "Image uploaded.")?;
 

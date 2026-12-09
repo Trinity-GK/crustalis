@@ -21,6 +21,7 @@ pub mod image_providers;
 pub mod image_sizes;
 pub mod images;
 pub mod link_checker;
+pub mod importing;
 pub mod markdown;
 pub mod menus;
 pub mod og_images;

@@ -1,6 +1,8 @@
 pub mod audit_logs;
 pub mod calendar;
 pub mod contact_messages;
+pub mod content_import_runs;
+pub mod content_imports;
 pub mod csp_reports;
 pub mod dashboard;
 pub mod entries;

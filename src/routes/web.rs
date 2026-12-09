@@ -430,6 +430,17 @@ fn admin(route: &mut Router) {
                 .middleware(require_permission(Permission::CspReportsView));
 
             route
+                .middleware(require_permission(Permission::ContentImport))
+                .group(|route| {
+                    route.get("/imports", admin::content_imports::index);
+                    route
+                        .post("/imports", admin::content_imports::store)
+                        .middleware(Throttle::per_minute(10).bucket("imports"));
+                    route.get("/imports/{content_import}", admin::content_imports::show);
+                    route.post("/imports/{content_import}/run", admin::content_import_runs::store);
+                });
+
+            route
                 .middleware(require_permission(Permission::SystemManage))
                 .group(|route| {
                     route.get("/system", admin::system::show);
