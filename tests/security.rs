@@ -140,6 +140,32 @@ async fn perm_5_renaming_a_role_keeps_its_users(app: Application) -> laravel::Re
     Ok(())
 }
 
+/// A removed module's permission stays in the roles that hold it, even when they're edited
+/// meanwhile, so adding the module back (or upgrading without it for a while) loses no grants.
+#[laravel::test]
+async fn perm_6_editing_a_role_keeps_unknown_permissions(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let role = create!(Role {
+        key: "support",
+        name: "Support",
+        permissions: r#"["admin.access","pages.view","gone_module.manage"]"#,
+    })
+    .await?;
+
+    app.put(format!("/admin/roles/{}", role.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(role_form("support", &["admin.access"]))
+        .await
+        .assert_redirect();
+
+    let stored = role.fresh().await?.unwrap().permissions;
+    assert!(stored.contains("gone_module.manage"), "{stored}");
+    assert!(!stored.contains("pages.view"), "{stored}");
+
+    Ok(())
+}
+
 // --- HTTP-1: client IPs behind a trusted proxy ---------------------------------------------------
 
 async fn failed_login_ip(app: &Application) -> laravel::Result<Option<String>> {

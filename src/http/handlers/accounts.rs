@@ -37,11 +37,9 @@ pub async fn destroy(
 
     let id = user.id;
 
+    user.erase().await?;
     auth.logout().await?;
     emit!(Logout { user_id: id });
-
-    crate::modules::forget(&user).await?;
-    user.delete().await?;
 
     Entry::new("user.self_deleted", "Deleted their own account")
         .on("user", id)

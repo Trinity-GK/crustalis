@@ -206,7 +206,7 @@ pub async fn destroy(Authenticated(admin): Authenticated<User>, user: User) -> l
     admin.authorize(UserPolicy::delete, &user).await?;
 
     let (id, email) = (user.id, user.email.clone());
-    user.delete().await?;
+    user.erase().await?;
 
     Entry::new("user.deleted", format!("Deleted user {email}"))
         .by(admin.id)

@@ -266,6 +266,25 @@ async fn contact_messages_are_in_the_data_export_and_go_with_the_account(app: Ap
     Ok(())
 }
 
+/// An admin deleting someone (an erasure request, say) deletes what modules keep too.
+#[laravel::test]
+async fn contact_messages_go_when_an_admin_deletes_the_account(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let user = create!(User::factory() { email: "ada@example.com" }).await?;
+    create!(ContactMessage::factory() { email: "ada@example.com" }).await?;
+
+    app.delete(format!("/admin/users/{}", user.id))
+        .acting_as(&admin)
+        .with_session(app::testing::sudo())
+        .await
+        .assert_redirect();
+
+    assert_eq!(ContactMessage::query().count().await?, 0);
+    assert!(User::find(user.id).await?.is_none());
+
+    Ok(())
+}
+
 /// Anyone can sign up with someone else's address: until it's confirmed, the messages sent from it
 /// are neither shown to nor deleted with that account.
 #[laravel::test]

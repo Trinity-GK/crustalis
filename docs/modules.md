@@ -107,7 +107,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `dashboard(user)` | A card on the admin overview: a future yielding the data (or `None`, to leave it out), shown by the module's `resources/js/admin/DashboardCard.vue` as its `data` prop. Check permissions here. |
 | `editor_panel(page, user)` | A panel in the page and entry editors: a future yielding the data (or `None`, to leave it off that page), shown by the module's `resources/js/admin/EditorPanel.vue` with `data` and `page-id` props. Check permissions here. The previews module's links are one. |
 | `personal_data(user)` | What the module keeps about a person (by id, or by email through `user.verified_email()`, never the unconfirmed address), added to their data export under the module's name; `None` when nothing. Leave out secrets. Asked of every installed module, on or off. |
-| `forget(user)` | Deletes what the module keeps about a person, just before they delete their own account. Asked of every installed module, on or off. A module that stores anything about people should implement both. |
+| `forget(user)` | Deletes what the module keeps about a person when their account is deleted, by them or by an admin, in the same transaction as the account (an error leaves everything as it was). Asked of every installed module, on or off. A module that stores anything about people should implement both. |
 | `csp_reports()` | The path browsers should report policy violations to. The core adds it to the policy (`report-uri`, and `report-to` through `Reporting-Endpoints`) on both services; with no module naming one, the policy asks for no reports. |
 | `api_routes(route, role)` | Routes under `/api`, like `routes` for the web. The api module's token-authenticated endpoints are here. |
 | `head(bundle)` | Fixed tags for the `<head>` of every page of `site` or `admin`, such as the web_app module's manifest link. Never built from input; only added while the module is on. |
@@ -122,7 +122,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 
 ### Permissions
 
-Check a module permission like a core one: `require_permission(MANAGE)` on routes, or `user.can_do(MANAGE).await?` in a handler, with `pub const MANAGE: Permission = Permission::Module("reviews.manage");`. In Vue, `page.props.auth.permissions.includes('reviews.manage')`. Translate the label in the module's `lang/<locale>/server.json` (`messages`). Roles store permission keys, so removing a module leaves its keys in the roles that had them; they grant nothing until it's added back, and saving such a role drops them.
+Check a module permission like a core one: `require_permission(MANAGE)` on routes, or `user.can_do(MANAGE).await?` in a handler, with `pub const MANAGE: Permission = Permission::Module("reviews.manage");`. In Vue, `page.props.auth.permissions.includes('reviews.manage')`. Translate the label in the module's `lang/<locale>/server.json` (`messages`). Roles store permission keys, so removing a module leaves its keys in the roles that had them; they grant nothing until it's added back, and editing such a role meanwhile keeps them.
 
 ### Settings
 
