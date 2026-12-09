@@ -3,6 +3,7 @@ use std::io::Cursor;
 use app::models::{Media, User};
 use laravel::http::client::Attachment;
 use laravel::model::create;
+use laravel::queue;
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -58,6 +59,8 @@ async fn image_5_img_serves_webp_except_for_gifs(app: Application) -> laravel::R
 
 #[laravel::test]
 async fn image_5_uploads_store_a_placeholder_and_old_media_is_backfilled(app: Application) -> laravel::Result<()> {
+    // Every size is made by PrepareImageSizes, tested on its own in tests/image_sizes.rs.
+    let _queue = queue::fake();
     storage::fake("public")?;
     let editor = User::factory().editor().with_two_factor().create().await?;
 

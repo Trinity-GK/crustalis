@@ -1,7 +1,7 @@
 include = [{ path = "config.local.toml", optional = true }]
 
 [build]
-build-dir = "{cargo-cache-home}/build/laravel-rust"
+build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"
 
 # `cargo test export_bindings` writes TypeScript types for Rust structs here (see `npm run types:generate`).
 [env]

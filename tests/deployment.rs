@@ -3,6 +3,7 @@ use app::models::{Media, User};
 use app::support::{backups, deployment_checks};
 use app::testing::sudo;
 use laravel::http::client::Attachment;
+use laravel::queue;
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -57,6 +58,8 @@ fn single_server() -> Application {
 
 #[laravel::test(app = object_storage)]
 async fn dep_1_uploads_go_to_the_media_disk_and_are_served_from_media_url(app: Application) -> laravel::Result<()> {
+    // Every size is made by PrepareImageSizes, tested on its own in tests/image_sizes.rs.
+    let _queue = queue::fake();
     let bucket = storage::fake("s3")?;
     let editor = User::factory().editor().with_two_factor().create().await?;
 
