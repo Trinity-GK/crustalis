@@ -286,7 +286,7 @@ mod tests {
 
     #[test]
     fn history_is_encrypted_only_where_browsers_allow_it() {
-        assert!(secure_origin("https://www.trinity-gk.io"));
+        assert!(secure_origin("https://www.example.com"));
         assert!(secure_origin("http://localhost:8001"));
         assert!(secure_origin("http://127.0.0.1:8000"));
         assert!(!secure_origin("http://192.168.0.34:8000"));
