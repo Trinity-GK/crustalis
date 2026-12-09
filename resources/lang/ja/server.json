@@ -355,7 +355,6 @@
         "The byline must be a single line of text.": "執筆者は1行で入力してください。",
         "The last reviewed must be a date.": "最終確認日は日付で入力してください。",
         "Choose an image from the media library.": "メディアライブラリから画像を選んでください。",
-        "View Content-Security-Policy violation reports": "Content-Security-Policy違反レポートを閲覧",
         "Choose 1, 7 or 30 days.": "1日・7日・30日から選んでください。",
         "Preview link created.": "プレビューリンクを作成しました。",
         "Preview link revoked.": "プレビューリンクを取り消しました。",

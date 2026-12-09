@@ -25,6 +25,8 @@
         "modules/newsletter/resources/js/**/*.vue",
         "modules/comments/resources/js/**/*.ts",
         "modules/comments/resources/js/**/*.vue",
+        "modules/csp_reports/resources/js/**/*.ts",
+        "modules/csp_reports/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

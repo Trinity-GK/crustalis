@@ -1,7 +1,9 @@
 //! Browsers report Content-Security-Policy violations to /csp-reports; staff with
-//! `csp_reports.view` read them in the admin, and `cms:prune` drops old ones.
+//! `csp_reports.view` read them in the admin, and `csp-reports:prune` drops old ones.
 
-use app::models::{CspReport, User};
+use app::models::User;
+use app::modules::csp_reports::models::CspReport;
+use app::testing::with_module;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
@@ -130,7 +132,7 @@ async fn csp_7_only_staff_with_the_permission_see_reports(app: Application) -> l
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .component("admin/CspReports")
+        .component("admin/csp-reports/Index")
         .equals("reports.data.0.blocked", "https://evil.example")
         .equals("reports.data.0.count", 1);
 
@@ -149,4 +151,36 @@ async fn csp_8_the_policy_says_where_to_report(app: Application) {
         .assert_header_contains("content-security-policy", "/csp-reports; report-to csp")
         .assert_header_contains("reporting-endpoints", r#"csp="http"#)
         .assert_header_contains("reporting-endpoints", r#"/csp-reports""#);
+}
+
+fn switched_off() -> Application {
+    with_module("csp_reports", false).with_env("APP_DEBUG", "false").create()
+}
+
+#[laravel::test(app = switched_off)]
+async fn csp_9_switched_off_the_policy_names_no_endpoint(app: Application) {
+    let response = app.get("/").await;
+    response.assert_header_contains("content-security-policy", "default-src 'self'");
+    let policy = response.header("content-security-policy").unwrap_or_default();
+    assert!(!policy.contains("report-uri"), "{policy}");
+    assert!(response.header("reporting-endpoints").is_none());
+
+    app.post("/csp-reports")
+        .header("content-type", "application/csp-report")
+        .body(REPORT_URI.to_owned())
+        .await
+        .assert_not_found();
+}
+
+#[laravel::test]
+async fn csp_10_old_reports_are_pruned_on_the_kernels_schedule(app: Application) {
+    app.command("schedule:list --json")
+        .await
+        .assert_successful()
+        .assert_output_contains("csp-reports:prune");
+
+    app.command("csp-reports:prune")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Deleted 0 old CSP report(s).");
 }

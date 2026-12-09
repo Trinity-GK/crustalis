@@ -1,16 +1,16 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::{LimitBody, PreventRequestForgery, Throttle};
+use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
     account_exports, accounts, admin, api_docs, api_tokens, browser_sessions, consent_records, contact_messages,
-    csp_reports, dashboard, email_verifications, feeds, health, home, image_variants, impersonations, locales,
-    magic_link_logins, magic_links, og_images, page_previews, page_translations, pages, passkey_challenges,
-    passkey_logins, passkey_registrations, passkeys, password, password_confirmations, password_reset_links,
-    password_resets, posts, profile, recovery_codes, registrations, search, seo, sessions, social_logins, tag_feeds,
-    tags, two_factor, two_factor_challenges, two_factor_confirmations, web_app,
+    dashboard, email_verifications, feeds, health, home, image_variants, impersonations, locales, magic_link_logins,
+    magic_links, og_images, page_previews, page_translations, pages, passkey_challenges, passkey_logins,
+    passkey_registrations, passkeys, password, password_confirmations, password_reset_links, password_resets, posts,
+    profile, recovery_codes, registrations, search, seo, sessions, social_logins, tag_feeds, tags, two_factor,
+    two_factor_challenges, two_factor_confirmations, web_app,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -28,15 +28,6 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
     route
         .get("/img/{media}/{variant}", image_variants::show)
         .middleware(Throttle::per_minute(300).bucket("images"))
-        .without_middleware::<PreventRequestForgery>();
-
-    // Browsers post policy violations without a session or CSRF token (see security_headers).
-    route
-        .post("/csp-reports", csp_reports::store)
-        .middleware((
-            Throttle::per_minute(30).bucket("csp-reports"),
-            LimitBody::bytes(32 * 1024),
-        ))
         .without_middleware::<PreventRequestForgery>();
 
     if role.serves_site() {
@@ -449,10 +440,6 @@ fn admin(route: &mut Router) {
                     route.get("/not-found", admin::not_found_paths::index);
                     route.delete("/not-found/{not_found_path}", admin::not_found_paths::destroy);
                 });
-
-            route
-                .get("/csp-reports", admin::csp_reports::index)
-                .middleware(require_permission(Permission::CspReportsView));
 
             route
                 .middleware(require_permission(Permission::ContentImport))

@@ -4,20 +4,19 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::{audit_logs, trashed_pages};
-use crate::models::{CspReport, Page};
+use crate::models::Page;
 use crate::support::{analytics, backups, content_cache, heartbeat, link_checker, webhooks};
 
-/// Daily housekeeping: purge pages trashed over 30 days ago, audit entries past retention, and CSP
-/// violation reports and 404s not seen for 30 days.
+/// Daily housekeeping: purge pages trashed over 30 days ago, audit entries past retention, and 404s
+/// not seen for 30 days. Modules schedule their own pruning at the same time (`SCHEDULE_PRUNE`).
 #[command("cms:prune")]
 pub async fn prune(console: &mut Console) -> laravel::Result<()> {
     let pages = trashed_pages::purge().await?;
     let logs = audit_logs::prune().await?;
-    let reports = CspReport::prune().await?;
     let not_found = crate::models::NotFoundPath::prune().await?;
 
     console.info(format!(
-        "Purged {pages} trashed page(s), {logs} old audit entries, {reports} old CSP reports and {not_found} old 404 paths."
+        "Purged {pages} trashed page(s), {logs} old audit entries and {not_found} old 404 paths."
     ));
 
     Ok(())
