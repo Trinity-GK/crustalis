@@ -88,6 +88,7 @@ cms-module-calendar = { path = "modules/calendar" }
 cms-module-previews = { path = "modules/previews" }
 cms-module-contact = { path = "modules/contact" }
 cms-module-webhooks = { path = "modules/webhooks" }
+cms-module-web_app = { path = "modules/web_app" }
 # modules-end
 
 [dev-dependencies]

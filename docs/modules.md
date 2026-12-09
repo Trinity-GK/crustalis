@@ -35,6 +35,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `calendar` | A month or week view of scheduled and published content; drag to reschedule | [Content calendar](content.md#content-calendar) |
 | `contact` | The contact form at `/contact` and its inbox under Admin → Messages; the forms module keeps its submissions here | [Contact form](content.md#contact-form) |
 | `webhooks` | Posts page and entry changes as signed JSON to addresses staff add | [Webhooks](content.md#webhooks) |
+| `web_app` | Makes the site an installable web app with icons and an offline page | [Business rules](business-rules.md#installable-site) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
 ## What's in a module
@@ -107,6 +108,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `personal_data(user)` | What the module keeps about a person (by id or email), added to their data export under the module's name; `None` when nothing. Leave out secrets. Asked of every installed module, on or off. |
 | `forget(user)` | Deletes what the module keeps about a person, just before they delete their own account. Asked of every installed module, on or off. A module that stores anything about people should implement both. |
 | `csp_reports()` | The path browsers should report policy violations to. The core adds it to the policy (`report-uri`, and `report-to` through `Reporting-Endpoints`) on both services; with no module naming one, the policy asks for no reports. |
+| `head(bundle)` | Fixed tags for the `<head>` of every page of `site` or `admin`, such as the web_app module's manifest link. Never built from input; only added while the module is on. |
 | `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://` origins are accepted; the core drops anything else and logs a warning. |
 | `permissions()` | Permissions it adds to the roles editor, as `(Permission::Module("<module>.<what>"), "Label")`. Shown under the module's name in Admin → Roles; admins hold them all. Keys not named for the module are dropped with a warning. |
 | `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `cms_kernel::modules::settings::of("<module>")`. |

@@ -1,0 +1,7 @@
+{
+    "messages": {
+        "This page can't be reached without a connection. Check it and try again.": "接続がないためこのページを表示できません。接続を確認して、もう一度お試しください。",
+        "Try again": "再試行",
+        "You're offline": "オフラインです"
+    }
+}

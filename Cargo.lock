@@ -1379,6 +1379,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-web_app"
+version = "0.1.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-webhooks"
 version = "0.1.0"
 dependencies = [
@@ -3362,6 +3375,7 @@ dependencies = [
  "cms-module-newsletter",
  "cms-module-previews",
  "cms-module-redirects",
+ "cms-module-web_app",
  "cms-module-webhooks",
  "constant_time_eq 0.6.2",
  "futures-util",

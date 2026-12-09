@@ -33,9 +33,15 @@ if (import.meta.env.DEV && typeof document !== 'undefined') {
     });
 }
 
-// Lets the site be installed and show an offline page (src/http/handlers/sw.js). Production only,
-// so the dev server's hot reloading never meets a stale worker.
-if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+// Lets the site be installed and show an offline page (the web_app module's sw.js), when that module
+// adds its manifest to the page. Production only, so the dev server's hot reloading never meets a
+// stale worker.
+if (
+    import.meta.env.PROD &&
+    typeof navigator !== 'undefined' &&
+    'serviceWorker' in navigator &&
+    document.querySelector('link[rel="manifest"]')
+) {
     window.addEventListener('load', () => {
         void navigator.serviceWorker.register('/sw.js');
     });

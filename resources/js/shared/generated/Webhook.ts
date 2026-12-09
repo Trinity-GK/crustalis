@@ -2,7 +2,7 @@
 
 /**
  * An address told about content changes: each page created, updated, deleted or going live is
- * POSTed there as signed JSON (see `support::webhooks`).
+ * POSTed there as signed JSON (see `crate::delivery`).
  */
 export type Webhook = { id: number, name: string, url: string, active: boolean, 
 /**
