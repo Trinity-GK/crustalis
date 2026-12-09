@@ -1,6 +1,6 @@
 //! Signing in with Google, GitHub or Microsoft.
 
-use app::models::{SocialAccount, User};
+use app::models::{Passkey, SocialAccount, User};
 use laravel::auth::social::{self, Provider};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -101,6 +101,23 @@ async fn social_3_an_unconfirmed_account_loses_its_password_when_linked(app: App
         social::User::fake("google-3").verified_email("owner@example.com"),
     );
 
+    // ...and set up other ways in: a passkey and their own GitHub account.
+    create!(Passkey {
+        user_id: squatted.id,
+        name: "Squatter's laptop",
+        credential_id: laravel::str::random(32),
+        user_handle: "00".repeat(64),
+        static_state: "00",
+        dynamic_state: "00000000000000",
+    })
+    .await?;
+    create!(SocialAccount {
+        user_id: squatted.id,
+        provider: Provider::GITHUB,
+        provider_id: "squatter"
+    })
+    .await?;
+
     app.get("/auth/google/callback").await.assert_redirect_to("/dashboard");
 
     app.post("/login")
@@ -108,6 +125,19 @@ async fn social_3_an_unconfirmed_account_loses_its_password_when_linked(app: App
         .await
         .assert_invalid(&["email"]);
     assert!(squatted.fresh().await?.unwrap().email_verified_at.is_some());
+    assert_eq!(
+        Passkey::query()
+            .filter(Passkey::user_id.eq(squatted.id))
+            .count()
+            .await?,
+        0
+    );
+    let linked = SocialAccount::query()
+        .filter(SocialAccount::user_id.eq(squatted.id))
+        .get()
+        .await?;
+    assert_eq!(linked.len(), 1);
+    assert_eq!(linked[0].provider_id, "google-3");
 
     Ok(())
 }

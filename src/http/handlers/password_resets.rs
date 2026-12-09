@@ -1,6 +1,7 @@
 use laravel::auth::Passwords;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
+use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::emit;
@@ -33,7 +34,18 @@ pub async fn create(Params(token): Params<String>, Query(ResetLink { email }): Q
 }
 
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ResetPassword>) -> laravel::Result<Redirect> {
-    let user = passwords.reset(&form.email, &form.token, &form.password).await?;
+    let unconfirmed = User::first_where(User::email.eq(&form.email))
+        .await?
+        .is_some_and(|user| user.email_verified_at.is_none());
+    let mut user = passwords.reset(&form.email, &form.token, &form.password).await?;
+    // The link reached the address, so its owner may be taking back an account someone else made.
+    if unconfirmed {
+        user.reclaim().await?;
+        update!(user {
+            password: &form.password
+        })
+        .await?;
+    }
 
     emit!(crate::events::PasswordChanged { user_id: user.id });
     emit!(PasswordReset { user_id: user.id });

@@ -7,7 +7,7 @@ use app::modules::comments::models::Comment;
 use app::support::honeypot;
 use app::testing::{set_module_setting, staff_with, sudo, with_module};
 use laravel::db::{self, values};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::{broadcast, mail};
 
@@ -132,13 +132,13 @@ async fn comments_3_returning_commenters_are_approved_and_spammers_stay_spam(app
     let broadcasts = broadcast::fake();
     let mail = mail::fake();
     let post = post().await?;
-    create!(Comment::factory() { page_id: post.id, email: "ada@example.com" }).await?;
+    let ada = User::factory().create().await?;
+    create!(Comment::factory() { page_id: post.id, user_id: Some(ada.id), email: "ada@example.com" }).await?;
     create!(Comment::factory() { page_id: post.id, email: "spam@example.com", status: "spam" }).await?;
 
-    app.post("/comments")
-        .json(guest_comment(&post, "Me again!"))
-        .await
-        .assert_redirect();
+    let mut signed_in = guest_comment(&post, "Me again!");
+    signed_in.as_object_mut().unwrap().retain(|key, _| key != "name" && key != "email");
+    app.post("/comments").acting_as(&ada).json(signed_in.clone()).await.assert_redirect();
     let again = Comment::query().order_by(Comment::id.desc()).first().await?.unwrap();
     assert_eq!(again.status, "approved");
     broadcasts.assert_broadcasted::<CommentPublished>();
@@ -152,12 +152,31 @@ async fn comments_3_returning_commenters_are_approved_and_spammers_stay_spam(app
 
     // With every comment held, even returning commenters wait.
     set_module_setting("comments", "approval", "all").await?;
-    app.post("/comments")
-        .json(guest_comment(&post, "Third time"))
-        .await
-        .assert_redirect();
+    app.post("/comments").acting_as(&ada).json(signed_in).await.assert_redirect();
     let held = Comment::query().order_by(Comment::id.desc()).first().await?.unwrap();
     assert_eq!(held.status, "pending");
+
+    Ok(())
+}
+
+/// A guest can type anyone's address: it never earns approval, and its spam never follows the
+/// account it belongs to.
+#[laravel::test]
+async fn comments_3_a_typed_address_is_not_an_identity(app: Application) -> laravel::Result<()> {
+    let post = post().await?;
+    let ada = User::factory().create().await?;
+    create!(Comment::factory() { page_id: post.id, user_id: Some(ada.id), email: "ada@example.com" }).await?;
+
+    app.post("/comments").json(guest_comment(&post, "Posing as Ada")).await.assert_redirect();
+    let mut posing = Comment::query().order_by(Comment::id.desc()).first().await?.unwrap();
+    assert_eq!(posing.status, "pending");
+
+    update!(posing { status: "spam" }).await?;
+    let mut signed_in = guest_comment(&post, "Still me");
+    signed_in.as_object_mut().unwrap().retain(|key, _| key != "name" && key != "email");
+    app.post("/comments").acting_as(&ada).json(signed_in).await.assert_redirect();
+    let real = Comment::query().order_by(Comment::id.desc()).first().await?.unwrap();
+    assert_eq!(real.status, "approved");
 
     Ok(())
 }

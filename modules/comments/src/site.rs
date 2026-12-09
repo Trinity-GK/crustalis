@@ -72,7 +72,7 @@ pub async fn store(auth: Auth<User>, Valid(input): Valid<NewComment>) -> laravel
         },
     };
 
-    let status = status_for(&email).await?;
+    let status = status_for(user.as_ref(), &email).await?;
     let comment = create!(Comment {
         page_id: page.id,
         parent_id,
@@ -150,20 +150,26 @@ fn guest(input: &NewComment) -> laravel::Result<(String, String)> {
     }
 }
 
-/// Spam from this address before means spam again; approved before means approved now, when the
-/// settings say so; anything else waits for a moderator.
-async fn status_for(email: &str) -> laravel::Result<Status> {
+/// Spam before means spam again; approved before means approved now, when the settings say so;
+/// anything else waits for a moderator. History counts by account for people signed in. A guest
+/// can type anyone's address, so a guest is never approved by it, and only guests who used that
+/// address are held back by its spam.
+async fn status_for(user: Option<&User>, email: &str) -> laravel::Result<Status> {
     let earlier = |status: Status| {
-        Comment::query()
-            .filter(Comment::email.eq(email))
-            .filter(Comment::status.eq(status.as_str()))
-            .count()
+        let query = Comment::query().filter(Comment::status.eq(status.as_str()));
+        match user {
+            Some(user) => query.filter(Comment::user_id.eq(user.id)),
+            None => query
+                .filter(Comment::email.eq(email))
+                .filter(Comment::user_id.is_null()),
+        }
+        .count()
     };
     if earlier(Status::Spam).await? > 0 {
         return Ok(Status::Spam);
     }
     let returning = settings::of("comments".to_owned()).await?.text("approval") != "all";
-    if returning && earlier(Status::Approved).await? > 0 {
+    if returning && user.is_some() && earlier(Status::Approved).await? > 0 {
         return Ok(Status::Approved);
     }
     Ok(Status::Pending)

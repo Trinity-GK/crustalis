@@ -119,6 +119,44 @@ impl User {
         Ok(permissions.is_subset(&mine))
     }
 
+    /// Their address, lowercased, once they've proven it's theirs. Data stored by address (contact
+    /// messages, guest comments, newsletter subscriptions) belongs to an account only through this:
+    /// anyone can sign up with someone else's address without confirming it.
+    pub fn verified_email(&self) -> Option<String> {
+        self.email_verified_at.map(|_| self.email.to_lowercase())
+    }
+
+    /// The owner of the address has just proven it (through a sign-in provider or a reset link) on
+    /// an account that was never confirmed. Whoever made the account may not have been them, so
+    /// nothing they set up survives: password, "remember me", two-factor, passkeys, linked accounts,
+    /// other sessions, and, through `PasswordChanged`, API tokens. The account is then confirmed.
+    pub async fn reclaim(&mut self) -> laravel::Result<()> {
+        let password = laravel::str::random(64);
+        laravel::model::update!(self {
+            password: password.as_str(),
+            remember_token: None::<RememberToken>,
+            two_factor_secret: None::<Encrypted<String>>,
+            two_factor_recovery_codes: None::<Encrypted<Vec<String>>>,
+            two_factor_confirmed_at: None::<Timestamp>,
+            email_verified_at: laravel::now(),
+        })
+        .await?;
+        crate::models::Passkey::query()
+            .filter(crate::models::Passkey::user_id.eq(self.id))
+            .delete()
+            .await?;
+        crate::models::SocialAccount::query()
+            .filter(crate::models::SocialAccount::user_id.eq(self.id))
+            .delete()
+            .await?;
+        laravel::db::table("sessions")
+            .filter(laravel::db::col("user_id").eq(self.id))
+            .delete()
+            .await?;
+        crate::emit!(crate::events::PasswordChanged { user_id: self.id });
+        Ok(())
+    }
+
     pub fn is_suspended(&self) -> bool {
         self.suspended_at.is_some()
     }

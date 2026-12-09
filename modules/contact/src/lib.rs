@@ -103,10 +103,12 @@ impl Module for Contact {
 
     fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
         Box::pin(async move {
-            ContactMessage::query()
-                .filter(ContactMessage::email.eq(&user.email))
-                .delete()
-                .await?;
+            if let Some(email) = user.verified_email() {
+                ContactMessage::query()
+                    .filter(ContactMessage::email.eq(email))
+                    .delete()
+                    .await?;
+            }
             Ok(())
         })
     }
@@ -120,9 +122,15 @@ impl Module for Contact {
     }
 }
 
+/// Messages from the account's address, once it's confirmed (see `User::verified_email`).
 async fn sent_by(user: &User) -> laravel::Result<Vec<ContactMessage>> {
-    ContactMessage::query()
-        .filter(ContactMessage::email.eq(&user.email))
-        .get()
-        .await
+    match user.verified_email() {
+        Some(email) => {
+            ContactMessage::query()
+                .filter(ContactMessage::email.eq(email))
+                .get()
+                .await
+        }
+        None => Ok(Vec::new()),
+    }
 }

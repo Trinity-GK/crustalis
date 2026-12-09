@@ -204,10 +204,13 @@ impl Module for Comments {
     }
 }
 
-/// The comments `user` wrote: signed in, or as a guest with their address.
+/// The comments `user` wrote: signed in, or as a guest with their address once it's confirmed.
 async fn written_by(user: &User) -> laravel::Result<Vec<Comment>> {
     let mut comments = Comment::query().filter(Comment::user_id.eq(user.id)).get().await?;
-    for comment in Comment::query().filter(Comment::email.eq(&user.email)).get().await? {
+    let Some(email) = user.verified_email() else {
+        return Ok(comments);
+    };
+    for comment in Comment::query().filter(Comment::email.eq(email)).get().await? {
         if !comments.iter().any(|kept| kept.id == comment.id) {
             comments.push(comment);
         }

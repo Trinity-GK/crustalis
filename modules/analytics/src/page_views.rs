@@ -131,7 +131,7 @@ fn candidate(request: &Request) -> Option<Candidate> {
 
 /// Account screens, feeds, images and other machinery aren't pages people read.
 fn is_counted_path(path: &str) -> bool {
-    const SKIPPED: [&str; 17] = [
+    const SKIPPED: [&str; 19] = [
         "/settings",
         "/login",
         "/logout",
@@ -149,6 +149,8 @@ fn is_counted_path(path: &str) -> bool {
         "/api/",
         "/og/",
         "/icons/",
+        "/preview/",
+        "/newsletter/",
     ];
 
     let last = path.rsplit('/').next().unwrap_or_default();
@@ -156,6 +158,8 @@ fn is_counted_path(path: &str) -> bool {
     !SKIPPED.iter().any(|skipped| path.starts_with(skipped))
         && !last.contains('.')
         && !matches!(path, "/up" | "/health" | "/api")
+        // Secret links (a preview's, an unsubscribe link's) would show on the dashboard.
+        && !cms_kernel::support::request_info::has_token(path)
 }
 
 /// A full HTML page, or an Inertia visit to one.
@@ -445,5 +449,7 @@ mod tests {
         assert!(!is_counted_path("/feed.xml"));
         assert!(!is_counted_path("/build/app.js"));
         assert!(!is_counted_path("/up"));
+        assert!(!is_counted_path("/preview/Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z"));
+        assert!(!is_counted_path("/newsletter/confirm/abc"));
     }
 }

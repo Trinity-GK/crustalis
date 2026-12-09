@@ -574,10 +574,10 @@ pub fn props(bundle: Bundle) -> Map<String, Value> {
         .collect()
 }
 
-/// Every module's origins for `bundle`, checked and de-duplicated.
+/// The switched-on modules' origins for `bundle`, checked and de-duplicated.
 pub fn csp(bundle: Bundle) -> Csp {
     let mut merged = Csp::default();
-    for module in installed() {
+    for module in enabled(&laravel::config()) {
         let mut csp = module.csp(bundle);
         csp.keep_https_origins(module.name());
         merged.extend(csp);
@@ -610,15 +610,33 @@ pub fn pages() -> Value {
     Value::Object(bundles)
 }
 
+/// `https://host` or `https://host:port`, where the host may start with one `*.` label for its
+/// subdomains but must name at least a domain under a public suffix (`*.example.com`, never `*`,
+/// `*.com` or `https://*:*`).
 fn is_https_origin(origin: &str) -> bool {
-    let Some(host) = origin.strip_prefix("https://") else {
+    let Some(rest) = origin.strip_prefix("https://") else {
         return false;
     };
-    !host.is_empty()
-        && host
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '*'))
-        && !host.starts_with('.')
+    let (host, port) = match rest.split_once(':') {
+        Some((host, port)) => (host, Some(port)),
+        None => (rest, None),
+    };
+    if port.is_some_and(|port| port.is_empty() || port.len() > 5 || !port.chars().all(|c| c.is_ascii_digit())) {
+        return false;
+    }
+    let (wildcard, name) = match host.strip_prefix("*.") {
+        Some(name) => (true, name),
+        None => (false, host),
+    };
+    let labels: Vec<&str> = name.split('.').collect();
+    let label_ok = |label: &&str| {
+        !label.is_empty()
+            && label.len() <= 63
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+            && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    };
+    labels.iter().all(label_ok) && labels.len() >= if wildcard { 2 } else { 1 }
 }
 
 #[cfg(test)]
@@ -635,6 +653,11 @@ mod tests {
                 "https://evil.example.com; script-src *".into(),
                 "'unsafe-inline'".into(),
                 "*".into(),
+                "https://*".into(),
+                "https://*:*".into(),
+                "https://*.com".into(),
+                "https://a.*.example.com".into(),
+                "https://cdn.example.com:".into(),
             ],
             connect: vec!["https://api.example.com:8443".into(), "https://*.example.com".into()],
             ..Csp::default()

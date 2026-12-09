@@ -82,9 +82,12 @@ fn blocked_source(blocked: &str) -> String {
     }
 }
 
-/// The document's path only: query strings and fragments can carry tokens.
+/// The document's path only, without tokens: query strings, fragments and segments such as a
+/// reset link's can carry secrets that staff reading reports mustn't see.
 fn path_of(document: &str) -> Option<String> {
-    url::Url::parse(document).ok().map(|url| url.path().to_owned())
+    url::Url::parse(document)
+        .ok()
+        .map(|url| cms_kernel::support::request_info::without_tokens(url.path()))
 }
 
 fn clip(text: &str) -> String {
@@ -123,6 +126,18 @@ mod tests {
         assert_eq!(violations[0].directive, "style-src-attr");
         assert_eq!(violations[0].blocked, "inline");
         assert_eq!(violations[0].document_path, "/blog");
+    }
+
+    #[test]
+    fn tokens_in_the_path_are_left_out() {
+        let body =
+            br#"{"csp-report":{"document-uri":"https://example.test/reset-password/3f9a1c0b7e2d4a6f8b1c3e5d7a9f0b2c",
+            "violated-directive":"img-src","effective-directive":"img-src","blocked-uri":"inline"}}"#;
+
+        assert_eq!(
+            parse("application/csp-report", body)[0].document_path,
+            "/reset-password/{token}"
+        );
     }
 
     #[test]

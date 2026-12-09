@@ -266,6 +266,32 @@ async fn contact_messages_are_in_the_data_export_and_go_with_the_account(app: Ap
     Ok(())
 }
 
+/// Anyone can sign up with someone else's address: until it's confirmed, the messages sent from it
+/// are neither shown to nor deleted with that account.
+#[laravel::test]
+async fn contact_messages_need_a_confirmed_address(app: Application) -> laravel::Result<()> {
+    let squatter =
+        create!(User::factory().unverified() { email: "ada@example.com", password: "Correct-Horse-42" }).await?;
+    create!(ContactMessage::factory() { email: "ada@example.com", message: "Hello there" }).await?;
+
+    let response = app
+        .get("/settings/account/export")
+        .acting_as(&squatter)
+        .with_session(app::testing::sudo())
+        .await;
+    let data: serde_json::Value = serde_json::from_str(&response.text())?;
+    assert!(data["modules"]["contact"].is_null());
+
+    app.delete("/settings/account")
+        .acting_as(&squatter)
+        .form([("password", "Correct-Horse-42")])
+        .await
+        .assert_redirect_to("/");
+    assert_eq!(ContactMessage::query().count().await?, 1, "Ada's message stays");
+
+    Ok(())
+}
+
 fn switched_off() -> Application {
     app::testing::with_module("contact", false).create()
 }

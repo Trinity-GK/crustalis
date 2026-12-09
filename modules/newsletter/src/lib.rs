@@ -203,6 +203,10 @@ pub fn is_email(address: &str) -> bool {
         && address.len() <= 255
 }
 
+/// The subscription of the account's address, once it's confirmed (see `User::verified_email`).
 async fn subscription(user: &User) -> laravel::Result<Option<models::Subscriber>> {
-    models::Subscriber::first_where(models::Subscriber::email.eq(user.email.to_lowercase())).await
+    match user.verified_email() {
+        Some(email) => models::Subscriber::first_where(models::Subscriber::email.eq(email)).await,
+        None => Ok(None),
+    }
 }

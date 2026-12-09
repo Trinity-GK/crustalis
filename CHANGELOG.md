@@ -6,6 +6,14 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 The first release, to be tagged `v1.0.0`. The module API is stable from this release: see [docs/module-api.md](docs/module-api.md).
 
+### Security
+
+- Data modules keep by email address (contact messages, guest comments, newsletter subscriptions) is only exported or deleted for an account whose address is confirmed. Before, an account signed up with someone else's address could download or delete theirs.
+- Taking back an unconfirmed account, by signing in with a provider or by a reset link, now also removes two-factor, passkeys, linked accounts, other sessions and API tokens set up by whoever made it.
+- Guests are never approved automatically as "returning commenters": the address they type proves nothing. Approval by history is for signed-in people, by account.
+- A module can no longer widen the content security policy to every https host (`https://*`); only `host`, `host:port` and `*.domain.tld` are kept, and only switched-on modules' origins count.
+- CSP reports store paths with secret tokens (reset, sign-in, preview and unsubscribe links) replaced by `{token}`, and analytics no longer counts or lists such paths.
+
 ### Changed
 
 - The headless API is a module, `api`, installed by default: personal access tokens, `/api/me`, `/api/pages`, `/api/openapi.json` and `/api/docs`. `API_ENABLED=false` switches it off (`/api/version` stays). In the data export, API tokens moved from `api_tokens` to `modules.api`.

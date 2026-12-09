@@ -147,7 +147,7 @@ The `comments` module (`COMMENTS_ENABLED`; [modules/comments](../modules/comment
 
 - which content types take comments: posts (on by default) and pages (off);
 - who may comment: everyone, with guests giving a name and an email address that is never shown, or only signed-in people;
-- approval: whether people whose comments were approved before are approved automatically, or every comment waits for a moderator.
+- approval: whether signed-in people whose comments were approved before are approved automatically, or every comment waits for a moderator. Guests always wait: anyone can type someone else's address. An address marked as spam only holds back guests who use it, never the account it belongs to.
 
 Each page's form has a Comments section that follows its type, or turns comments on or off for that page alone. Drafts never take comments.
 
