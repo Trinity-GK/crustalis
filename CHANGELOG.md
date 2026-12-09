@@ -5,6 +5,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 - Every `git push` runs the quick CI checks first (formatting, lint, translations, and stale generated types or routes). `npm install` turns the hook on; `git push --no-verify` skips it.
+- `npm run cms:update` brings a site made with create-cms up to a newer release: it shows the CHANGELOG since your version, merges, installs packages and runs the migrations.
 
 ## [1.0.0] - 2026-12-09
 
