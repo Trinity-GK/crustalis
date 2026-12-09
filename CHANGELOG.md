@@ -8,6 +8,8 @@ The first release, to be tagged `v0.1.0`.
 
 ### Changed
 
+- The contact form is a module, `contact`, installed by default, and the forms module requires it. Its permission is `contact.read` (was `messages.read`); a migration renames it in every role. In the data export, contact messages moved from `contact_messages` to `modules.contact`. **Upgrading:** a site whose `cms.modules.json` was set by hand runs `npm run module:add contact` to keep the form (the build says so if `forms` is installed without it).
+- A module's `requires` now only needs the other module installed, not listed before it: migrations run in name order either way.
 - Preview links are a module, `previews`, installed by default; `PREVIEWS_ENABLED=false` switches them off, links already shared included. URLs and the table are unchanged.
 - The content calendar is a module, `calendar`, installed by default; `CALENDAR_ENABLED` switches it off. URLs are unchanged.
 - Importing from WordPress and Markdown is a module, `import`, installed by default, with the redirects from imported content's old addresses. Its permission is `import.content` (was `content.import`); a migration renames it in every role, so grants carry over. `IMPORT_ENABLED` switches it off.

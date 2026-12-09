@@ -10,8 +10,8 @@ use laravel::validation::invalid;
 
 use crate::emit;
 use crate::events::Logout;
+use crate::models::User;
 use crate::models::role::SUPER_ROLE;
-use crate::models::{ContactMessage, User};
 use crate::support::audit::Entry;
 
 #[laravel::input]
@@ -35,15 +35,11 @@ pub async fn destroy(
         invalid!(password => "You're the only admin. Make someone else an admin before deleting your account.");
     }
 
-    let (id, email) = (user.id, user.email.clone());
+    let id = user.id;
 
     auth.logout().await?;
     emit!(Logout { user_id: id });
 
-    ContactMessage::query()
-        .filter(ContactMessage::email.eq(&email))
-        .delete()
-        .await?;
     crate::modules::forget(&user).await?;
     user.delete().await?;
 

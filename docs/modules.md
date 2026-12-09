@@ -33,6 +33,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `redirects` | Redirects staff add by hand, and a log of the 404s they can turn into redirects | [Redirects](content.md#redirects-and-the-404-log) |
 | `previews` | Shareable links to a page's draft, made from a panel in its editor | [Preview links](content.md#preview-links) |
 | `calendar` | A month or week view of scheduled and published content; drag to reschedule | [Content calendar](content.md#content-calendar) |
+| `contact` | The contact form at `/contact` and its inbox under Admin → Messages; the forms module keeps its submissions here | [Contact form](content.md#contact-form) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
 ## What's in a module
@@ -76,7 +77,7 @@ modules/examples/
 | `bundles` | Which bundles it adds to (`site`, `admin`), for readers; the files decide. |
 | `env` | Settings written to `.env.example` by `module:add`, with their local default. |
 | `tables` | Database tables it creates, named by `module:remove`. |
-| `requires` | Modules it needs, installed before it (their migrations run first, so name its migrations after theirs; the generator dates them today, so that holds). Optional. |
+| `requires` | Modules it needs installed too. Migrations run in name order, so name its migrations after theirs (the generator dates them today, so that holds). Optional. |
 | `conflicts` | Modules it can't be installed next to. Optional. |
 
 ## The Rust half

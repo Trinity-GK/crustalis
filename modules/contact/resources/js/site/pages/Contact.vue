@@ -17,7 +17,7 @@ const captcha = ref<InstanceType<typeof TurnstileWidget>>();
 const { t } = useI18n();
 
 // Precognition: each field is checked against the Rust rules (NewContactMessage) as it loses focus.
-const form = useForm('post', route('contact_messages.store'), {
+const form = useForm('post', route('contact.site.store'), {
     name: '',
     email: '',
     message: '',

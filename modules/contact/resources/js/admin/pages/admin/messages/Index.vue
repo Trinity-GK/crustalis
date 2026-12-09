@@ -22,7 +22,7 @@ const { t } = useI18n();
         <ul class="divide-y divide-default">
             <li v-for="message in messages.data" :key="message.id">
                 <Link
-                    :href="route('admin.contact_messages.show', { contact_message: message.id })"
+                    :href="route('contact.admin.show', { contact_message: message.id })"
                     class="flex items-start gap-3 px-4 py-3 hover:bg-elevated/50"
                 >
                     <span

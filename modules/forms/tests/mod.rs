@@ -1,7 +1,8 @@
 //! The forms module: staff build forms, editors put them on pages, visitors send them to the inbox.
 
-use app::mail::ContactMessageEmail;
-use app::models::{ContactMessage, Page, User};
+use app::models::{Page, User};
+use app::modules::contact::mail::ContactMessageEmail;
+use app::modules::contact::models::ContactMessage;
 use app::modules::forms::models::Form;
 use app::support::honeypot;
 use app::testing::{staff_with, with_module};

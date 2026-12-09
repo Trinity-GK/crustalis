@@ -59,9 +59,8 @@ export function manifest(root, name) {
 }
 
 /** The installed modules, checked: listed once, present, and made for this CMS version. */
-export function installed(root) {
+export function installed(root, names = listed(root)) {
     const version = cmsVersion(root);
-    const names = listed(root);
     return names.map((name, index) => {
         if (names.indexOf(name) !== index) throw new Error(`"${name}" is listed twice in ${LIST}`);
         const data = manifest(root, name);
@@ -71,9 +70,9 @@ export function installed(root) {
             );
         }
         for (const required of data.requires ?? []) {
-            if (!names.slice(0, index).includes(required)) {
+            if (!names.includes(required)) {
                 throw new Error(
-                    `module "${name}" requires "${required}", which must be installed and listed before it in ${LIST}. Run \`npm run module:remove ${name}\`, then \`npm run module:add ${name}\`, which adds what it requires first.`,
+                    `module "${name}" requires "${required}", which isn't installed. Run \`npm run module:add ${required}\`.`,
                 );
             }
         }

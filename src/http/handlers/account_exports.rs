@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use crate::models::{AuditLog, ContactMessage, Media, Page, Passkey, PersonalAccessToken, SocialAccount, User};
+use crate::models::{AuditLog, Media, Page, Passkey, PersonalAccessToken, SocialAccount, User};
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Download> {
     let export = json!({
@@ -32,7 +32,6 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<D
         "activity": activity(&user).await?,
         "pages_written": pages(&user).await?,
         "media_uploaded": media(&user).await?,
-        "contact_messages": contact_messages(&user).await?,
         "modules": crate::modules::personal_data(&user).await?,
     });
 
@@ -132,15 +131,5 @@ async fn media(user: &User) -> laravel::Result<Value> {
         .await?
         .into_iter()
         .map(|media| json!({ "name": media.original_name, "url": media.urls().original, "uploaded_at": media.created_at }))
-        .collect())
-}
-
-async fn contact_messages(user: &User) -> laravel::Result<Value> {
-    Ok(ContactMessage::query()
-        .filter(ContactMessage::email.eq(&user.email))
-        .get()
-        .await?
-        .into_iter()
-        .map(|message| json!({ "name": message.name, "message": message.message, "sent_at": message.created_at }))
         .collect())
 }

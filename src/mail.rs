@@ -64,43 +64,6 @@ impl Mailable for TwoFactorAlertEmail {
     }
 }
 
-/// A contact form message, for the address in Settings → Contact email. Replying answers the sender.
-pub struct ContactMessageEmail {
-    pub message: crate::models::ContactMessage,
-    pub site_name: String,
-    pub inbox_url: String,
-    /// The language staff read email in: the site's default.
-    pub locale: String,
-}
-
-impl Mailable for ContactMessageEmail {
-    fn build(&self) -> laravel::Result<Message> {
-        let t = |text: &str| i18n::translate(&self.locale, text);
-
-        Ok(Message::new()
-            .subject(i18n::translate_with(
-                &self.locale,
-                "New message from :name",
-                &[("name", &self.message.name)],
-            ))
-            .reply_to((self.message.email.as_str(), self.message.name.as_str()))
-            .view(view(
-                "mail.contact-message",
-                data! {
-                    lang => self.locale,
-                    heading => i18n::translate_with(&self.locale, "New message on :site", &[("site", &self.site_name)]),
-                    from_label => t("From"),
-                    name => self.message.name,
-                    email => self.message.email,
-                    message => self.message.message,
-                    reply => t("Reply to this email to answer them."),
-                    button => t("Open the inbox"),
-                    url => self.inbox_url,
-                },
-            )))
-    }
-}
-
 /// The link that confirms an email address, in place of the framework's English-only email.
 pub struct VerifyEmailEmail {
     pub url: String,

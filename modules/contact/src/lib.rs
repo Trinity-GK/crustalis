@@ -1,0 +1,128 @@
+//! The contact form (docs/content.md#contact-form): `/contact` on the site, its messages under
+//! Admin → Messages for staff with `contact.read`, and an email to Settings → Contact email. The
+//! forms module keeps its submissions here too. Off with `CONTACT_ENABLED=false`, removed with
+//! `npm run module:remove contact` (after the forms module, which requires it).
+
+pub mod admin;
+pub mod mail;
+pub mod models;
+pub mod site;
+
+use laravel::auth::Authenticate;
+use laravel::config::{Config, Section};
+use laravel::http::middleware::Throttle;
+use laravel::prelude::*;
+use serde_json::json;
+
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use cms_kernel::http::precognition::precognitive;
+use cms_kernel::models::{Permission, User};
+use cms_kernel::modules::{Module, SectionFuture, Task};
+use cms_kernel::support::i18n::Bundle;
+
+use crate::models::ContactMessage;
+
+pub static MODULE: Contact = Contact;
+
+pub struct Contact;
+
+/// Staff need this for Admin → Messages. It was `messages.read` in the core; a migration renamed it
+/// in every role, so grants carry over.
+pub const READ: Permission = Permission::Module("contact.read");
+
+#[derive(Debug, Clone, Section)]
+pub struct ContactConfig {
+    /// Whether `/contact` and Admin → Messages are served.
+    #[env("CONTACT_ENABLED", default = true)]
+    pub enabled: bool,
+}
+
+pub fn enabled() -> bool {
+    laravel::config().section::<ContactConfig>().enabled
+}
+
+impl Module for Contact {
+    fn name(&self) -> &'static str {
+        "contact"
+    }
+
+    fn enabled(&self, config: &Config) -> bool {
+        config.section::<ContactConfig>().enabled
+    }
+
+    fn routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            route.get("/contact", site::create);
+            route
+                .post("/contact", site::store)
+                .middleware((precognitive, Throttle::per_minute(5).bucket("contact")));
+        }
+        if role.serves_admin() {
+            route
+                .prefix("/admin/messages")
+                .middleware((
+                    Authenticate,
+                    require_permission(Permission::AdminAccess),
+                    require_permission(READ),
+                    require_verified_email,
+                    require_staff_two_factor,
+                ))
+                .group(|route| {
+                    route.get("/", admin::index);
+                    route.get("/{contact_message}", admin::show);
+                    route.delete("/{contact_message}", admin::destroy);
+                });
+        }
+    }
+
+    fn permissions(&self) -> &'static [(Permission, &'static str)] {
+        &[(READ, "Read contact form messages")]
+    }
+
+    /// The messages sent from their address.
+    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let messages = sent_by(user).await?;
+            if messages.is_empty() {
+                return Ok(None);
+            }
+            Ok(Some(json!(
+                messages
+                    .iter()
+                    .map(|message| json!({
+                        "name": message.name,
+                        "email": message.email,
+                        "message": message.message,
+                        "created_at": message.created_at,
+                    }))
+                    .collect::<Vec<_>>()
+            )))
+        })
+    }
+
+    fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
+        Box::pin(async move {
+            ContactMessage::query()
+                .filter(ContactMessage::email.eq(&user.email))
+                .delete()
+                .await?;
+            Ok(())
+        })
+    }
+
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": enabled() })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+async fn sent_by(user: &User) -> laravel::Result<Vec<ContactMessage>> {
+    ContactMessage::query()
+        .filter(ContactMessage::email.eq(&user.email))
+        .get()
+        .await
+}

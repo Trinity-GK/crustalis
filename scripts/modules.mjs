@@ -112,15 +112,9 @@ function presetModules(preset) {
 /** Makes `names` the installed modules: the list, Cargo.toml, tsconfig.json, .env.example and the generated code. */
 function apply(names) {
     const before = listed(root);
-    const version = cmsVersion(root);
-    for (const module of names.filter((module) => !before.includes(module))) {
-        const data = manifest(root, module);
-        if (!compatible(data.cms, version)) {
-            throw new Error(`"${module}" needs CMS ${data.cms}, but this is ${version}.`);
-        }
-    }
+    // Checked before anything is written, so a refused change leaves the site as it was.
+    installed(root, names);
     writeList(names);
-    installed(root);
     syncCargo(names);
     syncTsconfig(names);
     format();

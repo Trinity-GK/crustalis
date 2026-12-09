@@ -7,11 +7,11 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::precognition::Form;
 use crate::mail::ContactMessageEmail;
 use crate::models::ContactMessage;
-use crate::support::i18n::{self, LocaleConfig};
-use crate::support::{honeypot, seo, settings, turnstile};
+use cms_kernel::http::precognition::Form;
+use cms_kernel::support::i18n::{self, LocaleConfig};
+use cms_kernel::support::{honeypot, seo, settings, turnstile};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -64,7 +64,7 @@ pub async fn store(Form(input): Form<NewContactMessage>) -> laravel::Result<Redi
     let site = settings::current().await?;
     if !site.contact_email.is_empty() {
         let admin_url = laravel::config()
-            .section::<crate::config::cms::Cms>()
+            .section::<cms_kernel::config::cms::Cms>()
             .admin_url
             .clone()
             .unwrap_or_default();

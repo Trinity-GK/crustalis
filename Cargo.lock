@@ -1249,6 +1249,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-contact"
+version = "0.1.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-csp_reports"
 version = "0.1.0"
 dependencies = [
@@ -1280,6 +1293,7 @@ name = "cms-module-forms"
 version = "0.1.0"
 dependencies = [
  "cms-kernel",
+ "cms-module-contact",
  "laravel-rust",
  "serde",
  "serde_json",
@@ -3323,6 +3337,7 @@ dependencies = [
  "cms-module-analytics",
  "cms-module-calendar",
  "cms-module-comments",
+ "cms-module-contact",
  "cms-module-csp_reports",
  "cms-module-examples",
  "cms-module-forms",

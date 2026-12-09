@@ -21,7 +21,7 @@ const answers: { label: string; value: string }[] = props.message.fields ? JSON.
     <PageActions>
         <UButton v-if="replyUrl" :label="t('Reply by email')" icon="i-lucide-reply" :href="replyUrl" />
         <ConfirmDelete
-            :url="route('admin.contact_messages.destroy', { contact_message: message.id })"
+            :url="route('contact.admin.destroy', { contact_message: message.id })"
             :title="t('Delete this message?')"
             :description="t('This can\'t be undone.')"
         />
@@ -54,6 +54,6 @@ const answers: { label: string; value: string }[] = props.message.fields ? JSON.
         icon="i-lucide-arrow-left"
         color="neutral"
         variant="ghost"
-        :to="route('admin.contact_messages.index')"
+        :to="route('contact.admin.index')"
     />
 </template>

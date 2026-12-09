@@ -43,12 +43,10 @@ fn main() {
                 manifest.cms
             ));
         }
-        // Listed before it, so its migrations (and everything else) come first.
-        let earlier = &modules[..modules.iter().position(|other| other == name).unwrap()];
         for required in &manifest.requires {
-            if !earlier.contains(required) {
+            if !modules.contains(required) {
                 fail(&format!(
-                    "module `{name}` requires `{required}`, which must be installed and listed before it in cms.modules.json. Run `npm run module:remove {name}`, then `npm run module:add {name}`, which adds what it requires first."
+                    "module `{name}` requires `{required}`, which isn't installed. Add it with `npm run module:add {required}`."
                 ));
             }
         }

@@ -37,7 +37,6 @@ const items = computed<NavigationMenuItem[][]>(() => [
         ...entry(t('Media'), 'i-lucide-image', '/admin/media', can.value.manageMedia),
         ...entry(t('Users'), 'i-lucide-users', '/admin/users', can.value.manageUsers),
         ...entry(t('Roles'), 'i-lucide-shield', '/admin/roles', can.value.manageRoles),
-        ...entry(t('Messages'), 'i-lucide-inbox', '/admin/messages', can.value.readMessages),
         ...entry(t('Menus'), 'i-lucide-menu', '/admin/menus', can.value.manageMenus),
         ...entry(t('Settings'), 'i-lucide-settings', '/admin/settings', can.value.manageSettings),
         ...entry(t('Webhooks'), 'i-lucide-webhook', '/admin/webhooks', can.value.manageSettings),

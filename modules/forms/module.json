@@ -4,6 +4,7 @@
     "version": "0.1.0",
     "cms": ">=0.1.0, <0.2.0",
     "bundles": ["site", "admin"],
+    "requires": ["contact"],
     "env": {
         "FORMS_ENABLED": {
             "default": "true",
