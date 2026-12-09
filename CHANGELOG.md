@@ -4,7 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
-The first release, to be tagged `v1.0.0`. The module API is stable from this release: see [docs/module-api.md](docs/module-api.md).
+## [1.0.0] - 2026-12-09
+
+The first release. The module API is stable from this release: see [docs/module-api.md](docs/module-api.md).
 
 ### Security
 
@@ -136,4 +138,5 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/commits/main
+[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.0.0...main
+[1.0.0]: https://github.com/michael-trinity/laravel-rust-cms/releases/tag/v1.0.0
