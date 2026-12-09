@@ -173,6 +173,12 @@ Each page (and each content type built on pages, like posts) has an optional **S
 
 `seo::page_seo` works these out and the page's `seo` prop carries them to `SeoHead.vue`. A translation uses its own title and excerpt rather than the original's search title and description, and shares the image and the noindex switch. Changes proposed for approval don't include these settings yet.
 
+## Preview links
+
+From a page's or post's form, staff who may edit it can make a **preview link** to its current draft and choose how long it lasts: 1, 7 or 30 days. Anyone with the link can open `/preview/{token}` without an account and sees the page as it is saved right now, in the site layout with a "Preview" banner. The link is shown once: only a SHA-256 hash of its random 48-character token is stored ([page_preview.rs](../src/models/page_preview.rs)). The form lists the links in force with who made them and when they expire, and each can be revoked.
+
+A preview is never cached (`Cache-Control: no-store`), is marked `noindex` and is never in the sitemap. A link opens only its own page: wrong, expired, revoked and changed tokens, and links to trashed pages, all get a plain 404. Making and revoking links is recorded in the audit log.
+
 ## Old addresses
 
 Renaming a page or translation keeps its old address working: the old slug is stored in `page_redirects` and answers with a `301` to the current address. It works whatever changed the slug (a save, an approved change, a restored revision), because a listener on the model's update records it ([listeners/mod.rs](../src/listeners/mod.rs)). Redirects only lead to live pages.

@@ -214,6 +214,7 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
             "fieldSections" => page_fields::sections(),
             "fieldValues" => page_fields::json(page.id).await?,
             "seoImage" => seo::share_image_thumb(page.seo_image_id).await?,
+            "previews" => crate::http::handlers::admin::page_previews::listed(page.id).await?,
             page,
             revisions,
             "languages" => languages(),

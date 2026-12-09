@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SeoFields from '@/admin/components/SeoFields.vue';
+import PreviewLinks from '@/admin/components/PreviewLinks.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import ModuleFields from '@/admin/components/ModuleFields.vue';
@@ -21,6 +22,7 @@ import type {
     PageStatus,
     PageTranslation,
     PendingChange,
+    PreviewLink,
 } from '@/shared/types';
 
 const props = defineProps<{
@@ -35,6 +37,7 @@ const props = defineProps<{
     fieldValues: Record<string, Record<string, string | number | boolean | null>>;
     canPublish: boolean;
     seoImage: string | null;
+    previews?: PreviewLink[];
 }>();
 
 const { t, locale } = useI18n();
@@ -345,6 +348,8 @@ useUnsavedChanges(form);
                 <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/pages" />
             </div>
         </form>
+
+        <PreviewLinks v-if="page" :page-id="page.id" :previews="previews ?? []" />
 
         <UCard v-if="page && revisions.length" class="mt-8 max-w-3xl">
             <template #header>

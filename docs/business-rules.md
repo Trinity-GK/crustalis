@@ -269,6 +269,9 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **SEO-4** A page's search title, meta description and share image replace its title, excerpt and generated `/og/` card in the head when set; empty ones fall back. Translations fall back to their own title and excerpt.
 - **SEO-5** A page hidden from search engines is marked `noindex` and left out of the sitemap, and stays open to visitors.
 - **SEO-6** The search title is at most 120 characters, the description at most 300, and the share image must be an image in the media library; the same rules hold for posts.
+- **PREVIEW-1** Staff who may edit a page can make preview links to it lasting 1, 7 or 30 days, and revoke them; both are audited.
+- **PREVIEW-2** A valid link shows the page as currently saved, to anyone, with a preview banner, `noindex` and `no-store`; it's never in the sitemap.
+- **PREVIEW-3** Wrong, changed, expired and revoked tokens, and links to trashed pages, get a 404. A link shows only its own page, never other drafts.
 
 ## Examples
 

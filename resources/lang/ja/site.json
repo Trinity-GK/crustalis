@@ -185,5 +185,6 @@
     "Blog": "ブログ",
     "No posts yet.": "まだ投稿はありません。",
     "Byline": "執筆者",
-    "Last reviewed": "最終確認日"
+    "Last reviewed": "最終確認日",
+    "Preview: this is a draft shared with you. It may change before it's published.": "プレビュー：共有された下書きです。公開前に変更される場合があります。"
 }

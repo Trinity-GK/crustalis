@@ -1,0 +1,140 @@
+//! Shareable preview links: a draft anyone with the link may see until it expires or is revoked.
+
+use app::models::{AuditLog, Page, PagePreview, User};
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
+
+async fn editor() -> laravel::Result<User> {
+    User::factory().editor().with_two_factor().create().await
+}
+
+#[laravel::test]
+async fn preview_1_staff_create_and_revoke_links(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    let draft = create!(Page::factory() { slug: "plans", title: "Secret plans" }).await?;
+
+    for days in [0, 2, 365] {
+        app.post(format!("/admin/pages/{}/previews", draft.id))
+            .acting_as(&editor)
+            .json(json!({ "days": days }))
+            .await
+            .assert_invalid(&["days"]);
+    }
+
+    app.post(format!("/admin/pages/{}/previews", draft.id))
+        .acting_as(&editor)
+        .json(json!({ "days": 7 }))
+        .await
+        .assert_redirect();
+    let preview = PagePreview::first_where(PagePreview::page_id.eq(draft.id))
+        .await?
+        .unwrap();
+    assert_eq!(preview.created_by, Some(editor.id));
+
+    app.delete(format!("/admin/pages/{}/previews/{}", draft.id, preview.id))
+        .acting_as(&editor)
+        .await
+        .assert_redirect();
+    assert!(PagePreview::find(preview.id).await?.is_none());
+
+    let events: Vec<String> = AuditLog::query()
+        .filter(AuditLog::subject_id.eq(draft.id as i64))
+        .pluck(AuditLog::event)
+        .await?;
+    assert!(events.contains(&"preview.created".to_owned()));
+    assert!(events.contains(&"preview.revoked".to_owned()));
+
+    // Visitors can't make links.
+    let visitor = User::factory().create().await?;
+    app.post(format!("/admin/pages/{}/previews", draft.id))
+        .acting_as(&visitor)
+        .json(json!({ "days": 1 }))
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn preview_2_a_valid_link_shows_the_draft_to_anyone(app: Application) -> laravel::Result<()> {
+    let draft = create!(Page::factory() { slug: "plans", title: "Secret plans", body: "Launch on Friday." }).await?;
+    let (_, token) = PagePreview::issue(draft.id, 1, 1).await?;
+
+    let response = app.get(format!("/preview/{token}")).await;
+    response
+        .assert_ok()
+        .assert_see("Launch on Friday.")
+        .assert_head()
+        .has("robots");
+    assert_eq!(response.header("cache-control"), Some("no-store, private"));
+    response.assert_inertia().equals("preview", true);
+
+    // Edits show straight away: nothing is cached.
+    let mut page = draft.clone();
+    update!(page {
+        body: "Launch on Monday."
+    })
+    .await?;
+    app.get(format!("/preview/{token}"))
+        .await
+        .assert_see("Launch on Monday.");
+
+    // Never in the sitemap, and the page itself is still hidden.
+    app.get("/sitemap.xml").await.assert_dont_see("plans");
+    app.get("/pages/plans").await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn preview_3_expired_revoked_and_tampered_links_are_404(app: Application) -> laravel::Result<()> {
+    let draft = create!(Page::factory() { slug: "plans" }).await?;
+
+    let (mut expired, expired_token) = PagePreview::issue(draft.id, 1, 1).await?;
+    update!(expired {
+        expires_at: laravel::now().timestamp()
+    })
+    .await?;
+    app.get(format!("/preview/{expired_token}")).await.assert_not_found();
+
+    let (revoked, revoked_token) = PagePreview::issue(draft.id, 1, 1).await?;
+    revoked.delete().await?;
+    app.get(format!("/preview/{revoked_token}")).await.assert_not_found();
+
+    let (_, token) = PagePreview::issue(draft.id, 1, 1).await?;
+    let mut tampered = token.clone();
+    tampered.replace_range(0..1, if token.starts_with('a') { "b" } else { "a" });
+    app.get(format!("/preview/{tampered}")).await.assert_not_found();
+    app.get(format!("/preview/{}", &token[..47])).await.assert_not_found();
+    app.get(format!("/preview/{draft_id}", draft_id = draft.id))
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn preview_4_a_link_shows_only_its_own_page(app: Application) -> laravel::Result<()> {
+    let shared = create!(Page::factory() { slug: "shared", body: "Shared draft." }).await?;
+    let other = create!(Page::factory() { slug: "other", parent_id: shared.id, body: "Other draft." }).await?;
+    let (_, token) = PagePreview::issue(shared.id, 1, 1).await?;
+
+    app.get(format!("/preview/{token}"))
+        .await
+        .assert_ok()
+        .assert_dont_see("Other draft.");
+    app.get(format!("/preview/{token}/../{}", other.id))
+        .await
+        .assert_not_found();
+    app.get("/pages/shared/other").await.assert_not_found();
+
+    // A trashed page's links stop working.
+    let mut trashed = shared.clone();
+    update!(trashed {
+        deleted_at: laravel::now().timestamp()
+    })
+    .await?;
+    app.get(format!("/preview/{token}")).await.assert_not_found();
+
+    Ok(())
+}

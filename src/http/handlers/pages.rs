@@ -93,6 +93,16 @@ pub async fn moved(locale: &str, slug: &str) -> laravel::Result<Response> {
 
 /// Renders `page` in its original language, or in the language of `translation`.
 pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) -> laravel::Result<Page> {
+    show_page(original, translation, false).await
+}
+
+/// The page as it is now, draft or not, for someone holding a preview link: never cached, never
+/// indexed, and marked as a preview.
+pub async fn render_preview(original: CmsPage) -> laravel::Result<Page> {
+    show_page(original, None, true).await
+}
+
+async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, preview: bool) -> laravel::Result<Page> {
     let page = match translation {
         Some(translation) => LocalizedPage::translated(original.clone(), translation),
         None => LocalizedPage::original(original.clone()),
@@ -100,7 +110,7 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
 
     // Live pages are the same for every reader, so they're cached; drafts (seen only by staff
     // previewing them) are always rendered fresh...
-    let rendered = match page.page.is_live() {
+    let rendered = match page.page.is_live() && !preview {
         true => {
             let key = format!("page:{}:{}", page.page.id, page.locale);
             content_cache::remember(&key, async || build(&original, &page).await).await?
@@ -108,12 +118,13 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
         false => build(&original, &page).await?,
     };
 
-    let search = seo::page_seo(&page).await?;
+    let mut search = seo::page_seo(&page).await?;
+    search.noindex |= preview;
     seo::describe(&search.title, search.description.as_deref()).await?;
-    if page.page.is_live() {
+    if page.page.is_live() && !preview {
         seo::describe_article(&page, &rendered.ancestors).await?;
     }
-    if search.noindex {
+    if search.noindex || preview {
         seo::hide_from_search();
     }
 
@@ -130,6 +141,7 @@ pub async fn render(original: CmsPage, translation: Option<&PageTranslation>) ->
             "bodyHtml" => rendered.body_html,
             "fields" => rendered.fields,
             "seo" => search,
+            preview,
         },
     ))
 }

@@ -17,6 +17,8 @@ const props = defineProps<{
     typeFields: ShownField[];
     bodyHtml: string;
     seo: PageSeo;
+    /** Opened through a shareable preview link. */
+    preview: boolean;
 }>();
 
 // Only staff ever see a page before its publish time, so this never reaches the cache.
@@ -62,7 +64,13 @@ function absolute(path: string): string {
         </Head>
 
         <article class="mx-auto max-w-3xl" :lang="page.locale">
-            <Alert v-if="page.status === 'draft'" class="mb-6">
+            <Alert v-if="preview" class="mb-6 border-amber-500/50">
+                <Icon name="lucide:eye" />
+                <AlertDescription>{{
+                    t(`Preview: this is a draft shared with you. It may change before it's published.`)
+                }}</AlertDescription>
+            </Alert>
+            <Alert v-else-if="page.status === 'draft'" class="mb-6">
                 <Icon name="lucide:eye-off" />
                 <AlertDescription>{{
                     t(`This page is a draft. Only editors and admins can see it.`)

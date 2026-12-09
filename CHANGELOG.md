@@ -21,6 +21,7 @@ The first release, to be tagged `v0.1.0`.
 - An `<Icon>` component that inlines Iconify icons (Lucide, plus your own SVGs in `resources/icons`) at build time, so pages ship only the icons they use.
 - Images in AVIF with sizes made on demand (`/img/...`), served through `<picture>` and the `<Image>` component.
 - Generated Open Graph images for pages and the site (`/og/...`) for link previews.
+- Shareable preview links: a link to a page's or post's draft that anyone can open without an account, lasting 1, 7 or 30 days, listed on the form and revocable, never cached or indexed.
 - Per-page search and sharing settings: a search title, meta description, share image from the media library and "Hide from search engines" (noindex, and left out of the sitemap), each falling back to the title, excerpt and generated card.
 - Modules: optional features in `modules/<name>/` (Rust, Vue pages, admin sidebar entries, translations, migrations, tests), switched on and off with `npm run module:add` and `module:remove`. The examples are the first.
 - Module permissions and settings: a module adds permissions to the roles editor (grouped under its name) and settings staff edit under Admin → Settings, declared in Rust and checked on save. The examples show both.

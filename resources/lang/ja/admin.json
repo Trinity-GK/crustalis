@@ -447,5 +447,17 @@
     "No violations reported.": "違反の報告はありません。",
     "Browsers report what the Content-Security-Policy blocked. Only the directive, the origin of what was blocked and the page path are kept, never visitor addresses. Reports not seen for :days days are removed.": "ブラウザーはContent-Security-Policyがブロックしたものを報告します。保存するのはディレクティブ、ブロックされたもののオリジン、ページのパスだけで、訪問者のIPアドレスは保存しません。:days日間報告のないものは削除されます。",
     "Form": "フォーム",
-    "Form: :name": "フォーム: :name"
+    "Form: :name": "フォーム: :name",
+    "1 day": "1日",
+    "7 days": "7日",
+    "30 days": "30日",
+    "Preview links": "プレビューリンク",
+    "Anyone with a link sees the current draft, without an account, until it expires or you revoke it.": "リンクを知っている人は、期限切れになるか取り消されるまで、アカウントなしで現在の下書きを閲覧できます。",
+    "Expires after": "有効期間",
+    "Create preview link": "プレビューリンクを作成",
+    "Copied": "コピーしました",
+    "Copy it now: it is not shown again.": "今すぐコピーしてください。再表示されません。",
+    "By :name on :date": ":name が :date に作成",
+    "Expires :date": ":date に期限切れ",
+    "Revoke": "取り消す"
 }

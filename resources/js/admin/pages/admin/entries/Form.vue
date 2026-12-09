@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SeoFields from '@/admin/components/SeoFields.vue';
+import PreviewLinks from '@/admin/components/PreviewLinks.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
@@ -8,7 +9,7 @@ import { computed, ref } from 'vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { useI18n } from '@/shared/i18n';
-import type { CmsPage, ContentType, PageRevision, PageStatus } from '@/shared/types';
+import type { CmsPage, ContentType, PageRevision, PageStatus, PreviewLink } from '@/shared/types';
 
 const props = defineProps<{
     contentType: ContentType;
@@ -18,6 +19,7 @@ const props = defineProps<{
     tags: string[];
     canPublish: boolean;
     seoImage: string | null;
+    previews?: PreviewLink[];
 }>();
 
 const { t, locale } = useI18n();
@@ -207,6 +209,8 @@ useUnsavedChanges(form);
             <UButton :label="t('Back')" color="neutral" variant="outline" :to="base" />
         </div>
     </form>
+
+    <PreviewLinks v-if="entry" :page-id="entry.id" :previews="previews ?? []" />
 
     <UCard v-if="entry && revisions.length" class="mt-8 max-w-3xl">
         <template #header>
