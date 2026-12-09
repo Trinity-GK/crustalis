@@ -14,7 +14,7 @@ pub const TRASH_DAYS: i64 = 30;
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
     user.authorize(PagePolicy::view_any, ()).await?;
 
-    let pages = CmsPage::query()
+    let pages = CmsPage::on_site()
         .filter(CmsPage::deleted_at.is_not_null())
         .order_by(CmsPage::deleted_at.desc())
         .paginate(20)
@@ -71,7 +71,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, page: CmsPage) ->
 pub async fn purge() -> laravel::Result<u64> {
     let cutoff = laravel::now().minus(TRASH_DAYS.days()).timestamp();
 
-    CmsPage::query()
+    CmsPage::on_site()
         .filter(CmsPage::deleted_at.is_not_null() & CmsPage::deleted_at.lt(cutoff))
         .delete()
         .await

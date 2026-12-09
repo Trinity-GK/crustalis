@@ -22,7 +22,7 @@ pub async fn serve(auth: Auth<User>, kind: &ContentType, locale: &str, path: &st
         return pages::moved(locale, slug).await;
     };
 
-    let page = CmsPage::find_or_fail(translation.page_id).await?;
+    let page = CmsPage::on_site().find_or_fail(translation.page_id).await?;
     if !auth.can(PagePolicy::view, &page).await? {
         return pages::moved(locale, slug).await;
     }

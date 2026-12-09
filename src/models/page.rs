@@ -1,6 +1,6 @@
 use laravel::auth::{Access, policy};
 use laravel::db::Builder;
-use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsToMany, Changes, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::search::Searchable;
 use laravel::time::Timestamp;
@@ -10,6 +10,7 @@ use ts_rs::TS;
 use crate::models::role::Permission;
 use crate::models::{Tag, User};
 use crate::support::content_types::{self, Action};
+use crate::support::sites;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum, TS)]
 #[serde(rename_all = "snake_case")]
@@ -19,11 +20,14 @@ pub enum PageStatus {
     Published,
 }
 
-#[model(route_key = "id", searchable)]
+#[model(route_key = "id", searchable, hooks)]
 #[derive(TS)]
 #[ts(export, rename = "CmsPage")]
 pub struct Page {
     pub id: u64,
+    /// The site it belongs to (docs/multi-site.md); set from the current site when created.
+    #[default]
+    pub site_id: u64,
     pub author_id: Option<u64>,
     /// The key of its type in `support::content_types`, like `page` or `post`.
     #[default]
@@ -74,7 +78,31 @@ impl Searchable for Page {
     }
 }
 
+/// The write side of site isolation: a page is created on the current site, and a page of another
+/// site can't be changed or deleted, whatever the handler did.
+impl Hooks for Page {
+    async fn creating(page: &mut Draft<Self>) -> laravel::Result<()> {
+        if page.get(Page::site_id).is_none_or(|site| *site == 0) {
+            page.set(Page::site_id, sites::current_id());
+        }
+        Ok(())
+    }
+
+    async fn updating(&mut self, _changes: &Changes<Self>) -> laravel::Result<()> {
+        sites::ensure_writable(self.site_id)
+    }
+
+    async fn deleting(&self) -> laravel::Result<()> {
+        sites::ensure_writable(self.site_id)
+    }
+}
+
 impl Page {
+    /// Every page query starts here: the current site's pages only. Never `Page::query()`.
+    pub fn on_site() -> Builder<Self> {
+        Self::query().filter(Self::site_id.eq(sites::current_id()))
+    }
+
     pub fn is_published(&self) -> bool {
         self.status == PageStatus::Published
     }
@@ -105,7 +133,7 @@ impl Page {
 
     /// Pages visible on the public site: published, not in the trash, and due.
     pub fn live() -> laravel::db::Builder<Self> {
-        Self::query().filter(
+        Self::on_site().filter(
             Self::status.eq(PageStatus::Published)
                 & Self::deleted_at.is_null()
                 & Self::published_at.le(laravel::now().timestamp()),
@@ -124,7 +152,7 @@ pub struct PagePolicy;
 #[policy]
 impl PagePolicy {
     pub async fn view(user: Option<&User>, page: &Page) -> laravel::Result<Access> {
-        if page.is_trashed() {
+        if page.is_trashed() || !sites::is_current(page.site_id) {
             return Ok(Access::deny_as_not_found());
         }
 
@@ -147,7 +175,7 @@ impl PagePolicy {
     }
 
     pub async fn update(user: &User, page: &Page) -> laravel::Result<Access> {
-        if page.is_trashed() {
+        if page.is_trashed() || !sites::is_current(page.site_id) {
             return Ok(Access::deny_as_not_found());
         }
 

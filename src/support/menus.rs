@@ -41,7 +41,7 @@ pub async fn for_site(locale: &str) -> laravel::Result<SiteMenus> {
 }
 
 async fn build(locale: &str) -> laravel::Result<SiteMenus> {
-    let items = MenuItem::query()
+    let items = MenuItem::on_site()
         .order_by(MenuItem::position.asc())
         .order_by(MenuItem::id.asc())
         .get()

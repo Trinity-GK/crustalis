@@ -306,6 +306,13 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **LOCK-4** A save carries the `updated_at` the form was loaded with. If the page was saved since, the save is refused with a validation error, so no one silently overwrites someone else's work.
 - **LOCK-5** Only people who may edit the page can claim, renew or take over its lock, or join its presence channel.
 
+## Sites
+
+- **SITE-1** Each request belongs to one site: the admin panel to the site chosen with the switcher, everything else to the site whose host names include the request's host, or the default site. A single-site installation needs no setup.
+- **SITE-2** Pages, entries, menu links and settings belong to one site. Another site's rows can't be listed, opened, changed or deleted, including by naming their ID in the URL; such requests get `404`.
+- **SITE-3** New pages and menu links belong to the site they were created on.
+- **SITE-4** *(for now)* Only admins switch sites; per-site roles are planned (docs/multi-site.md).
+
 ## Validation
 
 - **VAL-1** *(design)* Each form's rules live in exactly one place: its Rust input struct.

@@ -6,6 +6,7 @@ import { computed } from 'vue';
 import CommandPalette from '@/admin/components/CommandPalette.vue';
 import FlashToaster from '@/admin/components/FlashToaster.vue';
 import LanguageSwitcher from '@/admin/components/LanguageSwitcher.vue';
+import SiteSwitcher from '@/admin/components/SiteSwitcher.vue';
 import ThemeToggle from '@/admin/components/ThemeToggle.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { moduleEntries } from '@/admin/modules';
@@ -120,6 +121,7 @@ const uiLocale = useUiLocale();
                     <UDashboardNavbar :title="title">
                         <template #right>
                             <div id="admin-page-actions" class="flex items-center gap-2" />
+                            <SiteSwitcher />
                             <LanguageSwitcher />
                             <ThemeToggle />
                         </template>

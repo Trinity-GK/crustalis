@@ -6,6 +6,7 @@ import type { SharedLinks } from "./SharedLinks";
 import type { SharedSite } from "./SharedSite";
 import type { SiteConsent } from "./SiteConsent";
 import type { SiteMenus } from "./SiteMenus";
+import type { SiteSwitcher } from "./SiteSwitcher";
 
 /**
  * Props every page receives. The frontend's types come from this struct (`npm run types:generate`).
@@ -42,4 +43,8 @@ menus: SiteMenus | null,
 /**
  * Third-party scripts waiting for the visitor's consent; `null` when there are none (site only).
  */
-consent: SiteConsent | null, links: SharedLinks, auth: SharedAuth, };
+consent: SiteConsent | null, 
+/**
+ * The sites the admin may switch between; `null` with only one (admin pages only).
+ */
+sites: SiteSwitcher | null, links: SharedLinks, auth: SharedAuth, };

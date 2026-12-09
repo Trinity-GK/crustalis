@@ -58,13 +58,17 @@ pub fn configure() -> ApplicationBuilder {
             middleware.append(security_headers).append(capture_request_info);
 
             middleware.web(|web| {
-                web.append(ensure_account_is_active)
+                web.append(crate::support::sites::resolve_site)
+                    .append(ensure_account_is_active)
                     .append(imported_redirects)
                     .append(crate::support::analytics::count_page_views)
                     .append(set_locale)
                     .append(translate_messages)
                     .append(share_fonts)
                     .append(inertia::middleware(HandleInertiaRequests));
+            });
+            middleware.api(|api| {
+                api.append(crate::support::sites::resolve_api_site);
             });
         })
         .with_errors(crate::support::error_reporting::register)

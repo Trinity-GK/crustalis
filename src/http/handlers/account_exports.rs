@@ -115,7 +115,7 @@ async fn activity(user: &User) -> laravel::Result<Value> {
 }
 
 async fn pages(user: &User) -> laravel::Result<Value> {
-    Ok(Page::query()
+    Ok(Page::on_site()
         .filter(Page::author_id.eq(user.id))
         .get()
         .await?

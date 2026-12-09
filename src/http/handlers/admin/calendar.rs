@@ -74,7 +74,7 @@ pub async fn index(
         .collect();
     let keys: Vec<&str> = shown.iter().map(|kind| kind.key).collect();
 
-    let in_range = CmsPage::query()
+    let in_range = CmsPage::on_site()
         .filter(
             CmsPage::status.eq(PageStatus::Published)
                 & CmsPage::deleted_at.is_null()
@@ -87,7 +87,7 @@ pub async fn index(
         .get()
         .await?;
 
-    let recent = CmsPage::query()
+    let recent = CmsPage::on_site()
         .filter(
             CmsPage::status.eq(PageStatus::Published)
                 & CmsPage::deleted_at.is_null()

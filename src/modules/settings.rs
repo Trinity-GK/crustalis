@@ -10,7 +10,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use laravel::db::{self, values};
+use laravel::db;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -265,7 +265,7 @@ pub async fn of(module: String) -> laravel::Result<Arc<ModuleSettings>> {
     let declared = super::with_settings(&module).map_or(&[][..], |module| module.settings());
 
     let prefix = format!("{module}.");
-    let rows: Vec<Row> = db::table("settings")
+    let rows: Vec<Row> = crate::support::settings::on_site()
         // `_` in a module name matches any character here; the prefix check below is exact.
         .filter(db::col("key").like(format!("{prefix}%")))
         .get()
@@ -279,16 +279,8 @@ pub async fn of(module: String) -> laravel::Result<Arc<ModuleSettings>> {
 
 /// Saves `values` (already accepted) for `module`.
 pub async fn save(module: &str, values: &BTreeMap<&'static str, String>) -> laravel::Result<()> {
-    let now = laravel::now().timestamp();
-
     for (key, value) in values {
-        db::table("settings")
-            .upsert(
-                values! { key: format!("{module}.{key}"), value: value.as_str(), updated_at: now },
-                ["key"],
-                ["value", "updated_at"],
-            )
-            .await?;
+        crate::support::settings::put(&format!("{module}.{key}"), value).await?;
     }
 
     Ok(())

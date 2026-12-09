@@ -28,7 +28,7 @@ pub async fn index(user: Authenticated<User>, Query(query): Query<PageSearch>) -
     user.authorize(PagePolicy::view_any, ()).await?;
 
     let search = query.search.trim();
-    let mut pages = Page::query().filter(Page::deleted_at.is_null());
+    let mut pages = Page::on_site().filter(Page::deleted_at.is_null());
     if !search.is_empty() {
         let pattern = format!("%{}%", escape_like(search));
         pages = pages.filter(Page::title.like(pattern.clone()) | Page::slug.like(pattern));

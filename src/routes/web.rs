@@ -256,6 +256,7 @@ fn admin(route: &mut Router) {
         ))
         .group(|route| {
             route.get("/", admin::dashboard::show);
+            route.put("/current-site", admin::current_site::update);
 
             route.get("/pages", admin::pages::index);
             route.get("/pages/create", admin::pages::create);

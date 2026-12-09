@@ -101,7 +101,7 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<PageFilters>
     user.authorize(PagePolicy::view_any, ()).await?;
 
     let mut query =
-        CmsPage::query().filter(CmsPage::content_type.eq(content_types::PAGE.key) & CmsPage::deleted_at.is_null());
+        CmsPage::on_site().filter(CmsPage::content_type.eq(content_types::PAGE.key) & CmsPage::deleted_at.is_null());
 
     if let Some(status) = filters.status {
         query = query.filter(CmsPage::status.eq(status));
@@ -122,7 +122,12 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<PageFilters>
             .with_query_string())
     };
 
-    let trashed = async || CmsPage::query().filter(CmsPage::deleted_at.is_not_null()).count().await;
+    let trashed = async || {
+        CmsPage::on_site()
+            .filter(CmsPage::deleted_at.is_not_null())
+            .count()
+            .await
+    };
     let awaiting_approval = async || PageChange::query().pluck(PageChange::page_id).await;
 
     // The list follows other people's edits while it's open (see `ContentChanged`).
@@ -382,7 +387,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut page: CmsPage
 /// Pages a page may be put under, with their paths so the form can leave out the page itself and
 /// the pages below it.
 async fn parents() -> laravel::Result<Vec<serde_json::Value>> {
-    Ok(CmsPage::query()
+    Ok(CmsPage::on_site()
         .filter(CmsPage::content_type.eq(content_types::PAGE.key) & CmsPage::deleted_at.is_null())
         .order_by(CmsPage::path.asc())
         .limit(2000)

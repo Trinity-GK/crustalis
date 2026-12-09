@@ -19,7 +19,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, page: Page) -> lara
     }
 
     let base = copy_base(&page.slug);
-    let taken = Page::query()
+    let taken = Page::on_site()
         .filter(Page::slug.like(format!("{}%", escape_like(&base))))
         .pluck(Page::slug)
         .await?;

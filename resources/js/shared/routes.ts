@@ -14,6 +14,7 @@ export const routes = {
     'admin.content_imports.show': { methods: ['GET'], uri: '/admin/imports/{content_import}' },
     'admin.content_imports.store': { methods: ['POST'], uri: '/admin/imports' },
     'admin.csp_reports.index': { methods: ['GET'], uri: '/admin/csp-reports' },
+    'admin.current_site.update': { methods: ['PUT'], uri: '/admin/current-site' },
     'admin.dashboard.show': { methods: ['GET'], uri: '/admin' },
     'admin.entries.create': { methods: ['GET'], uri: '/admin/content/{content_type}/create' },
     'admin.entries.destroy': { methods: ['DELETE'], uri: '/admin/content/{content_type}/{page}' },

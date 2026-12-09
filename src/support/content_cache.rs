@@ -8,7 +8,10 @@ use laravel::prelude::*;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-const VERSION: &str = "content:version";
+/// Each site's content has its own version, so one site's publish leaves the others' caches alone.
+fn version_key() -> String {
+    format!("content:{}:version", crate::support::sites::current_id())
+}
 
 /// How long an entry may live; a content change replaces it sooner.
 const LIFETIME_HOURS: i64 = 6;
@@ -20,14 +23,20 @@ where
     F: FnOnce() -> Fut,
     Fut: Future<Output = laravel::Result<T>>,
 {
-    let version: i64 = cache::get(VERSION).await?.unwrap_or(0);
+    let version: i64 = cache::get(&version_key()).await?.unwrap_or(0);
+    let site = crate::support::sites::current_id();
 
-    cache::remember(&format!("content:{version}:{name}"), LIFETIME_HOURS.hours(), compute).await
+    cache::remember(
+        &format!("content:{site}:{version}:{name}"),
+        LIFETIME_HOURS.hours(),
+        compute,
+    )
+    .await
 }
 
 /// Marks every cached entry out of date.
 pub async fn changed() -> laravel::Result<()> {
-    cache::increment_or_add(VERSION, 1, 3650.days()).await?;
+    cache::increment_or_add(&version_key(), 1, 3650.days()).await?;
 
     Ok(())
 }

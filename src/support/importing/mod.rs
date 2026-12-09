@@ -245,7 +245,7 @@ pub async fn apply(
         };
         if parent_id != id
             && page_paths::may_nest(Some(id), parent_id).await?
-            && let Some(mut page) = Page::find(id).await?
+            && let Some(mut page) = Page::on_site().find(id).await?
         {
             update!(page {
                 parent_id: Some(parent_id)
@@ -303,7 +303,7 @@ async fn linked_page(source: &str, external_id: &str) -> laravel::Result<Option<
     else {
         return Ok(None);
     };
-    match Page::find(link.target_id).await? {
+    match Page::on_site().find(link.target_id).await? {
         Some(page) => Ok(Some(page)),
         None => {
             link.delete().await?;
@@ -428,7 +428,7 @@ fn slug_of(text: &str) -> String {
 async fn free_slug(slug: &str, page: Option<u64>) -> laravel::Result<String> {
     let mut candidate = slug.to_owned();
     for number in 2.. {
-        let taken = Page::first_where(Page::slug.eq(&candidate)).await?;
+        let taken = Page::on_site().filter(Page::slug.eq(&candidate)).first().await?;
         match taken {
             Some(other) if Some(other.id) != page => candidate = format!("{slug}-{number}"),
             _ => break,

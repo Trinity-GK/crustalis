@@ -55,7 +55,7 @@ async fn analytics(allowed: bool) -> laravel::Result<Option<analytics::Analytics
 async fn stats() -> laravel::Result<serde_json::Value> {
     Ok(json!({
         "users": User::query().count().await?,
-        "pages": CmsPage::query().filter(CmsPage::deleted_at.is_null()).count().await?,
+        "pages": CmsPage::on_site().filter(CmsPage::deleted_at.is_null()).count().await?,
         "published": CmsPage::live().count().await?,
         "media": Media::query().count().await?,
         "brokenLinks": crate::models::Link::broken().count().await?,
@@ -85,7 +85,7 @@ async fn approvals() -> laravel::Result<Vec<Approval>> {
         .get()
         .await?
     {
-        let Some(page) = CmsPage::find(change.page_id).await? else {
+        let Some(page) = CmsPage::on_site().find(change.page_id).await? else {
             continue;
         };
         let author_name = match change.user_id {

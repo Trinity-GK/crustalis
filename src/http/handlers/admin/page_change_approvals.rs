@@ -10,7 +10,7 @@ use crate::models::{Conflict, Page as CmsPage, PageChange, PagePolicy, User};
 use crate::support::audit::Entry;
 
 pub async fn store(Authenticated(user): Authenticated<User>, change: PageChange) -> laravel::Result<Redirect> {
-    let mut page = CmsPage::find_or_fail(change.page_id).await?;
+    let mut page = CmsPage::on_site().find_or_fail(change.page_id).await?;
     user.authorize(PagePolicy::update, &page).await?;
     laravel::abort_unless(user.can(PagePolicy::publish, ()).await?, 403)?;
 

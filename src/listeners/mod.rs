@@ -213,7 +213,7 @@ pub async fn webhook_translation_deleted(event: Event<Deleted<PageTranslation>>)
 }
 
 async fn translation_changed(page_id: u64) {
-    if let Ok(Some(page)) = Page::find(page_id).await {
+    if let Ok(Some(page)) = Page::on_site().find(page_id).await {
         webhooks::page_changed("page.updated", &page).await;
     }
 }

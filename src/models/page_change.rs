@@ -80,7 +80,7 @@ impl PageChange {
     pub async fn apply(self, page: &mut Page, approver_id: u64) -> laravel::Result<Result<(), Conflict>> {
         laravel::db::transaction(async |_| {
             if self.is_original() {
-                let taken = Page::query()
+                let taken = Page::on_site()
                     .filter(Page::slug.eq(&self.slug) & Page::id.ne(page.id))
                     .exists()
                     .await?;

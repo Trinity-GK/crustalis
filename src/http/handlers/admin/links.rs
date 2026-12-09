@@ -39,7 +39,7 @@ pub async fn index() -> laravel::Result<Page> {
             .filter(col("link_id").eq(link.id))
             .pluck("page_id")
             .await?;
-        let pages = CmsPage::query()
+        let pages = CmsPage::on_site()
             .filter(CmsPage::id.is_in(ids))
             .order_by(CmsPage::title)
             .get()

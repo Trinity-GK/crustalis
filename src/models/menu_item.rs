@@ -1,16 +1,22 @@
 use std::collections::BTreeMap;
 
-use laravel::model::model;
+use laravel::db::Builder;
+use laravel::model::{Changes, Draft, Hooks, model};
 use laravel::time::Timestamp;
+
+use crate::support::sites;
 
 /// The site's menus.
 pub const MENUS: [&str; 2] = ["main", "footer"];
 
 /// One link in a site menu. A link to a page follows the page: its current slug, the visitor's
 /// language, and it disappears while the page isn't live.
-#[model]
+#[model(hooks)]
 pub struct MenuItem {
     pub id: u64,
+    /// The site whose menus it's in (docs/multi-site.md).
+    #[default]
+    pub site_id: u64,
     /// `main` (the header) or `footer`.
     pub menu: String,
     #[default]
@@ -30,7 +36,30 @@ pub struct MenuItem {
     pub updated_at: Timestamp,
 }
 
+/// Like pages: created on the current site, never changed or deleted from another.
+impl Hooks for MenuItem {
+    async fn creating(item: &mut Draft<Self>) -> laravel::Result<()> {
+        if item.get(MenuItem::site_id).is_none_or(|site| *site == 0) {
+            item.set(MenuItem::site_id, sites::current_id());
+        }
+        Ok(())
+    }
+
+    async fn updating(&mut self, _changes: &Changes<Self>) -> laravel::Result<()> {
+        sites::ensure_writable(self.site_id)
+    }
+
+    async fn deleting(&self) -> laravel::Result<()> {
+        sites::ensure_writable(self.site_id)
+    }
+}
+
 impl MenuItem {
+    /// Every menu query starts here: the current site's links only. Never `MenuItem::query()`.
+    pub fn on_site() -> Builder<Self> {
+        Self::query().filter(Self::site_id.eq(sites::current_id()))
+    }
+
     /// The labels in other languages.
     pub fn translated_labels(&self) -> BTreeMap<String, String> {
         self.labels

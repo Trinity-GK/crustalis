@@ -10,7 +10,11 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<Response> {
     let Some(preview) = PagePreview::open(&token).await? else {
         laravel::abort!(404);
     };
-    let Some(page) = CmsPage::find(preview.page_id).await?.filter(|page| !page.is_trashed()) else {
+    let Some(page) = CmsPage::on_site()
+        .find(preview.page_id)
+        .await?
+        .filter(|page| !page.is_trashed())
+    else {
         laravel::abort!(404);
     };
 

@@ -112,7 +112,7 @@ async fn authorize(user: &User, kind: &ContentType, action: Action) -> laravel::
 
 /// An item of `kind` that isn't in the trash; anything else is a 404 here.
 async fn find(kind: &ContentType, id: u64) -> laravel::Result<CmsPage> {
-    match CmsPage::find(id).await? {
+    match CmsPage::on_site().find(id).await? {
         Some(item) if content_types::of(&item).key == kind.key && !item.is_trashed() => Ok(item),
         _ => laravel::abort!(404),
     }
@@ -130,7 +130,7 @@ pub async fn index(
     let kind = kind(&key)?;
     authorize(&user, kind, Action::View).await?;
 
-    let mut query = CmsPage::query().filter(CmsPage::content_type.eq(kind.key) & CmsPage::deleted_at.is_null());
+    let mut query = CmsPage::on_site().filter(CmsPage::content_type.eq(kind.key) & CmsPage::deleted_at.is_null());
 
     if let Some(status) = filters.status {
         query = query.filter(CmsPage::status.eq(status));

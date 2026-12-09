@@ -20,7 +20,7 @@ pub async fn update(
     };
     laravel::abort_unless(revision.page_id == page.id, 404)?;
 
-    let slug_taken = CmsPage::query()
+    let slug_taken = CmsPage::on_site()
         .filter(CmsPage::slug.eq(&revision.slug) & CmsPage::id.ne(page.id))
         .exists()
         .await?;

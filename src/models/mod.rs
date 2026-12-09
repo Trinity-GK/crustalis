@@ -15,6 +15,7 @@ mod page_translation;
 mod passkey;
 mod personal_access_token;
 pub mod role;
+mod site;
 mod social_account;
 mod tag;
 mod third_party_script;
@@ -40,6 +41,7 @@ pub use page_translation::{LocalizedPage, PageTranslation, page_path};
 pub use passkey::Passkey;
 pub use personal_access_token::PersonalAccessToken;
 pub use role::{Permission, Role, RolePolicy};
+pub use site::{DEFAULT_SITE, Site, SiteChoice};
 pub use social_account::SocialAccount;
 pub use tag::{Tag, TagLink};
 pub use third_party_script::{

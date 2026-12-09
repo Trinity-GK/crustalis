@@ -1,0 +1,68 @@
+# Multi-site
+
+One installation can serve several sites, each on its own host names, with its own pages, menus and settings. A single-site installation needs no configuration: everything belongs to the default site, which answers on every host.
+
+This document is the design. The [status](#status) section says what is built and what remains.
+
+## Sites and host names
+
+- A site is a row in `sites`: a `key` (`default`, `shop`), a name, and the host names it answers on (`hosts`, a JSON list such as `["shop.example.com", "www.shop.example.com"]`).
+- The migration that adds sites creates the **default site** (id 1, key `default`) and moves every existing page, menu item and setting into it, so upgrading changes nothing visible.
+- A request's site is chosen by its host name (`Host`, lower-cased, port removed) by the `ResolveSite` middleware, before anything else that reads content. A host no site lists falls back to the default site, which is what keeps a single-site installation working with no configuration.
+- The admin service answers on its own host, so it doesn't pick a site by host. It works on the site stored in the session (`admin_site`), which the site switcher changes; without one it uses the default site.
+- Console commands, scheduled tasks and queued jobs run on the default site unless they set one. A queued job starts with the site of the request that dispatched it, because the site lives in the request's context values, which queued jobs inherit.
+
+## One place that scopes every query
+
+Isolation is a security property, so it must not depend on every handler remembering a filter. Laravel for Rust has no global query scopes, so the app keeps a few choke points, all in `src/support/sites.rs` and the models, and nothing else:
+
+1. **Rows named in the URL**: the `resolve_site` middleware (web and API groups, after routing) looks up every route parameter that names a per-site row (`{page}`, `{menu_item}`; the list is `SCOPED_PARAMETERS`) and answers `404` if the row belongs to another site, before any handler or route model binding runs. `404`, never `403`, so IDs don't reveal what other sites hold.
+2. **Queries**: every per-site model has `on_site()`, a query already filtered to the current site, and the model's helpers (`Page::live()`, `settings::current`, `settings::put`) start from it. Code never calls `Page::query()`, `Page::find()` or `db::table("pages")` for content: the test `site_9` fails if any file outside the models does.
+3. **Writes**: the model's hooks stamp `site_id` with the current site on create, and refuse (`404`) an update or delete of another site's row during a request, so even a handler that forgot the checks above can't change another site's data.
+4. **Policies**: `PagePolicy::view` and `update` also refuse other sites' pages, as a second line for code that loads a page some other way.
+
+The current site comes from `sites::current_id()`, which reads the context value the middleware set, and falls back to the default site. Console commands and scheduled tasks have no site: they read the default site, and the write hooks don't restrict them, so maintenance (pruning, path rebuilds) can touch every site.
+
+## What each site has
+
+| Data | Per site | Notes |
+| --- | --- | --- |
+| Pages and entries of every content type | yes | `pages.site_id`; slugs are still unique across all sites |
+| Menus | yes | `menu_items.site_id` |
+| Settings (name, tagline, fonts, analytics…) | yes | `settings` is keyed by `(site_id, key)` |
+| Theme settings | yes | stored in settings |
+| Languages | yes | planned: a `locales` setting per site, defaulting to the app's |
+| Media | per site, or shared | planned: `media.site_id`, null meaning shared with every site; `sites.shared_media` chooses which new uploads get |
+| Tags, redirects, revisions, translations, changes | yes | follow their page; planned: their own `site_id` for direct queries |
+| Content cache, sitemap, feeds, OG images, search | yes | cache keys carry the site id; planned: search index filtered by site |
+| Analytics | yes | planned: `page_views.site_id` |
+| Users | shared | one account across sites |
+| Roles | per site | planned: `site_user (site_id, user_id, role_id)`; today a user's role applies to every site |
+
+## Users and roles
+
+An account is shared by every site, so a person signs in once. What they may do is per site: `site_user` records a role for each site the user belongs to, and the user's role for the current site replaces the global `users.role` when checking permissions. A user with no membership in a site has no staff access to it. Admins (the built-in `admin` role on the default site) belong to every site.
+
+## Admin site switcher
+
+The admin header shows a switcher when the user may work on more than one site. Choosing a site posts to `PUT /admin/current-site`, which checks the membership and stores the site in the session. Every admin screen then reads and writes that site only.
+
+## Status
+
+Built (the foundation):
+
+- `sites` with the default site; existing pages, menu items and settings migrate into it.
+- Host resolution for the site and API, the session's site for the admin, and the checks above for **pages** (and entries of every content type), **menus** and **settings**.
+- Per-site content cache keys, so the home page, sitemap and feeds built through `content_cache` are per site.
+- An admin site switcher (`PUT /admin/current-site`) for admins when there is more than one site.
+- Tests (`tests/multi_site.rs`): host resolution and the default-site fallback; another site's pages can't be opened, saved, deleted, locked or copied by ID in the admin, and its menu links can't be changed or deleted; settings and menus differ per host; the API lists only its host's pages; only admins switch sites; and no code queries content outside `on_site()`.
+
+Remaining, in the order they should land:
+
+1. `site_user` memberships with a role per site, replacing the global role in permission checks; the switcher then lists the user's sites, not only admins'.
+2. Per-site slugs: the `pages.slug` unique index and the `unique` validation rules become `(site_id, slug)`.
+3. Media per site with the shared-media option.
+4. `site_id` on tags, redirects, translations, revisions, changes, previews, locks, forms, contact messages, analytics, audit log and CSP reports, each added to `SCOPED_PARAMETERS`, with `on_site()` and write hooks like pages. Today these follow their page (a translation of another site's page can't be reached because its page can't), but their own list screens and IDs aren't scoped yet.
+5. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
+6. Per-site languages.
+7. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).

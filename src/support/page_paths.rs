@@ -63,11 +63,19 @@ pub async fn rebuild() -> laravel::Result<()> {
 /// Whether `page` (or a new page, for `None`) may be put under `parent`: not under itself or a
 /// page below it, and no deeper than [`MAX_DEPTH`].
 pub async fn may_nest(page: Option<u64>, parent: u64) -> laravel::Result<bool> {
-    let pages: Vec<(i64, Option<i64>, String)> = db::table("pages").select(["id", "parent_id", "slug"]).get().await?;
+    // Only the current site's pages may be parents.
+    let pages: Vec<(i64, Option<i64>, String)> = db::table("pages")
+        .filter(col("site_id").eq(crate::support::sites::current_id() as i64))
+        .select(["id", "parent_id", "slug"])
+        .get()
+        .await?;
     let tree: HashMap<i64, (Option<i64>, &str)> = pages
         .iter()
         .map(|(id, parent, slug)| (*id, (*parent, slug.as_str())))
         .collect();
+    if !tree.contains_key(&(parent as i64)) {
+        return Ok(false);
+    }
     let above = chain(parent as i64, &tree);
 
     Ok(above.len() < MAX_DEPTH && page.is_none_or(|page| !above.contains(&(page as i64))))

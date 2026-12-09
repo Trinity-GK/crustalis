@@ -11,13 +11,13 @@ use inertia_core::ssr::HttpGateway;
 
 use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations::IMPERSONATOR;
-use crate::models::{Permission, User};
+use crate::models::{Permission, Site, SiteChoice, User};
 use crate::support::consent::{self, SiteConsent};
 use crate::support::error_reporting::{self, BrowserReporting};
 use crate::support::i18n::{self, Bundle, LocaleConfig};
 use crate::support::menus::{self, SiteMenus};
 use crate::support::realtime::{self, RealtimeClient};
-use crate::support::settings;
+use crate::support::{settings, sites};
 
 pub struct HandleInertiaRequests;
 
@@ -60,6 +60,12 @@ impl inertia::Middleware for HandleInertiaRequests {
             Bundle::Admin => None,
         };
 
+        // Admins working on several sites get the switcher (docs/multi-site.md).
+        let sites = match (bundle, &user) {
+            (Bundle::Admin, Some(user)) if user.is_admin() => site_switcher().await?,
+            _ => None,
+        };
+
         let shared = SharedProps {
             locales: config.section::<LocaleConfig>().supported(),
             locale,
@@ -81,6 +87,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             modules: crate::modules::props(bundle),
             menus,
             consent,
+            sites,
             links: SharedLinks {
                 site: cms.site_url.clone().unwrap_or_default(),
                 // Visitors aren't told where the admin panel lives...
@@ -191,8 +198,35 @@ pub struct SharedProps {
     menus: Option<SiteMenus>,
     /// Third-party scripts waiting for the visitor's consent; `null` when there are none (site only).
     consent: Option<SiteConsent>,
+    /// The sites the admin may switch between; `null` with only one (admin pages only).
+    sites: Option<SiteSwitcher>,
     links: SharedLinks,
     auth: SharedAuth,
+}
+
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct SiteSwitcher {
+    current: u64,
+    choices: Vec<SiteChoice>,
+}
+
+async fn site_switcher() -> laravel::Result<Option<SiteSwitcher>> {
+    let sites = Site::query().order_by(Site::id.asc()).get().await?;
+    if sites.len() < 2 {
+        return Ok(None);
+    }
+
+    Ok(Some(SiteSwitcher {
+        current: sites::current_id(),
+        choices: sites
+            .into_iter()
+            .map(|site| SiteChoice {
+                id: site.id,
+                name: site.name,
+            })
+            .collect(),
+    }))
 }
 
 #[derive(Serialize, TS)]

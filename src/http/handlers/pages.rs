@@ -60,7 +60,7 @@ pub async fn show(auth: Auth<User>, Params(path): Params<String>) -> laravel::Re
 /// redirects to its own address.
 pub async fn serve(auth: Auth<User>, kind: &ContentType, path: &str) -> laravel::Result<Response> {
     let slug = last_segment(path);
-    let Some(page) = CmsPage::first_where(CmsPage::slug.eq(slug)).await? else {
+    let Some(page) = CmsPage::on_site().filter(CmsPage::slug.eq(slug)).first().await? else {
         return moved("", slug).await;
     };
 
@@ -201,7 +201,9 @@ async fn ancestors(page: &CmsPage, locale: &str) -> laravel::Result<Vec<Crumb>> 
     while let Some(id) = next
         && trail.len() < page_paths::MAX_DEPTH
     {
-        let Some(parent) = CmsPage::find(id).await? else { break };
+        let Some(parent) = CmsPage::on_site().find(id).await? else {
+            break;
+        };
         next = parent.parent_id;
 
         if parent.is_live() {

@@ -9,7 +9,7 @@ use crate::models::{Page as CmsPage, PageChange, PagePolicy, User};
 use crate::support::audit::Entry;
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, change: PageChange) -> laravel::Result<Redirect> {
-    let page = CmsPage::find_or_fail(change.page_id).await?;
+    let page = CmsPage::on_site().find_or_fail(change.page_id).await?;
     user.authorize(PagePolicy::update, &page).await?;
 
     let is_author = change.user_id == Some(user.id);

@@ -6,6 +6,8 @@ use laravel::db::{self, values};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::support::sites;
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[derive(TS)]
@@ -42,10 +44,28 @@ struct Row {
     value: String,
 }
 
+/// The current site's settings rows: every read of `settings` starts here.
+pub fn on_site() -> db::Builder {
+    db::table("settings").filter(db::col("site_id").eq(sites::current_id() as i64))
+}
+
+/// Stores one setting of the current site.
+pub async fn put(key: &str, value: &str) -> laravel::Result<()> {
+    db::table("settings")
+        .upsert(
+            values! { site_id: sites::current_id() as i64, key: key, value: value, updated_at: laravel::now().timestamp() },
+            ["site_id", "key"],
+            ["value", "updated_at"],
+        )
+        .await?;
+
+    Ok(())
+}
+
 /// The current settings, read once per request.
 #[laravel::once]
 pub async fn current() -> laravel::Result<Arc<SiteSettings>> {
-    let rows: Vec<Row> = db::table("settings").get().await?;
+    let rows: Vec<Row> = on_site().get().await?;
     let mut settings = SiteSettings::default();
 
     for row in rows {
@@ -65,8 +85,6 @@ pub async fn current() -> laravel::Result<Arc<SiteSettings>> {
 }
 
 pub async fn save(settings: &SiteSettings) -> laravel::Result<()> {
-    let now = laravel::now().timestamp();
-
     let analytics = match settings.analytics {
         true => "1".to_owned(),
         false => "0".to_owned(),
@@ -81,13 +99,7 @@ pub async fn save(settings: &SiteSettings) -> laravel::Result<()> {
         ("heading_font", &settings.heading_font),
         ("analytics", &analytics),
     ] {
-        db::table("settings")
-            .upsert(
-                values! { key: key, value: value.as_str(), updated_at: now },
-                ["key"],
-                ["value", "updated_at"],
-            )
-            .await?;
+        put(key, value).await?;
     }
 
     Ok(())

@@ -75,7 +75,7 @@ pub async fn index(Query(query): Query<MenuQuery>) -> laravel::Result<Page> {
         false => MENUS[0].to_owned(),
     };
 
-    let pages: Vec<serde_json::Value> = CmsPage::query()
+    let pages: Vec<serde_json::Value> = CmsPage::on_site()
         .filter(CmsPage::deleted_at.is_null())
         .order_by(CmsPage::title.asc())
         .get()
@@ -195,7 +195,11 @@ pub async fn update(
 
     // Its submenu moves with it.
     if moved_menu {
-        for mut child in MenuItem::query().filter(MenuItem::parent_id.eq(item.id)).get().await? {
+        for mut child in MenuItem::on_site()
+            .filter(MenuItem::parent_id.eq(item.id))
+            .get()
+            .await?
+        {
             update!(child { menu: &item.menu }).await?;
         }
     }
@@ -229,7 +233,10 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, item: MenuItem) -
 /// Where the item links: a page that exists, or a safe URL.
 async fn link(input: &MenuItemInput) -> laravel::Result<(Option<u64>, Option<String>)> {
     if let Some(page_id) = input.page_id {
-        let page = CmsPage::find(page_id).await?.filter(|page| !page.is_trashed());
+        let page = CmsPage::on_site()
+            .find(page_id)
+            .await?
+            .filter(|page| !page.is_trashed());
         if page.is_none() {
             invalid!(page_id => "Choose a page that exists.");
         }
@@ -252,7 +259,7 @@ async fn parent(input: &MenuItemInput, item: Option<&MenuItem>) -> laravel::Resu
         return Ok(None);
     };
 
-    let parent = MenuItem::find(parent_id).await?;
+    let parent = MenuItem::on_site().find(parent_id).await?;
     let fits = parent.is_some_and(|parent| {
         parent.menu == input.menu && parent.parent_id.is_none() && item.is_none_or(|item| item.id != parent.id)
     });
@@ -261,7 +268,7 @@ async fn parent(input: &MenuItemInput, item: Option<&MenuItem>) -> laravel::Resu
     }
 
     if let Some(item) = item
-        && MenuItem::query()
+        && MenuItem::on_site()
             .filter(MenuItem::parent_id.eq(item.id))
             .count()
             .await?

@@ -508,5 +508,6 @@
     "Redirects": "リダイレクト",
     ":done of :total imported": ":total 件中 :done 件を取り込みました",
     "Images that couldn't be imported": "取り込めなかった画像",
-    "Start the import": "取り込みを開始"
+    "Start the import": "取り込みを開始",
+    "Site": "サイト"
 }
