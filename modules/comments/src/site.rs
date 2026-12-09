@@ -47,7 +47,7 @@ pub async fn store(auth: Auth<User>, Valid(input): Valid<NewComment>) -> laravel
         invalid!(captcha => "Please complete the check that you're not a robot.");
     }
 
-    let Some(page) = Page::find(input.page_id).await? else {
+    let Some(page) = Page::on_site().filter(Page::id.eq(input.page_id)).first().await? else {
         invalid!(body => "Comments are closed here.");
     };
     if !open(&page).await? {

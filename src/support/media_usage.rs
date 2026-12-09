@@ -9,7 +9,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::models::{Media, Page, PageTranslation};
-use crate::support::content_types;
+use crate::support::{content_types, settings};
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[ts(export, rename = "MediaUsage")]
@@ -44,7 +44,7 @@ pub async fn all() -> laravel::Result<BTreeMap<u64, Vec<Usage>>> {
         }
     };
 
-    let pages = Page::query().get().await?;
+    let pages = Page::on_site().get().await?;
     let edit_url = |page: &Page| match page.content_type.as_str() {
         key if key == content_types::PAGE.key => format!("/admin/pages/{}/edit", page.id),
         key => format!("/admin/content/{key}/{}/edit", page.id),
@@ -79,8 +79,8 @@ pub async fn all() -> laravel::Result<BTreeMap<u64, Vec<Usage>>> {
         }
     }
 
-    let settings: Vec<(String, String)> = db::table("settings").select(["key", "value"]).get().await?;
-    for (key, value) in settings {
+    let rows: Vec<(String, String)> = settings::on_site().select(["key", "value"]).get().await?;
+    for (key, value) in rows {
         add(
             referenced(&value, &by_directory),
             &format!("Setting: {key}"),
