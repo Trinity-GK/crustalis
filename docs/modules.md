@@ -9,7 +9,7 @@ npm run module:add examples      # and back on
 npm run module:preset            # the presets; module:preset blog switches to one
 ```
 
-Adding or removing a module edits `cms.modules.json` and the type-checked folders in `tsconfig.json`, adds or removes its settings in `.env.example`, and regenerates the TypeScript types and routes. Restart `npm run dev` afterwards. The folder stays in `modules/` when removed, so it can be added again. A module's database tables stay too, since migrations only go forward; `module:remove` lists them.
+Adding or removing a module edits `cms.modules.json`, the site's dependencies and the workspace's `default-members` in `Cargo.toml` (so only installed modules are built and tested), the type-checked folders in `tsconfig.json`, adds or removes its settings in `.env.example`, and regenerates the TypeScript types and routes. Restart `npm run dev` afterwards. The folder stays in `modules/` when removed, so it can be added again. A module's database tables stay too, since migrations only go forward; `module:remove` lists them.
 
 A module can need another (`requires` in its manifest) or rule one out (`conflicts`). `module:add` adds what it requires first, `module:remove` refuses while an installed module requires it, and both refuse a conflict. Both builds check the same rules, so a hand-edited `cms.modules.json` can't get past them.
 
@@ -263,4 +263,4 @@ CI removes every module, checks that the core alone builds, passes its tests and
 
 ## Not modules yet
 
-Still to come: modules from outside this repository (a git or crates.io dependency instead of a folder in `modules/`), now that the kernel is its own crate (`cms-kernel`). The optional features still in the kernel (SEO, search, feeds, menus, Open Graph images, consent, social login, magic links, passkeys) are provisional and may become modules in 1.x; pages, media, accounts and the admin shell stay in the kernel ([module-api.md](module-api.md#provisional)).
+Still to come: modules from outside this repository (a git or crates.io dependency instead of a folder in `modules/`), now that the kernel is its own crate (`cms-kernel`). The optional features still in the kernel are provisional and may become modules in 1.x; pages, media, accounts and the admin shell stay in the kernel ([module-api.md](module-api.md#provisional)).
