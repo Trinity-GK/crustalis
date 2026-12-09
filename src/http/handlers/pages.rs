@@ -129,6 +129,11 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
     }
 
     let type_fields = shown_fields(&original);
+    // A shared preview link shows the page alone: comments and the like belong to the live page.
+    let sections = match preview {
+        true => serde_json::Map::new(),
+        false => crate::modules::page_sections(&original).await?,
+    };
 
     Ok(inertia::render(
         "pages/Show",
@@ -140,6 +145,7 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
             "tags" => rendered.tags,
             "bodyHtml" => rendered.body_html,
             "fields" => rendered.fields,
+            sections,
             "seo" => search,
             preview,
         },

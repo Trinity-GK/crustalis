@@ -121,6 +121,7 @@ Order chosen by how often a CMS needs them:
 | `cms-seo` | `@nuxtjs/seo` | OG image generation and per-page SEO fields (server titles, slug redirects and JSON-LD are already in core) | OG images and per-page SEO fields (search title, description, share image, noindex) in core |
 | `cms-forms` | Nuxt form modules | Form builder in the admin, submissions inbox, email notifications, spam protection with the existing honeypot | Done: the `forms` module (Admin → Forms, `form` block, submissions in the inbox, notification emails) |
 | `cms-newsletter` | Newsletter modules | Double opt-in sign-up, campaigns in Markdown sent in batches by the queue, CSV import and export, no tracking | Done: the `newsletter` module (Admin → Newsletter, `newsletter` block) |
+| `cms-comments` | Comment modules | Comments on posts with replies, guests or signed-in people, a moderation queue, spam checks and live updates | Done: the `comments` module (Admin → Comments, a section under posts and pages) |
 | `cms-search` | `@nuxt/content` search | `/search` per language on the framework's search; typo tolerance by switching `SEARCH_ENGINE` | In core |
 | `cms-blocks` | `@nuxt/content` components | Structured page blocks (hero, gallery, CTA) alongside Markdown, with live preview | In core |
 | `cms-scripts` | `@nuxt/scripts` | Third-party scripts (analytics, embeds) with consent | In core |

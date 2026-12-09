@@ -1,0 +1,172 @@
+//! Comments under posts and pages. Settings choose the content types that take comments (posts by
+//! default), whether guests may comment with a name and email, and whether returning commenters are
+//! approved automatically; each page can override its type in the page form. Everything else waits
+//! in a moderation queue under Admin → Comments for staff with `comments.moderate`, who also get an
+//! email for each new comment. Approved comments appear live on the page. Bots are kept out by the
+//! honeypot, Turnstile when it's set up, and a rate limit. See docs/content.md.
+//! Off with `COMMENTS_ENABLED=false`, removed with `npm run module:remove comments`.
+
+pub mod admin;
+pub mod mail;
+pub mod markdown;
+pub mod models;
+pub mod site;
+
+use laravel::auth::Authenticate;
+use laravel::config::{Config, Section};
+use laravel::event::Event;
+use laravel::http::middleware::Throttle;
+use laravel::prelude::*;
+use serde_json::json;
+
+use crate::config::cms::AppRole;
+use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use crate::models::{Page, Permission};
+use crate::modules::comments::models::CommentView;
+use crate::modules::{Module, SectionFuture, Setting, page_fields, settings};
+use crate::support::content_types;
+use crate::support::i18n::Bundle;
+use crate::support::{honeypot, turnstile};
+
+pub static MODULE: Comments = Comments;
+
+pub struct Comments;
+
+/// The moderation queue, and the email about each new comment.
+pub const MODERATE: Permission = Permission::Module("comments.moderate");
+
+/// `post` and `page` are content type keys: whether that type's items take comments.
+const SETTINGS: &[Setting] = &[
+    Setting::toggle("post", "Comments on posts").default("1"),
+    Setting::toggle("page", "Comments on pages"),
+    Setting::choice(
+        "guests",
+        "Who may comment",
+        &[
+            ("allowed", "Everyone: guests give a name and email"),
+            ("signed_in", "Only signed-in people"),
+        ],
+    ),
+    Setting::choice(
+        "approval",
+        "Approval",
+        &[
+            ("returning", "Approve people whose comments were approved before"),
+            ("all", "Hold every comment for a moderator"),
+        ],
+    ),
+];
+
+const PAGE_FIELDS: &[Setting] = &[Setting::choice(
+    "comments",
+    "Comments",
+    &[("type", "As set for this content type"), ("on", "On"), ("off", "Off")],
+)];
+
+#[derive(Debug, Clone, Section)]
+pub struct CommentsConfig {
+    /// Whether comments are shown and taken.
+    #[env("COMMENTS_ENABLED", default = true)]
+    pub enabled: bool,
+}
+
+/// An approved comment, for everyone reading the page (a public channel, like the page itself).
+#[derive(Event)]
+#[event(broadcast(public = "comments.{page_id}", immediately))]
+pub struct CommentPublished {
+    pub page_id: u64,
+    pub comment: CommentView,
+}
+
+/// Whether `page` takes comments: it's live, and its own switch or its type's setting says so.
+pub async fn open(page: &Page) -> laravel::Result<bool> {
+    if !page.is_live() {
+        return Ok(false);
+    }
+    let fields = page_fields::of(page.id, "comments").await?;
+    Ok(match fields.text("comments") {
+        "on" => true,
+        "off" => false,
+        _ => {
+            let kind = content_types::of(page).key;
+            SETTINGS.iter().any(|setting| setting.key == kind)
+                && settings::of("comments".to_owned()).await?.toggle(kind)
+        }
+    })
+}
+
+pub async fn guests_allowed() -> laravel::Result<bool> {
+    Ok(settings::of("comments".to_owned()).await?.text("guests") != "signed_in")
+}
+
+impl Module for Comments {
+    fn name(&self) -> &'static str {
+        "comments"
+    }
+
+    fn enabled(&self, config: &Config) -> bool {
+        config.section::<CommentsConfig>().enabled
+    }
+
+    fn routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            route
+                .post("/comments", site::store)
+                .middleware(Throttle::per_minute(5).bucket("comments"));
+        }
+        if role.serves_admin() {
+            route
+                .prefix("/admin/comments")
+                .middleware((
+                    Authenticate,
+                    require_permission(Permission::AdminAccess),
+                    require_permission(MODERATE),
+                    require_verified_email,
+                    require_staff_two_factor,
+                ))
+                .group(|route| {
+                    route.get("/", admin::index);
+                    route.put("/{comment}", admin::update);
+                    route.delete("/{comment}", admin::destroy);
+
+                    // `npm run make:resource -- … --module=comments` adds admin routes above this line.
+                });
+        }
+    }
+
+    fn permissions(&self) -> &'static [(Permission, &'static str)] {
+        &[(MODERATE, "Moderate comments")]
+    }
+
+    fn settings(&self) -> &'static [Setting] {
+        SETTINGS
+    }
+
+    fn page_fields(&self) -> &'static [Setting] {
+        PAGE_FIELDS
+    }
+
+    /// The approved comments under a page that takes them, as a thread, and what the form needs.
+    fn page_section<'a>(&'a self, page: &'a Page) -> SectionFuture<'a> {
+        Box::pin(async move {
+            if !open(page).await? {
+                return Ok(None);
+            }
+            Ok(Some(json!({
+                "pageId": page.id,
+                "comments": site::thread(page.id).await?,
+                "guests": guests_allowed().await?,
+                "honeypot": honeypot::issue()?,
+                "turnstile": turnstile::site_key(),
+            })))
+        })
+    }
+
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<CommentsConfig>().enabled })),
+            Bundle::Site => None,
+        }
+    }
+}

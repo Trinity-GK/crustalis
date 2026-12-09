@@ -1,0 +1,14 @@
+{
+    "name": "comments",
+    "description": "Comments under posts and pages: guests or signed-in people, replies, a moderation queue and live updates.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["site", "admin"],
+    "env": {
+        "COMMENTS_ENABLED": {
+            "default": "true",
+            "description": "Show comments under pages and Admin → Comments."
+        }
+    },
+    "tables": ["comments"]
+}

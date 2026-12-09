@@ -21,6 +21,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `examples` | One small, working demo per feature, on the site and in the admin | [README](../README.md) |
 | `forms` | A form builder: forms made in the admin, a `form` block, submissions in the inbox | [Forms](content.md#forms) |
 | `newsletter` | Double opt-in sign-up, campaigns in Markdown sent in batches, CSV import and export | [Newsletter](content.md#newsletter) |
+| `comments` | Comments under posts and pages, replies, a moderation queue and live updates | [Comments](content.md#comments) |
 
 ## What's in a module
 
@@ -78,6 +79,7 @@ modules/examples/
 | `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
 | `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
 | `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `crate::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
+| `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
 
 ### Permissions
 
@@ -157,6 +159,21 @@ let featured = fields.toggle("featured");
 ```
 
 The same declarations and kinds as settings. The page form shows a section per module, the save checks every value (errors are keyed `fields.<module>.<key>`) and stores it in `page_fields` (page, module, key, value). The site's page component gets `{ module: { key: value } }` as `fields`, with defaults for what was never saved. Edits that wait for approval carry the title, slug, excerpt and body only; fields change when someone who can publish saves. A removed module's values, and those of a field a module no longer declares, stay in the table and are never read. Blocks and fields work whenever the module is installed, switched on or not, so content doesn't change shape with an env var.
+
+### Page sections
+
+A module can show a section under every live page on the site, such as the comments module's thread and form. `page_section` returns the section's data, or `None` to leave it off that page; the module's `resources/js/site/PageSection.vue` gets it as its `data` prop and renders under the body (and tags) of each page and post:
+
+```rust
+fn page_section<'a>(&'a self, page: &'a Page) -> SectionFuture<'a> {
+    Box::pin(async move {
+        let reviews = Review::query().filter(Review::page_id.eq(page.id)).get().await?;
+        Ok(Some(json!({ "reviews": reviews })))
+    })
+}
+```
+
+It runs on every view of the page, after the cached parts are built, so it may read the database and change from one request to the next. It doesn't know who is looking: the component reads the signed-in user from the shared props, and the module's own routes check again. It runs only while the module is switched on, and never for a shared preview link. The site gets `{ module: data }` as the page's `sections` prop.
 
 Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler path without `app::modules::`, so `examples::admin::chat::index` is `route('examples.admin.chat.index')`.
 

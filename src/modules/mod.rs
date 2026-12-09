@@ -5,8 +5,8 @@
 //! uses the models, middleware and helpers directly. It hands the core a [`Module`], and the core
 //! asks every installed module for its routes, broadcast channels, shared props, the origins its
 //! pages need in the content security policy, the permissions it adds to the roles editor and the
-//! settings staff edit under Admin → Settings, the blocks it adds to page bodies and the fields it
-//! adds to pages. Anything else (events, config sections, ts-rs types)
+//! settings staff edit under Admin → Settings, the blocks it adds to page bodies, the fields it adds to
+//! pages and the sections it shows under them. Anything else (events, config sections, ts-rs types)
 //! is discovered like the core's own. The frontend half (pages, admin navigation, translations) is
 //! wired up by resources/js/vite/modules.ts from the same list.
 
@@ -89,6 +89,14 @@ pub trait Module: Sync {
         &[]
     }
 
+    /// The data for the module's section under `page` on the site, which the module's
+    /// `resources/js/site/PageSection.vue` gets as its `data` prop (comments, for example). `None`
+    /// leaves it off that page. Asked on every view of a live page and never cached; the section
+    /// reads who's signed in from the shared props.
+    fn page_section<'a>(&'a self, _page: &'a crate::models::Page) -> SectionFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// Configuration problems, reported like the core's own: logged at startup, listed by `doctor`
     /// and on Admin → System. An error makes `doctor` fail. Only asked while the module is on.
     fn checks(&self, _config: &Config) -> Vec<Check> {
@@ -101,6 +109,9 @@ pub trait Module: Sync {
         false
     }
 }
+
+/// What [`Module::page_section`] returns: `Box::pin(async move { … })`.
+pub type SectionFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<Value>>> + Send + 'a>>;
 
 /// A problem a module finds in its configuration, such as `Check::error("REVIEWS_API_KEY is empty")`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -377,6 +388,18 @@ pub fn enabled(config: &Config) -> Vec<&'static dyn Module> {
         .copied()
         .filter(|module| module.enabled(config))
         .collect()
+}
+
+/// The switched-on modules' sections under `page`, keyed by module name.
+pub async fn page_sections(page: &crate::models::Page) -> laravel::Result<Map<String, Value>> {
+    let config = laravel::config();
+    let mut sections = Map::new();
+    for module in enabled(&config) {
+        if let Some(data) = module.page_section(page).await? {
+            sections.insert(module.name().to_owned(), data);
+        }
+    }
+    Ok(sections)
 }
 
 pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn Module]) {

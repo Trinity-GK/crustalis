@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import Icon from '@/shared/components/Icon.vue';
+import ModuleSections from '@/site/components/ModuleSections.vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription } from '@/site/components/ui/alert';
 import type { LocalizedPage, PageAlternate, PageCrumb, PageSeo, PageTag, ShownField } from '@/shared/types';
@@ -17,6 +18,8 @@ const props = defineProps<{
     typeFields: ShownField[];
     bodyHtml: string;
     seo: PageSeo;
+    /** Data for the sections modules show under the page, by module name. */
+    sections: Record<string, unknown>;
     /** Opened through a shareable preview link. */
     preview: boolean;
 }>();
@@ -138,6 +141,8 @@ function absolute(path: string): string {
                     {{ tag.name }}
                 </Link>
             </footer>
+
+            <ModuleSections :sections="sections" />
         </article>
     </SiteLayout>
 </template>

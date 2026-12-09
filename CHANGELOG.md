@@ -32,6 +32,8 @@ The first release, to be tagged `v0.1.0`.
 - Module content hooks: modules add blocks to page bodies (sanitized like the core's) and extra fields to pages (in a section of the page form, stored per page).
 - A form builder (the `forms` module): staff with `forms.manage` build forms under Admin → Forms, editors put them on pages with a `form` block, and submissions are checked against the fields, kept in the inbox with their answers and emailed to the form's addresses.
 - A newsletter (the `newsletter` module): double opt-in sign-up at `/newsletter` or from a `newsletter` block, a consent record per subscriber, one-click unsubscribe (`List-Unsubscribe`), campaigns in Markdown with a preview and a test send, sent per language in rate-limited batches on the queue with sent, failed and unsubscribed counts and no tracking, and CSV import and export behind `newsletter.export`.
+- Comments (the `comments` module): under posts (and pages, or per page), with replies one level deep, from guests or signed-in people as the settings allow, in a small Markdown subset with `rel="nofollow ugc"` links. A moderation queue under Admin → Comments with email to moderators, auto-approval of returning commenters, spam memory, the honeypot, Turnstile and a rate limit, and live updates of approved comments.
+- Module page sections: `Module::page_section` gives a module a section under every live page on the site, rendered by its `PageSection.vue`.
 - The site installs as an app (manifest and generated icons), and a service worker shows an offline page when the network is gone.
 - OpenTelemetry tracing over OTLP, off until an endpoint is set.
 - Docker Compose deployment with Postgres, Redis (password required), a queue worker, the scheduler, SSR and Reverb.

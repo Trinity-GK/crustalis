@@ -23,6 +23,8 @@
         "modules/forms/resources/js/**/*.vue",
         "modules/newsletter/resources/js/**/*.ts",
         "modules/newsletter/resources/js/**/*.vue",
+        "modules/comments/resources/js/**/*.ts",
+        "modules/comments/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

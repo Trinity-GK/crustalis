@@ -141,6 +141,20 @@ Staff with `newsletter.manage` see the subscribers under Admin → Newsletter, f
 
 Importing and exporting the list as CSV also needs `newsletter.export`. The export has every subscriber with their consent record. Cells that start with `=`, `+`, `-` or `@` get a leading `'`, so a spreadsheet doesn't run them. An import needs an `email` column and may have `locale` and `status`. A row is confirmed only if its status says `confirmed`; otherwise it's pending until the person signs up themselves. Addresses already on the list are skipped.
 
+## Comments
+
+The `comments` module (`COMMENTS_ENABLED`; [modules/comments](../modules/comments)) shows comments under posts, with a form to add one and replies one level deep (answering a reply answers its thread). Under Admin → Settings → Comments, staff with `settings.manage` choose:
+
+- which content types take comments: posts (on by default) and pages (off);
+- who may comment: everyone, with guests giving a name and an email address that is never shown, or only signed-in people;
+- approval: whether people whose comments were approved before are approved automatically, or every comment waits for a moderator.
+
+Each page's form has a Comments section that follows its type, or turns comments on or off for that page alone. Drafts never take comments.
+
+Comments are a small part of Markdown: paragraphs, emphasis, code, quotes, lists and links. Raw HTML shows as text, headings and images as plain text, and links get `rel="nofollow ugc"`. The form has the same honeypot, timing check and optional Turnstile as the contact form, and a limit of five comments a minute per visitor. A comment from an address that sent spam before is kept as spam without telling the sender.
+
+New comments wait in Admin → Comments for staff with `comments.moderate`, who also get an email for each one (except spam), in their own language. From the queue they approve a comment, mark it as spam, hold an approved one again, or delete it with its replies; each is recorded in the audit log. An approved comment appears at once for everyone reading the page, over the public `comments.<page id>` broadcast channel, so it needs the realtime server; without it, readers see it on their next visit.
+
 ## Webhooks
 
 Admin → Webhooks (permission `settings.manage`) sends every content change to other services: a static-site rebuild, a search index, a chat channel. Each active webhook gets a `POST` of JSON for `page.created`, `page.updated` (including translations and the trash), `page.deleted` and `page.went_live` (a scheduled page's time came), plus `ping` from **Send a test**:

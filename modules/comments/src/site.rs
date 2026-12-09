@@ -1,0 +1,203 @@
+//! Posting a comment from a page. Who may post, and whether it shows at once, follows the module's
+//! settings; moderators get an email either way, unless it's spam.
+
+use laravel::auth::Auth;
+use laravel::inertia;
+use laravel::mail;
+use laravel::model::create;
+use laravel::prelude::*;
+use laravel::validation::{InvalidInput, invalid};
+
+use crate::models::{Page, User};
+use crate::modules::comments::mail::NewCommentEmail;
+use crate::modules::comments::models::{Comment, CommentView, Status};
+use crate::modules::comments::{CommentPublished, MODERATE, guests_allowed, open};
+use crate::modules::settings;
+use crate::support::i18n::{self, LocaleConfig};
+use crate::support::{honeypot, turnstile};
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct NewComment {
+    #[validate(required)]
+    page_id: u64,
+    #[serde(default)]
+    parent_id: Option<u64>,
+    #[serde(default)]
+    #[validate(max_length(80))]
+    name: Option<String>,
+    #[serde(default)]
+    #[validate(email, max_length(255))]
+    email: Option<String>,
+    #[validate(required, min_length(2), max_length(5000))]
+    body: String,
+    #[serde(default)]
+    website: Option<String>,
+    #[serde(default)]
+    form_token: Option<String>,
+    #[serde(default)]
+    captcha: Option<String>,
+}
+
+pub async fn store(auth: Auth<User>, Valid(input): Valid<NewComment>) -> laravel::Result<Redirect> {
+    if !honeypot::passes(input.website.as_deref(), input.form_token.as_deref()) {
+        invalid!(form_token => "We couldn't send your message. Please reload the page and try again.");
+    }
+    if !turnstile::passes(input.captcha.as_deref()).await {
+        invalid!(captcha => "Please complete the check that you're not a robot.");
+    }
+
+    let Some(page) = Page::find(input.page_id).await? else {
+        invalid!(body => "Comments are closed here.");
+    };
+    if !open(&page).await? {
+        invalid!(body => "Comments are closed here.");
+    }
+
+    let user = auth.user().await?;
+    let (name, email) = match &user {
+        Some(user) => (user.name.clone(), user.email.to_lowercase()),
+        None if !guests_allowed().await? => invalid!(body => "Sign in to comment."),
+        None => guest(&input)?,
+    };
+
+    let parent_id = match input.parent_id {
+        None => None,
+        Some(id) => match Comment::find(id).await? {
+            // Replies go one level deep: answering a reply answers its thread.
+            Some(parent) if parent.page_id == page.id && parent.has_status(Status::Approved) => {
+                Some(parent.parent_id.unwrap_or(parent.id))
+            }
+            _ => invalid!(body => "That comment can't be answered anymore."),
+        },
+    };
+
+    let status = status_for(&email).await?;
+    let comment = create!(Comment {
+        page_id: page.id,
+        parent_id,
+        user_id: user.as_ref().map(|user| user.id),
+        name: name.as_str(),
+        email: email.as_str(),
+        body: input.body.trim(),
+        status: status.as_str(),
+        locale: i18n::current(),
+        approved_at: (status == Status::Approved).then(|| laravel::now().timestamp()),
+    })
+    .await?;
+
+    if status == Status::Approved {
+        publish(&comment).await;
+    }
+    if status != Status::Spam {
+        notify(&page, &comment).await?;
+    }
+
+    // A comment marked as spam reads like any other held comment, so a spammer learns nothing.
+    inertia::flash(
+        "toast",
+        match status {
+            Status::Approved => "Thanks! Your comment is published.",
+            _ => "Thanks! Your comment will appear once a moderator approves it.",
+        },
+    )?;
+
+    Ok(Redirect::back())
+}
+
+/// The approved comments under a page, oldest first, each followed by its replies.
+pub async fn thread(page_id: u64) -> laravel::Result<Vec<CommentView>> {
+    let comments = Comment::query()
+        .filter(Comment::page_id.eq(page_id))
+        .filter(Comment::status.eq(Status::Approved.as_str()))
+        .order_by(Comment::id.asc())
+        .get()
+        .await?;
+    let mut thread = Vec::with_capacity(comments.len());
+    for comment in comments.iter().filter(|comment| comment.parent_id.is_none()) {
+        thread.push(comment.view());
+        thread.extend(
+            comments
+                .iter()
+                .filter(|reply| reply.parent_id == Some(comment.id))
+                .map(Comment::view),
+        );
+    }
+    Ok(thread)
+}
+
+/// Shows an approved comment to everyone reading the page right now.
+pub async fn publish(comment: &Comment) {
+    crate::emit!(CommentPublished {
+        page_id: comment.page_id,
+        comment: comment.view(),
+    });
+}
+
+fn guest(input: &NewComment) -> laravel::Result<(String, String)> {
+    let name = input.name.as_deref().map(str::trim).unwrap_or_default();
+    let email = input.email.as_deref().map(str::trim).unwrap_or_default().to_lowercase();
+    let mut errors = InvalidInput::new();
+    if name.is_empty() {
+        errors.add("name", "Tell us your name.");
+    }
+    if email.is_empty() {
+        errors.add("email", "Enter your email address; it isn't shown.");
+    }
+    match errors.is_empty() {
+        true => Ok((name.to_owned(), email)),
+        false => Err(errors.into()),
+    }
+}
+
+/// Spam from this address before means spam again; approved before means approved now, when the
+/// settings say so; anything else waits for a moderator.
+async fn status_for(email: &str) -> laravel::Result<Status> {
+    let earlier = |status: Status| {
+        Comment::query()
+            .filter(Comment::email.eq(email))
+            .filter(Comment::status.eq(status.as_str()))
+            .count()
+    };
+    if earlier(Status::Spam).await? > 0 {
+        return Ok(Status::Spam);
+    }
+    let returning = settings::of("comments".to_owned()).await?.text("approval") != "all";
+    if returning && earlier(Status::Approved).await? > 0 {
+        return Ok(Status::Approved);
+    }
+    Ok(Status::Pending)
+}
+
+/// Emails staff who may moderate comments.
+async fn notify(page: &Page, comment: &Comment) -> laravel::Result<()> {
+    let admin_url = laravel::config()
+        .section::<crate::config::cms::Cms>()
+        .admin_url
+        .clone()
+        .unwrap_or_default();
+    let locale = laravel::config().section::<LocaleConfig>().content_default();
+    let pending = comment.has_status(Status::Pending);
+
+    for moderator in User::query().filter(User::role.ne("user")).get().await? {
+        if moderator.suspended_at.is_some() || !moderator.can_do(MODERATE).await? {
+            continue;
+        }
+        mail::to(moderator.email.as_str())
+            .queue(NewCommentEmail {
+                page_title: page.title.clone(),
+                name: comment.name.clone(),
+                email: comment.email.clone(),
+                html: comment.view().html,
+                pending,
+                url: format!(
+                    "{}/admin/comments?status={}",
+                    admin_url.trim_end_matches('/'),
+                    comment.status
+                ),
+                locale: moderator.locale.clone().unwrap_or_else(|| locale.clone()),
+            })
+            .await?;
+    }
+    Ok(())
+}
