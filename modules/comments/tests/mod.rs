@@ -5,7 +5,7 @@ use app::modules::comments::CommentPublished;
 use app::modules::comments::mail::NewCommentEmail;
 use app::modules::comments::models::Comment;
 use app::support::honeypot;
-use app::testing::{set_module_setting, staff_with, with_module};
+use app::testing::{set_module_setting, staff_with, sudo, with_module};
 use laravel::db::{self, values};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -353,4 +353,34 @@ async fn comments_8_the_module_can_be_switched_off(app: Application) -> laravel:
 
 fn comments_off() -> Application {
     with_module("comments", false).create()
+}
+
+/// GDPR-1 and GDPR-2 through `Module::personal_data` and `Module::forget`: a person's comments, as a
+/// signed-in author or a guest with their address, are in their export and go with their account.
+#[laravel::test]
+async fn comments_are_in_the_data_export_and_go_with_the_account(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { email: "ada@example.com", password: "Correct-Horse-42" }).await?;
+    let post = Page::factory().published().create().await?;
+    create!(Comment::factory() { page_id: post.id, user_id: Some(user.id), body: "Signed in" }).await?;
+    create!(Comment::factory() { page_id: post.id, email: "ada@example.com", body: "As a guest" }).await?;
+    let other = create!(Comment::factory() { page_id: post.id, email: "bob@example.com" }).await?;
+
+    let response = app
+        .get("/settings/account/export")
+        .acting_as(&user)
+        .with_session(sudo())
+        .await;
+    let data: serde_json::Value = serde_json::from_str(&response.text())?;
+    assert_eq!(data["modules"]["comments"].as_array().map(Vec::len), Some(2));
+
+    app.delete("/settings/account")
+        .acting_as(&user)
+        .form([("password", "Correct-Horse-42")])
+        .await
+        .assert_redirect_to("/");
+
+    let left: Vec<u64> = Comment::query().pluck(Comment::id).await?;
+    assert_eq!(left, vec![other.id], "only other people's comments stay");
+
+    Ok(())
 }

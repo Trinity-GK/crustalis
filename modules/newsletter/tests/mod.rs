@@ -5,7 +5,7 @@ use app::modules::newsletter::delivery::SendCampaignBatch;
 use app::modules::newsletter::mail::{CampaignEmail, ConfirmSubscriptionEmail};
 use app::modules::newsletter::models::{Campaign, Subscriber};
 use app::support::honeypot;
-use app::testing::{staff_with, with_module};
+use app::testing::{staff_with, sudo, with_module};
 use laravel::http::client::Attachment;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -389,4 +389,36 @@ async fn newsletter_10_the_module_can_be_switched_off(app: Application) {
 
 fn newsletter_off() -> Application {
     with_module("newsletter", false).create()
+}
+
+/// GDPR-1 and GDPR-2 through `Module::personal_data` and `Module::forget`: a person's subscription
+/// is in their export, and deleting their account takes their address off the list.
+#[laravel::test]
+async fn the_subscription_is_in_the_data_export_and_goes_with_the_account(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { email: "ada@example.com", password: "Correct-Horse-42" }).await?;
+    let subscription = create!(Subscriber::factory() { email: "ada@example.com" }).await?;
+    Subscriber::factory().create().await?;
+
+    let response = app
+        .get("/settings/account/export")
+        .acting_as(&user)
+        .with_session(sudo())
+        .await;
+    let data: serde_json::Value = serde_json::from_str(&response.text())?;
+    assert_eq!(data["modules"]["newsletter"]["status"], "confirmed");
+    assert!(
+        !response.text().contains(&subscription.token),
+        "the export leaves out the unsubscribe secret"
+    );
+
+    app.delete("/settings/account")
+        .acting_as(&user)
+        .form([("password", "Correct-Horse-42")])
+        .await
+        .assert_redirect_to("/");
+
+    assert!(Subscriber::first_where(Subscriber::email.eq("ada@example.com")).await?.is_none());
+    assert_eq!(Subscriber::query().count().await?, 1);
+
+    Ok(())
 }
