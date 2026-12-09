@@ -119,11 +119,17 @@ jobs:
                   npm run types:check
                   npm run translations:check
 
-    # Every module must come out cleanly: with all of them removed, the app still builds, type-checks
-    # and passes its tests, and adding them back restores the committed files exactly.
+    # Every preset must work: set up from it (npm run setup, migrations included), the site builds,
+    # type-checks and passes its tests. `minimal` is the kernel with no modules at all, and adding the
+    # modules back must restore the committed files exactly. `everything` is the committed list,
+    # which the rust job checks.
     modules:
-        name: Modules (remove and add back)
+        name: Preset ${{ matrix.preset }}
         runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                preset: [minimal, blog, site]
         env:
             CARGO_BUILD_BUILD_DIR: target
             CODEGEN_TARGET_DIR: target
@@ -155,13 +161,10 @@ jobs:
                   cp .env.example .env
                   cargo run --quiet --locked -- key:generate
 
-            - name: Remove every module
-              run: |
-                  for module in $(node -p "require('./cms.modules.json').modules.join(' ')"); do
-                    npm run module:remove -- "$module"
-                  done
+            - name: Set up from the preset
+              run: npm run setup -- --preset ${{ matrix.preset }}
 
-            - name: The core alone builds, passes its tests and type-checks
+            - name: The site builds, passes its tests and type-checks
               run: |
                   cargo clippy --all-targets --locked -- -D warnings
                   cargo test --locked
@@ -171,6 +174,7 @@ jobs:
                   npm run translations:check
 
             - name: Adding them back restores the committed files
+              if: matrix.preset == 'minimal'
               run: |
                   for module in $(git show HEAD:cms.modules.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).modules.join(' ')"); do
                     npm run module:add -- "$module"

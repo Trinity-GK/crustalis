@@ -43,6 +43,22 @@ fn main() {
                 manifest.cms
             ));
         }
+        // Listed before it, so its migrations (and everything else) come first.
+        let earlier = &modules[..modules.iter().position(|other| other == name).unwrap()];
+        for required in &manifest.requires {
+            if !earlier.contains(required) {
+                fail(&format!(
+                    "module `{name}` requires `{required}`, which must be installed and listed before it in cms.modules.json. Run `npm run module:remove {name}`, then `npm run module:add {name}`, which adds what it requires first."
+                ));
+            }
+        }
+        for conflict in &manifest.conflicts {
+            if modules.contains(conflict) {
+                fail(&format!(
+                    "modules `{name}` and `{conflict}` can't be installed together. Remove one with `npm run module:remove`."
+                ));
+            }
+        }
 
         if !dir.join("Cargo.toml").is_file() || !dir.join("src/lib.rs").is_file() {
             fail(&format!("module `{name}` needs a Cargo.toml and src/lib.rs"));
@@ -152,6 +168,8 @@ fn main() {
 struct Manifest {
     name: String,
     cms: String,
+    requires: Vec<String>,
+    conflicts: Vec<String>,
 }
 
 fn installed(root: &Path) -> Result<Vec<String>, String> {
@@ -198,9 +216,27 @@ fn manifest(dir: &Path) -> Result<Manifest, String> {
             .ok_or_else(|| format!("module.json needs a `{key}` string"))
     };
 
+    let names = |key: &str| -> Result<Vec<String>, String> {
+        match &json[key] {
+            serde_json::Value::Null => Ok(Vec::new()),
+            serde_json::Value::Array(items) => items
+                .iter()
+                .map(|item| {
+                    item.as_str()
+                        .filter(|name| is_name(name))
+                        .map(str::to_owned)
+                        .ok_or_else(|| format!("module.json `{key}` lists `{item}`, which isn't a module name"))
+                })
+                .collect(),
+            _ => Err(format!("module.json `{key}` must be a list of module names")),
+        }
+    };
+
     Ok(Manifest {
         name: field("name")?,
         cms: field("cms")?,
+        requires: names("requires")?,
+        conflicts: names("conflicts")?,
     })
 }
 

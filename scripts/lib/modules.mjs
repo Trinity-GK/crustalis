@@ -7,7 +7,8 @@ import { join, relative, sep } from 'node:path';
 
 /**
  * @typedef {{ name: string, description: string, version: string, cms: string, bundles: string[],
- *   env?: Record<string, { default: string, description: string }>, tables?: string[] }} Manifest
+ *   env?: Record<string, { default: string, description: string }>, tables?: string[],
+ *   requires?: string[], conflicts?: string[] }} Manifest
  * @typedef {{ name: string, dir: string, manifest: Manifest }} InstalledModule
  */
 
@@ -48,6 +49,12 @@ export function manifest(root, name) {
         if (typeof data[key] !== 'string') throw new Error(`modules/${name}/module.json needs a "${key}" string`);
     }
     if (data.name !== name) throw new Error(`modules/${name}/module.json is named "${data.name}"`);
+    for (const key of ['requires', 'conflicts']) {
+        const list = data[key] ?? [];
+        if (!Array.isArray(list) || list.some((other) => typeof other !== 'string' || !NAME.test(other))) {
+            throw new Error(`modules/${name}/module.json "${key}" must be a list of module names`);
+        }
+    }
     return data;
 }
 
@@ -63,8 +70,52 @@ export function installed(root) {
                 `module "${name}" needs CMS ${data.cms}, but this is ${version}. Update the module or run \`npm run module:remove ${name}\`.`,
             );
         }
+        for (const required of data.requires ?? []) {
+            if (!names.slice(0, index).includes(required)) {
+                throw new Error(
+                    `module "${name}" requires "${required}", which must be installed and listed before it in ${LIST}. Run \`npm run module:remove ${name}\`, then \`npm run module:add ${name}\`, which adds what it requires first.`,
+                );
+            }
+        }
+        for (const conflict of data.conflicts ?? []) {
+            if (names.includes(conflict)) {
+                throw new Error(`modules "${name}" and "${conflict}" can't be installed together.`);
+            }
+        }
         return { name, dir: join(root, 'modules', name), manifest: data };
     });
+}
+
+/**
+ * What installing `name` next to `names` adds, in order: the modules it requires that aren't
+ * installed yet (theirs first), then itself. Throws on a cycle, a missing module or a conflict.
+ */
+export function additions(root, name, names) {
+    const order = [];
+    const visit = (module, path) => {
+        if (names.includes(module) || order.includes(module)) return;
+        if (path.includes(module))
+            throw new Error(`modules require each other in a loop: ${[...path, module].join(' → ')}`);
+        const data = manifest(root, module);
+        for (const required of data.requires ?? []) visit(required, [...path, module]);
+        order.push(module);
+    };
+    visit(name, []);
+
+    const after = [...names, ...order];
+    for (const module of after) {
+        for (const conflict of manifest(root, module).conflicts ?? []) {
+            if (after.includes(conflict)) {
+                throw new Error(`"${module}" can't be installed next to "${conflict}"; remove one of them first.`);
+            }
+        }
+    }
+    return order;
+}
+
+/** The installed modules that require `name`. */
+export function dependents(root, name, names) {
+    return names.filter((module) => module !== name && (manifest(root, module).requires ?? []).includes(name));
 }
 
 /** Whether `version` meets every comparison in `range`, such as `>=0.1.0, <0.2.0` (as in build.rs). */

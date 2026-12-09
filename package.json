@@ -29,7 +29,9 @@
         "test:e2e": "playwright test",
         "module:list": "node scripts/modules.mjs list",
         "module:add": "node scripts/modules.mjs add",
-        "module:remove": "node scripts/modules.mjs remove"
+        "module:remove": "node scripts/modules.mjs remove",
+        "module:preset": "node scripts/modules.mjs preset",
+        "setup": "node scripts/setup.mjs"
     },
     "dependencies": {
         "@iconify-json/lucide": "^1.2.164",

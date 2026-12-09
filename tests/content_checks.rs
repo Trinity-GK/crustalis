@@ -2,7 +2,7 @@
 //! publishing with errors (see `docs/content.md`).
 
 use app::models::{Page, PageStatus, User};
-use app::testing::{staff_with, sudo, with_module};
+use app::testing::{staff_with, sudo};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -216,25 +216,4 @@ async fn checks_7_entries_are_blocked_the_same_way(app: Application) -> laravel:
         .assert_invalid(&["status"]);
 
     Ok(())
-}
-
-#[laravel::test(app = examples_on)]
-async fn checks_8_modules_add_their_own_checks(app: Application) -> laravel::Result<()> {
-    let editor = editor().await?;
-
-    let response = app
-        .post("/admin/content-checks")
-        .acting_as(&editor)
-        .json(json!({ "title": "About", "excerpt": "Hi", "body": "Lorem ipsum dolor sit amet." }))
-        .await
-        .assert_ok()
-        .json();
-
-    assert_eq!(response["problems"][0]["rule"], "examples-placeholder");
-
-    Ok(())
-}
-
-fn examples_on() -> Application {
-    with_module("examples", true).create()
 }

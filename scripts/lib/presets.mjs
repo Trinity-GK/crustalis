@@ -1,0 +1,42 @@
+// Starting points for a new site: `npm run setup` asks for one, and `npm run module:preset <name>`
+// switches an existing site to one. A preset only picks modules; each still brings what it requires
+// (module.json `requires`), and modules can be added or removed afterwards.
+
+/** @type {Record<string, { description: string, modules: string[] }>} */
+export const PRESETS = {
+    minimal: {
+        description: 'The kernel alone: pages, media, users and the admin, no optional modules.',
+        modules: [],
+    },
+    blog: {
+        description: 'A blog: comments, scheduling, preview links, analytics, redirects and importing from WordPress.',
+        modules: [
+            'comments',
+            'calendar',
+            'previews',
+            'analytics',
+            'link_checker',
+            'redirects',
+            'import',
+            'csp_reports',
+        ],
+    },
+    site: {
+        description: 'A company or marketing site: forms, a newsletter, preview links, analytics and redirects.',
+        modules: [
+            'forms',
+            'newsletter',
+            'calendar',
+            'previews',
+            'analytics',
+            'link_checker',
+            'redirects',
+            'csp_reports',
+        ],
+    },
+    everything: {
+        description:
+            'Every module in modules/, the example pages included (they stay off until EXAMPLES_ENABLED=true).',
+        modules: ['*'],
+    },
+};

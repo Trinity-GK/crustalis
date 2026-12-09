@@ -1,13 +1,25 @@
-// Switches modules on and off: `npm run module:list`, `npm run module:add <name>` and
-// `npm run module:remove <name>`. A module is a crate in modules/ (see docs/modules.md); adding it
+// Switches modules on and off: `npm run module:list`, `npm run module:add <name>`,
+// `npm run module:remove <name>` and `npm run module:preset <name>` (see scripts/lib/presets.mjs). A module is a crate in modules/ (see docs/modules.md); adding it
 // lists it in cms.modules.json, which both the Rust build (build.rs) and Vite read, makes it a
 // dependency of the site in Cargo.toml, and appends its settings to .env.example. Removing reverses
-// all three and leaves the folder, so it can be added again.
+// all three and leaves the folder, so it can be added again. Adding a module adds the modules its
+// manifest `requires` first; removing one that another installed module requires is refused.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LIST, available, cmsVersion, compatible, installed, listed, manifest } from './lib/modules.mjs';
+import {
+    LIST,
+    additions,
+    available,
+    cmsVersion,
+    compatible,
+    dependents,
+    installed,
+    listed,
+    manifest,
+} from './lib/modules.mjs';
+import { PRESETS } from './lib/presets.mjs';
 
 const root = process.cwd();
 const [command, name] = process.argv.slice(2);
@@ -40,7 +52,7 @@ function updateEnvExample(data, add) {
     }
     if (next !== text) {
         writeFileSync(path, next.replaceAll('\n', newline));
-        console.log(`${add ? 'Added' : 'Removed'} its settings ${add ? 'to' : 'from'} .env.example.`);
+        console.log(`${add ? 'Added' : 'Removed'} the ${data.name} settings ${add ? 'to' : 'from'} .env.example.`);
     }
 }
 
@@ -89,6 +101,36 @@ function syncTsconfig(names) {
     writeFileSync(path, `${JSON.stringify(config, null, 4)}\n`);
 }
 
+/** A preset's modules and everything they require, in install order. */
+function presetModules(preset) {
+    const wanted = PRESETS[preset].modules.includes('*') ? available(root) : PRESETS[preset].modules;
+    const names = [];
+    for (const module of wanted) names.push(...additions(root, module, names));
+    return names;
+}
+
+/** Makes `names` the installed modules: the list, Cargo.toml, tsconfig.json, .env.example and the generated code. */
+function apply(names) {
+    const before = listed(root);
+    const version = cmsVersion(root);
+    for (const module of names.filter((module) => !before.includes(module))) {
+        const data = manifest(root, module);
+        if (!compatible(data.cms, version)) {
+            throw new Error(`"${module}" needs CMS ${data.cms}, but this is ${version}.`);
+        }
+    }
+    writeList(names);
+    installed(root);
+    syncCargo(names);
+    syncTsconfig(names);
+    format();
+    for (const module of before.filter((module) => !names.includes(module)))
+        updateEnvExample(manifest(root, module), false);
+    for (const module of names.filter((module) => !before.includes(module)))
+        updateEnvExample(manifest(root, module), true);
+    regenerate();
+}
+
 function requireName() {
     if (!name) {
         console.error(`Usage: npm run module:${command} <name>`);
@@ -116,22 +158,16 @@ try {
         }
         case 'add': {
             requireName();
-            const data = manifest(root, name);
-            if (!compatible(data.cms, cmsVersion(root))) {
-                throw new Error(`"${name}" needs CMS ${data.cms}, but this is ${cmsVersion(root)}.`);
-            }
             const names = listed(root);
-            if (names.includes(name)) {
+            const adding = additions(root, name, names);
+            if (adding.length === 0) {
                 console.log(`"${name}" is already installed.`);
                 break;
             }
-            writeList([...names, name]);
-            syncCargo([...names, name]);
-            installed(root);
-            syncTsconfig([...names, name]);
-            format();
-            updateEnvExample(data, true);
-            regenerate();
+            apply([...names, ...adding]);
+            for (const module of adding.filter((module) => module !== name)) {
+                console.log(`Installed "${module}", which "${name}" requires.`);
+            }
             console.log(`Installed "${name}". Restart \`npm run dev\` to load it.`);
             break;
         }
@@ -142,13 +178,14 @@ try {
                 console.log(`"${name}" isn't installed.`);
                 break;
             }
+            const needed = dependents(root, name, names);
+            if (needed.length) {
+                throw new Error(
+                    `"${name}" is required by ${needed.map((module) => `"${module}"`).join(', ')}; remove those first.`,
+                );
+            }
             const data = manifest(root, name);
-            writeList(names.filter((module) => module !== name));
-            syncCargo(names.filter((module) => module !== name));
-            syncTsconfig(names.filter((module) => module !== name));
-            format();
-            updateEnvExample(data, false);
-            regenerate();
+            apply(names.filter((module) => module !== name));
             if (data.tables?.length) {
                 console.log(`Its tables stay in the database (migrations only go forward): ${data.tables.join(', ')}.`);
             }
@@ -157,8 +194,25 @@ try {
             );
             break;
         }
+        case 'preset': {
+            if (!name || !PRESETS[name]) {
+                if (name) console.error(`There's no preset "${name}".`);
+                for (const [preset, { description }] of Object.entries(PRESETS)) {
+                    console.log(`${preset}
+    ${description}`);
+                }
+                if (name) process.exit(1);
+                break;
+            }
+            const names = presetModules(name);
+            apply(names);
+            console.log(`Switched to the "${name}" preset: ${names.length ? names.join(', ') : 'no modules'}.`);
+            break;
+        }
         default:
-            console.error('Usage: npm run module:list | module:add <name> | module:remove <name>');
+            console.error(
+                'Usage: npm run module:list | module:add <name> | module:remove <name> | module:preset [name]',
+            );
             process.exit(1);
     }
 } catch (error) {
