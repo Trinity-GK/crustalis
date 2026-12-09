@@ -13,10 +13,10 @@ Roles are rows in the `roles` table, each with a set of permissions. Three are b
 | Role | Permissions |
 | --- | --- |
 | `user` | None: public site and own account only |
-| `editor` | `admin.access`, `pages.view`, `pages.create`, `pages.edit`, `pages.publish`, `pages.delete`, `media.manage` |
+| `editor` | `admin.access`, `pages.view`, `pages.create`, `pages.edit`, `pages.publish`, `pages.delete`, `posts.view`, `posts.create`, `posts.edit`, `posts.publish`, `posts.delete`, `media.manage` |
 | `admin` | Every permission, always (`*`) |
 
-The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `audit.view` and `system.manage`. Admins can add roles (for example a writer with `pages.create` and `pages.edit` but not `pages.publish`) at `/admin/roles`. Guests can read published pages, and register only while `REGISTRATION_ENABLED=true`.
+The other core permissions are `users.manage`, `users.impersonate`, `roles.manage`, `menus.manage`, `settings.manage`, `audit.view` and `system.manage`; installed modules add their own (see [Users and security](users-and-security.md#roles-and-permissions)). Admins can add roles (for example a writer with `pages.create` and `pages.edit` but not `pages.publish`) at `/admin/roles`. Guests can read published pages, and register only while `REGISTRATION_ENABLED=true`.
 
 - **ROLE-1** *(design)* Permissions are enforced on the server for every request. Hiding a button is never the check.
 - **ROLE-2** A regular user gets `403` on every `/admin` route.
@@ -57,7 +57,7 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **PASSKEY-4** You can rename and remove only your own passkeys (others get `404`).
 - **PASSKEY-5** With an IP address as `APP_URL`, passkeys aren't offered and their endpoints return `404`.
 - **GDPR-1** Anyone signed in can download what the CMS keeps about them as JSON (profile, sessions, passkey names, linked accounts, audit entries by or about them, pages written, media uploaded, and what each installed module keeps, under `modules`: API token names, contact messages from their address, comments, a newsletter subscription) after confirming their password. Password hashes, 2FA secrets, token hashes and passkey keys are never included.
-- **GDPR-2** Anyone can delete their own account with their current password: the account and its sessions go (API tokens with it), and each installed module deletes what it keeps (contact messages from their address; their comments, with replies to them; their newsletter subscription); pages they wrote stay without an author and audit entries stay without naming them. The only admin can't delete themselves. Not available while impersonating.
+- **GDPR-2** Anyone can delete their own account with their current password, and an admin can delete it for them; both do the same, in one transaction, so an error leaves everything as it was: each installed module, on or off, deletes what it keeps (contact messages from their address; their comments, with replies to them; their newsletter subscription; preview links they made), then their sessions on every device and the account go (passkeys, linked accounts and API tokens with it). Pages they wrote stay without an author and audit entries stay without naming them. The only admin can't delete themselves. Not available while impersonating.
 - **GDPR-3** Data a module keeps by email address (contact messages, guest comments, a newsletter subscription) belongs to an account only once its address is confirmed: until then it's neither in that account's export nor deleted with it, since anyone can sign up with someone else's address. Modules match through `User::verified_email()`.
 - **BOT-1** Sign-up has a hidden honeypot field and an encrypted timestamp. A request that fills the trap, has no valid timestamp, or arrives within 2 seconds of the form loading (or more than a day later) is refused.
 - **BOT-2** A password-reset request that fails the same check gets the normal success message, but no email is sent.
@@ -288,10 +288,11 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 
 These come from the `link_checker` module.
 
-- **LINK-1** `links:check` (daily, or *Check now* under Admin → Broken links) checks every link in live pages and their translations; drafts aren't checked. Anchors, `mailto:`/`tel:` links and files are left alone. Links no live page uses any more are forgotten.
-- **LINK-2** Links within the site are checked against what it serves: live pages and translations, posts, tags and the fixed routes. An old address that redirects to a live page counts as moved, not broken.
-- **LINK-3** Links to other sites are asked with `HEAD`, then `GET` when `HEAD` is refused, under a user agent naming the site, with a timeout, a few hosts at a time and a pause between requests to one host. Redirects are followed one hop at a time (5 at most), and no hop to a private, loopback or link-local address, or a name without a public address, is ever requested.
-- **LINK-4** Staff who see all pages see the broken and moved links with the pages that contain them, and the overview shows how many are broken.
+- **LINKS-1** `links:check` (daily, or *Check now* under Admin → Broken links) checks every link in live pages and their translations; drafts aren't checked. Anchors, `mailto:`/`tel:` links and files are left alone. Links within the site are checked against what it serves: live pages and translations, posts, tags and the fixed routes; an old address that redirects to a live page counts as moved, not broken. Links to other sites are asked with `HEAD`, then `GET` when `HEAD` is refused, under a user agent naming the site, with a timeout, a few hosts at a time and a pause between requests to one host. Redirects are followed one hop at a time (5 at most), and no hop to a private, loopback or link-local address, or a name without a public address, is ever requested. The pages that use each link are kept.
+- **LINKS-2** Links no live page uses any more are forgotten.
+- **LINKS-3** Staff who can view pages see the broken and moved links with the pages that contain them, and can start a check; the overview shows how many are broken. Others get `403`.
+- **LINKS-6** `links:check` is scheduled (`SCHEDULE_LINKS`, daily by default).
+- **LINKS-7** With `LINK_CHECKER_ENABLED=false`, Admin → Broken links is a 404, the overview has no broken-links card and `links:check` isn't scheduled.
 
 ## Redirects and the 404 log
 

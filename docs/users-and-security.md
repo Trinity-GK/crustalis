@@ -29,6 +29,7 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | --- | --- |
 | `admin.access` | Open the admin panel |
 | `pages.view`, `pages.create`, `pages.edit`, `pages.publish`, `pages.delete` | Page work; without `publish`, edits to live pages need approval |
+| `posts.view`, `posts.create`, `posts.edit`, `posts.publish`, `posts.delete` | The same for posts (see [Content types](content-types.md)) |
 | `media.manage` | Media library |
 | `users.manage`, `roles.manage` | Users and roles |
 | `users.impersonate` | View the site as a customer |
@@ -38,7 +39,14 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | `audit.view` | Audit log |
 | `csp_reports.view` | Content-Security-Policy violation reports (the `csp_reports` module) |
 | `system.manage` | Failed jobs and backups |
+| `analytics.view` | The "Site visits" card on the overview (the `analytics` module) |
+| `comments.moderate` | The comment moderation queue, and an email about each new comment (the `comments` module) |
+| `forms.manage` | Admin → Forms (the `forms` module) |
+| `newsletter.manage` | Newsletter subscribers and campaigns (the `newsletter` module) |
+| `newsletter.export` | Importing and exporting subscribers, on top of `newsletter.manage` (the `newsletter` module) |
+| `redirects.manage` | Redirects and the 404 log (the `redirects` module) |
 | `import.content` | Importing from WordPress and Markdown (the `import` module) |
+| `examples.announce` | Sending example announcements to the public site (the `examples` module) |
 
 The server checks every action (route middleware plus `#[policy]` structs); the frontend's `auth.can` only hides buttons. An admin can't remove their own admin role, suspend or delete themselves.
 

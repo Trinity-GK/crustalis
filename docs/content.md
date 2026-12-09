@@ -104,7 +104,7 @@ It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `
 
 ## Contact form
 
-`/contact` is a ready-made contact form (link it from a menu), from the `contact` module (installed by default; off with `CONTACT_ENABLED=false`). Messages are kept in an inbox at `/admin/messages` (permission `contact.read`, `messages.read` before it was a module), with unread ones marked, and emailed to Settings → Contact email when one is set; replying to the email answers the sender. Bots are kept out by the honeypot and timing check used on sign-up, and a rate limit ([contact_messages.rs](../src/http/handlers/contact_messages.rs)).
+`/contact` is a ready-made contact form (link it from a menu), from the `contact` module (installed by default; off with `CONTACT_ENABLED=false`). Messages are kept in an inbox at `/admin/messages` (permission `contact.read`, `messages.read` before it was a module), with unread ones marked, and emailed to Settings → Contact email when one is set; replying to the email answers the sender. Bots are kept out by the honeypot and timing check used on sign-up, and a rate limit ([site.rs](../modules/contact/src/site.rs)).
 
 ## Forms
 
@@ -172,7 +172,7 @@ The `webhooks` module (installed by default; off with `WEBHOOKS_ENABLED=false`) 
 
 Deliveries come from the queue and are retried five times over about seven hours (30 s, 2 min, 10 min, 1 h, 6 h); the list shows each webhook's latest status. To check a delivery is genuine, recompute the `X-CMS-Signature` header: `t=<unix seconds>,v1=<hex HMAC-SHA256 of "{t}.{raw body}" with the webhook's secret>`, compare in constant time, and refuse times more than a few minutes old. The secret is on the webhook's edit screen (behind password confirmation); **New secret** replaces it.
 
-Webhooks only go to public `https://` addresses: `localhost`, single-label names, `.internal`, private, loopback, link-local (cloud metadata) and other reserved addresses are refused when saved, and again at delivery by a resolver that drops internal IPs, so a name re-pointed later can't reach them either. Redirects aren't followed. See [webhooks.rs](../src/support/webhooks.rs).
+Webhooks only go to public `https://` addresses: `localhost`, single-label names, `.internal`, private, loopback, link-local (cloud metadata) and other reserved addresses are refused when saved, and again at delivery by a resolver that drops internal IPs, so a name re-pointed later can't reach them either. Redirects aren't followed. See [delivery.rs](../modules/webhooks/src/delivery.rs), and [public_urls.rs](../src/support/public_urls.rs) for the address check.
 
 ## Third-party scripts and consent
 
@@ -186,7 +186,7 @@ Scripts run with the page's full access, so add only ones you trust. Prefer self
 
 Visitors can install the site as an app from their browser's menu, or with **Add to Home Screen** on a phone. The app's name and description come from Settings, and its icon is the site name's first letter on the brand colours (`/icons/app-512.png`); to change the drawing, edit `app_icon` in [og_images.rs](../src/support/og_images.rs).
 
-In production, a service worker ([sw.js](../src/http/handlers/sw.js)) shows an offline page when a page can't load. It stores that page and the hashed build files, never pages themselves. To drop everything an older worker stored, bump `VERSION` in it.
+In production, a service worker ([sw.js](../modules/web_app/src/sw.js), from the `web_app` module) shows an offline page when a page can't load. It stores that page and the hashed build files, never pages themselves. To drop everything an older worker stored, bump `VERSION` in it.
 
 ## Menus
 
@@ -223,15 +223,15 @@ A preview is never cached (`Cache-Control: no-store`), is marked `noindex` and i
 
 ## Content calendar
 
-The `calendar` module (installed by default; off with `CALENDAR_ENABLED=false`) adds Admin → Calendar, which shows published pages and entries by day, in a month or a week view, with scheduled ones (published, waiting for their time) highlighted, and a list of the ten most recently published below. It shows only the types the user may view, and can be filtered to one type. Clicking an item opens it in its editor. Someone who may publish an item's type can drag a scheduled item to another day: it keeps its time of day, the old time is kept as a revision, and the move is recorded in the audit log (`page.rescheduled`). Items already live, and times in the past, can't be chosen ([calendar.rs](../src/http/handlers/admin/calendar.rs), [schedules.rs](../src/http/handlers/admin/schedules.rs)).
+The `calendar` module (installed by default; off with `CALENDAR_ENABLED=false`) adds Admin → Calendar, which shows published pages and entries by day, in a month or a week view, with scheduled ones (published, waiting for their time) highlighted, and a list of the ten most recently published below. It shows only the types the user may view, and can be filtered to one type. Clicking an item opens it in its editor. Someone who may publish an item's type can drag a scheduled item to another day: it keeps its time of day, the old time is kept as a revision, and the move is recorded in the audit log (`page.rescheduled`). Items already live, and times in the past, can't be chosen ([calendar.rs](../modules/calendar/src/admin/calendar.rs), [schedules.rs](../modules/calendar/src/admin/schedules.rs)).
 
 ## Broken links
 
-The `link_checker` module (installed by default; off with `LINK_CHECKER_ENABLED=false`) adds Admin → Broken links, which lists links in published pages that lead nowhere, or that moved, with the pages to fix. The check runs every day (`SCHEDULE_LINKS`) and on *Check now*; the overview warns when any are broken. Links within the site are checked against the pages it serves; others are requested (`HEAD`, then `GET`) under a user agent naming the site, never at private addresses, a few hosts at a time with a pause per host (`LINK_CHECK_*` in [Configuration](configuration.md)). A module's own routes aren't known to the checker: list their prefixes in `LINK_CHECK_IGNORE` so links to them are skipped rather than reported. See LINK-1..4 in [Business rules](business-rules.md#broken-links).
+The `link_checker` module (installed by default; off with `LINK_CHECKER_ENABLED=false`) adds Admin → Broken links, which lists links in published pages that lead nowhere, or that moved, with the pages to fix. The check runs every day (`SCHEDULE_LINKS`) and on *Check now*; the overview warns when any are broken. Links within the site are checked against the pages it serves; others are requested (`HEAD`, then `GET`) under a user agent naming the site, never at private addresses, a few hosts at a time with a pause per host (`LINK_CHECK_*` in [Configuration](configuration.md)). A module's own routes aren't known to the checker: list their prefixes in `LINK_CHECK_IGNORE` so links to them are skipped rather than reported. See the LINKS rules in [Business rules](business-rules.md#broken-links).
 
 ## Redirects and the 404 log
 
-The `redirects` module (installed by default; off with `REDIRECTS_ENABLED=false`) adds Admin → Redirects, which holds redirects staff add by hand (`redirects.manage`): from a path on the site to another path or another site, permanent or temporary, with a note and a hit count. They only apply where nothing else answers, so a live page is never hidden by one and normal page views cost no lookup ([not_found.rs](../src/support/not_found.rs)). Chains, loops and the admin and system paths are refused. Renamed pages' automatic redirects are listed below them, read-only.
+The `redirects` module (installed by default; off with `REDIRECTS_ENABLED=false`) adds Admin → Redirects, which holds redirects staff add by hand (`redirects.manage`): from a path on the site to another path or another site, permanent or temporary, with a note and a hit count. They only apply where nothing else answers, so a live page is never hidden by one and normal page views cost no lookup ([not_found.rs](../modules/redirects/src/not_found.rs)). Chains, loops and the admin and system paths are refused. Renamed pages' automatic redirects are listed below them, read-only.
 
 Admin → 404 log counts the public paths that answered "not found", without anything about who asked; *Create redirect* turns one into a redirect. See REDIR-1..5 in [Business rules](business-rules.md#redirects-and-the-404-log).
 
