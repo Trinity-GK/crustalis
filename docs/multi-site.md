@@ -29,7 +29,7 @@ The current site comes from `sites::current_id()`, which reads the context value
 | --- | --- | --- |
 | Pages and entries of every content type | yes | `pages.site_id`; slugs are still unique across all sites |
 | Menus | yes | `menu_items.site_id` |
-| Settings (name, tagline, fonts, analytics…) | yes | `settings` is keyed by `(site_id, key)` |
+| Settings (name, tagline, fonts, module settings…) | yes | `settings` is keyed by `(site_id, key)` |
 | Theme settings | yes | stored in settings |
 | Languages | yes | planned: a `locales` setting per site, defaulting to the app's |
 | Media | per site, or shared | planned: `media.site_id`, null meaning shared with every site; `sites.shared_media` chooses which new uploads get |

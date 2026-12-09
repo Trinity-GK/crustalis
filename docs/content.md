@@ -194,7 +194,7 @@ The site has a main menu (header) and a footer menu, edited at `/admin/menus` by
 
 ## Site settings
 
-Site name, tagline, contact email and footer text are stored in the database and edited at `/admin/settings`, with the analytics switch and whether the [checks](#checks-before-publishing) block publishing.
+Site name, tagline, contact email and footer text are stored in the database and edited at `/admin/settings`, with whether the [checks](#checks-before-publishing) block publishing.
 
 ## Page cache
 

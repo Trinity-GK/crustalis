@@ -1,7 +1,7 @@
 //! Page-view analytics: what counts, what's never stored, and how views roll up for the overview.
 
 use app::models::{Page, User};
-use app::support::analytics;
+use app::modules::analytics::page_views as analytics;
 use laravel::db::{self, values};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -173,13 +173,12 @@ async fn analytics_4_switching_it_off_in_settings_stops_counting(app: Applicatio
     published_page().await?;
     let admin = User::factory().admin().with_two_factor().create().await?;
 
-    app.put("/admin/settings")
+    app.put("/admin/settings/modules/analytics")
         .acting_as(&admin)
-        .with_session(app::testing::sudo())
-        .json(json!({ "site_name": "CMS", "analytics": false }))
+        .json(json!({ "values": { "count": false } }))
         .await
         .assert_redirect();
-    assert!(!app::support::settings::current().await?.analytics);
+    assert!(!app::modules::analytics::counting().await?);
 
     app.get("/pages/hello").header("user-agent", BROWSER).await.assert_ok();
     app.assert_database_count("page_views", 0).await;
@@ -188,7 +187,7 @@ async fn analytics_4_switching_it_off_in_settings_stops_counting(app: Applicatio
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("analytics", json!(null));
+        .missing("cards.analytics");
 
     Ok(())
 }
@@ -274,20 +273,20 @@ async fn analytics_6_the_overview_shows_totals_to_those_allowed(app: Application
         .acting_as(&analyst)
         .await
         .assert_inertia()
-        .equals("analytics.last7.views", 3)
-        .equals("analytics.last7.visitors", 3)
-        .equals("analytics.last30.views", 4)
-        .equals("analytics.topPages.0.path", "/")
-        .equals("analytics.topPages.0.views", 2)
-        .equals("analytics.topPages.0.visitors", 2)
-        .equals("analytics.topReferrers.0.host", "search.example")
-        .missing("analytics.topPages.3");
+        .equals("cards.analytics.last7.views", 3)
+        .equals("cards.analytics.last7.visitors", 3)
+        .equals("cards.analytics.last30.views", 4)
+        .equals("cards.analytics.topPages.0.path", "/")
+        .equals("cards.analytics.topPages.0.views", 2)
+        .equals("cards.analytics.topPages.0.visitors", 2)
+        .equals("cards.analytics.topReferrers.0.host", "search.example")
+        .missing("cards.analytics.topPages.3");
 
     app.get("/admin")
         .acting_as(&editor)
         .await
         .assert_inertia()
-        .equals("analytics", json!(null));
+        .missing("cards.analytics");
 
     Ok(())
 }
@@ -301,6 +300,41 @@ async fn analytics_7_views_are_batched_until_flushed(app: Application) -> larave
 
     analytics::flush().await?;
     app.assert_database_count("page_views", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn analytics_8_views_roll_up_on_a_schedule(app: Application) {
+    app.command("schedule:list --json")
+        .await
+        .assert_successful()
+        .assert_output_contains("analytics:aggregate");
+}
+
+fn switched_off() -> Application {
+    app::testing::with_module("analytics", false)
+        .with_env("ANALYTICS_BATCH_SIZE", "1")
+        .create()
+}
+
+#[laravel::test(app = switched_off)]
+async fn analytics_9_switched_off_nothing_is_counted_or_shown(app: Application) -> laravel::Result<()> {
+    published_page().await?;
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get("/pages/hello").header("user-agent", BROWSER).await.assert_ok();
+    app.assert_database_count("page_views", 0).await;
+
+    app.get("/admin")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .missing("cards.analytics");
+    app.command("schedule:list --json")
+        .await
+        .assert_successful()
+        .assert_output_missing("analytics:aggregate");
 
     Ok(())
 }

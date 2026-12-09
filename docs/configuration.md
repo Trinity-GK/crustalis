@@ -27,7 +27,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `SENTRY_DSN` | | Report server errors (and, sampled, browser errors) to Sentry or a compatible service, scrubbed. See [Operations](operations.md#error-reporting) |
 | `SENTRY_SAMPLE_RATE` / `SENTRY_FRONTEND_SAMPLE_RATE` | `1.0` / `0.1` | Share of server / browser errors sent; `SENTRY_FRONTEND_SAMPLE_RATE=0` keeps browsers from reporting (and the CSP unchanged) |
 | `SENTRY_ENVIRONMENT` | `APP_ENV` | The environment errors are filed under |
-| `ANALYTICS_BATCH_SIZE` / `ANALYTICS_FLUSH_SECONDS` | `25` / `10` | Page views kept in memory before they're written together, and the most seconds one waits. `1` writes each view at once. Switch counting off in Admin → Settings. See [Operations](operations.md#analytics) |
+| `ANALYTICS_BATCH_SIZE` / `ANALYTICS_FLUSH_SECONDS` | `25` / `10` | Page views kept in memory before they're written together, and the most seconds one waits. `1` writes each view at once. Pause counting in Admin → Settings → Analytics, or switch the module off with `ANALYTICS_ENABLED=false`. See [Operations](operations.md#analytics) |
 | `LINK_CHECK_CONCURRENCY` / `LINK_CHECK_HOST_DELAY_MS` / `LINK_CHECK_TIMEOUT_SECONDS` | `4` / `1000` / `10` | The link checker: hosts checked at once, the pause between requests to one host, and each request's time limit |
 | `LINK_CHECK_IGNORE` | | Path prefixes on the site the link checker skips (a module's routes, say), comma-separated |
 | `PORT` | | When a platform sets it, the app listens on it on every interface |
@@ -114,7 +114,7 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `SCHEDULE_BACKUP` | `30 3 * * *` | Database backup |
 | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` | Forget failed jobs older than 30 days |
 | `SCHEDULE_PUBLISH` | `* * * * *` | Refresh the site's caches when a scheduled page goes live |
-| `SCHEDULE_ANALYTICS` | `*/10 * * * *` | Roll page views up into daily totals, delete old raw views |
+| `SCHEDULE_ANALYTICS` | `*/10 * * * *` | Roll page views up into daily totals, delete old raw views (the `analytics` module) |
 | `SCHEDULE_LINKS` | `0 4 * * *` | Check the links in published pages |
 | `SCHEDULE_HEARTBEAT` | `*/5 * * * *` | Ping `HEARTBEAT_URL` (only when it's set) |
 

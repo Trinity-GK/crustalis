@@ -1,7 +1,7 @@
-pub mod analytics;
 pub mod audit;
 pub mod backups;
 pub mod blocks;
+pub mod bots;
 pub mod breached_passwords;
 pub mod consent;
 pub mod content_cache;

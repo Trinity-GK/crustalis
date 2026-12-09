@@ -1,0 +1,14 @@
+{
+    "name": "analytics",
+    "description": "Page views counted without cookies or personal data, and a \"Site visits\" card on the overview.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["admin"],
+    "env": {
+        "ANALYTICS_ENABLED": {
+            "default": "true",
+            "description": "Count page views and show them on the admin overview (staff can also pause counting in Settings)."
+        }
+    },
+    "tables": ["page_views", "page_view_totals", "page_view_referrers"]
+}

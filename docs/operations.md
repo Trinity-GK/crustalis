@@ -85,7 +85,7 @@ No SDK is involved: the app posts events to the DSN's envelope endpoint with the
 
 ## Analytics
 
-The CMS counts page views on the public site itself and shows them on the admin overview to staff with the **View site analytics** permission (`analytics.view`): views and visitors for the last 7 and 30 days, and the top pages and referring sites of the last 30 days. Switch it off under **Admin → Settings → Count page views**.
+The `analytics` module (installed by default) counts page views on the public site itself and shows them on the admin overview to staff with the **View site analytics** permission (`analytics.view`): views and visitors for the last 7 and 30 days, and the top pages and referring sites of the last 30 days. Staff pause it under **Admin → Settings → Analytics → Count page views**; `ANALYTICS_ENABLED=false` switches the module off, and `npm run module:remove analytics` removes it.
 
 It needs no consent banner because nothing personal is stored or sent anywhere:
 

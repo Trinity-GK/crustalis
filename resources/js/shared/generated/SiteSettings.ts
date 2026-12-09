@@ -6,10 +6,6 @@ export type SiteSettings = { siteName: string, tagline: string, contactEmail: st
  */
 bodyFont: string, headingFont: string, 
 /**
- * Count page views (see `support::analytics`).
- */
-analytics: boolean, 
-/**
  * Refuse to publish while the content checks find errors, rather than asking (see
  * `support::content_checks`).
  */

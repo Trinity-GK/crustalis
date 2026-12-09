@@ -8,6 +8,7 @@ The first release, to be tagged `v0.1.0`.
 
 ### Changed
 
+- Page-view analytics are a module, `analytics`, installed by default. `analytics.view` keeps its key, and the "Count page views" switch moves from Settings to Settings → Analytics with each site's choice carried over. `ANALYTICS_ENABLED` switches the module off. Modules can now add web middleware (`Module::web_middleware`) and cards on the admin overview (`Module::dashboard`, shown by `resources/js/admin/DashboardCard.vue`).
 - CSP violation reports are a module, `csp_reports`, installed by default. The `csp_reports.view` permission keeps its key, so roles keep their grants, and a new `CSP_REPORTS_ENABLED` setting turns it off. They're pruned by their own `csp-reports:prune`, scheduled at the same time as `cms:prune`. Without the module, the policy asks browsers for no reports.
 - The repository is a Cargo workspace: the kernel (`cms-kernel`), one crate per module (`cms-module-<name>`), and the site (`app/`), which hands the kernel its modules at startup. Modules use the kernel as `cms_kernel::…`; `module:add` and `module:remove` keep the module dependencies in `Cargo.toml` in step with `cms.modules.json`. This is the first step towards a kernel with every feature a module (docs/roadmap.md, "Kernel and modules").
 

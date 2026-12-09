@@ -31,7 +31,6 @@ pub enum Permission {
     MessagesRead,
     SettingsManage,
     AuditView,
-    AnalyticsView,
     RedirectsManage,
     SystemManage,
     ContentImport,
@@ -42,7 +41,7 @@ pub enum Permission {
 
 impl Permission {
     /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
-    pub const CORE: [Self; 23] = [
+    pub const CORE: [Self; 22] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
@@ -62,7 +61,6 @@ impl Permission {
         Self::MessagesRead,
         Self::SettingsManage,
         Self::AuditView,
-        Self::AnalyticsView,
         Self::RedirectsManage,
         Self::SystemManage,
         Self::ContentImport,
@@ -89,7 +87,6 @@ impl Permission {
             Self::MessagesRead => "messages.read",
             Self::SettingsManage => "settings.manage",
             Self::AuditView => "audit.view",
-            Self::AnalyticsView => "analytics.view",
             Self::RedirectsManage => "redirects.manage",
             Self::SystemManage => "system.manage",
             Self::ContentImport => "content.import",
@@ -118,7 +115,6 @@ impl Permission {
             Self::MessagesRead => "Read contact form messages",
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
-            Self::AnalyticsView => "View site analytics",
             Self::RedirectsManage => "Manage redirects and the 404 log",
             Self::SystemManage => "Jobs, backups and system health",
             Self::ContentImport => "Import pages and posts from WordPress or Markdown",

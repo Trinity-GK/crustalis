@@ -6,7 +6,6 @@ use serde::Serialize;
 
 use crate::events::ContentChanged;
 use crate::models::{AuditLog, Media, Page as CmsPage, PageChange, Permission, User};
-use crate::support::{analytics, settings};
 use ts_rs::TS;
 
 pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
@@ -26,7 +25,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     .collect();
 
     let can_approve = user.can_do(Permission::PagesPublish).await?;
-    let can_see_analytics = user.can_do(Permission::AnalyticsView).await?;
+    let viewer: User = (*user).clone();
 
     // Counts and the approval queue update while the overview is open (see `ContentChanged`).
     Ok(inertia::render(
@@ -39,17 +38,10 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
                 false => Ok(Vec::new()),
             })
             .live(inertia::on(&ContentChanged {})?),
-            analytics => inertia::lazy(async move || analytics(can_see_analytics).await),
+            // Cards installed modules add (`Module::dashboard`), by module name.
+            cards => inertia::lazy(async move || crate::modules::dashboard_cards(&viewer).await),
         },
     ))
-}
-
-/// `None` for staff without `analytics.view`, and while counting is switched off.
-async fn analytics(allowed: bool) -> laravel::Result<Option<analytics::AnalyticsSummary>> {
-    match allowed && settings::current().await?.analytics {
-        true => Ok(Some(analytics::summary().await?)),
-        false => Ok(None),
-    }
 }
 
 async fn stats() -> laravel::Result<serde_json::Value> {
