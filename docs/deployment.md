@@ -1,13 +1,106 @@
 # Deployment
 
-One image (or one binary plus `public/`), configured by environment variables. It runs the same on Docker Compose, Kubernetes, Railway, Render, Fly.io, Cloud Run, Heroku-style platforms or a VM with systemd.
+One image (or one binary plus `public/`), configured by environment variables. It runs the same on Docker Compose, Kubernetes, Railway, Render, Fly.io, Cloud Run, Heroku-style platforms or a VM with systemd. A second, small image (`docker/ssr.Dockerfile`) renders the public site's first HTML.
+
+Commands are whole: `app migrate --force`, `app queue:work`. The image has no entrypoint, so a platform's start command means the same thing everywhere.
+
+## Choosing a host
+
+`deploy/` has a ready setup for each of these. Rename the services and URLs in it, add your secrets, and deploy.
+
+| Host | Setup | Good for | You provide |
+| --- | --- | --- | --- |
+| Any server with Docker (AWS EC2 or Lightsail, Hetzner, DigitalOcean, a box at home) | [`deploy/vm/`](#one-server-with-https) | The cheapest and simplest: everything on one machine, HTTPS from Caddy | Three DNS names, off-site backups |
+| [Railway](#railway) | `deploy/railway/railway.ts` | Pushing to GitHub deploys; managed Postgres and Redis | Two buckets (media, backups) |
+| [Render](#render) | `deploy/render/render.yaml` | The same, as a Blueprint | Two buckets |
+| [Fly.io](#flyio) | `deploy/fly/*.toml` | Machines near your visitors | Postgres, Redis, two buckets |
+| [AWS, managed](#aws-with-ecs) | ECS Fargate, RDS, ElastiCache, S3 | Large sites, an AWS-only company | An AWS account set up for it |
+
+Vercel, Netlify and Cloudflare Pages don't fit. They run functions that stop after each request. The CMS is a long-running server with a queue worker, a scheduler and a WebSocket server. Put Cloudflare or another CDN in front of any host above instead (`ASSET_URL`, `MEDIA_URL`).
+
+Every platform needs the same pieces:
+
+- **Postgres** and **Redis** (or Valkey).
+- **Two buckets** once more than one machine runs the app: a public one for media and a private one for backups (S3, R2, B2, Tigris, Spaces...). A single server can use its own disk.
+- **The services:** site, admin, SSR, worker, scheduler and WebSockets, with `app migrate --force` before each release.
+- **Secrets:** `APP_KEY` (`cargo run -- key:generate --show`) and `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` (any random strings).
+- **A first admin**, once: `app user:create-admin` in a shell on the admin service.
+
+### One server with HTTPS
+
+1. Point three DNS names at the server, for example `example.com`, `admin.example.com` and `ws.example.com`.
+2. Open ports 80 and 443, and install Docker.
+3. Copy `docker/compose.env.example` to `docker/compose.env` and fill it in. Add `SITE_DOMAIN`, `ADMIN_DOMAIN` and `WS_DOMAIN`.
+4. Start everything, with Caddy in front:
+
+```sh
+docker compose -f compose.yaml -f deploy/vm/compose.https.yaml --env-file docker/compose.env up -d --build
+docker compose -f compose.yaml -f deploy/vm/compose.https.yaml --env-file docker/compose.env run --rm -it admin app user:create-admin
+```
+
+Caddy gets and renews the certificates. The overlay derives the app's URLs from the three names and trusts only Caddy as a proxy. It also stops publishing the app's own ports. Send backups off the server: `BACKUP_DISK=backups` with a private `BACKUP_BUCKET`. On AWS, a Lightsail instance or an EC2 `t4g.small` or larger with 2 GB of memory is enough for a small site. Build the image elsewhere (CI, or `docker buildx` for `linux/arm64`) if the server is small: compiling the Rust server needs several GB of memory.
+
+### Railway
+
+1. Create a project and link it: `railway login`, then `railway link`.
+2. In *Project → Settings → Shared Variables*, set `APP_KEY`, `SITE_URL`, `ADMIN_URL`, `REVERB_PUBLIC_URL`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, and the buckets' `AWS_*` and `BACKUP_BUCKET`.
+3. Set `REPOSITORY` in `deploy/railway/railway.ts`, then apply it:
+
+```sh
+npm install --no-save railway
+railway config plan --file deploy/railway/railway.ts
+railway config apply --file deploy/railway/railway.ts
+```
+
+That makes Postgres, Redis and the seven services. The SSR service builds `docker/ssr.Dockerfile` (through `RAILWAY_DOCKERFILE_PATH`). Admin runs migrations before each deploy. Add domains to site, admin and reverb in the dashboard, then set the URLs to match. Railway Buckets work for media and backups: make two.
+
+### Render
+
+New → Blueprint, pick the repository, and set the Blueprint path to `deploy/render/render.yaml`. Render creates Postgres, Key Value, and the site, admin, SSR, worker, scheduler and WebSocket services. It asks for the `sync: false` values (`APP_KEY`, the URLs, mail, buckets) and generates the Reverb keys and `HEALTH_TOKEN`. The admin service runs migrations before each deploy, which needs a paid instance type. Render names a private service `cms-ssr` unless that name is taken: if the dashboard shows another, update `SSR_URL`.
+
+### Fly.io
+
+Three apps: `ssr`, `site`, and `admin`. Admin also runs the worker, the scheduler and the WebSocket server as process groups.
+
+```sh
+fly apps create my-cms-ssr && fly apps create my-cms-site && fly apps create my-cms-admin
+fly mpg create                                   # Postgres; or any Postgres you have
+fly redis create                                 # Upstash Redis
+fly secrets set --app my-cms-admin APP_KEY=... DATABASE_URL=... REDIS_URL=... REVERB_APP_ID=... REVERB_APP_KEY=... REVERB_APP_SECRET=... AWS_...=... BACKUP_BUCKET=...
+fly secrets set --app my-cms-site  APP_KEY=... DATABASE_URL=... REDIS_URL=... REVERB_APP_ID=... REVERB_APP_KEY=... REVERB_APP_SECRET=... AWS_...=...
+fly deploy --config deploy/fly/ssr.toml && fly ips allocate-v6 --private --app my-cms-ssr
+fly deploy --config deploy/fly/admin.toml && fly scale count reverb=1 --app my-cms-admin
+fly deploy --config deploy/fly/site.toml
+fly ssh console --app my-cms-admin -C "app user:create-admin"
+```
+
+Rename `my-cms-*` in the three files first. The WebSocket server answers on port 8443 of the admin app's hostname. `fly storage create` makes a Tigris bucket: copy its endpoint, bucket name and keys into `AWS_ENDPOINT`, `AWS_BUCKET` and the `AWS_*` keys, and make a second, private one for `BACKUP_BUCKET`.
+
+### AWS with ECS
+
+For a fully managed AWS setup:
+
+| Piece | AWS service |
+| --- | --- |
+| Images | ECR: push the main image and the SSR image |
+| Postgres | RDS for PostgreSQL |
+| Redis | ElastiCache for Valkey (`rediss://` in `REDIS_URL` when encryption in transit is on) |
+| Media and backups | Two S3 buckets: media public, or behind CloudFront (`MEDIA_URL`); backups private (`BACKUP_BUCKET`). Give the task role access instead of keys. |
+| Site, admin, WebSockets | ECS Fargate services behind one Application Load Balancer, with a host rule for each name. Set the target group's health check to `/up`. |
+| SSR | A Fargate service reachable only inside the VPC (Service Connect), as `SSR_URL` |
+| Worker, scheduler | Fargate services with no load balancer, running `app queue:work` and `app schedule:work` |
+| Migrations | A one-off task running `app migrate --force` before each deploy |
+| Secrets | Secrets Manager, passed to the tasks as environment variables |
+| Mail | SES as `MAIL_MAILER` |
+
+Set `TRUSTED_PROXIES` to the VPC's range, which is where the load balancer connects from. Keep the WebSocket service at one task. To keep it simple, the [one-server setup](#one-server-with-https) on EC2 or Lightsail is the same app for much less.
 
 ## Docker Compose
 
 ```sh
 cp docker/compose.env.example docker/compose.env   # set APP_KEY, DB_PASSWORD, REDIS_PASSWORD, REVERB_APP_*
 docker compose --env-file docker/compose.env up --build
-docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
+docker compose --env-file docker/compose.env run --rm -it admin app user:create-admin
 ```
 
 Site at http://localhost:8000, admin at http://admin.localhost:8001/admin. Services: `db`, `redis`, `migrate` (one-off), `site`, `admin`, `worker`, `scheduler`, `ssr`, `reverb`, and optional `pgbouncer` (profile). It uses the same ports as `npm run dev`, so run one or the other.
@@ -16,12 +109,12 @@ Site at http://localhost:8000, admin at http://admin.localhost:8001/admin. Servi
 
 | Service | Command / role |
 | --- | --- |
-| Release step | `migrate --force` (directly against Postgres, never through PgBouncer) |
-| Site | `APP_ROLE=site`, plus the SSR container (`node bootstrap/ssr/ssr.js`) and `SSR_URL` |
+| Release step | `app migrate --force` (directly against Postgres, never through PgBouncer) |
+| Site | `APP_ROLE=site`, plus the SSR container (`docker/ssr.Dockerfile`) and `SSR_URL` |
 | Admin | `APP_ROLE=admin` |
-| Worker | `queue:work` |
-| Scheduler | `schedule:work`, or `schedule:run` every minute from cron / a Kubernetes CronJob / the platform's cron |
-| WebSockets | `reverb:start`, or a managed Pusher-protocol service |
+| Worker | `app queue:work` |
+| Scheduler | `app schedule:work`, or `app schedule:run` every minute from cron / a Kubernetes CronJob / the platform's cron |
+| WebSockets | `app reverb:start`, or a managed Pusher-protocol service |
 
 The app listens on `PORT` when the platform sets it. Health checks: `/up` for load balancers, `/health` with `HEALTH_TOKEN` for database, cache, queue and storage.
 

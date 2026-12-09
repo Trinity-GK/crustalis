@@ -1,0 +1,23 @@
+# Fly.io: server-side rendering for the public site, reachable only on the private network.
+#   fly deploy --config deploy/fly/ssr.toml
+#   fly ips allocate-v6 --private --config deploy/fly/ssr.toml    (once: the .flycast address)
+
+app = "my-cms-ssr"
+primary_region = "nrt"
+
+[build]
+dockerfile = "../../docker/ssr.Dockerfile"
+
+[[services]]
+internal_port = 13714
+protocol = "tcp"
+auto_stop_machines = "off"
+min_machines_running = 1
+
+[[services.ports]]
+handlers = ["http"]
+port = 13714
+
+[[vm]]
+size = "shared-cpu-1x"
+memory = "512mb"

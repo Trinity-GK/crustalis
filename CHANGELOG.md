@@ -51,6 +51,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Added
 
+- Deploy setups in `deploy/`: one server with automatic HTTPS (Compose plus Caddy, for EC2, Lightsail, Hetzner and the like), Railway, a Render Blueprint, and Fly.io. [docs/deployment.md](docs/deployment.md#choosing-a-host) compares them, with an ECS recipe for managed AWS.
+
 - The `mcp` module: Claude and other AI assistants can work in the CMS as the person who connected them, through an MCP server at `/api/mcp`. Apps sign in with OAuth 2.1 (dynamic registration, PKCE, a consent screen), or with a personal token from Settings → AI assistants, and either may be read-only. The kernel offers tools for content, media, menus, people, settings, the audit log and system status, and modules add their own through the new `Module::tools` hook ([docs/ai-assistants.md](docs/ai-assistants.md), [docs/module-api.md](docs/module-api.md#ai-tools)).
 - Saving content is one service (`support::editing`) shared by the page and entry editors and the AI tools.
 - Audit entries recorded while an assistant works carry `"via"` in their properties.
@@ -114,6 +116,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 ### Upgrade notes
 
 For installs running an earlier checkout of `main`:
+
+- The Docker image has no entrypoint any more: commands are whole, as in `docker compose run --rm admin app user:create-admin` or a start command of `app queue:work`. Add `app` in front of commands you pass to the image. The SSR image is built from `docker/ssr.Dockerfile` instead of the `ssr` stage.
 
 - If you build your own Docker image, its server stage now also copies `app/`, `crates/`, `modules/` and `.cargo/` (the site, kernel and module crates of the workspace), as the bundled Dockerfile does.
 - Docker Compose passes everything in `docker/compose.env` to the app containers. Settings you added there before (module switches, `BACKUP_ENCRYPTION_KEY`, `SENTRY_DSN`) were ignored until now, so check them before you upgrade.
