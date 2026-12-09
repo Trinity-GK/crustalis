@@ -54,7 +54,7 @@ Start new code from a generator (`npm run make` lists them; see `cms-generators`
 - **Precognition:** only `Form<T>` handlers get `.middleware(precognitive)`; a `Valid<T>` handler would save during a live check.
 - **Migration names:** always create them with `npm run make:migration`. Never hand-number a stamp (`2026_12_16_000003_…`): parallel work picks the same "next" number every time.
 - **Uploads in tests:** wrap image uploads in `queue::fake()`. Otherwise `PrepareImageSizes` encodes every size inline and CI's request timeout answers 503. Test the job itself directly.
-- **Working in parallel (several agents or worktrees):** push your own branch and report it; never push to `main` yourself. One integrator merges branches into `main` one at a time and runs the full suite after each, so collisions are fixed once instead of every session rebasing onto every other.
+- **Working in parallel (several agents or worktrees):** work on your own branch, open a pull request against `main` (`gh pr create`), and report its link. Never push to `main` or merge your own PR. One integrator merges PRs one at a time and runs the full suite after each, so collisions are fixed once instead of every session rebasing onto every other. If the integrator reports a conflict or failure, fix it on the same branch.
 
 ## Before you say it's done
 
