@@ -16,6 +16,7 @@ pub mod modules;
 pub mod page_change_approvals;
 pub mod page_changes;
 pub mod page_copies;
+pub mod page_locks;
 pub mod page_previews;
 pub mod page_revisions;
 pub mod page_search;

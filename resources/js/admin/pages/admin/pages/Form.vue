@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EditLock from '@/admin/components/EditLock.vue';
 import SeoFields from '@/admin/components/SeoFields.vue';
 import PreviewLinks from '@/admin/components/PreviewLinks.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
@@ -23,6 +24,7 @@ import type {
     PageTranslation,
     PendingChange,
     PreviewLink,
+    LockClaim,
 } from '@/shared/types';
 
 const props = defineProps<{
@@ -38,7 +40,13 @@ const props = defineProps<{
     canPublish: boolean;
     seoImage: string | null;
     previews?: PreviewLink[];
+    lock?: LockClaim;
 }>();
+
+// Whether this editor holds the page's lock and may save (always, for a new item), and whether the
+// form is read-only because someone else is editing.
+const lockHeld = ref(true);
+const readOnly = ref(false);
 
 const { t, locale } = useI18n();
 const siteUrl = useSiteUrl();
@@ -179,11 +187,18 @@ function duplicate(): void {
     if (props.page) router.post(route('admin.page_copies.store', { page: props.page.id }));
 }
 
+// Errors about the save itself rather than a field: someone else holds the lock or saved first.
+const saveConflict = computed(() => {
+    const errors = form.errors as Record<string, string | undefined>;
+    return errors.version ?? errors.lock;
+});
+
 function submit(): void {
     form.transform((data) => ({
         ...data,
         published_at: toUtc(data.published_at),
         parent_id: data.parent_id || null,
+        version: props.page?.updated_at ?? null,
     })).submit({
         preserveScroll: true,
     });
@@ -217,6 +232,13 @@ useUnsavedChanges(form);
     </PageActions>
 
     <EditorPresence v-if="page" :page-id="page.id" />
+    <EditLock
+        v-if="page && lock"
+        v-model:held="lockHeld"
+        v-model:read-only="readOnly"
+        :page-id="page.id"
+        :lock="lock"
+    />
 
     <UTabs
         v-model="activeTab"
@@ -248,105 +270,125 @@ useUnsavedChanges(form);
 
     <template v-else>
         <form class="max-w-3xl space-y-5" @submit.prevent="submit">
-            <UFormField :label="t('Title')" name="title" required :error="form.errors.title">
-                <UInput
-                    v-model="form.title"
-                    class="w-full"
-                    maxlength="255"
-                    @update:model-value="onTitleInput"
-                    @blur="onTitleBlur"
+            <fieldset :disabled="readOnly" class="min-w-0 space-y-5">
+                <UAlert
+                    v-if="saveConflict"
+                    color="error"
+                    variant="subtle"
+                    icon="i-lucide-triangle-alert"
+                    :title="saveConflict"
+                    data-test="save-conflict"
                 />
-            </UFormField>
+                <UFormField :label="t('Title')" name="title" required :error="form.errors.title">
+                    <UInput
+                        v-model="form.title"
+                        class="w-full"
+                        maxlength="255"
+                        @update:model-value="onTitleInput"
+                        @blur="onTitleBlur"
+                    />
+                </UFormField>
 
-            <UFormField
-                :label="t('Slug')"
-                name="slug"
-                required
-                :help="t('Lowercase letters, numbers and dashes.')"
-                :error="form.errors.slug"
-            >
-                <UInput
-                    v-model="form.slug"
-                    class="w-full"
-                    maxlength="255"
-                    :ui="{ base: 'ps-16' }"
-                    @update:model-value="slugTouched = true"
-                    @blur="form.validate('slug')"
+                <UFormField
+                    :label="t('Slug')"
+                    name="slug"
+                    required
+                    :help="t('Lowercase letters, numbers and dashes.')"
+                    :error="form.errors.slug"
                 >
-                    <template #leading><span class="text-sm text-muted">/pages/</span></template>
-                </UInput>
-            </UFormField>
+                    <UInput
+                        v-model="form.slug"
+                        class="w-full"
+                        maxlength="255"
+                        :ui="{ base: 'ps-16' }"
+                        @update:model-value="slugTouched = true"
+                        @blur="form.validate('slug')"
+                    >
+                        <template #leading><span class="text-sm text-muted">/pages/</span></template>
+                    </UInput>
+                </UFormField>
 
-            <UFormField :label="t('Excerpt')" name="excerpt" :hint="t('Optional')" :error="form.errors.excerpt">
-                <UTextarea
-                    v-model="form.excerpt"
-                    class="w-full"
-                    :rows="2"
-                    maxlength="500"
-                    @blur="form.validate('excerpt')"
-                />
-            </UFormField>
+                <UFormField :label="t('Excerpt')" name="excerpt" :hint="t('Optional')" :error="form.errors.excerpt">
+                    <UTextarea
+                        v-model="form.excerpt"
+                        class="w-full"
+                        :rows="2"
+                        maxlength="500"
+                        @blur="form.validate('excerpt')"
+                    />
+                </UFormField>
 
-            <UFormField :label="t('Body')" name="body" required :help="bodyHelp" :error="form.errors.body">
-                <MarkdownEditor v-model="form.body" @blur="form.validate('body')" />
-            </UFormField>
+                <UFormField :label="t('Body')" name="body" required :help="bodyHelp" :error="form.errors.body">
+                    <MarkdownEditor v-model="form.body" @blur="form.validate('body')" />
+                </UFormField>
 
-            <UFormField :label="t('Parent page')" name="parent_id" :help="parentHelp" :error="form.errors.parent_id">
-                <USelect v-model="form.parent_id" :items="parentOptions" class="w-full max-w-md" />
-            </UFormField>
+                <UFormField
+                    :label="t('Parent page')"
+                    name="parent_id"
+                    :help="parentHelp"
+                    :error="form.errors.parent_id"
+                >
+                    <USelect v-model="form.parent_id" :items="parentOptions" class="w-full max-w-md" />
+                </UFormField>
 
-            <UFormField
-                :label="t('Tags')"
-                name="tags"
-                :help="t('Up to 10. Each tag gets a page listing its pages, and a feed.')"
-                :error="form.errors.tags"
-            >
-                <UInputTags v-model="form.tags" :max="10" class="w-full max-w-md" />
-            </UFormField>
+                <UFormField
+                    :label="t('Tags')"
+                    name="tags"
+                    :help="t('Up to 10. Each tag gets a page listing its pages, and a feed.')"
+                    :error="form.errors.tags"
+                >
+                    <UInputTags v-model="form.tags" :max="10" class="w-full max-w-md" />
+                </UFormField>
 
-            <UFormField
-                :label="t('Status')"
-                name="status"
-                :help="canPublish ? undefined : t('Your role can save drafts; an editor publishes them.')"
-                :error="form.errors.status"
-            >
-                <USelect v-model="form.status" :items="statuses" class="w-48" :disabled="!canPublish" />
-            </UFormField>
+                <UFormField
+                    :label="t('Status')"
+                    name="status"
+                    :help="canPublish ? undefined : t('Your role can save drafts; an editor publishes them.')"
+                    :error="form.errors.status"
+                >
+                    <USelect v-model="form.status" :items="statuses" class="w-48" :disabled="!canPublish" />
+                </UFormField>
 
-            <UFormField
-                v-if="form.status === 'published' && canPublish"
-                :label="t('Publish at')"
-                name="published_at"
-                :help="
-                    scheduled
-                        ? t('Scheduled: the page stays hidden until then.')
-                        : t('Leave empty to publish now, or pick a later time to schedule it.')
-                "
-                :error="form.errors.published_at"
-            >
-                <UInput v-model="form.published_at" type="datetime-local" class="w-64" />
-            </UFormField>
+                <UFormField
+                    v-if="form.status === 'published' && canPublish"
+                    :label="t('Publish at')"
+                    name="published_at"
+                    :help="
+                        scheduled
+                            ? t('Scheduled: the page stays hidden until then.')
+                            : t('Leave empty to publish now, or pick a later time to schedule it.')
+                    "
+                    :error="form.errors.published_at"
+                >
+                    <UInput v-model="form.published_at" type="datetime-local" class="w-64" />
+                </UFormField>
 
-            <SeoFields :form="form" :image="seoImage" />
+                <SeoFields :form="form" :image="seoImage" />
 
-            <section
-                v-for="section in fieldSections"
-                :key="section.module"
-                class="space-y-5 border-t border-default pt-5"
-            >
-                <h2 class="font-semibold">{{ section.title }}</h2>
-                <ModuleFields
-                    v-model="form.fields[section.module]!"
-                    :fields="section.fields"
-                    :prefix="`fields.${section.module}`"
-                    :errors="form.errors as Record<string, string | undefined>"
-                />
-            </section>
+                <section
+                    v-for="section in fieldSections"
+                    :key="section.module"
+                    class="space-y-5 border-t border-default pt-5"
+                >
+                    <h2 class="font-semibold">{{ section.title }}</h2>
+                    <ModuleFields
+                        v-model="form.fields[section.module]!"
+                        :fields="section.fields"
+                        :prefix="`fields.${section.module}`"
+                        :errors="form.errors as Record<string, string | undefined>"
+                    />
+                </section>
 
-            <div class="flex gap-2">
-                <UButton type="submit" :label="page ? t('Save') : t('Create page')" :loading="form.processing" />
-                <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/pages" />
-            </div>
+                <div class="flex gap-2">
+                    <UButton
+                        type="submit"
+                        :label="page ? t('Save') : t('Create page')"
+                        :loading="form.processing"
+                        :disabled="!lockHeld"
+                    />
+                    <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/pages" />
+                </div>
+            </fieldset>
         </form>
 
         <PreviewLinks v-if="page" :page-id="page.id" :previews="previews ?? []" />

@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::events::{ContentChanged, PageSaved};
 use crate::http::precognition::Form;
 use crate::models::{
-    Page as CmsPage, PageChange, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, User,
+    Page as CmsPage, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, User,
 };
 use crate::modules::page_fields;
 use crate::support::audit::Entry;
@@ -84,6 +84,10 @@ pub struct EditPage {
     #[fill(skip)]
     #[serde(default)]
     fields: serde_json::Map<String, serde_json::Value>,
+    /// The page's `updated_at` when the form was loaded; a save over a newer version is refused.
+    #[fill(skip)]
+    #[serde(default)]
+    version: Option<Timestamp>,
 }
 
 #[laravel::query]
@@ -220,6 +224,7 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
             "languages" => languages(),
             "parents" => parents().await?,
             "canPublish" => user.can(PagePolicy::publish, ()).await?,
+            "lock" => PageLock::claim(&page, &user, false).await?,
         },
     ))
 }
@@ -241,6 +246,7 @@ pub async fn update(
 
     let fields = page_fields::accept(&input.fields)?;
     seo::check_share_image(input.seo_image_id).await?;
+    PageLock::check_save(&page, &user, input.version).await?;
 
     // Proposed changes cover the title, slug, excerpt and body; module fields wait for a publisher.
     if user.can(PagePolicy::edits_need_approval, &page).await? {

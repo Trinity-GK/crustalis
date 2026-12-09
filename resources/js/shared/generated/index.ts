@@ -32,6 +32,8 @@ export type * from './ImageSources';
 export type * from './InstalledModule';
 export type * from './Level';
 export type * from './LocalizedPage';
+export type * from './LockClaim';
+export type * from './LockHolder';
 export type * from './MarkdownPreview';
 export type * from './Media';
 export type * from './MediaItem';

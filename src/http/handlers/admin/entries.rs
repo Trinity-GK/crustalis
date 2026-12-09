@@ -14,7 +14,7 @@ use serde_json::json;
 use crate::events::ContentChanged;
 use crate::http::handlers::admin::pages::escape_like;
 use crate::http::precognition::Form;
-use crate::models::{Page as CmsPage, PageRevision, PageStatus, User};
+use crate::models::{Page as CmsPage, PageLock, PageRevision, PageStatus, User};
 use crate::support::audit::Entry;
 use crate::support::content_types::{self, Action, ContentType};
 use crate::support::{content_cache, seo, tags};
@@ -82,6 +82,10 @@ pub struct EditEntry {
     #[serde(default)]
     // Optional: an empty input arrives as null, which a plain `String` refuses as missing.
     fields: BTreeMap<String, Option<String>>,
+    /// The item's `updated_at` when the form was loaded; a save over a newer version is refused.
+    #[fill(skip)]
+    #[serde(default)]
+    version: Option<Timestamp>,
 }
 
 #[laravel::query]
@@ -240,6 +244,7 @@ pub async fn edit(
     Ok(inertia::render(
         "admin/entries/Form",
         props! {
+            "lock" => PageLock::claim(&item, &user, false).await?,
             "contentType" => kind,
             "values" => kind.values(&item),
             "tags" => item.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
@@ -270,6 +275,7 @@ pub async fn update(
 
     let fields = kind.check(&input.fields)?;
     seo::check_share_image(input.seo_image_id).await?;
+    PageLock::check_save(&item, &user, input.version).await?;
     let published_at = match input.status {
         PageStatus::Published => Some(
             input

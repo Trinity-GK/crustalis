@@ -36,6 +36,8 @@ export const routes = {
     'admin.page_change_approvals.store': { methods: ['POST'], uri: '/admin/page-changes/{page_change}/approval' },
     'admin.page_changes.destroy': { methods: ['DELETE'], uri: '/admin/page-changes/{page_change}' },
     'admin.page_copies.store': { methods: ['POST'], uri: '/admin/pages/{page}/copies' },
+    'admin.page_locks.destroy': { methods: ['DELETE'], uri: '/admin/pages/{page}/lock' },
+    'admin.page_locks.store': { methods: ['POST'], uri: '/admin/pages/{page}/lock' },
     'admin.page_previews.destroy': { methods: ['DELETE'], uri: '/admin/pages/{page}/previews/{preview}' },
     'admin.page_previews.store': { methods: ['POST'], uri: '/admin/pages/{page}/previews' },
     'admin.page_revisions.update': { methods: ['PUT'], uri: '/admin/pages/{page}/revisions/{revision}' },

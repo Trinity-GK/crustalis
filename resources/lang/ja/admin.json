@@ -469,5 +469,12 @@
     "Next": "次へ",
     "Drag a scheduled item to another day to move it. Published items stay where they are.": "予約済みの項目を別の日にドラッグすると移動できます。公開済みの項目は動かせません。",
     "Recently published": "最近公開",
-    "Nothing published yet.": "まだ何も公開されていません。"
+    "Nothing published yet.": "まだ何も公開されていません。",
+    ":name took over editing this page.": ":name さんがこのページの編集を引き継ぎました。",
+    "Your form keeps your text so you can copy it, but it can no longer be saved.": "入力した内容はコピーできるようにそのまま残りますが、保存はできません。",
+    "Take back": "編集を取り戻す",
+    ":name is editing this page.": ":name さんがこのページを編集中です。",
+    "Someone": "他のユーザー",
+    "The form is read-only so you don't overwrite each other. Take over to edit it; they will be told.": "互いに上書きしないよう、フォームは読み取り専用です。編集するには引き継いでください。相手に通知されます。",
+    "Take over": "引き継ぐ"
 }

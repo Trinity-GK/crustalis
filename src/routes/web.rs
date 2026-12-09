@@ -271,6 +271,10 @@ fn admin(route: &mut Router) {
             route.post("/pages/{page}/copies", admin::page_copies::store);
             route.post("/pages/{page}/previews", admin::page_previews::store);
             route.delete("/pages/{page}/previews/{preview}", admin::page_previews::destroy);
+            route
+                .post("/pages/{page}/lock", admin::page_locks::store)
+                .middleware(Throttle::per_minute(30).bucket("page-locks"));
+            route.delete("/pages/{page}/lock", admin::page_locks::destroy);
             route.put("/pages/{page}/revisions/{revision}", admin::page_revisions::update);
             route
                 .put("/pages/{page}/translations/{locale}", admin::page_translations::update)

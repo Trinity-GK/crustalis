@@ -291,6 +291,14 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **ADMIN-5** *(design)* Admin forms ask before leaving with unsaved changes, whether by a link, back/forward or closing the tab; saving resets that. Media uploads accept several files at once, dropped or chosen, each checked like a single upload.
 - **ADMIN-3** *(design)* The first admin is created from the command line (`user:create-admin`), never through a web form.
 
+## Editing locks
+
+- **LOCK-1** Opening a page's or entry's editor claims a soft lock on it. Someone else who opens it sees who is editing and a read-only form, and can't save until they choose "Take over".
+- **LOCK-2** Taking over tells the previous editor at once (`PageLockTaken` on the page's presence channel). Their form keeps its text so they can copy it, but it can't be saved until they take the lock back.
+- **LOCK-3** The open editor renews its lock every 30 seconds while its user is active. A lock with no renewal for 90 seconds (the user left, closed the tab or was idle for 5 minutes) lapses and anyone may claim it. Leaving the editor lets go at once.
+- **LOCK-4** A save carries the `updated_at` the form was loaded with. If the page was saved since, the save is refused with a validation error, so no one silently overwrites someone else's work.
+- **LOCK-5** Only people who may edit the page can claim, renew or take over its lock, or join its presence channel.
+
 ## Validation
 
 - **VAL-1** *(design)* Each form's rules live in exactly one place: its Rust input struct.

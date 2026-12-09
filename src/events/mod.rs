@@ -134,6 +134,15 @@ pub struct PageSaved {
     pub proposed: bool,
 }
 
+/// Someone took over a page's editor from `from`, whose form turns read-only.
+#[derive(Event)]
+#[event(broadcast(presence = "pages.{page_id}", immediately))]
+pub struct PageLockTaken {
+    pub page_id: u64,
+    pub from: u64,
+    pub by: String,
+}
+
 /// Dispatches an event without letting a failing listener (for example, the audit log's database
 /// write) fail the request that triggered it...
 #[macro_export]
