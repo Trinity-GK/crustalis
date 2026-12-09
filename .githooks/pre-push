@@ -1,0 +1,7 @@
+#!/bin/sh
+# The quick CI checks before every push: formatting, lint, translations and the generated types and
+# routes. The whole of CI is `npm run ci`; `git push --no-verify` skips this.
+
+# Branches from before this hook have no quick job.
+grep -q "quick" scripts/ci.mjs || exit 0
+exec node scripts/ci.mjs quick
