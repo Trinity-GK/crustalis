@@ -10,6 +10,7 @@ use laravel::config::Section;
 /// | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` (Sundays) | Forget failed jobs older than 30 days |
 /// | `SCHEDULE_PUBLISH` | `* * * * *` (every minute) | Refresh the site's caches when a scheduled page goes live |
 /// | `SCHEDULE_ANALYTICS` | `*/10 * * * *` (every 10 minutes) | Roll page views up into daily totals, delete old raw views |
+/// | `SCHEDULE_LINKS` | `0 4 * * *` (04:00 daily) | Check the links in published pages |
 /// | `SCHEDULE_HEARTBEAT` | `*/5 * * * *` (every 5 minutes) | Ping `HEARTBEAT_URL`, only when it's set |
 ///
 /// The scheduler is safe to run on as many servers as you like (`schedule:work` as a service, or
@@ -31,6 +32,9 @@ pub struct ScheduleConfig {
 
     #[env("SCHEDULE_ANALYTICS", default = "*/10 * * * *")]
     pub analytics: String,
+
+    #[env("SCHEDULE_LINKS", default = "0 4 * * *")]
+    pub links: String,
 
     #[env("SCHEDULE_HEARTBEAT", default = "*/5 * * * *")]
     pub heartbeat: String,

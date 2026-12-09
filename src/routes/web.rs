@@ -417,6 +417,15 @@ fn admin(route: &mut Router) {
                 .middleware(require_permission(Permission::AuditView));
 
             route
+                .middleware(require_permission(Permission::PagesView))
+                .group(|route| {
+                    route.get("/links", admin::links::index);
+                    route
+                        .post("/links/checks", admin::link_checks::store)
+                        .middleware(Throttle::per_minute(2).bucket("link-checks"));
+                });
+
+            route
                 .get("/csp-reports", admin::csp_reports::index)
                 .middleware(require_permission(Permission::CspReportsView));
 

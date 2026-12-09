@@ -4,6 +4,8 @@ pub mod contact_messages;
 pub mod csp_reports;
 pub mod dashboard;
 pub mod entries;
+pub mod link_checks;
+pub mod links;
 pub mod markdown_previews;
 pub mod media;
 pub mod media_framing;

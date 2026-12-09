@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::{audit_logs, trashed_pages};
 use crate::models::{CspReport, Page};
-use crate::support::{analytics, backups, content_cache, heartbeat, webhooks};
+use crate::support::{analytics, backups, content_cache, heartbeat, link_checker, webhooks};
 
 /// Daily housekeeping: purge pages trashed over 30 days ago, audit entries past retention and CSP
 /// violation reports not seen for 30 days.
@@ -28,6 +28,16 @@ pub async fn aggregate_analytics(console: &mut Console) -> laravel::Result<()> {
     let pruned = analytics::aggregate().await?;
 
     console.info(format!("Page views rolled up; {pruned} old raw view(s) deleted."));
+
+    Ok(())
+}
+
+/// Checks every link in published pages (see `support::link_checker`).
+#[command("links:check")]
+pub async fn check_links(console: &mut Console) -> laravel::Result<()> {
+    let outcome = link_checker::check_all().await?;
+
+    console.info(format!("Checked {} link(s); {} broken.", outcome.links, outcome.broken));
 
     Ok(())
 }

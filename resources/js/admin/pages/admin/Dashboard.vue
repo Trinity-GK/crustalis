@@ -5,7 +5,7 @@ import type { AnalyticsSummary, Approval, AuditEntry } from '@/shared/types';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 
 const props = defineProps<{
-    stats: { users: number; pages: number; published: number; media: number };
+    stats: { users: number; pages: number; published: number; media: number; brokenLinks: number };
     activity: AuditEntry[];
     approvals: Approval[];
     /** Null without `analytics.view`, or while counting is off in Settings. */
@@ -46,6 +46,16 @@ const periods = computed(() =>
             </div>
         </UCard>
     </div>
+
+    <UAlert
+        v-if="stats.brokenLinks > 0"
+        class="mt-6"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-unlink"
+        :title="t(':count broken links in published pages', { count: String(stats.brokenLinks) })"
+        :actions="[{ label: t('Show'), to: '/admin/links', color: 'warning', variant: 'outline' }]"
+    />
 
     <UCard v-if="analytics" class="mt-6">
         <template #header>

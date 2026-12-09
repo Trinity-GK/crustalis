@@ -306,6 +306,8 @@
         "Script saved.": "スクリプトを保存しました。",
         "Script removed.": "スクリプトを削除しました。",
         "Added script “:name”": "スクリプト「:name」を追加しました",
+        "Started a link check": "リンクチェックを開始しました",
+        "Checking links. Results appear here as they come in.": "リンクをチェックしています。結果は届きしだいここに表示されます。",
         "Changed script “:name”": "スクリプト「:name」を変更しました",
         "Removed script “:name”": "スクリプト「:name」を削除しました",
         "You're offline": "オフラインです",

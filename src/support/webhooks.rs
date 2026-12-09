@@ -244,7 +244,7 @@ fn is_public_v4(ip: Ipv4Addr) -> bool {
 
 /// Resolves names like the system does, then keeps only public addresses, so a name pointing (or
 /// re-pointed after the address was checked) at an internal service can't be reached.
-struct PublicOnly;
+pub struct PublicOnly;
 
 impl reqwest::dns::Resolve for PublicOnly {
     fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {

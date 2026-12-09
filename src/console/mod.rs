@@ -22,6 +22,7 @@ fn schedule(schedule: &mut Schedule, config: &Config) {
         ("queue:flush --hours=720", &times.queue_flush),
         ("pages:publish-scheduled", &times.publish),
         ("analytics:aggregate", &times.analytics),
+        ("links:check", &times.links),
     ];
     let heartbeat = config
         .section::<HeartbeatConfig>()

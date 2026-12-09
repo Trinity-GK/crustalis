@@ -476,5 +476,14 @@
     ":name is editing this page.": ":name さんがこのページを編集中です。",
     "Someone": "他のユーザー",
     "The form is read-only so you don't overwrite each other. Take over to edit it; they will be told.": "互いに上書きしないよう、フォームは読み取り専用です。編集するには引き継いでください。相手に通知されます。",
-    "Take over": "引き継ぐ"
+    "Take over": "引き継ぐ",
+    "Broken links": "リンク切れ",
+    ":count broken links in published pages": "公開中のページに :count 件のリンク切れがあります",
+    "Show": "表示",
+    "Check now": "今すぐチェック",
+    "Links in published pages are checked every day: links within the site against its pages, other sites by asking them. Fix a link in the pages listed next to it.": "公開中のページのリンクは毎日チェックされます。サイト内のリンクはページと照合し、他のサイトへのリンクは実際に問い合わせます。リンクは横に表示されたページで修正してください。",
+    ":count links, last checked :when.": "リンク :count 件、最終チェック :when。",
+    "Broken": "リンク切れ",
+    "Moved": "移動済み",
+    "No broken links.": "リンク切れはありません。"
 }

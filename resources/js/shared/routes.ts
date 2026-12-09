@@ -17,6 +17,8 @@ export const routes = {
     'admin.entries.index': { methods: ['GET'], uri: '/admin/content/{content_type}' },
     'admin.entries.store': { methods: ['POST'], uri: '/admin/content/{content_type}' },
     'admin.entries.update': { methods: ['PUT'], uri: '/admin/content/{content_type}/{page}' },
+    'admin.link_checks.store': { methods: ['POST'], uri: '/admin/links/checks' },
+    'admin.links.index': { methods: ['GET'], uri: '/admin/links' },
     'admin.markdown_previews.store': { methods: ['POST'], uri: '/admin/markdown-previews' },
     'admin.media_framing.update': { methods: ['PUT'], uri: '/admin/media/{media}/framing' },
     'admin.media_library.index': { methods: ['GET'], uri: '/admin/media-library' },

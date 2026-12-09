@@ -202,6 +202,10 @@ A preview is never cached (`Cache-Control: no-store`), is marked `noindex` and i
 
 Admin → Calendar shows published pages and entries by day, in a month or a week view, with scheduled ones (published, waiting for their time) highlighted, and a list of the ten most recently published below. It shows only the types the user may view, and can be filtered to one type. Clicking an item opens it in its editor. Someone who may publish an item's type can drag a scheduled item to another day: it keeps its time of day, the old time is kept as a revision, and the move is recorded in the audit log (`page.rescheduled`). Items already live, and times in the past, can't be chosen ([calendar.rs](../src/http/handlers/admin/calendar.rs), [schedules.rs](../src/http/handlers/admin/schedules.rs)).
 
+## Broken links
+
+Admin → Broken links lists links in published pages that lead nowhere, or that moved, with the pages to fix. The check runs every day (`SCHEDULE_LINKS`) and on *Check now*; the overview warns when any are broken. Links within the site are checked against the pages it serves; others are requested (`HEAD`, then `GET`) under a user agent naming the site, never at private addresses, a few hosts at a time with a pause per host (`LINK_CHECK_*` in [Configuration](configuration.md)). A module's own routes aren't known to the checker: list their prefixes in `LINK_CHECK_IGNORE` so links to them are skipped rather than reported. See LINK-1..4 in [Business rules](business-rules.md#broken-links).
+
 ## Old addresses
 
 Renaming a page or translation keeps its old address working: the old slug is stored in `page_redirects` and answers with a `301` to the current address. It works whatever changed the slug (a save, an approved change, a restored revision), because a listener on the model's update records it ([listeners/mod.rs](../src/listeners/mod.rs)). Redirects only lead to live pages.

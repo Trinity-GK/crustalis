@@ -1,0 +1,68 @@
+//! Broken (and moved) links in published pages, with the pages to fix, for roles that see all pages.
+//! `link_checks` runs the check on demand; `links:check` runs it daily.
+
+use laravel::db::{self, col};
+use laravel::inertia::{self, Page, props};
+use serde::Serialize;
+use ts_rs::TS;
+
+use crate::models::{Link, Page as CmsPage};
+
+/// A link that needs attention, with the pages it's in.
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+struct LinkReport {
+    link: Link,
+    pages: Vec<LinkedPage>,
+}
+
+#[derive(Serialize, TS)]
+#[ts(export)]
+struct LinkedPage {
+    id: u64,
+    title: String,
+}
+
+pub async fn index() -> laravel::Result<Page> {
+    let mut reports = Vec::new();
+
+    for link in Link::query()
+        .filter(Link::status.is_in(["broken", "redirected"]))
+        .order_by(Link::status)
+        .order_by(Link::url)
+        .limit(500)
+        .get()
+        .await?
+    {
+        let ids: Vec<u64> = db::table("link_pages")
+            .filter(col("link_id").eq(link.id))
+            .pluck("page_id")
+            .await?;
+        let pages = CmsPage::query()
+            .filter(CmsPage::id.is_in(ids))
+            .order_by(CmsPage::title)
+            .get()
+            .await?
+            .into_iter()
+            .map(|page| LinkedPage {
+                id: page.id,
+                title: page.title,
+            })
+            .collect();
+
+        reports.push(LinkReport { link, pages });
+    }
+
+    let checked = Link::query().count().await?;
+    let last_checked = Link::query().max::<laravel::time::Timestamp>("checked_at").await?;
+
+    Ok(inertia::render(
+        "admin/Links",
+        props! {
+            "reports" => reports,
+            "checked" => checked,
+            "lastChecked" => last_checked,
+        },
+    ))
+}
