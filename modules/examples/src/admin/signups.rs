@@ -4,7 +4,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::http::precognition::Form;
+use cms_kernel::http::precognition::Form;
 
 #[laravel::input]
 #[validate(authenticated)]

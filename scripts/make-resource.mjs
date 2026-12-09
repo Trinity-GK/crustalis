@@ -117,6 +117,9 @@ const adminUrl = module ? `/admin/${module.replaceAll('_', '-')}/${table}` : `/a
 const routeName = module ? `${module}.admin.${table}` : `admin.${table}`;
 const component = module ? `admin/${module}/${table}` : `admin/${table}`;
 const modelModule = module ? `modules::${module}::models` : 'models';
+// Inside a module crate the kernel is `cms_kernel` and the module itself is `crate`.
+const kernel = module ? 'cms_kernel' : 'crate';
+const ownModels = module ? 'models' : modelModule;
 
 const files = {
     migration: `${root}database/migrations/${stamp}_create_${table}_table.rs`,
@@ -233,8 +236,8 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
-use crate::http::precognition::Form;
-use crate::${modelModule}::${Model};
+use ${kernel}::http::precognition::Form;
+use crate::${ownModels}::${Model};
 
 #[laravel::input(fills = ${Model})]
 #[validate(authenticated)]
@@ -525,7 +528,7 @@ if (module) {
     if (!modelOnly) {
         const indent = marker.match(/^\s*/)[0];
         const handler = (action) => `admin::${table}::${action}`;
-        const precognitive = '.middleware(crate::http::precognition::precognitive)';
+        const precognitive = '.middleware(cms_kernel::http::precognition::precognitive)';
         const lines = [
             `route.get("/${table}", ${handler('index')});`,
             `route.get("/${table}/create", ${handler('create')});`,

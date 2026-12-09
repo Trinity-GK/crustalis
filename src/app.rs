@@ -12,17 +12,45 @@ use crate::support::deployment_checks;
 use crate::support::i18n::{set_locale, translate_messages};
 use crate::support::request_info::capture_request_info;
 
-laravel::db::migrations!(fn migrations = "database/migrations");
+laravel::db::migrations!(fn migrations = "../../database/migrations");
+
+/// The crates whose `#[derive(Section)]` config, services, events, commands, schedules, auth pages
+/// and seeders the framework should pick up. It finds the `app` crate's by itself; the kernel and
+/// each module are crates of their own (`cms-module-<name>`, as build.rs requires).
+fn discovered_crates() -> Vec<String> {
+    let mut crates = vec![env!("CARGO_CRATE_NAME").to_owned()];
+    crates.extend(
+        crate::modules::installed()
+            .iter()
+            .map(|module| format!("cms_module_{}", module.name())),
+    );
+    crates
+}
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
-        .with_migrations(crate::modules::migrations())
-        .with_schema(laravel::db::schema!("database/schema"))
+        .with_schema(laravel::db::schema!("../../database/schema"))
+        .with_config(|config, env| {
+            for name in discovered_crates() {
+                config.discover(&name, env);
+            }
+        })
         .with_services(|app| {
+            for name in discovered_crates() {
+                app.discover(&name);
+            }
             app.instance(PasswordRule::min(12).max(128).letters().mixed_case().numbers());
         })
+        .with_seeders(|seeders, _| {
+            for name in discovered_crates() {
+                seeders.discover(&name);
+            }
+        })
         .with_auth(|auth, _| {
+            for name in discovered_crates() {
+                auth.discover(&name);
+            }
             auth.session::<model::Users<User>>();
         })
         .with_routing(|routing, config| {

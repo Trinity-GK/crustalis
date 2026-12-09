@@ -3,8 +3,8 @@
 use laravel::mail::{Mailable, Message};
 use laravel::view::{Html, data, view};
 
-use crate::support::i18n;
-use crate::support::markdown;
+use cms_kernel::support::i18n;
+use cms_kernel::support::markdown;
 
 /// The double opt-in link; nobody gets a campaign until they open it.
 pub struct ConfirmSubscriptionEmail {

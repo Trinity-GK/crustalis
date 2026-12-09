@@ -20,7 +20,7 @@ async fn staff(user: Authenticated<User>) -> laravel::Result<bool> {
     is_staff(&user).await
 }
 
-pub(crate) async fn is_staff(user: &User) -> laravel::Result<bool> {
+pub async fn is_staff(user: &User) -> laravel::Result<bool> {
     Ok(user.can_do(Permission::AdminAccess).await? && !user.owes_two_factor().await?)
 }
 

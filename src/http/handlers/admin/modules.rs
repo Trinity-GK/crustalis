@@ -52,7 +52,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
         .iter()
         .map(|module| {
             let name = module.name();
-            let manifest: Manifest = modules::MANIFESTS
+            let manifest: Manifest = modules::manifests()
                 .iter()
                 .find(|(manifest, _)| *manifest == name)
                 .and_then(|(_, json)| serde_json::from_str(json).ok())

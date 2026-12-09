@@ -7,9 +7,9 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::queue::{Queueable, job};
 
-use crate::modules::newsletter::NewsletterConfig;
-use crate::modules::newsletter::mail::CampaignEmail;
-use crate::modules::newsletter::models::{Campaign, Status, Subscriber};
+use crate::NewsletterConfig;
+use crate::mail::CampaignEmail;
+use crate::models::{Campaign, Status, Subscriber};
 
 #[derive(Queueable)]
 pub struct SendCampaignBatch {
@@ -97,7 +97,7 @@ pub fn confirm_url(token: &str) -> String {
 
 fn site_url() -> String {
     laravel::config()
-        .section::<crate::config::cms::Cms>()
+        .section::<cms_kernel::config::cms::Cms>()
         .site_url
         .clone()
         .unwrap_or_default()

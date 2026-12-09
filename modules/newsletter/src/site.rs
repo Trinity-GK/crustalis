@@ -8,12 +8,12 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::precognition::Form;
-use crate::modules::newsletter::delivery::confirm_url;
-use crate::modules::newsletter::mail::ConfirmSubscriptionEmail;
-use crate::modules::newsletter::models::{Campaign, Status, Subscriber};
-use crate::support::i18n;
-use crate::support::{honeypot, seo, settings, turnstile};
+use crate::delivery::confirm_url;
+use crate::mail::ConfirmSubscriptionEmail;
+use crate::models::{Campaign, Status, Subscriber};
+use cms_kernel::http::precognition::Form;
+use cms_kernel::support::i18n;
+use cms_kernel::support::{honeypot, seo, settings, turnstile};
 
 #[laravel::input]
 #[validate(anyone)]

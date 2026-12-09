@@ -13,13 +13,13 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::config::cms::AppRole;
-use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
-use crate::http::precognition::precognitive;
-use crate::models::{Permission, User};
-use crate::modules::{Block, Check, Content, Fields, Module, Problem, Setting, escape};
-use crate::routes::channels::is_staff;
-use crate::support::i18n::Bundle;
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use cms_kernel::http::precognition::precognitive;
+use cms_kernel::models::{Permission, User};
+use cms_kernel::modules::{Block, Check, Content, Fields, Module, Problem, Setting, escape};
+use cms_kernel::routes::channels::is_staff;
+use cms_kernel::support::i18n::Bundle;
 
 pub static MODULE: Examples = Examples;
 
@@ -126,7 +126,13 @@ impl Module for Examples {
         content
             .select("p")
             .iter()
-            .any(|paragraph| paragraph.text().collect::<String>().to_lowercase().contains("lorem ipsum"))
+            .any(|paragraph| {
+                paragraph
+                    .text()
+                    .collect::<String>()
+                    .to_lowercase()
+                    .contains("lorem ipsum")
+            })
             .then(|| {
                 Problem::warning(
                     "examples-placeholder",

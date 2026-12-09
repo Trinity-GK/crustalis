@@ -6,6 +6,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 The first release, to be tagged `v0.1.0`.
 
+### Changed
+
+- The repository is a Cargo workspace: the kernel (`cms-kernel`), one crate per module (`cms-module-<name>`), and the site (`app/`), which hands the kernel its modules at startup. Modules use the kernel as `cms_kernel::…`; `module:add` and `module:remove` keep the module dependencies in `Cargo.toml` in step with `cms.modules.json`. This is the first step towards a kernel with every feature a module (docs/roadmap.md, "Kernel and modules").
+
 ### Added
 
 - Separate site and admin services on Laravel for Rust: a shadcn-vue site with server rendering, and a Nuxt UI admin.

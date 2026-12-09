@@ -6,10 +6,10 @@ use laravel::prelude::*;
 use laravel::validation::InvalidInput;
 use serde_json::json;
 
-use crate::http::precognition;
-use crate::models::User;
-use crate::modules::forms::models::{FieldKind, Form, FormField, addresses};
-use crate::support::audit::Entry;
+use crate::models::{FieldKind, Form, FormField, addresses};
+use cms_kernel::http::precognition;
+use cms_kernel::models::User;
+use cms_kernel::support::audit::Entry;
 
 const MAX_FIELDS: usize = 30;
 const MAX_OPTIONS: usize = 30;
@@ -50,7 +50,10 @@ pub async fn index() -> laravel::Result<Page> {
 }
 
 pub async fn create() -> Page {
-    inertia::render("admin/forms/Form", props! { "form" => None::<Form>, "fields" => Vec::<FormField>::new() })
+    inertia::render(
+        "admin/forms/Form",
+        props! { "form" => None::<Form>, "fields" => Vec::<FormField>::new() },
+    )
 }
 
 pub async fn store(
@@ -152,7 +155,10 @@ async fn accept(input: &FormInput, editing: Option<u64>) -> laravel::Result<Acce
         };
         let label = field.label.trim();
         if label.is_empty() || label.chars().count() > 120 {
-            errors.add(format!("fields.{index}.label"), "Give the field a label of up to 120 characters.");
+            errors.add(
+                format!("fields.{index}.label"),
+                "Give the field a label of up to 120 characters.",
+            );
         }
         let help = field.help.as_deref().map(str::trim).filter(|help| !help.is_empty());
         if help.is_some_and(|help| help.chars().count() > 255) {

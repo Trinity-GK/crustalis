@@ -6,11 +6,11 @@ use laravel::mail;
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::models::User;
-use crate::modules::newsletter::delivery::{SendCampaignBatch, recipients, unsubscribe_url};
-use crate::modules::newsletter::mail::CampaignEmail;
-use crate::modules::newsletter::models::Campaign;
-use crate::support::i18n;
+use crate::delivery::{SendCampaignBatch, recipients, unsubscribe_url};
+use crate::mail::CampaignEmail;
+use crate::models::Campaign;
+use cms_kernel::models::User;
+use cms_kernel::support::i18n;
 
 /// A test goes to the staff member's own address, with a dummy unsubscribe link.
 pub async fn test(Authenticated(user): Authenticated<User>, campaign: Campaign) -> laravel::Result<Redirect> {

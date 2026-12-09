@@ -1,0 +1,43 @@
+# The kernel: what every site gets, and what modules build on. Its code is still in the repository's
+# src/ while features move out into modules (docs/roadmap.md, "Kernel and modules").
+[package]
+name = "cms-kernel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+
+[lib]
+path = "../../src/lib.rs"
+
+[dependencies]
+ammonia.workspace = true
+constant_time_eq.workspace = true
+aes-gcm.workspace = true
+base64.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+hmac.workspace = true
+image.workspace = true
+inertia_core.workspace = true
+laravel-rust.workspace = true
+percent-encoding.workspace = true
+pulldown-cmark.workspace = true
+resvg.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+totp-rs.workspace = true
+tracing.workspace = true
+ts-rs.workspace = true
+url.workspace = true
+webauthn_rp.workspace = true
+htmd.workspace = true
+quick-xml.workspace = true
+zip.workspace = true
+futures-util.workspace = true
+scraper.workspace = true

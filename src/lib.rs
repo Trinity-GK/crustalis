@@ -14,3 +14,7 @@ pub mod support;
 pub mod testing;
 
 pub use app::{configure, create};
+
+/// The repository root. The kernel's package sits in crates/cms-kernel, but its sources, migrations
+/// and resources are still at the root while features move out into modules.
+pub const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");

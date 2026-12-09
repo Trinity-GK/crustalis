@@ -3,8 +3,8 @@
 use laravel::mail::{Mailable, Message};
 use laravel::view::{Html, data, view};
 
-use crate::modules::escape;
-use crate::support::i18n;
+use cms_kernel::modules::escape;
+use cms_kernel::support::i18n;
 
 pub struct NewCommentEmail {
     pub page_title: String,

@@ -28,6 +28,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 ```
 modules/examples/
 ├── module.json                 # manifest (below)
+├── Cargo.toml                  # the crate `cms-module-examples`
 ├── src/lib.rs                  # Rust: `pub static MODULE`, plus any submodules
 ├── resources/js/site/pages/    # site pages (Inertia components), optional
 ├── resources/js/admin/pages/   # admin pages, optional
@@ -64,7 +65,16 @@ modules/examples/
 
 ## The Rust half
 
-`src/lib.rs` is compiled as `app::modules::<name>`, so it uses the core's models, middleware and helpers with `crate::` paths like any core file. It exports `pub static MODULE`, a value implementing [`Module`](../src/modules/mod.rs):
+A module is a crate, `cms-module-<name>`, that depends on the kernel crate `cms-kernel` (whose code is still in the repository's `src/`). It uses the kernel's models, middleware and helpers as `cms_kernel::…` and its own code as `crate::…`, and exports `pub static MODULE`, a value implementing [`Module`](../src/modules/mod.rs):
+
+```rust
+use cms_kernel::models::Permission;
+use cms_kernel::modules::{Module, Setting};
+
+use crate::models::Review;
+```
+
+The site crate (`app/`) lists the installed modules as dependencies in `Cargo.toml` (`module:add` and `module:remove` keep them in step with `cms.modules.json`); its build.rs hands their `MODULE`s to the kernel when the application starts, and re-exports each as `app::modules::<name>` for tests. The framework discovers a module crate's config sections, commands, schedules, events and services like the kernel's own.
 
 | Method | What the core does with it |
 | --- | --- |
@@ -75,10 +85,10 @@ modules/examples/
 | `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
 | `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://` origins are accepted; the core drops anything else and logs a warning. |
 | `permissions()` | Permissions it adds to the roles editor, as `(Permission::Module("<module>.<what>"), "Label")`. Shown under the module's name in Admin → Roles; admins hold them all. Keys not named for the module are dropped with a warning. |
-| `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `crate::modules::settings::of("<module>")`. |
+| `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `cms_kernel::modules::settings::of("<module>")`. |
 | `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
 | `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
-| `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `crate::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
+| `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_kernel::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
 | `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
 | `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |
 
@@ -98,7 +108,7 @@ const SETTINGS: &[Setting] = &[
 ];
 
 // In a handler:
-let settings = crate::modules::settings::of("reviews".to_owned()).await?;
+let settings = cms_kernel::modules::settings::of("reviews".to_owned()).await?;
 let per_page = settings.number("per_page");
 ```
 
@@ -155,7 +165,7 @@ const PAGE_FIELDS: &[Setting] = &[
 ];
 
 // In a handler:
-let fields = crate::modules::page_fields::of(page.id, "reviews").await?;
+let fields = cms_kernel::modules::page_fields::of(page.id, "reviews").await?;
 let featured = fields.toggle("featured");
 ```
 

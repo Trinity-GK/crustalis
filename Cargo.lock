@@ -1173,6 +1173,95 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
+name = "cms-kernel"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm",
+ "ammonia",
+ "base64 0.22.1",
+ "constant_time_eq 0.6.2",
+ "futures-util",
+ "getrandom 0.3.4",
+ "hex",
+ "hmac 0.13.0",
+ "htmd",
+ "image",
+ "inertia-laravel-rust",
+ "laravel-rust",
+ "percent-encoding",
+ "pulldown-cmark",
+ "quick-xml",
+ "resvg",
+ "scraper",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "totp-rs",
+ "tracing",
+ "ts-rs",
+ "url",
+ "webauthn_rp",
+ "zip",
+]
+
+[[package]]
+name = "cms-module-comments"
+version = "0.1.0"
+dependencies = [
+ "ammonia",
+ "cms-kernel",
+ "laravel-rust",
+ "pulldown-cmark",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
+name = "cms-module-examples"
+version = "0.1.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
+name = "cms-module-forms"
+version = "0.1.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
+name = "cms-module-newsletter"
+version = "0.1.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "color_quant"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3127,6 +3216,11 @@ dependencies = [
  "aes-gcm",
  "ammonia",
  "base64 0.22.1",
+ "cms-kernel",
+ "cms-module-comments",
+ "cms-module-examples",
+ "cms-module-forms",
+ "cms-module-newsletter",
  "constant_time_eq 0.6.2",
  "futures-util",
  "getrandom 0.3.4",

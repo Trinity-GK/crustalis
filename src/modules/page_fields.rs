@@ -19,7 +19,7 @@ use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use super::settings::{Kind, ModuleSettings, SettingField};
-use super::{INSTALLED, Module, title};
+use super::{Module, installed, title};
 
 /// One module's section of the page form.
 #[derive(Debug, Serialize, TS)]
@@ -34,7 +34,7 @@ pub struct PageFieldSection {
 pub type Accepted = Vec<(&'static str, &'static str, String)>;
 
 fn with_fields() -> impl Iterator<Item = &'static dyn Module> {
-    INSTALLED
+    installed()
         .iter()
         .copied()
         .filter(|module| !module.page_fields().is_empty())

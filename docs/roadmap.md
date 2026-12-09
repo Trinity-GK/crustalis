@@ -133,6 +133,21 @@ Order chosen by how often a CMS needs them:
 
 Features "in core" can move into modules later; that is packaging, not missing functionality.
 
+## Kernel and modules: everything optional
+
+The goal, as in Nuxt: a kernel with nothing but the framework layer, and every feature (the admin UI included) a module chosen with the command line when a site is set up, and added or removed later.
+
+- **Kernel** (`cms-kernel`): boot, the module registry and its hooks, the migrations runner, the settings store, the site/admin service split, security headers and CSP, i18n, Inertia and Vite wiring, health, and site scoping (an isolation guarantee, so not optional). No users, pages or screens.
+- **Modules**, each a crate plus its frontend: `auth` (users, sessions, 2FA, passkeys, roles), `admin` (the Nuxt UI shell, navigation and dashboard that other modules plug their screens into; without it the admin service doesn't start), `pages`, `media`, `site` (the default theme), and the rest: menus, SEO, search, feeds, forms, newsletter, comments, analytics, redirects, link checker, import, calendar, previews, content checks, CSP reports.
+- **Manifests** gain `requires`, `optional` and `conflicts`; the CLI resolves them and migrations run in dependency order.
+- **CLI:** `npm create laravel-rust-cms` asks for a preset (kernel only, headless, blog, marketing site, everything) and modules; `module:add` / `module:remove` (`--purge`, with a backup, to drop tables) afterwards. Adding a module rebuilds the site, as in Nuxt.
+
+**Phase A (done):** the repository is a Cargo workspace. The kernel is the crate `cms-kernel` (its code still in `src/`), each module is a crate (`cms-module-<name>`), and the site (`app/`) hands the kernel its modules at startup, so modules no longer have to be compiled inside the kernel.
+
+**Phase B:** move features out of the kernel into first-party modules, one PR each: self-contained ones first (analytics, CSP reports, link checker, redirects, import, calendar, previews, content checks), then content (pages, media, menus, SEO, search, feeds), and last `admin`, `site` and `auth`. Each adds the hooks it needs (media usage, sitemap entries, admin navigation) in place of direct imports. Migrations keep their file names, so sites that already ran them don't run them again.
+
+**Phase C:** the interactive installer and presets; CI builds the kernel alone and every preset.
+
 ## Phase 3: ecosystem
 
 - A module registry: a JSON index of what's available. The "Modules" admin page listing what's installed is done (Admin → Modules).
