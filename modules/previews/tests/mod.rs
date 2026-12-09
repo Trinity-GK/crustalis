@@ -187,3 +187,38 @@ async fn preview_links_go_with_the_account_that_made_them(app: Application) -> l
 
     Ok(())
 }
+
+/// The assistant shares a draft as the panel does: the page's policy, the same lifetimes, the audit.
+#[laravel::test]
+async fn preview_tools_share_a_draft(app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+    let draft = create!(Page::factory() { slug: "plans", title: "Secret plans", body: "Launch on Friday." }).await?;
+
+    let staff = app::testing::staff_with(&["admin.access"]).await?;
+    let refused = app::tools::call(&staff, &config, true, "preview_link_create", json!({ "id": draft.id, "days": 7 }))
+        .await
+        .unwrap_err();
+    assert!(refused.contains("allowed"), "{refused}");
+
+    let editor = editor().await?;
+    let refused = app::tools::call(&editor, &config, true, "preview_link_create", json!({ "id": draft.id, "days": 2 }))
+        .await
+        .unwrap_err();
+    assert!(refused.starts_with("That wasn't saved. days:"), "{refused}");
+
+    let shared = app::tools::call(&editor, &config, true, "preview_link_create", json!({ "id": draft.id, "days": 7 }))
+        .await
+        .unwrap();
+    let url = shared["url"].as_str().unwrap();
+    let token = url.rsplit('/').next().unwrap();
+    assert_eq!(PagePreview::open(token).await?.map(|preview| preview.page_id), Some(draft.id));
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "preview.created", "subject_id": draft.id, "actor_id": editor.id }),
+    )
+    .await;
+
+    app.get(format!("/preview/{token}")).await.assert_ok().assert_see("Launch on Friday.");
+
+    Ok(())
+}

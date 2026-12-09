@@ -18,7 +18,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
   - `personal_data`, `forget`;
   - `csp`, `csp_reports`, `head`;
   - `permissions`, `settings`, `page_fields`, `blocks`;
-  - `checks`, `content_checks`, `serves_home`.
+  - `checks`, `content_checks`, `tools`, `serves_home`.
 - New methods may be added in a minor release, always with a default that does nothing. So a module that implements only what it needs keeps compiling.
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 
@@ -30,6 +30,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - **Rendering:** `http::handlers::pages::render_preview`, which renders a page as the site would (the previews module's links).
 - **Configuration:** `config::cms::AppRole`, `config::cms::Cms` for the site and admin addresses (`admin_url`, `site_url`), and the times in `config::schedule::ScheduleConfig`.
 - **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::markdown`, `support::fingerprint`, `support::content_cache`, `support::content_types` (posts and other content types), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
+- **AI tools:** `tools::{Tool, Effect, ToolFuture, args, explain, limit}` (see [AI tools](#ai-tools)), and `support::editing::{Changes, Saved, create, update, trash}`, the content saving the admin's editors and the content tools share.
 
 **Testing** (the site crate, `app::…`)
 - `app::testing::{configure, with_module, staff_with, sudo, set_module_setting}`. These install the site's modules in every test application; the kernel's own `cms_kernel::testing` has none, so module tests use `app::testing`.
@@ -77,7 +78,8 @@ If you need one of these, ask for a hook instead.
    - `page_section` shows the reviews under a page;
    - `dashboard` adds a card with the newest reviews;
    - `personal_data` and `forget` cover what you keep about people;
-   - `csp` declares any origin your pages need.
+   - `csp` declares any origin your pages need;
+   - `tools` lets AI assistants list and moderate reviews ([AI tools](#ai-tools)).
 5. **Test it** in `tests/mod.rs`, with these as a minimum:
    - one test with the module on, and one with `with_module("reviews", false)` showing its routes return 404;
    - a test that `personal_data` and `forget` cover what you store.
@@ -90,4 +92,30 @@ The first-party modules in [modules/](../modules) are working examples of each h
 - `redirects` for `web_middleware`;
 - `analytics` for `dashboard`;
 - `web_app` for `head`;
-- `api` for `api_routes` and `settings-nav.ts`.
+- `api` for `api_routes` and `settings-nav.ts`;
+- `comments` for `tools`.
+
+## AI tools
+
+The mcp module ([ai-assistants.md](ai-assistants.md)) offers AI assistants the kernel's tools and those of every switched-on module. A module lists its tools in `fn tools(&self) -> &'static [Tool]`. Each `cms_kernel::tools::Tool` has these fields:
+
+| Field | What it is |
+| --- | --- |
+| `name` | `snake_case`, unique, starting with the module's name: `reviews_list` |
+| `title`, `description` | Shown to the person and to the assistant. Say what the tool does and when to use it. |
+| `input` | The JSON Schema of the arguments, as JSON text (`r#"{"type":"object","properties":{…}}"#`) |
+| `effect` | `Effect::Read`, `Write` or `Remove`. Only connections allowed to change things get `Write` and `Remove` tools. |
+| `permission` | `Some(Permission::…)`: offered only to people who hold it. Only staff get tools at all. |
+| `run` | `fn(&User, Value) -> ToolFuture`, usually a closure that boxes an async function: `Box::pin(list(user, args))` |
+
+Inside `run`:
+- read the arguments with `tools::args::<T>(args)?`. A struct with `#[serde(deny_unknown_fields)]` and `Option`s works well;
+- cap list sizes with `tools::limit`;
+- stay on the current site;
+- check the record itself with the module's policy, as its handler does. The permission only decides whether the tool is offered;
+- record changes with `audit::Entry`. They are marked as done through the assistant;
+- return JSON the assistant can read: ids, titles, dates and statuses, never hashes or secrets.
+
+Errors reach the assistant as text (`tools::explain`). Validation errors name their fields, and a 403 or 404 says the thing isn't there or isn't allowed.
+
+Test tools by calling `cms_kernel::tools::call(&user, &laravel::config(), true, "reviews_list", json!({}))` in the module's `tests/mod.rs`.

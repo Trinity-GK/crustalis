@@ -1,0 +1,148 @@
+//! Lets AI assistants (Claude and other MCP clients) work with the CMS as the person who connected
+//! them: an MCP server at `/api/mcp` that runs the kernel's and modules' tools (`cms_kernel::tools`)
+//! with that person's permissions. Apps sign in with OAuth 2.1 (`oauth`); clients without it use a
+//! personal token from Settings → AI assistants (`connections`). See docs/ai-assistants.md.
+//! Off with `MCP_ENABLED=false`, removed with `npm run module:remove mcp`.
+
+pub mod connections;
+pub mod models;
+pub mod oauth;
+pub mod server;
+pub mod tokens;
+
+use laravel::auth::Authenticate;
+use laravel::config::{Config, Section};
+use laravel::event::{Event, listener};
+use laravel::http::middleware::Throttle;
+use laravel::prelude::*;
+use serde_json::{Value, json};
+
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::events::PasswordChanged;
+use cms_kernel::http::handlers::impersonations::forbid_while_impersonating;
+use cms_kernel::http::middleware::{require_password, require_verified_email};
+use cms_kernel::models::User;
+use cms_kernel::modules::{Module, SectionFuture, Task};
+use cms_kernel::support::i18n::Bundle;
+
+use crate::models::McpConnection;
+
+pub static MODULE: Mcp = Mcp;
+
+pub struct Mcp;
+
+#[derive(Debug, Clone, Section)]
+pub struct McpConfig {
+    /// Whether the MCP server, its sign-in and Settings → AI assistants are served.
+    #[env("MCP_ENABLED", default = true)]
+    pub enabled: bool,
+}
+
+pub fn enabled() -> bool {
+    laravel::config().section::<McpConfig>().enabled
+}
+
+impl Module for Mcp {
+    fn name(&self) -> &'static str {
+        "mcp"
+    }
+
+    fn enabled(&self, config: &Config) -> bool {
+        config.section::<McpConfig>().enabled
+    }
+
+    fn routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            route.get("/.well-known/oauth-protected-resource", oauth::protected_resource);
+            route.get(
+                "/.well-known/oauth-protected-resource/api/mcp",
+                oauth::protected_resource,
+            );
+            route.get("/.well-known/oauth-authorization-server", oauth::metadata);
+
+            // Like the kernel's account pages, not while staff view the site as this customer.
+            route
+                .middleware((Authenticate, forbid_while_impersonating, require_verified_email))
+                .group(|route| {
+                    route.get("/oauth/authorize", oauth::show);
+                    route
+                        .post("/oauth/authorize", oauth::store)
+                        .middleware(Throttle::per_minute(10).bucket("mcp-consent"));
+                    route.get("/settings/ai-assistants", connections::index);
+                    route
+                        .post("/settings/ai-assistants", connections::store)
+                        .middleware((require_password, Throttle::per_minute(6).bucket("mcp-tokens")));
+                    route.delete("/settings/ai-assistants/{mcp_connection}", connections::destroy);
+                });
+        }
+    }
+
+    /// The MCP server and the OAuth endpoints apps call without cookies. Bad tokens are limited by
+    /// address before each one costs a hash and a lookup.
+    fn api_routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            route
+                .post("/oauth/register", oauth::register)
+                .middleware(Throttle::per_hour(20).bucket("mcp-register"));
+            route
+                .post("/oauth/token", oauth::token)
+                .middleware(Throttle::per_minute(30).bucket("mcp-token"));
+            route
+                .post("/oauth/revoke", oauth::revoke)
+                .middleware(Throttle::per_minute(30).bucket("mcp-revoke"));
+            route
+                .middleware(Throttle::per_minute(240).bucket("mcp"))
+                .group(|route| {
+                    route.post("/mcp", server::handle);
+                    route.get("/mcp", server::stream);
+                    route.delete("/mcp", server::stream);
+                });
+        }
+    }
+
+    /// Their connections' names, scopes and dates; never the token hashes.
+    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let connections: Vec<Value> = McpConnection::query()
+                .filter(McpConnection::user_id.eq(user.id))
+                .get()
+                .await?
+                .into_iter()
+                .map(|connection| {
+                    json!({
+                        "name": connection.name,
+                        "scopes": connection.scopes,
+                        "last_used_at": connection.last_used_at,
+                        "expires_at": connection.expires_at,
+                        "created_at": connection.created_at,
+                    })
+                })
+                .collect();
+            Ok((!connections.is_empty()).then(|| json!(connections)))
+        })
+    }
+
+    /// An account that goes takes every assistant it let in with it.
+    fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
+        Box::pin(async move {
+            tokens::revoke_all(user.id).await?;
+            Ok(())
+        })
+    }
+
+    /// Tells Settings (resources/js/site/settings-nav.ts) whether to list AI assistants.
+    fn props(&self, bundle: Bundle) -> Option<Value> {
+        match bundle {
+            Bundle::Site => Some(json!({ "enabled": enabled() })),
+            Bundle::Admin => None,
+        }
+    }
+}
+
+/// A new password ends every assistant's access, as it signs out the browsers.
+#[listener]
+pub async fn revoke_connections_on_password_change(event: Event<PasswordChanged>) {
+    if let Err(error) = tokens::revoke_all(event.user_id).await {
+        laravel::report(error);
+    }
+}

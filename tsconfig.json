@@ -47,6 +47,8 @@
         "modules/web_app/resources/js/**/*.vue",
         "modules/api/resources/js/**/*.ts",
         "modules/api/resources/js/**/*.vue",
+        "modules/mcp/resources/js/**/*.ts",
+        "modules/mcp/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

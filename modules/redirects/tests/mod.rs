@@ -285,3 +285,67 @@ async fn redirects_10_switched_off_404s_are_left_alone(app: Application) -> lara
 
     Ok(())
 }
+
+/// The assistant adds and removes redirects through the admin's checks, and reads the 404 log.
+#[laravel::test]
+async fn redirects_tools_add_remove_and_read_404s(app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+    create!(NotFoundPath { path: "/old-offer", hits: 9i64 }).await?;
+    create!(NotFoundPath { path: "/typo", hits: 2i64 }).await?;
+
+    let staff = staff_with(&["admin.access"]).await?;
+    assert!(
+        app::tools::call(&staff, &config, true, "redirects_not_found", json!({}))
+            .await
+            .is_err()
+    );
+
+    let manager = manager().await?;
+    let log = app::tools::call(&manager, &config, false, "redirects_not_found", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(log["paths"][0]["path"], "/old-offer");
+
+    let refused = app::tools::call(
+        &manager,
+        &config,
+        true,
+        "redirects_create",
+        json!({ "from_path": "/admin/secret", "to": "/pages/x" }),
+    )
+    .await
+    .unwrap_err();
+    assert!(refused.starts_with("That wasn't saved. from_path:"), "{refused}");
+
+    let created = app::tools::call(
+        &manager,
+        &config,
+        true,
+        "redirects_create",
+        json!({ "from_path": "/old-offer", "to": "/pages/offers" }),
+    )
+    .await
+    .unwrap();
+    let redirect = SiteRedirect::for_path("/old-offer").await?.expect("it was added");
+    assert_eq!((created["created"]["id"].as_u64(), redirect.status), (Some(redirect.id), 301));
+    app.assert_database_missing("not_found_paths", json!({ "path": "/old-offer" })).await;
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "redirect.created", "subject_id": redirect.id, "actor_id": manager.id }),
+    )
+    .await;
+    let listed = app::tools::call(&manager, &config, false, "redirects_list", json!({})).await.unwrap();
+    assert_eq!(listed["redirects"][0]["from_path"], "/old-offer");
+
+    app::tools::call(&manager, &config, true, "redirects_delete", json!({ "id": redirect.id }))
+        .await
+        .unwrap();
+    assert!(SiteRedirect::for_path("/old-offer").await?.is_none());
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "redirect.deleted", "subject_id": redirect.id }),
+    )
+    .await;
+
+    Ok(())
+}

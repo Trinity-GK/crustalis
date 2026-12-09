@@ -1352,6 +1352,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-mcp"
+version = "1.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "cms-kernel",
+ "constant_time_eq 0.6.2",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
 name = "cms-module-newsletter"
 version = "1.0.0"
 dependencies = [
@@ -3386,6 +3403,7 @@ dependencies = [
  "cms-module-forms",
  "cms-module-import",
  "cms-module-link_checker",
+ "cms-module-mcp",
  "cms-module-newsletter",
  "cms-module-previews",
  "cms-module-redirects",

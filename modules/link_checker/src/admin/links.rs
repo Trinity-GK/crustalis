@@ -14,19 +14,35 @@ use crate::models::Link;
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-struct LinkReport {
+pub(crate) struct LinkReport {
     link: Link,
     pages: Vec<LinkedPage>,
 }
 
 #[derive(Serialize, TS)]
 #[ts(export)]
-struct LinkedPage {
+pub(crate) struct LinkedPage {
     id: u64,
     title: String,
 }
 
 pub async fn index() -> laravel::Result<Page> {
+    let reports = reports().await?;
+    let checked = Link::query().count().await?;
+    let last_checked = Link::query().max::<laravel::time::Timestamp>("checked_at").await?;
+
+    Ok(inertia::render(
+        "admin/links/Index",
+        props! {
+            "reports" => reports,
+            "checked" => checked,
+            "lastChecked" => last_checked,
+        },
+    ))
+}
+
+/// Up to 500 broken and moved links, each with this site's pages that contain it.
+pub(crate) async fn reports() -> laravel::Result<Vec<LinkReport>> {
     let mut reports = Vec::new();
 
     for link in Link::query()
@@ -56,15 +72,5 @@ pub async fn index() -> laravel::Result<Page> {
         reports.push(LinkReport { link, pages });
     }
 
-    let checked = Link::query().count().await?;
-    let last_checked = Link::query().max::<laravel::time::Timestamp>("checked_at").await?;
-
-    Ok(inertia::render(
-        "admin/links/Index",
-        props! {
-            "reports" => reports,
-            "checked" => checked,
-            "lastChecked" => last_checked,
-        },
-    ))
+    Ok(reports)
 }

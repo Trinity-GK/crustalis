@@ -5,20 +5,18 @@
 use std::collections::BTreeMap;
 
 use laravel::inertia::{self, Page, props};
-use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
-use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::events::ContentChanged;
-use crate::http::handlers::admin::pages::{draft, escape_like, saved_draft};
+use crate::http::handlers::admin::pages::{escape_like, saved_draft};
 use crate::http::precognition::Form;
 use crate::models::{Page as CmsPage, PageLock, PageRevision, PageStatus, User};
-use crate::support::audit::Entry;
-use crate::support::content_checks::{self, Draft};
+use crate::support::content_checks::{self};
 use crate::support::content_types::{self, Action, ContentType};
-use crate::support::{content_cache, seo, settings, tags};
+use crate::support::editing::{self, Changes};
+use crate::support::{seo, settings};
 
 #[laravel::input(fills = CmsPage)]
 #[validate(authenticated)]
@@ -191,42 +189,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let kind = kind(&key)?;
     authorize(&user, kind, Action::Create).await?;
-
-    if input.status == PageStatus::Published && !kind.allows(&user, Action::Publish).await? {
-        invalid!(status => "Your role can't publish this. Save it as a draft for an editor to publish.");
-    }
-
-    let fields = kind.check(&input.fields)?;
-    seo::check_share_image(input.seo_image_id).await?;
-    if input.status == PageStatus::Published {
-        content_checks::guard_publishing(draft!(input)).await?;
-    }
-    let published_at = match input.status {
-        PageStatus::Published => Some(input.published_at.unwrap_or_else(|| laravel::now().timestamp())),
-        PageStatus::Draft => None,
-    };
-
-    let item = create!(CmsPage {
-        author_id: user.id,
-        content_type: kind.key,
-        fields,
-        published_at,
-        ..&input
-    })
-    .await?;
-    item.tags().sync(tags::ids_for(&input.tags).await?).await?;
-    content_cache::changed().await?;
-
-    Entry::new(
-        "entry.created",
-        format!("Created {} “{}”", kind.singular.to_lowercase(), item.title),
-    )
-    .by(user.id)
-    .on(kind.key, item.id)
-    .with(json!({ "status": item.status }))
-    .record()
-    .await;
-
+    editing::create(&user, kind, input.into()).await?;
     inertia::flash("toast", "Saved.")?;
 
     Ok(Redirect::to(index_path(kind)))
@@ -273,57 +236,8 @@ pub async fn update(
     let kind = kind(&key)?;
     authorize(&user, kind, Action::Edit).await?;
     let mut item = find(kind, id).await?;
-
-    // Pages send such edits for approval; other types don't have that workflow yet, so someone
-    // who can't publish can't change what's live either.
-    let can_publish = kind.allows(&user, Action::Publish).await?;
-    if !can_publish && (input.status != item.status || item.is_published()) {
-        invalid!(status => "Your role can't change published items or publish them.");
-    }
-
-    let fields = kind.check(&input.fields)?;
-    seo::check_share_image(input.seo_image_id).await?;
-    PageLock::check_save(&item, &user, input.version).await?;
-    if input.status == PageStatus::Published {
-        content_checks::guard_publishing(draft!(input)).await?;
-    }
-    let published_at = match input.status {
-        PageStatus::Published => Some(
-            input
-                .published_at
-                .or(item.published_at)
-                .unwrap_or_else(|| laravel::now().timestamp()),
-        ),
-        PageStatus::Draft => None,
-    };
-
-    PageRevision::snapshot(&item, Some(user.id)).await?;
-
-    let was = item.status;
-    update!(item {
-        fields,
-        published_at,
-        ..&input
-    })
-    .await?;
-    item.tags().sync(tags::ids_for(&input.tags).await?).await?;
-    content_cache::changed().await?;
-
-    let event = match (was, item.status) {
-        (PageStatus::Draft, PageStatus::Published) => "entry.published",
-        (PageStatus::Published, PageStatus::Draft) => "entry.unpublished",
-        _ => "entry.updated",
-    };
-
-    Entry::new(
-        event,
-        format!("Saved {} “{}”", kind.singular.to_lowercase(), item.title),
-    )
-    .by(user.id)
-    .on(kind.key, item.id)
-    .record()
-    .await;
-
+    let version = input.version;
+    editing::update(&user, &mut item, input.into(), version).await?;
     inertia::flash("toast", "Saved.")?;
 
     Ok(Redirect::to(format!("{}/{}/edit", index_path(kind), item.id)))
@@ -337,22 +251,55 @@ pub async fn destroy(
     let kind = kind(&key)?;
     authorize(&user, kind, Action::Delete).await?;
     let mut item = find(kind, id).await?;
-
-    update!(item {
-        deleted_at: laravel::now()
-    })
-    .await?;
-
-    Entry::new(
-        "entry.trashed",
-        format!("Moved {} “{}” to the trash", kind.singular.to_lowercase(), item.title),
-    )
-    .by(user.id)
-    .on(kind.key, item.id)
-    .record()
-    .await;
-
+    editing::trash(&user, &mut item).await?;
     inertia::flash("toast", "Moved to the trash.")?;
 
     Ok(Redirect::to(index_path(kind)))
+}
+
+fn type_fields(fields: BTreeMap<String, Option<String>>) -> serde_json::Map<String, serde_json::Value> {
+    fields
+        .into_iter()
+        .map(|(key, value)| (key, value.map_or(serde_json::Value::Null, serde_json::Value::String)))
+        .collect()
+}
+
+impl From<NewEntry> for Changes {
+    fn from(input: NewEntry) -> Self {
+        Changes {
+            title: input.title,
+            slug: input.slug,
+            excerpt: input.excerpt,
+            body: input.body,
+            status: input.status,
+            published_at: input.published_at,
+            seo_title: input.seo_title,
+            seo_description: input.seo_description,
+            seo_image_id: input.seo_image_id,
+            noindex: input.noindex,
+            parent_id: None,
+            tags: input.tags,
+            fields: type_fields(input.fields),
+        }
+    }
+}
+
+impl From<EditEntry> for Changes {
+    fn from(input: EditEntry) -> Self {
+        Changes {
+            title: input.title,
+            slug: input.slug,
+            excerpt: input.excerpt,
+            body: input.body,
+            status: input.status,
+            published_at: input.published_at,
+            seo_title: input.seo_title,
+            seo_description: input.seo_description,
+            seo_image_id: input.seo_image_id,
+            noindex: input.noindex,
+            parent_id: None,
+            tags: input.tags,
+            fields: type_fields(input.fields),
+        }
+    }
 }

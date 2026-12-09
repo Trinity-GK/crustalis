@@ -431,3 +431,53 @@ async fn comments_on_another_sites_pages_are_out_of_reach(app: Application) -> l
 
     Ok(())
 }
+
+/// The assistant's tools list and moderate the queue as the admin screen does.
+#[laravel::test]
+async fn comments_tools_moderate_like_the_queue(app: Application) -> laravel::Result<()> {
+    let broadcasts = broadcast::fake();
+    let config = laravel::config();
+    let post = post().await?;
+    let comment = create!(Comment::factory() { page_id: post.id, status: "pending" }).await?;
+
+    let staff = staff_with(&["admin.access"]).await?;
+    let refused = app::tools::call(&staff, &config, true, "comments_list", json!({})).await;
+    assert!(refused.is_err(), "it takes comments.moderate");
+
+    let moderator = moderator().await?;
+    let listed = app::tools::call(&moderator, &config, true, "comments_list", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(listed["counts"]["pending"], 1);
+    assert_eq!(listed["items"][0]["id"], comment.id);
+    assert_eq!(listed["items"][0]["pageTitle"], post.title);
+
+    let read_only = app::tools::call(
+        &moderator,
+        &config,
+        false,
+        "comments_moderate",
+        json!({ "id": comment.id, "status": "approved" }),
+    )
+    .await;
+    assert!(read_only.is_err(), "a read-only connection can't moderate");
+
+    app::tools::call(
+        &moderator,
+        &config,
+        true,
+        "comments_moderate",
+        json!({ "id": comment.id, "status": "approved" }),
+    )
+    .await
+    .unwrap();
+    assert!(Comment::find_or_fail(comment.id).await?.approved_at.is_some());
+    broadcasts.assert_broadcasted::<CommentPublished>();
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "comment.approved", "subject_id": comment.id, "actor_id": moderator.id }),
+    )
+    .await;
+
+    Ok(())
+}

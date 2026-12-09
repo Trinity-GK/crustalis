@@ -373,54 +373,64 @@ pub struct TopReferrer {
 }
 
 pub async fn summary() -> laravel::Result<AnalyticsSummary> {
-    let since = |days: i64| laravel::now().minus((days - 1).days()).format("%Y-%m-%d").to_string();
+    Ok(AnalyticsSummary {
+        last7: totals(7).await?,
+        last30: totals(30).await?,
+        top_pages: top_pages(30, 10).await?,
+        top_referrers: top_referrers(30, 10).await?,
+    })
+}
 
-    let totals = async |days: i64| -> laravel::Result<AnalyticsTotals> {
-        let views: Option<i64> = db::table("page_view_totals")
-            .filter(col("day").ge(since(days)))
-            .sum("views")
-            .await?;
-        let visitors: Option<i64> = db::table("page_view_totals")
-            .filter(col("day").ge(since(days)))
-            .sum("visitors")
-            .await?;
+/// The first day of the last `days` days, today included.
+fn since(days: i64) -> String {
+    laravel::now().minus((days - 1).days()).format("%Y-%m-%d").to_string()
+}
 
-        Ok(AnalyticsTotals {
-            views: views.unwrap_or_default(),
-            visitors: visitors.unwrap_or_default(),
-        })
-    };
+/// Views and visitors over the last `days` days.
+pub async fn totals(days: i64) -> laravel::Result<AnalyticsTotals> {
+    let views: Option<i64> = db::table("page_view_totals")
+        .filter(col("day").ge(since(days)))
+        .sum("views")
+        .await?;
+    let visitors: Option<i64> = db::table("page_view_totals")
+        .filter(col("day").ge(since(days)))
+        .sum("visitors")
+        .await?;
 
-    let top_pages = db::table("page_view_totals")
+    Ok(AnalyticsTotals {
+        views: views.unwrap_or_default(),
+        visitors: visitors.unwrap_or_default(),
+    })
+}
+
+/// The `count` most viewed paths over the last `days` days.
+pub async fn top_pages(days: i64, count: u64) -> laravel::Result<Vec<TopPage>> {
+    db::table("page_view_totals")
         .select((
             "path",
             col("views").sum().alias("views"),
             col("visitors").sum().alias("visitors"),
         ))
-        .filter(col("day").ge(since(30)))
+        .filter(col("day").ge(since(days)))
         .group_by(["path"])
         .order_by(col("views").sum().desc())
         .order_by("path")
-        .limit(10)
+        .limit(count)
         .get()
-        .await?;
+        .await
+}
 
-    let top_referrers = db::table("page_view_referrers")
+/// The `count` sites that sent the most views over the last `days` days.
+pub async fn top_referrers(days: i64, count: u64) -> laravel::Result<Vec<TopReferrer>> {
+    db::table("page_view_referrers")
         .select(("host", col("views").sum().alias("views")))
-        .filter(col("day").ge(since(30)))
+        .filter(col("day").ge(since(days)))
         .group_by(["host"])
         .order_by(col("views").sum().desc())
         .order_by("host")
-        .limit(10)
+        .limit(count)
         .get()
-        .await?;
-
-    Ok(AnalyticsSummary {
-        last7: totals(7).await?,
-        last30: totals(30).await?,
-        top_pages,
-        top_referrers,
-    })
+        .await
 }
 
 #[cfg(test)]

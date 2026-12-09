@@ -6,6 +6,7 @@ pub mod admin;
 pub mod delivery;
 pub mod listeners;
 pub mod models;
+pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
@@ -44,6 +45,10 @@ impl Module for Webhooks {
 
     fn enabled(&self, config: &Config) -> bool {
         config.section::<WebhooksConfig>().enabled
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        tools::TOOLS
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

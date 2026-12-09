@@ -324,3 +324,27 @@ async fn contact_switched_off_serves_nothing(app: Application) -> laravel::Resul
 
     Ok(())
 }
+
+#[laravel::test]
+async fn contact_tools_read_the_inbox(_app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+    let message = ContactMessage::factory().create().await?;
+
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let refused = app::tools::call(&editor, &config, false, "contact_messages_list", json!({})).await;
+    assert!(refused.is_err(), "it takes contact.read");
+
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let inbox = app::tools::call(&admin, &config, false, "contact_messages_list", json!({}))
+        .await
+        .unwrap();
+    assert_eq!((inbox["total"].clone(), inbox["unread"].clone()), (json!(1), json!(1)));
+    assert_eq!(inbox["items"][0]["id"], message.id);
+    assert_eq!(inbox["items"][0]["form"], "Contact form");
+    assert!(
+        ContactMessage::find_or_fail(message.id).await?.read_at.is_none(),
+        "reading the list doesn't mark messages read"
+    );
+
+    Ok(())
+}

@@ -296,6 +296,17 @@ These come from the `link_checker` module.
 - **LINKS-6** `links:check` is scheduled (`SCHEDULE_LINKS`, daily by default).
 - **LINKS-7** With `LINK_CHECKER_ENABLED=false`, Admin → Broken links is a 404, the overview has no broken-links card and `links:check` isn't scheduled.
 
+## AI assistants (MCP)
+
+These come from the `mcp` module ([ai-assistants.md](ai-assistants.md)); without it (or with `MCP_ENABLED=false`) `/api/mcp`, the OAuth endpoints and Settings → AI assistants answer 404.
+
+- **MCP-1** An assistant works as the person who connected it: it is offered only the tools that person's permissions allow, and nothing at all unless they're staff (`admin.access`). Each tool goes through the same checks, publishing rules and approvals as the admin, and what it changes is audited as that person's action, marked `"via": "AI assistant (<name>)"`.
+- **MCP-2** A connection either reads or reads and changes. A read-only one is not offered, and can't call, tools that create, change or remove anything. The person chooses on the consent screen or when making a personal token.
+- **MCP-3** Apps sign in with OAuth 2.1: the authorization-code grant with PKCE (S256 only), as public clients registered dynamically. A code works once, for 10 minutes, only for the app and redirect address it was issued to, and only with its verifier. Redirect addresses are `https`, `http` to the loopback address, or an app's own scheme, without a fragment, and must match a registered one exactly; otherwise the sign-in shows an error and doesn't redirect.
+- **MCP-4** Access tokens last an hour; refresh tokens 30 days and work once: using one again ends the connection. Personal tokens expire after 1–365 days. Only SHA-256 hashes are stored, and a token is shown once.
+- **MCP-5** Changing or resetting a password, or deleting the account, ends every connection. Tokens are refused while their owner is suspended or is staff who owes two-factor authentication, and once their connection is disconnected or expired.
+- **MCP-6** People can only see and disconnect their own connections; making a personal token needs a recent password confirmation (sudo mode) and staff access.
+
 ## Redirects and the 404 log
 
 These come from the `redirects` module; without it (or with `REDIRECTS_ENABLED=false`) a 404 stays a 404 and isn't counted.

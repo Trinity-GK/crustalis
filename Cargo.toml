@@ -22,6 +22,7 @@ default-members = [
     "modules/webhooks",
     "modules/web_app",
     "modules/api",
+    "modules/mcp",
 ]
 
 [workspace.package]
@@ -111,6 +112,7 @@ cms-module-contact = { path = "modules/contact" }
 cms-module-webhooks = { path = "modules/webhooks" }
 cms-module-web_app = { path = "modules/web_app" }
 cms-module-api = { path = "modules/api" }
+cms-module-mcp = { path = "modules/mcp" }
 # modules-end
 
 [dev-dependencies]

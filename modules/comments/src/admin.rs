@@ -6,7 +6,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde::Serialize;
-use serde_json::json;
+use serde_json::{Map, Value, json};
 use ts_rs::TS;
 
 use crate::models::{Comment, Status};
@@ -30,7 +30,7 @@ pub struct Moderation {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "ModeratedComment")]
-struct Row {
+pub(crate) struct Row {
     #[serde(flatten)]
     comment: Comment,
     html: String,
@@ -39,13 +39,13 @@ struct Row {
 }
 
 /// Comments on this site's pages: staff moderate one site at a time, like its pages.
-fn on_site() -> laravel::db::Builder<Comment> {
+pub(crate) fn on_site() -> laravel::db::Builder<Comment> {
     Comment::query().filter(Comment::page_id.is_in(CmsPage::on_site().select_column(CmsPage::id)))
 }
 
-/// A comment from the route, or 404 when it's on another site's page.
-async fn here(comment: Comment) -> laravel::Result<Comment> {
-    on_site().find(comment.id).await?.ok_or_else(|| laravel::abort(404))
+/// The comment `id`, or 404 when it's on another site's page.
+pub(crate) async fn here(id: u64) -> laravel::Result<Comment> {
+    on_site().find(id).await?.ok_or_else(|| laravel::abort(404))
 }
 
 pub async fn index(Query(filters): Query<CommentFilters>) -> laravel::Result<Page> {
@@ -59,23 +59,8 @@ pub async fn index(Query(filters): Query<CommentFilters>) -> laravel::Result<Pag
 
     let page_ids: Vec<u64> = page.items().iter().map(|comment| comment.page_id).collect();
     let pages = CmsPage::find_many(page_ids).await?;
-    let comments = page.map(|comment| {
-        let on = pages.iter().find(|page| page.id == comment.page_id);
-        Row {
-            html: comment.view().html,
-            page_title: on.map(|page| page.title.clone()),
-            page_url: on
-                .filter(|page| page.is_live())
-                .map(|page| page.url_in("", page.address())),
-            comment,
-        }
-    });
-
-    let mut counts = serde_json::Map::new();
-    for status in [Status::Pending, Status::Approved, Status::Spam] {
-        let count = on_site().filter(Comment::status.eq(status.as_str())).count().await?;
-        counts.insert(status.as_str().to_owned(), json!(count));
-    }
+    let comments = page.map(|comment| row(comment, &pages));
+    let counts = counts().await?;
 
     Ok(inertia::render(
         "admin/comments/Index",
@@ -83,15 +68,52 @@ pub async fn index(Query(filters): Query<CommentFilters>) -> laravel::Result<Pag
     ))
 }
 
+/// A comment with the page it's on, found in `pages`.
+pub(crate) fn row(comment: Comment, pages: &[CmsPage]) -> Row {
+    let on = pages.iter().find(|page| page.id == comment.page_id);
+    Row {
+        html: comment.view().html,
+        page_title: on.map(|page| page.title.clone()),
+        page_url: on
+            .filter(|page| page.is_live())
+            .map(|page| page.url_in("", page.address())),
+        comment,
+    }
+}
+
+/// How many of this site's comments have each status.
+pub(crate) async fn counts() -> laravel::Result<Map<String, Value>> {
+    let mut counts = Map::new();
+    for status in [Status::Pending, Status::Approved, Status::Spam] {
+        let count = on_site().filter(Comment::status.eq(status.as_str())).count().await?;
+        counts.insert(status.as_str().to_owned(), json!(count));
+    }
+    Ok(counts)
+}
+
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     comment: Comment,
     Valid(input): Valid<Moderation>,
 ) -> laravel::Result<Redirect> {
-    let mut comment = here(comment).await?;
+    let mut comment = here(comment.id).await?;
     let Some(status) = Status::parse(&input.status) else {
         invalid!(status => "Choose approved, spam or pending.");
     };
+    moderate(&user, &mut comment, status).await?;
+    let toast = match status {
+        Status::Approved => "Comment approved.",
+        Status::Spam => "Comment marked as spam.",
+        Status::Pending => "Comment held.",
+    };
+    inertia::flash("toast", toast)?;
+
+    Ok(Redirect::back())
+}
+
+/// Gives `comment` its new status and records who did it. Approving it the first time shows it on
+/// the page.
+pub(crate) async fn moderate(user: &User, comment: &mut Comment, status: Status) -> laravel::Result<()> {
     let was_approved = comment.has_status(Status::Approved);
     update!(comment {
         status: status.as_str(),
@@ -102,30 +124,20 @@ pub async fn update(
     })
     .await?;
 
-    let (event, description, toast) = match status {
-        Status::Approved => ("comment.approved", "Approved a comment by :name", "Comment approved."),
-        Status::Spam => (
-            "comment.spam",
-            "Marked a comment by :name as spam",
-            "Comment marked as spam.",
-        ),
-        Status::Pending => (
-            "comment.held",
-            "Held a comment by :name for moderation",
-            "Comment held.",
-        ),
+    let (event, description) = match status {
+        Status::Approved => ("comment.approved", "Approved a comment by :name"),
+        Status::Spam => ("comment.spam", "Marked a comment by :name as spam"),
+        Status::Pending => ("comment.held", "Held a comment by :name for moderation"),
     };
-    record(&user, event, description.replace(":name", &comment.name), &comment).await;
+    record(user, event, description.replace(":name", &comment.name), comment).await;
     if status == Status::Approved && !was_approved {
-        publish(&comment).await;
+        publish(comment).await;
     }
-    inertia::flash("toast", toast)?;
-
-    Ok(Redirect::back())
+    Ok(())
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, comment: Comment) -> laravel::Result<Redirect> {
-    let comment = here(comment).await?;
+    let comment = here(comment.id).await?;
     record(
         &user,
         "comment.deleted",

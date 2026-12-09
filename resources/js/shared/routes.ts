@@ -144,6 +144,7 @@ export const routes = {
     'magic_link_logins.store': { methods: ['POST'], uri: '/login/link/{token}' },
     'magic_links.create': { methods: ['GET'], uri: '/login/link' },
     'magic_links.store': { methods: ['POST'], uri: '/login/link' },
+    'mcp.site.index': { methods: ['GET'], uri: '/mcp' },
     'newsletter.admin.campaigns.create': { methods: ['GET'], uri: '/admin/newsletter/campaigns/create' },
     'newsletter.admin.campaigns.destroy': { methods: ['DELETE'], uri: '/admin/newsletter/campaigns/{campaign}' },
     'newsletter.admin.campaigns.edit': { methods: ['GET'], uri: '/admin/newsletter/campaigns/{campaign}/edit' },

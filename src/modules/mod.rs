@@ -209,6 +209,13 @@ pub trait Module: Sync {
         Vec::new()
     }
 
+    /// Tools an AI assistant may call through the mcp module, as the person who connected it (see
+    /// `crate::tools`). Names start with the module's name; each tool checks what it touches.
+    /// Only offered while the module is on.
+    fn tools(&self) -> &'static [crate::tools::Tool] {
+        &[]
+    }
+
     /// Whether the module serves the site's home page. The core then leaves `/` out, and the module
     /// adds it in [`Module::routes`] where `role.serves_site()`. Only one enabled module should.
     fn serves_home(&self) -> bool {

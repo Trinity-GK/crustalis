@@ -55,22 +55,55 @@ pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(range): Query<CalendarRange>,
 ) -> laravel::Result<Page> {
-    let types = visible_types(&user).await?;
+    let calendar = calendar(&user, range.from, range.to, &range.r#type).await?;
+
+    Ok(inertia::render(
+        "admin/calendar/Index",
+        props! {
+            "items" => calendar.items,
+            "recent" => calendar.recent,
+            "types" => calendar.types,
+            "filters" => serde_json::json!({
+                "type": range.r#type,
+                "from": range.from,
+                "view": range.view,
+            }),
+        },
+    ))
+}
+
+/// What the calendar shows `user`.
+pub struct Calendar {
+    /// Published items due between the range's ends, scheduled ones included.
+    pub items: Vec<CalendarItem>,
+    /// The 10 that went live last.
+    pub recent: Vec<CalendarItem>,
+    /// The content types the user may see.
+    pub types: Vec<CalendarType>,
+}
+
+/// The items of the content types `user` may see (only `kind`, unless it's empty) due from `from`
+/// (30 days ago by default) to `to`, at most 45 days later; 403 when they may see none.
+pub async fn calendar(
+    user: &User,
+    from: Option<Timestamp>,
+    to: Option<Timestamp>,
+    kind: &str,
+) -> laravel::Result<Calendar> {
+    let types = visible_types(user).await?;
     if types.is_empty() {
         laravel::abort!(403);
     }
 
     let now = laravel::now().timestamp();
-    let from = range
-        .from
-        .unwrap_or_else(|| now.saturating_sub(30.days()).unwrap_or(now));
+    let from = from.unwrap_or_else(|| now.saturating_sub(30.days()).unwrap_or(now));
     let longest = from.saturating_add((MAX_DAYS * 24).hours()).unwrap_or(from);
-    let to = range.to.filter(|to| *to > from).unwrap_or(longest).min(longest);
+    let to = to.filter(|to| *to > from).unwrap_or(longest).min(longest);
 
     let shown: Vec<&ContentType> = types
         .iter()
         .copied()
-        .filter(|kind| range.r#type.is_empty() || kind.key == range.r#type)
+        .filter(|shown| kind.is_empty() || shown.key == kind)
         .collect();
     let keys: Vec<&str> = shown.iter().map(|kind| kind.key).collect();
 
@@ -99,19 +132,17 @@ pub async fn index(
         .get()
         .await?;
 
-    Ok(inertia::render(
-        "admin/calendar/Index",
-        props! {
-            "items" => items(&user, in_range).await?,
-            "recent" => items(&user, recent).await?,
-            "types" => types.iter().map(|kind| CalendarType { key: kind.key.to_owned(), plural: kind.plural.to_owned() }).collect::<Vec<_>>(),
-            "filters" => serde_json::json!({
-                "type": range.r#type,
-                "from": range.from,
-                "view": range.view,
-            }),
-        },
-    ))
+    Ok(Calendar {
+        items: items(user, in_range).await?,
+        recent: items(user, recent).await?,
+        types: types
+            .iter()
+            .map(|kind| CalendarType {
+                key: kind.key.to_owned(),
+                plural: kind.plural.to_owned(),
+            })
+            .collect(),
+    })
 }
 
 async fn visible_types(user: &User) -> laravel::Result<Vec<&'static ContentType>> {

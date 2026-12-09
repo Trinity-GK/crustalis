@@ -11,6 +11,7 @@ pub mod delivery;
 pub mod mail;
 pub mod models;
 pub mod site;
+pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
@@ -86,6 +87,10 @@ impl Module for Newsletter {
 
     fn enabled(&self, config: &Config) -> bool {
         config.section::<NewsletterConfig>().enabled
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        tools::TOOLS
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

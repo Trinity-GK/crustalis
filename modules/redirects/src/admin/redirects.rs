@@ -37,7 +37,7 @@ pub struct CreateQuery {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-struct PageMove {
+pub(crate) struct PageMove {
     from_path: String,
     to: String,
 }
@@ -45,6 +45,14 @@ struct PageMove {
 pub async fn index() -> laravel::Result<Page> {
     let redirects = SiteRedirect::query().order_by(SiteRedirect::from_path).get().await?;
 
+    Ok(inertia::render(
+        "admin/redirects/Index",
+        props! { redirects, "pageMoves" => page_moves().await? },
+    ))
+}
+
+/// The latest 200 old page addresses and where each leads now.
+pub(crate) async fn page_moves() -> laravel::Result<Vec<PageMove>> {
     let mut page_moves = Vec::new();
     for moved in PageRedirect::query()
         .order_by(PageRedirect::id.desc())
@@ -57,11 +65,7 @@ pub async fn index() -> laravel::Result<Page> {
             page_moves.push(PageMove { from_path, to });
         }
     }
-
-    Ok(inertia::render(
-        "admin/redirects/Index",
-        props! { redirects, "pageMoves" => page_moves },
-    ))
+    Ok(page_moves)
 }
 
 pub async fn create(Query(query): Query<CreateQuery>) -> laravel::Result<Page> {
@@ -77,13 +81,21 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Form(input): Form<RedirectInput>,
 ) -> laravel::Result<Redirect> {
-    let (from_path, to) = checked(&input, None).await?;
+    add(&user, &input).await?;
+    inertia::flash("toast", "Redirect added.")?;
+
+    Ok(redirect!(index))
+}
+
+/// Adds the redirect `input` describes, once it checks out, and drops its path from the 404 log.
+pub(crate) async fn add(user: &User, input: &RedirectInput) -> laravel::Result<SiteRedirect> {
+    let (from_path, to) = checked(input, None).await?;
 
     let redirect = create!(SiteRedirect {
         from_path: &from_path,
         to: &to,
         status: input.status,
-        note: note(&input),
+        note: note(input),
         hits: 0i64,
     })
     .await?;
@@ -99,9 +111,7 @@ pub async fn store(
         .record()
         .await;
 
-    inertia::flash("toast", "Redirect added.")?;
-
-    Ok(redirect!(index))
+    Ok(redirect)
 }
 
 pub async fn edit(site_redirect: SiteRedirect) -> laravel::Result<Page> {
@@ -141,6 +151,13 @@ pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     site_redirect: SiteRedirect,
 ) -> laravel::Result<Redirect> {
+    remove(&user, site_redirect).await?;
+    inertia::flash("toast", "Redirect removed.")?;
+
+    Ok(redirect!(index))
+}
+
+pub(crate) async fn remove(user: &User, site_redirect: SiteRedirect) -> laravel::Result<()> {
     let (id, from_path) = (site_redirect.id, site_redirect.from_path.clone());
     site_redirect.delete().await?;
 
@@ -150,9 +167,7 @@ pub async fn destroy(
         .record()
         .await;
 
-    inertia::flash("toast", "Redirect removed.")?;
-
-    Ok(redirect!(index))
+    Ok(())
 }
 
 fn note(input: &RedirectInput) -> Option<String> {

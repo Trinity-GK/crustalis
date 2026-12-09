@@ -204,3 +204,37 @@ async fn links_7_switched_off_nothing_is_checked_or_shown(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test]
+async fn links_tools_list_broken_links_with_their_pages(_app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+    let page = create!(Page::factory().published() { title: "Links", slug: "links" }).await?;
+    let link = create!(Link {
+        url_hash: "0".repeat(64),
+        url: "https://missing.example/c",
+        external: true,
+        status: "broken",
+        status_code: Some(404i64),
+    })
+    .await?;
+    laravel::db::table("link_pages")
+        .insert(laravel::db::values! { link_id: link.id, page_id: page.id })
+        .await?;
+
+    let member = app::testing::staff_with(&["admin.access"]).await?;
+    assert!(
+        app::tools::call(&member, &config, false, "broken_links_list", json!({}))
+            .await
+            .is_err()
+    );
+
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let found = app::tools::call(&editor, &config, false, "broken_links_list", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(found["links"][0]["link"]["url"], "https://missing.example/c");
+    assert_eq!(found["links"][0]["link"]["status_code"], 404);
+    assert_eq!(found["links"][0]["pages"][0]["title"], "Links");
+
+    Ok(())
+}

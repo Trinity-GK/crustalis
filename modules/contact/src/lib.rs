@@ -7,6 +7,7 @@ pub mod admin;
 pub mod mail;
 pub mod models;
 pub mod site;
+pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
@@ -49,6 +50,10 @@ impl Module for Contact {
 
     fn enabled(&self, config: &Config) -> bool {
         config.section::<ContactConfig>().enabled
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        tools::TOOLS
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

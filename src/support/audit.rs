@@ -2,10 +2,18 @@
 //! write is reported to the error handler instead, so an outage in logging can't block a login.
 
 use laravel::model::create;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::models::AuditLog;
 use crate::support::request_info;
+
+const VIA: &str = "audit.via";
+
+/// Marks everything recorded for the rest of the request as done through `channel`, such as
+/// "AI assistant (Claude)": each entry gets `"via": channel` in its properties.
+pub fn via(channel: impl Into<String>) {
+    laravel::context::add(VIA, channel.into());
+}
 
 pub struct Entry {
     pub event: &'static str,
@@ -49,13 +57,23 @@ impl Entry {
 }
 
 async fn write(entry: Entry) -> laravel::Result<()> {
+    let properties = match (entry.properties, laravel::context::get::<String>(VIA)) {
+        (properties, None) => properties,
+        (Some(Value::Object(mut properties)), Some(via)) => {
+            properties.insert("via".to_owned(), json!(via));
+            Some(Value::Object(properties))
+        }
+        (Some(other), Some(via)) => Some(json!({ "value": other, "via": via })),
+        (None, Some(via)) => Some(json!({ "via": via })),
+    };
+
     create!(AuditLog {
         actor_id: entry.actor_id,
         event: entry.event,
         description: truncate(&entry.description, 500),
         subject_type: entry.subject.map(|(kind, _)| kind),
         subject_id: entry.subject.map(|(_, id)| id),
-        properties: entry.properties,
+        properties,
         ip_address: request_info::ip(),
         user_agent: request_info::user_agent(),
         created_at: laravel::now(),
