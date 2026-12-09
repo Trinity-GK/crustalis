@@ -474,6 +474,15 @@ async fn ex_14_page_fields_validate_save_and_reach_the_site(app: Application) ->
     save(json!({})).await.assert_redirect();
     app.get("/pages/fielded").await.assert_inertia().equals("fields.examples.tone", "bold");
 
+    // So does a field the form didn't send (a form opened before the module added it).
+    save(json!({ "examples": { "subtitle": "Hi" } })).await.assert_redirect();
+    app.get("/pages/fielded")
+        .await
+        .assert_inertia()
+        .equals("fields.examples.subtitle", "Hi")
+        .equals("fields.examples.tone", "bold")
+        .equals("fields.examples.featured", true);
+
     Ok(())
 }
 

@@ -403,3 +403,31 @@ async fn comments_are_in_the_data_export_and_go_with_the_account(app: Applicatio
 
     Ok(())
 }
+
+/// Moderators see and change only the comments on the current site's pages.
+#[laravel::test]
+async fn comments_on_another_sites_pages_are_out_of_reach(app: Application) -> laravel::Result<()> {
+    let shop = create!(app::models::Site { key: "shop", name: "Shop", hosts: r#"["shop.test"]"# }).await?;
+    let page = create!(Page::factory().published() { slug: "shop-post", site_id: shop.id }).await?;
+    let comment = create!(Comment::factory() { page_id: page.id, status: "pending" }).await?;
+    let moderator = moderator().await?;
+
+    app.get("/admin/comments")
+        .acting_as(&moderator)
+        .await
+        .assert_inertia()
+        .equals("counts.pending", 0)
+        .satisfies("comments.data", |rows: Vec<serde_json::Value>| rows.is_empty());
+    app.put(format!("/admin/comments/{}", comment.id))
+        .acting_as(&moderator)
+        .json(json!({ "status": "approved" }))
+        .await
+        .assert_not_found();
+    app.delete(format!("/admin/comments/{}", comment.id))
+        .acting_as(&moderator)
+        .await
+        .assert_not_found();
+    assert_eq!(Comment::find_or_fail(comment.id).await?.status, "pending");
+
+    Ok(())
+}

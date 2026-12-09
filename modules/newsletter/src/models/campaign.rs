@@ -41,6 +41,14 @@ pub struct Campaign {
 }
 
 impl Campaign {
+    /// Whether a batch has gone to `subscriber`: they're in its language, and at or before the
+    /// last subscriber reached (batches go in id order).
+    pub fn reached(&self, subscriber: &super::Subscriber) -> bool {
+        !self.is_draft()
+            && subscriber.id <= self.last_subscriber_id
+            && self.locale.as_ref().is_none_or(|locale| *locale == subscriber.locale)
+    }
+
     pub fn is_draft(&self) -> bool {
         self.status == "draft"
     }

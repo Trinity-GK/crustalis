@@ -14,6 +14,12 @@ import { join, relative, sep } from 'node:path';
 
 export const LIST = 'cms.modules.json';
 const NAME = /^[a-z][a-z0-9_]*$/;
+/** Rust keywords: the site re-exports each module under its name (`app::modules::<name>`). */
+const KEYWORDS = new Set(
+    'abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof union unsafe unsized use virtual where while yield'.split(
+        ' ',
+    ),
+);
 
 /** The CMS version, from Cargo.toml. */
 export function cmsVersion(root) {
@@ -38,9 +44,17 @@ export function available(root) {
         .sort();
 }
 
+/** Why `name` can't name a module, or `null` when it can. */
+export function nameProblem(name) {
+    if (!NAME.test(name)) return `"${name}" isn't a module name (lowercase letters, digits and _)`;
+    if (KEYWORDS.has(name)) return `"${name}" is a Rust keyword, so it can't be a module name`;
+    return null;
+}
+
 /** Reads and checks a module's manifest. */
 export function manifest(root, name) {
-    if (!NAME.test(name)) throw new Error(`"${name}" isn't a module name (lowercase letters, digits and _)`);
+    const problem = nameProblem(name);
+    if (problem) throw new Error(problem);
     const path = join(root, 'modules', name, 'module.json');
     if (!existsSync(path)) throw new Error(`modules/${name}/module.json doesn't exist`);
     /** @type {Manifest} */

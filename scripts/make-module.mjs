@@ -13,15 +13,17 @@
 // Give it tables with `npm run make:migration -- create_reviews_table --module=reviews`.
 
 import { readdirSync } from 'node:fs';
-import { cmsVersion } from './lib/modules.mjs';
+import { cmsVersion, nameProblem } from './lib/modules.mjs';
 import { create, dryRun, fail, parseArgs, pascal, refuseExisting, run, title } from './lib/scaffold.mjs';
 
 const { positional, flags } = parseArgs();
 const name = positional[0] ?? '';
-if (!/^[a-z][a-z0-9_]*$/.test(name)) {
+const problem = nameProblem(name);
+if (problem) {
     fail(
-        'Usage: npm run make:module -- <name> [--site] [--admin] [--block] [--description="…"] [--no-add] [--dry-run]\n' +
-            '  <name> is the folder and Rust module name: lowercase letters, digits and _',
+        `${name ? `${problem}.\n` : ''}` +
+            'Usage: npm run make:module -- <name> [--site] [--admin] [--block] [--description="…"] [--no-add] [--dry-run]\n' +
+            '  <name> is the folder and Rust module name: lowercase letters, digits and _, not a Rust keyword',
     );
 }
 
