@@ -21,8 +21,8 @@ use serde_json::json;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
-use cms_kernel::models::Permission;
-use cms_kernel::modules::{Block, Fields, Module, escape};
+use cms_kernel::models::{Permission, User};
+use cms_kernel::modules::{Block, Fields, Module, SectionFuture, Task, escape};
 use cms_kernel::support::i18n::{self, Bundle};
 
 pub static MODULE: Newsletter = Newsletter;
@@ -154,6 +154,33 @@ impl Module for Newsletter {
     }
 
     /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    /// Their subscription, if their address is on the list.
+    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            Ok(subscription(user).await?.map(|subscriber| {
+                json!({
+                    "email": subscriber.email,
+                    "status": subscriber.status,
+                    "source": subscriber.source,
+                    "locale": subscriber.locale,
+                    "consented_at": subscriber.consented_at,
+                    "confirmed_at": subscriber.confirmed_at,
+                    "unsubscribed_at": subscriber.unsubscribed_at,
+                })
+            }))
+        })
+    }
+
+    /// Takes their address off the list.
+    fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
+        Box::pin(async move {
+            if let Some(subscriber) = subscription(user).await? {
+                subscriber.delete().await?;
+            }
+            Ok(())
+        })
+    }
+
     fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
         match bundle {
             Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<NewsletterConfig>().enabled })),
@@ -174,4 +201,8 @@ pub fn is_email(address: &str) -> bool {
         && !domain.contains('@')
         && !address.contains(char::is_whitespace)
         && address.len() <= 255
+}
+
+async fn subscription(user: &User) -> laravel::Result<Option<models::Subscriber>> {
+    models::Subscriber::first_where(models::Subscriber::email.eq(user.email.to_lowercase())).await
 }

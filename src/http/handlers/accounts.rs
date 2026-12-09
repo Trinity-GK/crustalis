@@ -44,6 +44,7 @@ pub async fn destroy(
         .filter(ContactMessage::email.eq(&email))
         .delete()
         .await?;
+    crate::modules::forget(&user).await?;
     user.delete().await?;
 
     Entry::new("user.self_deleted", "Deleted their own account")

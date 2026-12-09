@@ -19,6 +19,7 @@ The first release, to be tagged `v0.1.0`.
 
 ### Added
 
+- `Module::personal_data` and `Module::forget`: modules add what they keep about a person to their data export and delete it with their account. Comments and newsletter subscriptions now do both (they were missing from the export and stayed after an account was deleted).
 - `npm run setup`: sets a site up from a preset (`minimal`, `blog`, `site` or `everything`): a `.env` with a fresh key if there's none, the preset's modules and the migrations. `npm run module:preset <name>` switches an existing site.
 - Module manifests can declare `requires` and `conflicts`. `module:add` adds what a module requires first, `module:remove` refuses while another module requires it, and both builds check the same rules.
 - `Module::editor_panel`: a module can add a panel to the page and entry editors, rendered by its `resources/js/admin/EditorPanel.vue`.

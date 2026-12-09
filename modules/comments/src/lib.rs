@@ -19,11 +19,11 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::CommentView;
+use crate::models::{Comment, CommentView};
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
-use cms_kernel::models::{Page, Permission};
-use cms_kernel::modules::{Module, SectionFuture, Setting, page_fields, settings};
+use cms_kernel::models::{Page, Permission, User};
+use cms_kernel::modules::{Module, SectionFuture, Setting, Task, page_fields, settings};
 use cms_kernel::support::content_types;
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::{honeypot, turnstile};
@@ -147,6 +147,39 @@ impl Module for Comments {
     }
 
     /// The approved comments under a page that takes them, as a thread, and what the form needs.
+    /// Their comments, signed in or as a guest with the same address.
+    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let comments = written_by(user).await?;
+            if comments.is_empty() {
+                return Ok(None);
+            }
+            Ok(Some(json!(
+                comments
+                    .iter()
+                    .map(|comment| json!({
+                        "page_id": comment.page_id,
+                        "name": comment.name,
+                        "email": comment.email,
+                        "body": comment.body,
+                        "status": comment.status,
+                        "created_at": comment.created_at,
+                    }))
+                    .collect::<Vec<_>>()
+            )))
+        })
+    }
+
+    /// Deletes their comments; replies to them go too, as when staff delete a comment.
+    fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
+        Box::pin(async move {
+            for comment in written_by(user).await? {
+                comment.delete().await?;
+            }
+            Ok(())
+        })
+    }
+
     fn page_section<'a>(&'a self, page: &'a Page) -> SectionFuture<'a> {
         Box::pin(async move {
             if !open(page).await? {
@@ -169,4 +202,15 @@ impl Module for Comments {
             Bundle::Site => None,
         }
     }
+}
+
+/// The comments `user` wrote: signed in, or as a guest with their address.
+async fn written_by(user: &User) -> laravel::Result<Vec<Comment>> {
+    let mut comments = Comment::query().filter(Comment::user_id.eq(user.id)).get().await?;
+    for comment in Comment::query().filter(Comment::email.eq(&user.email)).get().await? {
+        if !comments.iter().any(|kept| kept.id == comment.id) {
+            comments.push(comment);
+        }
+    }
+    Ok(comments)
 }

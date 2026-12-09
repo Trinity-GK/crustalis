@@ -33,6 +33,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<D
         "pages_written": pages(&user).await?,
         "media_uploaded": media(&user).await?,
         "contact_messages": contact_messages(&user).await?,
+        "modules": crate::modules::personal_data(&user).await?,
     });
 
     let name = format!("account-data-{}.json", laravel::now().strftime("%Y%m%d"));

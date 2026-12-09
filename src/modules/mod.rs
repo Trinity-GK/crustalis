@@ -110,6 +110,20 @@ pub trait Module: Sync {
         Box::pin(async { Ok(None) })
     }
 
+    /// What the module keeps about `user` (by their id or email address), added to their data
+    /// export (Settings → Your data) under the module's name. `None` when it keeps nothing. Never
+    /// include secrets such as tokens. Asked of every installed module, switched on or not, since
+    /// the data stays either way.
+    fn personal_data<'a>(&'a self, _user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
+
+    /// Deletes what the module keeps about `user`, just before they delete their own account. Asked
+    /// of every installed module, switched on or not.
+    fn forget<'a>(&'a self, _user: &'a User) -> Task<'a> {
+        Box::pin(async { Ok(()) })
+    }
+
     /// The path browsers should report policy violations to (`report-uri`, and `report-to` through
     /// `Reporting-Endpoints`), on both services. The first switched-on module that names one wins;
     /// with none, the policy asks for no reports.
@@ -177,6 +191,9 @@ pub trait Module: Sync {
 }
 
 /// What [`Module::page_section`] returns: `Box::pin(async move { … })`.
+/// Work a hook does that yields nothing, such as [`Module::forget`].
+pub type Task<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<()>> + Send + 'a>>;
+
 pub type SectionFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<Value>>> + Send + 'a>>;
 
 /// A problem a module finds in its configuration, such as `Check::error("REVIEWS_API_KEY is empty")`.
@@ -481,6 +498,25 @@ pub async fn editor_panels(page: &crate::models::Page, user: &User) -> laravel::
         }
     }
     Ok(panels)
+}
+
+/// What every installed module keeps about `user`, by module name, for their data export.
+pub async fn personal_data(user: &User) -> laravel::Result<Map<String, Value>> {
+    let mut data = Map::new();
+    for module in installed() {
+        if let Some(kept) = module.personal_data(user).await? {
+            data.insert(module.name().to_owned(), kept);
+        }
+    }
+    Ok(data)
+}
+
+/// Has every installed module delete what it keeps about `user`.
+pub async fn forget(user: &User) -> laravel::Result<()> {
+    for module in installed() {
+        module.forget(user).await?;
+    }
+    Ok(())
 }
 
 /// Where browsers report policy violations, if a switched-on module takes them.
