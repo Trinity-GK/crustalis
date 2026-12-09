@@ -1,5 +1,7 @@
-use app::models::User;
+use app::mail::ResetPasswordEmail;
+use app::models::{Passkey, User};
 use app::support::honeypot;
+use laravel::mail;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -509,6 +511,64 @@ async fn auth_13_an_outage_never_blocks_a_password_change(app: Application) -> l
         ])
         .await
         .assert_redirect();
+
+    Ok(())
+}
+
+/// The owner of an address taking back an account someone else made with it, by a reset link:
+/// whatever that person set up goes with their password.
+#[laravel::test]
+async fn auth_8_a_reset_link_takes_back_an_unconfirmed_account(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let squatted = create!(User::factory().unverified() { email: "owner@example.com", password: PASSWORD }).await?;
+    create!(Passkey {
+        user_id: squatted.id,
+        name: "Squatter's laptop",
+        credential_id: laravel::str::random(32),
+        user_handle: "00".repeat(64),
+        static_state: "00",
+        dynamic_state: "00000000000000",
+    })
+    .await?;
+
+    let token = honeypot::issue()?.token;
+    app.travel(3.seconds());
+    app.post("/forgot-password")
+        .form([("email", "owner@example.com"), ("form_token", token.as_str())])
+        .await
+        .assert_redirect();
+    let link = std::cell::RefCell::new(String::new());
+    mail.assert_queued_where::<ResetPasswordEmail>(|email| {
+        link.replace(email.mailable().url.clone());
+        true
+    });
+    let link = link.into_inner();
+    let token = link
+        .split("/reset-password/")
+        .nth(1)
+        .unwrap()
+        .split('?')
+        .next()
+        .unwrap()
+        .to_owned();
+
+    app.post("/reset-password")
+        .form([
+            ("token", token.as_str()),
+            ("email", "owner@example.com"),
+            ("password", "Another-Horse-77"),
+            ("password_confirmation", "Another-Horse-77"),
+        ])
+        .await
+        .assert_redirect();
+
+    let owner = squatted.fresh().await?.unwrap();
+    assert!(owner.email_verified_at.is_some());
+    assert_eq!(Passkey::query().filter(Passkey::user_id.eq(owner.id)).count().await?, 0);
+    app.post("/login")
+        .form([("email", "owner@example.com"), ("password", "Another-Horse-77")])
+        .await
+        .assert_redirect_to("/dashboard");
 
     Ok(())
 }

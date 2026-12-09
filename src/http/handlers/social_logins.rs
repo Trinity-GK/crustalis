@@ -7,7 +7,7 @@
 use laravel::auth::Auth;
 use laravel::auth::social::{self, Provider};
 use laravel::config::Section;
-use laravel::model::{create, update};
+use laravel::model::create;
 use laravel::prelude::*;
 
 use crate::config::cms::Cms;
@@ -110,13 +110,7 @@ async fn find_or_create(profile: &social::User, registration_enabled: bool) -> l
     let user = match User::first_where(User::email.eq(&email)).await? {
         Some(mut user) => {
             if user.email_verified_at.is_none() {
-                let password = laravel::str::random(64);
-                update!(user {
-                    password: password.as_str(),
-                    remember_token: None::<laravel::auth::RememberToken>,
-                    email_verified_at: laravel::now(),
-                })
-                .await?;
+                user.reclaim().await?;
             }
             user
         }

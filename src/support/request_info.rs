@@ -56,9 +56,36 @@ pub fn describe_user_agent(agent: &str) -> String {
     format!("{browser} on {platform}")
 }
 
+/// `path` with every segment that looks like a secret token (a reset, sign-in, preview or
+/// unsubscribe link's) replaced by `{token}`, for anything that stores or shows paths.
+pub fn without_tokens(path: &str) -> String {
+    path.split('/')
+        .map(|segment| match is_token(segment) {
+            true => "{token}",
+            false => segment,
+        })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+/// Whether `path` has a segment that looks like a secret token.
+pub fn has_token(path: &str) -> bool {
+    path.split('/').any(is_token)
+}
+
+/// Long, with letters and digits and nothing else: random tokens look like this, slugs don't
+/// (they're words joined by hyphens).
+fn is_token(segment: &str) -> bool {
+    segment.len() >= 20
+        && segment.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && segment.chars().any(|c| c.is_ascii_digit())
+        && segment.chars().any(|c| c.is_ascii_alphabetic())
+}
+
 #[cfg(test)]
 mod tests {
     use super::describe_user_agent;
+    use super::{has_token, without_tokens};
 
     #[test]
     fn describes_common_user_agents() {
@@ -75,5 +102,24 @@ mod tests {
             "Safari on iPhone"
         );
         assert_eq!(describe_user_agent("curl/8.5.0"), "curl on an unknown device");
+    }
+
+    #[test]
+    fn tokens_are_taken_out_of_paths() {
+        assert_eq!(
+            without_tokens("/reset-password/3f9a1c0b7e2d4a6f8b1c3e5d7a9f0b2c"),
+            "/reset-password/{token}"
+        );
+        assert_eq!(
+            without_tokens("/preview/Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z"),
+            "/preview/{token}"
+        );
+        assert_eq!(
+            without_tokens("/pages/my-long-page-title-from-2026"),
+            "/pages/my-long-page-title-from-2026"
+        );
+        assert_eq!(without_tokens("/tags/rust"), "/tags/rust");
+        assert!(has_token("/newsletter/unsubscribe/k3J9x2LqP0aZ7mW4vB8nR1tY"));
+        assert!(!has_token("/pages/about"));
     }
 }
