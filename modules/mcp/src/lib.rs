@@ -29,7 +29,8 @@ use cms_kernel::modules::{Module, SectionFuture, Task};
 use cms_kernel::support::i18n::Bundle;
 
 use crate::handlers::{
-    access_tokens, authorizations, clients, connections, messages, resource_metadata, revocations, server_metadata,
+    access_tokens, authorizations, clients, connections, endpoint_metadata, messages, resource_metadata, revocations,
+    server_metadata,
 };
 use crate::models::McpConnection;
 
@@ -60,7 +61,7 @@ impl Module for Mcp {
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route.get("/.well-known/oauth-protected-resource", resource_metadata::show);
-            route.get("/.well-known/oauth-protected-resource/api/mcp", resource_metadata::show);
+            route.get("/.well-known/oauth-protected-resource/api/mcp", endpoint_metadata::show);
             route.get("/.well-known/oauth-authorization-server", server_metadata::show);
 
             // Like the kernel's account pages, not while staff view the site as this customer.

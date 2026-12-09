@@ -27,6 +27,7 @@
         "dev:site": "nodemon --config nodemon.site.json",
         "dev:admin": "nodemon --config nodemon.admin.json",
         "test:e2e": "playwright test",
+        "ci": "node scripts/ci.mjs",
         "module:list": "node scripts/modules.mjs list",
         "module:add": "node scripts/modules.mjs add",
         "module:remove": "node scripts/modules.mjs remove",

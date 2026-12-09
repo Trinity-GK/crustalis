@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use laravel::time::Timestamp;
+use quick_xml::XmlVersion;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 
@@ -199,11 +200,12 @@ fn name_of(element: &BytesStart<'_>) -> String {
 }
 
 fn attribute(element: &BytesStart<'_>, name: &str) -> Option<String> {
-    element
-        .try_get_attribute(name)
-        .ok()
-        .flatten()
-        .and_then(|attribute| attribute.unescape_value().ok().map(|value| value.into_owned()))
+    element.try_get_attribute(name).ok().flatten().and_then(|attribute| {
+        attribute
+            .normalized_value(XmlVersion::Implicit1_0)
+            .ok()
+            .map(|value| value.into_owned())
+    })
 }
 
 /// `2020-01-31 09:15:00` in UTC; WordPress writes `0000-00-00 00:00:00` for drafts.

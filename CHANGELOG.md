@@ -8,6 +8,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Security
 
+- The import module uses `zip` 9 and `quick-xml` 0.41, which fix published advisories: unsafe permissions and symlinks on extraction, and slow or memory-hungry XML parsing.
+
 - A sign-in link takes back an account whose address was never confirmed, as a reset link does: the password, passkeys, 2FA and sessions someone else set up are removed (LINK-4).
 - The pages screens answer 404 for posts and other content types, so page permissions can't publish, copy or delete a post (TYPE-6).
 - Comment moderation only lists and changes comments on the current site's pages.
@@ -50,6 +52,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 - The repository is a Cargo workspace: the kernel (`cms-kernel`), one crate per module (`cms-module-<name>`), and the site (`app/`), which hands the kernel its modules at startup. Modules use the kernel as `cms_kernel::…`; `module:add` and `module:remove` keep the module dependencies in `Cargo.toml` in step with `cms.modules.json`. This is the first step towards a kernel with every feature a module (docs/roadmap.md, "Kernel and modules").
 
 ### Added
+
+- `npm run ci` runs CI on your machine: format, lint, tests, generated code, the dependency audit and the browser tests. Add `--full` for the scaffold and the module presets. GitHub Actions now runs only when started by hand.
 
 - Deploy setups in `deploy/`: one server with automatic HTTPS (Compose plus Caddy, for EC2, Lightsail, Hetzner and the like), Railway, a Render Blueprint, and Fly.io. [docs/deployment.md](docs/deployment.md#choosing-a-host) compares them, with an ECS recipe for managed AWS.
 

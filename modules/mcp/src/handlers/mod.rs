@@ -4,6 +4,7 @@ pub mod access_tokens;
 pub mod authorizations;
 pub mod clients;
 pub mod connections;
+pub mod endpoint_metadata;
 pub mod messages;
 pub mod resource_metadata;
 pub mod revocations;

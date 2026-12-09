@@ -5,7 +5,7 @@ description: The checklist to run before calling a change to this CMS done (form
 
 # Verifying a change
 
-Run what CI runs (`.github/workflows/ci.yml`). On Windows use `--target-dir target/test` so a running dev server's exe lock doesn't block the build.
+Run `npm run ci` before merging: it's CI, run locally (`scripts/ci.mjs`; GitHub Actions only runs by hand). `npm run ci -- rust frontend` runs only the jobs you name, and `--full` adds the scaffold and preset checks. On Windows set `CARGO_TARGET_DIR=target/test` so a running dev server's exe lock doesn't block the build. The steps, to run one at a time:
 
 ```sh
 cargo fmt --check

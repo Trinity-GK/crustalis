@@ -68,8 +68,8 @@ ts-rs = { version = "12", features = ["serde-json-impl", "no-serde-warnings"] }
 url = "2"
 webauthn_rp = { version = "0.3", default-features = false, features = ["serde_relaxed", "serializable_server_state"] }
 htmd = "0.7.0"
-quick-xml = "0.38"
-zip = { version = "4", default-features = false, features = ["deflate"] }
+quick-xml = "0.41"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 futures-util = { version = "0.3.34", default-features = false }
 scraper = "0.29.0"
 
