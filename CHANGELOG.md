@@ -8,6 +8,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Security
 
+- Comment moderation only lists and changes comments on the current site's pages.
+- An unsubscribe link's campaign id only counts toward a campaign that actually reached the subscriber.
 - A newsletter confirmation link now opens a page with a button: pressing it confirms. Mail scanners that open links used to confirm sign-ups someone else made.
 - Forms made with the form builder check Turnstile when it's configured, like the contact form, comments and the newsletter.
 - API token pages are off limits while staff view the site as a customer, like the other account pages.
@@ -21,6 +23,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Changed
 
+- Saving a page keeps a module field's saved value when the form doesn't send that field (a form opened before the module added it), instead of clearing it.
+- Rust keywords (`type`, `fn`, ...) are refused as module names by `make:module` and the module CLI, and `build.rs` matches a module's Cargo dependency by line instead of a text search.
 - `module:remove` works while other modules are broken (made for another CMS version after a major upgrade, say) or after the module's folder was deleted; adding modules is still checked first.
 - Only installed modules are built and tested: `module:add` and `module:remove` keep the workspace's `default-members` in step with `cms.modules.json`, so a removed module that no longer compiles doesn't break the build.
 - The app refuses to start if a module's `Module::name()` differs from its folder's name or repeats another's, instead of quietly losing its settings and translations.

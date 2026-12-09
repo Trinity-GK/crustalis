@@ -170,8 +170,10 @@ pub async fn unsubscribe(
         })
         .await?;
 
+        // The id comes from the link, so it only counts for a campaign that reached this subscriber.
         if let Some(id) = query.campaign
             && let Some(mut campaign) = Campaign::find(id).await?
+            && campaign.reached(&subscriber)
         {
             update!(campaign {
                 unsubscribed_count: campaign.unsubscribed_count + 1

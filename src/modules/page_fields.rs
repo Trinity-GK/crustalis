@@ -18,7 +18,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use super::settings::{Kind, ModuleSettings, SettingField};
+use super::settings::{ModuleSettings, SettingField};
 use super::{Module, installed, title};
 
 /// One module's section of the page form.
@@ -52,8 +52,9 @@ pub fn sections() -> Vec<PageFieldSection> {
 }
 
 /// Checks what the form sent, `{ module: { key: value } }`, against what the modules declare.
-/// A module left out of `sent` keeps its saved values (API clients and older forms send none);
-/// anything else is ignored. Errors are keyed `fields.<module>.<key>`.
+/// A module or field left out of `sent` keeps its saved value (API clients and forms opened
+/// before a module added a field send none); anything else is ignored. Errors are keyed
+/// `fields.<module>.<key>`.
 pub fn accept(sent: &Map<String, Value>) -> Result<Accepted, InvalidInput> {
     let mut accepted = Vec::new();
     let mut errors = InvalidInput::new();
@@ -62,16 +63,15 @@ pub fn accept(sent: &Map<String, Value>) -> Result<Accepted, InvalidInput> {
         let Some(values) = sent.get(module.name()) else {
             continue;
         };
-        let values = values.as_object();
+        let Some(values) = values.as_object() else {
+            errors.add(format!("fields.{}", module.name()), "This must be a group of fields.");
+            continue;
+        };
         for field in module.page_fields() {
-            let value = values
-                .and_then(|values| values.get(field.key))
-                .cloned()
-                .unwrap_or(match field.kind {
-                    Kind::Toggle => Value::Bool(false),
-                    _ => Value::Null,
-                });
-            match field.accept(&value) {
+            let Some(value) = values.get(field.key) else {
+                continue;
+            };
+            match field.accept(value) {
                 Ok(value) => accepted.push((module.name(), field.key, value)),
                 Err(message) => {
                     errors.add(format!("fields.{}.{}", module.name(), field.key), message);

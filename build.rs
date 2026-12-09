@@ -61,7 +61,13 @@ fn main() {
         if !dir.join("Cargo.toml").is_file() || !dir.join("src/lib.rs").is_file() {
             fail(&format!("module `{name}` needs a Cargo.toml and src/lib.rs"));
         }
-        if !cargo.contains(&format!("cms-module-{name} ")) {
+        let dependency = format!("cms-module-{name}");
+        let listed = cargo.lines().any(|line| {
+            line.trim_start()
+                .strip_prefix(&dependency)
+                .is_some_and(|rest| rest.trim_start().starts_with('='))
+        });
+        if !listed {
             fail(&format!(
                 "module `{name}` is in cms.modules.json but not a dependency in Cargo.toml. Add it with `npm run module:add {name}`."
             ));

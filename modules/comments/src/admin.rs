@@ -38,9 +38,19 @@ struct Row {
     page_url: Option<String>,
 }
 
+/// Comments on this site's pages: staff moderate one site at a time, like its pages.
+fn on_site() -> laravel::db::Builder<Comment> {
+    Comment::query().filter(Comment::page_id.is_in(CmsPage::on_site().select_column(CmsPage::id)))
+}
+
+/// A comment from the route, or 404 when it's on another site's page.
+async fn here(comment: Comment) -> laravel::Result<Comment> {
+    on_site().find(comment.id).await?.ok_or_else(|| laravel::abort(404))
+}
+
 pub async fn index(Query(filters): Query<CommentFilters>) -> laravel::Result<Page> {
     let status = Status::parse(&filters.status).unwrap_or(Status::Pending);
-    let page = Comment::query()
+    let page = on_site()
         .filter(Comment::status.eq(status.as_str()))
         .order_by(Comment::id.desc())
         .paginate(30)
@@ -63,10 +73,7 @@ pub async fn index(Query(filters): Query<CommentFilters>) -> laravel::Result<Pag
 
     let mut counts = serde_json::Map::new();
     for status in [Status::Pending, Status::Approved, Status::Spam] {
-        let count = Comment::query()
-            .filter(Comment::status.eq(status.as_str()))
-            .count()
-            .await?;
+        let count = on_site().filter(Comment::status.eq(status.as_str())).count().await?;
         counts.insert(status.as_str().to_owned(), json!(count));
     }
 
@@ -78,9 +85,10 @@ pub async fn index(Query(filters): Query<CommentFilters>) -> laravel::Result<Pag
 
 pub async fn update(
     Authenticated(user): Authenticated<User>,
-    mut comment: Comment,
+    comment: Comment,
     Valid(input): Valid<Moderation>,
 ) -> laravel::Result<Redirect> {
+    let mut comment = here(comment).await?;
     let Some(status) = Status::parse(&input.status) else {
         invalid!(status => "Choose approved, spam or pending.");
     };
@@ -117,6 +125,7 @@ pub async fn update(
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, comment: Comment) -> laravel::Result<Redirect> {
+    let comment = here(comment).await?;
     record(
         &user,
         "comment.deleted",

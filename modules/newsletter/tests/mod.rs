@@ -117,7 +117,7 @@ async fn newsletter_2_bots_are_turned_away(app: Application) -> laravel::Result<
 #[laravel::test]
 async fn newsletter_3_one_click_unsubscribe_counts_for_the_campaign(app: Application) -> laravel::Result<()> {
     let ada = Subscriber::factory().create().await?;
-    let campaign = create!(Campaign::factory() { status: "sent" }).await?;
+    let campaign = create!(Campaign::factory() { status: "sent", last_subscriber_id: ada.id }).await?;
 
     app.get(format!(
         "/newsletter/unsubscribe/{}?campaign={}",
@@ -151,6 +151,15 @@ async fn newsletter_3_one_click_unsubscribe_counts_for_the_campaign(app: Applica
     .assert_redirect();
     assert_eq!(Campaign::find_or_fail(campaign.id).await?.unsubscribed_count, 1);
     app.post("/newsletter/unsubscribe/unknown").await.assert_redirect();
+
+    // A campaign that never reached the subscriber doesn't count their unsubscribe.
+    let grace = Subscriber::factory().create().await?;
+    let draft = Campaign::factory().create().await?;
+    app.post(format!("/newsletter/unsubscribe/{}?campaign={}", grace.token, draft.id))
+        .await
+        .assert_redirect();
+    assert_eq!(subscriber(&grace.email).await?.status, "unsubscribed");
+    assert_eq!(Campaign::find_or_fail(draft.id).await?.unsubscribed_count, 0);
 
     Ok(())
 }
