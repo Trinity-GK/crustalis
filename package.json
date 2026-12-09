@@ -57,6 +57,7 @@
         "vue": "^3.5.47"
     },
     "devDependencies": {
+        "@clack/prompts": "^1.9.0",
         "@iconify/types": "^2.0.0",
         "@iconify/utils": "^3.1.8",
         "@playwright/test": "^1.65.2",
