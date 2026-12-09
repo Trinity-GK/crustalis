@@ -10,7 +10,7 @@ use crate::http::precognition::Form;
 use crate::models::{SCRIPT_CATEGORIES, ThirdPartyScript, User};
 use crate::support::audit::Entry;
 use crate::support::content_cache;
-use crate::support::webhooks::{PublicHttpsUrl, check_url};
+use crate::support::public_urls::{PublicHttpsUrl, check_url};
 
 #[laravel::input]
 #[validate(authenticated)]

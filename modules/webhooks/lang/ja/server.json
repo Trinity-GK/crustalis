@@ -1,0 +1,8 @@
+{
+    "messages": {
+        "Test delivery sent. Its result shows here in a moment.": "テスト配信を送信しました。結果はまもなくここに表示されます。",
+        "Webhook added. Give its secret to the receiver.": "Webhookを追加しました。シークレットを受信側に設定してください。",
+        "Webhook removed.": "Webhookを削除しました。",
+        "Webhook saved.": "Webhookを保存しました。"
+    }
+}

@@ -1,14 +1,15 @@
 //! Webhooks (Settings permission): addresses told about every content change. See
-//! `support::webhooks` for the payload, the signature and the SSRF guard.
+//! `delivery` for the payload and the signature, and the kernel's `support::public_urls` for the SSRF guard.
 
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
-use crate::http::precognition::Form;
-use crate::models::{User, Webhook};
-use crate::support::audit::Entry;
-use crate::support::webhooks::PublicHttpsUrl;
+use crate::models::Webhook;
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::User;
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::public_urls::PublicHttpsUrl;
 
 #[laravel::input]
 #[validate(authenticated)]

@@ -16,7 +16,6 @@ mod social_account;
 mod tag;
 mod third_party_script;
 mod user;
-mod webhook;
 
 pub use audit_log::AuditLog;
 pub use media::{ImageSources, Media, MediaUrls};
@@ -38,4 +37,3 @@ pub use third_party_script::{
     CATEGORIES as SCRIPT_CATEGORIES, ConsentRecord, ThirdPartyScript, ThirdPartyScriptFactory,
 };
 pub use user::{User, UserFactory, UserPolicy};
-pub use webhook::{Webhook, WebhookFactory};

@@ -361,20 +361,6 @@ fn admin(route: &mut Router) {
                     route.put("/settings", admin::settings::update).middleware(precognitive);
                     route.get("/settings/modules/{module}", admin::module_settings::edit);
                     route.put("/settings/modules/{module}", admin::module_settings::update);
-                    route.get("/webhooks", admin::webhooks::index);
-                    route.get("/webhooks/create", admin::webhooks::create);
-                    route
-                        .post("/webhooks", admin::webhooks::store)
-                        .middleware((require_password, precognitive));
-                    route
-                        .get("/webhooks/{webhook}/edit", admin::webhooks::edit)
-                        .middleware(require_password);
-                    route
-                        .put("/webhooks/{webhook}", admin::webhooks::update)
-                        .middleware((require_password, precognitive));
-                    route
-                        .delete("/webhooks/{webhook}", admin::webhooks::destroy)
-                        .middleware(require_password);
                     route.get("/scripts", admin::third_party_scripts::index);
                     route.get("/scripts/create", admin::third_party_scripts::create);
                     route
@@ -387,9 +373,6 @@ fn admin(route: &mut Router) {
                     route
                         .delete("/scripts/{third_party_script}", admin::third_party_scripts::destroy)
                         .middleware(require_password);
-                    route
-                        .post("/webhooks/{webhook}/ping", admin::webhook_pings::store)
-                        .middleware(Throttle::per_minute(6).bucket("webhook-pings"));
                 });
 
             route

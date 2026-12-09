@@ -4,7 +4,7 @@ use laravel::time::Timestamp;
 use ts_rs::TS;
 
 /// An address told about content changes: each page created, updated, deleted or going live is
-/// POSTed there as signed JSON (see `support::webhooks`).
+/// POSTed there as signed JSON (see `crate::delivery`).
 #[model]
 #[derive(TS)]
 #[ts(export)]

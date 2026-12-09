@@ -4,8 +4,8 @@ use laravel::inertia;
 use laravel::prelude::*;
 use serde_json::json;
 
+use crate::delivery as webhooks;
 use crate::models::Webhook;
-use crate::support::webhooks;
 
 pub async fn store(webhook: Webhook) -> laravel::Result<Redirect> {
     webhooks::deliver(webhook, "ping", json!({ "message": "A test delivery from the CMS." })).await?;

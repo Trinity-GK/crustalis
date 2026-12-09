@@ -78,13 +78,6 @@ export const routes = {
     'admin.users.index': { methods: ['GET'], uri: '/admin/users' },
     'admin.users.store': { methods: ['POST'], uri: '/admin/users' },
     'admin.users.update': { methods: ['PUT'], uri: '/admin/users/{user}' },
-    'admin.webhook_pings.store': { methods: ['POST'], uri: '/admin/webhooks/{webhook}/ping' },
-    'admin.webhooks.create': { methods: ['GET'], uri: '/admin/webhooks/create' },
-    'admin.webhooks.destroy': { methods: ['DELETE'], uri: '/admin/webhooks/{webhook}' },
-    'admin.webhooks.edit': { methods: ['GET'], uri: '/admin/webhooks/{webhook}/edit' },
-    'admin.webhooks.index': { methods: ['GET'], uri: '/admin/webhooks' },
-    'admin.webhooks.store': { methods: ['POST'], uri: '/admin/webhooks' },
-    'admin.webhooks.update': { methods: ['PUT'], uri: '/admin/webhooks/{webhook}' },
     'api_docs.index': { methods: ['GET'], uri: '/api/openapi.json' },
     'api_docs.show': { methods: ['GET'], uri: '/api/docs' },
     'api_tokens.destroy': { methods: ['DELETE'], uri: '/settings/api-tokens/{personal_access_token}' },
@@ -227,6 +220,13 @@ export const routes = {
     'web_app.manifest': { methods: ['GET'], uri: '/manifest.webmanifest' },
     'web_app.offline': { methods: ['GET'], uri: '/offline' },
     'web_app.service_worker': { methods: ['GET'], uri: '/sw.js' },
+    'webhooks.admin.webhook_pings.store': { methods: ['POST'], uri: '/admin/webhooks/{webhook}/ping' },
+    'webhooks.admin.webhooks.create': { methods: ['GET'], uri: '/admin/webhooks/create' },
+    'webhooks.admin.webhooks.destroy': { methods: ['DELETE'], uri: '/admin/webhooks/{webhook}' },
+    'webhooks.admin.webhooks.edit': { methods: ['GET'], uri: '/admin/webhooks/{webhook}/edit' },
+    'webhooks.admin.webhooks.index': { methods: ['GET'], uri: '/admin/webhooks' },
+    'webhooks.admin.webhooks.store': { methods: ['POST'], uri: '/admin/webhooks' },
+    'webhooks.admin.webhooks.update': { methods: ['PUT'], uri: '/admin/webhooks/{webhook}' },
 } as const;
 
 export type RouteName = keyof typeof routes;

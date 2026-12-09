@@ -34,6 +34,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `previews` | Shareable links to a page's draft, made from a panel in its editor | [Preview links](content.md#preview-links) |
 | `calendar` | A month or week view of scheduled and published content; drag to reschedule | [Content calendar](content.md#content-calendar) |
 | `contact` | The contact form at `/contact` and its inbox under Admin → Messages; the forms module keeps its submissions here | [Contact form](content.md#contact-form) |
+| `webhooks` | Posts page and entry changes as signed JSON to addresses staff add | [Webhooks](content.md#webhooks) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
 ## What's in a module

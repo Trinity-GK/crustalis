@@ -1,8 +1,9 @@
 //! Outgoing webhooks: managed in the admin, told about content changes, signed, and never sent to
 //! private addresses.
 
-use app::models::{AuditLog, Page, User, Webhook};
-use app::support::webhooks::{self, DeliverWebhook};
+use app::models::{AuditLog, Page, User};
+use app::modules::webhooks::delivery::{self as webhooks, DeliverWebhook};
+use app::modules::webhooks::models::Webhook;
 use app::testing::sudo;
 use laravel::http::client;
 use laravel::model::create;
@@ -147,5 +148,39 @@ async fn hook_6_failures_are_retried_and_private_addresses_never_reached(app: Ap
     .assert_failed();
 
     http.assert_not_sent(|request| request.url().contains("169.254"));
+    Ok(())
+}
+
+#[test]
+fn hook_2_signatures_cover_the_timestamp_and_body() {
+    let signature = webhooks::signature("whsec_test", 1_700_000_000, r#"{"event":"page.updated"}"#);
+
+    assert!(signature.starts_with("t=1700000000,v1="));
+    assert_eq!(signature.len(), "t=1700000000,v1=".len() + 64);
+    assert_ne!(
+        signature,
+        webhooks::signature("whsec_test", 1_700_000_001, r#"{"event":"page.updated"}"#)
+    );
+    assert_ne!(
+        signature,
+        webhooks::signature("whsec_other", 1_700_000_000, r#"{"event":"page.updated"}"#)
+    );
+}
+
+fn switched_off() -> Application {
+    app::testing::with_module("webhooks", false).create()
+}
+
+#[laravel::test(app = switched_off)]
+async fn webhooks_switched_off_send_nothing(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    create!(Webhook::factory() { url: "https://hooks.example.com/cms" }).await?;
+    let queue = laravel::queue::fake();
+
+    Page::factory().create().await?;
+
+    queue.assert_nothing_pushed();
+    app.get("/admin/webhooks").acting_as(&admin).await.assert_not_found();
+
     Ok(())
 }

@@ -1,0 +1,17 @@
+{
+    "Add webhook": "Webhookを追加",
+    "Address": "アドレス",
+    "An https:// address on the internet. Private networks and this server are refused.": "インターネット上の https:// アドレス。プライベートネットワークやこのサーバーは指定できません。",
+    "Edit webhook: :name": "Webhookを編集: :name",
+    "Last delivery": "最後の配信",
+    "New secret": "新しいシークレット",
+    "New webhook": "新しいWebhook",
+    "No webhooks yet.": "Webhookはまだありません。",
+    "Nothing sent yet": "まだ送信されていません",
+    "Paused webhooks are sent nothing.": "一時停止中のWebhookには何も送信されません。",
+    "Remove the :name webhook?": "Webhook「:name」を削除しますか？",
+    "Secret copied.": "シークレットをコピーしました。",
+    "Send a test": "テスト送信",
+    "Signing secret": "署名シークレット",
+    "Webhooks": "Webhook"
+}

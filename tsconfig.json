@@ -41,6 +41,8 @@
         "modules/previews/resources/js/**/*.vue",
         "modules/contact/resources/js/**/*.ts",
         "modules/contact/resources/js/**/*.vue",
+        "modules/webhooks/resources/js/**/*.ts",
+        "modules/webhooks/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

@@ -1379,6 +1379,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-webhooks"
+version = "0.1.0"
+dependencies = [
+ "cms-kernel",
+ "hex",
+ "hmac 0.13.0",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "color_quant"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3346,6 +3362,7 @@ dependencies = [
  "cms-module-newsletter",
  "cms-module-previews",
  "cms-module-redirects",
+ "cms-module-webhooks",
  "constant_time_eq 0.6.2",
  "futures-util",
  "getrandom 0.3.4",
