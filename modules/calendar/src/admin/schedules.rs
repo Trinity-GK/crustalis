@@ -7,11 +7,11 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::http::precognition::Form;
-use crate::models::{Page, PageRevision, User};
-use crate::support::audit::Entry;
-use crate::support::content_cache;
-use crate::support::content_types::{self, Action};
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::{Page, PageRevision, User};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::content_cache;
+use cms_kernel::support::content_types::{self, Action};
 
 #[laravel::input]
 #[validate(authenticated)]

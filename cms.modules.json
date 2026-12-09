@@ -8,6 +8,7 @@
         "analytics",
         "link_checker",
         "redirects",
-        "import"
+        "import",
+        "calendar"
     ]
 }
