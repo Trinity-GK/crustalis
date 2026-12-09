@@ -8,6 +8,7 @@ The first release, to be tagged `v0.1.0`.
 
 ### Changed
 
+- The installable web app (manifest, icons, service worker, offline page) is a module, `web_app`, installed by default; `WEB_APP_ENABLED=false` makes the site a plain website. The site registers its worker only when the manifest is linked.
 - Webhooks are a module, `webhooks`, installed by default; `WEBHOOKS_ENABLED=false` stops deliveries too. URLs, the table and the permission (`settings.manage`) are unchanged. Scheduled publishing emits a `PageWentLive` event, and the SSRF guard modules use moved from `support::webhooks` to `support::public_urls`.
 - The contact form is a module, `contact`, installed by default, and the forms module requires it. Its permission is `contact.read` (was `messages.read`); a migration renames it in every role. In the data export, contact messages moved from `contact_messages` to `modules.contact`. **Upgrading:** a site whose `cms.modules.json` was set by hand runs `npm run module:add contact` to keep the form (the build says so if `forms` is installed without it).
 - A module's `requires` now only needs the other module installed, not listed before it: migrations run in name order either way.
@@ -22,6 +23,7 @@ The first release, to be tagged `v0.1.0`.
 
 ### Added
 
+- `Module::head`: fixed tags a module adds to the `<head>` of every site or admin page.
 - `Module::personal_data` and `Module::forget`: modules add what they keep about a person to their data export and delete it with their account. Comments and newsletter subscriptions now do both (they were missing from the export and stayed after an account was deleted).
 - `npm run setup`: sets a site up from a preset (`minimal`, `blog`, `site` or `everything`): a `.env` with a fresh key if there's none, the preset's modules and the migrations. `npm run module:preset <name>` switches an existing site.
 - Module manifests can declare `requires` and `conflicts`. `module:add` adds what a module requires first, `module:remove` refuses while another module requires it, and both builds check the same rules.

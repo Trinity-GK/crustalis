@@ -1,0 +1,14 @@
+{
+    "name": "web_app",
+    "description": "Makes the site an installable web app with an offline page.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["site"],
+    "env": {
+        "WEB_APP_ENABLED": {
+            "default": "true",
+            "description": "Offer the site as an installable app, with an offline page."
+        }
+    },
+    "tables": []
+}

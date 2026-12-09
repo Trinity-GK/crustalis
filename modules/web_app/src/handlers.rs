@@ -8,9 +8,9 @@ use laravel::prelude::*;
 use laravel::view;
 use serde_json::json;
 
-use crate::support::i18n::{self, LocaleConfig};
-use crate::support::og_images;
-use crate::support::settings;
+use cms_kernel::support::i18n::{self, LocaleConfig};
+use cms_kernel::support::og_images;
+use cms_kernel::support::settings;
 
 /// Icon sizes: the two the manifest needs, and Apple's home-screen size.
 const ICON_SIZES: [u32; 3] = [180, 192, 512];

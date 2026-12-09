@@ -68,6 +68,8 @@ pub fn configure() -> ApplicationBuilder {
             views.share("asset_url", config.section::<Cms>().asset_base());
             // Pages that modules add live in modules/<name>/; the root views look their files up here.
             views.share("module_pages", crate::modules::pages());
+            // Tags modules add to every page's <head> (`Module::head`), fixed when the app starts.
+            views.share("module_head", crate::modules::head(config));
         })
         .with_middleware(|middleware, config| {
             let proxies: Vec<String> = config

@@ -131,6 +131,12 @@ pub trait Module: Sync {
         None
     }
 
+    /// Tags for the `<head>` of every page of `bundle`, such as a web app manifest link: fixed HTML
+    /// the module writes, never built from input. Only added while the module is switched on.
+    fn head(&self, _bundle: Bundle) -> &'static str {
+        ""
+    }
+
     fn csp(&self, _bundle: Bundle) -> Csp {
         Csp::default()
     }
@@ -575,6 +581,12 @@ pub fn csp(bundle: Bundle) -> Csp {
     }
     merged.keep_https_origins("all");
     merged
+}
+
+/// The switched-on modules' `<head>` tags, by bundle (`site`, `admin`), for the root views.
+pub fn head(config: &Config) -> Value {
+    let tags = |bundle: Bundle| -> String { enabled(config).iter().map(|module| module.head(bundle)).collect() };
+    serde_json::json!({ "site": tags(Bundle::Site), "admin": tags(Bundle::Admin) })
 }
 
 /// The Vite entry of each module page, by bundle (`site`, `admin`) and component name, so the root

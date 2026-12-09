@@ -30,7 +30,7 @@ They share no JS or CSS. Shared code lives in `resources/js/shared`.
 | Route rules / ISR | The content cache |
 | Nuxt DevTools | Vue DevTools (Alt+Shift+D) in dev |
 
-Not there yet: a module system (icons, fonts, images as installable modules). See the [roadmap](roadmap.md).
+Optional features are modules ([modules.md](modules.md)): each adds its own pages, sidebar entries, overview cards, editor panels and `<head>` tags. Fonts and images are still part of the kernel; see the [roadmap](roadmap.md).
 
 ## Types from Rust
 

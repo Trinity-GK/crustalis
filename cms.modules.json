@@ -12,6 +12,7 @@
         "calendar",
         "previews",
         "contact",
-        "webhooks"
+        "webhooks",
+        "web_app"
     ]
 }

@@ -228,6 +228,8 @@ These come from the `contact` module; the forms module requires it.
 
 ## Installable site
 
+These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false`) the site is a plain website: no manifest, icons, worker or offline page.
+
 - **PWA-1** The site's app icons (180, 192 and 512 pixels) are drawn from the first letter of the site name; no other icon addresses exist.
 - **PWA-2** The site has a web app manifest (name and description from Settings, the default language, standalone display from `/`), so browsers offer to install it.
 - **PWA-3** In production the site registers a service worker that fetches every page from the network and shows a script-free offline page when that fails. It keeps only that page and hashed build files, never pages, so nothing a signed-in visitor saw stays on the device. The policy allows workers from the site itself only.

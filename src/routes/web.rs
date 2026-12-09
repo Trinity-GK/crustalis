@@ -10,7 +10,6 @@ use crate::http::handlers::{
     og_images, page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations, passkeys, password,
     password_confirmations, password_reset_links, password_resets, posts, profile, recovery_codes, registrations,
     search, seo, sessions, social_logins, tag_feeds, tags, two_factor, two_factor_challenges, two_factor_confirmations,
-    web_app,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -77,12 +76,6 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
         .middleware(Throttle::per_minute(60).bucket("og-images"));
     route.get("/api/docs", api_docs::show);
     route.get("/robots.txt", seo::robots);
-    route.get("/manifest.webmanifest", web_app::manifest);
-    route
-        .get("/icons/{icon}", web_app::icon)
-        .middleware(Throttle::per_minute(60).bucket("og-images"));
-    route.get("/sw.js", web_app::service_worker);
-    route.get("/offline", web_app::offline);
 
     route
         .get("/impersonate/{token}", impersonations::show)

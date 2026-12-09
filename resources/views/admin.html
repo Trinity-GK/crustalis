@@ -15,6 +15,8 @@
             })();
         </script>
         <meta name="referrer" content="strict-origin-when-cross-origin">
+        {#- Tags from switched-on modules (`Module::head`). -#}
+        {{ module_head.admin | safe }}
         <meta name="robots" content="noindex, nofollow">
 
         {#- Self-hosted fonts (src/support/fonts.rs): only the ones in use are preloaded. -#}

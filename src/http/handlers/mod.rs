@@ -40,4 +40,3 @@ pub mod tags;
 pub mod two_factor;
 pub mod two_factor_challenges;
 pub mod two_factor_confirmations;
-pub mod web_app;

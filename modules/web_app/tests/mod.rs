@@ -56,3 +56,20 @@ async fn pwa_3_the_worker_and_offline_page_work_under_the_policy(app: Applicatio
     assert!(offline.contains("<style nonce=\"") && !offline.contains("<style nonce=\"\""));
     assert!(!offline.contains("<script"));
 }
+
+#[laravel::test]
+async fn pwa_the_manifest_is_linked_from_every_page(app: Application) {
+    let html = app.get("/").await.text();
+    assert!(html.contains(r#"<link rel="manifest" href="/manifest.webmanifest">"#));
+}
+
+fn switched_off() -> Application {
+    app::testing::with_module("web_app", false).create()
+}
+
+#[laravel::test(app = switched_off)]
+async fn pwa_switched_off_the_site_is_a_plain_website(app: Application) {
+    app.get("/manifest.webmanifest").await.assert_not_found();
+    app.get("/sw.js").await.assert_not_found();
+    assert!(!app.get("/").await.text().contains("manifest.webmanifest"));
+}
