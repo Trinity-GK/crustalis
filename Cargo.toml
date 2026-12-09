@@ -48,6 +48,7 @@ htmd = "0.7.0"
 quick-xml = "0.38"
 zip = { version = "4", default-features = false, features = ["deflate"] }
 futures-util = { version = "0.3.34", default-features = false }
+scraper = "0.29.0"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [build-dependencies]

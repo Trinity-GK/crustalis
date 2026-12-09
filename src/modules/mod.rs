@@ -25,6 +25,7 @@ use crate::models::Permission;
 use crate::support::i18n::Bundle;
 
 pub use crate::support::blocks::{Block, Fields, escape};
+pub use crate::support::content_checks::{Content, Problem};
 pub use settings::Setting;
 
 // Written by build.rs: `pub mod <name>;` per installed module, `INSTALLED` and `PAGES`.
@@ -95,6 +96,13 @@ pub trait Module: Sync {
         Vec::new()
     }
 
+    /// Problems in a page or entry before it's published, listed in the editor's Checks panel with
+    /// the core's (see `support::content_checks`). `content.html` is the body as the site renders
+    /// it; put the module's message and hint in its `lang/<locale>/server.json`.
+    fn content_checks(&self, _content: &Content) -> Vec<Problem> {
+        Vec::new()
+    }
+
     /// Whether the module serves the site's home page. The core then leaves `/` out, and the module
     /// adds it in [`Module::routes`] where `role.serves_site()`. Only one enabled module should.
     fn serves_home(&self) -> bool {
@@ -149,6 +157,15 @@ impl std::fmt::Display for ModuleCheck {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}: {}", self.module, self.message)
     }
+}
+
+/// What the enabled modules' [`Module::content_checks`] find in a page or entry.
+pub fn content_problems(content: &Content, config: &Config) -> Vec<Problem> {
+    INSTALLED
+        .iter()
+        .filter(|module| module.enabled(config))
+        .flat_map(|module| module.content_checks(content))
+        .collect()
 }
 
 /// Every installed module's checks; a switched-off module gets one note instead.

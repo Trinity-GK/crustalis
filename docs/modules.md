@@ -78,6 +78,7 @@ modules/examples/
 | `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
 | `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
 | `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `crate::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
+| `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |
 
 ### Permissions
 
@@ -157,6 +158,22 @@ let featured = fields.toggle("featured");
 ```
 
 The same declarations and kinds as settings. The page form shows a section per module, the save checks every value (errors are keyed `fields.<module>.<key>`) and stores it in `page_fields` (page, module, key, value). The site's page component gets `{ module: { key: value } }` as `fields`, with defaults for what was never saved. Edits that wait for approval carry the title, slug, excerpt and body only; fields change when someone who can publish saves. A removed module's values, and those of a field a module no longer declares, stay in the table and are never read. Blocks and fields work whenever the module is installed, switched on or not, so content doesn't change shape with an env var.
+
+### Content checks
+
+```rust
+fn content_checks(&self, content: &Content) -> Vec<Problem> {
+    content
+        .select("p")
+        .iter()
+        .any(|p| p.text().collect::<String>().contains("TODO"))
+        .then(|| Problem::warning("reviews-todo", "The body has a TODO left in it.", "Finish it before publishing."))
+        .into_iter()
+        .collect()
+}
+```
+
+`content.html` is the body as the site renders it (a `scraper::Html`), `content.select(css)` finds elements in it and `content.draft` has the title, excerpt and search fields. A `Problem::error` makes publishing ask first, or fail where the site blocks publishing with errors; a `Problem::warning` is only listed. Name rules `<module>-<what>`, and put the message and hint in the module's `lang/<locale>/server.json`; `:name` placeholders are filled from `.with("name", value)`. Only modules that are switched on are asked. The rules run synchronously; the examples module's `examples-placeholder` is a working one ([content.md](content.md#checks-before-publishing)).
 
 Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler path without `app::modules::`, so `examples::admin::chat::index` is `route('examples.admin.chat.index')`.
 

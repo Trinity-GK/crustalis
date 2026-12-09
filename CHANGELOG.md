@@ -48,6 +48,8 @@ The first release, to be tagged `v0.1.0`.
 - Editing locks: one editor at a time per page or entry, with "Take over", locks that lapse when the editor leaves or goes idle, and saves refused when the page changed since it was opened.
 - Importing from WordPress (a WXR export) and Markdown files with front matter: pages, posts, dates, parents, tags, authors, featured and inline images, and redirects from the old addresses. A dry-run summary first, then a queued run with progress under Admin → Import (new `content.import` permission), or `import:wordpress` / `import:markdown` on the server. Safe to re-run. See docs/importing.md.
 
+- Content checks before publishing: a Checks panel in the page and entry editors lists missing alt text, skipped headings, vague or empty links, search titles and descriptions that don't fit, long paragraphs, a missing share image and links to missing or unpublished pages, each with a severity and a fix hint. Publishing with errors asks first, or is refused when Admin → Settings says so (imports then keep such items as drafts). Modules add rules with `content_checks()`.
+
 ### Upgrade notes
 
 For installs running an earlier checkout of `main`:

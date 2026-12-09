@@ -29,6 +29,8 @@ pub struct SettingsInput {
     heading_font: Option<String>,
     /// Left out, the current choice stays.
     analytics: Option<bool>,
+    /// Left out, the current choice stays.
+    block_publishing_with_errors: Option<bool>,
 }
 
 pub async fn edit(user: Authenticated<User>) -> laravel::Result<Page> {
@@ -78,6 +80,9 @@ pub async fn update(
         body_font,
         heading_font,
         analytics: input.analytics.unwrap_or(current.analytics),
+        block_publishing_with_errors: input
+            .block_publishing_with_errors
+            .unwrap_or(current.block_publishing_with_errors),
     })
     .await?;
 

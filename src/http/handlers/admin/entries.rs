@@ -12,12 +12,13 @@ use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::events::ContentChanged;
-use crate::http::handlers::admin::pages::escape_like;
+use crate::http::handlers::admin::pages::{draft, escape_like, saved_draft};
 use crate::http::precognition::Form;
 use crate::models::{Page as CmsPage, PageLock, PageRevision, PageStatus, User};
 use crate::support::audit::Entry;
+use crate::support::content_checks::{self, Draft};
 use crate::support::content_types::{self, Action, ContentType};
-use crate::support::{content_cache, seo, tags};
+use crate::support::{content_cache, seo, settings, tags};
 
 #[laravel::input(fills = CmsPage)]
 #[validate(authenticated)]
@@ -177,6 +178,8 @@ pub async fn create(Authenticated(user): Authenticated<User>, Params(key): Param
             "tags" => Vec::<String>::new(),
             "revisions" => Vec::<PageRevision>::new(),
             "canPublish" => kind.allows(&user, Action::Publish).await?,
+            "checks" => Vec::<content_checks::Problem>::new(),
+            "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
         },
     ))
 }
@@ -195,6 +198,9 @@ pub async fn store(
 
     let fields = kind.check(&input.fields)?;
     seo::check_share_image(input.seo_image_id).await?;
+    if input.status == PageStatus::Published {
+        content_checks::guard_publishing(draft!(input)).await?;
+    }
     let published_at = match input.status {
         PageStatus::Published => Some(input.published_at.unwrap_or_else(|| laravel::now().timestamp())),
         PageStatus::Draft => None,
@@ -250,6 +256,8 @@ pub async fn edit(
             "tags" => item.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
             "seoImage" => seo::share_image_thumb(item.seo_image_id).await?,
             "previews" => crate::http::handlers::admin::page_previews::listed(item.id).await?,
+            "checks" => content_checks::run(saved_draft(&item)).await?,
+            "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
             "entry" => item,
             revisions,
             "canPublish" => kind.allows(&user, Action::Publish).await?,
@@ -276,6 +284,9 @@ pub async fn update(
     let fields = kind.check(&input.fields)?;
     seo::check_share_image(input.seo_image_id).await?;
     PageLock::check_save(&item, &user, input.version).await?;
+    if input.status == PageStatus::Published {
+        content_checks::guard_publishing(draft!(input)).await?;
+    }
     let published_at = match input.status {
         PageStatus::Published => Some(
             input

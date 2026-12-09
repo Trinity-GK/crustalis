@@ -8,4 +8,9 @@ bodyFont: string, headingFont: string,
 /**
  * Count page views (see `support::analytics`).
  */
-analytics: boolean, };
+analytics: boolean, 
+/**
+ * Refuse to publish while the content checks find errors, rather than asking (see
+ * `support::content_checks`).
+ */
+blockPublishingWithErrors: boolean, };

@@ -289,6 +289,9 @@ fn admin(route: &mut Router) {
             route
                 .post("/markdown-previews", admin::markdown_previews::store)
                 .middleware(Throttle::per_minute(120).bucket("markdown-previews"));
+            route
+                .post("/content-checks", admin::content_checks::store)
+                .middleware(Throttle::per_minute(120).bucket("content-checks"));
             route.get("/media-library", admin::media_library::index);
             route.get("/page-search", admin::page_search::index);
             route.get("/calendar", admin::calendar::index);

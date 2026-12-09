@@ -9,6 +9,7 @@ export const routes = {
     'admin.contact_messages.destroy': { methods: ['DELETE'], uri: '/admin/messages/{contact_message}' },
     'admin.contact_messages.index': { methods: ['GET'], uri: '/admin/messages' },
     'admin.contact_messages.show': { methods: ['GET'], uri: '/admin/messages/{contact_message}' },
+    'admin.content_checks.store': { methods: ['POST'], uri: '/admin/content-checks' },
     'admin.content_import_runs.store': { methods: ['POST'], uri: '/admin/imports/{content_import}/run' },
     'admin.content_imports.index': { methods: ['GET'], uri: '/admin/imports' },
     'admin.content_imports.show': { methods: ['GET'], uri: '/admin/imports/{content_import}' },

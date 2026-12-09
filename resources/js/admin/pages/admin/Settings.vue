@@ -24,6 +24,7 @@ const form = useForm('put', '/admin/settings', {
     body_font: props.settings.bodyFont,
     heading_font: props.settings.headingFont,
     analytics: props.settings.analytics,
+    block_publishing_with_errors: props.settings.blockPublishingWithErrors,
 });
 
 // The families configured in vite.config.ts (self-hosted at build time), plus the visitor's own
@@ -78,6 +79,16 @@ useUnsavedChanges(form);
             :error="form.errors.analytics"
         >
             <USwitch v-model="form.analytics" :label="t('Count page views')" />
+        </UFormField>
+        <UFormField
+            name="block_publishing_with_errors"
+            :help="t('Off, the editor asks before publishing a page whose checks found errors.')"
+            :error="form.errors.block_publishing_with_errors"
+        >
+            <USwitch
+                v-model="form.block_publishing_with_errors"
+                :label="t('Block publishing while the checks find errors')"
+            />
         </UFormField>
         <UButton type="submit" :label="t('Save settings')" :loading="form.processing" />
     </form>

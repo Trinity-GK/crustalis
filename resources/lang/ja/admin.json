@@ -509,5 +509,14 @@
     ":done of :total imported": ":total 件中 :done 件を取り込みました",
     "Images that couldn't be imported": "取り込めなかった画像",
     "Start the import": "取り込みを開始",
-    "Site": "サイト"
+    "Site": "サイト",
+    "Errors: :count": "エラー：:count 件",
+    "Warnings: :count": "警告：:count 件",
+    "Block publishing while the checks find errors": "チェックでエラーがある間は公開できないようにする",
+    "Fix the errors before publishing.": "公開する前にエラーを直してください。",
+    "Keep editing": "編集を続ける",
+    "Off, the editor asks before publishing a page whose checks found errors.": "オフの場合、チェックでエラーが見つかったページを公開する前に確認します。",
+    "Publish anyway": "このまま公開する",
+    "Publish with errors?": "エラーがあるまま公開しますか？",
+    "The checks found :count errors. Visitors will see the page as it is.": "チェックで :count 件のエラーが見つかりました。訪問者には今のままのページが表示されます。"
 }
