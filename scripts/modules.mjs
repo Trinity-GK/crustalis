@@ -97,11 +97,11 @@ function syncCargo(names) {
     if (next !== text) writeFileSync(path, next.replaceAll('\n', newline));
 }
 
-/** Formats the JSON this script wrote the way `npm run check` expects. */
+/** Formats the files this script wrote the way `npm run check` expects. */
 function format() {
     const vp = join(root, 'node_modules', 'vite-plus', 'bin', 'vp');
     if (existsSync(vp)) {
-        execFileSync(process.execPath, [vp, 'fmt', LIST, 'tsconfig.json'], { stdio: 'ignore' });
+        execFileSync(process.execPath, [vp, 'fmt', LIST, 'tsconfig.json', 'Cargo.toml'], { stdio: 'ignore' });
     }
 }
 

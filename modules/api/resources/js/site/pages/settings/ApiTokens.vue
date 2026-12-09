@@ -12,7 +12,7 @@ import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
 import { formatDate, useI18n } from '@/shared/i18n';
-import type { ApiToken } from '@/shared/types';
+import type { PersonalAccessToken as ApiToken } from '@/shared/types';
 
 defineProps<{ tokens: ApiToken[]; abilities: string[]; createdToken: string | null }>();
 

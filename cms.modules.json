@@ -1,6 +1,7 @@
 {
     "modules": [
         "examples",
+        "contact",
         "forms",
         "newsletter",
         "comments",
@@ -11,7 +12,6 @@
         "import",
         "calendar",
         "previews",
-        "contact",
         "webhooks",
         "web_app",
         "api",

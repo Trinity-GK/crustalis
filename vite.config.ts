@@ -42,6 +42,7 @@ export default defineConfig({
         ignorePatterns: [
             '**/*.md',
             'resources/views/**',
+            'storage/**',
             'auto-imports.d.ts',
             'components.d.ts',
             'resources/js/shared/generated/**',
