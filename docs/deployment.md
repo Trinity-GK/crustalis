@@ -105,6 +105,23 @@ docker compose --env-file docker/compose.env run --rm -it admin app user:create-
 
 Site at http://localhost:8000, admin at http://admin.localhost:8001/admin. Services: `db`, `redis`, `migrate` (one-off), `site`, `admin`, `worker`, `scheduler`, `ssr`, `reverb`, and optional `pgbouncer` (profile). It uses the same ports as `npm run dev`, so run one or the other.
 
+## Prebuilt images
+
+Building the image compiles Rust: minutes, and more memory than a small server has. Build on your own machine instead and let the server pull:
+
+```sh
+npm run images:push                          # ghcr.io/<owner>/<repo>:<git tag or commit>, and :latest
+npm run images:push -- ghcr.io/acme/site --tag v1.2.0
+```
+
+It builds this checkout as it is (its modules and your own code) for `linux/amd64`, as two images: `<name>` (site, admin, worker, scheduler, migrations) and `<name>-ssr`. Pushing to GitHub's registry needs a token that may write packages: `gh auth refresh -s write:packages`, then `gh auth token | docker login ghcr.io -u <your GitHub login> --password-stdin`. A private repository's images are private too, so the server needs a read token (`docker login ghcr.io` there, with a token that has `read:packages`).
+
+Then deploy without building:
+
+- **Docker Compose** (and the [one-server setup](#one-server-with-https)): set `APP_IMAGE=ghcr.io/acme/site:v1.2.0` and `SSR_IMAGE=ghcr.io/acme/site-ssr:v1.2.0` in `docker/compose.env`, then `docker compose --env-file docker/compose.env pull` and `up -d --no-build`.
+- **Fly.io**: `fly deploy --config deploy/fly/site.toml --image <image>` (and the same for admin and ssr). Fly pulls public images; for a private one, push to Fly's own registry instead: `fly auth docker`, then `npm run images:push -- registry.fly.io/<app>`.
+- **Render and Railway**: make the services image-backed (Render: an "Existing image" service; Railway: a Docker image source) with the image and registry credentials.
+
 ## On any platform
 
 | Service | Command / role |

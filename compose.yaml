@@ -22,7 +22,8 @@ x-app: &app
     build:
         context: .
         target: runtime
-    image: laravel-rust-cms:latest
+    # APP_IMAGE in compose.env: a prebuilt image (npm run images:push) to pull instead of building.
+    image: ${APP_IMAGE:-laravel-rust-cms:latest}
     restart: unless-stopped
     # Everything in compose.env reaches the app (module switches, backups, Sentry, schedules...);
     # the values below are derived for the containers and win over it.
@@ -212,7 +213,7 @@ services:
         build:
             context: .
             dockerfile: docker/ssr.Dockerfile
-        image: laravel-rust-cms-ssr:latest
+        image: ${SSR_IMAGE:-laravel-rust-cms-ssr:latest}
         restart: unless-stopped
 
     admin:

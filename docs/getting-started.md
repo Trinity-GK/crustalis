@@ -30,13 +30,14 @@ npm run setup                                  # pick a preset: minimal, blog, s
 
 `npm run setup` makes the `.env` with a new `APP_KEY`, installs the preset's modules and runs the migrations. Set `APP_NAME` in `.env`. Put the site's own code in its own modules (`npm run make:module`) and in `resources/`, and leave the kernel alone: then updates merge cleanly.
 
-To take in a CMS update, read its [CHANGELOG](../CHANGELOG.md) entry, then merge:
+To take in a CMS update, back up the database, then:
 
 ```sh
-git fetch upstream --tags
-git merge upstream/main          # or a release: git merge v1.0.0
+npm run cms:update               # the newest release; --to v1.2.0 for another, --to main for unreleased work
 npm run ci                       # format, lint, tests, audit and browser tests
 ```
+
+`cms:update` fetches `upstream`, shows the [CHANGELOG](../CHANGELOG.md) since your version with its upgrade notes and asks before merging. Then it installs packages, installs anything a module now requires, and runs the migrations. If the merge stops on conflicts, fix them and commit, then run `npm install` and `cargo run -- migrate` yourself.
 
 `npm run dev` uses ports 8000 and 8001 in every copy, so run one site's dev servers at a time.
 

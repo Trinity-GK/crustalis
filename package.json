@@ -34,7 +34,9 @@
         "module:remove": "node scripts/modules.mjs remove",
         "module:preset": "node scripts/modules.mjs preset",
         "module:set": "node scripts/modules.mjs set",
-        "setup": "node scripts/setup.mjs"
+        "setup": "node scripts/setup.mjs",
+        "cms:update": "node scripts/update.mjs",
+        "images:push": "node scripts/images.mjs"
     },
     "dependencies": {
         "@iconify-json/lucide": "^1.2.164",

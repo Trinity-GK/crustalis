@@ -16,7 +16,7 @@ Each release is a git tag (`v1.0.0`) with its CHANGELOG section as the release n
 
 1. **Read** the CHANGELOG from your version up to the new one, above all the **Upgrade notes**.
 2. **Back up**: Admin → System → Back up now, or `backup:run`. Download it somewhere safe (see [deployment.md](deployment.md#backups)).
-3. **Update the code**: `git fetch --tags && git checkout v1.0.0` (or merge the tag into your fork). Fix any conflicts in files you've changed yourself.
+3. **Update the code**: in a site made with create-cms, `npm run cms:update` merges the newest release from `upstream` and, on your machine, also installs packages and runs the migrations (see [getting-started.md](getting-started.md#a-new-site-from-the-cms)). Otherwise `git fetch --tags && git merge v1.0.0`. Fix any conflicts in files you've changed yourself.
 4. **Settings**: add new variables from [.env.example](../.env.example) or [docker/compose.env.example](../docker/compose.env.example) if the notes say so.
 5. **Build and migrate**: `docker compose build` then `docker compose up -d`. The one-off `migrate` service runs `migrate --force` before the app starts. Without Compose: `npm ci && npm run build:ssr`, `cargo build --release`, then `migrate --force`, then restart the site, admin, worker, scheduler and SSR processes.
 6. **Check**: `doctor` reports configuration problems; open the site and the admin.
