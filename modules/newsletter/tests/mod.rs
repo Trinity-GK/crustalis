@@ -1,0 +1,392 @@
+//! The newsletter module: double opt-in sign-up, unsubscribing, campaigns, sending and CSV.
+
+use app::models::{Page, User};
+use app::modules::newsletter::delivery::SendCampaignBatch;
+use app::modules::newsletter::mail::{CampaignEmail, ConfirmSubscriptionEmail};
+use app::modules::newsletter::models::{Campaign, Subscriber};
+use app::support::honeypot;
+use app::testing::{staff_with, with_module};
+use laravel::http::client::Attachment;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+use laravel::{mail, queue};
+
+/// A token issued long enough ago to pass the honeypot's timing check.
+fn form_token() -> String {
+    let issued = laravel::now().timestamp().as_second() - 10;
+    laravel::crypt::encrypt_string(&issued.to_string()).unwrap()
+}
+
+async fn manager() -> laravel::Result<User> {
+    staff_with(&["admin.access", "newsletter.manage"]).await
+}
+
+async fn subscriber(email: &str) -> laravel::Result<Subscriber> {
+    Ok(Subscriber::first_where(Subscriber::email.eq(email))
+        .await?
+        .expect("the subscriber exists"))
+}
+
+#[laravel::test]
+async fn newsletter_1_sign_up_needs_the_confirmation_link(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+
+    app.get("/newsletter?source=block")
+        .await
+        .assert_inertia()
+        .component("newsletter/Show")
+        .equals("source", "block")
+        .has("honeypot.token");
+
+    app.post("/newsletter/subscriptions")
+        .json(json!({ "email": "Ada@Example.com", "source": "block", "form_token": form_token() }))
+        .await
+        .assert_redirect();
+
+    let ada = subscriber("ada@example.com").await?;
+    assert_eq!(ada.status, "pending");
+    assert_eq!(ada.source, "block");
+    assert_eq!(ada.locale, "en");
+    mail.assert_queued_where::<ConfirmSubscriptionEmail>(|queued| {
+        queued.has_to("ada@example.com")
+            && queued
+                .mailable()
+                .url
+                .ends_with(&format!("/newsletter/confirm/{}", ada.token))
+    });
+
+    app.get(format!("/newsletter/confirm/{}", ada.token))
+        .await
+        .assert_inertia()
+        .component("newsletter/Status")
+        .equals("message", "You're subscribed. Thanks!");
+    let ada = subscriber("ada@example.com").await?;
+    assert_eq!(ada.status, "confirmed");
+    assert!(ada.confirmed_at.is_some());
+
+    // Signing up again doesn't say the address is known, and doesn't email a confirmed subscriber.
+    app.post("/newsletter/subscriptions")
+        .json(json!({ "email": "ada@example.com", "form_token": form_token() }))
+        .await
+        .assert_redirect();
+    mail.assert_queued_times::<ConfirmSubscriptionEmail>(1);
+    assert_eq!(subscriber("ada@example.com").await?.status, "confirmed");
+
+    app.get("/newsletter/confirm/not-a-token")
+        .await
+        .assert_inertia()
+        .equals(
+            "message",
+            "This link doesn't work anymore. Sign up again to get a new one.",
+        );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn newsletter_2_bots_are_turned_away(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+
+    app.post("/newsletter/subscriptions")
+        .json(json!({ "email": "bot@example.com", honeypot::FIELD: "http://spam.example", "form_token": form_token() }))
+        .await
+        .assert_invalid(&["form_token"]);
+    app.post("/newsletter/subscriptions")
+        .json(json!({ "email": "bot@example.com", "form_token": honeypot::issue()?.token }))
+        .await
+        .assert_invalid(&["form_token"]);
+    app.post("/newsletter/subscriptions")
+        .json(json!({ "email": "not an address", "form_token": form_token() }))
+        .await
+        .assert_invalid(&["email"]);
+
+    assert_eq!(Subscriber::query().count().await?, 0);
+    mail.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn newsletter_3_one_click_unsubscribe_counts_for_the_campaign(app: Application) -> laravel::Result<()> {
+    let ada = Subscriber::factory().create().await?;
+    let campaign = create!(Campaign::factory() { status: "sent" }).await?;
+
+    app.get(format!(
+        "/newsletter/unsubscribe/{}?campaign={}",
+        ada.token, campaign.id
+    ))
+    .await
+    .assert_inertia()
+    .component("newsletter/Unsubscribe")
+    .equals("subscribed", true);
+    // Opening the link alone (a link scanner) changes nothing.
+    assert_eq!(subscriber(&ada.email).await?.status, "confirmed");
+
+    app.post(format!(
+        "/newsletter/unsubscribe/{}?campaign={}",
+        ada.token, campaign.id
+    ))
+    .form([("List-Unsubscribe", "One-Click")])
+    .await
+    .assert_redirect();
+    let ada = subscriber(&ada.email).await?;
+    assert_eq!(ada.status, "unsubscribed");
+    assert!(ada.unsubscribed_at.is_some());
+    assert_eq!(Campaign::find_or_fail(campaign.id).await?.unsubscribed_count, 1);
+
+    // Twice is still once.
+    app.post(format!(
+        "/newsletter/unsubscribe/{}?campaign={}",
+        ada.token, campaign.id
+    ))
+    .await
+    .assert_redirect();
+    assert_eq!(Campaign::find_or_fail(campaign.id).await?.unsubscribed_count, 1);
+    app.post("/newsletter/unsubscribe/unknown").await.assert_redirect();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn newsletter_4_staff_write_preview_and_test_campaigns(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let manager = manager().await?;
+
+    app.post("/admin/newsletter/campaigns")
+        .acting_as(&manager)
+        .json(json!({ "subject": "June news", "body": "## Hello\n\nWe **shipped**.\n\n<script>x</script>", "locale": "ja" }))
+        .await
+        .assert_redirect();
+    let campaign = Campaign::query().first().await?.expect("it was created");
+    assert_eq!(campaign.locale.as_deref(), Some("ja"));
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "newsletter.campaign_created", "subject_id": campaign.id }),
+    )
+    .await;
+
+    Subscriber::factory().create().await?;
+    create!(Subscriber::factory() { locale: "ja" }).await?;
+    create!(Subscriber::factory() { locale: "ja", status: "pending" }).await?;
+
+    app.get(format!("/admin/newsletter/campaigns/{}", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .component("admin/newsletter/Preview")
+        .equals("audience", 1)
+        .satisfies("html", |html: String| {
+            html.contains("<strong>shipped</strong>") && !html.contains("<script")
+        });
+
+    app.post(format!("/admin/newsletter/campaigns/{}/test", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    mail.assert_queued_where::<CampaignEmail>(|queued| {
+        queued.has_to(&manager.email) && queued.subject().contains("June news")
+    });
+
+    app.post("/admin/newsletter/campaigns")
+        .acting_as(&manager)
+        .json(json!({ "subject": "", "body": "", "locale": "xx" }))
+        .await
+        .assert_invalid(&["subject", "body"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn newsletter_5_sending_queues_batches_to_confirmed_subscribers(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let manager = manager().await?;
+    let campaign = create!(Campaign::factory() { locale: Some("en".to_owned()) }).await?;
+    Subscriber::factory().count(2).create().await?;
+    create!(Subscriber::factory() { locale: "ja" }).await?;
+
+    app.post(format!("/admin/newsletter/campaigns/{}/delivery", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+
+    let campaign = Campaign::find_or_fail(campaign.id).await?;
+    assert_eq!(campaign.status, "sending");
+    assert_eq!(campaign.recipients, 2);
+    queue.assert_pushed_where::<SendCampaignBatch>(|job| job.campaign.id == campaign.id);
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "newsletter.campaign_sent", "subject_id": campaign.id }),
+    )
+    .await;
+
+    // A sent campaign is no longer a draft: no second send, no edits.
+    app.post(format!("/admin/newsletter/campaigns/{}/delivery", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    queue.assert_pushed_times::<SendCampaignBatch>(1);
+    app.get(format!("/admin/newsletter/campaigns/{}/edit", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn newsletter_6_a_batch_emails_each_subscriber_with_their_own_link(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let queue = queue::fake();
+    let campaign = create!(Campaign::factory() { status: "sending", locale: Some("en".to_owned()) }).await?;
+    let first = Subscriber::factory().create().await?;
+    let second = Subscriber::factory().create().await?;
+    create!(Subscriber::factory() { locale: "ja" }).await?;
+    create!(Subscriber::factory() { status: "unsubscribed" }).await?;
+
+    app.job(SendCampaignBatch {
+        campaign: campaign.clone(),
+    })
+    .await
+    .assert_succeeded();
+
+    mail.assert_sent_times::<CampaignEmail>(2);
+    for subscriber in [&first, &second] {
+        mail.assert_sent_where::<CampaignEmail>(|sent| {
+            sent.has_to(&subscriber.email)
+                && sent.mailable().unsubscribe_url.contains(&format!(
+                    "/newsletter/unsubscribe/{}?campaign={}",
+                    subscriber.token, campaign.id
+                ))
+                && sent
+                    .html()
+                    .is_some_and(|html| html.contains("<strong>three</strong>") && html.contains("Unsubscribe"))
+        });
+    }
+    let campaign = Campaign::find_or_fail(campaign.id).await?;
+    assert_eq!(
+        (campaign.status.as_str(), campaign.sent_count, campaign.failed_count),
+        ("sent", 2, 0)
+    );
+    assert!(campaign.finished_at.is_some());
+    // The list was shorter than a batch, so there's no next one.
+    queue.assert_nothing_pushed();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn newsletter_7_csv_import_and_export_need_their_own_permission(app: Application) -> laravel::Result<()> {
+    let manager = manager().await?;
+    let exporter = staff_with(&["admin.access", "newsletter.manage", "newsletter.export"]).await?;
+    create!(Subscriber::factory() { email: "=cmd@example.com" }).await?;
+
+    app.get("/admin/newsletter/subscribers/export")
+        .acting_as(&manager)
+        .await
+        .assert_forbidden();
+    app.post("/admin/newsletter/subscribers/import")
+        .acting_as(&manager)
+        .attach(
+            "file",
+            Attachment::from_data(b"email\nnew@example.com\n".to_vec(), "list.csv"),
+        )
+        .await
+        .assert_forbidden();
+
+    let csv = app
+        .get("/admin/newsletter/subscribers/export")
+        .acting_as(&exporter)
+        .await
+        .text();
+    assert!(csv.starts_with("email,locale,status,source,consented_at"));
+    assert!(csv.contains("'=cmd@example.com,en,confirmed"));
+
+    app.post("/admin/newsletter/subscribers/import")
+        .acting_as(&exporter)
+        .attach(
+            "file",
+            Attachment::from_data(
+                b"Email,Locale,Status\nnew@example.com,ja,confirmed\n=cmd@example.com,en,confirmed\nbroken,en,\n\"other@example.com\",xx,\n".to_vec(),
+                "list.csv",
+            ),
+        )
+        .await
+        .assert_redirect();
+
+    let new = subscriber("new@example.com").await?;
+    assert_eq!(
+        (new.locale.as_str(), new.status.as_str(), new.source.as_str()),
+        ("ja", "confirmed", "import")
+    );
+    let other = subscriber("other@example.com").await?;
+    assert_eq!((other.locale.as_str(), other.status.as_str()), ("en", "pending"));
+    assert_eq!(Subscriber::query().count().await?, 3);
+    app.assert_database_has("audit_logs", json!({ "event": "newsletter.imported" }))
+        .await;
+    app.assert_database_has("audit_logs", json!({ "event": "newsletter.exported" }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn newsletter_8_only_staff_with_the_permission_see_the_list(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let customer = User::factory().create().await?;
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let ada = Subscriber::factory().create().await?;
+
+    app.get("/admin/newsletter").await.assert_redirect_to("/login");
+    for user in [&editor, &customer] {
+        app.get("/admin/newsletter").acting_as(user).await.assert_forbidden();
+        app.get("/admin/newsletter/campaigns")
+            .acting_as(user)
+            .await
+            .assert_forbidden();
+    }
+    app.get("/admin/newsletter?status=confirmed")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("admin/newsletter/Subscribers")
+        .equals("subscribers.data.0.email", ada.email.as_str())
+        .equals("counts.confirmed", 1)
+        .missing("subscribers.data.0.token");
+
+    app.delete(format!("/admin/newsletter/subscribers/{}", ada.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+    assert_eq!(Subscriber::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn newsletter_9_a_block_links_to_the_sign_up(app: Application) -> laravel::Result<()> {
+    create!(Page::factory().published() {
+        slug: "about",
+        body: "```newsletter\ntext: Monthly <b>news</b>.\nbutton: Subscribe\n```",
+    })
+    .await?;
+
+    app.get("/pages/about")
+        .await
+        .assert_inertia()
+        .satisfies("bodyHtml", |html: String| {
+            html.contains(r#"<p class="newsletter-block-text">Monthly &lt;b&gt;news&lt;/b&gt;.</p>"#)
+                && html.contains(r#"href="/newsletter?source=block""#)
+        });
+
+    Ok(())
+}
+
+#[laravel::test(app = newsletter_off)]
+async fn newsletter_10_the_module_can_be_switched_off(app: Application) {
+    app.get("/newsletter").await.assert_not_found();
+    app.get("/admin/newsletter").await.assert_not_found();
+}
+
+fn newsletter_off() -> Application {
+    with_module("newsletter", false).create()
+}

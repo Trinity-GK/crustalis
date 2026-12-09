@@ -113,6 +113,25 @@ button: Request a quote
 
 Answers are checked on the server against the form's fields: required fields, valid email addresses and numbers, choices from the list, up to 255 characters of text and 5,000 of long text. Bots are kept out by the same honeypot and timing check as the contact form, and by a rate limit of five a minute per visitor. Submissions land in the same inbox as contact messages, marked with the form's name and showing each answer under its label. They are also emailed to the form's notification addresses. The visitor then sees the form's success message. Removing the module leaves its submissions in the inbox.
 
+## Newsletter
+
+The `newsletter` module (`NEWSLETTER_ENABLED`; [modules/newsletter](../modules/newsletter)) keeps a mailing list and sends campaigns to it. Visitors sign up at `/newsletter`, or from a page with a `newsletter` block, which shows a button to it:
+
+````markdown
+```newsletter
+text: One email a month with what's new.
+button: Subscribe
+```
+````
+
+Signing up takes double opt-in: the address gets a confirmation link, and only confirmed subscribers get campaigns. Each subscriber keeps their language (the site's language when they signed up) and a consent record: when they agreed and where (`/newsletter`, `block` or `import`). Signing up again never tells anyone whether an address is already on the list. The form has the same honeypot, timing check, optional Turnstile and per-visitor rate limit as the contact form.
+
+Every campaign email has the subscriber's own unsubscribe link and `List-Unsubscribe` and `List-Unsubscribe-Post` headers, so mail apps can unsubscribe in one click. Opening the link shows a button, so a link scanner can't unsubscribe anyone.
+
+Staff with `newsletter.manage` see the subscribers under Admin → Newsletter, filtered by status and searched by email. Deleting a subscriber erases them and their consent record. Under Campaigns, they write a campaign in Markdown for one language or all, preview it, send themselves a test, then send it to every confirmed subscriber in that language. The queue sends `NEWSLETTER_PER_MINUTE` emails (60 by default) a minute, in batches. A campaign counts emails sent and failed, and the people who unsubscribed with its link. It adds no tracking pixels and doesn't rewrite links. Once sent, a campaign can't be edited, deleted or sent again. Creating, saving, deleting and sending campaigns, deleting subscribers, and imports and exports are recorded in the audit log.
+
+Importing and exporting the list as CSV also needs `newsletter.export`. The export has every subscriber with their consent record. Cells that start with `=`, `+`, `-` or `@` get a leading `'`, so a spreadsheet doesn't run them. An import needs an `email` column and may have `locale` and `status`. A row is confirmed only if its status says `confirmed`; otherwise it's pending until the person signs up themselves. Addresses already on the list are skipped.
+
 ## Webhooks
 
 Admin → Webhooks (permission `settings.manage`) sends every content change to other services: a static-site rebuild, a search index, a chat channel. Each active webhook gets a `POST` of JSON for `page.created`, `page.updated` (including translations and the trash), `page.deleted` and `page.went_live` (a scheduled page's time came), plus `ping` from **Send a test**:

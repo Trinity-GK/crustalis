@@ -14,6 +14,14 @@ Start a new module with `npm run make:module -- <name>` (`--site` or `--admin` f
 
 Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into the Rust app, and the Vite plugin in [resources/js/vite/modules.ts](../resources/js/vite/modules.ts) adds their pages to the bundles. A module that's listed but missing, listed twice, or made for another CMS version fails both builds with a message saying which.
 
+## The modules in this repository
+
+| Module | What it adds | Docs |
+| --- | --- | --- |
+| `examples` | One small, working demo per feature, on the site and in the admin | [README](../README.md) |
+| `forms` | A form builder: forms made in the admin, a `form` block, submissions in the inbox | [Forms](content.md#forms) |
+| `newsletter` | Double opt-in sign-up, campaigns in Markdown sent in batches, CSV import and export | [Newsletter](content.md#newsletter) |
+
 ## What's in a module
 
 ```
@@ -151,6 +159,10 @@ let featured = fields.toggle("featured");
 The same declarations and kinds as settings. The page form shows a section per module, the save checks every value (errors are keyed `fields.<module>.<key>`) and stores it in `page_fields` (page, module, key, value). The site's page component gets `{ module: { key: value } }` as `fields`, with defaults for what was never saved. Edits that wait for approval carry the title, slug, excerpt and body only; fields change when someone who can publish saves. A removed module's values, and those of a field a module no longer declares, stay in the table and are never read. Blocks and fields work whenever the module is installed, switched on or not, so content doesn't change shape with an env var.
 
 Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler path without `app::modules::`, so `examples::admin::chat::index` is `route('examples.admin.chat.index')`.
+
+### Email
+
+A module's email is a `Mailable` in its own code, written in the recipient's language with `i18n::translate`. Modules have no views of their own, so they use the core's: `mail.verify-email` for a heading, a sentence and a button (the newsletter's confirmation), and `mail.markdown` for a body made from Markdown, passed sanitised with `with_html("body", …)`, with optional fine print and link below it (the newsletter's campaigns and their unsubscribe link). Queue it with `mail::to(…).queue(…)`, and test it with `mail::fake()`.
 
 ## Database tables
 

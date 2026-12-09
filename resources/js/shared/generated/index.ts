@@ -41,6 +41,8 @@ export type * from './MediaUrls';
 export type * from './MenuLink';
 export type * from './ModuleCheck';
 export type * from './ModulePermissionRow';
+export type * from './NewsletterCampaign';
+export type * from './NewsletterSubscriber';
 export type * from './OffsiteStatus';
 export type * from './PageAlternate';
 export type * from './PageChange';

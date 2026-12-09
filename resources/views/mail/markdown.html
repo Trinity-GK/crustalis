@@ -1,0 +1,16 @@
+{#- For modules' email: `body` is sanitised HTML made from Markdown (passed with `with_html`), the
+    optional button and fine print are already translated. -#}
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <div lang="{{ lang }}">{{ body }}</div>
+
+    {% if button is defined and button %}{{ mail.button(button, url) }}{% endif %}
+{% endblock %}
+
+{% block subcopy %}
+    {% if fine_print is defined and fine_print %}
+        {% call mail.subcopy() %}{{ fine_print }}{% if fine_print_url is defined and fine_print_url %} <a href="{{ fine_print_url }}">{{ fine_print_url }}</a>{% endif %}{% endcall %}
+    {% endif %}
+{% endblock %}

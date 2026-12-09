@@ -1,0 +1,204 @@
+//! Signing up on the site, confirming by email, and unsubscribing. Signing up never says whether
+//! an address is already on the list, and a confirmed subscriber who signs up again just stays
+//! confirmed.
+
+use laravel::inertia::{self, Page, props};
+use laravel::mail;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::validation::invalid;
+
+use crate::http::precognition::Form;
+use crate::modules::newsletter::delivery::confirm_url;
+use crate::modules::newsletter::mail::ConfirmSubscriptionEmail;
+use crate::modules::newsletter::models::{Campaign, Status, Subscriber};
+use crate::support::i18n;
+use crate::support::{honeypot, seo, settings, turnstile};
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct NewSubscription {
+    #[transform(lowercase)]
+    #[validate(required, email, max_length(255))]
+    email: String,
+    /// Where the visitor came from: `block` from a page's block, otherwise the sign-up page.
+    #[serde(default)]
+    #[validate(max_length(255))]
+    source: Option<String>,
+    #[serde(default)]
+    website: Option<String>,
+    #[serde(default)]
+    form_token: Option<String>,
+    #[serde(default)]
+    captcha: Option<String>,
+}
+
+#[laravel::query]
+pub struct Source {
+    source: Option<String>,
+}
+
+#[laravel::query]
+pub struct FromCampaign {
+    campaign: Option<u64>,
+}
+
+pub async fn create(Query(query): Query<Source>) -> laravel::Result<Page> {
+    seo::describe(&i18n::trans("Newsletter"), None).await?;
+
+    Ok(inertia::render(
+        "newsletter/Show",
+        props! {
+            "source" => source(query.source.as_deref()),
+            "honeypot" => honeypot::issue()?,
+            "turnstile" => turnstile::site_key(),
+        },
+    ))
+}
+
+pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redirect> {
+    if !honeypot::passes(input.website.as_deref(), input.form_token.as_deref()) {
+        invalid!(form_token => "We couldn't send your message. Please reload the page and try again.");
+    }
+    if !turnstile::passes(input.captcha.as_deref()).await {
+        invalid!(captcha => "Please complete the check that you're not a robot.");
+    }
+
+    let now = laravel::now().timestamp();
+    let locale = i18n::current();
+    let source = source(input.source.as_deref());
+
+    let subscriber = match Subscriber::first_where(Subscriber::email.eq(input.email.as_str())).await? {
+        Some(subscriber) if subscriber.has_status(Status::Confirmed) => None,
+        // Asking again (or again after unsubscribing) renews the consent record and sends a new link.
+        Some(mut subscriber) => {
+            update!(subscriber {
+                status: Status::Pending.as_str(),
+                token: Subscriber::new_token(),
+                locale: locale.as_str(),
+                source: source.as_str(),
+                consented_at: now,
+                unsubscribed_at: None,
+            })
+            .await?;
+            Some(subscriber)
+        }
+        None => Some(
+            create!(Subscriber {
+                email: &input.email,
+                locale: locale.as_str(),
+                status: Status::Pending.as_str(),
+                token: Subscriber::new_token(),
+                source: source.as_str(),
+                consented_at: now,
+            })
+            .await?,
+        ),
+    };
+
+    if let Some(subscriber) = subscriber {
+        let site = settings::current().await?;
+        mail::to(subscriber.email.as_str())
+            .queue(ConfirmSubscriptionEmail {
+                url: confirm_url(&subscriber.token),
+                site_name: site.site_name.clone(),
+                locale: subscriber.locale.clone(),
+            })
+            .await?;
+    }
+
+    inertia::flash("toast", "Almost done: check your inbox for the confirmation link.")?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn confirm(Params(token): Params<String>) -> laravel::Result<Page> {
+    let confirmed = match find(&token).await? {
+        Some(mut subscriber) if subscriber.has_status(Status::Pending) => {
+            update!(subscriber {
+                status: Status::Confirmed.as_str(),
+                confirmed_at: Some(laravel::now().timestamp()),
+            })
+            .await?;
+            true
+        }
+        Some(subscriber) => subscriber.has_status(Status::Confirmed),
+        None => false,
+    };
+
+    status_page(match confirmed {
+        true => "You're subscribed. Thanks!",
+        false => "This link doesn't work anymore. Sign up again to get a new one.",
+    })
+    .await
+}
+
+/// The page a footer link opens: unsubscribing takes a click, so link scanners can't do it.
+pub async fn unsubscribe_form(
+    Params(token): Params<String>,
+    Query(query): Query<FromCampaign>,
+) -> laravel::Result<Page> {
+    seo::describe(&i18n::trans("Unsubscribe"), None).await?;
+    let subscribed = find(&token)
+        .await?
+        .is_some_and(|subscriber| !subscriber.has_status(Status::Unsubscribed));
+
+    Ok(inertia::render(
+        "newsletter/Unsubscribe",
+        props! { token, "campaign" => query.campaign, subscribed },
+    ))
+}
+
+/// Also the one-click unsubscribe mail apps send (`List-Unsubscribe-Post`), so it answers the
+/// same whether or not the token is known.
+pub async fn unsubscribe(
+    Params(token): Params<String>,
+    Query(query): Query<FromCampaign>,
+) -> laravel::Result<Redirect> {
+    if let Some(mut subscriber) = find(&token).await?
+        && !subscriber.has_status(Status::Unsubscribed)
+    {
+        update!(subscriber {
+            status: Status::Unsubscribed.as_str(),
+            unsubscribed_at: Some(laravel::now().timestamp()),
+        })
+        .await?;
+
+        if let Some(id) = query.campaign
+            && let Some(mut campaign) = Campaign::find(id).await?
+        {
+            update!(campaign {
+                unsubscribed_count: campaign.unsubscribed_count + 1
+            })
+            .await?;
+        }
+    }
+
+    inertia::flash("toast", "You're unsubscribed. You won't get the newsletter anymore.")?;
+
+    Ok(Redirect::to(format!("/newsletter/unsubscribe/{token}")))
+}
+
+async fn find(token: &str) -> laravel::Result<Option<Subscriber>> {
+    if token.len() > 64 {
+        return Ok(None);
+    }
+    Subscriber::first_where(Subscriber::token.eq(token)).await
+}
+
+async fn status_page(message: &str) -> laravel::Result<Page> {
+    seo::describe(&i18n::trans("Newsletter"), None).await?;
+
+    Ok(inertia::render(
+        "newsletter/Status",
+        props! { "message" => i18n::trans(message) },
+    ))
+}
+
+/// The consent record's source: a block on a page, or the sign-up page itself.
+fn source(given: Option<&str>) -> String {
+    match given {
+        Some("block") => "block".to_owned(),
+        _ => "/newsletter".to_owned(),
+    }
+}

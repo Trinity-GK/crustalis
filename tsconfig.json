@@ -21,6 +21,8 @@
         "modules/examples/resources/js/**/*.vue",
         "modules/forms/resources/js/**/*.ts",
         "modules/forms/resources/js/**/*.vue",
+        "modules/newsletter/resources/js/**/*.ts",
+        "modules/newsletter/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

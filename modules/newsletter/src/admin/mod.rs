@@ -1,0 +1,17 @@
+//! Admin → Newsletter, for staff with `newsletter.manage` (the route group checks it).
+
+pub mod campaigns;
+pub mod deliveries;
+pub mod subscribers;
+pub mod transfers;
+
+use crate::models::User;
+use crate::support::audit::Entry;
+
+async fn record(user: &User, event: &'static str, description: String, subject: Option<(&'static str, u64)>) {
+    let mut entry = Entry::new(event, description).by(user.id);
+    if let Some((kind, id)) = subject {
+        entry = entry.on(kind, id);
+    }
+    entry.record().await;
+}
