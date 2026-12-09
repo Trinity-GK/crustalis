@@ -5,9 +5,9 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 
-use crate::models::{McpConnection, McpToken};
+use crate::models::{McpClient, McpConnection, McpToken};
 use cms_kernel::models::User;
-use cms_kernel::support::fingerprint;
+use cms_kernel::support::{fingerprint, sites};
 
 pub const READ: &str = "mcp:read";
 pub const WRITE: &str = "mcp:write";
@@ -95,8 +95,9 @@ pub struct Access {
     pub connection: McpConnection,
 }
 
-/// Checks an access or personal token: not expired, its connection still there, its owner neither
-/// suspended nor owing two-factor authentication.
+/// Checks an access or personal token: not expired, its connection still there and made on this
+/// site (tokens are for one site's server only), its owner neither suspended nor owing two-factor
+/// authentication.
 pub async fn authenticate(token: &str) -> laravel::Result<Option<Access>> {
     let Some(record) = find(token, &[Kind::Access, Kind::Personal]).await? else {
         return Ok(None);
@@ -107,7 +108,7 @@ pub async fn authenticate(token: &str) -> laravel::Result<Option<Access>> {
     let Some(mut connection) = McpConnection::find(record.mcp_connection_id).await? else {
         return Ok(None);
     };
-    if connection.is_expired() {
+    if connection.is_expired() || connection.site_id != sites::current_id() {
         return Ok(None);
     }
     let Some(user) = User::find(connection.user_id).await? else {
@@ -138,4 +139,30 @@ pub async fn revoke_all(user_id: u64) -> laravel::Result<u64> {
         .filter(McpConnection::user_id.eq(user_id))
         .delete()
         .await
+}
+
+/// Deletes what can't be used any more: expired tokens and connections, and apps that registered
+/// over a day ago but nobody connected. A used refresh token stays until it expires, so its reuse
+/// is still noticed. Returns how many tokens, connections and apps went.
+pub async fn prune() -> laravel::Result<(u64, u64, u64)> {
+    let now = laravel::now().timestamp();
+    let tokens = McpToken::query().filter(McpToken::expires_at.lt(now)).delete().await?;
+    let connections = McpConnection::query()
+        .filter(McpConnection::expires_at.lt(now))
+        .delete()
+        .await?;
+
+    let connected: Vec<u64> = McpConnection::query()
+        .get()
+        .await?
+        .into_iter()
+        .filter_map(|connection| connection.mcp_client_id)
+        .collect();
+    let clients = McpClient::query()
+        .filter(McpClient::created_at.lt(laravel::now().minus(1.days()).timestamp()))
+        .filter(McpClient::id.is_not_in(connected))
+        .delete()
+        .await?;
+
+    Ok((tokens, connections, clients))
 }

@@ -12,6 +12,7 @@ use crate::oauth;
 use crate::tokens::{self, Kind};
 use cms_kernel::models::{Permission, User};
 use cms_kernel::support::audit::Entry;
+use cms_kernel::support::sites;
 
 pub const MAX_TOKENS: u64 = 10;
 
@@ -33,7 +34,7 @@ pub async fn index(
     request: Request,
 ) -> laravel::Result<Page> {
     let connections = McpConnection::query()
-        .filter(McpConnection::user_id.eq(user.id))
+        .filter(McpConnection::user_id.eq(user.id) & McpConnection::site_id.eq(sites::current_id()))
         .order_by(McpConnection::id.desc())
         .get()
         .await?;
@@ -74,6 +75,7 @@ pub async fn store(
     let expires_at = laravel::now().plus(input.expires_in_days.days()).timestamp();
     let connection = create!(McpConnection {
         user_id: user.id,
+        site_id: sites::current_id(),
         name: &input.name,
         scopes: tokens::normalize(if input.write { tokens::WRITE } else { tokens::READ }),
         expires_at,

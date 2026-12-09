@@ -8,7 +8,11 @@ export type McpConnection = { id: number, user_id: number,
 /**
  * The app, for a sign-in; `None` for a personal token.
  */
-mcp_client_id: number | null, name: string, 
+mcp_client_id: number | null, 
+/**
+ * The site it was made on, the only one its tokens work for.
+ */
+site_id: number, name: string, 
 /**
  * `mcp:read`, or `mcp:read mcp:write`.
  */

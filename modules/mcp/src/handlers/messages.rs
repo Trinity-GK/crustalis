@@ -1,8 +1,9 @@
 //! `/api/mcp`: the Model Context Protocol over HTTP (the "streamable HTTP" transport, answered with
-//! plain JSON). Each request carries a bearer token, from an app someone let in (`oauth`) or a
+//! plain JSON). Each message carries a bearer token, from an app someone let in (`oauth`) or a
 //! personal token (`connections`), and runs the kernel's tools as that person.
 
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
 use serde_json::{Value, json};
 
 use crate::oauth;
@@ -13,7 +14,11 @@ use cms_kernel::tools;
 /// The protocol versions this server speaks, newest first.
 const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
-pub async fn handle(request: Request) -> laravel::Result<Response> {
+/// Per connection, after the route's per-address limit: apps such as claude.ai call from shared
+/// addresses, so each person's assistant gets its own allowance.
+const PER_CONNECTION: Limit = Limit::per_minute(120);
+
+pub async fn store(request: Request) -> laravel::Result<Response> {
     let access = match request.bearer_token() {
         Some(token) => tokens::authenticate(token).await?,
         None => None,
@@ -21,6 +26,11 @@ pub async fn handle(request: Request) -> laravel::Result<Response> {
     let Some(access) = access else {
         return Ok(unauthorized(&request));
     };
+    if let Err(limited) = rate_limit::attempt(&format!("mcp:{}", access.connection.id), PER_CONNECTION).await? {
+        return Ok(Json(json!({ "error": "Too many requests. Slow down." }))
+            .with_status(429)
+            .with_header("retry-after", limited.retry_after().as_secs().max(1).to_string()));
+    }
 
     let body = request.content().map(|bytes| bytes.as_ref()).unwrap_or_default();
     let Ok(message) = serde_json::from_slice::<Value>(body) else {
@@ -37,12 +47,20 @@ pub async fn handle(request: Request) -> laravel::Result<Response> {
     let params = message.get("params").cloned().unwrap_or(Value::Null);
 
     audit::via(format!("AI assistant ({})", access.connection.name));
-    let reply = match method {
-        "initialize" => success(id, initialize(&access, &params).await?),
-        "ping" => success(id, json!({})),
-        "tools/list" => success(id, list(&access).await?),
-        "tools/call" => success(id, call(&access, &params).await?),
-        _ => failure(id, -32601, &format!("There's no method \"{method}\".")),
+    let result = match method {
+        "initialize" => initialize(&access, &params).await,
+        "ping" => Ok(json!({})),
+        "tools/list" => list(&access).await,
+        "tools/call" => call(&access, &params).await,
+        _ => return Ok(Json(failure(id, -32601, &format!("There's no method \"{method}\"."))).into_response()),
+    };
+    // A failure inside the CMS still answers in JSON-RPC, so the client can show it.
+    let reply = match result {
+        Ok(result) => success(id, result),
+        Err(error) => {
+            laravel::report(error);
+            failure(id, -32603, "Something went wrong in the CMS; it has been reported.")
+        }
     };
     Ok(Json(reply).into_response())
 }
@@ -132,7 +150,16 @@ fn failure(id: Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
 }
 
-/// This server doesn't open event streams or keep sessions (RFC: the client then just POSTs).
-pub async fn stream() -> Response {
+/// `GET`: this server doesn't open event streams, so clients just POST (as the transport allows).
+pub async fn index() -> Response {
+    not_offered()
+}
+
+/// `DELETE`: there are no sessions to end.
+pub async fn destroy() -> Response {
+    not_offered()
+}
+
+fn not_offered() -> Response {
     ().with_status(405).with_header("allow", "POST")
 }

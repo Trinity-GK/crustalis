@@ -37,6 +37,8 @@ pub struct McpConnection {
     pub user_id: u64,
     /// The app, for a sign-in; `None` for a personal token.
     pub mcp_client_id: Option<u64>,
+    /// The site it was made on, the only one its tokens work for.
+    pub site_id: u64,
     pub name: String,
     /// `mcp:read`, or `mcp:read mcp:write`.
     pub scopes: String,
