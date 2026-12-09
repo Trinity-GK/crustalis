@@ -8,6 +8,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Security
 
+- A sign-in link takes back an account whose address was never confirmed, as a reset link does: the password, passkeys, 2FA and sessions someone else set up are removed (LINK-4).
+- The pages screens answer 404 for posts and other content types, so page permissions can't publish, copy or delete a post (TYPE-6).
 - Comment moderation only lists and changes comments on the current site's pages.
 - An unsubscribe link's campaign id only counts toward a campaign that actually reached the subscriber.
 - A newsletter confirmation link now opens a page with a button: pressing it confirms. Mail scanners that open links used to confirm sign-ups someone else made.
@@ -23,6 +25,9 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Changed
 
+- Docker Compose passes `docker/compose.env` to the app containers, so module switches, backup encryption, Sentry and schedules set there take effect.
+- `module:add`/`remove`/`preset` keep Cargo's `default-members` in step again (a formatter had spread the list over several lines), and removing a module works when its `module.json` can't be read.
+- The scaffold's `inspire` command is gone.
 - Saving a page keeps a module field's saved value when the form doesn't send that field (a form opened before the module added it), instead of clearing it.
 - Rust keywords (`type`, `fn`, ...) are refused as module names by `make:module` and the module CLI, and `build.rs` matches a module's Cargo dependency by line instead of a text search.
 - `module:remove` works while other modules are broken (made for another CMS version after a major upgrade, say) or after the module's folder was deleted; adding modules is still checked first.
@@ -46,6 +51,10 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Added
 
+- Content types: posts are kept with pages but have their own permissions (`posts.*`), screens under Admin → Content and a blog at `/blog` with a feed (see docs/content-types.md).
+- Operations: encrypted off-site backups (`BACKUP_OFFSITE_DISK`, `BACKUP_ENCRYPTION_KEY`), a `/health` check, a heartbeat ping for dead man's switches (`HEARTBEAT_URL`) and error reporting to Sentry-compatible services (`SENTRY_DSN`).
+- Modules can serve the home page (`Module::serves_home`).
+- Every image size is made when an image is uploaded, and the media library shows where each image is used.
 - [docs/module-api.md](docs/module-api.md): what modules may rely on through 1.x (stable), what may still move (provisional), and a guide to writing a module. [docs/upgrading.md](docs/upgrading.md) has a section on upgrading a 0.x checkout.
 - `Module::api_routes`, modules' entries in the site's account settings (`resources/js/site/settings-nav.ts`), and a `PasswordChanged` event for any change of password (by the user, a reset link or an admin).
 - `Module::head`: fixed tags a module adds to the `<head>` of every site or admin page.
@@ -103,6 +112,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 For installs running an earlier checkout of `main`:
 
+- If you build your own Docker image, its server stage now also copies `app/`, `crates/`, `modules/` and `.cargo/` (the site, kernel and module crates of the workspace), as the bundled Dockerfile does.
+- Docker Compose passes everything in `docker/compose.env` to the app containers. Settings you added there before (module switches, `BACKUP_ENCRYPTION_KEY`, `SENTRY_DSN`) were ignored until now, so check them before you upgrade.
 - Run `migrate --force` (Compose's `migrate` service does) for the new tables.
 - Docker Compose: add `REDIS_PASSWORD` to `docker/compose.env` before `docker compose up`, or point `REDIS_URL` at a managed Redis.
 - The Docker image now installs fonts (Inter, IPA Gothic) for Open Graph images; if you build your own image, install fonts for the languages you publish in.

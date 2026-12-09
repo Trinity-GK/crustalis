@@ -70,3 +70,31 @@ async fn link_3_two_factor_still_applies(app: Application) -> laravel::Result<()
 
     Ok(())
 }
+
+/// LINK-4: like a reset link, a sign-in link takes back an account someone else made with the
+/// address and never confirmed: their password and sessions stop working.
+#[laravel::test]
+async fn link_4_a_link_takes_back_an_unconfirmed_account(app: Application) -> laravel::Result<()> {
+    let squatted = User::factory().unverified().create().await?;
+    let squatter = app
+        .post("/login")
+        .form([("email", squatted.email.as_str()), ("password", "password")])
+        .await;
+    squatter.assert_authenticated_as(&squatted);
+
+    let link = request_link(&app, &squatted.email).await?.expect("a link was sent");
+    app.post(&link).await.assert_authenticated_as(&squatted);
+
+    let owner = squatted.fresh().await?.unwrap();
+    assert!(owner.email_verified_at.is_some());
+    app.get("/dashboard")
+        .with_cookies_from(&squatter)
+        .await
+        .assert_redirect_to("/login");
+    app.post("/login")
+        .form([("email", owner.email.as_str()), ("password", "password")])
+        .await
+        .assert_guest();
+
+    Ok(())
+}

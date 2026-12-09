@@ -226,7 +226,14 @@ pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<N
     Ok(redirect!(index))
 }
 
+/// 404 unless `page` is a page: other content types have their own screens and permissions
+/// (`admin::entries`), which these handlers' page-only checks would skip.
+pub fn only_pages(page: &CmsPage) -> laravel::Result<()> {
+    laravel::abort_unless(content_types::of(page).key == content_types::PAGE.key, 404)
+}
+
 pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<Page> {
+    only_pages(&page)?;
     user.authorize(PagePolicy::update, &page).await?;
 
     let revisions = PageRevision::query()
@@ -263,6 +270,7 @@ pub async fn update(
     mut page: CmsPage,
     Form(input): Form<EditPage>,
 ) -> laravel::Result<Redirect> {
+    only_pages(&page)?;
     if input.status != page.status && !user.can(PagePolicy::publish, ()).await? {
         invalid!(status => "Your role can't publish or unpublish pages.");
     }
@@ -397,6 +405,7 @@ async fn announce(page: &CmsPage, user: &User, proposed: bool) {
 
 /// Moves a page to the trash. It disappears from the site and can be restored for 30 days.
 pub async fn destroy(Authenticated(user): Authenticated<User>, mut page: CmsPage) -> laravel::Result<Redirect> {
+    only_pages(&page)?;
     user.authorize(PagePolicy::delete, &page).await?;
 
     update!(page {
