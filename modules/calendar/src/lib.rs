@@ -4,6 +4,7 @@
 //! Off with `CALENDAR_ENABLED=false`, removed with `npm run module:remove calendar`.
 
 pub mod admin;
+pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
@@ -38,6 +39,10 @@ impl Module for Calendar {
 
     fn enabled(&self, config: &Config) -> bool {
         config.section::<CalendarConfig>().enabled
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        tools::TOOLS
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

@@ -184,3 +184,27 @@ async fn webhooks_switched_off_send_nothing(app: Application) -> laravel::Result
 
     Ok(())
 }
+
+/// The assistant sees the webhooks and how their deliveries went, never their secrets.
+#[laravel::test]
+async fn hook_tools_list_webhooks_without_secrets(_app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+    let webhook = create!(Webhook::factory() { last_status: Some("500".to_owned()) }).await?;
+
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    assert!(
+        app::tools::call(&editor, &config, false, "webhooks_list", json!({}))
+            .await
+            .is_err()
+    );
+
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let listed = app::tools::call(&admin, &config, false, "webhooks_list", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(listed["webhooks"][0]["url"], webhook.url);
+    assert_eq!(listed["webhooks"][0]["last_status"], "500");
+    assert!(!listed.to_string().contains(&webhook.secret.to_string()));
+
+    Ok(())
+}

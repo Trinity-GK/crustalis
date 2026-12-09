@@ -338,3 +338,36 @@ async fn analytics_9_switched_off_nothing_is_counted_or_shown(app: Application) 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn analytics_tools_summarize_any_number_of_days(_app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+    raw(&day(0), "/", Some("search.example"), "aaaa").await?;
+    raw(&day(0), "/pages/hello", None, "bbbb").await?;
+    raw(&day(0), "/pages/hello", None, "cccc").await?;
+    raw(&day(40), "/ancient", None, "dddd").await?;
+    analytics::aggregate().await?;
+
+    let editor = app::testing::staff_with(&["admin.access", "pages.view"]).await?;
+    assert!(
+        app::tools::call(&editor, &config, false, "analytics_summary", json!({}))
+            .await
+            .is_err()
+    );
+
+    let analyst = app::testing::staff_with(&["admin.access", "analytics.view"]).await?;
+    let month = app::tools::call(&analyst, &config, false, "analytics_summary", json!({}))
+        .await
+        .unwrap();
+    assert_eq!((month["days"].clone(), month["totals"]["views"].clone()), (json!(30), json!(3)));
+    assert_eq!(month["top_pages"][0]["path"], "/pages/hello");
+    assert_eq!(month["top_referrers"][0]["host"], "search.example");
+
+    let longer = app::tools::call(&analyst, &config, false, "analytics_summary", json!({ "days": 60, "limit": 1 }))
+        .await
+        .unwrap();
+    assert_eq!(longer["totals"]["views"], 4);
+    assert_eq!(longer["top_pages"].as_array().map(Vec::len), Some(1));
+
+    Ok(())
+}

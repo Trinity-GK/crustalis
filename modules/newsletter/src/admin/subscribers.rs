@@ -34,23 +34,30 @@ pub async fn index(Query(filters): Query<SubscriberFilters>) -> laravel::Result<
         .await?
         .with_query_string();
 
+    Ok(inertia::render(
+        "admin/newsletter/Subscribers",
+        props! {
+            subscribers,
+            "counts" => counts(Subscriber::query()).await?,
+            "filters" => json!({ "search": filters.search, "status": filters.status }),
+        },
+    ))
+}
+
+/// How many of the subscribers in `query` have each status.
+pub(crate) async fn counts(
+    query: laravel::db::Builder<Subscriber>,
+) -> laravel::Result<serde_json::Map<String, serde_json::Value>> {
     let mut counts = serde_json::Map::new();
     for status in [Status::Pending, Status::Confirmed, Status::Unsubscribed] {
-        let count = Subscriber::query()
+        let count = query
+            .clone()
             .filter(Subscriber::status.eq(status.as_str()))
             .count()
             .await?;
         counts.insert(status.as_str().to_owned(), json!(count));
     }
-
-    Ok(inertia::render(
-        "admin/newsletter/Subscribers",
-        props! {
-            subscribers,
-            "counts" => counts,
-            "filters" => json!({ "search": filters.search, "status": filters.status }),
-        },
-    ))
+    Ok(counts)
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, subscriber: Subscriber) -> laravel::Result<Redirect> {

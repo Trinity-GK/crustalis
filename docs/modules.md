@@ -37,6 +37,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `webhooks` | Posts page and entry changes as signed JSON to addresses staff add | [Webhooks](content.md#webhooks) |
 | `web_app` | Makes the site an installable web app with icons and an offline page | [Business rules](business-rules.md#installable-site) |
 | `api` | A headless API: personal access tokens, `/api/me` and `/api/pages`, and their OpenAPI reference | [API tokens](users-and-security.md#api-tokens) |
+| `mcp` | Lets AI assistants (Claude and other MCP clients) work in the CMS as you: an MCP server with OAuth sign-in and personal tokens under Settings → AI assistants | [AI assistants](ai-assistants.md) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
 ## What's in a module

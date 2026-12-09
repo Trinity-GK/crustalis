@@ -5,6 +5,7 @@
 //! with `npm run module:remove analytics`.
 
 pub mod page_views;
+pub mod tools;
 
 use laravel::config::Config;
 use laravel::console::{Console, command};
@@ -42,6 +43,10 @@ impl Module for Analytics {
 
     fn enabled(&self, config: &Config) -> bool {
         config.section::<AnalyticsConfig>().enabled
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        tools::TOOLS
     }
 
     fn permissions(&self) -> &'static [(Permission, &'static str)] {

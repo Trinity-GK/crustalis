@@ -330,3 +330,33 @@ async fn forms_9_the_module_can_be_switched_off(app: Application) {
 fn forms_off() -> Application {
     with_module("forms", false).create()
 }
+
+/// Forms take forms.manage; their submissions are the inbox's, so they take contact.read.
+#[laravel::test]
+async fn forms_tools_list_forms_and_their_submissions(app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+    let form = quote(&app).await?;
+    create!(ContactMessage::factory() { form: Some(form.name.clone()), fields: Some(r#"[{"label":"Email","value":"ada@example.com"}]"#.to_owned()) }).await?;
+    ContactMessage::factory().create().await?;
+
+    let manager = manager().await?;
+    let forms = app::tools::call(&manager, &config, false, "forms_list", json!({})).await.unwrap();
+    assert_eq!(forms["items"][0]["slug"], "quote");
+    assert_eq!(forms["items"][0]["fields"][0]["key"], "your_name");
+    assert!(
+        app::tools::call(&manager, &config, false, "forms_submissions", json!({ "slug": "quote" }))
+            .await
+            .is_err(),
+        "submissions take contact.read"
+    );
+
+    let reader = staff_with(&["admin.access", "contact.read"]).await?;
+    assert!(app::tools::call(&reader, &config, false, "forms_list", json!({})).await.is_err());
+    let sent = app::tools::call(&reader, &config, false, "forms_submissions", json!({ "slug": "quote" }))
+        .await
+        .unwrap();
+    assert_eq!(sent["total"], 1);
+    assert_eq!(sent["items"][0]["fields"][0]["value"], "ada@example.com");
+
+    Ok(())
+}

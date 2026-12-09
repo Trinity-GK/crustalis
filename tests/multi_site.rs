@@ -248,6 +248,8 @@ fn site_9_content_is_only_queried_through_on_site() {
         "src/models/menu_item.rs",
         "src/support/settings.rs",
         "src/support/page_paths.rs",
+        // Slugs are unique across every site (as the column's index is), so the check sees them all.
+        "src/support/editing.rs",
     ];
 
     let mut files = Vec::new();

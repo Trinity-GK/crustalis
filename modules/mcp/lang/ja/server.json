@@ -1,0 +1,10 @@
+{
+    "messages": {
+        "This app isn't registered here. Start connecting again from the app.": "このアプリはここに登録されていません。アプリからもう一度接続してください。",
+        "This sign-in would return to an address the app didn't register.": "このサインインは、アプリが登録していないアドレスに戻ろうとしています。",
+        "Only staff can connect AI assistants to the CMS.": "CMS に AI アシスタントを接続できるのはスタッフだけです。",
+        "Set up two-factor authentication before you connect an AI assistant.": "AI アシスタントを接続する前に二要素認証を設定してください。",
+        "Token created.": "トークンを作成しました。",
+        "Disconnected.": "接続を解除しました。"
+    }
+}

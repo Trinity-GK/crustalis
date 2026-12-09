@@ -1,20 +1,18 @@
 use laravel::inertia::{self, Page, props};
-use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
-use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::events::{ContentChanged, PageSaved};
+use crate::events::ContentChanged;
 use crate::http::precognition::Form;
 use crate::models::{
-    Page as CmsPage, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, User,
+    Page as CmsPage, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, User,
 };
 use crate::modules::page_fields;
-use crate::support::audit::Entry;
 use crate::support::content_checks::{self, Draft};
+use crate::support::editing::{self, Changes, Saved};
 use crate::support::i18n::LocaleConfig;
-use crate::support::{content_cache, content_types, page_paths, seo, settings, tags};
+use crate::support::{content_types, seo, settings};
 use ts_rs::TS;
 
 /// The checks' view of a page or entry form's input.
@@ -31,7 +29,6 @@ macro_rules! draft {
         }
     };
 }
-pub(crate) use draft;
 
 #[laravel::input(fills = CmsPage)]
 #[validate(authorize(PagePolicy::create))]
@@ -183,44 +180,7 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
 }
 
 pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<NewPage>) -> laravel::Result<Redirect> {
-    if input.status == PageStatus::Published && !user.can(PagePolicy::publish, ()).await? {
-        invalid!(status => "Your role can't publish pages. Save it as a draft for an editor to publish.");
-    }
-
-    if let Some(parent) = input.parent_id
-        && !page_paths::may_nest(None, parent).await?
-    {
-        invalid!(parent_id => "A page can't sit under itself, a page below it, or more than 8 levels deep.");
-    }
-
-    let fields = page_fields::accept(&input.fields)?;
-    seo::check_share_image(input.seo_image_id).await?;
-    if input.status == PageStatus::Published {
-        content_checks::guard_publishing(draft!(input)).await?;
-    }
-
-    let published_at = match input.status {
-        PageStatus::Published => Some(input.published_at.unwrap_or_else(|| laravel::now().timestamp())),
-        PageStatus::Draft => None,
-    };
-
-    let page = create!(CmsPage {
-        author_id: user.id,
-        published_at,
-        ..&input
-    })
-    .await?;
-    page.tags().sync(tags::ids_for(&input.tags).await?).await?;
-    page_fields::save(page.id, &fields).await?;
-    content_cache::changed().await?;
-
-    Entry::new("page.created", format!("Created page “{}”", page.title))
-        .by(user.id)
-        .on("page", page.id)
-        .with(json!({ "status": page.status }))
-        .record()
-        .await;
-
+    editing::create(&user, &content_types::PAGE, input.into()).await?;
     inertia::flash("toast", "Page created.")?;
 
     Ok(redirect!(index))
@@ -271,60 +231,12 @@ pub async fn update(
     Form(input): Form<EditPage>,
 ) -> laravel::Result<Redirect> {
     only_pages(&page)?;
-    if input.status != page.status && !user.can(PagePolicy::publish, ()).await? {
-        invalid!(status => "Your role can't publish or unpublish pages.");
-    }
-
-    if let Some(parent) = input.parent_id
-        && !page_paths::may_nest(Some(page.id), parent).await?
-    {
-        invalid!(parent_id => "A page can't sit under itself, a page below it, or more than 8 levels deep.");
-    }
-
-    let fields = page_fields::accept(&input.fields)?;
-    seo::check_share_image(input.seo_image_id).await?;
-    PageLock::check_save(&page, &user, input.version).await?;
-    if input.status == PageStatus::Published {
-        content_checks::guard_publishing(draft!(input)).await?;
-    }
-
-    // Proposed changes cover the title, slug, excerpt and body; module fields wait for a publisher.
-    if user.can(PagePolicy::edits_need_approval, &page).await? {
-        return propose(&user, &page, &input).await;
-    }
-
-    let published_at = match input.status {
-        PageStatus::Published => Some(
-            input
-                .published_at
-                .or(page.published_at)
-                .unwrap_or_else(|| laravel::now().timestamp()),
-        ),
-        PageStatus::Draft => None,
+    let version = input.version;
+    let toast = match editing::update(&user, &mut page, input.into(), version).await? {
+        Saved::Saved => "Page saved.",
+        Saved::Proposed => "Your changes were sent for approval.",
     };
-
-    PageRevision::snapshot(&page, Some(user.id)).await?;
-
-    let was = page.status;
-    update!(page { published_at, ..&input }).await?;
-    page.tags().sync(tags::ids_for(&input.tags).await?).await?;
-    page_fields::save(page.id, &fields).await?;
-    content_cache::changed().await?;
-
-    let event = match (was, page.status) {
-        (PageStatus::Draft, PageStatus::Published) => "page.published",
-        (PageStatus::Published, PageStatus::Draft) => "page.unpublished",
-        _ => "page.updated",
-    };
-
-    Entry::new(event, format!("Saved page “{}”", page.title))
-        .by(user.id)
-        .on("page", page.id)
-        .record()
-        .await;
-
-    announce(&page, &user, false).await;
-    inertia::flash("toast", "Page saved.")?;
+    inertia::flash("toast", toast)?;
 
     Ok(redirect!(edit, &page))
 }
@@ -359,66 +271,10 @@ async fn pending_changes(page: &CmsPage) -> laravel::Result<Vec<PendingChange>> 
     Ok(pending)
 }
 
-/// A live page edited by someone who can't publish: the edits wait for a publisher's approval.
-async fn propose(user: &User, page: &CmsPage, input: &EditPage) -> laravel::Result<Redirect> {
-    PageChange::propose(
-        page,
-        "",
-        user.id,
-        Proposal {
-            title: &input.title,
-            slug: &input.slug,
-            excerpt: input.excerpt.clone(),
-            body: &input.body,
-        },
-    )
-    .await?;
-
-    Entry::new(
-        "page.changes_proposed",
-        format!("Sent changes to “{}” for approval", page.title),
-    )
-    .by(user.id)
-    .on("page", page.id)
-    .record()
-    .await;
-
-    announce(page, user, true).await;
-    inertia::flash("toast", "Your changes were sent for approval.")?;
-
-    Ok(redirect!(edit, page))
-}
-
-/// Tells everyone else with this page's editor open that it changed under them. The tab that saved
-/// already shows the result, so it's left out.
-async fn announce(page: &CmsPage, user: &User, proposed: bool) {
-    let saved = PageSaved {
-        page_id: page.id,
-        by: user.name.clone(),
-        proposed,
-    };
-
-    if let Err(error) = laravel::broadcast::event(saved).to_others().await {
-        laravel::report(error);
-    }
-}
-
 /// Moves a page to the trash. It disappears from the site and can be restored for 30 days.
 pub async fn destroy(Authenticated(user): Authenticated<User>, mut page: CmsPage) -> laravel::Result<Redirect> {
     only_pages(&page)?;
-    user.authorize(PagePolicy::delete, &page).await?;
-
-    update!(page {
-        deleted_at: laravel::now()
-    })
-    .await?;
-
-    Entry::new("page.trashed", format!("Moved page “{}” to the trash", page.title))
-        .by(user.id)
-        .on("page", page.id)
-        .record()
-        .await;
-
+    editing::trash(&user, &mut page).await?;
     inertia::flash("toast", "Page moved to the trash.")?;
 
     Ok(redirect!(index))
@@ -454,4 +310,44 @@ fn languages() -> serde_json::Value {
 /// Escapes `%`, `_` and `\` so user search text matches literally.
 pub fn escape_like(text: &str) -> String {
     text.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+}
+
+impl From<NewPage> for Changes {
+    fn from(input: NewPage) -> Self {
+        Changes {
+            title: input.title,
+            slug: input.slug,
+            excerpt: input.excerpt,
+            body: input.body,
+            status: input.status,
+            published_at: input.published_at,
+            seo_title: input.seo_title,
+            seo_description: input.seo_description,
+            seo_image_id: input.seo_image_id,
+            noindex: input.noindex,
+            parent_id: input.parent_id,
+            tags: input.tags,
+            fields: input.fields,
+        }
+    }
+}
+
+impl From<EditPage> for Changes {
+    fn from(input: EditPage) -> Self {
+        Changes {
+            title: input.title,
+            slug: input.slug,
+            excerpt: input.excerpt,
+            body: input.body,
+            status: input.status,
+            published_at: input.published_at,
+            seo_title: input.seo_title,
+            seo_description: input.seo_description,
+            seo_image_id: input.seo_image_id,
+            noindex: input.noindex,
+            parent_id: input.parent_id,
+            tags: input.tags,
+            fields: input.fields,
+        }
+    }
 }

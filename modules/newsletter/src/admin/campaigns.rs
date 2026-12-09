@@ -47,7 +47,15 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     precognition::Form(input): precognition::Form<CampaignInput>,
 ) -> laravel::Result<Redirect> {
-    let locale = locale(&input)?;
+    let campaign = draft(&user, &input).await?;
+    inertia::flash("toast", "Campaign saved.")?;
+
+    Ok(redirect!(show, &campaign))
+}
+
+/// Saves a new draft campaign from `input`, which has passed its rules, and records who wrote it.
+pub(crate) async fn draft(user: &User, input: &CampaignInput) -> laravel::Result<Campaign> {
+    let locale = locale(input)?;
     let campaign = create!(Campaign {
         subject: input.subject.trim(),
         body: input.body.as_str(),
@@ -57,15 +65,14 @@ pub async fn store(
     .await?;
 
     super::record(
-        &user,
+        user,
         "newsletter.campaign_created",
         format!("Created campaign “{}”", campaign.subject),
         Some(("newsletter_campaign", campaign.id)),
     )
     .await;
-    inertia::flash("toast", "Campaign saved.")?;
 
-    Ok(redirect!(show, &campaign))
+    Ok(campaign)
 }
 
 /// The preview, as subscribers will see it, with the send and test buttons or the counts so far.

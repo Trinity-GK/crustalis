@@ -51,6 +51,9 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Added
 
+- The `mcp` module: Claude and other AI assistants can work in the CMS as the person who connected them, through an MCP server at `/api/mcp`. Apps sign in with OAuth 2.1 (dynamic registration, PKCE, a consent screen), or with a personal token from Settings → AI assistants, and either may be read-only. The kernel offers tools for content, media, menus, people, settings, the audit log and system status, and modules add their own through the new `Module::tools` hook ([docs/ai-assistants.md](docs/ai-assistants.md), [docs/module-api.md](docs/module-api.md#ai-tools)).
+- Saving content is one service (`support::editing`) shared by the page and entry editors and the AI tools.
+- Audit entries recorded while an assistant works carry `"via"` in their properties.
 - Content types: posts are kept with pages but have their own permissions (`posts.*`), screens under Admin → Content and a blog at `/blog` with a feed (see docs/content-types.md).
 - Operations: encrypted off-site backups (`BACKUP_OFFSITE_DISK`, `BACKUP_ENCRYPTION_KEY`), a `/health` check, a heartbeat ping for dead man's switches (`HEARTBEAT_URL`) and error reporting to Sentry-compatible services (`SENTRY_DSN`).
 - Modules can serve the home page (`Module::serves_home`).

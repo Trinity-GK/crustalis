@@ -10,6 +10,7 @@ pub mod content_icons;
 pub mod content_types;
 pub mod deployment_checks;
 pub mod documents;
+pub mod editing;
 pub mod error_reporting;
 pub mod feeds;
 pub mod fingerprint;

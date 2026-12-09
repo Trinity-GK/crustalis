@@ -6,6 +6,7 @@
 pub mod admin;
 pub mod checker;
 pub mod models;
+pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::config::Config;
@@ -36,6 +37,10 @@ impl Module for LinkChecker {
 
     fn enabled(&self, config: &Config) -> bool {
         config.section::<LinkCheckConfig>().enabled
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        tools::TOOLS
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

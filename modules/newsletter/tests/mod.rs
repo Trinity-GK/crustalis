@@ -439,3 +439,66 @@ async fn the_subscription_is_in_the_data_export_and_goes_with_the_account(app: A
 
     Ok(())
 }
+
+/// The assistant reads the numbers and writes drafts, through the admin's rules; nothing sends.
+#[laravel::test]
+async fn newsletter_tools_count_and_draft_but_never_send(app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+    Subscriber::factory().create().await?;
+    create!(Subscriber::factory() { locale: "ja", status: "pending" }).await?;
+
+    let staff = staff_with(&["admin.access"]).await?;
+    assert!(
+        app::tools::call(&staff, &config, true, "newsletter_overview", json!({}))
+            .await
+            .is_err()
+    );
+
+    let manager = manager().await?;
+    let tools = app::tools::offered(&manager, &config, true).await?;
+    assert!(tools.iter().all(|tool| !tool.name.contains("send")));
+
+    let overview = app::tools::call(&manager, &config, false, "newsletter_overview", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(overview["subscribers"]["confirmed"], 1);
+    assert_eq!(overview["subscribers_by_language"]["ja"]["pending"], 1);
+
+    let refused = app::tools::call(
+        &manager,
+        &config,
+        true,
+        "newsletter_campaign_draft",
+        json!({ "subject": "June", "body": "Hi", "locale": "xx" }),
+    )
+    .await
+    .unwrap_err();
+    assert!(refused.starts_with("That wasn't saved. locale:"), "{refused}");
+    let refused = app::tools::call(&manager, &config, true, "newsletter_campaign_draft", json!({ "subject": "", "body": "Hi" }))
+        .await
+        .unwrap_err();
+    assert!(refused.starts_with("That wasn't saved. subject:"), "{refused}");
+    assert_eq!(Campaign::query().count().await?, 0);
+
+    let drafted = app::tools::call(
+        &manager,
+        &config,
+        true,
+        "newsletter_campaign_draft",
+        json!({ "subject": " June news ", "body": "## Hello", "locale": "ja" }),
+    )
+    .await
+    .unwrap();
+    let campaign = Campaign::find_or_fail(drafted["id"].as_u64().unwrap()).await?;
+    assert_eq!(
+        (campaign.subject.as_str(), campaign.status.as_str(), campaign.locale.as_deref()),
+        ("June news", "draft", Some("ja"))
+    );
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "newsletter.campaign_created", "subject_id": campaign.id, "actor_id": manager.id }),
+    )
+    .await;
+
+    Ok(())
+}

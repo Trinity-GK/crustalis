@@ -144,3 +144,32 @@ async fn calendar_switched_off_serves_nothing(app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+#[laravel::test]
+async fn calendar_tools_show_what_is_coming_up(_app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+    scheduled("a-page", 3, "page").await?;
+    scheduled("a-post", 3, "post").await?;
+
+    let nobody = staff_with(&["admin.access"]).await?;
+    let refused = app::tools::call(&nobody, &config, false, "calendar_upcoming", json!({}))
+        .await
+        .unwrap_err();
+    assert!(refused.contains("allowed"), "{refused}");
+
+    let posts_only = staff_with(&["admin.access", "posts.view"]).await?;
+    let upcoming = app::tools::call(
+        &posts_only,
+        &config,
+        false,
+        "calendar_upcoming",
+        json!({ "from": in_days(-20), "to": in_days(20) }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(upcoming["items"].as_array().map(Vec::len), Some(1));
+    assert_eq!(upcoming["items"][0]["title"], "a-post");
+    assert_eq!(upcoming["items"][0]["scheduled"], true);
+
+    Ok(())
+}

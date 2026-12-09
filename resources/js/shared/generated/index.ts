@@ -43,6 +43,7 @@ export type * from './LocalizedPage';
 export type * from './LockClaim';
 export type * from './LockHolder';
 export type * from './MarkdownPreview';
+export type * from './McpConnection';
 export type * from './Media';
 export type * from './MediaFolder';
 export type * from './MediaItem';

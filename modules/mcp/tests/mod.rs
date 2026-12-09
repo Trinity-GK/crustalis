@@ -1,0 +1,417 @@
+//! The mcp module: the MCP server at /api/mcp, OAuth 2.1 sign-in for AI apps, and personal tokens
+//! under Settings → AI assistants.
+
+use app::models::{AuditLog, Page, User};
+use app::modules::mcp::models::{McpClient, McpConnection};
+use app::modules::mcp::tokens::{self, Kind};
+use app::testing::{sudo, with_module};
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+const VERIFIER: &str = "a-long-enough-verifier-of-at-least-forty-three-characters";
+const REDIRECT: &str = "https://claude.ai/api/mcp/auth_callback";
+const PASSWORD: &str = "Correct-Horse-42";
+
+async fn admin() -> laravel::Result<User> {
+    User::factory().admin().with_two_factor().create().await
+}
+
+/// A personal token for `user`; `write` lets it change things.
+async fn token(user: &User, write: bool) -> laravel::Result<String> {
+    let connection = create!(McpConnection {
+        user_id: user.id,
+        name: "Claude Code",
+        scopes: tokens::normalize(if write { tokens::WRITE } else { tokens::READ }),
+    })
+    .await?;
+    tokens::issue(&connection, Kind::Personal, None).await
+}
+
+async fn rpc(app: &Application, token: &str, method: &str, params: Value) -> Value {
+    app.post("/api/mcp")
+        .header("authorization", format!("Bearer {token}"))
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params }))
+        .await
+        .assert_ok()
+        .json()
+}
+
+fn tool_names(list: &Value) -> Vec<String> {
+    list["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tool| tool["name"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+fn challenge(verifier: &str) -> String {
+    URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
+}
+
+async fn register(app: &Application) -> String {
+    app.post("/api/oauth/register")
+        .json(json!({ "client_name": "Claude", "redirect_uris": [REDIRECT] }))
+        .await
+        .assert_status(201)
+        .json()["client_id"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+fn authorization(client_id: &str) -> Value {
+    json!({
+        "response_type": "code",
+        "client_id": client_id,
+        "redirect_uri": REDIRECT,
+        "code_challenge": challenge(VERIFIER),
+        "code_challenge_method": "S256",
+        "state": "xyz",
+        "scope": "mcp:read mcp:write",
+    })
+}
+
+/// Signs `user` in through the consent screen and returns the code the app gets back.
+async fn approve(app: &Application, user: &User, client_id: &str, write: bool) -> String {
+    let mut decision = authorization(client_id);
+    decision["approve"] = json!(true);
+    decision["write"] = json!(write);
+    let response = app.post("/oauth/authorize").acting_as(user).json(decision).await;
+    response.assert_redirect_contains("https://claude.ai/api/mcp/auth_callback?code=");
+    let location = url::Url::parse(response.header("location").unwrap()).unwrap();
+    let query: std::collections::HashMap<_, _> = location.query_pairs().into_owned().collect();
+    assert_eq!(query["state"], "xyz");
+    query["code"].clone()
+}
+
+async fn exchange(app: &Application, client_id: &str, code: &str, verifier: &str) -> laravel::testing::TestResponse {
+    app.post("/api/oauth/token")
+        .form([
+            ("grant_type", "authorization_code"),
+            ("code", code),
+            ("redirect_uri", REDIRECT),
+            ("client_id", client_id),
+            ("code_verifier", verifier),
+        ])
+        .await
+}
+
+#[laravel::test]
+async fn mcp_1_apps_discover_where_to_sign_in(app: Application) {
+    app.post("/api/mcp")
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize" }))
+        .await
+        .assert_unauthorized()
+        .assert_header_contains("www-authenticate", "/.well-known/oauth-protected-resource/api/mcp");
+
+    let resource = app.get("/.well-known/oauth-protected-resource/api/mcp").await.assert_ok().json();
+    assert!(resource["resource"].as_str().unwrap().ends_with("/api/mcp"));
+
+    app.get("/.well-known/oauth-authorization-server")
+        .await
+        .assert_ok()
+        .assert_json_path("code_challenge_methods_supported", json!(["S256"]))
+        .assert_json_path("token_endpoint_auth_methods_supported", json!(["none"]));
+}
+
+#[laravel::test]
+async fn mcp_2_an_assistant_works_with_the_cms_as_its_person(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let token = token(&admin, true).await?;
+
+    let hello = rpc(&app, &token, "initialize", json!({ "protocolVersion": "2025-06-18" })).await;
+    assert_eq!(hello["result"]["protocolVersion"], "2025-06-18");
+    assert!(tool_names(&rpc(&app, &token, "tools/list", json!({})).await).contains(&"content_create".to_owned()));
+
+    let created = rpc(
+        &app,
+        &token,
+        "tools/call",
+        json!({ "name": "content_create", "arguments": { "type": "page", "title": "From Claude", "body": "Hello" } }),
+    )
+    .await;
+    assert_eq!(created["result"]["isError"], false, "{created}");
+    let page = Page::first_where(Page::title.eq("From Claude")).await?.expect("the page was created");
+    assert_eq!(page.status, app::models::PageStatus::Draft);
+
+    let entry = AuditLog::query()
+        .filter(AuditLog::actor_id.eq(admin.id))
+        .order_by(AuditLog::id.desc())
+        .first()
+        .await?
+        .expect("the change was audited");
+    assert_eq!(entry.properties.unwrap()["via"], "AI assistant (Claude Code)");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_3_read_only_connections_cant_change_anything(app: Application) -> laravel::Result<()> {
+    let token = token(&admin().await?, false).await?;
+
+    let names = tool_names(&rpc(&app, &token, "tools/list", json!({})).await);
+    assert!(names.contains(&"content_list".to_owned()));
+    assert!(!names.iter().any(|name| name == "content_create" || name == "content_trash"));
+
+    let refused = rpc(
+        &app,
+        &token,
+        "tools/call",
+        json!({ "name": "content_create", "arguments": { "type": "page", "title": "Nope" } }),
+    )
+    .await;
+    assert_eq!(refused["result"]["isError"], true);
+    assert!(Page::first_where(Page::title.eq("Nope")).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_4_customers_get_no_tools(app: Application) -> laravel::Result<()> {
+    let customer = User::factory().create().await?;
+    let token = token(&customer, true).await?;
+
+    assert!(tool_names(&rpc(&app, &token, "tools/list", json!({})).await).is_empty());
+
+    app.post("/settings/ai-assistants")
+        .acting_as(&customer)
+        .with_session(sudo())
+        .json(json!({ "name": "Mine", "expires_in_days": 30 }))
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_5_staff_create_and_revoke_personal_tokens(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    app.post("/settings/ai-assistants")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(json!({ "name": "Claude Code", "write": true, "expires_in_days": 30 }))
+        .await
+        .assert_redirect();
+    let connection = McpConnection::first_where(McpConnection::user_id.eq(admin.id))
+        .await?
+        .expect("the token was made");
+    assert!(connection.can_write());
+    assert!(connection.expires_at.is_some());
+
+    app.get("/settings/ai-assistants")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("settings/AiAssistants")
+        .has_count("connections", 1);
+
+    let someone_else = User::factory().admin().with_two_factor().create().await?;
+    app.delete(format!("/settings/ai-assistants/{}", connection.id))
+        .acting_as(&someone_else)
+        .await
+        .assert_not_found();
+    app.delete(format!("/settings/ai-assistants/{}", connection.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+    assert!(McpConnection::find(connection.id).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_6_apps_sign_in_with_oauth_and_pkce(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let client_id = register(&app).await;
+
+    let query: String = url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(authorization(&client_id).as_object().unwrap().iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_owned())))
+        .finish();
+    app.get(format!("/oauth/authorize?{query}"))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("mcp/Authorize")
+        .equals("app", "Claude")
+        .equals("returnsTo", "claude.ai")
+        .equals("wantsWrite", true);
+
+    let code = approve(&app, &admin, &client_id, false).await;
+    let tokens = exchange(&app, &client_id, &code, VERIFIER).await.assert_ok().json();
+    assert_eq!(tokens["scope"], "mcp:read");
+    let access = tokens["access_token"].as_str().unwrap();
+    rpc(&app, access, "ping", json!({})).await;
+
+    // A code works once.
+    exchange(&app, &client_id, &code, VERIFIER)
+        .await
+        .assert_status(400)
+        .assert_json_path("error", "invalid_grant");
+
+    // A refresh token works once too; seeing it again ends the connection.
+    let refresh = tokens["refresh_token"].as_str().unwrap();
+    let refreshed = app
+        .post("/api/oauth/token")
+        .form([("grant_type", "refresh_token"), ("refresh_token", refresh), ("client_id", &client_id)])
+        .await
+        .assert_ok()
+        .json();
+    rpc(&app, refreshed["access_token"].as_str().unwrap(), "ping", json!({})).await;
+    app.post("/api/oauth/token")
+        .form([("grant_type", "refresh_token"), ("refresh_token", refresh), ("client_id", &client_id)])
+        .await
+        .assert_status(400);
+    app.post("/api/mcp")
+        .header("authorization", format!("Bearer {}", refreshed["access_token"].as_str().unwrap()))
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "ping" }))
+        .await
+        .assert_unauthorized();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_7_a_code_needs_its_verifier_and_its_app(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let client_id = register(&app).await;
+    let other = register(&app).await;
+
+    let code = approve(&app, &admin, &client_id, true).await;
+    exchange(&app, &other, &code, VERIFIER).await.assert_status(400);
+
+    let code = approve(&app, &admin, &client_id, true).await;
+    exchange(&app, &client_id, &code, &"b".repeat(50)).await.assert_status(400);
+
+    let code = approve(&app, &admin, &client_id, true).await;
+    exchange(&app, &client_id, &code, VERIFIER)
+        .await
+        .assert_ok()
+        .assert_json_path("scope", "mcp:read mcp:write");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_8_sign_ins_only_return_to_registered_addresses(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    for uri in ["javascript:alert(1)", "http://evil.example/callback", "https://ok.example/#fragment"] {
+        app.post("/api/oauth/register")
+            .json(json!({ "redirect_uris": [uri] }))
+            .await
+            .assert_status(400);
+    }
+
+    let client_id = register(&app).await;
+    let mut decision = authorization(&client_id);
+    decision["redirect_uri"] = json!("https://evil.example/steal");
+    decision["approve"] = json!(true);
+    app.post("/oauth/authorize")
+        .acting_as(&admin)
+        .json(decision)
+        .await
+        .assert_status(400);
+
+    let query = format!("client_id={client_id}&redirect_uri=https%3A%2F%2Fevil.example%2Fsteal&response_type=code");
+    app.get(format!("/oauth/authorize?{query}"))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("mcp/Authorize")
+        .satisfies::<String>("problem", |problem| !problem.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_9_declining_and_customers_get_access_denied(app: Application) -> laravel::Result<()> {
+    let client_id = register(&app).await;
+
+    let mut decision = authorization(&client_id);
+    decision["approve"] = json!(false);
+    app.post("/oauth/authorize")
+        .acting_as(&admin().await?)
+        .json(decision.clone())
+        .await
+        .assert_redirect_contains("error=access_denied");
+
+    decision["approve"] = json!(true);
+    app.post("/oauth/authorize")
+        .acting_as(&User::factory().create().await?)
+        .json(decision)
+        .await
+        .assert_redirect_contains("error=access_denied");
+    assert_eq!(McpClient::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_10_a_new_password_disconnects_every_assistant(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory().admin().with_two_factor() { password: PASSWORD }).await?;
+    let token = token(&user, true).await?;
+
+    app.put("/settings/password")
+        .acting_as(&user)
+        .form([
+            ("current_password", PASSWORD),
+            ("password", "Another-Horse-43"),
+            ("password_confirmation", "Another-Horse-43"),
+        ])
+        .await
+        .assert_redirect();
+
+    app.post("/api/mcp")
+        .header("authorization", format!("Bearer {token}"))
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "ping" }))
+        .await
+        .assert_unauthorized();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_11_expired_tokens_are_refused(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let token = token(&admin, true).await?;
+    let mut connection = McpConnection::first_where(McpConnection::user_id.eq(admin.id)).await?.unwrap();
+    laravel::model::update!(connection { expires_at: laravel::now().minus(1.minutes()) }).await?;
+
+    app.post("/api/mcp")
+        .header("authorization", format!("Bearer {token}"))
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "ping" }))
+        .await
+        .assert_unauthorized();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_12_notifications_get_no_answer_and_streams_arent_offered(app: Application) -> laravel::Result<()> {
+    let token = token(&admin().await?, false).await?;
+
+    app.post("/api/mcp")
+        .header("authorization", format!("Bearer {token}"))
+        .json(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
+        .await
+        .assert_status(202);
+    app.get("/api/mcp").await.assert_status(405);
+
+    Ok(())
+}
+
+#[laravel::test(app = mcp_off)]
+async fn mcp_13_the_module_can_be_switched_off(app: Application) {
+    app.post("/api/mcp").json(json!({})).await.assert_not_found();
+    app.get("/.well-known/oauth-authorization-server").await.assert_not_found();
+}
+
+fn mcp_off() -> Application {
+    with_module("mcp", false).create()
+}

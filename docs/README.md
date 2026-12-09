@@ -9,6 +9,7 @@ A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one
 | [Content](content.md) | Pages, revisions, approvals, translations, trash, Markdown, media, page cache |
 | [Content types](content-types.md) | Posts and other types besides pages: the design, and adding a type |
 | [Users and security](users-and-security.md) | Sign-in, 2FA, roles and permissions, sudo mode, audit log, API tokens, headers |
+| [AI assistants](ai-assistants.md) | Connecting Claude and other MCP clients, the tools they get, OAuth and tokens |
 | [Frontend](frontend.md) | The two bundles, layouts, typed props and routes, forms, Nuxt-style helpers |
 | [Languages](languages.md) | Interface translations, server messages, translated pages |
 | [Realtime](realtime.md) | WebSockets with Reverb and Echo, live props, presence, whispers |

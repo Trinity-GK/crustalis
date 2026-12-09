@@ -66,6 +66,10 @@ Admins can view the site as a customer (impersonation) to help with support. A b
 
 The `api` module (installed by default; off with `API_ENABLED=false`) adds the headless API. Customers create personal tokens at `/settings/api-tokens` (shown once, stored as SHA-256, optional expiry, `profile:read` / `pages:read` abilities). Requests to `/api` send `Authorization: Bearer cms_…`.
 
+## AI assistants
+
+The `mcp` module lets staff connect Claude and other AI assistants with OAuth or a personal token. An assistant works as its person, with that person's permissions, and can be limited to reading. See [ai-assistants.md](ai-assistants.md).
+
 ## Audit log
 
 Sign-ins, failures, lockouts, 2FA events and every admin change are recorded with who, what and the client IP (`/admin/audit`, kept a year). Entries are stored in English and shown in the viewer's language.

@@ -24,27 +24,34 @@ pub async fn store(
     page: Page,
     Form(input): Form<NewPreview>,
 ) -> laravel::Result<Redirect> {
-    user.authorize(PagePolicy::update, &page).await?;
+    let (_, link) = share(&user, &page, input.days).await?;
+    inertia::flash("previewLink", link)?;
+    inertia::flash("toast", "Preview link created.")?;
+
+    Ok(Redirect::back())
+}
+
+/// Makes a link to `page`'s draft that lasts `days` (1, 7 or 30), for someone who may edit it.
+/// Returns the link, which can't be shown again: only its hash is kept.
+pub(crate) async fn share(user: &User, page: &Page, days: i64) -> laravel::Result<(PagePreview, String)> {
+    user.authorize(PagePolicy::update, page).await?;
     if page.is_trashed() {
         laravel::abort!(404);
     }
-    if !PREVIEW_LIFETIMES.contains(&input.days) {
+    if !PREVIEW_LIFETIMES.contains(&days) {
         invalid!(days => "Choose 1, 7 or 30 days.");
     }
 
-    let (preview, token) = PagePreview::issue(page.id, user.id, input.days).await?;
+    let (preview, token) = PagePreview::issue(page.id, user.id, days).await?;
 
     Entry::new("preview.created", format!("Shared a preview of “{}”", page.title))
         .by(user.id)
         .on("page", page.id)
-        .with(json!({ "preview": preview.id, "days": input.days }))
+        .with(json!({ "preview": preview.id, "days": days }))
         .record()
         .await;
 
-    inertia::flash("previewLink", format!("{}/preview/{token}", seo::site_base()))?;
-    inertia::flash("toast", "Preview link created.")?;
-
-    Ok(Redirect::back())
+    Ok((preview, format!("{}/preview/{token}", seo::site_base())))
 }
 
 pub async fn destroy(
