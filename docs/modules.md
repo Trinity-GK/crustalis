@@ -26,6 +26,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `analytics` | Page views counted without cookies or personal data, and a "Site visits" card on the overview | [Operations](operations.md#analytics) |
 | `link_checker` | Finds broken links in published pages, daily or on demand, under Admin → Broken links | [Broken links](content.md#broken-links) |
 | `redirects` | Redirects staff add by hand, and a log of the 404s they can turn into redirects | [Redirects](content.md#redirects-and-the-404-log) |
+| `previews` | Shareable links to a page's draft, made from a panel in its editor | [Preview links](content.md#preview-links) |
 | `calendar` | A month or week view of scheduled and published content; drag to reschedule | [Content calendar](content.md#content-calendar) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
@@ -39,6 +40,8 @@ modules/examples/
 ├── resources/js/site/pages/    # site pages (Inertia components), optional
 ├── resources/js/admin/pages/   # admin pages, optional
 ├── resources/js/admin/nav.ts   # admin sidebar entries, optional
+├── resources/js/admin/DashboardCard.vue  # a card on the overview, optional
+├── resources/js/admin/EditorPanel.vue    # a panel in the page and entry editors, optional
 ├── lang/<locale>/              # site.json, admin.json, server.json, optional
 ├── database/migrations/        # migrations, optional
 └── tests/mod.rs                # feature tests, optional
@@ -91,6 +94,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
 | `web_middleware()` | Middleware for every web request, as a `MiddlewareGroup`, run right after the site is resolved, so it wraps the account check, imported redirects, the locale, Inertia and the handler (and sees their response). Added whether the module is on or not, so the middleware checks for itself. |
 | `dashboard(user)` | A card on the admin overview: a future yielding the data (or `None`, to leave it out), shown by the module's `resources/js/admin/DashboardCard.vue` as its `data` prop. Check permissions here. |
+| `editor_panel(page, user)` | A panel in the page and entry editors: a future yielding the data (or `None`, to leave it off that page), shown by the module's `resources/js/admin/EditorPanel.vue` with `data` and `page-id` props. Check permissions here. The previews module's links are one. |
 | `csp_reports()` | The path browsers should report policy violations to. The core adds it to the policy (`report-uri`, and `report-to` through `Reporting-Endpoints`) on both services; with no module naming one, the policy asks for no reports. |
 | `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://` origins are accepted; the core drops anything else and logs a warning. |
 | `permissions()` | Permissions it adds to the roles editor, as `(Permission::Module("<module>.<what>"), "Label")`. Shown under the module's name in Admin → Roles; admins hold them all. Keys not named for the module are dropped with a warning. |

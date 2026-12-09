@@ -85,6 +85,7 @@ cms-module-link_checker = { path = "modules/link_checker" }
 cms-module-redirects = { path = "modules/redirects" }
 cms-module-import = { path = "modules/import" }
 cms-module-calendar = { path = "modules/calendar" }
+cms-module-previews = { path = "modules/previews" }
 # modules-end
 
 [dev-dependencies]

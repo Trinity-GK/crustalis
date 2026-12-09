@@ -1,6 +1,7 @@
 //! Shareable preview links: a draft anyone with the link may see until it expires or is revoked.
 
-use app::models::{AuditLog, Page, PagePreview, User};
+use app::models::{AuditLog, Page, User};
+use app::modules::previews::models::{PagePreview};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 
@@ -30,6 +31,14 @@ async fn preview_1_staff_create_and_revoke_links(app: Application) -> laravel::R
         .await?
         .unwrap();
     assert_eq!(preview.created_by, Some(editor.id));
+
+    // The editor's panel (Module::editor_panel) lists it, with who made it.
+    app.get(format!("/admin/pages/{}/edit", draft.id))
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .has_count("panels.previews.previews", 1)
+        .equals("panels.previews.previews.0.createdBy", editor.name.as_str());
 
     app.delete(format!("/admin/pages/{}/previews/{}", draft.id, preview.id))
         .acting_as(&editor)
@@ -135,6 +144,27 @@ async fn preview_4_a_link_shows_only_its_own_page(app: Application) -> laravel::
     })
     .await?;
     app.get(format!("/preview/{token}")).await.assert_not_found();
+
+    Ok(())
+}
+
+fn switched_off() -> Application {
+    app::testing::with_module("previews", false).create()
+}
+
+#[laravel::test(app = switched_off)]
+async fn previews_switched_off_serve_nothing(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let page = Page::factory().create().await?;
+
+    let (_, token) = PagePreview::issue(page.id, admin.id, 7).await?;
+
+    app.get(format!("/preview/{token}")).await.assert_not_found();
+    app.get(format!("/admin/pages/{}/edit", page.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .missing("panels.previews");
 
     Ok(())
 }

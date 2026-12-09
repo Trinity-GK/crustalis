@@ -2,7 +2,7 @@
 import EditLock from '@/admin/components/EditLock.vue';
 import ContentChecks from '@/admin/components/ContentChecks.vue';
 import SeoFields from '@/admin/components/SeoFields.vue';
-import PreviewLinks from '@/admin/components/PreviewLinks.vue';
+import ModulePanels from '@/admin/components/ModulePanels.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import ModuleFields from '@/admin/components/ModuleFields.vue';
@@ -24,7 +24,6 @@ import type {
     PageStatus,
     PageTranslation,
     PendingChange,
-    PreviewLink,
     LockClaim,
     Problem,
 } from '@/shared/types';
@@ -41,7 +40,7 @@ const props = defineProps<{
     fieldValues: Record<string, Record<string, string | number | boolean | null>>;
     canPublish: boolean;
     seoImage: string | null;
-    previews?: PreviewLink[];
+    panels?: Record<string, unknown>;
     lock?: LockClaim;
     checks: Problem[];
     blockPublishingWithErrors: boolean;
@@ -410,7 +409,7 @@ useUnsavedChanges(form);
             </fieldset>
         </form>
 
-        <PreviewLinks v-if="page" :page-id="page.id" :previews="previews ?? []" />
+        <ModulePanels v-if="page" :page-id="page.id" :panels="panels ?? {}" />
 
         <UCard v-if="page && revisions.length" class="mt-8 max-w-3xl">
             <template #header>

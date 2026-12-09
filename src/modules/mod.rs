@@ -103,6 +103,13 @@ pub trait Module: Sync {
         None
     }
 
+    /// The data for the module's panel in the page and entry editors, which its
+    /// `resources/js/admin/EditorPanel.vue` gets as its `data` prop, with the page's id as
+    /// `page-id`. `None` leaves it off that page. Check permissions here.
+    fn editor_panel<'a>(&'a self, _page: &'a crate::models::Page, _user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// The path browsers should report policy violations to (`report-uri`, and `report-to` through
     /// `Reporting-Endpoints`), on both services. The first switched-on module that names one wins;
     /// with none, the policy asks for no reports.
@@ -463,6 +470,17 @@ pub async fn dashboard_cards(user: &User) -> laravel::Result<Map<String, Value>>
         }
     }
     Ok(cards)
+}
+
+/// Every switched-on module's editor panel for `page`, by module name.
+pub async fn editor_panels(page: &crate::models::Page, user: &User) -> laravel::Result<Map<String, Value>> {
+    let mut panels = Map::new();
+    for module in enabled(&laravel::config()) {
+        if let Some(data) = module.editor_panel(page, user).await? {
+            panels.insert(module.name().to_owned(), data);
+        }
+    }
+    Ok(panels)
 }
 
 /// Where browsers report policy violations, if a switched-on module takes them.

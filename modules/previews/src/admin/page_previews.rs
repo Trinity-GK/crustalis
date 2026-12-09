@@ -6,10 +6,11 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::http::precognition::Form;
-use crate::models::{PREVIEW_LIFETIMES, Page, PagePolicy, PagePreview, User};
-use crate::support::audit::Entry;
-use crate::support::seo;
+use crate::models::{PREVIEW_LIFETIMES, PagePreview};
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::{Page, PagePolicy, User};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::seo;
 
 #[laravel::input]
 #[validate(authenticated)]

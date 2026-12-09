@@ -1,0 +1,14 @@
+{
+    "name": "previews",
+    "description": "Shareable links to a page's draft, lasting 1, 7 or 30 days.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["admin"],
+    "env": {
+        "PREVIEWS_ENABLED": {
+            "default": "true",
+            "description": "Let staff make preview links, and serve them."
+        }
+    },
+    "tables": ["page_previews"]
+}

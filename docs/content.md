@@ -217,7 +217,7 @@ Each page (and each content type built on pages, like posts) has an optional **S
 
 ## Preview links
 
-From a page's or post's form, staff who may edit it can make a **preview link** to its current draft and choose how long it lasts: 1, 7 or 30 days. Anyone with the link can open `/preview/{token}` without an account and sees the page as it is saved right now, in the site layout with a "Preview" banner. The link is shown once: only a SHA-256 hash of its random 48-character token is stored ([page_preview.rs](../src/models/page_preview.rs)). The form lists the links in force with who made them and when they expire, and each can be revoked.
+With the `previews` module (installed by default; off with `PREVIEWS_ENABLED=false`, which also stops links already shared), staff who may edit a page or post can make a **preview link** to its current draft and choose how long it lasts: 1, 7 or 30 days. Anyone with the link can open `/preview/{token}` without an account and sees the page as it is saved right now, in the site layout with a "Preview" banner. The link is shown once: only a SHA-256 hash of its random 48-character token is stored ([page_preview.rs](../modules/previews/src/models/page_preview.rs)). The form lists the links in force with who made them and when they expire, and each can be revoked.
 
 A preview is never cached (`Cache-Control: no-store`), is marked `noindex` and is never in the sitemap. A link opens only its own page: wrong, expired, revoked and changed tokens, and links to trashed pages, all get a plain 404. Making and revoking links is recorded in the audit log.
 

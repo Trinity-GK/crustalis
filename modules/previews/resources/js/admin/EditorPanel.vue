@@ -6,7 +6,8 @@ import { computed, ref } from 'vue';
 import { formatDate, useI18n } from '@/shared/i18n';
 import type { PreviewLink } from '@/shared/types';
 
-const props = defineProps<{ pageId: number; previews: PreviewLink[] }>();
+// From the module's `editor_panel` (modules/previews/src/lib.rs).
+const props = defineProps<{ pageId: number; data: { previews: PreviewLink[] } }>();
 
 const { t, locale } = useI18n();
 const page = usePage();
@@ -70,8 +71,8 @@ function when(at: string): string {
         </div>
         <p v-if="created" class="mt-1 text-xs text-muted">{{ t('Copy it now: it is not shown again.') }}</p>
 
-        <ul v-if="previews.length" class="mt-4 divide-y divide-default text-sm">
-            <li v-for="preview in previews" :key="preview.id" class="flex items-center justify-between gap-3 py-2">
+        <ul v-if="data.previews.length" class="mt-4 divide-y divide-default text-sm">
+            <li v-for="preview in data.previews" :key="preview.id" class="flex items-center justify-between gap-3 py-2">
                 <span>
                     {{
                         t('By :name on :date', {
