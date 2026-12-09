@@ -119,16 +119,26 @@ function presetModules(preset) {
     return names;
 }
 
-/** Makes `names` the installed modules: the list, Cargo.toml, tsconfig.json, .env.example and the generated code. */
-function apply(names) {
+/** Whether modules/<module> still has its manifest (a listed module's folder may have been deleted). */
+function present(module) {
+    return existsSync(join(root, 'modules', module, 'module.json'));
+}
+
+/**
+ * Makes `names` the installed modules: the list, Cargo.toml, tsconfig.json, .env.example and the
+ * generated code. Additions are checked first, so a refused change leaves the site as it was. A
+ * removal isn't: taking a module away can't break the others' versions or conflicts (whether one
+ * still requires it is checked before), and it must work while others are broken, say after a
+ * major upgrade, or with the removed module's folder already gone.
+ */
+function apply(names, { check = true } = {}) {
     const before = listed(root);
-    // Checked before anything is written, so a refused change leaves the site as it was.
-    installed(root, names);
+    if (check) installed(root, names);
     writeList(names);
     syncCargo(names);
     syncTsconfig(names);
     format();
-    for (const module of before.filter((module) => !names.includes(module)))
+    for (const module of before.filter((module) => !names.includes(module) && present(module)))
         updateEnvExample(manifest(root, module), false);
     for (const module of names.filter((module) => !before.includes(module)))
         updateEnvExample(manifest(root, module), true);
@@ -188,13 +198,18 @@ try {
                     `"${name}" is required by ${needed.map((module) => `"${module}"`).join(', ')}; remove those first.`,
                 );
             }
-            const data = manifest(root, name);
-            apply(names.filter((module) => module !== name));
+            const data = present(name) ? manifest(root, name) : {};
+            apply(
+                names.filter((module) => module !== name),
+                { check: false },
+            );
             if (data.tables?.length) {
                 console.log(`Its tables stay in the database (migrations only go forward): ${data.tables.join(', ')}.`);
             }
             console.log(
-                `Removed "${name}". Its folder stays in modules/${name}; add it back with npm run module:add ${name}.`,
+                present(name)
+                    ? `Removed "${name}". Its folder stays in modules/${name}; add it back with npm run module:add ${name}.`
+                    : `Removed "${name}" from ${LIST}; its folder was already gone.`,
             );
             break;
         }

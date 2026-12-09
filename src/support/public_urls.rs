@@ -64,14 +64,19 @@ pub fn is_public(ip: IpAddr) -> bool {
             if let Some(v4) = ip.to_ipv4_mapped() {
                 return is_public_v4(v4);
             }
-            let first = ip.segments()[0];
+            let segments = ip.segments();
+            let first = segments[0];
             !(ip.is_loopback()
                 || ip.is_unspecified()
                 || ip.is_multicast()
                 || (first & 0xfe00) == 0xfc00 // unique local
                 || (first & 0xffc0) == 0xfe80 // link-local
-                || (first == 0x2001 && ip.segments()[1] == 0x0db8) // documentation
-                || (first == 0x0064 && ip.segments()[1] == 0xff9b)) // NAT64 of any IPv4
+                || (first & 0xffc0) == 0xfec0 // site-local (deprecated, still routed by some)
+                || (first == 0x2001 && segments[1] == 0x0db8) // documentation
+                || (first == 0x2001 && segments[1] == 0x0000) // Teredo: tunnels to any IPv4
+                || first == 0x2002 // 6to4: tunnels to any IPv4
+                || (first == 0x0064 && segments[1] == 0xff9b) // NAT64 of any IPv4
+                || segments[..6] == [0; 6]) // IPv4-compatible (::a.b.c.d), deprecated
         }
     }
 }
@@ -88,6 +93,7 @@ fn is_public_v4(ip: Ipv4Addr) -> bool {
         || a == 0
         || (a == 100 && (64..128).contains(&b)) // shared address space (CGNAT)
         || (a == 198 && (b == 18 || b == 19)) // benchmarking
+        || (a == 192 && b == 0 && ip.octets()[2] == 0) // IETF protocol assignments
         || a >= 240)
 }
 
@@ -142,6 +148,11 @@ mod tests {
             "https://[fe80::1]/",
             "https://[::ffff:127.0.0.1]/",
             "https://[64:ff9b::a00:1]/",
+            "https://[2002:7f00:1::]/",
+            "https://[2001:0:4136:e378::1]/",
+            "https://[::7f00:1]/",
+            "https://[fec0::1]/",
+            "https://192.0.0.8/",
             "https://user:pass@hooks.example.com/",
             "not a url",
         ] {

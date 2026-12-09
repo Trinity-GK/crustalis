@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 use crate::admin::is_email;
 use crate::models::{FieldKind, Form, FormField};
 use cms_kernel::support::i18n::{self, LocaleConfig};
-use cms_kernel::support::{honeypot, seo, settings};
+use cms_kernel::support::{honeypot, seo, settings, turnstile};
 use cms_module_contact::mail::ContactMessageEmail;
 use cms_module_contact::models::ContactMessage;
 
@@ -26,6 +26,9 @@ pub struct Submission {
     website: Option<String>,
     #[serde(default)]
     form_token: Option<String>,
+    /// The Turnstile response, when keys are configured (as on the contact form).
+    #[serde(default)]
+    captcha: Option<String>,
 }
 
 pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
@@ -42,6 +45,7 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
                 "successMessage": form.success_message,
             }),
             "honeypot" => honeypot::issue()?,
+            "turnstile" => turnstile::site_key(),
         },
     ))
 }
@@ -51,6 +55,9 @@ pub async fn store(Params(slug): Params<String>, Valid(input): Valid<Submission>
 
     if !honeypot::passes(input.website.as_deref(), input.form_token.as_deref()) {
         invalid!(form_token => "We couldn't send your message. Please reload the page and try again.");
+    }
+    if !turnstile::passes(input.captcha.as_deref()).await {
+        invalid!(captcha => "Please complete the check that you're not a robot.");
     }
 
     let questions = form.questions();

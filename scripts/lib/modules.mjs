@@ -112,9 +112,14 @@ export function additions(root, name, names) {
     return order;
 }
 
-/** The installed modules that require `name`. */
+/** The installed modules that require `name` (skipping any whose folder is gone). */
 export function dependents(root, name, names) {
-    return names.filter((module) => module !== name && (manifest(root, module).requires ?? []).includes(name));
+    return names.filter(
+        (module) =>
+            module !== name &&
+            existsSync(join(root, 'modules', module, 'module.json')) &&
+            (manifest(root, module).requires ?? []).includes(name),
+    );
 }
 
 /** Whether `version` meets every comparison in `range`, such as `>=1.0.0, <2.0.0` (as in build.rs). */

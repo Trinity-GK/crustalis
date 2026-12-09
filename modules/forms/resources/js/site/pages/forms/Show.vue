@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import HoneypotFields from '@/site/components/HoneypotFields.vue';
+import TurnstileWidget from '@/site/components/TurnstileWidget.vue';
 import InputError from '@/site/components/InputError.vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Button } from '@/site/components/ui/button';
@@ -19,9 +20,11 @@ type Answer = string | boolean;
 const props = defineProps<{
     form: { name: string; slug: string; fields: FormField[]; successMessage: string };
     honeypot: Honeypot;
+    turnstile: string | null;
 }>();
 const { t } = useI18n();
 const sent = ref(false);
+const captcha = ref<InstanceType<typeof TurnstileWidget>>();
 
 function blank(): Record<string, Answer> {
     return Object.fromEntries(props.form.fields.map((field) => [field.key, field.kind === 'checkbox' ? false : '']));
@@ -31,6 +34,7 @@ const submission = useForm({
     values: blank(),
     website: '',
     form_token: props.honeypot.token,
+    captcha: '',
 });
 
 function error(key: string): string | undefined {
@@ -44,6 +48,7 @@ function send(): void {
             sent.value = true;
             submission.values = blank();
         },
+        onFinish: () => captcha.value?.reset(),
     });
 }
 
@@ -111,6 +116,11 @@ const inputClass =
 
                 <p v-if="field.help" class="text-sm text-muted-foreground">{{ field.help }}</p>
                 <InputError :message="error(field.key)" />
+            </div>
+
+            <div v-if="turnstile" class="grid gap-2">
+                <TurnstileWidget ref="captcha" v-model="submission.captcha" :site-key="turnstile" />
+                <InputError :message="submission.errors.captcha" />
             </div>
 
             <div>

@@ -6,6 +6,7 @@ use app::modules::contact::models::ContactMessage;
 use app::modules::forms::models::Form;
 use app::support::honeypot;
 use app::testing::{staff_with, with_module};
+use laravel::http::client;
 use laravel::mail;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -259,6 +260,38 @@ async fn forms_7_bots_are_turned_away(app: Application) -> laravel::Result<()> {
 
     assert_eq!(ContactMessage::query().count().await?, 0);
     mail.assert_nothing_sent();
+
+    Ok(())
+}
+
+fn app_with_turnstile() -> Application {
+    app::testing::configure()
+        .with_env("TURNSTILE_SITE_KEY", "site-key")
+        .with_env("TURNSTILE_SECRET_KEY", "secret-key")
+        .create()
+}
+
+/// With Turnstile set up, forms need its check like the contact form does.
+#[laravel::test(app = app_with_turnstile)]
+async fn forms_7_turnstile_checks_submissions_when_configured(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "challenges.cloudflare.com/turnstile/v0/siteverify",
+        |request: &client::Request| json!({ "success": request.data()["response"] == "good-token" }),
+    );
+    quote(&app).await?;
+    app.get("/forms/quote").await.assert_inertia().equals("turnstile", "site-key");
+
+    let submission = |captcha: &str| {
+        json!({
+            "values": { "your_name": "Ada", "email": "ada@example.com" },
+            "form_token": form_token(),
+            "captcha": captcha,
+        })
+    };
+    app.post("/forms/quote/submissions").json(submission("bad-token")).await.assert_invalid(&["captcha"]);
+    assert_eq!(ContactMessage::query().count().await?, 0);
+    app.post("/forms/quote/submissions").json(submission("good-token")).await.assert_redirect();
+    assert_eq!(ContactMessage::query().count().await?, 1);
 
     Ok(())
 }
