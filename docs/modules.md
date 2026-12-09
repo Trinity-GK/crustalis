@@ -8,6 +8,7 @@ npm run module:remove examples   # switch it off
 npm run module:add examples      # and back on
 npm run module:preset            # the presets; module:preset blog switches to one
 npm run module:set forms,mcp     # exactly these (and what they require), nothing else
+npm run module:add github:acme/cms-reviews   # a module from another repository (see below)
 ```
 
 Adding or removing a module edits `cms.modules.json`, the site's dependencies and the workspace's `default-members` in `Cargo.toml` (so only installed modules are built and tested), the type-checked folders in `tsconfig.json`, adds or removes its settings in `.env.example`, and regenerates the TypeScript types and routes. Restart `npm run dev` afterwards. The folder stays in `modules/` when removed, so it can be added again. A module's database tables stay too, since migrations only go forward; `module:remove` lists them.
@@ -19,6 +20,22 @@ A module can need another (`requires` in its manifest) or rule one out (`conflic
 Start a new module with `npm run make:module -- <name>` (`--site` or `--admin` for one half, `--description="…"`): it writes a working module with an on/off setting, pages, a sidebar entry, translations and tests, then installs it. The `cms-generators` skill has the details.
 
 Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into the Rust app, and the Vite plugin in [resources/js/vite/modules.ts](../resources/js/vite/modules.ts) adds their pages to the bundles. A module that's listed but missing, listed twice, or made for another CMS version fails both builds with a message saying which.
+
+## Modules from other repositories
+
+A module can live in its own repository, with its folder at the repository's root (`module.json`, `Cargo.toml`, `src/` and the rest, as below).
+
+```shell
+npm run module:add github:acme/cms-reviews          # the default branch
+npm run module:add github:acme/cms-reviews#v1.2.0   # a tag or branch; any git URL works too
+npm run module:update reviews                       # fetch the same tag or branch again
+npm run module:update reviews v1.3.0                # move to another tag
+npm run module:search gallery                       # modules listed in modules.registry.json
+```
+
+`module:add` clones the repository into `modules/<name>/` and installs it like any other module, so it builds with the site, goes into its Docker image, and is committed with the site's code. `modules/<name>/.source.json` records the address and commit it came from. `module:update` replaces the folder with a fresh copy and refuses while the folder has uncommitted changes; check `git diff` before committing. A module runs with the site's full access to its data, so read one from someone else before you deploy it. Private repositories work with your own git sign-in.
+
+[modules.registry.json](../modules.registry.json) lists modules from other repositories by name, description and source, so `module:add <name>` finds them. To list yours, open a pull request adding it.
 
 ## The modules in this repository
 

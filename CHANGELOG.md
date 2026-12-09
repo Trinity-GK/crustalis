@@ -7,6 +7,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 - Every `git push` runs the quick CI checks first (formatting, lint, translations, and stale generated types or routes). `npm install` turns the hook on; `git push --no-verify` skips it.
 - `npm run cms:update` brings a site made with create-cms up to a newer release: it shows the CHANGELOG since your version, merges, installs packages and runs the migrations.
 - `npm run images:push` builds the site's Docker images on your machine and pushes them to a registry, so a server pulls them instead of compiling Rust. Docker Compose takes them through `APP_IMAGE` and `SSR_IMAGE`.
+- Modules from other repositories: `npm run module:add github:owner/repo#v1.0.0` fetches one into `modules/` and installs it, `module:update` fetches it again, and `module:search` lists the modules in `modules.registry.json`.
 
 ## [1.0.0] - 2026-12-09
 
