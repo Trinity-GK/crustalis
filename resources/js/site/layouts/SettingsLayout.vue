@@ -4,6 +4,8 @@ import { computed } from 'vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { useI18n } from '@/shared/i18n';
+import type { SharedProps } from '@/shared/types';
+import { settingsNav } from 'virtual:cms-modules/site';
 
 defineProps<{ title: string; description?: string }>();
 
@@ -17,7 +19,7 @@ const sections = computed(() => [
     { label: t('Passkeys'), href: '/settings/passkeys' },
     { label: t('Sessions and devices'), href: '/settings/sessions' },
     { label: t('Your data'), href: '/settings/account' },
-    { label: t('API tokens'), href: '/settings/api-tokens' },
+    ...settingsNav.flatMap((nav) => nav({ t, props: page.props as unknown as SharedProps })),
 ]);
 </script>
 

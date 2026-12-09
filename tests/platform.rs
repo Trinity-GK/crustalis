@@ -1,4 +1,4 @@
-use app::models::{AuditLog, Media, Page, PageRevision, PageStatus, PersonalAccessToken, Role, User};
+use app::models::{AuditLog, Media, Page, PageRevision, PageStatus, Role, User};
 use app::support::image_sizes::PrepareImageSizes;
 use app::testing::sudo;
 use laravel::http::client::Attachment;
@@ -594,50 +594,6 @@ async fn health_2_reports_checks_to_operators(app: Application) {
 }
 
 // --- API tokens ----------------------------------------------------------------------------------
-
-#[laravel::test]
-async fn api_1_tokens_are_shown_once_and_stored_hashed(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-
-    let created = app
-        .post("/settings/api-tokens")
-        .acting_as(&user)
-        .with_session(sudo())
-        .form([("name", "CLI"), ("abilities[]", "profile:read")])
-        .await;
-    created.assert_redirect();
-
-    let token = created
-        .session("api_token_created")
-        .and_then(|token| token.as_str())
-        .expect("the plain token is flashed once")
-        .to_owned();
-    assert!(token.starts_with("cms_"));
-
-    let record = PersonalAccessToken::first_where(PersonalAccessToken::user_id.eq(user.id))
-        .await?
-        .unwrap();
-    assert_ne!(record.token_hash, token);
-
-    app.get("/api/me")
-        .header("authorization", format!("Bearer {}", token))
-        .await
-        .assert_ok()
-        .assert_json_path("email", user.email.as_str());
-
-    app.get("/api/pages")
-        .header("authorization", format!("Bearer {}", token))
-        .await
-        .assert_forbidden();
-
-    record.delete().await?;
-    app.get("/api/me")
-        .header("authorization", format!("Bearer {}", token))
-        .await
-        .assert_unauthorized();
-
-    Ok(())
-}
 
 // --- Impersonation -------------------------------------------------------------------------------
 

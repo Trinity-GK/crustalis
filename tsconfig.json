@@ -45,6 +45,8 @@
         "modules/webhooks/resources/js/**/*.vue",
         "modules/web_app/resources/js/**/*.ts",
         "modules/web_app/resources/js/**/*.vue",
+        "modules/api/resources/js/**/*.ts",
+        "modules/api/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

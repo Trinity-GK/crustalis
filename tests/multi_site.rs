@@ -214,52 +214,6 @@ async fn site_6_settings_belong_to_their_site(app: Application) -> laravel::Resu
 }
 
 #[laravel::test]
-async fn site_7_the_api_serves_the_site_of_its_host(app: Application) -> laravel::Result<()> {
-    let shop = shop().await?;
-    let user = User::factory().create().await?;
-    create!(Page::factory().published() { slug: "shop-api", title: "Shop API", site_id: shop.id }).await?;
-    create!(Page::factory().published() { slug: "main-api", title: "Main API" }).await?;
-
-    let created = app
-        .post("/settings/api-tokens")
-        .acting_as(&user)
-        .with_session(app::testing::sudo())
-        .form([("name", "CLI"), ("abilities[]", "pages:read")])
-        .await;
-    let token = created
-        .session("api_token_created")
-        .and_then(|t| t.as_str().map(str::to_owned))
-        .unwrap();
-
-    let titles = |response: &laravel::testing::TestResponse| -> Vec<String> {
-        response.json()["data"]
-            .as_array()
-            .or(response.json().as_array())
-            .cloned()
-            .unwrap_or_default()
-            .iter()
-            .map(|page| page["title"].as_str().unwrap_or_default().to_owned())
-            .collect()
-    };
-
-    let shop_pages = app
-        .get("/api/pages")
-        .header("host", SHOP)
-        .header("authorization", format!("Bearer {token}"))
-        .await;
-    shop_pages.assert_ok();
-    assert_eq!(titles(&shop_pages), ["Shop API"]);
-
-    let main_pages = app
-        .get("/api/pages")
-        .header("authorization", format!("Bearer {token}"))
-        .await;
-    assert_eq!(titles(&main_pages), ["Main API"]);
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn site_8_only_admins_switch_sites(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
     let editor = User::factory().editor().with_two_factor().create().await?;

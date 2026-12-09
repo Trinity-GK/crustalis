@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use crate::emit;
 use crate::events::PasswordReset;
 use crate::http::handlers::sessions;
-use crate::models::{PersonalAccessToken, User};
+use crate::models::User;
 use crate::support::breached_passwords::NotBreached;
 
 #[laravel::input]
@@ -35,7 +35,7 @@ pub async fn create(Params(token): Params<String>, Query(ResetLink { email }): Q
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ResetPassword>) -> laravel::Result<Redirect> {
     let user = passwords.reset(&form.email, &form.token, &form.password).await?;
 
-    PersonalAccessToken::revoke_all(user.id).await?;
+    emit!(crate::events::PasswordChanged { user_id: user.id });
     emit!(PasswordReset { user_id: user.id });
 
     Ok(redirect!(sessions::create).with("status", "Your password has been reset. You can log in now."))

@@ -5,11 +5,11 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    account_exports, accounts, admin, api_docs, api_tokens, browser_sessions, consent_records, dashboard,
-    email_verifications, feeds, health, home, image_variants, impersonations, locales, magic_link_logins, magic_links,
-    og_images, page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations, passkeys, password,
-    password_confirmations, password_reset_links, password_resets, posts, profile, recovery_codes, registrations,
-    search, seo, sessions, social_logins, tag_feeds, tags, two_factor, two_factor_challenges, two_factor_confirmations,
+    account_exports, accounts, admin, browser_sessions, consent_records, dashboard, email_verifications, feeds, health,
+    home, image_variants, impersonations, locales, magic_link_logins, magic_links, og_images, page_translations, pages,
+    passkey_challenges, passkey_logins, passkey_registrations, passkeys, password, password_confirmations,
+    password_reset_links, password_resets, posts, profile, recovery_codes, registrations, search, seo, sessions,
+    social_logins, tag_feeds, tags, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -36,7 +36,7 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
     }
 
     sign_in(route, role);
-    account(route, role);
+    account(route);
 
     if role.serves_admin() {
         admin(route);
@@ -74,7 +74,6 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
     route
         .get("/og/pages/{page}/card.png", og_images::page)
         .middleware(Throttle::per_minute(60).bucket("og-images"));
-    route.get("/api/docs", api_docs::show);
     route.get("/robots.txt", seo::robots);
 
     route
@@ -143,7 +142,7 @@ fn sign_in(route: &mut Router, role: AppRole) {
     });
 }
 
-fn account(route: &mut Router, role: AppRole) {
+fn account(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", sessions::destroy);
         route
@@ -208,16 +207,6 @@ fn account(route: &mut Router, role: AppRole) {
             route
                 .delete("/settings/sessions/{id}", browser_sessions::destroy)
                 .middleware(require_password);
-
-            if role.serves_site() {
-                route.middleware(require_verified_email).group(|route| {
-                    route.get("/settings/api-tokens", api_tokens::index);
-                    route
-                        .post("/settings/api-tokens", api_tokens::store)
-                        .middleware((require_password, Throttle::per_minute(6).bucket("api-tokens")));
-                    route.delete("/settings/api-tokens/{personal_access_token}", api_tokens::destroy);
-                });
-            }
         });
     });
 }

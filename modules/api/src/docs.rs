@@ -6,7 +6,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::support::{seo, settings};
+use cms_kernel::support::{seo, settings};
 
 pub async fn index() -> laravel::Result<Json<Value>> {
     Ok(Json(document().await?))

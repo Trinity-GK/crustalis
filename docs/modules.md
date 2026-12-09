@@ -36,6 +36,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `contact` | The contact form at `/contact` and its inbox under Admin → Messages; the forms module keeps its submissions here | [Contact form](content.md#contact-form) |
 | `webhooks` | Posts page and entry changes as signed JSON to addresses staff add | [Webhooks](content.md#webhooks) |
 | `web_app` | Makes the site an installable web app with icons and an offline page | [Business rules](business-rules.md#installable-site) |
+| `api` | A headless API: personal access tokens, `/api/me` and `/api/pages`, and their OpenAPI reference | [API tokens](users-and-security.md#api-tokens) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
 ## What's in a module
@@ -108,6 +109,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `personal_data(user)` | What the module keeps about a person (by id or email), added to their data export under the module's name; `None` when nothing. Leave out secrets. Asked of every installed module, on or off. |
 | `forget(user)` | Deletes what the module keeps about a person, just before they delete their own account. Asked of every installed module, on or off. A module that stores anything about people should implement both. |
 | `csp_reports()` | The path browsers should report policy violations to. The core adds it to the policy (`report-uri`, and `report-to` through `Reporting-Endpoints`) on both services; with no module naming one, the policy asks for no reports. |
+| `api_routes(route, role)` | Routes under `/api`, like `routes` for the web. The api module's token-authenticated endpoints are here. |
 | `head(bundle)` | Fixed tags for the `<head>` of every page of `site` or `admin`, such as the web_app module's manifest link. Never built from input; only added while the module is on. |
 | `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://` origins are accepted; the core drops anything else and logs a warning. |
 | `permissions()` | Permissions it adds to the roles editor, as `(Permission::Module("<module>.<what>"), "Label")`. Shown under the module's name in Admin → Roles; admins hold them all. Keys not named for the module are dropped with a warning. |
@@ -244,6 +246,8 @@ Migrations in `database/migrations/` run with the core's, in name order, once th
 - **Admin sidebar.** `resources/js/admin/nav.ts` default-exports a `ModuleNav` ([resources/js/admin/modules.ts](../resources/js/admin/modules.ts)): given `t` and the shared props, the entries to show. Hiding an entry is for tidiness; the server still checks access on every route.
 - **Translations.** Strings a module's pages pass to `t()` may be in the core catalogs or in its own `lang/<locale>/`. The server merges them, and the core's wording wins on a clash. `npm run translations:check` checks module strings too.
 - **Styles and icons.** Tailwind and `<Icon>` scan `modules/` like the core's folders.
+
+A module can list its own pages in the site's account settings with `resources/js/site/settings-nav.ts`, which default-exports a `ModuleSettingsNav` (see [resources/js/site/modules.ts](../resources/js/site/modules.ts)): given the translator and the shared props, the entries to show. The api module's "API tokens" is one.
 
 ## Testing a module
 

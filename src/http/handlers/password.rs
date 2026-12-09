@@ -5,7 +5,7 @@ use laravel::prelude::*;
 
 use crate::emit;
 use crate::events::PasswordUpdated;
-use crate::models::{PersonalAccessToken, User};
+use crate::models::User;
 use crate::support::breached_passwords::NotBreached;
 
 #[laravel::input]
@@ -25,7 +25,7 @@ pub async fn update(auth: Auth<User>, Valid(form): Valid<UpdatePassword>) -> lar
     auth.update_password(&form.password).await?;
 
     if let Some(user_id) = auth.id().await? {
-        PersonalAccessToken::revoke_all(user_id).await?;
+        emit!(crate::events::PasswordChanged { user_id });
         emit!(PasswordUpdated { user_id });
     }
 

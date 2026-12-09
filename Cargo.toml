@@ -89,6 +89,7 @@ cms-module-previews = { path = "modules/previews" }
 cms-module-contact = { path = "modules/contact" }
 cms-module-webhooks = { path = "modules/webhooks" }
 cms-module-web_app = { path = "modules/web_app" }
+cms-module-api = { path = "modules/api" }
 # modules-end
 
 [dev-dependencies]

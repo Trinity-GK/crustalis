@@ -1,0 +1,6 @@
+{
+    "messages": {
+        "Token created. Copy it now; it won't be shown again.": "トークンを作成しました。今すぐコピーしてください。二度と表示されません。",
+        "Token revoked.": "トークンを削除しました。"
+    }
+}

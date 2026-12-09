@@ -4,10 +4,11 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
-use crate::http::guards::TOKEN_PREFIX;
-use crate::models::{PersonalAccessToken, User};
-use crate::support::audit::Entry;
-use crate::support::fingerprint;
+use crate::guard::TOKEN_PREFIX;
+use crate::models::PersonalAccessToken;
+use cms_kernel::models::User;
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::fingerprint;
 
 pub const ABILITIES: [&str; 2] = ["profile:read", "pages:read"];
 pub const MAX_TOKENS: u64 = 10;

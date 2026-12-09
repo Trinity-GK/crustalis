@@ -297,63 +297,6 @@ async fn svc_5_visitors_are_not_told_the_admin_address(app: Application) -> lara
 
 // --- API-2: a new password revokes API tokens -----------------------------------------------------
 
-async fn token_for(user: &User) -> laravel::Result<()> {
-    create!(app::models::PersonalAccessToken {
-        user_id: user.id,
-        name: "CLI",
-        token_hash: "0".repeat(64),
-        prefix: "cms_0000",
-        abilities: r#"["profile:read"]"#,
-    })
-    .await?;
-
-    Ok(())
-}
-
-async fn tokens_of(user: &User) -> laravel::Result<u64> {
-    app::models::PersonalAccessToken::query()
-        .filter(app::models::PersonalAccessToken::user_id.eq(user.id))
-        .count()
-        .await
-}
-
-#[laravel::test]
-async fn api_2_changing_a_password_revokes_api_tokens(app: Application) -> laravel::Result<()> {
-    let user = create!(User::factory() { password: PASSWORD }).await?;
-    token_for(&user).await?;
-
-    app.put("/settings/password")
-        .acting_as(&user)
-        .form([
-            ("current_password", PASSWORD),
-            ("password", "Another-Horse-43"),
-            ("password_confirmation", "Another-Horse-43"),
-        ])
-        .await
-        .assert_redirect();
-    assert_eq!(tokens_of(&user).await?, 0);
-
-    let admin = admin().await?;
-    let customer = User::factory().create().await?;
-    token_for(&customer).await?;
-
-    app.put(format!("/admin/users/{}", customer.id))
-        .acting_as(&admin)
-        .with_session(sudo())
-        .form([
-            ("name", customer.name.as_str()),
-            ("email", customer.email.as_str()),
-            ("role", "user"),
-            ("password", "Another-Horse-43"),
-            ("password_confirmation", "Another-Horse-43"),
-        ])
-        .await
-        .assert_redirect();
-    assert_eq!(tokens_of(&customer).await?, 0);
-
-    Ok(())
-}
-
 #[laravel::test]
 async fn perm_4_the_roles_list_offers_only_editable_roles(app: Application) -> laravel::Result<()> {
     let lead = lead().await?;
