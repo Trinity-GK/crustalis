@@ -40,7 +40,6 @@ const items = computed<NavigationMenuItem[][]>(() => [
             '/admin/calendar',
             can.value.managePages || can.value.managePosts,
         ),
-        ...entry(t('Broken links'), 'i-lucide-unlink', '/admin/links', can.value.managePages),
         ...entry(t('Media'), 'i-lucide-image', '/admin/media', can.value.manageMedia),
         ...entry(t('Users'), 'i-lucide-users', '/admin/users', can.value.manageUsers),
         ...entry(t('Roles'), 'i-lucide-shield', '/admin/roles', can.value.manageRoles),

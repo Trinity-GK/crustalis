@@ -279,6 +279,8 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 
 ## Broken links
 
+These come from the `link_checker` module.
+
 - **LINK-1** `links:check` (daily, or *Check now* under Admin → Broken links) checks every link in live pages and their translations; drafts aren't checked. Anchors, `mailto:`/`tel:` links and files are left alone. Links no live page uses any more are forgotten.
 - **LINK-2** Links within the site are checked against what it serves: live pages and translations, posts, tags and the fixed routes. An old address that redirects to a live page counts as moved, not broken.
 - **LINK-3** Links to other sites are asked with `HEAD`, then `GET` when `HEAD` is refused, under a user agent naming the site, with a timeout, a few hosts at a time and a pause between requests to one host. Redirects are followed one hop at a time (5 at most), and no hop to a private, loopback or link-local address, or a name without a public address, is ever requested.

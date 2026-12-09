@@ -19,13 +19,21 @@ use laravel::queue::{Queueable, job};
 use laravel::stream::{self, StreamExt};
 use sha2::{Digest, Sha256};
 
-use crate::config::cms::Cms;
-use crate::models::{Link, Page, PageRedirect, PageTranslation, Tag};
-use crate::support::webhooks::{PublicOnly, is_public};
-use crate::support::{markdown, settings};
+use cms_kernel::config::cms::Cms;
+use cms_kernel::models::{Page, PageRedirect, PageTranslation, Tag};
+use cms_kernel::support::webhooks::{PublicOnly, is_public};
+use cms_kernel::support::{markdown, settings};
+
+use crate::models::Link;
 
 #[derive(Debug, Clone, Section)]
 pub struct LinkCheckConfig {
+    /// Whether links are checked and Admin → Broken links is served.
+    #[env("LINK_CHECKER_ENABLED", default = true)]
+    pub enabled: bool,
+    /// When `links:check` runs (cron, UTC); `off` stops it.
+    #[env("SCHEDULE_LINKS", default = "0 4 * * *")]
+    pub schedule: String,
     /// Hosts checked at the same time.
     #[env("LINK_CHECK_CONCURRENCY", default = 4)]
     pub concurrency: usize,

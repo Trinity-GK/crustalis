@@ -2,7 +2,7 @@
 
 /**
  * A link found in published pages, with how it answered when last checked. See
- * `support::link_checker`.
+ * `checker`.
  */
 export type Link = { id: number, url: string, external: boolean, 
 /**

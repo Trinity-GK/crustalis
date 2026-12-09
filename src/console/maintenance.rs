@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::{audit_logs, trashed_pages};
 use crate::models::Page;
-use crate::support::{backups, content_cache, heartbeat, link_checker, webhooks};
+use crate::support::{backups, content_cache, heartbeat, webhooks};
 
 /// Daily housekeeping: purge pages trashed over 30 days ago, audit entries past retention, and 404s
 /// not seen for 30 days. Modules schedule their own pruning at the same time (`SCHEDULE_PRUNE`).
@@ -18,16 +18,6 @@ pub async fn prune(console: &mut Console) -> laravel::Result<()> {
     console.info(format!(
         "Purged {pages} trashed page(s), {logs} old audit entries and {not_found} old 404 paths."
     ));
-
-    Ok(())
-}
-
-/// Checks every link in published pages (see `support::link_checker`).
-#[command("links:check")]
-pub async fn check_links(console: &mut Console) -> laravel::Result<()> {
-    let outcome = link_checker::check_all().await?;
-
-    console.info(format!("Checked {} link(s); {} broken.", outcome.links, outcome.broken));
 
     Ok(())
 }

@@ -3,9 +3,10 @@
 use laravel::inertia;
 use laravel::prelude::*;
 
-use crate::models::User;
-use crate::support::audit::Entry;
-use crate::support::link_checker::CheckLinks;
+use cms_kernel::models::User;
+use cms_kernel::support::audit::Entry;
+
+use crate::checker::CheckLinks;
 
 pub async fn store(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
     CheckLinks.dispatch().await?;

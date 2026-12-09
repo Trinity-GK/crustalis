@@ -1,8 +1,9 @@
 //! The broken-link checker: links in published pages are checked against the site's own pages and,
 //! for other sites, over HTTP (faked here), never reaching private addresses.
 
-use app::models::{Link, Page, PageRedirect, User};
-use app::support::link_checker::{self, Outcome};
+use app::models::{Page, PageRedirect, User};
+use app::modules::link_checker::checker::{self as link_checker, Outcome};
+use app::modules::link_checker::models::Link;
 use laravel::http::Method;
 use laravel::http::client::{self, Request};
 use laravel::model::create;
@@ -154,7 +155,7 @@ async fn links_3_staff_see_broken_links_with_their_pages(app: Application) -> la
         .acting_as(&editor)
         .await
         .assert_inertia()
-        .component("admin/Links")
+        .component("admin/links/Index")
         .equals("reports.0.link.url", "/pages/nowhere")
         .equals("reports.0.pages.0.title", "Links")
         .equals("checked", 11);
@@ -163,13 +164,43 @@ async fn links_3_staff_see_broken_links_with_their_pages(app: Application) -> la
         .acting_as(&editor)
         .await
         .assert_inertia()
-        .equals("stats.brokenLinks", 2);
+        .equals("cards.link_checker.broken", 2);
 
     app.get("/admin/links").acting_as(&member).await.assert_forbidden();
     app.post("/admin/links/checks")
         .acting_as(&member)
         .await
         .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn links_6_links_are_checked_on_a_schedule(app: Application) {
+    app.command("schedule:list --json")
+        .await
+        .assert_successful()
+        .assert_output_contains("links:check");
+}
+
+fn switched_off() -> Application {
+    app::testing::with_module("link_checker", false).create()
+}
+
+#[laravel::test(app = switched_off)]
+async fn links_7_switched_off_nothing_is_checked_or_shown(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+
+    app.get("/admin/links").acting_as(&editor).await.assert_not_found();
+    app.get("/admin")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .missing("cards.link_checker");
+    app.command("schedule:list --json")
+        .await
+        .assert_successful()
+        .assert_output_missing("links:check");
 
     Ok(())
 }

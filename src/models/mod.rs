@@ -1,7 +1,6 @@
 mod audit_log;
 mod contact_message;
 mod content_import;
-mod link;
 mod media;
 mod media_folder;
 mod menu_item;
@@ -26,7 +25,6 @@ mod webhook;
 pub use audit_log::AuditLog;
 pub use contact_message::{ContactMessage, ContactMessageFactory};
 pub use content_import::{ContentImport, ContentImportLink, ContentImportRedirect};
-pub use link::Link;
 pub use media::{ImageSources, Media, MediaUrls};
 pub use media_folder::MediaFolder;
 pub use menu_item::{MENUS, MenuItem, is_safe_url};

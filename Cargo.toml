@@ -81,6 +81,7 @@ cms-module-newsletter = { path = "modules/newsletter" }
 cms-module-comments = { path = "modules/comments" }
 cms-module-csp_reports = { path = "modules/csp_reports" }
 cms-module-analytics = { path = "modules/analytics" }
+cms-module-link_checker = { path = "modules/link_checker" }
 # modules-end
 
 [dev-dependencies]

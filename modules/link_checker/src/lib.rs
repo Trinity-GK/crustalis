@@ -1,0 +1,105 @@
+//! The broken-link checker: `links:check` (scheduled at `SCHEDULE_LINKS`, or *Check now* under
+//! Admin → Broken links) checks every link in published pages (see `checker`), and the overview
+//! warns while some are broken. Staff who can see pages use it.
+//! Off with `LINK_CHECKER_ENABLED=false`, removed with `npm run module:remove link_checker`.
+
+pub mod admin;
+pub mod checker;
+pub mod models;
+
+use laravel::auth::Authenticate;
+use laravel::config::Config;
+use laravel::console::{Console, command};
+use laravel::http::middleware::Throttle;
+use laravel::prelude::*;
+use laravel::schedule::{self, Schedule};
+use serde_json::json;
+
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::config::schedule::ScheduleConfig;
+use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use cms_kernel::models::{Permission, User};
+use cms_kernel::modules::{Card, Module};
+use cms_kernel::support::i18n::Bundle;
+
+use crate::checker::LinkCheckConfig;
+use crate::models::Link;
+
+pub static MODULE: LinkChecker = LinkChecker;
+
+pub struct LinkChecker;
+
+impl Module for LinkChecker {
+    fn name(&self) -> &'static str {
+        "link_checker"
+    }
+
+    fn enabled(&self, config: &Config) -> bool {
+        config.section::<LinkCheckConfig>().enabled
+    }
+
+    fn routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_admin() {
+            // The same guards as the core's admin pages; the links belong to pages.
+            route
+                .prefix("/admin/links")
+                .middleware((
+                    Authenticate,
+                    require_permission(Permission::AdminAccess),
+                    require_permission(Permission::PagesView),
+                    require_verified_email,
+                    require_staff_two_factor,
+                ))
+                .group(|route| {
+                    route.get("/", admin::links::index);
+                    route
+                        .post("/checks", admin::link_checks::store)
+                        .middleware(Throttle::per_minute(2).bucket("link-checks"));
+                });
+        }
+    }
+
+    fn dashboard(&self, user: &User) -> Option<Card> {
+        let user = user.clone();
+        Some(Box::pin(async move {
+            if !user.can_do(Permission::PagesView).await? {
+                return Ok(None);
+            }
+            let broken = Link::broken().count().await?;
+            Ok((broken > 0).then(|| json!({ "broken": broken })))
+        }))
+    }
+
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<LinkCheckConfig>().enabled })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+/// Checks every link in published pages (see `checker`).
+#[command("links:check")]
+pub async fn check(console: &mut Console) -> laravel::Result<()> {
+    let outcome = checker::check_all().await?;
+
+    console.info(format!("Checked {} link(s); {} broken.", outcome.links, outcome.broken));
+
+    Ok(())
+}
+
+#[schedule::tasks]
+fn schedule(schedule: &mut Schedule, config: &Config) {
+    let links = config.section::<LinkCheckConfig>();
+    if !links.enabled {
+        return;
+    }
+    if let Some(expression) = ScheduleConfig::when(&links.schedule) {
+        schedule
+            .command("links:check")
+            .cron(expression)
+            .on_one_runner()
+            .without_overlapping();
+    }
+}

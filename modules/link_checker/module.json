@@ -1,0 +1,14 @@
+{
+    "name": "link_checker",
+    "description": "Finds broken links in published pages, daily or on demand, under Admin → Broken links.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["admin"],
+    "env": {
+        "LINK_CHECKER_ENABLED": {
+            "default": "true",
+            "description": "Check the links in published pages (SCHEDULE_LINKS) and serve Admin → Broken links."
+        }
+    },
+    "tables": ["links", "link_pages"]
+}

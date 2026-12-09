@@ -3,7 +3,7 @@ use laravel::time::Timestamp;
 use ts_rs::TS;
 
 /// A link found in published pages, with how it answered when last checked. See
-/// `support::link_checker`.
+/// `checker`.
 #[model]
 #[derive(TS)]
 #[ts(export)]
