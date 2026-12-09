@@ -9,7 +9,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 **Files and commands**
 - `cms.modules.json`, and the manifest fields `name`, `description`, `version`, `cms`, `bundles`, `env`, `tables`, `requires` and `conflicts`.
 - A module's folder layout: `Cargo.toml` (the crate `cms-module-<name>`), `src/lib.rs` with `pub static MODULE` whose `name()` is the folder's name, `database/migrations/`, `lang/<locale>/{site,admin,server}.json` and `tests/mod.rs`.
-- `npm run module:add`, `module:remove`, `module:list`, `module:preset`, `setup` and `make:module`, and the presets `minimal` and `everything`. The contents of `blog` and `site` may grow in a minor release.
+- `npm run module:add`, `module:remove`, `module:list`, `module:preset`, `module:set`, `setup` and `make:module`, and the presets `minimal` and `everything`. The contents of `blog` and `site` may grow in a minor release.
 
 **The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
 - Its methods and their signatures:
