@@ -1,8 +1,8 @@
 {
     "name": "redirects",
     "description": "Redirects staff add by hand, and a log of the 404s they can turn into redirects.",
-    "version": "0.1.0",
-    "cms": ">=0.1.0, <0.2.0",
+    "version": "1.0.0",
+    "cms": ">=1.0.0, <2.0.0",
     "bundles": ["admin"],
     "env": {
         "REDIRECTS_ENABLED": {

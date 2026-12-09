@@ -4,7 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
-The first release, to be tagged `v0.1.0`.
+The first release, to be tagged `v1.0.0`. The module API is stable from this release: see [docs/module-api.md](docs/module-api.md).
 
 ### Changed
 
@@ -24,6 +24,7 @@ The first release, to be tagged `v0.1.0`.
 
 ### Added
 
+- [docs/module-api.md](docs/module-api.md): what modules may rely on through 1.x (stable), what may still move (provisional), and a guide to writing a module. [docs/upgrading.md](docs/upgrading.md) has a section on upgrading a 0.x checkout.
 - `Module::api_routes`, modules' entries in the site's account settings (`resources/js/site/settings-nav.ts`), and a `PasswordChanged` event for any change of password (by the user, a reset link or an admin).
 - `Module::head`: fixed tags a module adds to the `<head>` of every site or admin page.
 - `Module::personal_data` and `Module::forget`: modules add what they keep about a person to their data export and delete it with their account. Comments and newsletter subscriptions now do both (they were missing from the export and stayed after an account was deleted).

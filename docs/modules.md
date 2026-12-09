@@ -1,6 +1,6 @@
 # Modules
 
-A module is an optional feature kept apart from the core: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (icons, images, SEO and others as modules) is in the [roadmap](roadmap.md).
+A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (icons, images, SEO and others as modules) is in the [roadmap](roadmap.md).
 
 ```shell
 npm run module:list              # what's in modules/, and what's installed
@@ -62,8 +62,8 @@ modules/examples/
 {
     "name": "examples",
     "description": "One small, working demo per feature…",
-    "version": "0.1.0",
-    "cms": ">=0.1.0, <0.2.0",
+    "version": "1.0.0",
+    "cms": ">=1.0.0, <2.0.0",
     "bundles": ["site", "admin"],
     "env": {
         "EXAMPLES_ENABLED": { "default": "true", "description": "Serve the example pages…" }
@@ -76,7 +76,7 @@ modules/examples/
 | --- | --- |
 | `name` | The folder name: lowercase letters, digits and `_`. Also the module's Rust module name and its key in shared props. |
 | `version` | The module's own version. |
-| `cms` | The CMS versions it works with, as comparisons joined by commas (`>=0.1.0, <0.2.0`). Checked against `version` in `Cargo.toml` by both builds. |
+| `cms` | The CMS versions it works with, as comparisons joined by commas (`>=1.0.0, <2.0.0`). Checked against `version` in `Cargo.toml` by both builds. |
 | `bundles` | Which bundles it adds to (`site`, `admin`), for readers; the files decide. |
 | `env` | Settings written to `.env.example` by `module:add`, with their local default. |
 | `tables` | Database tables it creates, named by `module:remove`. |
@@ -262,4 +262,4 @@ CI removes every module, checks that the core alone builds, passes its tests and
 
 ## Not modules yet
 
-Still to come: modules from outside this repository (a git or crates.io dependency instead of a folder in `modules/`), now that the kernel is its own crate (`cms-kernel`); and the features still in the kernel (pages, media, menus, SEO, search, feeds, the admin shell and accounts) moving into modules, as the [roadmap](roadmap.md#kernel-and-modules-everything-optional) describes.
+Still to come: modules from outside this repository (a git or crates.io dependency instead of a folder in `modules/`), now that the kernel is its own crate (`cms-kernel`). The optional features still in the kernel (SEO, search, feeds, menus, Open Graph images, consent, social login, magic links, passkeys) are provisional and may become modules in 1.x; pages, media, accounts and the admin shell stay in the kernel ([module-api.md](module-api.md#provisional)).

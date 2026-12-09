@@ -1,0 +1,89 @@
+# The module API and its stability
+
+From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrading.md#versions). A minor or patch release won't break a module that uses only the **stable** parts below. Breaking one needs a major release. **Provisional** parts may change in a minor release. Any such change is listed under **Upgrade notes** in the [CHANGELOG](../CHANGELOG.md). Anything not listed here is internal.
+
+[modules.md](modules.md) describes each part in detail. This page says what you can build on, then walks through writing a module.
+
+## Stable
+
+**Files and commands**
+- `cms.modules.json`, and the manifest fields `name`, `description`, `version`, `cms`, `bundles`, `env`, `tables`, `requires` and `conflicts`.
+- A module's folder layout: `src/lib.rs` with `pub static MODULE`, `database/migrations/`, `lang/<locale>/{site,admin,server}.json` and `tests/mod.rs`.
+- `npm run module:add`, `module:remove`, `module:list`, `module:preset`, `setup` and `make:module`, and the presets `minimal` and `everything`. The contents of `blog` and `site` may grow in a minor release.
+
+**The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
+- Its methods and their signatures:
+  - `name`, `enabled`, `routes`, `api_routes`, `channels`, `props`;
+  - `web_middleware`, `dashboard`, `editor_panel`, `page_section`;
+  - `personal_data`, `forget`;
+  - `csp`, `csp_reports`, `head`;
+  - `permissions`, `settings`, `page_fields`, `blocks`;
+  - `checks`, `content_checks`, `serves_home`.
+- New methods may be added in a minor release, always with a default that does nothing. So a module that implements only what it needs keeps compiling.
+- What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
+
+**Kernel items** (`cms_kernel::…`)
+- The types the hooks use: `modules::{Setting, Check, Level, Csp, Block, SectionFuture, Task, Card}`, `modules::settings::{Kind, of}` and `modules::page_fields::of`.
+- **Core models:** `User`, `Role`, `Permission`, `Site`, `Page`, `PageStatus`, `Media`, `Tag` and `AuditLog`, their factories and policies, and the columns they have in 1.0.
+- **Events:** the account events (`Registered`, `Login`, `Logout`, `PasswordChanged` and the others in [src/events/mod.rs](../src/events/mod.rs)), and the content events `ContentChanged`, `PageSaved` and `PageWentLive`. Also the `emit!` macro.
+- **Route guards:** `http::middleware::{require_permission, require_verified_email, require_staff_two_factor, require_password}`, and `http::precognition`.
+- **Configuration:** `config::cms::AppRole` and the times in `config::schedule::ScheduleConfig`.
+- **Helpers:** `support::i18n` (`Bundle`, `translate`), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::markdown`, `support::fingerprint` and `support::content_cache`.
+- **Testing:** `app::testing::{configure, with_module, staff_with, sudo, set_module_setting}`.
+
+**Frontend**
+- Pages in `resources/js/<bundle>/pages/`.
+- `resources/js/admin/nav.ts` (`ModuleNav`), `DashboardCard.vue` (`data` prop) and `EditorPanel.vue` (`data` and `page-id` props).
+- `resources/js/site/PageSection.vue` (`data` prop) and `resources/js/site/settings-nav.ts` (`ModuleSettingsNav`).
+- The shared props `auth`, `modules.<name>` and `locale`.
+- The `@/shared/…` helpers `useI18n` and `route`.
+
+**Data and routes**
+- Migration file names: a migration that has run is never renamed.
+- Permission keys and setting keys. A rename comes with a data migration, so roles and saved settings carry over.
+
+## Provisional
+
+These are still in the kernel and may become modules in 1.x. A minor release may move or change them, and the CHANGELOG then says how to update. When a feature becomes a module, it's installed by default, so a site keeps it:
+- **Features:** SEO and the sitemap, search, feeds, menus, Open Graph images, third-party scripts and consent, social login, magic links, passkeys, and the core's own content checks.
+- **Their models and helpers:** `MenuItem`, `Passkey`, `SocialAccount`, `ThirdPartyScript`, `support::{seo, og_images, menus, feeds, consent, content_checks}`.
+- **Other models:** the page models besides `Page` (revisions, locks, translations, changes), and the media folders.
+
+A module that needs one of these should say so in its README.
+
+## Not part of the API
+
+- Anything else under `cms_kernel::`, such as the kernel's handlers, its other `support` helpers, and `routes`.
+- Core Vue pages and components, and core route names.
+- The exact HTML of core pages.
+
+If you need one of these, ask for a hook instead.
+
+## Writing a module
+
+1. **Scaffold it:** `npm run make:module -- reviews --description="Reader reviews under each page"`. This writes `modules/reviews/` with:
+   - an on/off setting (`REVIEWS_ENABLED`);
+   - a site page, an admin page and a sidebar entry;
+   - translations and passing tests.
+
+   It also installs the module. `--site` or `--admin` makes only one half.
+2. **Add data:** `npm run make:model -- reviews body:text page_id:int --module=reviews` writes the migration and the model. Add its table to `"tables"` in `module.json`.
+3. **Add admin screens:** `npm run make:resource -- reviews --module=reviews` adds a CRUD resource. Give the permission a key named for the module (`reviews.manage`), list it in `permissions()`, and guard the routes as [modules.md](modules.md#permissions) shows.
+4. **Plug into the core** with hooks rather than editing kernel files:
+   - `page_section` shows the reviews under a page;
+   - `dashboard` adds a card with the newest reviews;
+   - `personal_data` and `forget` cover what you keep about people;
+   - `csp` declares any origin your pages need.
+5. **Test it** in `tests/mod.rs`, with these as a minimum:
+   - one test with the module on, and one with `with_module("reviews", false)` showing its routes return 404;
+   - a test that `personal_data` and `forget` cover what you store.
+6. **Run the checks** in [testing.md](testing.md). Then run `npm run module:remove reviews` and check that the site still builds and passes its tests without it. Add the module back afterwards.
+7. **Set `cms`** to the major version you built against (`>=1.0.0, <2.0.0`; the generator fills this in). The build refuses a CMS version outside it.
+
+The first-party modules in [modules/](../modules) are working examples of each hook:
+- `previews` for `editor_panel`;
+- `contact` for `personal_data` and `forget`;
+- `redirects` for `web_middleware`;
+- `analytics` for `dashboard`;
+- `web_app` for `head`;
+- `api` for `api_routes` and `settings-nav.ts`.

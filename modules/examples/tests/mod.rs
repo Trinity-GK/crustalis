@@ -511,8 +511,8 @@ async fn ex_11_the_modules_page_describes_each_module(app: Application) -> larav
             let examples = &modules[0];
             examples["name"] == "examples"
                 && examples["enabled"] == true
-                && examples["version"] == "0.1.0"
-                && examples["cms"] == ">=0.1.0, <0.2.0"
+                && examples["version"] == "1.0.0"
+                && examples["cms"] == ">=1.0.0, <2.0.0"
                 && examples["env"] == serde_json::json!(["EXAMPLES_ENABLED"])
                 && examples["hasSettings"] == true
                 && examples["permissions"][0]["key"] == "examples.announce"
