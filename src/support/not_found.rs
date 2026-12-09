@@ -8,13 +8,13 @@ use laravel::prelude::*;
 
 use crate::config::cms::AppRole;
 use crate::models::{NotFoundPath, SiteRedirect, normalize_path};
-use crate::support::analytics;
+use crate::support::bots;
 
 #[middleware]
 pub async fn redirect_or_log_not_found(request: Request, next: Next) -> laravel::Result<Response> {
     let readable = matches!(request.method().as_str(), "GET" | "HEAD");
     let path = request.path().to_owned();
-    let bot = analytics::is_bot(request.header("user-agent").unwrap_or_default());
+    let bot = bots::is_bot(request.header("user-agent").unwrap_or_default());
 
     let response = next.run(request).await;
 

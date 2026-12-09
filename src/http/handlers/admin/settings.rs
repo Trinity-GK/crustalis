@@ -28,8 +28,6 @@ pub struct SettingsInput {
     #[validate(max_length(64))]
     heading_font: Option<String>,
     /// Left out, the current choice stays.
-    analytics: Option<bool>,
-    /// Left out, the current choice stays.
     block_publishing_with_errors: Option<bool>,
 }
 
@@ -79,7 +77,6 @@ pub async fn update(
         footer_text: input.footer_text.unwrap_or_default(),
         body_font,
         heading_font,
-        analytics: input.analytics.unwrap_or(current.analytics),
         block_publishing_with_errors: input
             .block_publishing_with_errors
             .unwrap_or(current.block_publishing_with_errors),

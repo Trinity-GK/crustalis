@@ -1,0 +1,22 @@
+[package]
+name = "cms-module-analytics"
+description = "Page views counted without cookies or personal data, and a \"Site visits\" card on the overview."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+# The module's tests run inside the site (tests/modules.rs), where the app with every module exists.
+autotests = false
+
+[dependencies]
+cms-kernel.workspace = true
+laravel-rust.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+getrandom.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+ts-rs.workspace = true

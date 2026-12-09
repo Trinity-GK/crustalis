@@ -20,8 +20,6 @@ pub struct SiteSettings {
     /// The font for body text and headings: an alias from `vite.config.ts`'s `fonts`, or `system`.
     pub body_font: String,
     pub heading_font: String,
-    /// Count page views (see `support::analytics`).
-    pub analytics: bool,
     /// Refuse to publish while the content checks find errors, rather than asking (see
     /// `support::content_checks`).
     pub block_publishing_with_errors: bool,
@@ -36,7 +34,6 @@ impl Default for SiteSettings {
             footer_text: String::new(),
             body_font: "inter".to_owned(),
             heading_font: "lora".to_owned(),
-            analytics: true,
             block_publishing_with_errors: false,
         }
     }
@@ -80,7 +77,6 @@ pub async fn current() -> laravel::Result<Arc<SiteSettings>> {
             "footer_text" => settings.footer_text = row.value,
             "body_font" => settings.body_font = row.value,
             "heading_font" => settings.heading_font = row.value,
-            "analytics" => settings.analytics = row.value != "0",
             "block_publishing_with_errors" => settings.block_publishing_with_errors = row.value == "1",
             _ => {}
         }
@@ -91,7 +87,6 @@ pub async fn current() -> laravel::Result<Arc<SiteSettings>> {
 
 pub async fn save(settings: &SiteSettings) -> laravel::Result<()> {
     let flag = |on: bool| if on { "1".to_owned() } else { "0".to_owned() };
-    let analytics = flag(settings.analytics);
     let block_publishing = flag(settings.block_publishing_with_errors);
 
     for (key, value) in [
@@ -101,7 +96,6 @@ pub async fn save(settings: &SiteSettings) -> laravel::Result<()> {
         ("footer_text", &settings.footer_text),
         ("body_font", &settings.body_font),
         ("heading_font", &settings.heading_font),
-        ("analytics", &analytics),
         ("block_publishing_with_errors", &block_publishing),
     ] {
         put(key, value).await?;

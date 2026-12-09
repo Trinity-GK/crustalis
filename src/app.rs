@@ -89,9 +89,11 @@ pub fn configure() -> ApplicationBuilder {
                 web.append(crate::support::sites::resolve_site)
                     .append(crate::support::not_found::redirect_or_log_not_found)
                     .append(ensure_account_is_active)
-                    .append(imported_redirects)
-                    .append(crate::support::analytics::count_page_views)
-                    .append(set_locale)
+                    .append(imported_redirects);
+                for module in crate::modules::installed() {
+                    web.append(module.web_middleware());
+                }
+                web.append(set_locale)
                     .append(translate_messages)
                     .append(share_fonts)
                     .append(inertia::middleware(HandleInertiaRequests));

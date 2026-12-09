@@ -1,13 +1,14 @@
 //! Modules: optional features that live in `modules/<name>/` and switch on with one line in
 //! `cms.modules.json` (`npm run module:add <name>`). See docs/modules.md.
 //!
-//! A module is compiled into the app: its Rust code (`src/lib.rs`) is a module of this crate, so it
-//! uses the models, middleware and helpers directly. It hands the core a [`Module`], and the core
-//! asks every installed module for its routes, broadcast channels, shared props, the origins its
-//! pages need in the content security policy, the permissions it adds to the roles editor and the
-//! settings staff edit under Admin → Settings, the blocks it adds to page bodies, the fields it adds to
-//! pages and the sections it shows under them. Anything else (events, config sections, ts-rs types)
-//! is discovered like the core's own. The frontend half (pages, admin navigation, translations) is
+//! A module is a crate (`cms-module-<name>`) that uses the kernel as `cms_kernel::…`; the site
+//! (`app/`) installs the modules it lists with [`install`]. Each hands the kernel a [`Module`], and
+//! the kernel asks every installed module for its routes, broadcast channels, web middleware, shared
+//! props, overview cards, the origins its pages need in the content security policy and where
+//! violations are reported, the permissions it adds to the roles editor and the settings staff edit
+//! under Admin → Settings, the blocks it adds to page bodies, the fields it adds to pages and the
+//! sections it shows under them. Anything else (events, commands, schedules, config sections,
+//! ts-rs types) is discovered like the kernel's own. The frontend half (pages, admin navigation, translations) is
 //! wired up by resources/js/vite/modules.ts from the same list.
 
 pub mod page_fields;
@@ -17,11 +18,12 @@ use std::sync::OnceLock;
 
 use laravel::broadcast::Channels;
 use laravel::config::Config;
+use laravel::http::MiddlewareGroup;
 use laravel::prelude::*;
 use serde_json::{Map, Value};
 
 use crate::config::cms::AppRole;
-use crate::models::Permission;
+use crate::models::{Permission, User};
 use crate::support::i18n::Bundle;
 
 pub use crate::support::blocks::{Block, Fields, escape};
@@ -86,6 +88,21 @@ pub trait Module: Sync {
 
     /// Origins the module's pages load from or send to, added to the content security policy of
     /// `bundle`. Only `https://` origins are accepted; anything else is ignored with a warning.
+    /// Middleware for every web request, run after the site is resolved and the account checked,
+    /// and before the locale and Inertia (src/app.rs). Installed modules add theirs whether they're
+    /// on or not, so each middleware checks for itself.
+    fn web_middleware(&self) -> MiddlewareGroup {
+        MiddlewareGroup::new()
+    }
+
+    /// A card on the admin overview for `user`, shown by the module's
+    /// `resources/js/admin/DashboardCard.vue` with the data as its `data` prop. `None`, or a future
+    /// that yields `None`, leaves the card out (check permissions here). Only asked while the
+    /// module is on.
+    fn dashboard(&self, _user: &User) -> Option<Card> {
+        None
+    }
+
     /// The path browsers should report policy violations to (`report-uri`, and `report-to` through
     /// `Reporting-Endpoints`), on both services. The first switched-on module that names one wins;
     /// with none, the policy asks for no reports.
@@ -430,6 +447,22 @@ pub fn installed() -> &'static [&'static dyn Module] {
 /// Whether the module called `name` is compiled in.
 pub fn is_installed(name: &str) -> bool {
     installed().iter().any(|module| module.name() == name)
+}
+
+/// The data of an overview card (see [`Module::dashboard`]).
+pub type Card = std::pin::Pin<Box<dyn std::future::Future<Output = laravel::Result<Option<Value>>> + Send>>;
+
+/// Every switched-on module's overview card for `user`, by module name.
+pub async fn dashboard_cards(user: &User) -> laravel::Result<Map<String, Value>> {
+    let mut cards = Map::new();
+    for module in enabled(&laravel::config()) {
+        if let Some(card) = module.dashboard(user)
+            && let Some(data) = card.await?
+        {
+            cards.insert(module.name().to_owned(), data);
+        }
+    }
+    Ok(cards)
 }
 
 /// Where browsers report policy violations, if a switched-on module takes them.

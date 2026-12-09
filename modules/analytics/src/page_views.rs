@@ -19,12 +19,19 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
-use crate::config::cms::AppRole;
-use crate::models::{Permission, User};
-use crate::support::settings;
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::models::{Permission, User};
+use cms_kernel::support::bots::is_bot;
 
 #[derive(Debug, Clone, Section)]
 pub struct AnalyticsConfig {
+    /// Whether page views are counted and the overview shows them; staff can also pause
+    /// counting under Admin → Settings → Analytics.
+    #[env("ANALYTICS_ENABLED", default = true)]
+    pub enabled: bool,
+    /// When `analytics:aggregate` runs (cron, UTC); `off` stops it.
+    #[env("SCHEDULE_ANALYTICS", default = "*/10 * * * *")]
+    pub schedule: String,
     /// Views kept in memory before they're written together; 1 writes each view as it happens.
     #[env("ANALYTICS_BATCH_SIZE", default = 25)]
     pub batch_size: usize,
@@ -54,7 +61,7 @@ pub async fn count_page_views(auth: Auth<User>, request: Request, next: Next) ->
     let Some(view) = view else {
         return Ok(response);
     };
-    if !is_page(&response) || !settings::current().await?.analytics {
+    if !is_page(&response) || !crate::counting().await? {
         return Ok(response);
     }
     if let Some(user) = auth.user().await?
@@ -160,39 +167,6 @@ fn is_page(response: &Response) -> bool {
         .is_some_and(|value| value.starts_with("text/html"));
 
     response.status().as_u16() == 200 && (html || headers.contains_key("x-inertia"))
-}
-
-pub fn is_bot(agent: &str) -> bool {
-    const MARKERS: [&str; 24] = [
-        "bot",
-        "crawl",
-        "spider",
-        "slurp",
-        "curl/",
-        "wget",
-        "python",
-        "java/",
-        "go-http",
-        "okhttp",
-        "axios",
-        "node-fetch",
-        "undici",
-        "libwww",
-        "httpclient",
-        "headless",
-        "lighthouse",
-        "pagespeed",
-        "preview",
-        "facebookexternalhit",
-        "monitor",
-        "uptime",
-        "scan",
-        "phantomjs",
-    ];
-
-    let agent = agent.trim().to_ascii_lowercase();
-
-    agent.is_empty() || !agent.starts_with("mozilla/") || MARKERS.iter().any(|marker| agent.contains(marker))
 }
 
 /// The referring site's host, like `news.ycombinator.com`, without `www.` or a port.
@@ -448,19 +422,6 @@ pub async fn summary() -> laravel::Result<AnalyticsSummary> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn spots_bots_and_scripts() {
-        assert!(is_bot(""));
-        assert!(is_bot(
-            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
-        ));
-        assert!(is_bot("curl/8.4.0"));
-        assert!(is_bot("Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/120.0"));
-        assert!(!is_bot(
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
-        ));
-    }
 
     #[test]
     fn keeps_only_the_referring_host() {
