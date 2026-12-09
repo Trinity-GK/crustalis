@@ -52,6 +52,9 @@ Start new code from a generator (`npm run make` lists them; see `cms-generators`
 - **Windows:** a running dev server locks `target/debug/*.exe`. Build and test with `--target-dir target/test`.
 - **Files with CRLF and Japanese text:** edit with the editor tools or Python opened with `encoding='utf-8', newline=''`; never round-trip through cp1252.
 - **Precognition:** only `Form<T>` handlers get `.middleware(precognitive)`; a `Valid<T>` handler would save during a live check.
+- **Migration names:** always create them with `npm run make:migration`. Never hand-number a stamp (`2026_12_16_000003_…`): parallel work picks the same "next" number every time.
+- **Uploads in tests:** wrap image uploads in `queue::fake()`. Otherwise `PrepareImageSizes` encodes every size inline and CI's request timeout answers 503. Test the job itself directly.
+- **Working in parallel (several agents or worktrees):** push your own branch and report it; never push to `main` yourself. One integrator merges branches into `main` one at a time and runs the full suite after each, so collisions are fixed once instead of every session rebasing onto every other.
 
 ## Before you say it's done
 
