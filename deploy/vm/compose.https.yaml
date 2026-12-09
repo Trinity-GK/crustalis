@@ -1,0 +1,67 @@
+# A single server with HTTPS: AWS EC2 or Lightsail, Hetzner, DigitalOcean, any VM with Docker.
+# Adds Caddy in front of compose.yaml, which fetches and renews certificates itself. Point three DNS
+# names at the server, open ports 80 and 443, set SITE_DOMAIN, ADMIN_DOMAIN and WS_DOMAIN in
+# docker/compose.env, then:
+#
+#   docker compose -f compose.yaml -f deploy/vm/compose.https.yaml --env-file docker/compose.env up -d --build
+#
+# The app ports stop being published: everything goes through Caddy, the only trusted proxy.
+# Paths here are relative to the repository root (the first file's folder), not to deploy/vm.
+
+x-https: &https
+    SITE_URL: https://${SITE_DOMAIN:?Set SITE_DOMAIN in docker/compose.env}
+    ADMIN_URL: https://${ADMIN_DOMAIN:?Set ADMIN_DOMAIN in docker/compose.env}
+    REVERB_PUBLIC_URL: wss://${WS_DOMAIN:?Set WS_DOMAIN in docker/compose.env}
+    REVERB_APP_ALLOWED_ORIGINS: ${SITE_DOMAIN},${ADMIN_DOMAIN}
+    TRUSTED_PROXIES: 172.31.250.10
+
+services:
+    caddy:
+        image: caddy:2-alpine
+        restart: unless-stopped
+        ports:
+            - '80:80'
+            - '443:443'
+            - '443:443/udp'
+        environment:
+            SITE_DOMAIN: ${SITE_DOMAIN}
+            ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+            WS_DOMAIN: ${WS_DOMAIN}
+        volumes:
+            - ./deploy/vm/Caddyfile:/etc/caddy/Caddyfile:ro
+            - caddy-data:/data
+            - caddy-config:/config
+        networks:
+            default:
+                ipv4_address: 172.31.250.10
+        depends_on: [site, admin, reverb]
+
+    migrate:
+        environment: *https
+    site:
+        environment:
+            <<: *https
+            APP_URL: https://${SITE_DOMAIN}
+        ports: !reset []
+    admin:
+        environment:
+            <<: *https
+            APP_URL: https://${ADMIN_DOMAIN}
+        ports: !reset []
+    worker:
+        environment: *https
+    scheduler:
+        environment: *https
+    reverb:
+        environment: *https
+        ports: !reset []
+
+networks:
+    default:
+        ipam:
+            config:
+                - subnet: 172.31.250.0/24
+
+volumes:
+    caddy-data:
+    caddy-config:

@@ -1,0 +1,15 @@
+# HTTPS for the site, the admin panel and live updates; certificates come from Let's Encrypt.
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy site:8000
+}
+
+{$ADMIN_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy admin:8000
+}
+
+{$WS_DOMAIN} {
+	reverse_proxy reverb:8080
+}

@@ -29,6 +29,8 @@ export default defineConfig({
             'auto-imports.d.ts',
             'components.d.ts',
             'resources/js/shared/generated/**',
+            // Typed by the `railway` package, installed only when deploying there.
+            'deploy/railway/**',
             ...removedModules,
         ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },

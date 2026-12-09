@@ -16,7 +16,7 @@
 # Published on every interface, they'd let anyone skip the proxy (and with TRUSTED_PROXIES set,
 # claim any client IP). BIND_ADDRESS=0.0.0.0 publishes them everywhere if you really need that.
 # Postgres and Redis sit on an internal network that only the app's own services join.
-# First admin: docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
+# First admin: docker compose --env-file docker/compose.env run --rm -it admin app user:create-admin
 
 x-app: &app
     build:
@@ -181,7 +181,7 @@ services:
     migrate:
         <<: *app
         restart: 'no'
-        command: ['migrate', '--force']
+        command: ['app', 'migrate', '--force']
         environment:
             <<: *app-env
             APP_ROLE: admin
@@ -211,7 +211,7 @@ services:
     ssr:
         build:
             context: .
-            target: ssr
+            dockerfile: docker/ssr.Dockerfile
         image: laravel-rust-cms-ssr:latest
         restart: unless-stopped
 
@@ -230,7 +230,7 @@ services:
 
     worker:
         <<: *app
-        command: ['queue:work']
+        command: ['app', 'queue:work']
         environment:
             <<: *app-env
             APP_ROLE: admin
@@ -242,7 +242,7 @@ services:
     # another Pusher-compatible server and drop this service.
     reverb:
         <<: *app
-        command: ['reverb:start']
+        command: ['app', 'reverb:start']
         environment:
             <<: *app-env
             APP_ROLE: admin
@@ -260,7 +260,7 @@ services:
     # `schedule:run` every minute instead) never run a task twice.
     scheduler:
         <<: *app
-        command: ['schedule:work']
+        command: ['app', 'schedule:work']
         environment:
             <<: *app-env
             APP_ROLE: admin

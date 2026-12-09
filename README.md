@@ -32,19 +32,19 @@ To try every screen with sample data, seed the demo accounts and content (local 
 ```sh
 cp docker/compose.env.example docker/compose.env    # set APP_KEY, DB_PASSWORD, REDIS_PASSWORD and the REVERB_APP_* values
 docker compose --env-file docker/compose.env up --build
-docker compose --env-file docker/compose.env run --rm -it admin user:create-admin
+docker compose --env-file docker/compose.env run --rm -it admin app user:create-admin
 ```
 
 This runs Postgres, Redis, a one-off `migrate` job, and the `site`, `admin`, `worker`, `scheduler`, `ssr` and `reverb` (WebSockets, port 8080) containers. The site is at http://localhost:8000 and the admin at http://admin.localhost:8001. Uploaded images are on the `media` volume, which both web services mount; backups are on the `backups` volume. Redis holds the cache, sessions and queue, so `docker compose up --scale site=3` just works behind a load balancer.
 
 ## Deploying anywhere
 
-It's one image (or one binary plus `public/`) configured entirely by environment variables, so it runs the same on Docker/Compose, Kubernetes, Railway, Render, Fly.io, Cloud Run, Heroku-style platforms or a plain VM with systemd.
+It's one image (or one binary plus `public/`) configured entirely by environment variables, so it runs the same on Docker/Compose, Kubernetes, Railway, Render, Fly.io, Cloud Run, Heroku-style platforms or a plain VM with systemd. `deploy/` has ready setups for one server with HTTPS (EC2, Lightsail, Hetzner...), Railway, Render and Fly.io, and [docs/deployment.md](docs/deployment.md#choosing-a-host) compares them.
 
 | Concern | How | Settings |
 | --- | --- | --- |
 | Port | Listens on `PORT` when the platform sets it (on every interface), else `SERVER_PORT`/`SERVER_HOST`, else 8000 | `PORT`, `SERVER_PORT`, `SERVER_HOST` |
-| Services | Same image, different role/command: web `APP_ROLE=site` / `admin`, `queue:work`, `schedule:work`, `migrate --force` as a release/pre-deploy step | `APP_ROLE` |
+| Services | Same image, different role/command: web `APP_ROLE=site` / `admin`, `app queue:work`, `app schedule:work`, `app migrate --force` as a release/pre-deploy step | `APP_ROLE` |
 | Cache, sessions, queue | Redis (or Valkey) is the standard; `database` works without it | `REDIS_URL`, `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION` |
 | Database pool | `instances × DB_MAX_CONNECTIONS` must stay under Postgres' limit; above that, put PgBouncer in front (transaction mode, `max_prepared_statements` > 0; `compose.yaml` has a `pgbouncer` profile). Run migrations against Postgres directly. Read replicas: `DB_READ_HOSTS`. | `DB_MAX_CONNECTIONS`, `DB_ACQUIRE_TIMEOUT`, `DB_IDLE_TIMEOUT`, `DB_MAX_LIFETIME` |
 | Media & backups | Local disks need one shared volume; with more than one server use any S3-compatible store (S3, R2, B2, MinIO, Spaces). Media is served from its bucket, so it's public: backups go to a second, private bucket | `MEDIA_DISK=s3`, `BACKUP_DISK=backups`, `BACKUP_BUCKET`, `AWS_*` |

@@ -1,0 +1,186 @@
+# Render Blueprint: Postgres, Key Value (Redis), the site, the admin panel, SSR, the queue worker,
+# the scheduler and the WebSocket server. In the Render dashboard: New → Blueprint, pick this
+# repository and set the Blueprint path to deploy/render/render.yaml. Render asks for every
+# `sync: false` value on the first deploy. See docs/deployment.md#render.
+
+envVarGroups:
+    - name: cms
+      envVars:
+          - key: APP_KEY
+            sync: false # cargo run -- key:generate --show
+          - key: SITE_URL
+            sync: false # https://cms-site.onrender.com, or your domain
+          - key: ADMIN_URL
+            sync: false # https://cms-admin.onrender.com, or your domain
+          - key: REVERB_PUBLIC_URL
+            sync: false # wss://cms-reverb.onrender.com
+          - key: REVERB_APP_ALLOWED_ORIGINS
+            sync: false # the site and admin hostnames, comma separated
+          - key: MAIL_MAILER
+            sync: false
+          - key: MAIL_FROM_ADDRESS
+            sync: false
+          # Uploads and backups: one public bucket for media, one private for backups (S3, R2, B2...).
+          - key: AWS_ACCESS_KEY_ID
+            sync: false
+          - key: AWS_SECRET_ACCESS_KEY
+            sync: false
+          - key: AWS_DEFAULT_REGION
+            sync: false
+          - key: AWS_BUCKET
+            sync: false
+          - key: AWS_ENDPOINT
+            sync: false
+          - key: BACKUP_BUCKET
+            sync: false
+          - key: MEDIA_DISK
+            value: s3
+          - key: BACKUP_DISK
+            value: backups
+          - key: REVERB_APP_ID
+            generateValue: true
+          - key: REVERB_APP_KEY
+            generateValue: true
+          - key: REVERB_APP_SECRET
+            generateValue: true
+          - key: HEALTH_TOKEN
+            generateValue: true
+          - key: DB_CONNECTION
+            value: postgres
+          - key: SESSION_DRIVER
+            value: redis
+          - key: SESSION_ENCRYPT
+            value: 'true'
+          - key: CACHE_STORE
+            value: redis
+          - key: QUEUE_CONNECTION
+            value: redis
+          - key: BROADCAST_CONNECTION
+            value: reverb
+          - key: REVERB_PORT
+            value: '8080'
+          - key: REVERB_SCHEME
+            value: http
+          # Render's load balancers forward from its private network.
+          - key: TRUSTED_PROXIES
+            value: 10.0.0.0/8
+
+databases:
+    - name: cms-db
+      databaseName: cms
+      user: cms
+      ipAllowList: [] # private network only
+
+services:
+    - type: keyvalue
+      name: cms-redis
+      ipAllowList: [] # private network only
+      maxmemoryPolicy: noeviction # sessions and queued jobs live here
+
+    - type: web
+      name: cms-admin
+      runtime: docker
+      dockerfilePath: ./Dockerfile
+      preDeployCommand: app migrate --force
+      healthCheckPath: /up
+      envVars: &app
+          - fromGroup: cms
+          - key: DATABASE_URL
+            fromDatabase:
+                name: cms-db
+                property: connectionString
+          - key: REDIS_URL
+            fromService:
+                type: keyvalue
+                name: cms-redis
+                property: connectionString
+          - key: REVERB_HOST
+            fromService:
+                type: web
+                name: cms-reverb
+                property: host
+          - key: APP_ROLE
+            value: admin
+          - key: SESSION_COOKIE
+            value: cms_admin_session
+          - key: PORT
+            value: '8000'
+
+    - type: web
+      name: cms-site
+      runtime: docker
+      dockerfilePath: ./Dockerfile
+      healthCheckPath: /up
+      envVars:
+          - fromGroup: cms
+          - key: DATABASE_URL
+            fromDatabase:
+                name: cms-db
+                property: connectionString
+          - key: REDIS_URL
+            fromService:
+                type: keyvalue
+                name: cms-redis
+                property: connectionString
+          - key: REVERB_HOST
+            fromService:
+                type: web
+                name: cms-reverb
+                property: host
+          - key: APP_ROLE
+            value: site
+          - key: SESSION_COOKIE
+            value: cms_site_session
+          - key: INERTIA_SSR
+            value: 'true'
+          # The SSR service's private address; change it if Render gave the service another name.
+          - key: SSR_URL
+            value: http://cms-ssr:13714
+          - key: PORT
+            value: '8000'
+
+    - type: pserv
+      name: cms-ssr
+      runtime: docker
+      dockerfilePath: ./docker/ssr.Dockerfile
+
+    - type: worker
+      name: cms-worker
+      runtime: docker
+      dockerfilePath: ./Dockerfile
+      dockerCommand: app queue:work
+      envVars: *app
+
+    # Pruning and backups at the SCHEDULE_* times. Each task takes a lock, so this never doubles up.
+    - type: worker
+      name: cms-scheduler
+      runtime: docker
+      dockerfilePath: ./Dockerfile
+      dockerCommand: app schedule:work
+      envVars: *app
+
+    # Keeps connections in memory: one instance.
+    - type: web
+      name: cms-reverb
+      runtime: docker
+      dockerfilePath: ./Dockerfile
+      dockerCommand: app reverb:start
+      envVars:
+          - fromGroup: cms
+          - key: DATABASE_URL
+            fromDatabase:
+                name: cms-db
+                property: connectionString
+          - key: REDIS_URL
+            fromService:
+                type: keyvalue
+                name: cms-redis
+                property: connectionString
+          - key: APP_ROLE
+            value: admin
+          - key: REVERB_SERVER_HOST
+            value: 0.0.0.0
+          - key: REVERB_SERVER_PORT
+            value: '8080'
+          - key: PORT
+            value: '8080'

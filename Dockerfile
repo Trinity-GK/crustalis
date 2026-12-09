@@ -3,8 +3,10 @@
 # One image, several services. APP_ROLE picks what a container serves:
 #   site   public site + customer accounts      (shadcn-vue bundle)
 #   admin  admin panel + staff sign-in           (Nuxt UI bundle)
-# and the same binary runs `migrate --force`, `queue:work` and `schedule:work`.
-# A second, small image (target `ssr`) renders the public site's first HTML on the server.
+# and the same binary runs `app migrate --force`, `app queue:work` and `app schedule:work`.
+# docker/ssr.Dockerfile builds the small image that renders the public site's first HTML.
+# Commands are whole (`app queue:work`, not `queue:work`), with no ENTRYPOINT, so a platform's
+# start command means the same thing everywhere (deploy/ has configs for several).
 
 # --- Frontend: both Vite bundles, plus the site's server-rendering bundle ------
 FROM node:26-bookworm-slim AS assets
@@ -20,18 +22,6 @@ COPY src/support/content_icons.json ./src/support/content_icons.json
 COPY resources ./resources
 COPY modules ./modules
 RUN npm run build:ssr
-
-# --- SSR: renders the public site's pages for the site container ---------------
-# The bundle carries its own dependencies (Vite `ssr.noExternal`), so it needs only Node.
-FROM node:26-bookworm-slim AS ssr
-WORKDIR /app
-COPY --from=assets --chown=node:node /app/bootstrap/ssr ./bootstrap/ssr
-RUN echo '{"type":"module"}' > package.json
-ENV NODE_ENV=production
-USER node
-EXPOSE 13714
-HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3     CMD node -e "fetch('http://127.0.0.1:13714/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-CMD ["node", "bootstrap/ssr/ssr.js"]
 
 # --- Backend: release binary -------------------------------------------------
 FROM rust:1-slim-bookworm AS server
@@ -94,4 +84,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
     CMD curl -fsS "http://127.0.0.1:${SERVER_PORT:-$PORT}/up" || exit 1
 
-ENTRYPOINT ["app"]
+CMD ["app"]

@@ -1,0 +1,49 @@
+# Fly.io: the public site. Deploy deploy/fly/ssr.toml first; the site asks it for each page's HTML.
+#   fly deploy --config deploy/fly/site.toml
+# Uses the same secrets as the admin app (fly secrets set --app <name>).
+
+app = "my-cms-site"
+primary_region = "nrt"
+
+[build]
+dockerfile = "../../Dockerfile"
+
+[env]
+APP_ROLE = "site"
+APP_URL = "https://my-cms-site.fly.dev"
+SITE_URL = "https://my-cms-site.fly.dev"
+ADMIN_URL = "https://my-cms-admin.fly.dev"
+SESSION_COOKIE = "cms_site_session"
+INERTIA_SSR = "true"
+SSR_URL = "http://my-cms-ssr.flycast:13714"
+DB_CONNECTION = "postgres"
+SESSION_DRIVER = "redis"
+SESSION_ENCRYPT = "true"
+CACHE_STORE = "redis"
+QUEUE_CONNECTION = "redis"
+MEDIA_DISK = "s3"
+BACKUP_DISK = "backups"
+BROADCAST_CONNECTION = "reverb"
+REVERB_HOST = "my-cms-admin.fly.dev"
+REVERB_PORT = "8443"
+REVERB_SCHEME = "https"
+REVERB_PUBLIC_URL = "wss://my-cms-admin.fly.dev:8443"
+TRUSTED_PROXIES = "172.16.0.0/12,fdaa::/16"
+
+[http_service]
+internal_port = 8000
+force_https = true
+auto_stop_machines = "stop"
+auto_start_machines = true
+min_machines_running = 1
+
+[[http_service.checks]]
+grace_period = "15s"
+interval = "15s"
+method = "GET"
+timeout = "3s"
+path = "/up"
+
+[[vm]]
+size = "shared-cpu-1x"
+memory = "512mb"
