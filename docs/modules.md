@@ -6,9 +6,14 @@ A module is an optional feature kept apart from the core: its Rust code, Vue pag
 npm run module:list              # what's in modules/, and what's installed
 npm run module:remove examples   # switch it off
 npm run module:add examples      # and back on
+npm run module:preset            # the presets; module:preset blog switches to one
 ```
 
 Adding or removing a module edits `cms.modules.json` and the type-checked folders in `tsconfig.json`, adds or removes its settings in `.env.example`, and regenerates the TypeScript types and routes. Restart `npm run dev` afterwards. The folder stays in `modules/` when removed, so it can be added again. A module's database tables stay too, since migrations only go forward; `module:remove` lists them.
+
+A module can need another (`requires` in its manifest) or rule one out (`conflicts`). `module:add` adds what it requires first, `module:remove` refuses while an installed module requires it, and both refuse a conflict. Both builds check the same rules, so a hand-edited `cms.modules.json` can't get past them.
+
+**Presets** are starting points, listed in [scripts/lib/presets.mjs](../scripts/lib/presets.mjs): `minimal` (the kernel with no modules), `blog`, `site` and `everything`. A new site picks one with `npm run setup` (or `npm run setup -- --preset blog --with forms`), which also makes `.env` with a fresh `APP_KEY` if there is none and runs the migrations; `npm run module:preset <name>` switches an existing site to one. CI sets up, builds and tests `minimal`, `blog` and `site`; `everything` is the committed list.
 
 Start a new module with `npm run make:module -- <name>` (`--site` or `--admin` for one half, `--description="…"`): it writes a working module with an on/off setting, pages, a sidebar entry, translations and tests, then installs it. The `cms-generators` skill has the details.
 
@@ -71,6 +76,8 @@ modules/examples/
 | `bundles` | Which bundles it adds to (`site`, `admin`), for readers; the files decide. |
 | `env` | Settings written to `.env.example` by `module:add`, with their local default. |
 | `tables` | Database tables it creates, named by `module:remove`. |
+| `requires` | Modules it needs, installed before it (their migrations run first, so name its migrations after theirs; the generator dates them today, so that holds). Optional. |
+| `conflicts` | Modules it can't be installed next to. Optional. |
 
 ## The Rust half
 
@@ -245,4 +252,4 @@ CI removes every module, checks that the core alone builds, passes its tests and
 
 ## Not modules yet
 
-Still to come, as later modules ask for them: startup checks, and modules as separate crates from outside this repository (that needs the core split into its own crate first).
+Still to come: modules from outside this repository (a git or crates.io dependency instead of a folder in `modules/`), now that the kernel is its own crate (`cms-kernel`); and the features still in the kernel (pages, media, menus, SEO, search, feeds, the admin shell and accounts) moving into modules, as the [roadmap](roadmap.md#kernel-and-modules-everything-optional) describes.

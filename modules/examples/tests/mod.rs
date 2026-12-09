@@ -545,3 +545,21 @@ async fn ex_11_the_modules_page_needs_system_manage(app: Application) -> laravel
 
     Ok(())
 }
+
+/// CHECK-8: a module's content checks are listed with the core's.
+#[laravel::test(app = examples_on)]
+async fn examples_content_check_joins_the_editors_checks(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+
+    let response = app
+        .post("/admin/content-checks")
+        .acting_as(&editor)
+        .json(json!({ "title": "About", "excerpt": "Hi", "body": "Lorem ipsum dolor sit amet." }))
+        .await
+        .assert_ok()
+        .json();
+
+    assert_eq!(response["problems"][0]["rule"], "examples-placeholder");
+
+    Ok(())
+}

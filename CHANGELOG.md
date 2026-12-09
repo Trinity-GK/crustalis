@@ -19,6 +19,8 @@ The first release, to be tagged `v0.1.0`.
 
 ### Added
 
+- `npm run setup`: sets a site up from a preset (`minimal`, `blog`, `site` or `everything`): a `.env` with a fresh key if there's none, the preset's modules and the migrations. `npm run module:preset <name>` switches an existing site.
+- Module manifests can declare `requires` and `conflicts`. `module:add` adds what a module requires first, `module:remove` refuses while another module requires it, and both builds check the same rules.
 - `Module::editor_panel`: a module can add a panel to the page and entry editors, rendered by its `resources/js/admin/EditorPanel.vue`.
 - Separate site and admin services on Laravel for Rust: a shadcn-vue site with server rendering, and a Nuxt UI admin.
 - Pages in Markdown with translations, revisions, approval of changes to live pages, a trash, scheduled publishing, nesting, and blocks (hero, call to action, gallery).
