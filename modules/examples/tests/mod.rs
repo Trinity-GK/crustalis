@@ -507,7 +507,9 @@ async fn ex_11_the_modules_page_describes_each_module(app: Application) -> larav
         .await
         .assert_inertia()
         .component("admin/Modules")
-        .satisfies("modules", |modules: Vec<serde_json::Value>| {
+        // The page's own list must not shadow the shared `modules` props the sidebar reads.
+        .equals("modules.examples.enabled", true)
+        .satisfies("installed", |modules: Vec<serde_json::Value>| {
             let examples = &modules[0];
             examples["name"] == "examples"
                 && examples["enabled"] == true
@@ -530,7 +532,7 @@ async fn ex_11_a_switched_off_module_is_listed_as_off(app: Application) -> larav
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .satisfies("modules", |modules: Vec<serde_json::Value>| {
+        .satisfies("installed", |modules: Vec<serde_json::Value>| {
             modules[0]["enabled"] == false && modules[0]["checks"][0]["level"] == "note"
         });
 

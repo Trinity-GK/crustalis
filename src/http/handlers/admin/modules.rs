@@ -48,7 +48,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
 
     let config = laravel::config();
     let checks = modules::checks(&config);
-    let modules: Vec<Installed> = modules::installed()
+    let installed: Vec<Installed> = modules::installed()
         .iter()
         .map(|module| {
             let name = module.name();
@@ -80,5 +80,5 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
         })
         .collect();
 
-    Ok(inertia::render("admin/Modules", props! { modules }))
+    Ok(inertia::render("admin/Modules", props! { installed }))
 }

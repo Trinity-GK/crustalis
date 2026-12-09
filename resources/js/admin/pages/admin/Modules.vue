@@ -3,7 +3,7 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import type { InstalledModule } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 
-defineProps<{ modules: InstalledModule[] }>();
+defineProps<{ installed: InstalledModule[] }>();
 
 const { t } = useI18n();
 
@@ -21,9 +21,9 @@ function levelColor(level: string): 'error' | 'warning' | 'neutral' {
             )
         }}
     </p>
-    <p v-if="!modules.length" class="text-sm text-muted">{{ t('No modules are installed.') }}</p>
+    <p v-if="!installed.length" class="text-sm text-muted">{{ t('No modules are installed.') }}</p>
     <div class="grid gap-4">
-        <UCard v-for="module in modules" :key="module.name">
+        <UCard v-for="module in installed" :key="module.name">
             <template #header>
                 <div class="flex flex-wrap items-center gap-2">
                     <p class="font-medium text-highlighted">{{ module.title }}</p>
