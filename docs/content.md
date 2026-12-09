@@ -194,7 +194,7 @@ The site has a main menu (header) and a footer menu, edited at `/admin/menus` by
 
 ## Site settings
 
-Site name, tagline, contact email and footer text are stored in the database and edited at `/admin/settings`.
+Site name, tagline, contact email and footer text are stored in the database and edited at `/admin/settings`, with the analytics switch and whether the [checks](#checks-before-publishing) block publishing.
 
 ## Page cache
 
@@ -234,6 +234,29 @@ Admin → Broken links lists links in published pages that lead nowhere, or that
 Admin → Redirects holds redirects staff add by hand (`redirects.manage`): from a path on the site to another path or another site, permanent or temporary, with a note and a hit count. They only apply where nothing else answers, so a live page is never hidden by one and normal page views cost no lookup ([not_found.rs](../src/support/not_found.rs)). Chains, loops and the admin and system paths are refused. Renamed pages' automatic redirects are listed below them, read-only.
 
 Admin → 404 log counts the public paths that answered "not found", without anything about who asked; *Create redirect* turns one into a redirect. See REDIR-1..5 in [Business rules](business-rules.md#redirects-and-the-404-log).
+
+## Checks before publishing
+
+The page and entry editors have a **Checks** panel that lists problems as you type, a moment after the last keystroke. Each has a severity and a hint on fixing it:
+
+| Rule | Severity | Finds |
+| --- | --- | --- |
+| `image-alt` | Error | Images without alt text |
+| `heading-h1` | Warning | An h1 in the body (the title is the page's h1) |
+| `heading-skip` | Warning | A heading that skips a level, such as h2 to h4 |
+| `link-empty` | Error | Links with no address or no text |
+| `link-vague` | Warning | Link text such as "click here", "read more" or 「こちら」 |
+| `seo-title-length` | Warning | A search title (or the title) over 60 characters |
+| `seo-description` | Warning | No meta description and no excerpt |
+| `seo-description-length` | Warning | A description (or excerpt) over 160 characters |
+| `paragraph-length` | Warning | Paragraphs over 150 words (300 characters for Japanese, Chinese and Korean) |
+| `share-image` | Warning | No share image where there's no generated card. Pages and entries always get one, so this is for content without a card |
+| `link-missing` | Error | Links to this site's pages or entries (`/pages/…`, `/blog/…`) that don't exist or are in the trash |
+| `link-unpublished` | Warning | Links to pages or entries that aren't live yet |
+
+The rules run in Rust on the body as the site renders it ([content_checks.rs](../src/support/content_checks.rs)), so the panel, the save and anything else that writes content apply the same ones. The panel calls `POST /admin/content-checks`; the editor opens with the saved page's problems in the `checks` prop. Links with a language prefix (`/ja/pages/…`) aren't checked, since translations have addresses of their own. Messages come in the editor's language. Modules add rules of their own with `content_checks()` ([modules.md](modules.md#content-checks)).
+
+Publishing with errors asks for confirmation first; warnings never do. **Block publishing while the checks find errors** under Admin → Settings makes the server refuse instead (a validation error on `status`). Drafts always save. Imports follow the same setting: where it blocks, an item the checks find errors in is imported as a draft and named in the import's problems.
 
 ## Old addresses
 

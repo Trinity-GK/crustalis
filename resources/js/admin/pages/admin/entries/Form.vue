@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import EditLock from '@/admin/components/EditLock.vue';
+import ContentChecks from '@/admin/components/ContentChecks.vue';
 import SeoFields from '@/admin/components/SeoFields.vue';
 import PreviewLinks from '@/admin/components/PreviewLinks.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { useI18n } from '@/shared/i18n';
-import type { CmsPage, ContentType, LockClaim, PageRevision, PageStatus, PreviewLink } from '@/shared/types';
+import type { CmsPage, ContentType, LockClaim, PageRevision, PageStatus, PreviewLink, Problem } from '@/shared/types';
 
 const props = defineProps<{
     contentType: ContentType;
@@ -22,6 +23,8 @@ const props = defineProps<{
     seoImage: string | null;
     previews?: PreviewLink[];
     lock?: LockClaim;
+    checks: Problem[];
+    blockPublishingWithErrors: boolean;
 }>();
 
 // Whether this editor holds the page's lock and may save (always, for a new item), and whether the
@@ -102,12 +105,20 @@ const saveConflict = computed(() => {
     return errors.version ?? errors.lock;
 });
 
+const problems = ref<Problem[]>(props.checks);
+const checksPanel = useTemplateRef<InstanceType<typeof ContentChecks>>('checksPanel');
+
 function submit(): void {
-    form.transform((data) => ({
-        ...data,
-        published_at: toUtc(data.published_at),
-        version: props.entry?.updated_at ?? null,
-    })).submit({ preserveScroll: true });
+    const save = () =>
+        form
+            .transform((data) => ({
+                ...data,
+                published_at: toUtc(data.published_at),
+                version: props.entry?.updated_at ?? null,
+            }))
+            .submit({ preserveScroll: true });
+    if (checksPanel.value) checksPanel.value.guard(form.status === 'published', save);
+    else save();
 }
 
 useUnsavedChanges(form);
@@ -237,6 +248,13 @@ useUnsavedChanges(form);
             </UFormField>
 
             <SeoFields :form="form" :image="seoImage" />
+
+            <ContentChecks
+                ref="checksPanel"
+                v-model:problems="problems"
+                :form="form"
+                :blocking="blockPublishingWithErrors"
+            />
 
             <div class="flex gap-2">
                 <UButton type="submit" :label="t('Save')" :loading="form.processing" :disabled="!lockHeld" />

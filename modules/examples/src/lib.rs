@@ -17,7 +17,7 @@ use crate::config::cms::AppRole;
 use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
 use crate::models::{Permission, User};
-use crate::modules::{Block, Check, Fields, Module, Setting, escape};
+use crate::modules::{Block, Check, Content, Fields, Module, Problem, Setting, escape};
 use crate::routes::channels::is_staff;
 use crate::support::i18n::Bundle;
 
@@ -119,6 +119,23 @@ impl Module for Examples {
                 "EXAMPLES_ENABLED is on without APP_DEBUG: the demos aren't meant for production.                  Set EXAMPLES_ENABLED=false or remove the module.",
             )],
         }
+    }
+
+    /// A module's own content check: placeholder text left in the body.
+    fn content_checks(&self, content: &Content) -> Vec<Problem> {
+        content
+            .select("p")
+            .iter()
+            .any(|paragraph| paragraph.text().collect::<String>().to_lowercase().contains("lorem ipsum"))
+            .then(|| {
+                Problem::warning(
+                    "examples-placeholder",
+                    "The body still has placeholder text (lorem ipsum).",
+                    "Replace it with the real text before publishing.",
+                )
+            })
+            .into_iter()
+            .collect()
     }
 
     fn blocks(&self) -> &'static [Block] {

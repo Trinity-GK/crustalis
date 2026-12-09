@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::models::{ContentImport, ContentImportLink, ContentImportRedirect, Media, Page, PageStatus, User};
+use crate::support::content_checks::{self, Draft};
 use crate::support::{content_cache, images, page_paths, tags};
 
 /// The disk uploaded import files wait on until their import has run.
@@ -174,7 +175,28 @@ pub async fn apply(
             .description
             .as_ref()
             .map(|description| description.chars().take(300).collect::<String>());
-        let published_at = match item.status {
+        // Where the site blocks publishing with errors, an item the checks object to waits as a draft.
+        let status = match item.status {
+            PageStatus::Published
+                if content_checks::blocks_publishing(Draft {
+                    title: title.clone(),
+                    body: body.clone(),
+                    excerpt: excerpt.clone(),
+                    seo_title: None,
+                    seo_description: seo_description.clone(),
+                    has_share_image: seo_image_id.is_some(),
+                    has_generated_card: true,
+                })
+                .await? =>
+            {
+                summary.problem(format!(
+                    "“{title}” was imported as a draft: the content checks found errors."
+                ));
+                PageStatus::Draft
+            }
+            status => status,
+        };
+        let published_at = match status {
             PageStatus::Published => Some(item.published_at.unwrap_or_else(|| laravel::now().timestamp())),
             PageStatus::Draft => None,
         };
@@ -189,7 +211,7 @@ pub async fn apply(
                     slug: &slug,
                     excerpt,
                     body: &body,
-                    status: item.status,
+                    status,
                     published_at,
                     seo_description,
                     seo_image_id,
@@ -206,7 +228,7 @@ pub async fn apply(
                     slug: &slug,
                     excerpt,
                     body: &body,
-                    status: item.status,
+                    status,
                     published_at,
                     seo_description,
                     seo_image_id,

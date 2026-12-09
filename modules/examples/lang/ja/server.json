@@ -11,6 +11,8 @@
         "Shown at the top of the public examples page.": "公開サンプルページの上部に表示されます。",
         "Subtitle": "サブタイトル",
         "Tone": "トーン",
-        "You may not send announcements to the public site.": "公開サイトにお知らせを送信する権限がありません。"
+        "You may not send announcements to the public site.": "公開サイトにお知らせを送信する権限がありません。",
+        "Replace it with the real text before publishing.": "公開する前に実際の文章に置き換えてください。",
+        "The body still has placeholder text (lorem ipsum).": "本文にダミーテキスト（lorem ipsum）が残っています。"
     }
 }

@@ -80,6 +80,7 @@ modules/examples/
 | `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
 | `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `crate::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
 | `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
+| `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |
 
 ### Permissions
 
@@ -174,6 +175,22 @@ fn page_section<'a>(&'a self, page: &'a Page) -> SectionFuture<'a> {
 ```
 
 It runs on every view of the page, after the cached parts are built, so it may read the database and change from one request to the next. It doesn't know who is looking: the component reads the signed-in user from the shared props, and the module's own routes check again. It runs only while the module is switched on, and never for a shared preview link. The site gets `{ module: data }` as the page's `sections` prop.
+
+### Content checks
+
+```rust
+fn content_checks(&self, content: &Content) -> Vec<Problem> {
+    content
+        .select("p")
+        .iter()
+        .any(|p| p.text().collect::<String>().contains("TODO"))
+        .then(|| Problem::warning("reviews-todo", "The body has a TODO left in it.", "Finish it before publishing."))
+        .into_iter()
+        .collect()
+}
+```
+
+`content.html` is the body as the site renders it (a `scraper::Html`), `content.select(css)` finds elements in it and `content.draft` has the title, excerpt and search fields. A `Problem::error` makes publishing ask first, or fail where the site blocks publishing with errors; a `Problem::warning` is only listed. Name rules `<module>-<what>`, and put the message and hint in the module's `lang/<locale>/server.json`; `:name` placeholders are filled from `.with("name", value)`. Only modules that are switched on are asked. The rules run synchronously; the examples module's `examples-placeholder` is a working one ([content.md](content.md#checks-before-publishing)).
 
 Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler path without `app::modules::`, so `examples::admin::chat::index` is `route('examples.admin.chat.index')`.
 

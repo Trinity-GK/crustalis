@@ -12,9 +12,26 @@ use crate::models::{
 };
 use crate::modules::page_fields;
 use crate::support::audit::Entry;
+use crate::support::content_checks::{self, Draft};
 use crate::support::i18n::LocaleConfig;
-use crate::support::{content_cache, content_types, page_paths, seo, tags};
+use crate::support::{content_cache, content_types, page_paths, seo, settings, tags};
 use ts_rs::TS;
+
+/// The checks' view of a page or entry form's input.
+macro_rules! draft {
+    ($input:expr) => {
+        Draft {
+            title: $input.title.clone(),
+            body: $input.body.clone(),
+            excerpt: $input.excerpt.clone(),
+            seo_title: $input.seo_title.clone(),
+            seo_description: $input.seo_description.clone(),
+            has_share_image: $input.seo_image_id.is_some(),
+            has_generated_card: true,
+        }
+    };
+}
+pub(crate) use draft;
 
 #[laravel::input(fills = CmsPage)]
 #[validate(authorize(PagePolicy::create))]
@@ -159,6 +176,8 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
             "fieldSections" => page_fields::sections(),
             "fieldValues" => page_fields::json(0).await?,
             "canPublish" => user.can(PagePolicy::publish, ()).await?,
+            "checks" => Vec::<content_checks::Problem>::new(),
+            "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
         },
     ))
 }
@@ -176,6 +195,9 @@ pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<N
 
     let fields = page_fields::accept(&input.fields)?;
     seo::check_share_image(input.seo_image_id).await?;
+    if input.status == PageStatus::Published {
+        content_checks::guard_publishing(draft!(input)).await?;
+    }
 
     let published_at = match input.status {
         PageStatus::Published => Some(input.published_at.unwrap_or_else(|| laravel::now().timestamp())),
@@ -224,6 +246,8 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
             "fieldValues" => page_fields::json(page.id).await?,
             "seoImage" => seo::share_image_thumb(page.seo_image_id).await?,
             "previews" => crate::http::handlers::admin::page_previews::listed(page.id).await?,
+            "checks" => content_checks::run(saved_draft(&page)).await?,
+            "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
             page,
             revisions,
             "languages" => languages(),
@@ -252,6 +276,9 @@ pub async fn update(
     let fields = page_fields::accept(&input.fields)?;
     seo::check_share_image(input.seo_image_id).await?;
     PageLock::check_save(&page, &user, input.version).await?;
+    if input.status == PageStatus::Published {
+        content_checks::guard_publishing(draft!(input)).await?;
+    }
 
     // Proposed changes cover the title, slug, excerpt and body; module fields wait for a publisher.
     if user.can(PagePolicy::edits_need_approval, &page).await? {
@@ -292,6 +319,11 @@ pub async fn update(
     inertia::flash("toast", "Page saved.")?;
 
     Ok(redirect!(edit, &page))
+}
+
+/// The checks' view of a saved page or entry.
+pub fn saved_draft(page: &CmsPage) -> Draft {
+    draft!(page)
 }
 
 /// Changes waiting for approval, with who proposed them.

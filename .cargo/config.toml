@@ -1,7 +1,9 @@
 include = [{ path = "config.local.toml", optional = true }]
 
 [build]
-build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"
+# Inside each checkout, so clones and worktrees never share (or mix) build output, and it goes
+# when the worktree does. Set CARGO_BUILD_BUILD_DIR to keep it on another drive.
+build-dir = "{workspace-root}/target/build"
 
 # `cargo test export_bindings` writes TypeScript types for Rust structs here (see `npm run types:generate`).
 [env]
