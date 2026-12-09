@@ -20,7 +20,8 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const write = ref(props.wantsWrite ?? false);
+// Reading only unless the person ticks the box: a click on Connect never grants changes by itself.
+const write = ref(false);
 const processing = ref(false);
 
 function answer(approve: boolean): void {

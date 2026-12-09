@@ -190,7 +190,7 @@ fn create(user: &User, input: Value) -> ToolFuture<'_> {
         if !input.contains_key("slug")
             && let Some(title) = input.get("title").and_then(Value::as_str)
         {
-            input.insert("slug".to_owned(), json!(title.slug()));
+            input.insert("slug".to_owned(), json!(slug_for(title, kind.key)));
         }
         input.entry("status").or_insert(json!("draft"));
 
@@ -260,6 +260,33 @@ fn trash(user: &User, input: Value) -> ToolFuture<'_> {
         editing::trash(user, &mut page).await?;
         Ok(json!({ "trashed": summary(&page) }))
     })
+}
+
+/// A slug from the title, kept to what slugs allow (lowercase ASCII letters, digits and single
+/// dashes). A title with nothing of that, such as one in Japanese, gets `<type>-<random>`.
+fn slug_for(title: &str, kind: &str) -> String {
+    let slug = title
+        .slug()
+        .chars()
+        .map(|character| match character.is_ascii_alphanumeric() {
+            true => character.to_ascii_lowercase(),
+            false => '-',
+        })
+        .collect::<String>();
+    let slug = slug
+        .split('-')
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("-");
+    match slug.is_empty() {
+        true => format!("{kind}-{}", laravel::str::random(8).to_ascii_lowercase()),
+        false => slug
+            .chars()
+            .take(200)
+            .collect::<String>()
+            .trim_end_matches('-')
+            .to_owned(),
+    }
 }
 
 fn object(input: Value) -> laravel::Result<Map<String, Value>> {

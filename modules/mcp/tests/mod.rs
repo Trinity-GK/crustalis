@@ -1,8 +1,8 @@
 //! The mcp module: the MCP server at /api/mcp, OAuth 2.1 sign-in for AI apps, and personal tokens
 //! under Settings → AI assistants.
 
-use app::models::{AuditLog, Page, User};
-use app::modules::mcp::models::{McpClient, McpConnection};
+use app::models::{AuditLog, Page, Site, User};
+use app::modules::mcp::models::{McpClient, McpConnection, McpToken};
 use app::modules::mcp::tokens::{self, Kind};
 use app::testing::{sudo, with_module};
 use base64::Engine;
@@ -24,6 +24,7 @@ async fn admin() -> laravel::Result<User> {
 async fn token(user: &User, write: bool) -> laravel::Result<String> {
     let connection = create!(McpConnection {
         user_id: user.id,
+        site_id: 1,
         name: "Claude Code",
         scopes: tokens::normalize(if write { tokens::WRITE } else { tokens::READ }),
     })
@@ -414,4 +415,88 @@ async fn mcp_13_the_module_can_be_switched_off(app: Application) {
 
 fn mcp_off() -> Application {
     with_module("mcp", false).create()
+}
+
+#[laravel::test]
+async fn mcp_14_titles_without_latin_letters_still_get_a_slug(app: Application) -> laravel::Result<()> {
+    let token = token(&admin().await?, true).await?;
+
+    for title in ["会社概要", "Café au lait"] {
+        let created = rpc(
+            &app,
+            &token,
+            "tools/call",
+            json!({ "name": "content_create", "arguments": { "type": "page", "title": title, "body": "Hi" } }),
+        )
+        .await;
+        assert_eq!(created["result"]["isError"], false, "{created}");
+    }
+    let page = Page::first_where(Page::title.eq("会社概要")).await?.unwrap();
+    assert!(page.slug.starts_with("page-"), "{}", page.slug);
+    let page = Page::first_where(Page::title.eq("Café au lait")).await?.unwrap();
+    assert_eq!(page.slug, "caf-au-lait");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_15_tokens_only_work_on_the_site_they_were_made_for(app: Application) -> laravel::Result<()> {
+    create!(Site {
+        key: "shop",
+        name: "Shop",
+        hosts: r#"["shop.test"]"#
+    })
+    .await?;
+    let token = token(&admin().await?, false).await?;
+
+    app.post("/api/mcp")
+        .header("host", "shop.test")
+        .header("authorization", format!("Bearer {token}"))
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "ping" }))
+        .await
+        .assert_unauthorized();
+    rpc(&app, &token, "ping", json!({})).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_16_each_connection_has_its_own_rate_limit(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let busy = token(&admin, false).await?;
+    let other = token(&admin, false).await?;
+    // A stopped clock keeps all 121 requests in one window.
+    app.freeze_time();
+
+    for _ in 0..120 {
+        rpc(&app, &busy, "ping", json!({})).await;
+    }
+    app.post("/api/mcp")
+        .header("authorization", format!("Bearer {busy}"))
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "ping" }))
+        .await
+        .assert_too_many_requests()
+        .assert_header_present("retry-after");
+    rpc(&app, &other, "ping", json!({})).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mcp_17_pruning_clears_expired_tokens_and_unused_apps(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let live = token(&admin, false).await?;
+    let connection = McpConnection::first_where(McpConnection::user_id.eq(admin.id)).await?.unwrap();
+    tokens::issue(&connection, Kind::Access, Some(laravel::now().minus(1.minutes()).timestamp())).await?;
+    let unused = register(&app).await;
+    let mut client = McpClient::first_where(McpClient::client_id.eq(unused.as_str())).await?.unwrap();
+    laravel::model::update!(client { created_at: laravel::now().minus(2.days()).timestamp() }).await?;
+
+    app.command("mcp:prune").await.assert_successful();
+
+    assert_eq!(McpToken::query().count().await?, 1);
+    assert_eq!(McpClient::query().count().await?, 0);
+    rpc(&app, &live, "ping", json!({})).await;
+
+    Ok(())
 }

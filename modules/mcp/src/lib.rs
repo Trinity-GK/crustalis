@@ -1,23 +1,26 @@
 //! Lets AI assistants (Claude and other MCP clients) work with the CMS as the person who connected
 //! them: an MCP server at `/api/mcp` that runs the kernel's and modules' tools (`cms_kernel::tools`)
 //! with that person's permissions. Apps sign in with OAuth 2.1 (`oauth`); clients without it use a
-//! personal token from Settings → AI assistants (`connections`). See docs/ai-assistants.md.
+//! personal token from Settings → AI assistants (`handlers::connections`). `mcp:prune` clears
+//! expired tokens. See docs/ai-assistants.md.
 //! Off with `MCP_ENABLED=false`, removed with `npm run module:remove mcp`.
 
-pub mod connections;
+pub mod handlers;
 pub mod models;
 pub mod oauth;
-pub mod server;
 pub mod tokens;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
+use laravel::console::{Console, command};
 use laravel::event::{Event, listener};
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
+use laravel::schedule::{self, Schedule};
 use serde_json::{Value, json};
 
 use cms_kernel::config::cms::AppRole;
+use cms_kernel::config::schedule::ScheduleConfig;
 use cms_kernel::events::PasswordChanged;
 use cms_kernel::http::handlers::impersonations::forbid_while_impersonating;
 use cms_kernel::http::middleware::{require_password, require_verified_email};
@@ -25,6 +28,9 @@ use cms_kernel::models::User;
 use cms_kernel::modules::{Module, SectionFuture, Task};
 use cms_kernel::support::i18n::Bundle;
 
+use crate::handlers::{
+    access_tokens, authorizations, clients, connections, messages, resource_metadata, revocations, server_metadata,
+};
 use crate::models::McpConnection;
 
 pub static MODULE: Mcp = Mcp;
@@ -53,20 +59,17 @@ impl Module for Mcp {
 
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
-            route.get("/.well-known/oauth-protected-resource", oauth::protected_resource);
-            route.get(
-                "/.well-known/oauth-protected-resource/api/mcp",
-                oauth::protected_resource,
-            );
-            route.get("/.well-known/oauth-authorization-server", oauth::metadata);
+            route.get("/.well-known/oauth-protected-resource", resource_metadata::show);
+            route.get("/.well-known/oauth-protected-resource/api/mcp", resource_metadata::show);
+            route.get("/.well-known/oauth-authorization-server", server_metadata::show);
 
             // Like the kernel's account pages, not while staff view the site as this customer.
             route
                 .middleware((Authenticate, forbid_while_impersonating, require_verified_email))
                 .group(|route| {
-                    route.get("/oauth/authorize", oauth::show);
+                    route.get("/oauth/authorize", authorizations::show);
                     route
-                        .post("/oauth/authorize", oauth::store)
+                        .post("/oauth/authorize", authorizations::store)
                         .middleware(Throttle::per_minute(10).bucket("mcp-consent"));
                     route.get("/settings/ai-assistants", connections::index);
                     route
@@ -77,25 +80,27 @@ impl Module for Mcp {
         }
     }
 
-    /// The MCP server and the OAuth endpoints apps call without cookies. Bad tokens are limited by
-    /// address before each one costs a hash and a lookup.
+    /// The MCP server and the OAuth endpoints apps call without cookies. The limits are per
+    /// address and generous, as apps such as claude.ai call from shared addresses: they stop floods
+    /// and guessing (each bad token costs a hash and a lookup). The MCP server also limits each
+    /// connection (`handlers::messages`).
     fn api_routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route
-                .post("/oauth/register", oauth::register)
-                .middleware(Throttle::per_hour(20).bucket("mcp-register"));
+                .post("/oauth/register", clients::store)
+                .middleware(Throttle::per_hour(60).bucket("mcp-register"));
             route
-                .post("/oauth/token", oauth::token)
-                .middleware(Throttle::per_minute(30).bucket("mcp-token"));
+                .post("/oauth/token", access_tokens::store)
+                .middleware(Throttle::per_minute(120).bucket("mcp-token"));
             route
-                .post("/oauth/revoke", oauth::revoke)
-                .middleware(Throttle::per_minute(30).bucket("mcp-revoke"));
+                .post("/oauth/revoke", revocations::store)
+                .middleware(Throttle::per_minute(60).bucket("mcp-revoke"));
             route
-                .middleware(Throttle::per_minute(240).bucket("mcp"))
+                .middleware(Throttle::per_minute(600).bucket("mcp"))
                 .group(|route| {
-                    route.post("/mcp", server::handle);
-                    route.get("/mcp", server::stream);
-                    route.delete("/mcp", server::stream);
+                    route.post("/mcp", messages::store);
+                    route.get("/mcp", messages::index);
+                    route.delete("/mcp", messages::destroy);
                 });
         }
     }
@@ -144,5 +149,33 @@ impl Module for Mcp {
 pub async fn revoke_connections_on_password_change(event: Event<PasswordChanged>) {
     if let Err(error) = tokens::revoke_all(event.user_id).await {
         laravel::report(error);
+    }
+}
+
+/// Deletes expired tokens and connections, and apps nobody connected (scheduled with the kernel's
+/// `cms:prune`, at `SCHEDULE_PRUNE`).
+#[command("mcp:prune")]
+pub async fn prune(console: &mut Console) -> laravel::Result<()> {
+    let (tokens, connections, clients) = tokens::prune().await?;
+
+    console.info(format!(
+        "Deleted {tokens} token(s), {connections} connection(s) and {clients} app(s)."
+    ));
+
+    Ok(())
+}
+
+#[schedule::tasks]
+fn schedule(schedule: &mut Schedule, config: &Config) {
+    if !config.section::<McpConfig>().enabled {
+        return;
+    }
+    let times = config.section::<ScheduleConfig>();
+    if let Some(expression) = ScheduleConfig::when(&times.prune) {
+        schedule
+            .command("mcp:prune")
+            .cron(expression)
+            .on_one_runner()
+            .without_overlapping();
     }
 }
