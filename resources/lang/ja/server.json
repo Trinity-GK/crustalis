@@ -343,7 +343,11 @@
         "Preview link created.": "プレビューリンクを作成しました。",
         "Preview link revoked.": "プレビューリンクを取り消しました。",
         "Shared a preview of “:title”": "「:title」のプレビューを共有しました",
-        "Revoked a preview of “:title”": "「:title」のプレビューを取り消しました"
+        "Revoked a preview of “:title”": "「:title」のプレビューを取り消しました",
+        "Only scheduled items can be moved.": "移動できるのは予約済みの項目だけです。",
+        "Choose a time in the future.": "未来の日時を選んでください。",
+        "Rescheduled.": "日時を変更しました。",
+        "Rescheduled “:title”": "「:title」の公開日時を変更しました"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

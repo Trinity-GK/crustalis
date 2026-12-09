@@ -10,6 +10,8 @@ export type * from './AuditLog';
 export type * from './BackupFile';
 export type * from './BrowserReporting';
 export type * from './BrowserSession';
+export type * from './CalendarItem';
+export type * from './CalendarType';
 export type * from './Can';
 export type * from './ChatMessage';
 export type * from './CmsPage';

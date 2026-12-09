@@ -179,6 +179,10 @@ From a page's or post's form, staff who may edit it can make a **preview link** 
 
 A preview is never cached (`Cache-Control: no-store`), is marked `noindex` and is never in the sitemap. A link opens only its own page: wrong, expired, revoked and changed tokens, and links to trashed pages, all get a plain 404. Making and revoking links is recorded in the audit log.
 
+## Content calendar
+
+Admin → Calendar shows published pages and entries by day, in a month or a week view, with scheduled ones (published, waiting for their time) highlighted, and a list of the ten most recently published below. It shows only the types the user may view, and can be filtered to one type. Clicking an item opens it in its editor. Someone who may publish an item's type can drag a scheduled item to another day: it keeps its time of day, the old time is kept as a revision, and the move is recorded in the audit log (`page.rescheduled`). Items already live, and times in the past, can't be chosen ([calendar.rs](../src/http/handlers/admin/calendar.rs), [schedules.rs](../src/http/handlers/admin/schedules.rs)).
+
 ## Old addresses
 
 Renaming a page or translation keeps its old address working: the old slug is stored in `page_redirects` and answers with a `301` to the current address. It works whatever changed the slug (a save, an approved change, a restored revision), because a listener on the model's update records it ([listeners/mod.rs](../src/listeners/mod.rs)). Redirects only lead to live pages.

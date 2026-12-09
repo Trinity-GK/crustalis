@@ -272,6 +272,8 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **PREVIEW-1** Staff who may edit a page can make preview links to it lasting 1, 7 or 30 days, and revoke them; both are audited.
 - **PREVIEW-2** A valid link shows the page as currently saved, to anyone, with a preview banner, `noindex` and `no-store`; it's never in the sitemap.
 - **PREVIEW-3** Wrong, changed, expired and revoked tokens, and links to trashed pages, get a 404. A link shows only its own page, never other drafts.
+- **CALENDAR-1** The calendar lists published items of the types the user may view, by publish day, filterable by type, with the most recently published ones.
+- **CALENDAR-2** Only someone who may publish an item's type can move it, only while it's scheduled, and only to a future time; the move keeps a revision and is audited.
 
 ## Examples
 

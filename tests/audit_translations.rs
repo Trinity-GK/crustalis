@@ -13,6 +13,7 @@ const DESCRIPTIONS: &[&str] = &[
     "Removed “Home” from the main menu",
     "Reordered the main menu",
     "Shared a preview of “About”",
+    "Rescheduled “About”",
     "Revoked a preview of “About”",
     "Added “GitHub” to the footer menu",
     "Changed “GitHub” in the footer menu",
