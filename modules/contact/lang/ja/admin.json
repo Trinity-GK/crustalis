@@ -1,0 +1,13 @@
+{
+    ":count unread": "未読 :count件",
+    "Back to messages": "メッセージ一覧へ",
+    "Delete this message?": "このメッセージを削除しますか？",
+    "Everything is read.": "すべて既読です。",
+    "Form": "フォーム",
+    "Form: :name": "フォーム: :name",
+    "Message from :name": ":nameさんからのメッセージ",
+    "Messages": "メッセージ",
+    "No messages yet. They arrive from the contact form at /contact.": "メッセージはまだありません。/contact のお問い合わせフォームから届きます。",
+    "Reply by email": "メールで返信",
+    "Unread": "未読"
+}

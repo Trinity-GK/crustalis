@@ -5,12 +5,12 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    account_exports, accounts, admin, api_docs, api_tokens, browser_sessions, consent_records, contact_messages,
-    dashboard, email_verifications, feeds, health, home, image_variants, impersonations, locales, magic_link_logins,
-    magic_links, og_images, page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations,
-    passkeys, password, password_confirmations, password_reset_links, password_resets, posts, profile, recovery_codes,
-    registrations, search, seo, sessions, social_logins, tag_feeds, tags, two_factor, two_factor_challenges,
-    two_factor_confirmations, web_app,
+    account_exports, accounts, admin, api_docs, api_tokens, browser_sessions, consent_records, dashboard,
+    email_verifications, feeds, health, home, image_variants, impersonations, locales, magic_link_logins, magic_links,
+    og_images, page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations, passkeys, password,
+    password_confirmations, password_reset_links, password_resets, posts, profile, recovery_codes, registrations,
+    search, seo, sessions, social_logins, tag_feeds, tags, two_factor, two_factor_challenges, two_factor_confirmations,
+    web_app,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -62,10 +62,6 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
     route
         .get("/search", search::index)
         .middleware(Throttle::per_minute(60).bucket("search"));
-    route.get("/contact", contact_messages::create);
-    route
-        .post("/contact", contact_messages::store)
-        .middleware((precognitive, Throttle::per_minute(5).bucket("contact")));
     route.get("/tags/{slug}", tags::show);
     route.get("/feed.xml", feeds::show);
     route.get("/tags/{slug}/feed.xml", tag_feeds::show);
@@ -344,14 +340,6 @@ fn admin(route: &mut Router) {
                     route
                         .delete("/roles/{role}", admin::roles::destroy)
                         .middleware(require_password);
-                });
-
-            route
-                .middleware(require_permission(Permission::MessagesRead))
-                .group(|route| {
-                    route.get("/messages", admin::contact_messages::index);
-                    route.get("/messages/{contact_message}", admin::contact_messages::show);
-                    route.delete("/messages/{contact_message}", admin::contact_messages::destroy);
                 });
 
             route

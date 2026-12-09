@@ -86,6 +86,7 @@ cms-module-redirects = { path = "modules/redirects" }
 cms-module-import = { path = "modules/import" }
 cms-module-calendar = { path = "modules/calendar" }
 cms-module-previews = { path = "modules/previews" }
+cms-module-contact = { path = "modules/contact" }
 # modules-end
 
 [dev-dependencies]

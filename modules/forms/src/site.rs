@@ -11,10 +11,10 @@ use serde_json::{Map, Value, json};
 
 use crate::admin::is_email;
 use crate::models::{FieldKind, Form, FormField};
-use cms_kernel::mail::ContactMessageEmail;
-use cms_kernel::models::ContactMessage;
 use cms_kernel::support::i18n::{self, LocaleConfig};
 use cms_kernel::support::{honeypot, seo, settings};
+use cms_module_contact::mail::ContactMessageEmail;
+use cms_module_contact::models::ContactMessage;
 
 #[laravel::input]
 #[validate(anyone)]

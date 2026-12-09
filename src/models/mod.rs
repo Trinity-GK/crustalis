@@ -1,5 +1,4 @@
 mod audit_log;
-mod contact_message;
 mod media;
 mod media_folder;
 mod menu_item;
@@ -20,7 +19,6 @@ mod user;
 mod webhook;
 
 pub use audit_log::AuditLog;
-pub use contact_message::{ContactMessage, ContactMessageFactory};
 pub use media::{ImageSources, Media, MediaUrls};
 pub use media_folder::MediaFolder;
 pub use menu_item::{MENUS, MenuItem, is_safe_url};

@@ -104,7 +104,7 @@ It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `
 
 ## Contact form
 
-`/contact` is a ready-made contact form (link it from a menu). Messages are kept in an inbox at `/admin/messages` (permission `messages.read`), with unread ones marked, and emailed to Settings → Contact email when one is set; replying to the email answers the sender. Bots are kept out by the honeypot and timing check used on sign-up, and a rate limit ([contact_messages.rs](../src/http/handlers/contact_messages.rs)).
+`/contact` is a ready-made contact form (link it from a menu), from the `contact` module (installed by default; off with `CONTACT_ENABLED=false`). Messages are kept in an inbox at `/admin/messages` (permission `contact.read`, `messages.read` before it was a module), with unread ones marked, and emailed to Settings → Contact email when one is set; replying to the email answers the sender. Bots are kept out by the honeypot and timing check used on sign-up, and a rate limit ([contact_messages.rs](../src/http/handlers/contact_messages.rs)).
 
 ## Forms
 

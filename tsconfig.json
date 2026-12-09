@@ -39,6 +39,8 @@
         "modules/calendar/resources/js/**/*.vue",
         "modules/previews/resources/js/**/*.ts",
         "modules/previews/resources/js/**/*.vue",
+        "modules/contact/resources/js/**/*.ts",
+        "modules/contact/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

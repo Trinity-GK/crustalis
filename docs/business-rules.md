@@ -56,8 +56,8 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 - **PASSKEY-3** A registration or sign-in answer is accepted only for a ceremony this session started (once, within 5 minutes), from the `APP_URL` origin, with a valid signature. A passkey sign-in skips the authenticator-app code (it is two factors already).
 - **PASSKEY-4** You can rename and remove only your own passkeys (others get `404`).
 - **PASSKEY-5** With an IP address as `APP_URL`, passkeys aren't offered and their endpoints return `404`.
-- **GDPR-1** Anyone signed in can download what the CMS keeps about them as JSON (profile, sessions, API tokens, passkey names, linked accounts, audit entries by or about them, pages written, media uploaded, contact messages from their address, and what each installed module keeps, under `modules`: comments, a newsletter subscription) after confirming their password. Password hashes, 2FA secrets, token hashes and passkey keys are never included.
-- **GDPR-2** Anyone can delete their own account with their current password: the account, its sessions, API tokens and contact messages from its address go, and each installed module deletes what it keeps (their comments, with replies to them; their newsletter subscription); pages they wrote stay without an author and audit entries stay without naming them. The only admin can't delete themselves. Not available while impersonating.
+- **GDPR-1** Anyone signed in can download what the CMS keeps about them as JSON (profile, sessions, API tokens, passkey names, linked accounts, audit entries by or about them, pages written, media uploaded, and what each installed module keeps, under `modules`: contact messages from their address, comments, a newsletter subscription) after confirming their password. Password hashes, 2FA secrets, token hashes and passkey keys are never included.
+- **GDPR-2** Anyone can delete their own account with their current password: the account, its sessions and API tokens go, and each installed module deletes what it keeps (contact messages from their address; their comments, with replies to them; their newsletter subscription); pages they wrote stay without an author and audit entries stay without naming them. The only admin can't delete themselves. Not available while impersonating.
 - **BOT-1** Sign-up has a hidden honeypot field and an encrypted timestamp. A request that fills the trap, has no valid timestamp, or arrives within 2 seconds of the form loading (or more than a day later) is refused.
 - **BOT-2** A password-reset request that fails the same check gets the normal success message, but no email is sent.
 - **BOT-3** With Turnstile keys set, sign-up and the contact form also need a token Cloudflare confirms. A missing or rejected token, or no answer from Cloudflare within 5 seconds, refuses the form. Without keys nothing is sent to Cloudflare.
@@ -204,9 +204,11 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 
 ## Contact form
 
+These come from the `contact` module; the forms module requires it.
+
 - **CONTACT-1** Anyone can send a message from `/contact` (name, email, 10 to 5,000 characters). It's kept for the admin inbox and, when Settings has a contact email, emailed there with the sender as the reply-to address. Five messages a minute per visitor.
 - **CONTACT-2** Submissions with the hidden field filled in, or sent within two seconds of the form appearing, are refused, as are invalid fields; nothing is kept.
-- **CONTACT-3** Only roles with `messages.read` (admins, and any role given it) can read and delete messages at `/admin/messages`; opening a message marks it read.
+- **CONTACT-3** Only roles with `contact.read` (admins, and any role given it) can read and delete messages at `/admin/messages`; opening a message marks it read.
 
 ## Webhooks
 

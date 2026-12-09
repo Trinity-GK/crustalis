@@ -1,0 +1,13 @@
+{
+    "messages": {
+        "Contact": "お問い合わせ",
+        "From": "差出人",
+        "Message deleted.": "メッセージを削除しました。",
+        "New message from :name": ":nameさんから新しいメッセージ",
+        "New message on :site": ":siteに新しいメッセージ",
+        "Open the inbox": "受信箱を開く",
+        "Read contact form messages": "お問い合わせメッセージを閲覧",
+        "Reply to this email to answer them.": "このメールに返信すると相手に届きます。",
+        "Thank you! Your message was sent.": "ありがとうございます。メッセージを送信しました。"
+    }
+}
