@@ -25,6 +25,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `csp_reports` | The endpoint browsers report Content-Security-Policy violations to, and Admin → CSP reports | [Security](users-and-security.md) |
 | `analytics` | Page views counted without cookies or personal data, and a "Site visits" card on the overview | [Operations](operations.md#analytics) |
 | `link_checker` | Finds broken links in published pages, daily or on demand, under Admin → Broken links | [Broken links](content.md#broken-links) |
+| `redirects` | Redirects staff add by hand, and a log of the 404s they can turn into redirects | [Redirects](content.md#redirects-and-the-404-log) |
 
 ## What's in a module
 
@@ -86,7 +87,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. |
 | `channels(channels)` | Who may listen to its private and presence broadcast channels. |
 | `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
-| `web_middleware()` | Middleware for every web request, as a `MiddlewareGroup`, run after the site is resolved and the account checked and before the locale and Inertia. Added whether the module is on or not, so the middleware checks for itself. |
+| `web_middleware()` | Middleware for every web request, as a `MiddlewareGroup`, run right after the site is resolved, so it wraps the account check, imported redirects, the locale, Inertia and the handler (and sees their response). Added whether the module is on or not, so the middleware checks for itself. |
 | `dashboard(user)` | A card on the admin overview: a future yielding the data (or `None`, to leave it out), shown by the module's `resources/js/admin/DashboardCard.vue` as its `data` prop. Check permissions here. |
 | `csp_reports()` | The path browsers should report policy violations to. The core adds it to the policy (`report-uri`, and `report-to` through `Reporting-Endpoints`) on both services; with no module naming one, the policy asks for no reports. |
 | `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://` origins are accepted; the core drops anything else and logs a warning. |

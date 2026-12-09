@@ -1,6 +1,7 @@
 //! Redirects staff manage, and the 404 log they're made from.
 
-use app::models::{NotFoundPath, Page, PageRedirect, SiteRedirect, User};
+use app::models::{Page, PageRedirect, User};
+use app::modules::redirects::models::{NotFoundPath, SiteRedirect};
 use app::testing::staff_with;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -158,7 +159,7 @@ async fn redirects_5_a_404_becomes_a_redirect(app: Application) -> laravel::Resu
         .acting_as(&staff)
         .await
         .assert_inertia()
-        .component("admin/NotFound")
+        .component("admin/not-found/Index")
         .equals("paths.data.0.path", "/old-page");
 
     app.get("/admin/redirects/create?from=/old-page")
@@ -251,6 +252,36 @@ async fn redirects_8_old_404s_are_pruned(app: Application) -> laravel::Result<()
         .map(|path| path.path)
         .collect();
     assert_eq!(left, vec!["/recent".to_owned()]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn redirects_9_old_404s_are_pruned_on_the_kernels_schedule(app: Application) {
+    app.command("schedule:list --json")
+        .await
+        .assert_successful()
+        .assert_output_contains("redirects:prune");
+}
+
+fn switched_off() -> Application {
+    app::testing::with_module("redirects", false).create()
+}
+
+#[laravel::test(app = switched_off)]
+async fn redirects_10_switched_off_404s_are_left_alone(app: Application) -> laravel::Result<()> {
+    create!(SiteRedirect {
+        from_path: "/spring-sale",
+        to: "/pages/offers",
+        status: 301i64,
+        hits: 0i64,
+    })
+    .await?;
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get("/spring-sale").header("user-agent", BROWSER).await.assert_not_found();
+    assert_eq!(NotFoundPath::query().count().await?, 0);
+    app.get("/admin/redirects").acting_as(&admin).await.assert_not_found();
 
     Ok(())
 }

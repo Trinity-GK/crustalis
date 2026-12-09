@@ -6,9 +6,10 @@
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
-use crate::config::cms::AppRole;
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::support::bots;
+
 use crate::models::{NotFoundPath, SiteRedirect, normalize_path};
-use crate::support::bots;
 
 #[middleware]
 pub async fn redirect_or_log_not_found(request: Request, next: Next) -> laravel::Result<Response> {
@@ -18,7 +19,7 @@ pub async fn redirect_or_log_not_found(request: Request, next: Next) -> laravel:
 
     let response = next.run(request).await;
 
-    if response.status().as_u16() != 404 || !readable || AppRole::current().is_admin_path(&path) {
+    if !crate::enabled() || response.status().as_u16() != 404 || !readable || AppRole::current().is_admin_path(&path) {
         return Ok(response);
     }
     let Some(path) = normalize_path(&path) else {

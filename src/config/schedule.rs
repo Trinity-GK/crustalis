@@ -28,7 +28,6 @@ pub struct ScheduleConfig {
     #[env("SCHEDULE_PUBLISH", default = "* * * * *")]
     pub publish: String,
 
-
     #[env("SCHEDULE_HEARTBEAT", default = "*/5 * * * *")]
     pub heartbeat: String,
 }

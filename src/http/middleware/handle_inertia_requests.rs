@@ -108,7 +108,6 @@ impl inertia::Middleware for HandleInertiaRequests {
                     read_messages: has(Permission::MessagesRead),
                     manage_settings: has(Permission::SettingsManage),
                     view_audit: has(Permission::AuditView),
-                    manage_redirects: has(Permission::RedirectsManage),
                     manage_system: has(Permission::SystemManage),
                     import_content: has(Permission::ContentImport),
                 },
@@ -270,7 +269,6 @@ pub struct Can {
     read_messages: bool,
     manage_settings: bool,
     view_audit: bool,
-    manage_redirects: bool,
     manage_system: bool,
     import_content: bool,
 }

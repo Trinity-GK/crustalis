@@ -82,6 +82,7 @@ cms-module-comments = { path = "modules/comments" }
 cms-module-csp_reports = { path = "modules/csp_reports" }
 cms-module-analytics = { path = "modules/analytics" }
 cms-module-link_checker = { path = "modules/link_checker" }
+cms-module-redirects = { path = "modules/redirects" }
 # modules-end
 
 [dev-dependencies]

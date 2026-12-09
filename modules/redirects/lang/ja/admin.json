@@ -1,0 +1,21 @@
+{
+    "404 log": "404 ログ",
+    "A path on this site, or the full address of another site.": "サイト内のパス、または他のサイトの完全なアドレスです。",
+    "Create redirect": "リダイレクトを作成",
+    "Dismiss": "消去",
+    "Edit redirect": "リダイレクトを編集",
+    "From": "転送元",
+    "Hits": "ヒット数",
+    "New redirect": "新しいリダイレクト",
+    "No 404s recorded.": "404 の記録はありません。",
+    "No redirects yet.": "リダイレクトはまだありません。",
+    "Old addresses of pages, kept automatically. They follow the page wherever it moves.": "ページの古いアドレスで、自動で保持されます。ページの移動先に追従します。",
+    "Path": "パス",
+    "Permanent (301)": "恒久的 (301)",
+    "Remove the redirect from :path?": ":path からのリダイレクトを削除しますか？",
+    "Renamed pages": "名前を変えたページ",
+    "Save redirect": "リダイレクトを保存",
+    "Temporary (302)": "一時的 (302)",
+    "To": "転送先",
+    "Visitors to that address will get a 404 again.": "そのアドレスへの訪問者には再び 404 が表示されます。"
+}

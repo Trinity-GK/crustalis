@@ -231,7 +231,7 @@ The `link_checker` module (installed by default; off with `LINK_CHECKER_ENABLED=
 
 ## Redirects and the 404 log
 
-Admin → Redirects holds redirects staff add by hand (`redirects.manage`): from a path on the site to another path or another site, permanent or temporary, with a note and a hit count. They only apply where nothing else answers, so a live page is never hidden by one and normal page views cost no lookup ([not_found.rs](../src/support/not_found.rs)). Chains, loops and the admin and system paths are refused. Renamed pages' automatic redirects are listed below them, read-only.
+The `redirects` module (installed by default; off with `REDIRECTS_ENABLED=false`) adds Admin → Redirects, which holds redirects staff add by hand (`redirects.manage`): from a path on the site to another path or another site, permanent or temporary, with a note and a hit count. They only apply where nothing else answers, so a live page is never hidden by one and normal page views cost no lookup ([not_found.rs](../src/support/not_found.rs)). Chains, loops and the admin and system paths are refused. Renamed pages' automatic redirects are listed below them, read-only.
 
 Admin → 404 log counts the public paths that answered "not found", without anything about who asked; *Create redirect* turns one into a redirect. See REDIR-1..5 in [Business rules](business-rules.md#redirects-and-the-404-log).
 

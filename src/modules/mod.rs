@@ -88,9 +88,9 @@ pub trait Module: Sync {
 
     /// Origins the module's pages load from or send to, added to the content security policy of
     /// `bundle`. Only `https://` origins are accepted; anything else is ignored with a warning.
-    /// Middleware for every web request, run after the site is resolved and the account checked,
-    /// and before the locale and Inertia (src/app.rs). Installed modules add theirs whether they're
-    /// on or not, so each middleware checks for itself.
+    /// Middleware for every web request, run right after the site is resolved, so it wraps the
+    /// account check, imported redirects, the locale, Inertia and the handler (src/app.rs).
+    /// Installed modules add theirs whether they're on or not, so each middleware checks for itself.
     fn web_middleware(&self) -> MiddlewareGroup {
         MiddlewareGroup::new()
     }

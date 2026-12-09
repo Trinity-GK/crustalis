@@ -4,10 +4,10 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use ts_rs::TS;
 
-use crate::config::cms::AppRole;
+use cms_kernel::config::cms::AppRole;
 
 /// A redirect staff added: requests for `from_path` that nothing else answers go to `to` (a path on
-/// this site, or any http(s) URL). See `support::redirects` for when it applies.
+/// this site, or any http(s) URL). See `not_found` for when it applies.
 #[model(table = "redirects")]
 #[derive(TS)]
 #[ts(export)]
