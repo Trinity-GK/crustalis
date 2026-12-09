@@ -56,10 +56,11 @@ pub fn configure() -> ApplicationBuilder {
             let role = cms.role();
             let modules = crate::modules::enabled(config);
             let channel_modules = modules.clone();
+            let api_modules = modules.clone();
 
             routing
                 .web(move |route| routes::web::routes(route, role, &modules))
-                .api(move |route| routes::api::routes(route, role))
+                .api(move |route| routes::api::routes(route, role, &api_modules))
                 .channels(move |channel| routes::channels::routes(channel, &channel_modules))
                 .health("/up");
         })

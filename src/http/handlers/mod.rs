@@ -1,9 +1,6 @@
 pub mod account_exports;
 pub mod accounts;
 pub mod admin;
-pub mod api;
-pub mod api_docs;
-pub mod api_tokens;
 pub mod browser_sessions;
 pub mod consent_records;
 pub mod dashboard;

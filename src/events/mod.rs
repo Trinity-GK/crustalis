@@ -59,6 +59,13 @@ pub struct PasswordUpdated {
     pub user_id: u64,
 }
 
+/// A user's password changed in any way: by them, by a reset link, or by an admin. Whatever was
+/// signed in with the old one (API tokens, for one) should stop working.
+#[derive(Event)]
+pub struct PasswordChanged {
+    pub user_id: u64,
+}
+
 #[derive(Event)]
 pub struct PasswordResetLinkSent {
     pub email: String,

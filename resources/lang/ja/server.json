@@ -93,8 +93,6 @@
         "Upload a JPEG, PNG, GIF or WebP image.": "JPEG、PNG、GIF、WebPのいずれかの画像をアップロードしてください。",
         "That image is too large (:size). The limit is :max pixels on each side.": "画像が大きすぎます（:size）。各辺:maxピクセルまでです。",
         "That file isn't a readable image.": "画像として読み込めないファイルです。",
-        "Token created. Copy it now; it won't be shown again.": "トークンを作成しました。今すぐコピーしてください。二度と表示されません。",
-        "Token revoked.": "トークンを削除しました。",
         "That device has been signed out.": "そのデバイスをログアウトしました。",
         "You're signed out of all other devices.": "他のすべてのデバイスからログアウトしました。",
         "Your password has been reset. You can log in now.": "パスワードをリセットしました。ログインできます。",

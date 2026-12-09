@@ -133,6 +133,9 @@ pub trait Module: Sync {
 
     /// Tags for the `<head>` of every page of `bundle`, such as a web app manifest link: fixed HTML
     /// the module writes, never built from input. Only added while the module is switched on.
+    /// Routes under `/api`, on the services `role` serves, like [`Module::routes`] for the web.
+    fn api_routes(&self, _route: &mut Router, _role: AppRole) {}
+
     fn head(&self, _bundle: Bundle) -> &'static str {
         ""
     }

@@ -3,9 +3,9 @@
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::http::guards::token_can;
-use crate::models::{Page as CmsPage, User};
-use crate::support::markdown;
+use crate::guard::token_can;
+use cms_kernel::models::{Page as CmsPage, User};
+use cms_kernel::support::markdown;
 use ts_rs::TS;
 
 #[derive(Serialize, TS)]

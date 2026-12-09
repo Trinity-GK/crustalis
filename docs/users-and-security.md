@@ -56,7 +56,7 @@ Admins can view the site as a customer (impersonation) to help with support. A b
 
 ## API tokens
 
-Customers create personal tokens at `/settings/api-tokens` (shown once, stored as SHA-256, optional expiry, `profile:read` / `pages:read` abilities). Requests to `/api` send `Authorization: Bearer cms_…`.
+The `api` module (installed by default; off with `API_ENABLED=false`) adds the headless API. Customers create personal tokens at `/settings/api-tokens` (shown once, stored as SHA-256, optional expiry, `profile:read` / `pages:read` abilities). Requests to `/api` send `Authorization: Bearer cms_…`.
 
 ## Audit log
 

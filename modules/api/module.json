@@ -1,0 +1,14 @@
+{
+    "name": "api",
+    "description": "A headless API: personal access tokens, token-authenticated endpoints and their OpenAPI reference.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["site"],
+    "env": {
+        "API_ENABLED": {
+            "default": "true",
+            "description": "Serve the API under /api, its docs and Settings → API tokens."
+        }
+    },
+    "tables": []
+}

@@ -9,6 +9,7 @@ declare module '*.vue' {
 declare module 'virtual:cms-modules/site' {
     export const pages: Record<string, () => Promise<unknown>>;
     export const sections: Record<string, () => Promise<{ default: import('vue').Component }>>;
+    export const settingsNav: import('@/site/modules').ModuleSettingsNav[];
 }
 
 declare module 'virtual:cms-modules/admin' {

@@ -35,6 +35,7 @@ export default function modules(): Plugin {
             const sections: string[] = [];
             const cards: string[] = [];
             const panels: string[] = [];
+            const settingsNavs: string[] = [];
 
             for (const module of list) {
                 for (const [component, file] of Object.entries(pages(root, module, bundle))) {
@@ -55,6 +56,13 @@ export default function modules(): Plugin {
                     const file = panel.replaceAll('\\', '/');
                     panels.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
                 }
+                const settingsNav = join(module.dir, 'resources', 'js', 'site', 'settings-nav.ts');
+                if (bundle === 'site' && existsSync(settingsNav)) {
+                    lines.push(
+                        `import settings_nav_${module.name} from ${JSON.stringify(settingsNav.replaceAll('\\', '/'))};`,
+                    );
+                    settingsNavs.push(`settings_nav_${module.name}`);
+                }
                 const section = join(module.dir, 'resources', 'js', 'site', 'PageSection.vue');
                 if (bundle === 'site' && existsSync(section)) {
                     const file = section.replaceAll('\\', '/');
@@ -69,6 +77,7 @@ export default function modules(): Plugin {
                 lines.push(`export const panels = {\n${panels.join('\n')}\n};`);
             } else {
                 lines.push(`export const sections = {\n${sections.join('\n')}\n};`);
+                lines.push(`export const settingsNav = [${settingsNavs.join(', ')}];`);
             }
             return lines.join('\n');
         },

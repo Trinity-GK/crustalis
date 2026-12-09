@@ -3,8 +3,9 @@ use laravel::container::singleton;
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::models::{PersonalAccessToken, User};
-use crate::support::fingerprint;
+use crate::models::PersonalAccessToken;
+use cms_kernel::models::User;
+use cms_kernel::support::fingerprint;
 
 pub const TOKEN_PREFIX: &str = "cms_";
 

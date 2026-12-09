@@ -13,6 +13,7 @@
         "previews",
         "contact",
         "webhooks",
-        "web_app"
+        "web_app",
+        "api"
     ]
 }
