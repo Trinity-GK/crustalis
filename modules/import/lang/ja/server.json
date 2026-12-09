@@ -1,0 +1,10 @@
+{
+    "messages": {
+        "Choose a user from the list.": "一覧からユーザーを選んでください。",
+        "Import pages and posts from WordPress or Markdown": "WordPress や Markdown からページと投稿を取り込む",
+        "Import started.": "取り込みを開始しました。",
+        "That import has already run.": "この取り込みはすでに実行されています。",
+        "The file is too large, or holds too many files.": "ファイルが大きすぎるか、含まれるファイルが多すぎます。",
+        "Upload a WordPress export (.xml) or a zip of Markdown files (.zip).": "WordPress のエクスポート（.xml）か、Markdown ファイルの zip（.zip）をアップロードしてください。"
+    }
+}

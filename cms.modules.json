@@ -1,3 +1,13 @@
 {
-    "modules": ["examples", "forms", "newsletter", "comments", "csp_reports", "analytics", "link_checker", "redirects"]
+    "modules": [
+        "examples",
+        "forms",
+        "newsletter",
+        "comments",
+        "csp_reports",
+        "analytics",
+        "link_checker",
+        "redirects",
+        "import"
+    ]
 }

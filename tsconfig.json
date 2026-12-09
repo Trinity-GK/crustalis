@@ -33,6 +33,8 @@
         "modules/link_checker/resources/js/**/*.vue",
         "modules/redirects/resources/js/**/*.ts",
         "modules/redirects/resources/js/**/*.vue",
+        "modules/import/resources/js/**/*.ts",
+        "modules/import/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

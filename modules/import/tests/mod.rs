@@ -3,15 +3,16 @@
 
 use std::io::{Cursor, Write};
 
-use app::models::{ContentImport, Media, Page, PageStatus, User};
-use app::support::importing::{self, ImportError, RunImport, markdown_files, wxr};
+use app::models::{Media, Page, PageStatus, User};
+use app::modules::import::importing::{self, ImportError, RunImport, markdown_files, wxr};
+use app::modules::import::models::ContentImport;
 use laravel::http::client::{self, Attachment};
 use laravel::model::create;
 use laravel::queue;
 use laravel::testing::prelude::*;
 
-const WORDPRESS: &str = "tests/fixtures/import/wordpress.xml";
-const MARKDOWN: &str = "tests/fixtures/import/markdown";
+const WORDPRESS: &str = "modules/import/tests/fixtures/import/wordpress.xml";
+const MARKDOWN: &str = "modules/import/tests/fixtures/import/markdown";
 
 fn png() -> Vec<u8> {
     let mut bytes = Vec::new();
@@ -276,6 +277,63 @@ async fn import_8_admins_upload_read_the_summary_then_start_it(app: Application)
         .await
         .assert_redirect();
     queue.assert_pushed_times::<RunImport>(1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn import_audit_entries_are_translated(_app: Application) {
+    for description in ["Uploaded export.xml to import", "Started importing export.xml"] {
+        let translated = app::support::i18n::translate("ja", description);
+        assert_ne!(translated, description, "no Japanese pattern for “{description}”");
+    }
+}
+
+fn switched_off() -> Application {
+    app::testing::with_module("import", false).create()
+}
+
+#[laravel::test(app = switched_off)]
+async fn import_switched_off_serves_nothing(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get("/admin/imports").acting_as(&admin).await.assert_not_found();
+
+    Ok(())
+}
+
+/// CHECK-9: with publishing blocked on errors, an item whose checks find errors is imported as a draft.
+#[laravel::test]
+async fn import_items_with_errors_stay_drafts_where_publishing_is_blocked(app: Application) -> laravel::Result<()> {
+    let folder = std::path::PathBuf::from(format!("target/checks-import-{}", std::process::id()));
+    std::fs::create_dir_all(&folder)?;
+    std::fs::write(
+        folder.join("linked.md"),
+        "---\ntitle: Linked\nstatus: published\ndescription: A page.\n---\n\nSee [](/pages/nowhere).\n",
+    )?;
+    std::fs::write(
+        folder.join("fine.md"),
+        "---\ntitle: Fine\nstatus: published\ndescription: A page.\n---\n\nAll good.\n",
+    )?;
+
+    let mut settings = (*app::support::settings::current().await?).clone();
+    settings.block_publishing_with_errors = true;
+    app::support::settings::save(&settings).await?;
+
+    app.command(&format!("import:markdown {}", folder.display()))
+        .await
+        .assert_output_contains("“Linked” was imported as a draft: the content checks found errors.")
+        .assert_exit_code(0);
+    std::fs::remove_dir_all(&folder)?;
+
+    assert_eq!(
+        Page::first_where(Page::slug.eq("linked")).await?.unwrap().status,
+        PageStatus::Draft
+    );
+    assert_eq!(
+        Page::first_where(Page::slug.eq("fine")).await?.unwrap().status,
+        PageStatus::Published
+    );
 
     Ok(())
 }

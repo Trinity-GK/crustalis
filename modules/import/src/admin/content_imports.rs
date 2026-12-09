@@ -9,9 +9,10 @@ use laravel::storage;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::models::{ContentImport, Permission, User};
-use crate::support::audit::Entry;
-use crate::support::importing::{self, DISK};
+use crate::importing::{self, DISK};
+use crate::models::ContentImport;
+use cms_kernel::models::User;
+use cms_kernel::support::audit::Entry;
 
 /// Uploads stay under the framework's 16 MB form limit; larger exports go through the console.
 pub const MAX_UPLOAD_MEGABYTES: u64 = 15;
@@ -110,5 +111,5 @@ pub async fn show(user: Authenticated<User>, content_import: ContentImport) -> l
 }
 
 pub async fn authorize(user: &User) -> laravel::Result<()> {
-    laravel::abort_unless(user.can_do(Permission::ContentImport).await?, 403)
+    laravel::abort_unless(user.can_do(crate::IMPORT).await?, 403)
 }

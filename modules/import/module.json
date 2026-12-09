@@ -1,0 +1,14 @@
+{
+    "name": "import",
+    "description": "Imports pages, posts and media from a WordPress export or Markdown files.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["admin"],
+    "env": {
+        "IMPORT_ENABLED": {
+            "default": "true",
+            "description": "Serve Admin → Import and redirect imported content's old addresses."
+        }
+    },
+    "tables": ["content_imports", "content_import_links", "content_import_redirects"]
+}

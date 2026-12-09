@@ -5,8 +5,8 @@ use std::path::Path;
 
 use laravel::console::{Console, command};
 
-use crate::models::User;
-use crate::support::importing::{self, ImportError, Plan, Summary, markdown_files, wxr};
+use crate::importing::{self, ImportError, Plan, Summary, markdown_files, wxr};
+use cms_kernel::models::User;
 
 /// Import pages and posts from a WordPress export (WXR .xml file).
 #[command("import:wordpress")]
