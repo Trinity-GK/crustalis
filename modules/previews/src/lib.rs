@@ -16,7 +16,7 @@ use serde_json::json;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Page, PagePolicy, Permission, User};
-use cms_kernel::modules::{Module, SectionFuture};
+use cms_kernel::modules::{Module, SectionFuture, Task};
 
 pub static MODULE: Previews = Previews;
 
@@ -62,6 +62,18 @@ impl Module for Previews {
     }
 
     /// The page's links still in force, for staff who may edit it.
+    /// Links someone made stop working when their account goes, so a draft isn't shown on the
+    /// word of a person who's gone.
+    fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
+        Box::pin(async move {
+            models::PagePreview::query()
+                .filter(models::PagePreview::created_by.eq(user.id))
+                .delete()
+                .await?;
+            Ok(())
+        })
+    }
+
     fn editor_panel<'a>(&'a self, page: &'a Page, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
             if !user.can(PagePolicy::update, page).await? {

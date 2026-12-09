@@ -8,6 +8,11 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Security
 
+- A newsletter confirmation link now opens a page with a button: pressing it confirms. Mail scanners that open links used to confirm sign-ups someone else made.
+- Forms made with the form builder check Turnstile when it's configured, like the contact form, comments and the newsletter.
+- API token pages are off limits while staff view the site as a customer, like the other account pages.
+- Preview links stop working when the account that made them is deleted.
+- The SSRF guard (webhooks, the link checker, imports) also refuses 6to4, Teredo, IPv4-compatible and site-local IPv6 addresses, and `192.0.0.0/24`.
 - Data modules keep by email address (contact messages, guest comments, newsletter subscriptions) is only exported or deleted for an account whose address is confirmed. Before, an account signed up with someone else's address could download or delete theirs.
 - Taking back an unconfirmed account, by signing in with a provider or by a reset link, now also removes two-factor, passkeys, linked accounts, other sessions and API tokens set up by whoever made it.
 - Guests are never approved automatically as "returning commenters": the address they type proves nothing. Approval by history is for signed-in people, by account.
@@ -16,6 +21,7 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Changed
 
+- `module:remove` works while other modules are broken (made for another CMS version after a major upgrade, say) or after the module's folder was deleted; adding modules is still checked first.
 - Only installed modules are built and tested: `module:add` and `module:remove` keep the workspace's `default-members` in step with `cms.modules.json`, so a removed module that no longer compiles doesn't break the build.
 - The app refuses to start if a module's `Module::name()` differs from its folder's name or repeats another's, instead of quietly losing its settings and translations.
 - Deleting an account, by its owner or by an admin under Admin → Users, now deletes what every installed module keeps about the person and their sessions on every device, in one transaction with the account. Admin deletions used to leave module data (comments, contact messages, a newsletter subscription) behind.

@@ -94,7 +94,12 @@ impl Module for Newsletter {
             route
                 .post("/newsletter/subscriptions", site::store)
                 .middleware(Throttle::per_minute(5).bucket("newsletter"));
-            route.get("/newsletter/confirm/{token}", site::confirm);
+            // Opening the link only asks; a click confirms, so mail scanners that open links can't
+            // confirm an address someone else signed up.
+            route.get("/newsletter/confirm/{token}", site::confirm_form);
+            route
+                .post("/newsletter/confirm/{token}", site::confirm)
+                .middleware(Throttle::per_minute(10).bucket("newsletter-confirm"));
             route.get("/newsletter/unsubscribe/{token}", site::unsubscribe_form);
             // Mail apps send the one-click unsubscribe (RFC 8058) without a session or CSRF token;
             // the secret token in the address is what proves it came from the email.

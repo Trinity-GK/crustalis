@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::events::PasswordChanged;
+use cms_kernel::http::handlers::impersonations::forbid_while_impersonating;
 use cms_kernel::http::middleware::{require_password, require_verified_email};
 use cms_kernel::models::User;
 use cms_kernel::modules::{Module, SectionFuture};
@@ -52,13 +53,16 @@ impl Module for Api {
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route.get("/api/docs", docs::show);
-            route.middleware((Authenticate, require_verified_email)).group(|route| {
-                route.get("/settings/api-tokens", tokens::index);
-                route
-                    .post("/settings/api-tokens", tokens::store)
-                    .middleware((require_password, Throttle::per_minute(6).bucket("api-tokens")));
-                route.delete("/settings/api-tokens/{personal_access_token}", tokens::destroy);
-            });
+            // Like the kernel's account pages, not while staff view the site as this customer.
+            route
+                .middleware((Authenticate, forbid_while_impersonating, require_verified_email))
+                .group(|route| {
+                    route.get("/settings/api-tokens", tokens::index);
+                    route
+                        .post("/settings/api-tokens", tokens::store)
+                        .middleware((require_password, Throttle::per_minute(6).bucket("api-tokens")));
+                    route.delete("/settings/api-tokens/{personal_access_token}", tokens::destroy);
+                });
         }
     }
 

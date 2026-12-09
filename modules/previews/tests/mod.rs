@@ -168,3 +168,22 @@ async fn previews_switched_off_serve_nothing(app: Application) -> laravel::Resul
 
     Ok(())
 }
+
+/// A deleted account's links stop working with it.
+#[laravel::test]
+async fn preview_links_go_with_the_account_that_made_them(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let maker = editor().await?;
+    let draft = create!(Page::factory() { slug: "secret" }).await?;
+    let (_, token) = PagePreview::issue(draft.id, maker.id, 1).await?;
+
+    app.delete(format!("/admin/users/{}", maker.id))
+        .acting_as(&admin)
+        .with_session(app::testing::sudo())
+        .await
+        .assert_redirect();
+
+    app.get(format!("/preview/{token}")).await.assert_not_found();
+
+    Ok(())
+}

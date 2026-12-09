@@ -133,7 +133,7 @@ button: Subscribe
 ```
 ````
 
-Signing up takes double opt-in: the address gets a confirmation link, and only confirmed subscribers get campaigns. Each subscriber keeps their language (the site's language when they signed up) and a consent record: when they agreed and where (`/newsletter`, `block` or `import`). Signing up again never tells anyone whether an address is already on the list. The form has the same honeypot, timing check, optional Turnstile and per-visitor rate limit as the contact form.
+Signing up takes double opt-in: the address gets a confirmation link, and only confirmed subscribers get campaigns. The link opens a page with a button, and pressing it confirms, so mail filters that open links can't confirm an address someone else signed up. Each subscriber keeps their language (the site's language when they signed up) and a consent record: when they agreed and where (`/newsletter`, `block` or `import`). Signing up again never tells anyone whether an address is already on the list. The form has the same honeypot, timing check, optional Turnstile and per-visitor rate limit as the contact form.
 
 Every campaign email has the subscriber's own unsubscribe link and `List-Unsubscribe` and `List-Unsubscribe-Post` headers, so mail apps can unsubscribe in one click. Opening the link shows a button, so a link scanner can't unsubscribe anyone.
 

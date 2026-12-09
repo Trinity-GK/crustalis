@@ -304,3 +304,24 @@ async fn api_switched_off_serves_nothing(app: Application) -> laravel::Result<()
 
     Ok(())
 }
+
+/// IMP-2: staff viewing the site as a customer can't see or revoke the customer's tokens.
+#[laravel::test]
+async fn api_tokens_are_off_limits_while_impersonating(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let customer = User::factory().create().await?;
+
+    let issued = app
+        .post(format!("/admin/users/{}/impersonate", customer.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await;
+    let location = issued.headers().get("location").and_then(|v| v.to_str().ok()).unwrap().to_owned();
+    let path = location[location.find("/impersonate/").unwrap()..].to_owned();
+    let entered = app.get(&path).await;
+    entered.assert_authenticated_as(&customer);
+
+    app.get("/settings/api-tokens").with_cookies_from(&entered).await.assert_forbidden();
+
+    Ok(())
+}

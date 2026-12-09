@@ -55,6 +55,14 @@ async fn newsletter_1_sign_up_needs_the_confirmation_link(app: Application) -> l
                 .ends_with(&format!("/newsletter/confirm/{}", ada.token))
     });
 
+    // Opening the link (a mail scanner, say) only asks.
+    app.get(format!("/newsletter/confirm/{}", ada.token))
+        .await
+        .assert_inertia()
+        .component("newsletter/Confirm");
+    assert_eq!(subscriber("ada@example.com").await?.status, "pending");
+
+    app.post(format!("/newsletter/confirm/{}", ada.token)).await.assert_redirect();
     app.get(format!("/newsletter/confirm/{}", ada.token))
         .await
         .assert_inertia()

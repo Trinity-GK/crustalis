@@ -112,25 +112,31 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
     Ok(Redirect::back())
 }
 
-pub async fn confirm(Params(token): Params<String>) -> laravel::Result<Page> {
-    let confirmed = match find(&token).await? {
-        Some(mut subscriber) if subscriber.has_status(Status::Pending) => {
-            update!(subscriber {
-                status: Status::Confirmed.as_str(),
-                confirmed_at: Some(laravel::now().timestamp()),
-            })
-            .await?;
-            true
+/// The page the confirmation email links to: a button for a pending sign-up, otherwise where it
+/// stands. Confirming takes the click, so link scanners in mail filters can't.
+pub async fn confirm_form(Params(token): Params<String>) -> laravel::Result<Page> {
+    match find(&token).await? {
+        Some(subscriber) if subscriber.has_status(Status::Pending) => {
+            seo::describe(&i18n::trans("Newsletter"), None).await?;
+            Ok(inertia::render("newsletter/Confirm", props! { token }))
         }
-        Some(subscriber) => subscriber.has_status(Status::Confirmed),
-        None => false,
-    };
+        Some(subscriber) if subscriber.has_status(Status::Confirmed) => status_page("You're subscribed. Thanks!").await,
+        _ => status_page("This link doesn't work anymore. Sign up again to get a new one.").await,
+    }
+}
 
-    status_page(match confirmed {
-        true => "You're subscribed. Thanks!",
-        false => "This link doesn't work anymore. Sign up again to get a new one.",
-    })
-    .await
+pub async fn confirm(Params(token): Params<String>) -> laravel::Result<Redirect> {
+    if let Some(mut subscriber) = find(&token).await?
+        && subscriber.has_status(Status::Pending)
+    {
+        update!(subscriber {
+            status: Status::Confirmed.as_str(),
+            confirmed_at: Some(laravel::now().timestamp()),
+        })
+        .await?;
+    }
+
+    Ok(Redirect::to(confirm_url(&token)))
 }
 
 /// The page a footer link opens: unsubscribing takes a click, so link scanners can't do it.
