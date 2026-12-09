@@ -314,6 +314,10 @@ fn admin(route: &mut Router) {
                     route.put("/media/{media}", admin::media::update);
                     route.post("/media/sizes", admin::media_sizes::store);
                     route.put("/media/{media}/framing", admin::media_framing::update);
+                    route.post("/media/moves", admin::media_moves::store);
+                    route.post("/media-folders", admin::media_folders::store);
+                    route.put("/media-folders/{media_folder}", admin::media_folders::update);
+                    route.delete("/media-folders/{media_folder}", admin::media_folders::destroy);
                     route.delete("/media/{media}", admin::media::destroy);
                 });
 

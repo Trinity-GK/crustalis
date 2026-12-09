@@ -1,43 +1,43 @@
-//! Images to choose from while writing a page (the editor's image picker), as JSON. Anyone who can
-//! write pages may browse them; uploading and deleting stay with `media.manage`.
+//! The media picker in forms (the editor's image picker, the share image), as JSON: the same
+//! folders, search and filters as the Media page. Anyone who can write pages may browse; uploading,
+//! moving and deleting stay with `media.manage`.
 
 use laravel::prelude::*;
+use serde::Serialize;
+use ts_rs::TS;
 
 use crate::http::handlers::admin::markdown_previews::may_write_pages;
 use crate::http::handlers::admin::media::MediaItem;
-use crate::http::handlers::admin::pages::escape_like;
-use crate::models::{Media, User};
-
-#[laravel::query]
-pub struct LibraryFilters {
-    #[default]
-    search: String,
-}
+use crate::models::{MediaFolder, User};
+use crate::support::media_search::MediaFilters;
+use crate::support::media_usage;
 
 const LIMIT: u64 = 60;
 
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct MediaLibrary {
+    folders: Vec<MediaFolder>,
+    items: Vec<MediaItem>,
+}
+
 pub async fn index(
     user: Authenticated<User>,
-    Query(filters): Query<LibraryFilters>,
-) -> laravel::Result<Json<Vec<MediaItem>>> {
+    Query(filters): Query<MediaFilters>,
+) -> laravel::Result<Json<MediaLibrary>> {
     laravel::abort_unless(may_write_pages(&user).await?, 403)?;
 
-    let mut query = Media::query();
-
-    let search = filters.search.trim();
-    if !search.is_empty() {
-        let pattern = format!("%{}%", escape_like(search));
-        query = query.filter(Media::original_name.like(pattern.clone()) | Media::alt.like(pattern));
-    }
-
-    let items = query
-        .order_by(Media::id.desc())
+    let folders = MediaFolder::tree().await?;
+    let usages = media_usage::all().await?;
+    let items = filters
+        .query(&folders)
+        .await?
         .limit(LIMIT)
         .get()
         .await?
         .into_iter()
-        .map(MediaItem::from)
+        .map(|media| MediaItem::new(media, &usages))
         .collect();
 
-    Ok(Json(items))
+    Ok(Json(MediaLibrary { folders, items }))
 }

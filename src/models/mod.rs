@@ -4,6 +4,7 @@ mod content_import;
 mod csp_report;
 mod link;
 mod media;
+mod media_folder;
 mod menu_item;
 mod page;
 mod page_change;
@@ -30,6 +31,7 @@ pub use csp_report::{
 };
 pub use link::Link;
 pub use media::{ImageSources, Media, MediaUrls};
+pub use media_folder::MediaFolder;
 pub use menu_item::{MENUS, MenuItem, is_safe_url};
 pub use page::{Page, PageFactory, PagePolicy, PageStatus};
 pub use page_change::{Conflict, PageChange, Proposal};

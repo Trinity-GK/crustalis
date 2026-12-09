@@ -52,12 +52,12 @@ async fn page_15_writers_can_pick_images_from_the_library(app: Application) -> l
         .acting_as(&editor)
         .await
         .assert_ok()
-        .assert_json_path_where("", |items: Vec<serde_json::Value>| items.len() == 2);
+        .assert_json_path_where("items", |items: Vec<serde_json::Value>| items.len() == 2);
 
     app.get("/admin/media-library?search=spring")
         .acting_as(&editor)
         .await
-        .assert_json_path_where("", |items: Vec<serde_json::Value>| {
+        .assert_json_path_where("items", |items: Vec<serde_json::Value>| {
             items.len() == 1 && items[0]["urls"]["large"] == "/storage/media/bannerpng/large.png"
         });
 

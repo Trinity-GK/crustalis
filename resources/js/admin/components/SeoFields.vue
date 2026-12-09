@@ -2,11 +2,9 @@
 // "Search and sharing" on the page and entry forms: overrides for what search engines and link
 // previews show. Every field is optional; the server falls back to the title, the excerpt and the
 // generated card (src/support/seo.rs).
-import { useHttp } from '@inertiajs/vue3';
 import { ref } from 'vue';
-import { isImage } from '@/admin/lib/media';
+import MediaPicker from '@/admin/components/MediaPicker.vue';
 import { useI18n } from '@/shared/i18n';
-import { route } from '@/shared/routes';
 import type { MediaItem } from '@/shared/types';
 
 export type SeoForm = {
@@ -33,22 +31,13 @@ const open = ref(
 );
 const thumb = ref(props.image);
 const pickerOpen = ref(false);
-const images = ref<MediaItem[]>([]);
-const library = useHttp<{ search: string }, MediaItem[]>('get', route('admin.media_library.index'), { search: '' });
-
-async function loadImages(): Promise<void> {
-    images.value = (await library.submit()).filter(isImage);
-}
-
-async function openPicker(): Promise<void> {
+function openPicker(): void {
     pickerOpen.value = true;
-    await loadImages();
 }
 
 function choose(item: MediaItem): void {
     props.form.seo_image_id = item.id;
     thumb.value = item.urls.thumb;
-    pickerOpen.value = false;
 }
 
 function clear(): void {
@@ -130,39 +119,5 @@ function clear(): void {
         </template>
     </UCollapsible>
 
-    <UModal v-model:open="pickerOpen" :title="t('Share image')" :ui="{ content: 'max-w-3xl' }">
-        <template #body>
-            <form class="mb-4 flex gap-2" @submit.prevent="loadImages">
-                <UInput
-                    v-model="library.search"
-                    icon="i-lucide-search"
-                    :placeholder="t('Search by name or alt text')"
-                    class="flex-1"
-                />
-                <UButton type="submit" :label="t('Search')" color="neutral" variant="outline" />
-            </form>
-
-            <p v-if="!library.processing && images.length === 0" class="text-sm text-muted">
-                {{ t('No files found. Upload them on the Media page.') }}
-            </p>
-
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <button
-                    v-for="item in images"
-                    :key="item.id"
-                    type="button"
-                    class="overflow-hidden rounded-md border border-default text-start hover:ring-2 hover:ring-primary"
-                    @click="choose(item)"
-                >
-                    <img
-                        :src="item.urls.thumb"
-                        :alt="item.alt ?? ''"
-                        class="aspect-video w-full object-cover"
-                        loading="lazy"
-                    />
-                    <span class="block truncate p-1.5 text-xs text-muted">{{ item.alt || item.original_name }}</span>
-                </button>
-            </div>
-        </template>
-    </UModal>
+    <MediaPicker v-model:open="pickerOpen" :title="t('Share image')" images-only @choose="choose" />
 </template>

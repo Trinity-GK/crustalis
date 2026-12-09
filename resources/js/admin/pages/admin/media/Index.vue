@@ -3,19 +3,91 @@ import Image from '@/shared/components/Image.vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { route } from '@/shared/routes';
-import { router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
+import MediaFilterBar from '@/admin/components/MediaFilterBar.vue';
+import MediaFolderActions from '@/admin/components/MediaFolderActions.vue';
+import MediaFolderList from '@/admin/components/MediaFolderList.vue';
 import MediaFraming from '@/admin/components/MediaFraming.vue';
-import type { MediaItem, Paginated } from '@/shared/types';
+import type { MediaFolder, MediaItem, Paginated } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
-import { fileType, isImage, mediaMarkdown } from '@/admin/lib/media';
+import {
+    fileType,
+    filterQuery,
+    filtersFromUrl,
+    folderPath,
+    folderTree,
+    isImage,
+    mediaMarkdown,
+} from '@/admin/lib/media';
 
-defineProps<{ media: Paginated<MediaItem>; maxMegabytes: number }>();
+const props = defineProps<{ media: Paginated<MediaItem>; folders: MediaFolder[]; maxMegabytes: number }>();
 
 const { t } = useI18n();
 const toast = useToast();
-const upload = useForm({ file: null as File | null, alt: '' });
+const upload = useForm({ file: null as File | null, alt: '', folder_id: null as number | null });
+
+// The folder, search and filters live in the URL, so a reload or a shared link opens the same view.
+const filters = ref(filtersFromUrl(usePage().url.split('?')[1] ?? ''));
+
+function apply(): void {
+    selected.value = [];
+    router.get('/admin/media', filterQuery(filters.value), {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
+
+watch(() => filters.value.folder, apply);
+
+const path = computed(() => folderPath(props.folders, filters.value.folder));
+
+// Several files at once: tick them, then move them with the menu or drag them onto a folder.
+const selected = ref<number[]>([]);
+const allSelected = computed(
+    () => props.media.data.length > 0 && props.media.data.every((item) => selected.value.includes(item.id)),
+);
+
+function toggleAll(): void {
+    selected.value = allSelected.value ? [] : props.media.data.map((item) => item.id);
+}
+
+function toggle(id: number, on: boolean): void {
+    selected.value = on ? [...selected.value, id] : selected.value.filter((other) => other !== id);
+}
+
+function move(ids: number[], folder: number | null): void {
+    router.post(
+        '/admin/media/moves',
+        { ids, folder_id: folder },
+        { preserveScroll: true, onSuccess: () => (selected.value = []) },
+    );
+}
+
+const moveTargets = computed(() => [
+    { label: t('Media (top level)'), onSelect: () => move(selected.value, null) },
+    ...folderTree(props.folders).map(({ folder, depth }) => ({
+        label: `${'— '.repeat(depth)}${folder.name}`,
+        onSelect: () => move(selected.value, folder.id),
+    })),
+]);
+
+// Dragging a ticked file carries every ticked file; dragging another one carries just that one.
+function dragStart(item: MediaItem, event: DragEvent): void {
+    const ids = selected.value.includes(item.id) ? selected.value : [item.id];
+    event.dataTransfer?.setData('application/x-media-ids', JSON.stringify(ids));
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+}
+
+function pageUrl(page: number): string {
+    return `/admin/media?${new URLSearchParams({ ...filterQuery(filters.value), page: String(page) })}`;
+}
+
+function usedOn(item: MediaItem): string {
+    return item.usages.map((usage) => usage.label).join(', ');
+}
 const files = ref<File[]>([]);
 // While a batch uploads: which file (1-based) of how many, and the ones the server refused.
 const current = ref(0);
@@ -35,6 +107,7 @@ async function submit(): Promise<void> {
     for (const [index, file] of batch.entries()) {
         current.value = index + 1;
         upload.file = file;
+        upload.folder_id = filters.value.folder;
         if (batch.length > 1) upload.alt = '';
         await new Promise<void>((resolve) =>
             upload.post('/admin/media', {
@@ -53,8 +126,12 @@ async function submit(): Promise<void> {
     total.value = 0;
 }
 
-function saveAlt(item: MediaItem, alt: string): void {
-    router.put(`/admin/media/${item.id}`, { alt }, { preserveScroll: true });
+function save(item: MediaItem, changes: { alt?: string; caption?: string }): void {
+    router.put(
+        `/admin/media/${item.id}`,
+        { alt: item.alt ?? '', caption: item.caption ?? '', ...changes },
+        { preserveScroll: true },
+    );
 }
 
 async function copyMarkdown(item: MediaItem): Promise<void> {
@@ -164,68 +241,135 @@ function size(bytes: number): string {
         />
     </UCard>
 
-    <div v-if="media.data.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        <UCard v-for="item in media.data" :key="item.id" :ui="{ body: 'p-0 sm:p-0' }">
-            <Image
-                v-if="item.sources"
-                :sources="item.sources"
-                :alt="item.alt ?? ''"
-                preset="thumbnail"
-                class="rounded-t-lg bg-muted"
+    <div class="flex flex-col gap-6 lg:flex-row">
+        <aside class="space-y-3 lg:w-56 lg:shrink-0">
+            <MediaFolderActions
+                :folders="folders"
+                :current="filters.folder"
+                @deleted="(parent) => (filters.folder = parent)"
             />
-            <a
-                v-else
-                :href="item.urls.original"
-                target="_blank"
-                rel="noopener"
-                class="flex aspect-video w-full flex-col items-center justify-center gap-1 rounded-t-lg bg-muted"
-            >
-                <UIcon name="i-lucide-file-text" class="size-10 text-muted" />
-                <span class="text-sm font-medium text-muted">{{ fileType(item) }}</span>
-            </a>
-            <div class="space-y-2 p-3">
-                <p class="truncate text-sm font-medium" :title="item.original_name">{{ item.original_name }}</p>
-                <p class="text-xs text-muted">
-                    <template v-if="isImage(item)">{{ item.width }}×{{ item.height }} · </template>{{ size(item.size) }}
-                </p>
-                <UInput
-                    :model-value="item.alt ?? ''"
-                    :placeholder="isImage(item) ? t('Alt text') : t('Link text')"
-                    size="sm"
-                    class="w-full"
-                    @change="(event: Event) => saveAlt(item, (event.target as HTMLInputElement).value)"
+            <MediaFolderList
+                v-model="filters.folder"
+                :folders="folders"
+                droppable
+                @drop="(folder, ids) => move(ids, folder)"
+            />
+        </aside>
+        <div class="min-w-0 flex-1 space-y-4">
+            <UBreadcrumb
+                :items="[
+                    { label: t('Media'), onClick: () => (filters.folder = null) },
+                    ...path.map((folder) => ({ label: folder.name, onClick: () => (filters.folder = folder.id) })),
+                ]"
+            />
+            <MediaFilterBar v-model="filters" @change="apply" />
+            <div v-if="media.data.length" class="flex flex-wrap items-center gap-3 text-sm">
+                <UCheckbox
+                    :model-value="allSelected"
+                    :label="selected.length ? t(':count selected', { count: selected.length }) : t('Select all')"
+                    @update:model-value="toggleAll"
                 />
-                <div class="flex justify-between">
+                <UDropdownMenu v-if="selected.length" :items="moveTargets">
                     <UButton
-                        :label="t('Copy Markdown')"
-                        icon="i-lucide-clipboard"
-                        size="xs"
+                        :label="t('Move to…')"
+                        icon="i-lucide-folder-input"
+                        size="sm"
                         color="neutral"
-                        variant="ghost"
-                        @click="copyMarkdown(item)"
+                        variant="outline"
                     />
-                    <MediaFraming v-if="isImage(item)" :item="item" />
-                    <ConfirmDelete
-                        :url="`/admin/media/${item.id}`"
-                        :title="t('Delete :name?', { name: item.original_name })"
-                        :description="
-                            isImage(item)
-                                ? t('Pages that use this image will show a broken image.')
-                                : t('Links to this file in pages will stop working.')
-                        "
-                    />
-                </div>
+                </UDropdownMenu>
+                <span v-if="!selected.length" class="text-muted">{{
+                    t('Drag files onto a folder to move them.')
+                }}</span>
             </div>
-        </UCard>
+            <div v-if="media.data.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <UCard
+                    v-for="item in media.data"
+                    :key="item.id"
+                    :ui="{ body: 'relative p-0 sm:p-0' }"
+                    :class="selected.includes(item.id) ? 'ring-2 ring-primary' : ''"
+                    draggable="true"
+                    @dragstart="dragStart(item, $event)"
+                >
+                    <UCheckbox
+                        :model-value="selected.includes(item.id)"
+                        :aria-label="t('Select :name', { name: item.original_name })"
+                        class="absolute start-2 top-2 z-10 rounded bg-default/80 p-1"
+                        @update:model-value="(on: boolean | 'indeterminate') => toggle(item.id, on === true)"
+                    />
+                    <Image
+                        v-if="item.sources"
+                        :sources="item.sources"
+                        :alt="item.alt ?? ''"
+                        preset="thumbnail"
+                        class="rounded-t-lg bg-muted"
+                    />
+                    <a
+                        v-else
+                        :href="item.urls.original"
+                        target="_blank"
+                        rel="noopener"
+                        class="flex aspect-video w-full flex-col items-center justify-center gap-1 rounded-t-lg bg-muted"
+                    >
+                        <UIcon name="i-lucide-file-text" class="size-10 text-muted" />
+                        <span class="text-sm font-medium text-muted">{{ fileType(item) }}</span>
+                    </a>
+                    <div class="space-y-2 p-3">
+                        <p class="truncate text-sm font-medium" :title="item.original_name">{{ item.original_name }}</p>
+                        <p class="text-xs text-muted">
+                            <template v-if="isImage(item)">{{ item.width }}×{{ item.height }} · </template
+                            >{{ size(item.size) }}
+                        </p>
+                        <UInput
+                            :model-value="item.alt ?? ''"
+                            :placeholder="isImage(item) ? t('Alt text') : t('Link text')"
+                            :aria-label="isImage(item) ? t('Alt text') : t('Link text')"
+                            size="sm"
+                            class="w-full"
+                            @change="(event: Event) => save(item, { alt: (event.target as HTMLInputElement).value })"
+                        />
+                        <UInput
+                            :model-value="item.caption ?? ''"
+                            :placeholder="t('Caption')"
+                            :aria-label="t('Caption')"
+                            size="sm"
+                            class="w-full"
+                            @change="
+                                (event: Event) => save(item, { caption: (event.target as HTMLInputElement).value })
+                            "
+                        />
+                        <p class="truncate text-xs text-muted" :title="usedOn(item)">
+                            <UIcon name="i-lucide-link" class="size-3 align-[-1px]" />
+                            {{ item.usages.length ? t('Used in: :places', { places: usedOn(item) }) : t('Not used') }}
+                        </p>
+                        <div class="flex justify-between">
+                            <UButton
+                                :label="t('Copy Markdown')"
+                                icon="i-lucide-clipboard"
+                                size="xs"
+                                color="neutral"
+                                variant="ghost"
+                                @click="copyMarkdown(item)"
+                            />
+                            <MediaFraming v-if="isImage(item)" :item="item" />
+                            <ConfirmDelete
+                                :url="`/admin/media/${item.id}`"
+                                :title="t('Delete :name?', { name: item.original_name })"
+                                :description="
+                                    isImage(item)
+                                        ? t('Pages that use this image will show a broken image.')
+                                        : t('Links to this file in pages will stop working.')
+                                "
+                            />
+                        </div>
+                    </div>
+                </UCard>
+            </div>
+            <p v-else class="text-sm text-muted">{{ t('No files here.') }}</p>
+        </div>
     </div>
-    <p v-else class="text-sm text-muted">{{ t('No files yet.') }}</p>
 
     <div v-if="media.last_page > 1" class="mt-4 flex justify-center">
-        <UPagination
-            :page="media.current_page"
-            :total="media.total"
-            :items-per-page="48"
-            :to="(page: number) => `/admin/media?page=${page}`"
-        />
+        <UPagination :page="media.current_page" :total="media.total" :items-per-page="48" :to="pageUrl" />
     </div>
 </template>

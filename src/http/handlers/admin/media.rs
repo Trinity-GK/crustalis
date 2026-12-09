@@ -7,8 +7,12 @@ use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::config::cms::Cms;
-use crate::models::{ImageSources, Media, MediaUrls, Permission, User};
+use std::collections::BTreeMap;
+
+use crate::models::{ImageSources, Media, MediaFolder, MediaUrls, Permission, User};
 use crate::support::audit::Entry;
+use crate::support::media_search::MediaFilters;
+use crate::support::media_usage::{self, Usage};
 use crate::support::{documents, images};
 use ts_rs::TS;
 
@@ -22,6 +26,7 @@ pub struct Upload {
     file: UploadedFile,
     #[validate(max_length(255))]
     alt: Option<String>,
+    folder_id: Option<u64>,
 }
 
 #[laravel::input]
@@ -29,6 +34,8 @@ pub struct Upload {
 pub struct EditMedia {
     #[validate(max_length(255))]
     alt: Option<String>,
+    #[validate(max_length(1000))]
+    caption: Option<String>,
 }
 
 #[derive(Serialize, TS)]
@@ -38,31 +45,45 @@ pub struct MediaItem {
     media: Media,
     urls: MediaUrls,
     sources: Option<ImageSources>,
+    /// Pages, entries and settings that show or link to it.
+    usages: Vec<Usage>,
 }
 
-impl From<Media> for MediaItem {
-    fn from(media: Media) -> Self {
+impl MediaItem {
+    pub fn new(media: Media, usages: &BTreeMap<u64, Vec<Usage>>) -> Self {
         Self {
             urls: media.urls(),
             sources: media.preset_sources("thumbnail"),
+            usages: usages.get(&media.id).cloned().unwrap_or_default(),
             media,
         }
     }
 }
 
-pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
+pub async fn index(user: Authenticated<User>, Query(filters): Query<MediaFilters>) -> laravel::Result<Page> {
     authorize(&user).await?;
 
-    let media = Media::query()
-        .order_by(Media::id.desc())
+    let folders = MediaFolder::tree().await?;
+    let usages = media_usage::all().await?;
+    let media = filters
+        .query(&folders)
+        .await?
         .paginate(48)
         .await?
-        .map(MediaItem::from);
+        .map(|media| MediaItem::new(media, &usages));
 
     Ok(inertia::render(
         "admin/media/Index",
-        props! { media, "maxMegabytes" => MAX_UPLOAD_MEGABYTES },
+        props! { media, folders, "maxMegabytes" => MAX_UPLOAD_MEGABYTES },
     ))
+}
+
+/// A folder to upload into, if it exists.
+async fn upload_folder(id: Option<u64>) -> laravel::Result<Option<u64>> {
+    match id {
+        Some(id) => Ok(MediaFolder::find(id).await?.map(|folder| folder.id)),
+        None => Ok(None),
+    }
 }
 
 pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid<Upload>) -> laravel::Result<Redirect> {
@@ -70,9 +91,10 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
 
     let original_name: String = input.file.client_name().chars().take(255).collect();
     let bytes = input.file.bytes().await?.to_vec();
+    let folder_id = upload_folder(input.folder_id).await?;
 
     if documents::is_document_name(&original_name) {
-        return store_document(&user, original_name, bytes, input.alt.clone()).await;
+        return store_document(&user, original_name, bytes, input.alt.clone(), folder_id).await;
     }
 
     let processed = match images::process(bytes).await {
@@ -80,7 +102,10 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
         Err(error) => invalid!(file => error.to_string()),
     };
 
-    let media = images::store(processed, &original_name, input.alt.clone(), Some(user.id)).await?;
+    let mut media = images::store(processed, &original_name, input.alt.clone(), Some(user.id)).await?;
+    if folder_id.is_some() {
+        update!(media { folder_id: folder_id }).await?;
+    }
 
     Entry::new("media.uploaded", format!("Uploaded {original_name}"))
         .by(user.id)
@@ -98,6 +123,7 @@ async fn store_document(
     original_name: String,
     bytes: Vec<u8>,
     alt: Option<String>,
+    folder_id: Option<u64>,
 ) -> laravel::Result<Redirect> {
     let document = match documents::identify(&original_name, &bytes) {
         Ok(document) => document,
@@ -120,6 +146,7 @@ async fn store_document(
         width: 0,
         height: 0,
         alt,
+        folder_id,
     })
     .await?;
 
@@ -141,9 +168,13 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     authorize(&user).await?;
 
-    update!(media { alt: input.alt.clone() }).await?;
+    update!(media {
+        alt: input.alt.clone(),
+        caption: input.caption.clone(),
+    })
+    .await?;
 
-    inertia::flash("toast", "Alt text saved.")?;
+    inertia::flash("toast", "Saved.")?;
 
     Ok(Redirect::back())
 }

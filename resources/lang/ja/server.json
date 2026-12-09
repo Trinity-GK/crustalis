@@ -359,7 +359,25 @@
         "Upload a WordPress export (.xml) or a zip of Markdown files (.zip).": "WordPress のエクスポート（.xml）か、Markdown ファイルの zip（.zip）をアップロードしてください。",
         "Choose a user from the list.": "一覧からユーザーを選んでください。",
         "The file is too large, or holds too many files.": "ファイルが大きすぎるか、含まれるファイルが多すぎます。",
-        "Import pages and posts from WordPress or Markdown": "WordPress や Markdown からページと投稿を取り込む"
+        "Import pages and posts from WordPress or Markdown": "WordPress や Markdown からページと投稿を取り込む",
+        "Created the media folder :name": "メディアフォルダ「:name」を作成しました",
+        "Renamed the media folder :old to :name": "メディアフォルダ「:old」の名前を「:name」に変更しました",
+        "Moved the media folder :name": "メディアフォルダ「:name」を移動しました",
+        "Saved the media folder :name": "メディアフォルダ「:name」を保存しました",
+        "Deleted the media folder :name": "メディアフォルダ「:name」を削除しました",
+        "Moved :count file(s) to the top level": ":count 件のファイルを最上位に移動しました",
+        "Moved :count file(s) to :folder": ":count 件のファイルを「:folder」に移動しました",
+        "Folder created.": "フォルダを作成しました。",
+        "Folder saved.": "フォルダを保存しました。",
+        "Folder deleted.": "フォルダを削除しました。",
+        "Moved.": "移動しました。",
+        "Give the folder a name without slashes.": "スラッシュを含まないフォルダ名を入力してください。",
+        "That folder no longer exists.": "そのフォルダはもう存在しません。",
+        "A folder can't move into itself or a folder inside it.": "フォルダを自分自身やその中のフォルダには移動できません。",
+        "There's already a folder with that name here.": "ここには同じ名前のフォルダがすでにあります。",
+        "This folder isn't empty. Move what's inside to the parent folder, or empty it first.": "このフォルダは空ではありません。中身を親フォルダに移動するか、先に空にしてください。",
+        "Setting: :key": "設定: :key",
+        ":title (share image)": ":title（共有画像）"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

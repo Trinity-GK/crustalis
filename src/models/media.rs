@@ -26,6 +26,10 @@ pub struct Media {
     pub width: i32,
     pub height: i32,
     pub alt: Option<String>,
+    /// A line shown under the image; searched along with the name and alt text.
+    pub caption: Option<String>,
+    /// The library folder it's filed in; `None` is the top level.
+    pub folder_id: Option<u64>,
     /// Where the eye should land, as percentages across and down; `None` is the centre. Used for
     /// CSS `object-position` and an image service's gravity.
     pub focal_x: Option<f64>,

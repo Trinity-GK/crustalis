@@ -8,6 +8,14 @@
  */
 export type Media = { id: number, uploaded_by: number | null, disk: string, directory: string, original_name: string, mime: string, size: number, width: number, height: number, alt: string | null, 
 /**
+ * A line shown under the image; searched along with the name and alt text.
+ */
+caption: string | null, 
+/**
+ * The library folder it's filed in; `None` is the top level.
+ */
+folder_id: number | null, 
+/**
  * Where the eye should land, as percentages across and down; `None` is the centre. Used for
  * CSS `object-position` and an image service's gravity.
  */

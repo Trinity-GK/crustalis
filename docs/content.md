@@ -87,6 +87,15 @@ Under **Framing** on an image in **Media**, staff click the picture to set a foc
 - **Caching:** an image with either setting has a short fingerprint of both in every resized copy's name and URL (`/img/{id}/w640-{key}.avif`), and `/img` only accepts the current one, so changing them makes new copies rather than serving year-cached old ones. Provider URLs change with the values too, and saving clears the page cache, whose bodies hold the old URLs. Copies made for older framings stay on the disk until the image is deleted.
 - The editor shows the stored large copy, never a `blob:` URL, which the admin CSP forbids.
 
+### Folders, search and where files are used
+
+Media can be filed in nested folders ([media_folders.rs](../src/http/handlers/admin/media_folders.rs)). **New folder** adds one inside the open folder; the pencil renames it or moves it elsewhere. Names are unique among a folder's siblings (ignoring case) and can't contain `/`, and a folder can't move into itself or a folder inside it. Only an empty folder is deleted, unless **Move what is inside to the parent folder first** is ticked: then its files and folders move up a level (a folder whose name is taken there gets a number, like `Events (2)`). Uploads go into the open folder.
+
+- **Moving files:** tick files (or **Select all**) and pick **Move to…**, or drag them onto a folder in the sidebar; dragging a ticked file carries every ticked one ([media_moves.rs](../src/http/handlers/admin/media_moves.rs)).
+- **Search and filters** ([media_search.rs](../src/support/media_search.rs)): file name, alt text and caption; type (image or document), shape (landscape, portrait, square), file size (under 500 KB, 500 KB–5 MB, over 5 MB), when it was uploaded, and **Unused only**; sorted by newest, oldest, name or size. Without a search or filter a folder lists only its own files; with one it looks through every folder inside it too (from **Media**, the whole library). The folder, search and filters are in the URL, so a reload or shared link opens the same view.
+- **Where it's used** ([media_usage.rs](../src/support/media_usage.rs)): each file lists the pages and entries whose body (including blocks), translation or module fields point at it, by its `media/{dir}/` path or `/img/{id}/` address, pages that use it as their share image, and settings that hold its address. A file used nowhere is **Unused**. Revisions don't count, so an image only an old revision uses is unused.
+- **The media picker** in forms (**Insert image** in the editor, the share image) has the same folders, search and filters, and shows where each file is used. Anyone who can write pages can browse it; folders, moves, uploads and deleting need **Upload and manage media**, and are recorded in the audit log.
+
 ## Search
 
 `/search?q=…` (the magnifier in the header) searches live pages: titles first, then excerpts and bodies. Visitors search in their language: matching translations come first, then pages matching in the original language, shown in the visitor's language when translated. Results show a plain-text snippet with the match highlighted, and result pages are `noindex`.
