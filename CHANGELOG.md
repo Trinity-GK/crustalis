@@ -8,6 +8,11 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 - `npm run cms:update` brings a site made with create-cms up to a newer release: it shows the CHANGELOG since your version, merges, installs packages and runs the migrations.
 - `npm run images:push` builds the site's Docker images on your machine and pushes them to a registry, so a server pulls them instead of compiling Rust. Docker Compose takes them through `APP_IMAGE` and `SSR_IMAGE`.
 - Modules from other repositories: `npm run module:add github:owner/repo#v1.0.0` fetches one into `modules/` and installs it, `module:update` fetches it again, and `module:search` lists the modules in `modules.registry.json`.
+- The Atom feeds (`/feed.xml` and each tag's) are now the `feeds` module, installed by default and in the `blog` and `site` presets. Switch them off with `FEEDS_ENABLED=false`.
+
+### Upgrade notes
+
+- If your `cms.modules.json` lists modules other than the CMS's own list (a site set up from a preset, or edited by hand), run `npm run module:add feeds` to keep the feeds. Without it, `/feed.xml` answers 404 and pages no longer link a feed.
 
 ## [1.0.0] - 2026-12-09
 

@@ -19,7 +19,6 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Response> {
     .await?;
 
     seo::describe(&tag.name, None).await?;
-    seo::tag_feed(&tag);
 
     Ok(inertia::render("tags/Show", props! { "tag" => tag.link(), pages }).into_response())
 }

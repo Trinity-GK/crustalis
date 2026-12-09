@@ -1,8 +1,7 @@
-//! Atom feeds of live pages (`/feed.xml`, `/tags/{slug}/feed.xml`), so readers can follow the site
-//! in a feed reader. Each entry carries the page's sanitized HTML, with links made absolute.
+//! Writes an Atom feed. Each entry carries the page's sanitized HTML, with links made absolute.
 
-use crate::models::LocalizedPage;
-use crate::support::markdown;
+use cms_kernel::models::LocalizedPage;
+use cms_kernel::support::markdown;
 
 pub const ENTRIES: u64 = 20;
 

@@ -5,11 +5,11 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    account_exports, accounts, admin, browser_sessions, consent_records, dashboard, email_verifications, feeds, health,
-    home, image_variants, impersonations, locales, magic_link_logins, magic_links, og_images, page_translations, pages,
+    account_exports, accounts, admin, browser_sessions, consent_records, dashboard, email_verifications, health, home,
+    image_variants, impersonations, locales, magic_link_logins, magic_links, og_images, page_translations, pages,
     passkey_challenges, passkey_logins, passkey_registrations, passkeys, password, password_confirmations,
     password_reset_links, password_resets, posts, profile, recovery_codes, registrations, search, seo, sessions,
-    social_logins, tag_feeds, tags, two_factor, two_factor_challenges, two_factor_confirmations,
+    social_logins, tags, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -62,8 +62,6 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
         .get("/search", search::index)
         .middleware(Throttle::per_minute(60).bucket("search"));
     route.get("/tags/{slug}", tags::show);
-    route.get("/feed.xml", feeds::show);
-    route.get("/tags/{slug}/feed.xml", tag_feeds::show);
     route.get("/sitemap.xml", seo::sitemap);
     route
         .post("/consent", consent_records::store)

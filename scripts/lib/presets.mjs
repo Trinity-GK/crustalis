@@ -9,9 +9,11 @@ export const PRESETS = {
         modules: [],
     },
     blog: {
-        description: 'A blog: comments, scheduling, preview links, analytics, redirects and importing from WordPress.',
+        description:
+            'A blog: comments, feeds, scheduling, preview links, analytics, redirects and importing from WordPress.',
         modules: [
             'comments',
+            'feeds',
             'calendar',
             'previews',
             'analytics',
@@ -26,6 +28,7 @@ export const PRESETS = {
         modules: [
             'forms',
             'newsletter',
+            'feeds',
             'calendar',
             'previews',
             'analytics',

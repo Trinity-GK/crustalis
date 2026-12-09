@@ -12,7 +12,6 @@ pub mod deployment_checks;
 pub mod documents;
 pub mod editing;
 pub mod error_reporting;
-pub mod feeds;
 pub mod fingerprint;
 pub mod fonts;
 pub mod heartbeat;

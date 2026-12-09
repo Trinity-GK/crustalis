@@ -43,6 +43,7 @@ npm run module:search gallery                       # modules listed in modules.
 | --- | --- | --- |
 | `examples` | One small, working demo per feature, on the site and in the admin | [README](../README.md) |
 | `forms` | A form builder: forms made in the admin, a `form` block, submissions in the inbox | [Forms](content.md#forms) |
+| `feeds` | Atom feeds of the newest pages, for the whole site and for each tag | [Feeds](content.md) |
 | `newsletter` | Double opt-in sign-up, campaigns in Markdown sent in batches, CSV import and export | [Newsletter](content.md#newsletter) |
 | `comments` | Comments under posts and pages, replies, a moderation queue and live updates | [Comments](content.md#comments) |
 | `csp_reports` | The endpoint browsers report Content-Security-Policy violations to, and Admin → CSP reports | [Security](users-and-security.md) |
