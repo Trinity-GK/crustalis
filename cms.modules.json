@@ -15,6 +15,7 @@
         "webhooks",
         "web_app",
         "api",
-        "mcp"
+        "mcp",
+        "feeds"
     ]
 }

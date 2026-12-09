@@ -151,7 +151,7 @@ async fn type_3_posts_live_on_the_blog(app: Application) -> laravel::Result<()> 
 }
 
 #[laravel::test]
-async fn type_4_live_posts_are_in_the_sitemap_search_and_feed(app: Application) -> laravel::Result<()> {
+async fn type_4_live_posts_are_in_the_sitemap_and_search(app: Application) -> laravel::Result<()> {
     create!(Page::factory().post().published() { slug: "launch", title: "Launch day", body: "We launched." }).await?;
     create!(Page::factory().post() { slug: "secret", title: "Secret launch", body: "Not yet." }).await?;
 
@@ -159,10 +159,6 @@ async fn type_4_live_posts_are_in_the_sitemap_search_and_feed(app: Application) 
     assert!(sitemap.contains("/blog/launch</loc>"));
     assert!(sitemap.contains("/blog</loc>"));
     assert!(!sitemap.contains("secret"));
-
-    let feed = app.get("/feed.xml").await.assert_ok().text();
-    assert!(feed.contains("/blog/launch"));
-    assert!(!feed.contains("secret"));
 
     app.get("/search?q=launch")
         .await

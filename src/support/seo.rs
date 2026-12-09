@@ -3,11 +3,11 @@
 //! with the same `Page · Site name` format as visitors navigate.
 
 use laravel::head::schema::{Article, Breadcrumbs, Organization, WebSite};
-use laravel::head::{self, Feed, Head};
+use laravel::head::{self, Head};
 
 use crate::config::cms::Cms;
 use crate::http::handlers::pages::Crumb;
-use crate::models::{LocalizedPage, Media, Tag};
+use crate::models::{LocalizedPage, Media};
 use crate::support::settings;
 
 /// Sets the page's title (`title · site name`, or just the site name when `title` is empty) and
@@ -26,9 +26,7 @@ pub async fn describe(title: &str, description: Option<&str>) -> laravel::Result
         .filter(|description| !description.is_empty())
         .unwrap_or(&site.tagline);
 
-    let mut page = Head::new()
-        .exact_title(full_title)
-        .feed(Feed::atom("/feed.xml").title(site.site_name.clone()));
+    let mut page = Head::new().exact_title(full_title);
     if !description.is_empty() {
         page = page.description(description.chars().take(300).collect::<String>());
     }
@@ -108,11 +106,6 @@ pub fn site_base() -> String {
 }
 
 /// Keeps a page out of search engines (drafts previewed by staff).
-/// Offers a tag's own feed alongside the site's.
-pub fn tag_feed(tag: &Tag) {
-    head::merge(Head::new().feed(Feed::atom(format!("/tags/{}/feed.xml", tag.slug)).title(tag.name.clone())));
-}
-
 pub fn hide_from_search() {
     head::merge(Head::new().hidden_from_robots());
 }

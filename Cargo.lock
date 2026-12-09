@@ -1305,6 +1305,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-feeds"
+version = "1.0.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-forms"
 version = "1.0.0"
 dependencies = [
@@ -3394,6 +3407,7 @@ dependencies = [
  "cms-module-contact",
  "cms-module-csp_reports",
  "cms-module-examples",
+ "cms-module-feeds",
  "cms-module-forms",
  "cms-module-import",
  "cms-module-link_checker",

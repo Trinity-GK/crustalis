@@ -44,6 +44,10 @@ test('pages show their blocks and tags, and each tag lists its pages with a feed
     await expect(page).toHaveURL(/\/tags\/company$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Company' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'About us' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Follow in a feed reader' })).toHaveAttribute(
+        'href',
+        '/tags/company/feed.xml',
+    );
 
     const feed = await request.get('/tags/company/feed.xml');
     expect(feed.headers()['content-type']).toContain('application/atom+xml');

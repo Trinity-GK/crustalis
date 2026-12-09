@@ -1,4 +1,5 @@
-//! Tags on pages: set in the editor, shown on the page, each with its own list and feed.
+//! Tags on pages: set in the editor, shown on the page, each with its own list. Their feeds are
+//! tested in modules/feeds.
 
 use app::models::{Page, Tag, User};
 use laravel::testing::prelude::*;
@@ -87,52 +88,6 @@ async fn tag_4_a_tag_with_no_live_pages_has_no_page(app: Application) -> laravel
     draft.tags().attach(&tag).await?;
 
     app.get("/tags/hidden").await.assert_not_found();
-    app.get("/tags/hidden/feed.xml").await.assert_not_found();
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn feed_1_the_site_and_each_tag_have_an_atom_feed(app: Application) -> laravel::Result<()> {
-    let editor = editor().await?;
-    let live = Page::factory().published().create().await?;
-    let draft = Page::factory().create().await?;
-    save_with_tags(&app, &editor, &live, &["Rust"]).await;
-
-    let feed = app.get("/feed.xml").await;
-    feed.assert_ok()
-        .assert_header("content-type", "application/atom+xml; charset=utf-8");
-    let xml = feed.text();
-    assert!(xml.contains("<feed xmlns=\"http://www.w3.org/2005/Atom\""));
-    assert!(xml.contains(&format!("/pages/{}</id>", live.slug)));
-    assert!(!xml.contains(&draft.slug), "drafts stay out of the feed");
-
-    let tag_feed = app.get("/tags/rust/feed.xml").await;
-    tag_feed.assert_ok();
-    assert!(tag_feed.text().contains(&format!("/pages/{}</id>", live.slug)));
-
-    // Pages point readers at the feed.
-    app.get("/")
-        .await
-        .assert_ok()
-        .assert_see(r#"type="application/atom+xml""#);
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn feed_2_entries_carry_sanitized_html(app: Application) -> laravel::Result<()> {
-    let page = Page::factory().published().create().await?;
-    let mut page = page;
-    laravel::model::update!(page {
-        body: "**Bold** <script>alert(1)</script>"
-    })
-    .await?;
-
-    let feed = app.get("/feed.xml").await;
-    let xml = feed.assert_ok().text();
-    assert!(xml.contains("&lt;strong&gt;Bold&lt;/strong&gt;"));
-    assert!(!xml.contains("script"), "{xml}");
 
     Ok(())
 }
