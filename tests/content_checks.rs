@@ -238,38 +238,3 @@ async fn checks_8_modules_add_their_own_checks(app: Application) -> laravel::Res
 fn examples_on() -> Application {
     with_module("examples", true).create()
 }
-
-#[laravel::test]
-async fn checks_9_imports_keep_items_with_errors_as_drafts_where_blocked(app: Application) -> laravel::Result<()> {
-    let folder = std::path::PathBuf::from(format!("target/checks-import-{}", std::process::id()));
-    std::fs::create_dir_all(&folder)?;
-    std::fs::write(
-        folder.join("linked.md"),
-        "---\ntitle: Linked\nstatus: published\ndescription: A page.\n---\n\nSee [](/pages/nowhere).\n",
-    )?;
-    std::fs::write(
-        folder.join("fine.md"),
-        "---\ntitle: Fine\nstatus: published\ndescription: A page.\n---\n\nAll good.\n",
-    )?;
-
-    let mut settings = (*app::support::settings::current().await?).clone();
-    settings.block_publishing_with_errors = true;
-    app::support::settings::save(&settings).await?;
-
-    app.command(&format!("import:markdown {}", folder.display()))
-        .await
-        .assert_output_contains("“Linked” was imported as a draft: the content checks found errors.")
-        .assert_exit_code(0);
-    std::fs::remove_dir_all(&folder)?;
-
-    assert_eq!(
-        Page::first_where(Page::slug.eq("linked")).await?.unwrap().status,
-        PageStatus::Draft
-    );
-    assert_eq!(
-        Page::first_where(Page::slug.eq("fine")).await?.unwrap().status,
-        PageStatus::Published
-    );
-
-    Ok(())
-}

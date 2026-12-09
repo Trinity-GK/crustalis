@@ -303,8 +303,12 @@ fn site_9_content_is_only_queried_through_on_site() {
     let mut offenders = Vec::new();
     for path in files {
         let name = path.to_string_lossy().replace('\\', "/");
-        // Migrations change every site's rows, like the core's in database/migrations (not scanned).
-        if allowed.iter().any(|allowed| name.ends_with(allowed)) || name.contains("/database/migrations/") {
+        // Migrations change every site's rows, like the core's in database/migrations, and module
+        // tests are tests, like tests/ (neither is scanned).
+        if allowed.iter().any(|allowed| name.ends_with(allowed))
+            || name.contains("/database/migrations/")
+            || name.contains("/tests/")
+        {
             continue;
         }
         let source = std::fs::read_to_string(&path).unwrap();

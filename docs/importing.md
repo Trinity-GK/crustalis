@@ -1,6 +1,6 @@
 # Importing content
 
-Pages and posts can come from WordPress or from Markdown files. Both work the same way:
+Pages and posts can come from WordPress or from Markdown files, with the `import` module (installed by default; off with `IMPORT_ENABLED=false`, removed with `npm run module:remove import`). Both work the same way:
 
 1. The file is read and summarised (the **dry run**): how many pages and posts, how many are new or will be updated, how many images and old addresses. Nothing changes yet.
 2. The import runs, from the queue when started in the admin.
@@ -8,7 +8,7 @@ Pages and posts can come from WordPress or from Markdown files. Both work the sa
 
 ## In the admin
 
-**Admin → Import** (`/admin/imports`) is for roles with the `content.import` permission (admins have it). Upload a WordPress export (`.xml`) or a zip of Markdown files (`.zip`), up to 15 MB, and choose who is credited for content whose author isn't a user here. The next page shows the summary; **Start the import** queues it, and the page shows its progress while a `queue:work` process runs it. Uploads and starts are in the audit log.
+**Admin → Import** (`/admin/imports`) is for roles with the `import.content` permission (admins have it; it was `content.import` before the importer became a module, and roles kept their grants). Upload a WordPress export (`.xml`) or a zip of Markdown files (`.zip`), up to 15 MB, and choose who is credited for content whose author isn't a user here. The next page shows the summary; **Start the import** queues it, and the page shows its progress while a `queue:work` process runs it. Uploads and starts are in the audit log.
 
 ## On the server
 

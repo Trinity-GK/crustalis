@@ -38,7 +38,7 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | `audit.view` | Audit log |
 | `csp_reports.view` | Content-Security-Policy violation reports (the `csp_reports` module) |
 | `system.manage` | Failed jobs and backups |
-| `content.import` | Importing from WordPress and Markdown |
+| `import.content` | Importing from WordPress and Markdown (the `import` module) |
 
 The server checks every action (route middleware plus `#[policy]` structs); the frontend's `auth.can` only hides buttons. An admin can't remove their own admin role, suspend or delete themselves.
 

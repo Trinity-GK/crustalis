@@ -57,8 +57,6 @@ const DESCRIPTIONS: &[&str] = &[
     "Stopped viewing the site as casey@example.test",
     "Deleted photo.png",
     "Uploaded photo.png",
-    "Uploaded export.xml to import",
-    "Started importing export.xml",
     "Changed the framing of photo.png",
     "Created the media folder Events",
     "Renamed the media folder Events to Parties",

@@ -1184,13 +1184,11 @@ dependencies = [
  "getrandom 0.3.4",
  "hex",
  "hmac 0.13.0",
- "htmd",
  "image",
  "inertia-laravel-rust",
  "laravel-rust",
  "percent-encoding",
  "pulldown-cmark",
- "quick-xml",
  "resvg",
  "scraper",
  "serde",
@@ -1204,7 +1202,6 @@ dependencies = [
  "ts-rs",
  "url",
  "webauthn_rp",
- "zip",
 ]
 
 [[package]]
@@ -1276,6 +1273,26 @@ dependencies = [
  "tokio",
  "tracing",
  "ts-rs",
+]
+
+[[package]]
+name = "cms-module-import"
+version = "0.1.0"
+dependencies = [
+ "ammonia",
+ "cms-kernel",
+ "futures-util",
+ "htmd",
+ "laravel-rust",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "url",
+ "zip",
 ]
 
 [[package]]
@@ -3282,6 +3299,7 @@ dependencies = [
  "cms-module-csp_reports",
  "cms-module-examples",
  "cms-module-forms",
+ "cms-module-import",
  "cms-module-link_checker",
  "cms-module-newsletter",
  "cms-module-redirects",

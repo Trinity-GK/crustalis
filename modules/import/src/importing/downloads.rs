@@ -7,7 +7,7 @@ use futures_util::StreamExt;
 use laravel::http::client::{self, reqwest};
 use laravel::prelude::*;
 
-use crate::support::webhooks::{PublicOnly, check_host};
+use cms_kernel::support::webhooks::{PublicOnly, check_host};
 
 /// The largest image downloaded, the same as an upload.
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;

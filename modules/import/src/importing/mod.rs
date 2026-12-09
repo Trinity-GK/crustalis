@@ -18,9 +18,10 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::models::{ContentImport, ContentImportLink, ContentImportRedirect, Media, Page, PageStatus, User};
-use crate::support::content_checks::{self, Draft};
-use crate::support::{content_cache, images, page_paths, tags};
+use crate::models::{ContentImport, ContentImportLink, ContentImportRedirect};
+use cms_kernel::models::{Media, Page, PageStatus, User};
+use cms_kernel::support::content_checks::{self, Draft};
+use cms_kernel::support::{content_cache, images, page_paths, tags};
 
 /// The disk uploaded import files wait on until their import has run.
 pub const DISK: &str = "local";
