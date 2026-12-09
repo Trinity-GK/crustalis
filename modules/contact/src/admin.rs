@@ -17,7 +17,10 @@ pub async fn index() -> laravel::Result<Page> {
         .count()
         .await?;
 
-    Ok(inertia::render("admin/messages/Index", props! { messages, unread }))
+    Ok(inertia::render(
+        "admin/messages/Index",
+        props! { "inbox" => messages, unread },
+    ))
 }
 
 /// Opening a message marks it read.

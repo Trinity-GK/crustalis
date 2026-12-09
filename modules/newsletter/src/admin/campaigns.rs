@@ -39,7 +39,7 @@ pub async fn index() -> laravel::Result<Page> {
 pub async fn create() -> Page {
     inertia::render(
         "admin/newsletter/Campaign",
-        props! { "campaign" => None::<Campaign>, "locales" => locales() },
+        props! { "campaign" => None::<Campaign>, "languages" => locales() },
     )
 }
 
@@ -87,7 +87,7 @@ pub async fn edit(campaign: Campaign) -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "admin/newsletter/Campaign",
-        props! { "campaign" => Some(campaign), "locales" => locales() },
+        props! { "campaign" => Some(campaign), "languages" => locales() },
     ))
 }
 

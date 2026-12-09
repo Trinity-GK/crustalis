@@ -8,7 +8,7 @@ import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { NewsletterCampaign } from '@/shared/types';
 
-const props = defineProps<{ campaign: NewsletterCampaign | null; locales: string[] }>();
+const props = defineProps<{ campaign: NewsletterCampaign | null; languages: string[] }>();
 
 const { t } = useI18n();
 
@@ -27,7 +27,7 @@ const form = useForm(
 
 const languages = computed(() => [
     { label: t('All languages'), value: 'all' },
-    ...props.locales.map((code) => ({ label: code, value: code })),
+    ...props.languages.map((code) => ({ label: code, value: code })),
 ]);
 
 function save(): void {

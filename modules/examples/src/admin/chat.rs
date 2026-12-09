@@ -41,7 +41,7 @@ pub struct NewChatMessage {
 pub async fn index() -> laravel::Result<Page> {
     Ok(inertia::render(
         "admin/examples/Chat",
-        props! { "messages" => history().await? },
+        props! { "history" => history().await? },
     ))
 }
 

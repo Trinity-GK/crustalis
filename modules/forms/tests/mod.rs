@@ -277,7 +277,7 @@ async fn forms_8_the_inbox_shows_which_form_and_the_answers(app: Application) ->
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("messages.data.0.form", "Quote request");
+        .equals("inbox.data.0.form", "Quote request");
     app.get(format!("/admin/messages/{}", message.id))
         .acting_as(&admin)
         .await

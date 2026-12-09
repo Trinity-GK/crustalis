@@ -11,11 +11,11 @@ import type { ModeratedComment, Paginated } from '@/shared/types';
 const props = defineProps<{
     comments: Paginated<ModeratedComment>;
     counts: Record<'pending' | 'approved' | 'spam', number>;
-    status: 'pending' | 'approved' | 'spam';
+    filter: 'pending' | 'approved' | 'spam';
 }>();
 
 const { t, locale } = useI18n();
-const status = ref(props.status);
+const status = ref(props.filter);
 
 const tabs = computed(() => [
     { label: `${t('Waiting')} (${props.counts.pending})`, value: 'pending' },
