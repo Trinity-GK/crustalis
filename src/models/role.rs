@@ -43,7 +43,7 @@ pub enum Permission {
 
 impl Permission {
     /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
-    pub const CORE: [Self; 23] = [
+    pub const CORE: [Self; 24] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
