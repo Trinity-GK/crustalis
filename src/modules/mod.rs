@@ -86,6 +86,13 @@ pub trait Module: Sync {
 
     /// Origins the module's pages load from or send to, added to the content security policy of
     /// `bundle`. Only `https://` origins are accepted; anything else is ignored with a warning.
+    /// The path browsers should report policy violations to (`report-uri`, and `report-to` through
+    /// `Reporting-Endpoints`), on both services. The first switched-on module that names one wins;
+    /// with none, the policy asks for no reports.
+    fn csp_reports(&self) -> Option<&'static str> {
+        None
+    }
+
     fn csp(&self, _bundle: Bundle) -> Csp {
         Csp::default()
     }
@@ -423,6 +430,11 @@ pub fn installed() -> &'static [&'static dyn Module] {
 /// Whether the module called `name` is compiled in.
 pub fn is_installed(name: &str) -> bool {
     installed().iter().any(|module| module.name() == name)
+}
+
+/// Where browsers report policy violations, if a switched-on module takes them.
+pub fn csp_reports(config: &Config) -> Option<&'static str> {
+    enabled(config).into_iter().find_map(|module| module.csp_reports())
 }
 
 /// The installed modules that are switched on in `config`.

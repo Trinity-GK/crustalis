@@ -4,7 +4,7 @@
 
 use laravel::inertia::{self, Page, props};
 
-use crate::models::{CSP_REPORT_RETENTION_DAYS, CspReport};
+use crate::models::{CspReport, RETENTION_DAYS};
 
 pub async fn index() -> laravel::Result<Page> {
     let reports = CspReport::query()
@@ -14,7 +14,7 @@ pub async fn index() -> laravel::Result<Page> {
         .with_query_string();
 
     Ok(inertia::render(
-        "admin/CspReports",
-        props! { reports, "retentionDays" => CSP_REPORT_RETENTION_DAYS },
+        "admin/csp-reports/Index",
+        props! { reports, "retentionDays" => RETENTION_DAYS },
     ))
 }

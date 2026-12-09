@@ -1,0 +1,8 @@
+{
+    "CSP reports": "CSP違反レポート",
+    "Directive": "ディレクティブ",
+    "Blocked": "ブロック対象",
+    "First seen": "初回検出",
+    "No violations reported.": "違反の報告はありません。",
+    "Browsers report what the Content-Security-Policy blocked. Only the directive, the origin of what was blocked and the page path are kept, never visitor addresses. Reports not seen for :days days are removed.": "ブラウザーはContent-Security-Policyがブロックしたものを報告します。保存するのはディレクティブ、ブロックされたもののオリジン、ページのパスだけで、訪問者のIPアドレスは保存しません。:days日間報告のないものは削除されます。"
+}

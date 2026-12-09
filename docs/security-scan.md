@@ -65,9 +65,9 @@ Ignored advisories have their reason next to them in `deny.toml` and in `scripts
 
 ## CSP violation reports
 
-Both services' Content-Security-Policy now ends in `report-uri <APP_URL>/csp-reports; report-to csp`, with a matching `Reporting-Endpoints: csp="…"` header. Browsers report what the policy blocked there. Staff with `csp_reports.view` see the reports at Admin → CSP reports.
+With the `csp_reports` module installed (it is by default), both services' Content-Security-Policy ends in `report-uri <APP_URL>/csp-reports; report-to csp`, with a matching `Reporting-Endpoints: csp="…"` header. Browsers report what the policy blocked there. Staff with `csp_reports.view` see the reports at Admin → CSP reports.
 
 - A steady stream for one source usually means a legitimate origin is missing from the policy, such as a new embed or CDN.
 - A burst on one page can mean injected markup.
 
-Rules CSP-1 to CSP-5 are in [business-rules.md](business-rules.md); the tests are in `tests/csp_reports.rs`.
+Rules CSP-1 to CSP-5 are in [business-rules.md](business-rules.md); the tests are in `modules/csp_reports/tests/mod.rs`.

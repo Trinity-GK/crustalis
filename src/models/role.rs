@@ -32,7 +32,6 @@ pub enum Permission {
     SettingsManage,
     AuditView,
     AnalyticsView,
-    CspReportsView,
     RedirectsManage,
     SystemManage,
     ContentImport,
@@ -43,7 +42,7 @@ pub enum Permission {
 
 impl Permission {
     /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
-    pub const CORE: [Self; 24] = [
+    pub const CORE: [Self; 23] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
@@ -64,7 +63,6 @@ impl Permission {
         Self::SettingsManage,
         Self::AuditView,
         Self::AnalyticsView,
-        Self::CspReportsView,
         Self::RedirectsManage,
         Self::SystemManage,
         Self::ContentImport,
@@ -92,7 +90,6 @@ impl Permission {
             Self::SettingsManage => "settings.manage",
             Self::AuditView => "audit.view",
             Self::AnalyticsView => "analytics.view",
-            Self::CspReportsView => "csp_reports.view",
             Self::RedirectsManage => "redirects.manage",
             Self::SystemManage => "system.manage",
             Self::ContentImport => "content.import",
@@ -122,7 +119,6 @@ impl Permission {
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
             Self::AnalyticsView => "View site analytics",
-            Self::CspReportsView => "View Content-Security-Policy violation reports",
             Self::RedirectsManage => "Manage redirects and the 404 log",
             Self::SystemManage => "Jobs, backups and system health",
             Self::ContentImport => "Import pages and posts from WordPress or Markdown",

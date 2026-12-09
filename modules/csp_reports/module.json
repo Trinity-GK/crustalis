@@ -1,0 +1,14 @@
+{
+    "name": "csp_reports",
+    "description": "Content-Security-Policy violation reports: an endpoint browsers report to, and Admin → CSP reports.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["admin"],
+    "env": {
+        "CSP_REPORTS_ENABLED": {
+            "default": "true",
+            "description": "Ask browsers to report policy violations to /csp-reports, and list them under Admin → CSP reports."
+        }
+    },
+    "tables": ["csp_reports"]
+}

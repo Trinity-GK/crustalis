@@ -4,7 +4,6 @@ pub mod contact_messages;
 pub mod content_checks;
 pub mod content_import_runs;
 pub mod content_imports;
-pub mod csp_reports;
 pub mod current_site;
 pub mod dashboard;
 pub mod entries;

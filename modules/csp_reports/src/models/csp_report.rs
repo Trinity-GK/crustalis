@@ -24,7 +24,7 @@ pub struct CspReport {
     pub updated_at: Timestamp,
 }
 
-/// Reports older than this (by last sighting) are pruned by `cms:prune`.
+/// Reports older than this (by last sighting) are pruned by `csp-reports:prune`.
 pub const RETENTION_DAYS: i64 = 30;
 
 /// Distinct violations kept at most. Anyone can post reports, so new kinds past this are dropped

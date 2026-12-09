@@ -142,11 +142,13 @@ The other permissions are `users.manage`, `roles.manage`, `settings.manage`, `au
 
 ## Content-Security-Policy reports
 
+These come from the `csp_reports` module; without it (or with `CSP_REPORTS_ENABLED=false`) the policy asks for no reports.
+
 - **CSP-1** Browsers report violations to `/csp-reports` in either format (`application/csp-report` from `report-uri`, `application/reports+json` from `report-to`), and the policy names that address. Other bodies are ignored.
 - **CSP-2** A report keeps only the directive, the origin of what was blocked (or `inline`, `eval`, `data:`), and the page's path. No IP address, query string or browser details.
 - **CSP-3** The same violation adds to one row's count, with first and last seen times. At most 1,000 distinct violations are kept: once full, new kinds are dropped and known ones still count.
 - **CSP-4** The endpoint needs no session or CSRF token, refuses bodies over 32 KB, and allows 30 requests a minute per client.
-- **CSP-5** Only roles with `csp_reports.view` see them (`/admin/csp-reports`). Reports not seen for 30 days are deleted by `cms:prune`.
+- **CSP-5** Only roles with `csp_reports.view` see them (`/admin/csp-reports`). Reports not seen for 30 days are deleted by `csp-reports:prune`, scheduled with `cms:prune`.
 
 ## Sign in as a user (impersonation)
 

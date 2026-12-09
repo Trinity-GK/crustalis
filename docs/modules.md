@@ -22,6 +22,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `forms` | A form builder: forms made in the admin, a `form` block, submissions in the inbox | [Forms](content.md#forms) |
 | `newsletter` | Double opt-in sign-up, campaigns in Markdown sent in batches, CSV import and export | [Newsletter](content.md#newsletter) |
 | `comments` | Comments under posts and pages, replies, a moderation queue and live updates | [Comments](content.md#comments) |
+| `csp_reports` | The endpoint browsers report Content-Security-Policy violations to, and Admin → CSP reports | [Security](users-and-security.md) |
 
 ## What's in a module
 
@@ -83,6 +84,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. |
 | `channels(channels)` | Who may listen to its private and presence broadcast channels. |
 | `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
+| `csp_reports()` | The path browsers should report policy violations to. The core adds it to the policy (`report-uri`, and `report-to` through `Reporting-Endpoints`) on both services; with no module naming one, the policy asks for no reports. |
 | `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://` origins are accepted; the core drops anything else and logs a warning. |
 | `permissions()` | Permissions it adds to the roles editor, as `(Permission::Module("<module>.<what>"), "Label")`. Shown under the module's name in Admin → Roles; admins hold them all. Keys not named for the module are dropped with a warning. |
 | `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `cms_kernel::modules::settings::of("<module>")`. |

@@ -1223,6 +1223,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-csp_reports"
+version = "0.1.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
 name = "cms-module-examples"
 version = "0.1.0"
 dependencies = [
@@ -3218,6 +3232,7 @@ dependencies = [
  "base64 0.22.1",
  "cms-kernel",
  "cms-module-comments",
+ "cms-module-csp_reports",
  "cms-module-examples",
  "cms-module-forms",
  "cms-module-newsletter",
