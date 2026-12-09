@@ -6,7 +6,35 @@
 - Node 22.18+ or 24.11+
 - For Postgres backups: `pg_dump` matching your server's major version (the Docker image includes it)
 
-## First run
+## A new site from the CMS
+
+Each site is its own repository, cloned from this one. Updates still flow in from here:
+
+```sh
+git clone https://github.com/michael-trinity/laravel-rust-cms.git my-site
+cd my-site
+git remote rename origin upstream              # the CMS: fetch updates from it
+git remote set-url --push upstream DISABLED    # never push a site's changes back by mistake
+gh repo create your-org/my-site --private --source . --push   # the site's own repository
+npm install
+npm run setup                                  # pick a preset: minimal, blog, site or everything
+cargo run -- user:create-admin
+npm run dev
+```
+
+`npm run setup` makes the `.env` with a new `APP_KEY`, installs the preset's modules and runs the migrations. Set `APP_NAME` in `.env`. Put the site's own code in its own modules (`npm run make:module`) and in `resources/`, and leave the kernel alone: then updates merge cleanly.
+
+To take in a CMS update, read its [CHANGELOG](../CHANGELOG.md) entry, then merge:
+
+```sh
+git fetch upstream --tags
+git merge upstream/main          # or a release: git merge v1.0.0
+npm run ci                       # format, lint, tests, audit and browser tests
+```
+
+`npm run dev` uses ports 8000 and 8001 in every copy, so run one site's dev servers at a time.
+
+## First run in this repository
 
 ```sh
 cp .env.example .env

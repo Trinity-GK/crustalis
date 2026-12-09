@@ -49,8 +49,13 @@ A failed run keeps a trace in `test-results/` (`npx playwright show-trace <file>
 
 ## CI
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every push:
+CI runs on your machine: `npm run ci` ([scripts/ci.mjs](../scripts/ci.mjs)) runs these jobs in order and stops at the first failure. Run it before merging.
 
-- Rust: `cargo fmt --check`, clippy (warnings fail), tests, and generated types and routes must be up to date
-- Frontend: build with SSR, `npm run check`, `types:check`, `translations:check`
-- Browser tests: the app built and run as above, then `npm run test:e2e`
+- **rust:** `cargo fmt --check`, clippy (warnings fail) and the tests. The generated types and routes must also be up to date.
+- **frontend:** a build with SSR, then `npm run check`, `types:check` and `translations:check`.
+- **audit:** `cargo deny check advisories` and `npm run audit`.
+- **e2e:** the browser tests on the production build. Stop `npm run dev` first.
+
+`npm run ci -- rust frontend` runs only the jobs you name. `npm run ci -- --full` also checks the `make:resource` scaffold and every module preset, each in a throwaway worktree of `HEAD`. This takes much longer. On Windows, set `CARGO_TARGET_DIR=target/test` so a running dev server's locked exe doesn't block the build.
+
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs the same jobs on GitHub, but only when started by hand (Actions → CI → Run workflow).

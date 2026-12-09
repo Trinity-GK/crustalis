@@ -4,10 +4,15 @@ test.use({ storageState: AUTH.admin });
 
 test('a save over a newer version is refused and keeps the text', async ({ browser, page }) => {
     await page.goto(`${ADMIN_URL}/admin/pages`);
-    await page.getByRole('link', { name: 'New', exact: true }).click();
+    await page.getByRole('link', { name: 'New page' }).click();
     await page.getByRole('textbox', { name: /^Title\*?$/ }).fill('Edited twice');
     await page.getByRole('textbox', { name: /^Body\*?$/ }).fill('First version.');
     await page.getByRole('button', { name: 'Create page', exact: true }).click();
+    await expect(page.getByText('Page created.', { exact: true })).toBeVisible();
+    await page
+        .getByRole('row', { name: /Edited twice/ })
+        .getByRole('link', { name: 'Edit' })
+        .click();
     await expect(page).toHaveURL(/\/admin\/pages\/\d+\/edit$/);
     const editUrl = page.url();
 
