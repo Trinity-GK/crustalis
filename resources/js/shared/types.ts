@@ -3,14 +3,11 @@
  * regenerated with `npm run types:generate`), so a renamed or removed field on the server fails
  * `npm run types:check` here instead of failing in the browser.
  */
-import type { PersonalAccessToken, SharedProps } from './generated';
+import type { SharedProps } from './generated';
 
 export type * from './generated';
 
 export type RoleKey = string;
-
-/** A personal API token as listed on the API tokens page. */
-export type ApiToken = PersonalAccessToken;
 
 // Pagination comes from the framework, which ts-rs can't see...
 export interface PaginationLink {
