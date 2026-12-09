@@ -157,6 +157,22 @@ impl User {
         Ok(())
     }
 
+    /// Deletes the account with everything kept about the person: what each installed module keeps
+    /// (`Module::forget`), their sessions on every device, and the account (passkeys, linked accounts
+    /// and API tokens go with it). All or nothing.
+    pub async fn erase(self) -> laravel::Result<()> {
+        laravel::db::transaction(async |_| {
+            crate::modules::forget(&self).await?;
+            laravel::db::table("sessions")
+                .filter(laravel::db::col("user_id").eq(self.id))
+                .delete()
+                .await?;
+            self.delete().await?;
+            Ok(())
+        })
+        .await
+    }
+
     pub fn is_suspended(&self) -> bool {
         self.suspended_at.is_some()
     }

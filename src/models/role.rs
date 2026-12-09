@@ -164,6 +164,23 @@ impl Role {
     pub fn permission_set(&self) -> BTreeSet<Permission> {
         decode(&self.permissions)
     }
+
+    /// `permissions`, encoded to replace this role's, plus the keys it holds that this install
+    /// doesn't know: those of a module that's removed for now (or not added back yet after an
+    /// upgrade). Saving a role mustn't lose them, or adding the module back grants nothing.
+    pub fn encode_keeping_unknown(&self, permissions: &BTreeSet<Permission>) -> String {
+        let stored: Vec<String> = serde_json::from_str(&self.permissions).unwrap_or_default();
+        let mut keys: Vec<String> = permissions
+            .iter()
+            .map(|permission| permission.key().to_owned())
+            .collect();
+        for key in stored {
+            if key != "*" && Permission::from_key(&key).is_none() && !keys.contains(&key) {
+                keys.push(key);
+            }
+        }
+        serde_json::to_string(&keys).unwrap_or_else(|_| "[]".to_owned())
+    }
 }
 
 /// The permissions a role key grants, cached for the rest of the request.

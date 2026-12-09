@@ -16,6 +16,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Changed
 
+- Deleting an account, by its owner or by an admin under Admin → Users, now deletes what every installed module keeps about the person and their sessions on every device, in one transaction with the account. Admin deletions used to leave module data (comments, contact messages, a newsletter subscription) behind.
+- Editing a role keeps permission keys this install doesn't know, such as a removed module's, so adding the module back restores the grants.
 - The headless API is a module, `api`, installed by default: personal access tokens, `/api/me`, `/api/pages`, `/api/openapi.json` and `/api/docs`. `API_ENABLED=false` switches it off (`/api/version` stays). In the data export, API tokens moved from `api_tokens` to `modules.api`.
 - The installable web app (manifest, icons, service worker, offline page) is a module, `web_app`, installed by default; `WEB_APP_ENABLED=false` makes the site a plain website. The site registers its worker only when the manifest is linked.
 - Webhooks are a module, `webhooks`, installed by default; `WEBHOOKS_ENABLED=false` stops deliveries too. URLs, the table and the permission (`settings.manage`) are unchanged. Scheduled publishing emits a `PageWentLive` event, and the SSRF guard modules use moved from `support::webhooks` to `support::public_urls`.

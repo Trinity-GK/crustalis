@@ -155,12 +155,13 @@ pub async fn update(
     let old_key = role.key.clone();
 
     // Users hold a role by its key, so a renamed role takes its users with it...
+    let permissions = role.encode_keeping_unknown(&permissions);
     db::transaction(async |_| {
         update!(role {
             name: &input.name,
             key: &input.key,
             description: input.description.clone(),
-            permissions: encode(&permissions),
+            permissions: &permissions,
         })
         .await?;
 
