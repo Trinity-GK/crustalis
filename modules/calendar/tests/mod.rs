@@ -131,3 +131,16 @@ async fn calendar_3_publishers_reschedule_by_dragging(app: Application) -> larav
 
     Ok(())
 }
+
+fn switched_off() -> Application {
+    app::testing::with_module("calendar", false).create()
+}
+
+#[laravel::test(app = switched_off)]
+async fn calendar_switched_off_serves_nothing(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get("/admin/calendar").acting_as(&admin).await.assert_not_found();
+
+    Ok(())
+}

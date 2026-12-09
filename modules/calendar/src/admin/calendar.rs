@@ -7,8 +7,8 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::models::{Page as CmsPage, PageStatus, User};
-use crate::support::content_types::{self, Action, ContentType};
+use cms_kernel::models::{Page as CmsPage, PageStatus, User};
+use cms_kernel::support::content_types::{self, Action, ContentType};
 
 #[laravel::query]
 pub struct CalendarRange {

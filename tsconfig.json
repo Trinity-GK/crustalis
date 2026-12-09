@@ -35,6 +35,8 @@
         "modules/redirects/resources/js/**/*.vue",
         "modules/import/resources/js/**/*.ts",
         "modules/import/resources/js/**/*.vue",
+        "modules/calendar/resources/js/**/*.ts",
+        "modules/calendar/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

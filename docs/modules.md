@@ -26,6 +26,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `analytics` | Page views counted without cookies or personal data, and a "Site visits" card on the overview | [Operations](operations.md#analytics) |
 | `link_checker` | Finds broken links in published pages, daily or on demand, under Admin → Broken links | [Broken links](content.md#broken-links) |
 | `redirects` | Redirects staff add by hand, and a log of the 404s they can turn into redirects | [Redirects](content.md#redirects-and-the-404-log) |
+| `calendar` | A month or week view of scheduled and published content; drag to reschedule | [Content calendar](content.md#content-calendar) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
 ## What's in a module

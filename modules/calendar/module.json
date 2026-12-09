@@ -1,0 +1,14 @@
+{
+    "name": "calendar",
+    "description": "A content calendar: scheduled and published items by day, rescheduled by dragging.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["admin"],
+    "env": {
+        "CALENDAR_ENABLED": {
+            "default": "true",
+            "description": "Serve Admin → Calendar."
+        }
+    },
+    "tables": []
+}

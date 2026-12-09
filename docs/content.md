@@ -223,7 +223,7 @@ A preview is never cached (`Cache-Control: no-store`), is marked `noindex` and i
 
 ## Content calendar
 
-Admin → Calendar shows published pages and entries by day, in a month or a week view, with scheduled ones (published, waiting for their time) highlighted, and a list of the ten most recently published below. It shows only the types the user may view, and can be filtered to one type. Clicking an item opens it in its editor. Someone who may publish an item's type can drag a scheduled item to another day: it keeps its time of day, the old time is kept as a revision, and the move is recorded in the audit log (`page.rescheduled`). Items already live, and times in the past, can't be chosen ([calendar.rs](../src/http/handlers/admin/calendar.rs), [schedules.rs](../src/http/handlers/admin/schedules.rs)).
+The `calendar` module (installed by default; off with `CALENDAR_ENABLED=false`) adds Admin → Calendar, which shows published pages and entries by day, in a month or a week view, with scheduled ones (published, waiting for their time) highlighted, and a list of the ten most recently published below. It shows only the types the user may view, and can be filtered to one type. Clicking an item opens it in its editor. Someone who may publish an item's type can drag a scheduled item to another day: it keeps its time of day, the old time is kept as a revision, and the move is recorded in the audit log (`page.rescheduled`). Items already live, and times in the past, can't be chosen ([calendar.rs](../src/http/handlers/admin/calendar.rs), [schedules.rs](../src/http/handlers/admin/schedules.rs)).
 
 ## Broken links
 

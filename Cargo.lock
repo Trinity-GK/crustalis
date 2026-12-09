@@ -1221,6 +1221,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-calendar"
+version = "0.1.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-comments"
 version = "0.1.0"
 dependencies = [
@@ -3295,6 +3308,7 @@ dependencies = [
  "base64 0.22.1",
  "cms-kernel",
  "cms-module-analytics",
+ "cms-module-calendar",
  "cms-module-comments",
  "cms-module-csp_reports",
  "cms-module-examples",

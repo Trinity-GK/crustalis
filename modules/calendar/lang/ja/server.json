@@ -1,0 +1,7 @@
+{
+    "messages": {
+        "Choose a time in the future.": "未来の日時を選んでください。",
+        "Only scheduled items can be moved.": "移動できるのは予約済みの項目だけです。",
+        "Rescheduled.": "日時を変更しました。"
+    }
+}

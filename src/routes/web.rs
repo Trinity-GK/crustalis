@@ -285,8 +285,6 @@ fn admin(route: &mut Router) {
                 .middleware(Throttle::per_minute(120).bucket("content-checks"));
             route.get("/media-library", admin::media_library::index);
             route.get("/page-search", admin::page_search::index);
-            route.get("/calendar", admin::calendar::index);
-            route.put("/calendar/{page}", admin::schedules::update);
             route.get("/content/{content_type}", admin::entries::index);
             route.get("/content/{content_type}/create", admin::entries::create);
             route

@@ -1,5 +1,4 @@
 pub mod audit_logs;
-pub mod calendar;
 pub mod contact_messages;
 pub mod content_checks;
 pub mod current_site;
@@ -26,7 +25,6 @@ pub mod page_search;
 pub mod page_translations;
 pub mod pages;
 pub mod roles;
-pub mod schedules;
 pub mod settings;
 pub mod system;
 pub mod third_party_scripts;
