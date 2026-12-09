@@ -10,7 +10,7 @@ import { copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { available, manifest } from './lib/modules.mjs';
 import { PRESETS } from './lib/presets.mjs';
-import { multiselect, select } from './lib/prompts.mjs';
+import * as p from '@clack/prompts';
 
 const root = process.cwd();
 const args = process.argv.slice(2);
@@ -29,12 +29,28 @@ function run(command, commandArgs) {
 const list = (value) => (value ?? '').split(',').filter(Boolean);
 const scripted = Boolean(option('preset') || option('modules') || option('with')) || !process.stdin.isTTY;
 
+/** The prompt's answer, or a clean exit when it was cancelled with Ctrl-C. */
+function answer(value) {
+    if (p.isCancel(value)) {
+        p.cancel('Cancelled.');
+        process.exit(130);
+    }
+    return value;
+}
+
+if (!scripted) p.intro(' Set up the site ');
 const preset = scripted
     ? (option('preset') ?? 'site')
-    : await select(
-          'Which preset should this site start from?',
-          Object.entries(PRESETS).map(([name, { description }]) => ({ value: name, label: name, hint: description })),
-          Object.keys(PRESETS).indexOf('site'),
+    : answer(
+          await p.select({
+              message: 'Which preset should the site start from?',
+              initialValue: 'site',
+              options: Object.entries(PRESETS).map(([name, { description }]) => ({
+                  value: name,
+                  label: name,
+                  hint: description,
+              })),
+          }),
       );
 if (!PRESETS[preset]) {
     console.error(`There's no preset "${preset}". Choose one of: ${Object.keys(PRESETS).join(', ')}.`);
@@ -45,15 +61,19 @@ if (!PRESETS[preset]) {
 let modules = option('modules') === undefined ? undefined : list(option('modules'));
 if (!scripted) {
     const presetModules = PRESETS[preset].modules.includes('*') ? available(root) : PRESETS[preset].modules;
-    modules = await multiselect(
-        'Which modules? Space ticks or unticks; you can change them later too.',
-        available(root).map((name) => {
-            const { description, requires = [] } = manifest(root, name);
-            const needs = requires.length ? ` (brings ${requires.join(', ')})` : '';
-            return { value: name, label: name, hint: `${description}${needs}` };
+    modules = answer(
+        await p.multiselect({
+            message: 'Which modules? You can add or remove them later too.',
+            required: false,
+            initialValues: presetModules,
+            options: available(root).map((name) => {
+                const { description, requires = [] } = manifest(root, name);
+                const needs = requires.length ? ` Brings ${requires.join(', ')}.` : '';
+                return { value: name, label: name, hint: `${description}${needs}` };
+            }),
         }),
-        presetModules,
     );
+    p.outro('Installing them and setting up the database.');
 }
 
 if (!existsSync(join(root, '.env'))) {
