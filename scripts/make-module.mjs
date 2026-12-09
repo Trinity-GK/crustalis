@@ -47,7 +47,7 @@ create(
         {
             name,
             description,
-            version: '0.1.0',
+            version: '1.0.0',
             cms,
             bundles: [site && 'site', admin && 'admin'].filter(Boolean),
             env: {

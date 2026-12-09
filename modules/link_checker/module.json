@@ -1,8 +1,8 @@
 {
     "name": "link_checker",
     "description": "Finds broken links in published pages, daily or on demand, under Admin → Broken links.",
-    "version": "0.1.0",
-    "cms": ">=0.1.0, <0.2.0",
+    "version": "1.0.0",
+    "cms": ">=1.0.0, <2.0.0",
     "bundles": ["admin"],
     "env": {
         "LINK_CHECKER_ENABLED": {

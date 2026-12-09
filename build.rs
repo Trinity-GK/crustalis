@@ -246,7 +246,7 @@ fn is_name(name: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
-/// Whether `version` meets every comparison in `range`, such as `>=0.1.0, <0.2.0` (the same rules
+/// Whether `version` meets every comparison in `range`, such as `>=1.0.0, <2.0.0` (the same rules
 /// as resources/js/vite/modules.ts).
 fn compatible(range: &str, version: &str) -> bool {
     let Some(version) = parse(version) else {

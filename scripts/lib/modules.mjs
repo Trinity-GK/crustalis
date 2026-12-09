@@ -117,7 +117,7 @@ export function dependents(root, name, names) {
     return names.filter((module) => module !== name && (manifest(root, module).requires ?? []).includes(name));
 }
 
-/** Whether `version` meets every comparison in `range`, such as `>=0.1.0, <0.2.0` (as in build.rs). */
+/** Whether `version` meets every comparison in `range`, such as `>=1.0.0, <2.0.0` (as in build.rs). */
 export function compatible(range, version) {
     const have = parse(version);
     if (!have) return false;

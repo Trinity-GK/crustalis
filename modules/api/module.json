@@ -1,8 +1,8 @@
 {
     "name": "api",
     "description": "A headless API: personal access tokens, token-authenticated endpoints and their OpenAPI reference.",
-    "version": "0.1.0",
-    "cms": ">=0.1.0, <0.2.0",
+    "version": "1.0.0",
+    "cms": ">=1.0.0, <2.0.0",
     "bundles": ["site"],
     "env": {
         "API_ENABLED": {

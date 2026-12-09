@@ -1,8 +1,8 @@
 {
     "name": "import",
     "description": "Imports pages, posts and media from a WordPress export or Markdown files.",
-    "version": "0.1.0",
-    "cms": ">=0.1.0, <0.2.0",
+    "version": "1.0.0",
+    "cms": ">=1.0.0, <2.0.0",
     "bundles": ["admin"],
     "env": {
         "IMPORT_ENABLED": {
