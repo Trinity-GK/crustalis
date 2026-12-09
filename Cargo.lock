@@ -1279,6 +1279,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-link_checker"
+version = "0.1.0"
+dependencies = [
+ "cms-kernel",
+ "hex",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
 name = "cms-module-newsletter"
 version = "0.1.0"
 dependencies = [
@@ -3252,6 +3268,7 @@ dependencies = [
  "cms-module-csp_reports",
  "cms-module-examples",
  "cms-module-forms",
+ "cms-module-link_checker",
  "cms-module-newsletter",
  "constant_time_eq 0.6.2",
  "futures-util",

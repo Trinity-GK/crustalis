@@ -416,15 +416,6 @@ fn admin(route: &mut Router) {
                 .middleware(require_permission(Permission::AuditView));
 
             route
-                .middleware(require_permission(Permission::PagesView))
-                .group(|route| {
-                    route.get("/links", admin::links::index);
-                    route
-                        .post("/links/checks", admin::link_checks::store)
-                        .middleware(Throttle::per_minute(2).bucket("link-checks"));
-                });
-
-            route
                 .middleware(require_permission(Permission::RedirectsManage))
                 .group(|route| {
                     route.get("/redirects", admin::redirects::index);

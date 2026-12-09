@@ -6,7 +6,7 @@ import type { Approval, AuditEntry } from '@/shared/types';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 
 const props = defineProps<{
-    stats: { users: number; pages: number; published: number; media: number; brokenLinks: number };
+    stats: { users: number; pages: number; published: number; media: number };
     activity: AuditEntry[];
     approvals: Approval[];
     /** Data for the cards installed modules add, by module name. */
@@ -36,16 +36,6 @@ const tiles = computed(() => [
             </div>
         </UCard>
     </div>
-
-    <UAlert
-        v-if="stats.brokenLinks > 0"
-        class="mt-6"
-        color="warning"
-        variant="subtle"
-        icon="i-lucide-unlink"
-        :title="t(':count broken links in published pages', { count: String(stats.brokenLinks) })"
-        :actions="[{ label: t('Show'), to: '/admin/links', color: 'warning', variant: 'outline' }]"
-    />
 
     <ModuleCards :cards="cards" />
 

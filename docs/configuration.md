@@ -115,7 +115,7 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` | Forget failed jobs older than 30 days |
 | `SCHEDULE_PUBLISH` | `* * * * *` | Refresh the site's caches when a scheduled page goes live |
 | `SCHEDULE_ANALYTICS` | `*/10 * * * *` | Roll page views up into daily totals, delete old raw views (the `analytics` module) |
-| `SCHEDULE_LINKS` | `0 4 * * *` | Check the links in published pages |
+| `SCHEDULE_LINKS` | `0 4 * * *` | Check the links in published pages (the `link_checker` module) |
 | `SCHEDULE_HEARTBEAT` | `*/5 * * * *` | Ping `HEARTBEAT_URL` (only when it's set) |
 
 Cron expressions in UTC, or `off`.

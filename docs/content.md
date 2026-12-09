@@ -227,7 +227,7 @@ Admin → Calendar shows published pages and entries by day, in a month or a wee
 
 ## Broken links
 
-Admin → Broken links lists links in published pages that lead nowhere, or that moved, with the pages to fix. The check runs every day (`SCHEDULE_LINKS`) and on *Check now*; the overview warns when any are broken. Links within the site are checked against the pages it serves; others are requested (`HEAD`, then `GET`) under a user agent naming the site, never at private addresses, a few hosts at a time with a pause per host (`LINK_CHECK_*` in [Configuration](configuration.md)). A module's own routes aren't known to the checker: list their prefixes in `LINK_CHECK_IGNORE` so links to them are skipped rather than reported. See LINK-1..4 in [Business rules](business-rules.md#broken-links).
+The `link_checker` module (installed by default; off with `LINK_CHECKER_ENABLED=false`) adds Admin → Broken links, which lists links in published pages that lead nowhere, or that moved, with the pages to fix. The check runs every day (`SCHEDULE_LINKS`) and on *Check now*; the overview warns when any are broken. Links within the site are checked against the pages it serves; others are requested (`HEAD`, then `GET`) under a user agent naming the site, never at private addresses, a few hosts at a time with a pause per host (`LINK_CHECK_*` in [Configuration](configuration.md)). A module's own routes aren't known to the checker: list their prefixes in `LINK_CHECK_IGNORE` so links to them are skipped rather than reported. See LINK-1..4 in [Business rules](business-rules.md#broken-links).
 
 ## Redirects and the 404 log
 

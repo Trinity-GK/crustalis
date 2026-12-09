@@ -24,6 +24,7 @@ Both builds read `cms.modules.json`. `build.rs` compiles the listed modules into
 | `comments` | Comments under posts and pages, replies, a moderation queue and live updates | [Comments](content.md#comments) |
 | `csp_reports` | The endpoint browsers report Content-Security-Policy violations to, and Admin → CSP reports | [Security](users-and-security.md) |
 | `analytics` | Page views counted without cookies or personal data, and a "Site visits" card on the overview | [Operations](operations.md#analytics) |
+| `link_checker` | Finds broken links in published pages, daily or on demand, under Admin → Broken links | [Broken links](content.md#broken-links) |
 
 ## What's in a module
 

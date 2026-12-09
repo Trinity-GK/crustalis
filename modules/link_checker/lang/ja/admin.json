@@ -1,0 +1,9 @@
+{
+    ":count links, last checked :when.": "リンク :count 件、最終チェック :when。",
+    "Broken links": "リンク切れ",
+    "Check now": "今すぐチェック",
+    "No broken links.": "リンク切れはありません。",
+    ":count broken links in published pages": "公開中のページに :count 件のリンク切れがあります",
+    "Moved": "移動済み",
+    "Show": "表示"
+}

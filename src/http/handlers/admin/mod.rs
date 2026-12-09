@@ -7,8 +7,6 @@ pub mod content_imports;
 pub mod current_site;
 pub mod dashboard;
 pub mod entries;
-pub mod link_checks;
-pub mod links;
 pub mod markdown_previews;
 pub mod media;
 pub mod media_folders;

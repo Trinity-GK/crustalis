@@ -6,7 +6,9 @@ use laravel::inertia::{self, Page, props};
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::models::{Link, Page as CmsPage};
+use cms_kernel::models::Page as CmsPage;
+
+use crate::models::Link;
 
 /// A link that needs attention, with the pages it's in.
 #[derive(Serialize, TS)]
@@ -58,7 +60,7 @@ pub async fn index() -> laravel::Result<Page> {
     let last_checked = Link::query().max::<laravel::time::Timestamp>("checked_at").await?;
 
     Ok(inertia::render(
-        "admin/Links",
+        "admin/links/Index",
         props! {
             "reports" => reports,
             "checked" => checked,

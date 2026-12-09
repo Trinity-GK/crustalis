@@ -50,7 +50,6 @@ async fn stats() -> laravel::Result<serde_json::Value> {
         "pages": CmsPage::on_site().filter(CmsPage::deleted_at.is_null()).count().await?,
         "published": CmsPage::live().count().await?,
         "media": Media::query().count().await?,
-        "brokenLinks": crate::models::Link::broken().count().await?,
     }))
 }
 

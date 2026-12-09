@@ -29,6 +29,8 @@
         "modules/csp_reports/resources/js/**/*.vue",
         "modules/analytics/resources/js/**/*.ts",
         "modules/analytics/resources/js/**/*.vue",
+        "modules/link_checker/resources/js/**/*.ts",
+        "modules/link_checker/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",
