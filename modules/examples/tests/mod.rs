@@ -458,7 +458,9 @@ async fn ex_14_page_fields_validate_save_and_reach_the_site(app: Application) ->
         .acting_as(&editor)
         .await
         .assert_inertia()
-        .equals("fieldSections.0.module", "examples")
+        .satisfies("fieldSections", |sections: Vec<serde_json::Value>| {
+            sections.iter().any(|section| section["module"] == "examples")
+        })
         .equals("fieldValues.examples.subtitle", "Hello");
 
     app.get("/pages/fielded")
@@ -510,9 +512,10 @@ async fn ex_11_the_modules_page_describes_each_module(app: Application) -> larav
         // The page's own list must not shadow the shared `modules` props the sidebar reads.
         .equals("modules.examples.enabled", true)
         .satisfies("installed", |modules: Vec<serde_json::Value>| {
-            let examples = &modules[0];
-            examples["name"] == "examples"
-                && examples["enabled"] == true
+            let Some(examples) = modules.iter().find(|module| module["name"] == "examples") else {
+                return false;
+            };
+            examples["enabled"] == true
                 && examples["version"] == "1.0.0"
                 && examples["cms"] == ">=1.0.0, <2.0.0"
                 && examples["env"] == serde_json::json!(["EXAMPLES_ENABLED"])
@@ -533,7 +536,10 @@ async fn ex_11_a_switched_off_module_is_listed_as_off(app: Application) -> larav
         .await
         .assert_inertia()
         .satisfies("installed", |modules: Vec<serde_json::Value>| {
-            modules[0]["enabled"] == false && modules[0]["checks"][0]["level"] == "note"
+            modules
+                .iter()
+                .find(|module| module["name"] == "examples")
+                .is_some_and(|examples| examples["enabled"] == false && examples["checks"][0]["level"] == "note")
         });
 
     Ok(())
