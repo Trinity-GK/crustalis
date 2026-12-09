@@ -229,6 +229,12 @@ Admin → Calendar shows published pages and entries by day, in a month or a wee
 
 Admin → Broken links lists links in published pages that lead nowhere, or that moved, with the pages to fix. The check runs every day (`SCHEDULE_LINKS`) and on *Check now*; the overview warns when any are broken. Links within the site are checked against the pages it serves; others are requested (`HEAD`, then `GET`) under a user agent naming the site, never at private addresses, a few hosts at a time with a pause per host (`LINK_CHECK_*` in [Configuration](configuration.md)). A module's own routes aren't known to the checker: list their prefixes in `LINK_CHECK_IGNORE` so links to them are skipped rather than reported. See LINK-1..4 in [Business rules](business-rules.md#broken-links).
 
+## Redirects and the 404 log
+
+Admin → Redirects holds redirects staff add by hand (`redirects.manage`): from a path on the site to another path or another site, permanent or temporary, with a note and a hit count. They only apply where nothing else answers, so a live page is never hidden by one and normal page views cost no lookup ([not_found.rs](../src/support/not_found.rs)). Chains, loops and the admin and system paths are refused. Renamed pages' automatic redirects are listed below them, read-only.
+
+Admin → 404 log counts the public paths that answered "not found", without anything about who asked; *Create redirect* turns one into a redirect. See REDIR-1..5 in [Business rules](business-rules.md#redirects-and-the-404-log).
+
 ## Old addresses
 
 Renaming a page or translation keeps its old address working: the old slug is stored in `page_redirects` and answers with a `301` to the current address. It works whatever changed the slug (a save, an approved change, a restored revision), because a listener on the model's update records it ([listeners/mod.rs](../src/listeners/mod.rs)). Redirects only lead to live pages.

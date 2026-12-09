@@ -109,6 +109,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     manage_settings: has(Permission::SettingsManage),
                     view_audit: has(Permission::AuditView),
                     view_csp_reports: has(Permission::CspReportsView),
+                    manage_redirects: has(Permission::RedirectsManage),
                     manage_system: has(Permission::SystemManage),
                     import_content: has(Permission::ContentImport),
                 },
@@ -271,6 +272,7 @@ pub struct Can {
     manage_settings: bool,
     view_audit: bool,
     view_csp_reports: bool,
+    manage_redirects: bool,
     manage_system: bool,
     import_content: bool,
 }

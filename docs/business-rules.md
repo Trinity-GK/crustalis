@@ -282,6 +282,14 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **LINK-3** Links to other sites are asked with `HEAD`, then `GET` when `HEAD` is refused, under a user agent naming the site, with a timeout, a few hosts at a time and a pause between requests to one host. Redirects are followed one hop at a time (5 at most), and no hop to a private, loopback or link-local address, or a name without a public address, is ever requested.
 - **LINK-4** Staff who see all pages see the broken and moved links with the pages that contain them, and the overview shows how many are broken.
 
+## Redirects and the 404 log
+
+- **REDIR-1** Staff with `redirects.manage` add, edit and delete redirects from a path on the site to another path or to any `http(s)` address (only they can point the site at another one), permanent (`301`) or temporary (`302`), with an optional note. Each use is counted, with the time of the last. Adding, changing and removing them is in the audit log.
+- **REDIR-2** A redirect applies only where nothing else answers: a live page at the same address wins. Paths are matched without their query string or trailing slash.
+- **REDIR-3** A redirect can't start at the admin, sign-in, account or system paths, can't point at itself, and can't form a chain or a loop: its target may not be redirected, and no redirect may point at its source.
+- **REDIR-4** Public `GET`s answering 404 are counted by path (no query string), with the first and last time seen; no address, browser or referrer is stored, bots and the admin aren't logged, at most 5,000 paths are kept, and paths not seen for 30 days are pruned by `cms:prune`. Each can be turned into a redirect, which clears it from the log, or dismissed.
+- **REDIR-5** Renamed pages' old addresses (SEO-2) are listed beside the redirects, read-only.
+
 ## Examples
 
 - **EX-0** *(design)* The examples are a module (`modules/examples`): with it removed (`npm run module:remove examples`), the app builds and its tests pass without them. CI checks this.

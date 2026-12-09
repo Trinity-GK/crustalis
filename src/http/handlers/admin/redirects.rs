@@ -1,0 +1,223 @@
+//! Redirects staff add by hand (`redirects.manage`), shown with the automatic ones renamed pages
+//! leave behind. A redirect applies only where nothing else answers (see `support::not_found`).
+
+use laravel::inertia::{self, Page, props};
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::validation::invalid;
+use serde::Serialize;
+use ts_rs::TS;
+
+use crate::http::precognition::Form;
+use crate::models::{NotFoundPath, PageRedirect, SiteRedirect, User, is_system_path, normalize_path};
+use crate::support::audit::Entry;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct RedirectInput {
+    #[validate(required, max_length(255))]
+    from_path: String,
+    #[validate(required, max_length(2048))]
+    to: String,
+    /// 301 or 302.
+    #[validate(required)]
+    status: i64,
+    #[validate(max_length(500))]
+    note: Option<String>,
+}
+
+#[laravel::query]
+pub struct CreateQuery {
+    from: Option<String>,
+}
+
+/// An old page address, read-only: it follows the page wherever it moves.
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+struct PageMove {
+    from_path: String,
+    to: String,
+}
+
+pub async fn index() -> laravel::Result<Page> {
+    let redirects = SiteRedirect::query().order_by(SiteRedirect::from_path).get().await?;
+
+    let mut page_moves = Vec::new();
+    for moved in PageRedirect::query()
+        .order_by(PageRedirect::id.desc())
+        .limit(200)
+        .get()
+        .await?
+    {
+        let from_path = crate::models::page_path(&moved.locale, &moved.slug);
+        if let Some(to) = PageRedirect::target(&moved.locale, &moved.slug).await? {
+            page_moves.push(PageMove { from_path, to });
+        }
+    }
+
+    Ok(inertia::render(
+        "admin/redirects/Index",
+        props! { redirects, "pageMoves" => page_moves },
+    ))
+}
+
+pub async fn create(Query(query): Query<CreateQuery>) -> laravel::Result<Page> {
+    let from = query.from.as_deref().and_then(normalize_path).unwrap_or_default();
+
+    Ok(inertia::render(
+        "admin/redirects/Form",
+        props! { "redirect" => None::<SiteRedirect>, "from" => from },
+    ))
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Form(input): Form<RedirectInput>,
+) -> laravel::Result<Redirect> {
+    let (from_path, to) = checked(&input, None).await?;
+
+    let redirect = create!(SiteRedirect {
+        from_path: &from_path,
+        to: &to,
+        status: input.status,
+        note: note(&input),
+        hits: 0i64,
+    })
+    .await?;
+    // It's handled now.
+    NotFoundPath::query()
+        .filter(NotFoundPath::path.eq(&from_path))
+        .delete()
+        .await?;
+
+    Entry::new("redirect.created", format!("Added a redirect from {from_path}"))
+        .by(user.id)
+        .on("redirect", redirect.id)
+        .record()
+        .await;
+
+    inertia::flash("toast", "Redirect added.")?;
+
+    Ok(redirect!(index))
+}
+
+pub async fn edit(site_redirect: SiteRedirect) -> laravel::Result<Page> {
+    Ok(inertia::render(
+        "admin/redirects/Form",
+        props! { "redirect" => site_redirect, "from" => "" },
+    ))
+}
+
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    mut site_redirect: SiteRedirect,
+    Form(input): Form<RedirectInput>,
+) -> laravel::Result<Redirect> {
+    let (from_path, to) = checked(&input, Some(site_redirect.id)).await?;
+
+    update!(site_redirect {
+        from_path: &from_path,
+        to: &to,
+        status: input.status,
+        note: note(&input),
+    })
+    .await?;
+
+    Entry::new("redirect.updated", format!("Changed the redirect from {from_path}"))
+        .by(user.id)
+        .on("redirect", site_redirect.id)
+        .record()
+        .await;
+
+    inertia::flash("toast", "Redirect saved.")?;
+
+    Ok(redirect!(index))
+}
+
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    site_redirect: SiteRedirect,
+) -> laravel::Result<Redirect> {
+    let (id, from_path) = (site_redirect.id, site_redirect.from_path.clone());
+    site_redirect.delete().await?;
+
+    Entry::new("redirect.deleted", format!("Removed the redirect from {from_path}"))
+        .by(user.id)
+        .on("redirect", id)
+        .record()
+        .await;
+
+    inertia::flash("toast", "Redirect removed.")?;
+
+    Ok(redirect!(index))
+}
+
+fn note(input: &RedirectInput) -> Option<String> {
+    input
+        .note
+        .as_deref()
+        .map(str::trim)
+        .filter(|note| !note.is_empty())
+        .map(str::to_owned)
+}
+
+/// The normalized source and target, or why they can't be saved: no system paths, no target that's
+/// the source itself, and no chains (a target that is itself redirected, or a source others point
+/// at), which also rules out loops.
+async fn checked(input: &RedirectInput, editing: Option<u64>) -> laravel::Result<(String, String)> {
+    if !matches!(input.status, 301 | 302) {
+        invalid!(status => "Choose permanent (301) or temporary (302).");
+    }
+    let Some(from_path) = normalize_path(&input.from_path) else {
+        invalid!(from_path => "Enter a path on this site, starting with /.");
+    };
+    if is_system_path(&from_path) {
+        invalid!(from_path => "The admin, sign-in and system paths can't be redirected.");
+    }
+    if let Some(existing) = SiteRedirect::for_path(&from_path).await?
+        && Some(existing.id) != editing
+    {
+        invalid!(from_path => "This path already redirects. Edit that redirect instead.");
+    }
+
+    let raw = input.to.trim();
+    let to = match SiteRedirect::is_local(raw) {
+        true => match normalize_path(raw) {
+            Some(path) => {
+                // A query string on a local target is kept as typed.
+                raw.find('?').map_or(path.clone(), |at| format!("{path}{}", &raw[at..]))
+            }
+            None => invalid!(to => "Enter a path on this site starting with /, or a full http(s) address."),
+        },
+        false => match url::Url::parse(raw) {
+            Ok(url) if matches!(url.scheme(), "http" | "https") && url.host_str().is_some() => url.to_string(),
+            _ => invalid!(to => "Enter a path on this site starting with /, or a full http(s) address."),
+        },
+    };
+
+    if SiteRedirect::is_local(&to) {
+        let target = normalize_path(&to).unwrap_or_default();
+        if target == from_path {
+            invalid!(to => "A redirect can't point at itself.");
+        }
+        if SiteRedirect::for_path(&target)
+            .await?
+            .is_some_and(|other| Some(other.id) != editing)
+        {
+            invalid!(to => "That path redirects somewhere else. Point straight at the final address.");
+        }
+    }
+
+    let pointing_here = SiteRedirect::query()
+        .filter(SiteRedirect::to.eq(&from_path) | SiteRedirect::to.starts_with(format!("{from_path}?")))
+        .get()
+        .await?
+        .into_iter()
+        .any(|other| Some(other.id) != editing);
+    if pointing_here {
+        invalid!(from_path => "Another redirect points at this path. Change that one to the final address first.");
+    }
+
+    Ok((from_path, to))
+}

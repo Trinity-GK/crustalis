@@ -1,0 +1,26 @@
+//! Public paths that answered 404, most recent first (`redirects.manage`). Each can become a
+//! redirect, or be dismissed.
+
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
+
+use crate::models::{NOT_FOUND_RETENTION_DAYS, NotFoundPath};
+
+pub async fn index() -> laravel::Result<Page> {
+    let paths = NotFoundPath::query()
+        .order_by(NotFoundPath::updated_at.desc())
+        .paginate(50)
+        .await?
+        .with_query_string();
+
+    Ok(inertia::render(
+        "admin/NotFound",
+        props! { paths, "retentionDays" => NOT_FOUND_RETENTION_DAYS },
+    ))
+}
+
+pub async fn destroy(not_found_path: NotFoundPath) -> laravel::Result<Redirect> {
+    not_found_path.delete().await?;
+
+    Ok(Redirect::back())
+}

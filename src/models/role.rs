@@ -33,6 +33,7 @@ pub enum Permission {
     AuditView,
     AnalyticsView,
     CspReportsView,
+    RedirectsManage,
     SystemManage,
     ContentImport,
     /// A permission an installed module adds, by its key, such as `Permission::Module("reviews.manage")`.
@@ -64,6 +65,7 @@ impl Permission {
         Self::AuditView,
         Self::AnalyticsView,
         Self::CspReportsView,
+        Self::RedirectsManage,
         Self::SystemManage,
         Self::ContentImport,
     ];
@@ -91,6 +93,7 @@ impl Permission {
             Self::AuditView => "audit.view",
             Self::AnalyticsView => "analytics.view",
             Self::CspReportsView => "csp_reports.view",
+            Self::RedirectsManage => "redirects.manage",
             Self::SystemManage => "system.manage",
             Self::ContentImport => "content.import",
             Self::Module(key) => key,
@@ -120,6 +123,7 @@ impl Permission {
             Self::AuditView => "View the audit log",
             Self::AnalyticsView => "View site analytics",
             Self::CspReportsView => "View Content-Security-Policy violation reports",
+            Self::RedirectsManage => "Manage redirects and the 404 log",
             Self::SystemManage => "Jobs, backups and system health",
             Self::ContentImport => "Import pages and posts from WordPress or Markdown",
             Self::Module(key) => crate::modules::permission(key).map_or(key, |declared| declared.label),

@@ -431,6 +431,23 @@ fn admin(route: &mut Router) {
                 });
 
             route
+                .middleware(require_permission(Permission::RedirectsManage))
+                .group(|route| {
+                    route.get("/redirects", admin::redirects::index);
+                    route.get("/redirects/create", admin::redirects::create);
+                    route
+                        .post("/redirects", admin::redirects::store)
+                        .middleware(precognitive);
+                    route.get("/redirects/{site_redirect}/edit", admin::redirects::edit);
+                    route
+                        .put("/redirects/{site_redirect}", admin::redirects::update)
+                        .middleware(precognitive);
+                    route.delete("/redirects/{site_redirect}", admin::redirects::destroy);
+                    route.get("/not-found", admin::not_found_paths::index);
+                    route.delete("/not-found/{not_found_path}", admin::not_found_paths::destroy);
+                });
+
+            route
                 .get("/csp-reports", admin::csp_reports::index)
                 .middleware(require_permission(Permission::CspReportsView));
 
