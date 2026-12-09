@@ -2,7 +2,7 @@
 import EditLock from '@/admin/components/EditLock.vue';
 import ContentChecks from '@/admin/components/ContentChecks.vue';
 import SeoFields from '@/admin/components/SeoFields.vue';
-import PreviewLinks from '@/admin/components/PreviewLinks.vue';
+import ModulePanels from '@/admin/components/ModulePanels.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
@@ -11,7 +11,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { useI18n } from '@/shared/i18n';
-import type { CmsPage, ContentType, LockClaim, PageRevision, PageStatus, PreviewLink, Problem } from '@/shared/types';
+import type { CmsPage, ContentType, LockClaim, PageRevision, PageStatus, Problem } from '@/shared/types';
 
 const props = defineProps<{
     contentType: ContentType;
@@ -21,7 +21,7 @@ const props = defineProps<{
     tags: string[];
     canPublish: boolean;
     seoImage: string | null;
-    previews?: PreviewLink[];
+    panels?: Record<string, unknown>;
     lock?: LockClaim;
     checks: Problem[];
     blockPublishingWithErrors: boolean;
@@ -263,7 +263,7 @@ useUnsavedChanges(form);
         </fieldset>
     </form>
 
-    <PreviewLinks v-if="entry" :page-id="entry.id" :previews="previews ?? []" />
+    <ModulePanels v-if="entry" :page-id="entry.id" :panels="panels ?? {}" />
 
     <UCard v-if="entry && revisions.length" class="mt-8 max-w-3xl">
         <template #header>

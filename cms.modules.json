@@ -9,6 +9,7 @@
         "link_checker",
         "redirects",
         "import",
-        "calendar"
+        "calendar",
+        "previews"
     ]
 }

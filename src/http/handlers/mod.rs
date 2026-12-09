@@ -18,7 +18,6 @@ pub mod locales;
 pub mod magic_link_logins;
 pub mod magic_links;
 pub mod og_images;
-pub mod page_previews;
 pub mod page_translations;
 pub mod pages;
 pub mod passkey_challenges;

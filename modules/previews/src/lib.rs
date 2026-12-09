@@ -1,0 +1,75 @@
+//! Shareable preview links (docs/content.md#preview-links): staff who may edit a page or entry make
+//! links to its current draft, lasting 1, 7 or 30 days, from a panel in its editor, and anyone
+//! holding one sees the draft at `/preview/{token}` until it expires or is revoked.
+//! Off with `PREVIEWS_ENABLED=false`, removed with `npm run module:remove previews`.
+
+pub mod admin;
+pub mod models;
+pub mod page_previews;
+
+use laravel::auth::Authenticate;
+use laravel::config::{Config, Section};
+use laravel::http::middleware::Throttle;
+use laravel::prelude::*;
+use serde_json::json;
+
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use cms_kernel::models::{Page, PagePolicy, Permission, User};
+use cms_kernel::modules::{Module, SectionFuture};
+
+pub static MODULE: Previews = Previews;
+
+pub struct Previews;
+
+#[derive(Debug, Clone, Section)]
+pub struct PreviewsConfig {
+    /// Whether preview links can be made and opened.
+    #[env("PREVIEWS_ENABLED", default = true)]
+    pub enabled: bool,
+}
+
+impl Module for Previews {
+    fn name(&self) -> &'static str {
+        "previews"
+    }
+
+    fn enabled(&self, config: &Config) -> bool {
+        config.section::<PreviewsConfig>().enabled
+    }
+
+    fn routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            route
+                .get("/preview/{token}", page_previews::show)
+                .middleware(Throttle::per_minute(60).bucket("preview"));
+        }
+        if role.serves_admin() {
+            // The core's admin guards; the handlers check the page's own policy.
+            route
+                .prefix("/admin/pages/{page}/previews")
+                .middleware((
+                    Authenticate,
+                    require_permission(Permission::AdminAccess),
+                    require_verified_email,
+                    require_staff_two_factor,
+                ))
+                .group(|route| {
+                    route.post("/", admin::page_previews::store);
+                    route.delete("/{preview}", admin::page_previews::destroy);
+                });
+        }
+    }
+
+    /// The page's links still in force, for staff who may edit it.
+    fn editor_panel<'a>(&'a self, page: &'a Page, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            if !user.can(PagePolicy::update, page).await? {
+                return Ok(None);
+            }
+            Ok(Some(
+                json!({ "previews": admin::page_previews::listed(page.id).await? }),
+            ))
+        })
+    }
+}

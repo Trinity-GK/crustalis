@@ -8,6 +8,7 @@ The first release, to be tagged `v0.1.0`.
 
 ### Changed
 
+- Preview links are a module, `previews`, installed by default; `PREVIEWS_ENABLED=false` switches them off, links already shared included. URLs and the table are unchanged.
 - The content calendar is a module, `calendar`, installed by default; `CALENDAR_ENABLED` switches it off. URLs are unchanged.
 - Importing from WordPress and Markdown is a module, `import`, installed by default, with the redirects from imported content's old addresses. Its permission is `import.content` (was `content.import`); a migration renames it in every role, so grants carry over. `IMPORT_ENABLED` switches it off.
 - Redirects and the 404 log are a module, `redirects`, installed by default. `redirects.manage` keeps its key and the URLs are unchanged; `REDIRECTS_ENABLED` switches it off, and old 404s are pruned by its own `redirects:prune` at the `cms:prune` time. Modules' web middleware now runs right after the site is resolved, where the 404 handling ran.
@@ -18,6 +19,7 @@ The first release, to be tagged `v0.1.0`.
 
 ### Added
 
+- `Module::editor_panel`: a module can add a panel to the page and entry editors, rendered by its `resources/js/admin/EditorPanel.vue`.
 - Separate site and admin services on Laravel for Rust: a shadcn-vue site with server rendering, and a Nuxt UI admin.
 - Pages in Markdown with translations, revisions, approval of changes to live pages, a trash, scheduled publishing, nesting, and blocks (hero, call to action, gallery).
 - Tags with tag pages, Atom feeds for the site and each tag, a sitemap, JSON-LD, and redirects for renamed pages.

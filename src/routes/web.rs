@@ -7,10 +7,10 @@ use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
     account_exports, accounts, admin, api_docs, api_tokens, browser_sessions, consent_records, contact_messages,
     dashboard, email_verifications, feeds, health, home, image_variants, impersonations, locales, magic_link_logins,
-    magic_links, og_images, page_previews, page_translations, pages, passkey_challenges, passkey_logins,
-    passkey_registrations, passkeys, password, password_confirmations, password_reset_links, password_resets, posts,
-    profile, recovery_codes, registrations, search, seo, sessions, social_logins, tag_feeds, tags, two_factor,
-    two_factor_challenges, two_factor_confirmations, web_app,
+    magic_links, og_images, page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations,
+    passkeys, password, password_confirmations, password_reset_links, password_resets, posts, profile, recovery_codes,
+    registrations, search, seo, sessions, social_logins, tag_feeds, tags, two_factor, two_factor_challenges,
+    two_factor_confirmations, web_app,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -70,9 +70,6 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
     route.get("/feed.xml", feeds::show);
     route.get("/tags/{slug}/feed.xml", tag_feeds::show);
     route.get("/sitemap.xml", seo::sitemap);
-    route
-        .get("/preview/{token}", page_previews::show)
-        .middleware(Throttle::per_minute(60).bucket("preview"));
     route
         .post("/consent", consent_records::store)
         .middleware(Throttle::per_minute(10).bucket("consent"));
@@ -261,8 +258,6 @@ fn admin(route: &mut Router) {
                 .middleware(precognitive);
             route.delete("/pages/{page}", admin::pages::destroy);
             route.post("/pages/{page}/copies", admin::page_copies::store);
-            route.post("/pages/{page}/previews", admin::page_previews::store);
-            route.delete("/pages/{page}/previews/{preview}", admin::page_previews::destroy);
             route
                 .post("/pages/{page}/lock", admin::page_locks::store)
                 .middleware(Throttle::per_minute(30).bucket("page-locks"));

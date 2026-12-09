@@ -2,7 +2,7 @@ use laravel::model::{create, model};
 use laravel::time::{Timestamp, ToSpan};
 use ts_rs::TS;
 
-use crate::support::fingerprint;
+use cms_kernel::support::fingerprint;
 
 /// A shareable link to a page's current draft (`/preview/{token}`). The token is random and only
 /// its hash is kept; the link stops working when it expires or is revoked (deleted).

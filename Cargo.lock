@@ -1338,6 +1338,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-previews"
+version = "0.1.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-redirects"
 version = "0.1.0"
 dependencies = [
@@ -3316,6 +3329,7 @@ dependencies = [
  "cms-module-import",
  "cms-module-link_checker",
  "cms-module-newsletter",
+ "cms-module-previews",
  "cms-module-redirects",
  "constant_time_eq 0.6.2",
  "futures-util",
