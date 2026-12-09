@@ -8,6 +8,7 @@ default-members = [
     ".",
     "crates/cms-kernel",
     "modules/examples",
+    "modules/contact",
     "modules/forms",
     "modules/newsletter",
     "modules/comments",
@@ -18,7 +19,6 @@ default-members = [
     "modules/import",
     "modules/calendar",
     "modules/previews",
-    "modules/contact",
     "modules/webhooks",
     "modules/web_app",
     "modules/api",
@@ -98,6 +98,7 @@ mimalloc.workspace = true
 # Modules (kept in step with cms.modules.json by `npm run module:add/remove`).
 # modules-begin
 cms-module-examples = { path = "modules/examples" }
+cms-module-contact = { path = "modules/contact" }
 cms-module-forms = { path = "modules/forms" }
 cms-module-newsletter = { path = "modules/newsletter" }
 cms-module-comments = { path = "modules/comments" }
@@ -108,7 +109,6 @@ cms-module-redirects = { path = "modules/redirects" }
 cms-module-import = { path = "modules/import" }
 cms-module-calendar = { path = "modules/calendar" }
 cms-module-previews = { path = "modules/previews" }
-cms-module-contact = { path = "modules/contact" }
 cms-module-webhooks = { path = "modules/webhooks" }
 cms-module-web_app = { path = "modules/web_app" }
 cms-module-api = { path = "modules/api" }
