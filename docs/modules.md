@@ -242,6 +242,7 @@ Migrations in `database/migrations/` run with the core's, in name order, once th
 
 ## The frontend half
 
+- **Pages.** Never name a page prop like a shared one (`messages`, `status`, `modules`, `locales`, `auth` and the rest of `SharedProps`): it would replace it on that page. A test checks every `props! { … }`.
 - **Pages.** `resources/js/<bundle>/pages/` works like the core's: `admin/examples/Index.vue` is the component `admin/examples/Index`. A page with the same name as a core page or another module's fails the build. Import core code with `@/`, the module's own files with relative paths.
 - **Admin sidebar.** `resources/js/admin/nav.ts` default-exports a `ModuleNav` ([resources/js/admin/modules.ts](../resources/js/admin/modules.ts)): given `t` and the shared props, the entries to show. Hiding an entry is for tidiness; the server still checks access on every route.
 - **Translations.** Strings a module's pages pass to `t()` may be in the core catalogs or in its own `lang/<locale>/`. The server merges them, and the core's wording wins on a clash. `npm run translations:check` checks module strings too.

@@ -6,7 +6,7 @@ import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { ContactMessage } from '@/shared/types';
 
-defineProps<{ messages: { data: ContactMessage[] }; unread: number }>();
+defineProps<{ inbox: { data: ContactMessage[] }; unread: number }>();
 
 const { t } = useI18n();
 </script>
@@ -20,7 +20,7 @@ const { t } = useI18n();
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }" class="max-w-4xl">
         <ul class="divide-y divide-default">
-            <li v-for="message in messages.data" :key="message.id">
+            <li v-for="message in inbox.data" :key="message.id">
                 <Link
                     :href="route('contact.admin.show', { contact_message: message.id })"
                     class="flex items-start gap-3 px-4 py-3 hover:bg-elevated/50"
@@ -47,7 +47,7 @@ const { t } = useI18n();
                     </div>
                 </Link>
             </li>
-            <li v-if="messages.data.length === 0" class="px-4 py-10 text-center text-sm text-muted">
+            <li v-if="inbox.data.length === 0" class="px-4 py-10 text-center text-sm text-muted">
                 {{ t('No messages yet. They arrive from the contact form at /contact.') }}
             </li>
         </ul>

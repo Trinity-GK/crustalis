@@ -348,7 +348,7 @@ async fn comments_7_only_moderators_reach_the_queue(app: Application) -> laravel
         .acting_as(&moderator)
         .await
         .assert_inertia()
-        .equals("status", "spam")
+        .equals("filter", "spam")
         .equals("comments.data.0.id", comment.id);
 
     Ok(())

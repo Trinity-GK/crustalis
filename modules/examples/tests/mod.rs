@@ -258,9 +258,9 @@ async fn ex_7_chat_keeps_history_and_tells_everyone_else(app: Application) -> la
         .acting_as(&eddie)
         .await
         .assert_inertia()
-        .has_count("messages", 2)
-        .equals("messages.0.text", "Hello, Eddie")
-        .equals("messages.1.userId", eddie.id);
+        .has_count("history", 2)
+        .equals("history.0.text", "Hello, Eddie")
+        .equals("history.1.userId", eddie.id);
 
     broadcasts.assert_broadcasted_where::<ExampleChatMessage>(|event| {
         event.channels == ["presence-examples.chat"]

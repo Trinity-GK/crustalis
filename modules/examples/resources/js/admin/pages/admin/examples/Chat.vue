@@ -9,14 +9,14 @@ import { usePresence } from '@/shared/realtime';
 import { route } from '@/shared/routes';
 import type { ChatMessage, SharedProps } from '@/shared/types';
 
-const props = defineProps<{ messages: ChatMessage[] }>();
+const props = defineProps<{ history: ChatMessage[] }>();
 
 const page = usePage<SharedProps>();
 const me = page.props.auth.user;
 
 // The history arrives as a prop; after that the list grows from the server's answers (our own
 // messages) and from broadcasts (everyone else's).
-const messages = ref<ChatMessage[]>([...props.messages]);
+const messages = ref<ChatMessage[]>([...props.history]);
 const list = useTemplateRef<HTMLElement>('list');
 
 async function add(message: ChatMessage): Promise<void> {

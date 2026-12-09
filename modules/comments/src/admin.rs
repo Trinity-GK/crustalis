@@ -72,7 +72,7 @@ pub async fn index(Query(filters): Query<CommentFilters>) -> laravel::Result<Pag
 
     Ok(inertia::render(
         "admin/comments/Index",
-        props! { comments, counts, "status" => status.as_str() },
+        props! { comments, counts, "filter" => status.as_str() },
     ))
 }
 
