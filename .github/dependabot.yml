@@ -15,14 +15,20 @@ updates:
       groups:
           npm-minor:
               update-types: [minor, patch]
+      ignore:
+          # TypeScript 7 is the native compiler without the JavaScript API that vue-tsc and
+          # @vue/compiler-sfc use: type checks and the build fail until Vue's tools support it.
+          - dependency-name: typescript
+            versions: ['>=7']
 
     - package-ecosystem: github-actions
       directory: /
       schedule:
           interval: weekly
 
+    # Dockerfile and docker/ssr.Dockerfile.
     - package-ecosystem: docker
-      directory: /
+      directories: [/, /docker]
       schedule:
           interval: weekly
 
