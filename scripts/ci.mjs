@@ -4,8 +4,9 @@
 //   npm run ci                      rust, frontend, audit and e2e
 //   npm run ci -- rust frontend     only the jobs named
 //   npm run ci -- --full            also scaffold and the presets, in a throwaway worktree of HEAD
+//   npm run ci -- quick             the checks the pre-push hook runs (.githooks/pre-push)
 //
-// Jobs: rust, frontend, audit, e2e, scaffold, presets.
+// Jobs: rust, frontend, audit, e2e, scaffold, presets, quick.
 
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -14,15 +15,16 @@ import { join } from 'node:path';
 
 const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
 const FULL = [...DEFAULT, 'scaffold', 'presets'];
+const JOBS = [...FULL, 'quick'];
 const PRESETS = ['minimal', 'blog', 'site'];
 
 const args = process.argv.slice(2);
 const named = args.filter((arg) => !arg.startsWith('--'));
 const jobs = named.length > 0 ? named : args.includes('--full') ? FULL : DEFAULT;
 
-const unknown = jobs.filter((job) => !FULL.includes(job));
+const unknown = jobs.filter((job) => !JOBS.includes(job));
 if (unknown.length > 0) {
-    fail(`Unknown job: ${unknown.join(', ')}. Jobs: ${FULL.join(', ')}.`);
+    fail(`Unknown job: ${unknown.join(', ')}. Jobs: ${JOBS.join(', ')}.`);
 }
 
 const started = Date.now();
@@ -36,8 +38,20 @@ function rust(cwd = '.') {
     run('cargo', ['fmt', '--check'], cwd);
     clippy(cwd);
     run('cargo', ['test', '--locked'], cwd);
-    // Compared with the files before generating, not with the last commit, so uncommitted work passes
-    // when its generated files are current.
+    generated(cwd);
+}
+
+// What a push most often gets wrong, in a minute or two instead of the whole of CI.
+function quick() {
+    run('cargo', ['fmt', '--check']);
+    run('npm', ['run', 'check']);
+    run('npm', ['run', 'translations:check']);
+    generated();
+}
+
+// Compared with the files before generating, not with the last commit, so uncommitted work passes
+// when its generated files are current.
+function generated(cwd = '.') {
     const before = snapshot(['resources/js/shared'], cwd);
     run('node', ['scripts/generate-types.mjs'], cwd);
     run('node', ['scripts/generate-routes.mjs'], cwd);
@@ -112,7 +126,7 @@ function presets() {
 }
 
 function jobFunction(job) {
-    return { rust: () => rust(), frontend: () => frontend(), audit, e2e, scaffold, presets }[job];
+    return { rust: () => rust(), frontend: () => frontend(), audit, e2e, scaffold, presets, quick }[job];
 }
 
 function clippy(cwd) {

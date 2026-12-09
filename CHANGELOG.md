@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Every `git push` runs the quick CI checks first (formatting, lint, translations, and stale generated types or routes). `npm install` turns the hook on; `git push --no-verify` skips it.
+
 ## [1.0.0] - 2026-12-09
 
 The first release. The module API is stable from this release: see [docs/module-api.md](docs/module-api.md).
