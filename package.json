@@ -34,6 +34,8 @@
         "module:remove": "node scripts/modules.mjs remove",
         "module:preset": "node scripts/modules.mjs preset",
         "module:set": "node scripts/modules.mjs set",
+        "module:update": "node scripts/modules.mjs update",
+        "module:search": "node scripts/modules.mjs search",
         "setup": "node scripts/setup.mjs",
         "cms:update": "node scripts/update.mjs",
         "images:push": "node scripts/images.mjs"

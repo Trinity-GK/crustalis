@@ -9,7 +9,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 **Files and commands**
 - `cms.modules.json`, and the manifest fields `name`, `description`, `version`, `cms`, `bundles`, `env`, `tables`, `requires` and `conflicts`.
 - A module's folder layout: `Cargo.toml` (the crate `cms-module-<name>`), `src/lib.rs` with `pub static MODULE` whose `name()` is the folder's name, `database/migrations/`, `lang/<locale>/{site,admin,server}.json` and `tests/mod.rs`.
-- `npm run module:add`, `module:remove`, `module:list`, `module:preset`, `module:set`, `setup` and `make:module`, and the presets `minimal` and `everything`. The contents of `blog` and `site` may grow in a minor release.
+- `npm run module:add` (with a module name or a repository), `module:remove`, `module:list`, `module:preset`, `module:set`, `module:update`, `module:search`, `setup` and `make:module`, the `.source.json` a fetched module gets, `modules.registry.json`, and the presets `minimal` and `everything`. The contents of `blog` and `site` may grow in a minor release.
 
 **The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
 - Its methods and their signatures:
@@ -85,6 +85,8 @@ If you need one of these, ask for a hook instead.
    - a test that `personal_data` and `forget` cover what you store.
 6. **Run the checks** in [testing.md](testing.md). Then run `npm run module:remove reviews` and check that the site still builds and passes its tests without it. Add the module back afterwards.
 7. **Set `cms`** to the major version you built against (`>=1.0.0, <2.0.0`; the generator fills this in). The build refuses a CMS version outside it.
+
+8. **Publish it**, if other sites should use it: put the contents of `modules/reviews/` at the root of a repository of its own and tag releases (`v1.0.0`). Sites add it with `npm run module:add github:you/cms-reviews#v1.0.0`. Its `Cargo.toml` keeps the workspace settings (`version.workspace = true`, `cms-kernel.workspace = true` and so on), since it builds inside each site's workspace. To list it in `modules.registry.json`, open a pull request on the CMS.
 
 The first-party modules in [modules/](../modules) are working examples of each hook:
 - `previews` for `editor_panel`;

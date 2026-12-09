@@ -6,9 +6,13 @@
 // settings to .env.example. Removing reverses
 // all three and leaves the folder, so it can be added again. Adding a module adds the modules its
 // manifest `requires` first; removing one that another installed module requires is refused.
+//
+// Modules from other repositories (scripts/lib/sources.mjs): `npm run module:add github:acme/repo`
+// fetches one into modules/ first, `npm run module:update <name> [ref]` fetches it again, and
+// `npm run module:search [words]` lists the ones in modules.registry.json.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
     LIST,
@@ -22,9 +26,11 @@ import {
     manifest,
 } from './lib/modules.mjs';
 import { PRESETS } from './lib/presets.mjs';
+import { fetchModule, isSource, registry, sourceOf } from './lib/sources.mjs';
 
 const root = process.cwd();
-const [command, name] = process.argv.slice(2);
+const [command, given, extra] = process.argv.slice(2);
+let name = given;
 
 function writeList(names) {
     writeFileSync(join(root, LIST), `${JSON.stringify({ modules: names }, null, 4)}\n`);
@@ -168,6 +174,25 @@ function apply(names, { check = true } = {}) {
     regenerate();
 }
 
+/**
+ * For `module:add`: fetches a module named by its repository (or found in the registry) into
+ * modules/, sets `name` to its name, and returns a function that takes the folder away again if
+ * installing it fails.
+ */
+function fetchIfRemote() {
+    const listedInRegistry = registry(root).find((entry) => entry.name === name);
+    const source = isSource(name) ? name : !available(root).includes(name) ? listedInRegistry?.source : undefined;
+    if (!source) return () => {};
+    console.log(`Fetching ${source}…`);
+    const fetched = fetchModule(root, source);
+    name = fetched.name;
+    console.log(
+        `Fetched "${name}" (commit ${fetched.commit.slice(0, 12)}) into modules/${name}. ` +
+            "It runs with the site's full access, so read its code before you deploy it.",
+    );
+    return () => rmSync(join(root, 'modules', fetched.name), { recursive: true, force: true });
+}
+
 function requireName() {
     if (!name) {
         console.error(`Usage: npm run module:${command} <name>`);
@@ -195,13 +220,20 @@ try {
         }
         case 'add': {
             requireName();
+            const undo = fetchIfRemote();
             const names = listed(root);
-            const adding = additions(root, name, names);
+            let adding;
+            try {
+                adding = additions(root, name, names);
+                if (adding.length > 0) apply([...names, ...adding]);
+            } catch (error) {
+                undo();
+                throw error;
+            }
             if (adding.length === 0) {
                 console.log(`"${name}" is already installed.`);
                 break;
             }
-            apply([...names, ...adding]);
             for (const module of adding.filter((module) => module !== name)) {
                 console.log(`Installed "${module}", which "${name}" requires.`);
             }
@@ -261,9 +293,54 @@ try {
             console.log(`Modules: ${names.length ? names.join(', ') : 'none'}.`);
             break;
         }
+        case 'update': {
+            requireName();
+            const from = sourceOf(root, name);
+            if (!from)
+                throw new Error(`"${name}" wasn't fetched from a repository, so there's nothing to update it from.`);
+            const changed = execFileSync('git', ['status', '--porcelain', '--', join('modules', name)], {
+                encoding: 'utf8',
+            });
+            if (changed.trim() !== '') {
+                throw new Error(`modules/${name} has uncommitted changes; commit or undo them first.`);
+            }
+            const source = extra ? `${from.source.split('#')[0]}#${extra}` : from.source;
+            const before = manifest(root, name).version;
+            console.log(`Fetching ${source}…`);
+            const { commit } = fetchModule(root, source, { replace: true });
+            try {
+                if (listed(root).includes(name)) apply(listed(root));
+            } catch (error) {
+                execFileSync('git', ['checkout', '--', join('modules', name)]);
+                throw error;
+            }
+            console.log(
+                commit === from.commit
+                    ? `"${name}" is up to date (${before}).`
+                    : `Updated "${name}" from ${before} to ${manifest(root, name).version} (commit ${commit.slice(0, 12)}). ` +
+                          'Review the changes with git diff before committing.',
+            );
+            break;
+        }
+        case 'search': {
+            const words = process.argv.slice(3).join(' ').toLowerCase();
+            const on = new Set(listed(root));
+            const found = registry(root).filter((entry) =>
+                `${entry.name} ${entry.description}`.toLowerCase().includes(words),
+            );
+            if (found.length === 0)
+                console.log(`No module in modules.registry.json matches${words ? ` "${words}"` : ''}.`);
+            for (const entry of found) {
+                const state = on.has(entry.name) ? 'installed' : `npm run module:add ${entry.name}`;
+                console.log(`${on.has(entry.name) ? '●' : '○'} ${entry.name}  ${state}
+    ${entry.description}
+    ${entry.source}`);
+            }
+            break;
+        }
         default:
             console.error(
-                'Usage: npm run module:list | module:add <name> | module:remove <name> | module:preset [name] | module:set <a,b,c>',
+                'Usage: npm run module:list | module:add <name or github:owner/repo> | module:remove <name> | module:update <name> [ref] | module:search [words] | module:preset [name] | module:set <a,b,c>',
             );
             process.exit(1);
     }
