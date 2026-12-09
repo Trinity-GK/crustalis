@@ -63,7 +63,11 @@ function regenerate() {
     }
 }
 
-/** The site's module dependencies, between the `# modules-begin` and `# modules-end` lines. */
+/**
+ * The site's module dependencies, between the `# modules-begin` and `# modules-end` lines, and the
+ * workspace's `default-members`: the kernel, the site and the installed modules, so `cargo build`
+ * and `cargo test` cover those (unit tests included) and leave removed ones alone.
+ */
 function syncCargo(names) {
     const path = join(root, 'Cargo.toml');
     const source = readFileSync(path, 'utf8');
@@ -75,7 +79,13 @@ function syncCargo(names) {
         process.exit(1);
     }
     const lines = names.map((module) => `cms-module-${module} = { path = "modules/${module}" }`);
-    const next = text.replace(block, ['# modules-begin', ...lines, '# modules-end'].join('\n'));
+    const members = ['.', 'crates/cms-kernel', ...names.map((module) => `modules/${module}`)];
+    const next = text
+        .replace(block, ['# modules-begin', ...lines, '# modules-end'].join('\n'))
+        .replace(
+            /^default-members = \[.*\]$/m,
+            `default-members = [${members.map((member) => JSON.stringify(member)).join(', ')}]`,
+        );
     if (next !== text) writeFileSync(path, next.replaceAll('\n', newline));
 }
 

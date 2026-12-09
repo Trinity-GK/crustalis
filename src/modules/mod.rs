@@ -43,7 +43,23 @@ pub struct Registry {
 static REGISTRY: OnceLock<Registry> = OnceLock::new();
 
 /// Register the site's modules. The first registration wins, so tests can build many applications.
+/// Each module's `name()` must be its folder's (the manifest's) name, and unique: config, routes,
+/// translations and settings are all found by it, so a mismatch would quietly lose them.
 pub fn install(registry: Registry) {
+    // build.rs lists the modules and their manifests in the same order.
+    for (index, module) in registry.modules.iter().enumerate() {
+        let name = module.name();
+        if let Some((folder, _)) = registry.manifests.get(index) {
+            assert_eq!(
+                *folder, name,
+                "Module::name() of modules/{folder} must return its folder's name"
+            );
+        }
+        assert!(
+            registry.modules[..index].iter().all(|earlier| earlier.name() != name),
+            "two modules are named \"{name}\""
+        );
+    }
     let _ = REGISTRY.set(registry);
 }
 
@@ -86,8 +102,6 @@ pub trait Module: Sync {
         None
     }
 
-    /// Origins the module's pages load from or send to, added to the content security policy of
-    /// `bundle`. Only `https://` origins are accepted; anything else is ignored with a warning.
     /// Middleware for every web request, run right after the site is resolved, so it wraps the
     /// account check, imported redirects, the locale, Inertia and the handler (src/app.rs).
     /// Installed modules add theirs whether they're on or not, so each middleware checks for itself.
@@ -131,15 +145,18 @@ pub trait Module: Sync {
         None
     }
 
-    /// Tags for the `<head>` of every page of `bundle`, such as a web app manifest link: fixed HTML
-    /// the module writes, never built from input. Only added while the module is switched on.
     /// Routes under `/api`, on the services `role` serves, like [`Module::routes`] for the web.
     fn api_routes(&self, _route: &mut Router, _role: AppRole) {}
 
+    /// Tags for the `<head>` of every page of `bundle`, such as a web app manifest link: fixed HTML
+    /// the module writes, never built from input. Only added while the module is switched on.
     fn head(&self, _bundle: Bundle) -> &'static str {
         ""
     }
 
+    /// Origins the module's pages load from or send to, added to the content security policy of
+    /// `bundle` while the module is switched on. Only `https://host`, `https://host:port` and
+    /// `https://*.domain.tld` are accepted; anything else is left out with a warning.
     fn csp(&self, _bundle: Bundle) -> Csp {
         Csp::default()
     }
@@ -199,10 +216,10 @@ pub trait Module: Sync {
     }
 }
 
-/// What [`Module::page_section`] returns: `Box::pin(async move { … })`.
 /// Work a hook does that yields nothing, such as [`Module::forget`].
 pub type Task<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<()>> + Send + 'a>>;
 
+/// What [`Module::page_section`] and other data hooks return: `Box::pin(async move { … })`.
 pub type SectionFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<Value>>> + Send + 'a>>;
 
 /// A problem a module finds in its configuration, such as `Check::error("REVIEWS_API_KEY is empty")`.

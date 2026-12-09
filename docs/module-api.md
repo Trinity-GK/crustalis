@@ -8,7 +8,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 
 **Files and commands**
 - `cms.modules.json`, and the manifest fields `name`, `description`, `version`, `cms`, `bundles`, `env`, `tables`, `requires` and `conflicts`.
-- A module's folder layout: `src/lib.rs` with `pub static MODULE`, `database/migrations/`, `lang/<locale>/{site,admin,server}.json` and `tests/mod.rs`.
+- A module's folder layout: `Cargo.toml` (the crate `cms-module-<name>`), `src/lib.rs` with `pub static MODULE` whose `name()` is the folder's name, `database/migrations/`, `lang/<locale>/{site,admin,server}.json` and `tests/mod.rs`.
 - `npm run module:add`, `module:remove`, `module:list`, `module:preset`, `setup` and `make:module`, and the presets `minimal` and `everything`. The contents of `blog` and `site` may grow in a minor release.
 
 **The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
@@ -23,13 +23,16 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 
 **Kernel items** (`cms_kernel::…`)
-- The types the hooks use: `modules::{Setting, Check, Level, Csp, Block, SectionFuture, Task, Card}`, `modules::settings::{Kind, of}` and `modules::page_fields::of`.
-- **Core models:** `User`, `Role`, `Permission`, `Site`, `Page`, `PageStatus`, `Media`, `Tag` and `AuditLog`, their factories and policies, and the columns they have in 1.0.
+- The types the hooks use: `modules::{Setting, Check, Level, Csp, Block, Fields, escape, Content, Problem, SectionFuture, Task, Card}`, `modules::settings::{Kind, ModuleSettings, of}` and `modules::page_fields::of`.
+- **Core models:** `User`, `Role`, `Permission`, `Site`, `Page`, `PageStatus`, `Media`, `Tag` and `AuditLog`, their factories and policies, and the columns they have in 1.0. `User::verified_email()` is how a module matches data it keeps by email address. `models::page_path` gives a page's path.
 - **Events:** the account events (`Registered`, `Login`, `Logout`, `PasswordChanged` and the others in [src/events/mod.rs](../src/events/mod.rs)), and the content events `ContentChanged`, `PageSaved` and `PageWentLive`. Also the `emit!` macro.
-- **Route guards:** `http::middleware::{require_permission, require_verified_email, require_staff_two_factor, require_password}`, and `http::precognition`.
+- **Route guards:** `http::middleware::{require_permission, require_verified_email, require_staff_two_factor, require_password}`, `http::precognition`, and `routes::channels::is_staff` for broadcast channels.
+- **Rendering:** `http::handlers::pages::render_preview`, which renders a page as the site would (the previews module's links).
 - **Configuration:** `config::cms::AppRole` and the times in `config::schedule::ScheduleConfig`.
-- **Helpers:** `support::i18n` (`Bundle`, `translate`), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::markdown`, `support::fingerprint` and `support::content_cache`.
-- **Testing:** `app::testing::{configure, with_module, staff_with, sudo, set_module_setting}`.
+- **Helpers:** `support::i18n` (`Bundle`, `translate`), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::markdown`, `support::fingerprint`, `support::content_cache`, `support::content_types` (posts and other content types), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
+
+**Testing** (the site crate, `app::…`)
+- `app::testing::{configure, with_module, staff_with, sudo, set_module_setting}`. These install the site's modules in every test application; the kernel's own `cms_kernel::testing` has none, so module tests use `app::testing`.
 
 **Frontend**
 - Pages in `resources/js/<bundle>/pages/`.
@@ -45,15 +48,15 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 ## Provisional
 
 These are still in the kernel and may become modules in 1.x. A minor release may move or change them, and the CHANGELOG then says how to update. When a feature becomes a module, it's installed by default, so a site keeps it:
-- **Features:** SEO and the sitemap, search, feeds, menus, Open Graph images, third-party scripts and consent, social login, magic links, passkeys, and the core's own content checks.
-- **Their models and helpers:** `MenuItem`, `Passkey`, `SocialAccount`, `ThirdPartyScript`, `support::{seo, og_images, menus, feeds, consent, content_checks}`.
+- **Features:** SEO and the sitemap, search, feeds, menus, Open Graph images, third-party scripts and consent, social login, magic links, passkeys, fonts and icons, image providers, and the core's own content checks.
+- **Their models and helpers:** `MenuItem`, `Passkey`, `SocialAccount`, `ThirdPartyScript`, `support::{seo, og_images, menus, feeds, consent, fonts, content_icons, image_providers}` and the core's checks in `support::content_checks` (its `Content` and `Problem` types are stable, above).
 - **Other models:** the page models besides `Page` (revisions, locks, translations, changes), and the media folders.
 
 A module that needs one of these should say so in its README.
 
 ## Not part of the API
 
-- Anything else under `cms_kernel::`, such as the kernel's handlers, its other `support` helpers, and `routes`.
+- Anything else under `cms_kernel::`, such as the kernel's other handlers, its other `support` helpers, and `routes`.
 - Core Vue pages and components, and core route names.
 - The exact HTML of core pages.
 

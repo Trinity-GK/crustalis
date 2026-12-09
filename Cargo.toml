@@ -1,7 +1,28 @@
 [workspace]
 resolver = "3"
 members = [".", "crates/cms-kernel", "modules/*"]
-default-members = [".", "crates/cms-kernel", "modules/*"]
+# The kernel, the site and the installed modules (`npm run module:add/remove` keep this in step with
+# cms.modules.json): a removed module stays in modules/ without being built or tested, so one that
+# no longer compiles can be removed until it's fixed.
+default-members = [
+    ".",
+    "crates/cms-kernel",
+    "modules/examples",
+    "modules/forms",
+    "modules/newsletter",
+    "modules/comments",
+    "modules/csp_reports",
+    "modules/analytics",
+    "modules/link_checker",
+    "modules/redirects",
+    "modules/import",
+    "modules/calendar",
+    "modules/previews",
+    "modules/contact",
+    "modules/webhooks",
+    "modules/web_app",
+    "modules/api",
+]
 
 [workspace.package]
 version = "1.0.0"

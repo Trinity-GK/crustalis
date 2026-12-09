@@ -16,6 +16,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Changed
 
+- Only installed modules are built and tested: `module:add` and `module:remove` keep the workspace's `default-members` in step with `cms.modules.json`, so a removed module that no longer compiles doesn't break the build.
+- The app refuses to start if a module's `Module::name()` differs from its folder's name or repeats another's, instead of quietly losing its settings and translations.
 - Deleting an account, by its owner or by an admin under Admin → Users, now deletes what every installed module keeps about the person and their sessions on every device, in one transaction with the account. Admin deletions used to leave module data (comments, contact messages, a newsletter subscription) behind.
 - Editing a role keeps permission keys this install doesn't know, such as a removed module's, so adding the module back restores the grants.
 - The headless API is a module, `api`, installed by default: personal access tokens, `/api/me`, `/api/pages`, `/api/openapi.json` and `/api/docs`. `API_ENABLED=false` switches it off (`/api/version` stays). In the data export, API tokens moved from `api_tokens` to `modules.api`.
