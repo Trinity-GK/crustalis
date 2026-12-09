@@ -500,3 +500,25 @@ async fn mcp_17_pruning_clears_expired_tokens_and_unused_apps(app: Application) 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn mcp_18_one_refresh_token_sent_twice_at_once_is_reuse(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let client_id = register(&app).await;
+    let code = approve(&app, &admin, &client_id, false).await;
+    let tokens = exchange(&app, &client_id, &code, VERIFIER).await.assert_ok().json();
+    let refresh = tokens["refresh_token"].as_str().unwrap();
+    let form = [("grant_type", "refresh_token"), ("refresh_token", refresh), ("client_id", &client_id)];
+
+    let (first, second) = tokio::join!(
+        app.post("/api/oauth/token").form(form).into_future(),
+        app.post("/api/oauth/token").form(form).into_future(),
+    );
+    let answers = [first.json(), second.json()];
+
+    assert_eq!(answers.iter().filter(|answer| answer["access_token"].is_string()).count(), 1);
+    assert_eq!(answers.iter().filter(|answer| answer["error"] == "invalid_grant").count(), 1);
+    assert_eq!(McpConnection::query().count().await?, 0, "the reuse ends the connection");
+
+    Ok(())
+}
