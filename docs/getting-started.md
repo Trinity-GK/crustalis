@@ -8,18 +8,24 @@
 
 ## A new site from the CMS
 
-Each site is its own repository, cloned from this one. Updates still flow in from here:
+Each site is its own repository, cloned from this one, and takes in CMS updates from here:
+
+```sh
+npx github:michael-trinity/create-cms my-site
+```
+
+[create-cms](https://github.com/michael-trinity/create-cms) asks for the preset and the site's GitHub repository, or takes `--preset blog --repo your-org/my-site` (`--no-github` to skip the repository). It clones the CMS, keeps it as the `upstream` remote (fetch only, so a site's changes never go back by mistake), makes the site's private repository, and runs `npm install` and `npm run setup`. Then `cargo run -- user:create-admin` and `npm run dev`.
+
+By hand, that is:
 
 ```sh
 git clone https://github.com/michael-trinity/laravel-rust-cms.git my-site
 cd my-site
-git remote rename origin upstream              # the CMS: fetch updates from it
-git remote set-url --push upstream DISABLED    # never push a site's changes back by mistake
-gh repo create your-org/my-site --private --source . --push   # the site's own repository
+git remote rename origin upstream
+git remote set-url --push upstream DISABLED
+gh repo create your-org/my-site --private --source . --push
 npm install
 npm run setup                                  # pick a preset: minimal, blog, site or everything
-cargo run -- user:create-admin
-npm run dev
 ```
 
 `npm run setup` makes the `.env` with a new `APP_KEY`, installs the preset's modules and runs the migrations. Set `APP_NAME` in `.env`. Put the site's own code in its own modules (`npm run make:module`) and in `resources/`, and leave the kernel alone: then updates merge cleanly.
