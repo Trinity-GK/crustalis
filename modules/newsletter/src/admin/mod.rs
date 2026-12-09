@@ -5,8 +5,8 @@ pub mod deliveries;
 pub mod subscribers;
 pub mod transfers;
 
-use crate::models::User;
-use crate::support::audit::Entry;
+use cms_kernel::models::User;
+use cms_kernel::support::audit::Entry;
 
 async fn record(user: &User, event: &'static str, description: String, subject: Option<(&'static str, u64)>) {
     let mut entry = Entry::new(event, description).by(user.id);

@@ -6,12 +6,12 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::precognition;
-use crate::models::User;
-use crate::modules::newsletter::delivery::recipients;
-use crate::modules::newsletter::models::Campaign;
-use crate::support::i18n::LocaleConfig;
-use crate::support::markdown;
+use crate::delivery::recipients;
+use crate::models::Campaign;
+use cms_kernel::http::precognition;
+use cms_kernel::models::User;
+use cms_kernel::support::i18n::LocaleConfig;
+use cms_kernel::support::markdown;
 
 #[laravel::input]
 #[validate(authenticated)]

@@ -5,8 +5,8 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::User;
-use crate::modules::newsletter::models::{Status, Subscriber};
+use crate::models::{Status, Subscriber};
+use cms_kernel::models::User;
 
 #[laravel::query]
 pub struct SubscriberFilters {

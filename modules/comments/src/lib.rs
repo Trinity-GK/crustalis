@@ -19,14 +19,14 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::config::cms::AppRole;
-use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
-use crate::models::{Page, Permission};
-use crate::modules::comments::models::CommentView;
-use crate::modules::{Module, SectionFuture, Setting, page_fields, settings};
-use crate::support::content_types;
-use crate::support::i18n::Bundle;
-use crate::support::{honeypot, turnstile};
+use crate::models::CommentView;
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use cms_kernel::models::{Page, Permission};
+use cms_kernel::modules::{Module, SectionFuture, Setting, page_fields, settings};
+use cms_kernel::support::content_types;
+use cms_kernel::support::i18n::Bundle;
+use cms_kernel::support::{honeypot, turnstile};
 
 pub static MODULE: Comments = Comments;
 

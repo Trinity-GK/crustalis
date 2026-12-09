@@ -68,11 +68,14 @@ const imports = [
     'use laravel::prelude::*;',
     admin && 'use serde_json::json;',
     '',
-    'use crate::config::cms::AppRole;',
-    admin && 'use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};',
-    admin && 'use crate::models::Permission;',
-    block ? 'use crate::modules::{Block, Fields, Module, Setting, escape};' : 'use crate::modules::{Module, Setting};',
-    admin && 'use crate::support::i18n::Bundle;',
+    'use cms_kernel::config::cms::AppRole;',
+    admin &&
+        'use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};',
+    admin && 'use cms_kernel::models::Permission;',
+    block
+        ? 'use cms_kernel::modules::{Block, Fields, Module, Setting, escape};'
+        : 'use cms_kernel::modules::{Module, Setting};',
+    admin && 'use cms_kernel::support::i18n::Bundle;',
 ].filter((line) => line !== false);
 
 const routes = [
@@ -103,6 +106,30 @@ const routes = [
     .join('\n');
 
 create(
+    `${dir}/Cargo.toml`,
+    `[package]
+name = "cms-module-${name}"
+description = ${JSON.stringify(description)}
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+# The module's tests run inside the site (tests/modules.rs), where the app with every module exists.
+autotests = false
+
+[dependencies]
+cms-kernel.workspace = true
+laravel-rust.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+ts-rs.workspace = true
+`,
+);
+
+create(
     `${dir}/src/lib.rs`,
     `//! ${description}
 //! Scaffolded by \`npm run make:module\`; see docs/modules.md. Off with \`${ENV}=false\`, removed with
@@ -123,7 +150,7 @@ pub const MANAGE: Permission = Permission::Module("${name}.manage");
 `
         : ''
 }
-/// Staff change these under Admin → Settings → ${Title}; read them with \`crate::modules::settings::of\`.
+/// Staff change these under Admin → Settings → ${Title}; read them with \`cms_kernel::modules::settings::of\`.
 const SETTINGS: &[Setting] = &[Setting::text("heading", "Heading").default("${Title}")];
 ${
     block
@@ -186,7 +213,7 @@ ${
     }
 
     // Configuration problems, reported at startup, by \`doctor\` and on Admin → System. An error
-    // fails \`doctor\`. For example, with \`Check\` imported from crate::modules:
+    // fails \`doctor\`. For example, with \`Check\` imported from cms_kernel::modules:
     //
     // fn checks(&self, config: &Config) -> Vec<Check> {
     //     match config.section::<${Name}Config>().api_key.is_empty() {
@@ -223,13 +250,13 @@ if (site) {
         `${dir}/src/site.rs`,
         `use laravel::inertia::{self, Page, props};
 
-use crate::support::seo;
+use cms_kernel::support::seo;
 
 /// The public page at \`/${slug}\`.
 pub async fn index() -> laravel::Result<Page> {
     // The title and description search engines see, rendered on the server.
     seo::describe("${Title}", None).await?;
-    let settings = crate::modules::settings::of("${name}".to_owned()).await?;
+    let settings = cms_kernel::modules::settings::of("${name}".to_owned()).await?;
 
     Ok(inertia::render("${name}/Index", props! { "heading" => settings.text("heading") }))
 }
@@ -244,7 +271,7 @@ if (admin) {
 
 /// The staff page at \`/admin/${slug}\`.
 pub async fn index() -> laravel::Result<Page> {
-    let settings = crate::modules::settings::of("${name}".to_owned()).await?;
+    let settings = cms_kernel::modules::settings::of("${name}".to_owned()).await?;
 
     Ok(inertia::render("admin/${name}/Index", props! { "heading" => settings.text("heading") }))
 }

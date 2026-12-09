@@ -4,6 +4,9 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 
 ## Project Layout
 
+The repository is a Cargo workspace: the kernel (`crates/cms-kernel`, whose code is in `src/`), one crate per module (`modules/<name>`), and the site (`app/`), which is the kernel plus the modules in `cms.modules.json`. Tests and `#[laravel::test]` use the site's library, `app`, which re-exports the kernel. Features move out of the kernel into modules over time (see `docs/modules.md`).
+
+- `app/` — The site crate: `main.rs`, and `lib.rs`, which installs the modules and re-exports the kernel as `app::…`.
 - `src/app.rs` — Application configuration (`Application::configure()`), migrations, auth, routing, and middleware.
 - `src/routes/` — Route definitions (`web.rs`, `api.rs`, `channels.rs`).
 - `src/http/handlers/` — Request handlers organized by resource.
@@ -12,7 +15,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/config/` — Application configuration structs.
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.
-- `src/modules/` & `modules/` — The module system and the optional modules it compiles in, listed in `cms.modules.json` (see `docs/modules.md`).
+- `src/modules/` & `modules/` — The module system, and the modules: crates (`cms-module-<name>`) that use the kernel as `cms_kernel::…`, installed by `cms.modules.json` (see `docs/modules.md`).
 - `database/migrations/` — SQL migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).

@@ -5,8 +5,14 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
-// Core handlers, and handlers in modules (`app::modules::<name>::…`, named `<name>.…`).
-const PREFIXES = ['app::http::handlers::', 'app::modules::'];
+// Kernel handlers (`cms_kernel::http::handlers::…`), and handlers in module crates
+// (`cms_module_<name>::…`, named `<name>.…`).
+function routeName(handler) {
+    const kernel = 'cms_kernel::http::handlers::';
+    if (handler.startsWith(kernel)) return handler.slice(kernel.length).replaceAll('::', '.');
+    const module = /^cms_module_(\w+?)::(.+)$/.exec(handler);
+    return module ? `${module[1]}.${module[2].replaceAll('::', '.')}` : null;
+}
 
 const json = execFileSync(
     'cargo',
@@ -22,10 +28,8 @@ const json = execFileSync(
 const routes = new Map();
 
 for (const route of JSON.parse(json)) {
-    const prefix = PREFIXES.find((candidate) => route.handler.startsWith(candidate));
-    if (!prefix) continue;
-
-    const name = route.handler.slice(prefix.length).replaceAll('::', '.');
+    const name = routeName(route.handler);
+    if (!name) continue;
     const methods = route.methods.filter((method) => method !== 'HEAD');
     const uri = route.uri.replace(/\{(\w+):\w+\}/g, '{$1}');
 

@@ -9,12 +9,12 @@ use laravel::prelude::*;
 use laravel::validation::{InvalidInput, invalid};
 use serde_json::{Map, Value, json};
 
-use crate::mail::ContactMessageEmail;
-use crate::models::ContactMessage;
-use crate::modules::forms::admin::is_email;
-use crate::modules::forms::models::{FieldKind, Form, FormField};
-use crate::support::i18n::{self, LocaleConfig};
-use crate::support::{honeypot, seo, settings};
+use crate::admin::is_email;
+use crate::models::{FieldKind, Form, FormField};
+use cms_kernel::mail::ContactMessageEmail;
+use cms_kernel::models::ContactMessage;
+use cms_kernel::support::i18n::{self, LocaleConfig};
+use cms_kernel::support::{honeypot, seo, settings};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -83,7 +83,7 @@ pub async fn store(Params(slug): Params<String>, Valid(input): Valid<Submission>
     if !recipients.is_empty() {
         let site = settings::current().await?;
         let admin_url = laravel::config()
-            .section::<crate::config::cms::Cms>()
+            .section::<cms_kernel::config::cms::Cms>()
             .admin_url
             .clone()
             .unwrap_or_default();

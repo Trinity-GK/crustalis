@@ -28,8 +28,35 @@ pub use crate::support::blocks::{Block, Fields, escape};
 pub use crate::support::content_checks::{Content, Problem};
 pub use settings::Setting;
 
-// Written by build.rs: `pub mod <name>;` per installed module, `INSTALLED` and `PAGES`.
-include!(concat!(env!("OUT_DIR"), "/modules.rs"));
+/// The modules compiled into the site, handed over by the app crate before the application starts
+/// (its build.rs writes the list from cms.modules.json). The kernel alone has none.
+pub struct Registry {
+    pub modules: &'static [&'static dyn Module],
+    /// Each module's `module.json`, by name.
+    pub manifests: &'static [(&'static str, &'static str)],
+    /// Each module page's Vite entry: bundle, component and entry path.
+    pub pages: &'static [(&'static str, &'static str, &'static str)],
+}
+
+static REGISTRY: OnceLock<Registry> = OnceLock::new();
+
+/// Register the site's modules. The first registration wins, so tests can build many applications.
+pub fn install(registry: Registry) {
+    let _ = REGISTRY.set(registry);
+}
+
+fn registry() -> &'static Registry {
+    REGISTRY.get_or_init(|| Registry {
+        modules: &[],
+        manifests: &[],
+        pages: &[],
+    })
+}
+
+/// Each installed module's `module.json`, by name.
+pub fn manifests() -> &'static [(&'static str, &'static str)] {
+    registry().manifests
+}
 
 /// What a module adds to the core. Every method has a default, so a module implements only what it uses.
 pub trait Module: Sync {
@@ -172,7 +199,7 @@ impl std::fmt::Display for ModuleCheck {
 
 /// What the enabled modules' [`Module::content_checks`] find in a page or entry.
 pub fn content_problems(content: &Content, config: &Config) -> Vec<Problem> {
-    INSTALLED
+    installed()
         .iter()
         .filter(|module| module.enabled(config))
         .flat_map(|module| module.content_checks(content))
@@ -181,7 +208,7 @@ pub fn content_problems(content: &Content, config: &Config) -> Vec<Problem> {
 
 /// Every installed module's checks; a switched-off module gets one note instead.
 pub fn checks(config: &Config) -> Vec<ModuleCheck> {
-    checks_of(INSTALLED, config)
+    checks_of(installed(), config)
 }
 
 fn checks_of(modules: &[&dyn Module], config: &Config) -> Vec<ModuleCheck> {
@@ -243,7 +270,7 @@ pub fn block_classes() -> &'static [(&'static str, Vec<&'static str>)] {
 
 fn declared_blocks() -> &'static [(&'static str, Block)] {
     static BLOCKS: OnceLock<Vec<(&'static str, Block)>> = OnceLock::new();
-    BLOCKS.get_or_init(|| collect_blocks(INSTALLED))
+    BLOCKS.get_or_init(|| collect_blocks(installed()))
 }
 
 fn collect_blocks(modules: &[&dyn Module]) -> Vec<(&'static str, Block)> {
@@ -282,7 +309,7 @@ pub struct ModulePermission {
 /// Every installed module's permissions, in module order; the badly named ones left out.
 pub fn permissions() -> &'static [ModulePermission] {
     static PERMISSIONS: OnceLock<Vec<ModulePermission>> = OnceLock::new();
-    PERMISSIONS.get_or_init(|| declared_permissions(INSTALLED))
+    PERMISSIONS.get_or_init(|| declared_permissions(installed()))
 }
 
 /// The module permission keyed `key`, if an installed module declares it.
@@ -340,7 +367,7 @@ pub fn title(name: &str) -> String {
 
 /// The installed module called `name`, if it has settings.
 pub fn with_settings(name: &str) -> Option<&'static dyn Module> {
-    INSTALLED
+    installed()
         .iter()
         .copied()
         .find(|module| module.name() == name && !module.settings().is_empty())
@@ -348,7 +375,7 @@ pub fn with_settings(name: &str) -> Option<&'static dyn Module> {
 
 /// The installed modules with settings, for the links on Admin → Settings.
 pub fn all_with_settings() -> Vec<&'static dyn Module> {
-    INSTALLED
+    installed()
         .iter()
         .copied()
         .filter(|module| !module.settings().is_empty())
@@ -390,17 +417,17 @@ impl Csp {
 
 /// Every installed module, in `cms.modules.json` order.
 pub fn installed() -> &'static [&'static dyn Module] {
-    INSTALLED
+    registry().modules
 }
 
 /// Whether the module called `name` is compiled in.
 pub fn is_installed(name: &str) -> bool {
-    INSTALLED.iter().any(|module| module.name() == name)
+    installed().iter().any(|module| module.name() == name)
 }
 
 /// The installed modules that are switched on in `config`.
 pub fn enabled(config: &Config) -> Vec<&'static dyn Module> {
-    INSTALLED
+    installed()
         .iter()
         .copied()
         .filter(|module| module.enabled(config))
@@ -433,7 +460,7 @@ pub fn channels(channels: &mut Channels, modules: &[&'static dyn Module]) {
 
 /// The `modules` shared prop: each module's props under its name.
 pub fn props(bundle: Bundle) -> Map<String, Value> {
-    INSTALLED
+    installed()
         .iter()
         .filter_map(|module| Some((module.name().to_owned(), module.props(bundle)?)))
         .collect()
@@ -442,7 +469,7 @@ pub fn props(bundle: Bundle) -> Map<String, Value> {
 /// Every module's origins for `bundle`, checked and de-duplicated.
 pub fn csp(bundle: Bundle) -> Csp {
     let mut merged = Csp::default();
-    for module in INSTALLED {
+    for module in installed() {
         let mut csp = module.csp(bundle);
         csp.keep_https_origins(module.name());
         merged.extend(csp);
@@ -455,7 +482,7 @@ pub fn csp(bundle: Bundle) -> Csp {
 /// views can preload it like a core page.
 pub fn pages() -> Value {
     let mut bundles = Map::new();
-    for (bundle, component, entry) in PAGES {
+    for (bundle, component, entry) in registry().pages {
         bundles
             .entry(*bundle)
             .or_insert_with(|| Value::Object(Map::new()))

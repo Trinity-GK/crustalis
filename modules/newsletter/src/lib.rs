@@ -18,12 +18,12 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::config::cms::AppRole;
-use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
-use crate::http::precognition::precognitive;
-use crate::models::Permission;
-use crate::modules::{Block, Fields, Module, escape};
-use crate::support::i18n::{self, Bundle};
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use cms_kernel::http::precognition::precognitive;
+use cms_kernel::models::Permission;
+use cms_kernel::modules::{Block, Fields, Module, escape};
+use cms_kernel::support::i18n::{self, Bundle};
 
 pub static MODULE: Newsletter = Newsletter;
 

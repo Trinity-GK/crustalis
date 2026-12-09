@@ -6,8 +6,8 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::User;
-use crate::modules::examples::{ANNOUNCE, ExampleAnnouncement, ExampleMessage};
+use crate::{ANNOUNCE, ExampleAnnouncement, ExampleMessage};
+use cms_kernel::models::User;
 
 #[laravel::input]
 #[validate(authenticated)]

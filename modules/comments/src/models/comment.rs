@@ -3,7 +3,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::modules::comments::markdown;
+use crate::markdown;
 
 /// A comment under a page (a post, usually), or a reply to one: replies go one level deep. It's
 /// shown once approved, by a moderator or automatically for someone already approved before.

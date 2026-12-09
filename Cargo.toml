@@ -1,16 +1,17 @@
-[package]
-name = "laravel-rust-cms"
+[workspace]
+resolver = "3"
+members = [".", "crates/cms-kernel", "modules/*"]
+default-members = [".", "crates/cms-kernel", "modules/*"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 publish = false
 license-file = "LICENSE.md"
 
-# Keep `app` as the library name when renaming the package.
-[lib]
-name = "app"
-
-[dependencies]
+[workspace.dependencies]
+cms-kernel = { path = "crates/cms-kernel" }
 ammonia = "4.2.6"
 constant_time_eq = "0.6"
 aes-gcm = "0.11"
@@ -49,6 +50,67 @@ quick-xml = "0.38"
 zip = { version = "4", default-features = false, features = ["deflate"] }
 futures-util = { version = "0.3.34", default-features = false }
 scraper = "0.29.0"
+
+# The site: the kernel plus the modules listed in cms.modules.json (build.rs wires them up).
+[package]
+name = "laravel-rust-cms"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+
+# `app` is the library the tests and `#[laravel::test]` use; it re-exports the kernel and modules.
+[lib]
+name = "app"
+path = "app/lib.rs"
+
+[[bin]]
+name = "laravel-rust-cms"
+path = "app/main.rs"
+
+[dependencies]
+cms-kernel.workspace = true
+laravel-rust.workspace = true
+mimalloc.workspace = true
+# Modules (kept in step with cms.modules.json by `npm run module:add/remove`).
+# modules-begin
+cms-module-examples = { path = "modules/examples" }
+cms-module-forms = { path = "modules/forms" }
+cms-module-newsletter = { path = "modules/newsletter" }
+cms-module-comments = { path = "modules/comments" }
+# modules-end
+
+[dev-dependencies]
+ammonia.workspace = true
+constant_time_eq.workspace = true
+aes-gcm.workspace = true
+base64.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+hmac.workspace = true
+image.workspace = true
+inertia_core.workspace = true
+laravel-rust.workspace = true
+percent-encoding.workspace = true
+pulldown-cmark.workspace = true
+resvg.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+totp-rs.workspace = true
+tracing.workspace = true
+ts-rs.workspace = true
+url.workspace = true
+webauthn_rp.workspace = true
+htmd.workspace = true
+quick-xml.workspace = true
+zip.workspace = true
+futures-util.workspace = true
+scraper.workspace = true
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [build-dependencies]

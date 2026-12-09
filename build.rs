@@ -1,8 +1,9 @@
-//! Compiles the installed modules into the app. `cms.modules.json` lists them; each lives in
-//! `modules/<name>/` with a `module.json` manifest. This checks every manifest (a module made for
-//! another CMS version fails the build), then writes the registry `src/modules/mod.rs` includes and
-//! the test crate `tests/modules.rs` includes. A module with `database/migrations` gets them run
-//! with the core's. `npm run module:add` and `module:remove` edit the list.
+//! Wires the installed modules into the site. `cms.modules.json` lists them; each is a crate in
+//! `modules/<name>/` (`cms-module-<name>`, a dependency in Cargo.toml) with a `module.json` manifest.
+//! This checks every manifest (a module made for another CMS version fails the build), then writes
+//! the registry `app/lib.rs` hands the kernel and the list `tests/modules.rs` includes. A module with
+//! `database/migrations` gets them run with the kernel's. `npm run module:add` and `module:remove`
+//! edit the list and the dependencies.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -10,9 +11,8 @@ use std::path::{Path, PathBuf};
 use std::{env, fs};
 
 fn main() {
-    println!("cargo::rerun-if-changed=database/migrations");
-    println!("cargo::rerun-if-changed=database/schema");
     println!("cargo::rerun-if-changed=cms.modules.json");
+    println!("cargo::rerun-if-changed=Cargo.toml");
     println!("cargo::rerun-if-changed=modules");
 
     let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -20,7 +20,10 @@ fn main() {
     let version = env::var("CARGO_PKG_VERSION").unwrap();
 
     let modules = installed(&root).unwrap_or_else(|error| fail(&error));
-    let mut registry = String::new();
+    let cargo = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    let mut registry = String::from(
+        "/// The kernel's module API, and each installed module under its name.\npub mod modules {\n    pub use cms_kernel::modules::*;\n",
+    );
     let mut tests = String::new();
     let mut pages: BTreeMap<(String, String), String> = BTreeMap::new();
     let mut migrations = Vec::new();
@@ -41,19 +44,18 @@ fn main() {
             ));
         }
 
-        let lib = dir.join("src/lib.rs");
-        if !lib.is_file() {
-            fail(&format!("module `{name}` has no src/lib.rs"));
+        if !dir.join("Cargo.toml").is_file() || !dir.join("src/lib.rs").is_file() {
+            fail(&format!("module `{name}` needs a Cargo.toml and src/lib.rs"));
         }
-        writeln!(registry, "#[path = {:?}]\npub mod {name};", slashes(&lib)).unwrap();
+        if !cargo.contains(&format!("cms-module-{name} ")) {
+            fail(&format!(
+                "module `{name}` is in cms.modules.json but not a dependency in Cargo.toml. Add it with `npm run module:add {name}`."
+            ));
+        }
+        writeln!(registry, "    pub use cms_module_{name} as {name};").unwrap();
 
         if dir.join("database/migrations").is_dir() {
-            writeln!(
-                registry,
-                "laravel::db::migrations!(fn {name}_migrations = \"modules/{name}/database/migrations\");"
-            )
-            .unwrap();
-            migrations.push(format!("{name}_migrations()"));
+            migrations.push(name.clone());
         }
 
         let tests_dir = dir.join("tests");
@@ -87,9 +89,18 @@ fn main() {
         }
     }
 
+    writeln!(registry, "}}").unwrap();
+    for name in &migrations {
+        writeln!(
+            registry,
+            "laravel::db::migrations!(fn {name}_migrations = \"modules/{name}/database/migrations\");"
+        )
+        .unwrap();
+    }
+
     let list = modules
         .iter()
-        .map(|name| format!("&{name}::MODULE"))
+        .map(|name| format!("&modules::{name}::MODULE"))
         .collect::<Vec<_>>()
         .join(", ");
     writeln!(
@@ -103,7 +114,7 @@ fn main() {
         writeln!(registry, "    ({name:?}, include_str!({manifest:?})),").unwrap();
     }
     writeln!(registry, "];").unwrap();
-    writeln!(registry, "\nconst INSTALLED: &[&dyn Module] = &[{list}];").unwrap();
+    writeln!(registry, "\nconst INSTALLED: &[&dyn modules::Module] = &[{list}];").unwrap();
     writeln!(
         registry,
         "\n/// The Inertia pages modules add: (bundle, component, file for Vite)."
@@ -124,8 +135,8 @@ fn main() {
     writeln!(registry, "#[allow(unused_mut, clippy::let_and_return)]").unwrap();
     writeln!(registry, "pub fn migrations() -> laravel::db::Migrations {{").unwrap();
     writeln!(registry, "    let mut all = laravel::db::Migrations::default();").unwrap();
-    for call in &migrations {
-        writeln!(registry, "    all.add({call});").unwrap();
+    for name in &migrations {
+        writeln!(registry, "    all.add({name}_migrations());").unwrap();
     }
     writeln!(
         registry,

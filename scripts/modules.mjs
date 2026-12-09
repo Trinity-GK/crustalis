@@ -1,7 +1,8 @@
 // Switches modules on and off: `npm run module:list`, `npm run module:add <name>` and
-// `npm run module:remove <name>`. A module is a folder in modules/ (see docs/modules.md); adding it
-// lists it in cms.modules.json, which both the Rust build (build.rs) and Vite read, and appends its
-// settings to .env.example. Removing reverses both and leaves the folder, so it can be added again.
+// `npm run module:remove <name>`. A module is a crate in modules/ (see docs/modules.md); adding it
+// lists it in cms.modules.json, which both the Rust build (build.rs) and Vite read, makes it a
+// dependency of the site in Cargo.toml, and appends its settings to .env.example. Removing reverses
+// all three and leaves the folder, so it can be added again.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -48,6 +49,22 @@ function regenerate() {
         console.log(`Running scripts/${script}…`);
         execFileSync(process.execPath, [join(root, 'scripts', script)], { stdio: 'inherit' });
     }
+}
+
+/** The site's module dependencies, between the `# modules-begin` and `# modules-end` lines. */
+function syncCargo(names) {
+    const path = join(root, 'Cargo.toml');
+    const source = readFileSync(path, 'utf8');
+    const newline = source.includes('\r\n') ? '\r\n' : '\n';
+    const text = source.replaceAll('\r\n', '\n');
+    const block = /# modules-begin\n[\s\S]*?# modules-end/;
+    if (!block.test(text)) {
+        console.error('Cargo.toml has no `# modules-begin` / `# modules-end` block for the module dependencies.');
+        process.exit(1);
+    }
+    const lines = names.map((module) => `cms-module-${module} = { path = "modules/${module}" }`);
+    const next = text.replace(block, ['# modules-begin', ...lines, '# modules-end'].join('\n'));
+    if (next !== text) writeFileSync(path, next.replaceAll('\n', newline));
 }
 
 /** Formats the JSON this script wrote the way `npm run check` expects. */
@@ -109,6 +126,7 @@ try {
                 break;
             }
             writeList([...names, name]);
+            syncCargo([...names, name]);
             installed(root);
             syncTsconfig([...names, name]);
             format();
@@ -126,6 +144,7 @@ try {
             }
             const data = manifest(root, name);
             writeList(names.filter((module) => module !== name));
+            syncCargo(names.filter((module) => module !== name));
             syncTsconfig(names.filter((module) => module !== name));
             format();
             updateEnvExample(data, false);

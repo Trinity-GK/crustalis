@@ -5,7 +5,7 @@ use laravel::cache;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::modules::examples::ExampleClicked;
+use crate::ExampleClicked;
 
 const KEY: &str = "examples:clicks";
 
@@ -21,7 +21,7 @@ pub async fn index() -> laravel::Result<Page> {
 pub async fn store() -> laravel::Result<Redirect> {
     let clicks = cache::increment_or_add(KEY, 1, 7.days()).await?;
 
-    crate::emit!(ExampleClicked {
+    cms_kernel::emit!(ExampleClicked {
         clicks: clicks.unsigned_abs()
     });
 

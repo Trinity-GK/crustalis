@@ -9,10 +9,10 @@ use serde::Serialize;
 use serde_json::json;
 use ts_rs::TS;
 
-use crate::models::{Page as CmsPage, User};
-use crate::modules::comments::models::{Comment, Status};
-use crate::modules::comments::site::publish;
-use crate::support::audit::Entry;
+use crate::models::{Comment, Status};
+use crate::site::publish;
+use cms_kernel::models::{Page as CmsPage, User};
+use cms_kernel::support::audit::Entry;
 
 #[laravel::query]
 pub struct CommentFilters {

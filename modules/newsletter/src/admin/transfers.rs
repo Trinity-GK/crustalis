@@ -8,9 +8,9 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::User;
-use crate::modules::newsletter::models::{Status, Subscriber};
-use crate::support::i18n::LocaleConfig;
+use crate::models::{Status, Subscriber};
+use cms_kernel::models::User;
+use cms_kernel::support::i18n::LocaleConfig;
 
 const HEADER: &str = "email,locale,status,source,consented_at,confirmed_at,unsubscribed_at";
 const MAX_ROWS: usize = 50_000;
@@ -88,7 +88,7 @@ pub async fn import(
                 .unwrap_or_default()
         };
         let email = cell(Some(email_column)).to_lowercase();
-        if !crate::modules::newsletter::is_email(&email)
+        if !crate::is_email(&email)
             || Subscriber::first_where(Subscriber::email.eq(email.as_str()))
                 .await?
                 .is_some()
@@ -128,8 +128,8 @@ pub async fn import(
     .await;
     inertia::flash(
         "toast",
-        crate::support::i18n::translate_with(
-            &crate::support::i18n::current(),
+        cms_kernel::support::i18n::translate_with(
+            &cms_kernel::support::i18n::current(),
             "Added :added subscribers, skipped :skipped.",
             &[("added", &added.to_string()), ("skipped", &skipped.to_string())],
         ),

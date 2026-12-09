@@ -32,6 +32,9 @@ pub async fn show(Query(query): Query<ClockQuery>) -> Json<ServerClock> {
             false => format!("Hello, {name}, from Rust!"),
         },
         now: laravel::now().timestamp(),
-        role: laravel::config().section::<crate::config::cms::Cms>().app_role.clone(),
+        role: laravel::config()
+            .section::<cms_kernel::config::cms::Cms>()
+            .app_role
+            .clone(),
     })
 }

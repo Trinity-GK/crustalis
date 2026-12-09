@@ -5,8 +5,8 @@
 use laravel::inertia::{self, Page, props};
 use serde_json::json;
 
-use crate::models::{Media, Page as CmsPage};
-use crate::support::{markdown, responsive_images, seo};
+use cms_kernel::models::{Media, Page as CmsPage};
+use cms_kernel::support::{markdown, responsive_images, seo};
 
 pub async fn index() -> laravel::Result<Page> {
     // Crawlers and link previews read the server's <head>: set the title and description here, where
@@ -19,7 +19,7 @@ pub async fn index() -> laravel::Result<Page> {
     .await?;
 
     // The module's settings (Admin → Settings → Examples), with their defaults until saved.
-    let settings = crate::modules::settings::of("examples".to_owned()).await?;
+    let settings = cms_kernel::modules::settings::of("examples".to_owned()).await?;
 
     // Not `links`: that name is taken by a shared prop every page gets.
     let pages = CmsPage::live()
@@ -30,7 +30,7 @@ pub async fn index() -> laravel::Result<Page> {
     let mut recent: Vec<serde_json::Value> = Vec::with_capacity(pages.len());
     for page in pages {
         // The module's own page fields (the Examples section of the page form).
-        let fields = crate::modules::page_fields::of(page.id, "examples").await?;
+        let fields = cms_kernel::modules::page_fields::of(page.id, "examples").await?;
         recent.push(json!({
             "title": page.title,
             "url": format!("/pages/{}", page.address()),

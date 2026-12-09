@@ -14,12 +14,12 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::config::cms::AppRole;
-use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
-use crate::models::Permission;
-use crate::http::precognition::precognitive;
-use crate::modules::{Block, Fields, Module, escape};
-use crate::support::i18n::{self, Bundle};
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use cms_kernel::http::precognition::precognitive;
+use cms_kernel::models::Permission;
+use cms_kernel::modules::{Block, Fields, Module, escape};
+use cms_kernel::support::i18n::{self, Bundle};
 
 pub static MODULE: Forms = Forms;
 
@@ -49,7 +49,8 @@ const BLOCKS: &[Block] = &[Block {
 fn render_block(source: &str) -> String {
     let fields = Fields::parse(source);
     let Some(slug) = fields.get("form").filter(|slug| {
-        slug.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        slug.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
     }) else {
         return String::new();
     };

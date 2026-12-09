@@ -8,13 +8,13 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::{InvalidInput, invalid};
 
-use crate::models::{Page, User};
-use crate::modules::comments::mail::NewCommentEmail;
-use crate::modules::comments::models::{Comment, CommentView, Status};
-use crate::modules::comments::{CommentPublished, MODERATE, guests_allowed, open};
-use crate::modules::settings;
-use crate::support::i18n::{self, LocaleConfig};
-use crate::support::{honeypot, turnstile};
+use crate::mail::NewCommentEmail;
+use crate::models::{Comment, CommentView, Status};
+use crate::{CommentPublished, MODERATE, guests_allowed, open};
+use cms_kernel::models::{Page, User};
+use cms_kernel::modules::settings;
+use cms_kernel::support::i18n::{self, LocaleConfig};
+use cms_kernel::support::{honeypot, turnstile};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -128,7 +128,7 @@ pub async fn thread(page_id: u64) -> laravel::Result<Vec<CommentView>> {
 
 /// Shows an approved comment to everyone reading the page right now.
 pub async fn publish(comment: &Comment) {
-    crate::emit!(CommentPublished {
+    cms_kernel::emit!(CommentPublished {
         page_id: comment.page_id,
         comment: comment.view(),
     });
@@ -172,7 +172,7 @@ async fn status_for(email: &str) -> laravel::Result<Status> {
 /// Emails staff who may moderate comments.
 async fn notify(page: &Page, comment: &Comment) -> laravel::Result<()> {
     let admin_url = laravel::config()
-        .section::<crate::config::cms::Cms>()
+        .section::<cms_kernel::config::cms::Cms>()
         .admin_url
         .clone()
         .unwrap_or_default();

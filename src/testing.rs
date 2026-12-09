@@ -14,8 +14,13 @@ pub fn create() -> Application {
 }
 
 pub fn configure() -> ApplicationBuilder {
-    crate::configure()
-        .for_testing(env!("CARGO_MANIFEST_DIR"))
+    for_testing(crate::configure())
+}
+
+/// `app` set up for tests: the overrides below, and a fresh database per test. The site's own
+/// `testing::configure` passes its application (the kernel plus its modules) through this.
+pub fn for_testing(app: ApplicationBuilder) -> ApplicationBuilder {
+    app.for_testing(crate::ROOT)
         .with_envs([
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
@@ -28,7 +33,7 @@ pub fn configure() -> ApplicationBuilder {
             // A fixed font manifest (Inter and Lora), so tests don't depend on a build.
             (
                 "FONTS_MANIFEST",
-                concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/fonts-manifest.json"),
+                concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/fonts-manifest.json"),
             ),
             ("INERTIA_SSR", "false"),
             ("MAIL_MAILER", "log"),
@@ -79,7 +84,7 @@ pub async fn set_module_setting(module: &str, key: &'static str, value: &str) ->
 /// sqlx panics building a URL from a drive-letter path like `G:\app\test.sqlite`, so on Windows the
 /// test database is addressed through the equivalent device path `//./G:/app/test.sqlite`...
 static TEST_DATABASE_URL: LazyLock<String> = LazyLock::new(|| {
-    let path = format!("{}/storage/app/testing.sqlite", env!("CARGO_MANIFEST_DIR")).replace('\\', "/");
+    let path = format!("{}/storage/app/testing.sqlite", crate::ROOT).replace('\\', "/");
 
     if cfg!(windows) {
         format!("sqlite:////./{path}?{SQLITE_OPTIONS}")

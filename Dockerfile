@@ -37,12 +37,14 @@ CMD ["node", "bootstrap/ssr/ssr.js"]
 FROM rust:1-slim-bookworm AS server
 WORKDIR /app
 
-# .cargo/config.toml moves build-dir into CARGO_HOME for local caching; keep it on the cache mount here...
+# .cargo/config.toml puts build-dir in each checkout (target/build); keep it on the cache mount here...
 ENV CARGO_BUILD_BUILD_DIR=/app/target
 
 COPY Cargo.toml Cargo.lock build.rs rustfmt.toml cms.modules.json ./
 COPY .cargo ./.cargo
 COPY src ./src
+COPY app ./app
+COPY crates ./crates
 COPY modules ./modules
 COPY database ./database
 # Image presets are shared with the frontends and compiled into the server.
