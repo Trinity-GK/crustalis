@@ -7,7 +7,19 @@
     "env": {
         "ANALYTICS_ENABLED": {
             "default": "true",
-            "description": "Count page views and show them on the admin overview (staff can also pause counting in Settings)."
+            "description": "Count page views and show them on the admin overview (staff can also pause counting in Settings → Analytics)."
+        },
+        "ANALYTICS_BATCH_SIZE": {
+            "default": "25",
+            "description": "Page views kept in memory and written together; 1 writes each view at once."
+        },
+        "ANALYTICS_FLUSH_SECONDS": {
+            "default": "10",
+            "description": "A batch is also written once its oldest view is this many seconds old."
+        },
+        "SCHEDULE_ANALYTICS": {
+            "default": "\"*/10 * * * *\"",
+            "description": "When analytics:aggregate rolls up page views (cron, UTC), or off."
         }
     },
     "tables": ["page_views", "page_view_totals", "page_view_referrers"]

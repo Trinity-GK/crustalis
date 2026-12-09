@@ -8,6 +8,26 @@
         "LINK_CHECKER_ENABLED": {
             "default": "true",
             "description": "Check the links in published pages (SCHEDULE_LINKS) and serve Admin → Broken links."
+        },
+        "SCHEDULE_LINKS": {
+            "default": "\"0 4 * * *\"",
+            "description": "When links:check runs (cron, UTC), or off."
+        },
+        "LINK_CHECK_CONCURRENCY": {
+            "default": "4",
+            "description": "Hosts the link checker requests at the same time."
+        },
+        "LINK_CHECK_HOST_DELAY_MS": {
+            "default": "1000",
+            "description": "Pause between two requests to the same host, in milliseconds."
+        },
+        "LINK_CHECK_TIMEOUT_SECONDS": {
+            "default": "10",
+            "description": "How long one request may take."
+        },
+        "LINK_CHECK_IGNORE": {
+            "default": "",
+            "description": "Path prefixes on this site the checker skips (a module's own routes, say), comma-separated."
         }
     },
     "tables": ["links", "link_pages"]

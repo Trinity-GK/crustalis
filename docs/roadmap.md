@@ -56,7 +56,7 @@ The **Rust side** is a framework [service provider](https://laravel.com/rust/doc
 
 ## Phase 0: the module system
 
-**Status: done for in-repo modules** (see [Modules](modules.md)). Modules are folders in `modules/` compiled into the app rather than separate crates, since a module crate can't depend on the CMS crate that depends on it; separate crates wait for the core to move into its own crate. Module permissions, settings panels, startup checks and test helpers are in too, so every item below is done.
+**Status: done for in-repo modules** (see [Modules](modules.md)). Each module is a crate in `modules/<name>/` (`cms-module-<name>`) that depends on the kernel crate, compiled into the site (see Phase A below). Module permissions, settings panels, startup checks and test helpers are in too, so every item below is done.
 
 1. Write the `cms-module.json` schema and version compatibility checks (fail the build on an incompatible module).
 2. Add the core hooks above: CSP, permissions, admin nav, settings panels, namespaced props, translations.
@@ -126,9 +126,9 @@ Order chosen by how often a CMS needs them:
 | `cms-blocks` | `@nuxt/content` components | Structured page blocks (hero, gallery, CTA) alongside Markdown, with live preview | In core |
 | `cms-scripts` | `@nuxt/scripts` | Third-party scripts (analytics, embeds) with consent | In core |
 | `cms-consent` | Cookie consent modules | Consent banner and record, gating `cms-scripts` | In core |
-| `cms-analytics` | Plausible/Umami modules | Privacy-friendly, self-hosted page views in the overview | In core |
+| `cms-analytics` | Plausible/Umami modules | Privacy-friendly, self-hosted page views in the overview | Done: the `analytics` module (a "Site visits" card on the overview) |
 | `cms-feeds` | `@nuxtjs/feed` | RSS/Atom for pages | In core (Atom) |
-| `cms-pwa` | `@vite-pwa/nuxt` | Manifest, offline page, app icons | In core |
+| `cms-pwa` | `@vite-pwa/nuxt` | Manifest, offline page, app icons | Done: the `web_app` module |
 | `cms-social-login` | `nuxt-auth-utils` | Google/GitHub sign-in through the framework's social login | In core |
 
 Features "in core" can move into modules later; that is packaging, not missing functionality.
@@ -138,7 +138,7 @@ Features "in core" can move into modules later; that is packaging, not missing f
 The goal, as in Nuxt: a kernel with nothing but the framework layer, and every feature (the admin UI included) a module chosen with the command line when a site is set up, and added or removed later.
 
 - **Kernel** (`cms-kernel`): boot, the module registry and its hooks, the migrations runner, the settings store, the site/admin service split, security headers and CSP, i18n, Inertia and Vite wiring, health, and site scoping (an isolation guarantee, so not optional). No users, pages or screens.
-- **Modules**, each a crate plus its frontend: `auth` (users, sessions, 2FA, passkeys, roles), `admin` (the Nuxt UI shell, navigation and dashboard that other modules plug their screens into; without it the admin service doesn't start), `pages`, `media`, `site` (the default theme), and the rest: menus, SEO, search, feeds, forms, newsletter, comments, analytics, redirects, link checker, import, calendar, previews, content checks, CSP reports.
+- **Modules**, each a crate plus its frontend: `auth` (users, sessions, 2FA, passkeys, roles), `admin` (the Nuxt UI shell, navigation and dashboard that other modules plug their screens into; without it the admin service doesn't start), `pages`, `media`, `site` (the default theme), and the rest: menus, SEO, search, feeds and content checks. Forms, newsletter, comments, analytics, redirects, link checker, import, calendar, previews, CSP reports and the others in [Modules](modules.md#the-modules-in-this-repository) are modules already.
 - **Manifests** gain `requires`, `optional` and `conflicts`; the CLI resolves them and migrations run in dependency order.
 - **CLI:** `npm create laravel-rust-cms` asks for a preset (kernel only, headless, blog, marketing site, everything) and modules; `module:add` / `module:remove` (`--purge`, with a backup, to drop tables) afterwards. Adding a module rebuilds the site, as in Nuxt.
 
@@ -162,7 +162,7 @@ The goal, as in Nuxt: a kernel with nothing but the framework layer, and every f
 ## Phase 3: ecosystem
 
 - A module registry: a JSON index of what's available. The "Modules" admin page listing what's installed is done (Admin → Modules).
-- Starter template: `npm run module:new my-module` scaffolds the crate, npm package, manifest and tests.
+- Starter template: done as `npm run make:module -- my-module`, which scaffolds the crate, manifest, pages, translations and tests and installs it (see [Modules](modules.md)).
 - Compatibility CI: each official module is tested against CMS releases.
 - Docs per module, generated from its manifest and config section.
 

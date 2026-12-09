@@ -18,7 +18,6 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `PASSWORD_BREACH_CHECK` | `true` | Refuse new passwords found in Have I Been Pwned (k-anonymity: only 5 hash characters are sent; accepted if the service is down) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | unset | With both set, sign-up and the contact form also need a Cloudflare Turnstile check (refused if Cloudflare can't be reached) |
 | `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default and offered languages |
-| `EXAMPLES_ENABLED` | `false` | Serve `/examples` and `/admin/examples` (examples module) |
 | `TRUSTED_PROXIES` | | Load balancer IPs/CIDRs (or `*`) whose forwarded headers are believed |
 | `HEALTH_TOKEN` | | Bearer token for the detailed `/health` check |
 | `HEALTH_ALLOWED_IPS` | | IPs/CIDRs allowed to read `/health` without the token; with neither set, `/health` is 404. `/up` is always public. See [Operations](operations.md#uptime-and-health) |
@@ -27,12 +26,37 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `SENTRY_DSN` | | Report server errors (and, sampled, browser errors) to Sentry or a compatible service, scrubbed. See [Operations](operations.md#error-reporting) |
 | `SENTRY_SAMPLE_RATE` / `SENTRY_FRONTEND_SAMPLE_RATE` | `1.0` / `0.1` | Share of server / browser errors sent; `SENTRY_FRONTEND_SAMPLE_RATE=0` keeps browsers from reporting (and the CSP unchanged) |
 | `SENTRY_ENVIRONMENT` | `APP_ENV` | The environment errors are filed under |
-| `ANALYTICS_BATCH_SIZE` / `ANALYTICS_FLUSH_SECONDS` | `25` / `10` | Page views kept in memory before they're written together, and the most seconds one waits. `1` writes each view at once. Pause counting in Admin → Settings → Analytics, or switch the module off with `ANALYTICS_ENABLED=false`. See [Operations](operations.md#analytics) |
-| `LINK_CHECK_CONCURRENCY` / `LINK_CHECK_HOST_DELAY_MS` / `LINK_CHECK_TIMEOUT_SECONDS` | `4` / `1000` / `10` | The link checker: hosts checked at once, the pause between requests to one host, and each request's time limit |
-| `LINK_CHECK_IGNORE` | | Path prefixes on the site the link checker skips (a module's routes, say), comma-separated |
 | `PORT` | | When a platform sets it, the app listens on it on every interface |
 | `SERVER_HOST` / `SERVER_PORT` | `127.0.0.1` / `8000` | Explicit bind address |
 | `LOG_CHANNEL`, `LOG_LEVEL` | | Logging |
+
+## Modules
+
+Each installed module has a switch that turns it off without removing it; `npm run module:remove` removes the module, and its settings in `.env.example` with it. See [Modules](modules.md#the-modules-in-this-repository).
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `ANALYTICS_ENABLED` | `true` | Count page views and show them on the overview. Staff can also pause counting in Admin → Settings → Analytics. See [Operations](operations.md#analytics) |
+| `ANALYTICS_BATCH_SIZE` / `ANALYTICS_FLUSH_SECONDS` | `25` / `10` | Page views kept in memory before they're written together, and the most seconds one waits. `1` writes each view at once |
+| `SCHEDULE_ANALYTICS` | `*/10 * * * *` | When `analytics:aggregate` rolls page views up into daily totals and deletes old raw views (cron, UTC, or `off`) |
+| `API_ENABLED` | `true` | Serve the API under `/api`, its docs and Settings → API tokens |
+| `CALENDAR_ENABLED` | `true` | Serve Admin → Calendar |
+| `COMMENTS_ENABLED` | `true` | Show comments under pages, and Admin → Comments |
+| `CONTACT_ENABLED` | `true` | Serve `/contact` and Admin → Messages |
+| `CSP_REPORTS_ENABLED` | `true` | Ask browsers to report policy violations to `/csp-reports`, and list them under Admin → CSP reports |
+| `EXAMPLES_ENABLED` | `false` (`true` in `.env.example`) | Serve `/examples` and `/admin/examples`. Leave it off in production |
+| `FORMS_ENABLED` | `true` | Serve the forms on the site (`/forms/<slug>`) and Admin → Forms |
+| `IMPORT_ENABLED` | `true` | Serve Admin → Import and redirect imported content's old addresses |
+| `LINK_CHECKER_ENABLED` | `true` | Check the links in published pages and serve Admin → Broken links |
+| `SCHEDULE_LINKS` | `0 4 * * *` | When `links:check` runs (cron, UTC, or `off`) |
+| `LINK_CHECK_CONCURRENCY` / `LINK_CHECK_HOST_DELAY_MS` / `LINK_CHECK_TIMEOUT_SECONDS` | `4` / `1000` / `10` | The link checker: hosts checked at once, the pause between requests to one host, and each request's time limit |
+| `LINK_CHECK_IGNORE` | | Path prefixes on the site the link checker skips (a module's own routes, say), comma-separated |
+| `NEWSLETTER_ENABLED` | `true` | Serve sign-up on the site (`/newsletter`) and Admin → Newsletter |
+| `NEWSLETTER_PER_MINUTE` | `60` | Campaign emails sent per minute |
+| `PREVIEWS_ENABLED` | `true` | Let staff make preview links, and serve them |
+| `REDIRECTS_ENABLED` | `true` | Apply redirects, count 404s, and serve Admin → Redirects and Admin → 404 log |
+| `WEB_APP_ENABLED` | `true` | Offer the site as an installable app, with an offline page |
+| `WEBHOOKS_ENABLED` | `true` | Serve Admin → Webhooks and send changes to them |
 
 ## Tracing (OpenTelemetry)
 
@@ -114,11 +138,9 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `SCHEDULE_BACKUP` | `30 3 * * *` | Database backup |
 | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` | Forget failed jobs older than 30 days |
 | `SCHEDULE_PUBLISH` | `* * * * *` | Refresh the site's caches when a scheduled page goes live |
-| `SCHEDULE_ANALYTICS` | `*/10 * * * *` | Roll page views up into daily totals, delete old raw views (the `analytics` module) |
-| `SCHEDULE_LINKS` | `0 4 * * *` | Check the links in published pages (the `link_checker` module) |
 | `SCHEDULE_HEARTBEAT` | `*/5 * * * *` | Ping `HEARTBEAT_URL` (only when it's set) |
 
-Cron expressions in UTC, or `off`.
+Cron expressions in UTC, or `off`. Modules add their own: `SCHEDULE_ANALYTICS` and `SCHEDULE_LINKS`, under [Modules](#modules).
 
 ## Mail
 

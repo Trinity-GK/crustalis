@@ -75,6 +75,7 @@ modules/examples/
 | Field | Meaning |
 | --- | --- |
 | `name` | The folder name: lowercase letters, digits and `_`. Also the module's Rust module name and its key in shared props. |
+| `description` | One sentence on what it adds, shown by `npm run module:list` and on Admin → Modules. Required. |
 | `version` | The module's own version. |
 | `cms` | The CMS versions it works with, as comparisons joined by commas (`>=1.0.0, <2.0.0`). Checked against `version` in `Cargo.toml` by both builds. |
 | `bundles` | Which bundles it adds to (`site`, `admin`), for readers; the files decide. |
@@ -113,12 +114,13 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `head(bundle)` | Fixed tags for the `<head>` of every page of `site` or `admin`, such as the web_app module's manifest link. Never built from input; only added while the module is on. |
 | `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://host`, `https://host:port` and `https://*.domain.tld` are accepted, and only while the module is on; the core drops anything else (a bare `*` included) and logs a warning. |
 | `permissions()` | Permissions it adds to the roles editor, as `(Permission::Module("<module>.<what>"), "Label")`. Shown under the module's name in Admin → Roles; admins hold them all. Keys not named for the module are dropped with a warning. |
-| `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `cms_kernel::modules::settings::of("<module>")`. |
+| `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `cms_kernel::modules::settings::of("<module>".to_owned())`, which takes a `String`. |
 | `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
 | `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
 | `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_kernel::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
 | `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
 | `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |
+| `checks(config)` | Problems in the module's configuration, as `Check::warning` or `Check::error`: logged at startup, listed by `laravel doctor` (an error fails it) and on Admin → System. Only asked while the module is on. See [Checks](#checks). |
 
 ### Permissions
 
@@ -230,7 +232,7 @@ fn content_checks(&self, content: &Content) -> Vec<Problem> {
 
 `content.html` is the body as the site renders it (a `scraper::Html`), `content.select(css)` finds elements in it and `content.draft` has the title, excerpt and search fields. A `Problem::error` makes publishing ask first, or fail where the site blocks publishing with errors; a `Problem::warning` is only listed. Name rules `<module>-<what>`, and put the message and hint in the module's `lang/<locale>/server.json`; `:name` placeholders are filled from `.with("name", value)`. Only modules that are switched on are asked. The rules run synchronously; the examples module's `examples-placeholder` is a working one ([content.md](content.md#checks-before-publishing)).
 
-Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler path without `app::modules::`, so `examples::admin::chat::index` is `route('examples.admin.chat.index')`.
+Everything else is found the way the core's own code is: `#[derive(Event)]` events, `#[derive(Section)]` config sections (`#[env(..)]` settings), ts-rs types (`#[ts(export)]` writes to `resources/js/shared/generated`). Route names come from the handler's path: [scripts/generate-routes.mjs](../scripts/generate-routes.mjs) takes the module's name from the crate (`cms_module_<name>::`) and joins the rest with dots, so the examples crate's `cms_module_examples::admin::chat::index` is `route('examples.admin.chat.index')`.
 
 ### Email
 
