@@ -27,7 +27,7 @@ function succeeded(status: string | null): boolean {
 <template>
     <PageMeta :title="t('Webhooks')" />
     <PageActions>
-        <UButton :label="t('New webhook')" icon="i-lucide-plus" :to="route('admin.webhooks.create')" />
+        <UButton :label="t('New webhook')" icon="i-lucide-plus" :to="route('webhooks.admin.webhooks.create')" />
     </PageActions>
 
     <p class="mb-4 max-w-2xl text-sm text-muted">
@@ -76,10 +76,10 @@ function succeeded(status: string | null): boolean {
                     variant="ghost"
                     size="sm"
                     :aria-label="t('Edit')"
-                    :to="route('admin.webhooks.edit', { webhook: row.original.id })"
+                    :to="route('webhooks.admin.webhooks.edit', { webhook: row.original.id })"
                 />
                 <ConfirmDelete
-                    :url="route('admin.webhooks.destroy', { webhook: row.original.id })"
+                    :url="route('webhooks.admin.webhooks.destroy', { webhook: row.original.id })"
                     :title="t('Remove the :name webhook?', { name: row.original.name })"
                     :description="t('This can\'t be undone.')"
                 />

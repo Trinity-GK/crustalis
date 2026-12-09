@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::{audit_logs, trashed_pages};
 use crate::models::Page;
-use crate::support::{backups, content_cache, heartbeat, webhooks};
+use crate::support::{backups, content_cache, heartbeat};
 
 /// Daily housekeeping: purge pages trashed over 30 days ago and audit entries past retention.
 /// Modules schedule their own pruning at the same time (`SCHEDULE_PRUNE`).
@@ -34,7 +34,7 @@ pub async fn publish_scheduled(console: &mut Console) -> laravel::Result<()> {
     };
 
     for page in &went_live {
-        webhooks::page_changed("page.went_live", page).await;
+        crate::emit!(crate::events::PageWentLive { page: page.clone() });
     }
 
     if since.is_none() || !went_live.is_empty() {

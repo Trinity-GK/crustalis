@@ -46,7 +46,11 @@ async function copySecret(): Promise<void> {
 
 function ping(): void {
     if (props.webhook) {
-        router.post(route('admin.webhook_pings.store', { webhook: props.webhook.id }), {}, { preserveScroll: true });
+        router.post(
+            route('webhooks.admin.webhook_pings.store', { webhook: props.webhook.id }),
+            {},
+            { preserveScroll: true },
+        );
     }
 }
 
@@ -115,7 +119,7 @@ useUnsavedChanges(form);
                     @click="newSecret"
                 />
             </template>
-            <UButton :label="t('Back')" color="neutral" variant="ghost" :to="route('admin.webhooks.index')" />
+            <UButton :label="t('Back')" color="neutral" variant="ghost" :to="route('webhooks.admin.webhooks.index')" />
         </div>
     </form>
 </template>

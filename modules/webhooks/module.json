@@ -1,0 +1,14 @@
+{
+    "name": "webhooks",
+    "description": "Posts page and entry changes as signed JSON to the addresses staff add.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["admin"],
+    "env": {
+        "WEBHOOKS_ENABLED": {
+            "default": "true",
+            "description": "Serve Admin → Webhooks and send changes to them."
+        }
+    },
+    "tables": ["webhooks"]
+}

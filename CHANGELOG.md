@@ -8,6 +8,7 @@ The first release, to be tagged `v0.1.0`.
 
 ### Changed
 
+- Webhooks are a module, `webhooks`, installed by default; `WEBHOOKS_ENABLED=false` stops deliveries too. URLs, the table and the permission (`settings.manage`) are unchanged. Scheduled publishing emits a `PageWentLive` event, and the SSRF guard modules use moved from `support::webhooks` to `support::public_urls`.
 - The contact form is a module, `contact`, installed by default, and the forms module requires it. Its permission is `contact.read` (was `messages.read`); a migration renames it in every role. In the data export, contact messages moved from `contact_messages` to `modules.contact`. **Upgrading:** a site whose `cms.modules.json` was set by hand runs `npm run module:add contact` to keep the form (the build says so if `forms` is installed without it).
 - A module's `requires` now only needs the other module installed, not listed before it: migrations run in name order either way.
 - Preview links are a module, `previews`, installed by default; `PREVIEWS_ENABLED=false` switches them off, links already shared included. URLs and the table are unchanged.

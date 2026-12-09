@@ -157,7 +157,7 @@ New comments wait in Admin → Comments for staff with `comments.moderate`, who 
 
 ## Webhooks
 
-Admin → Webhooks (permission `settings.manage`) sends every content change to other services: a static-site rebuild, a search index, a chat channel. Each active webhook gets a `POST` of JSON for `page.created`, `page.updated` (including translations and the trash), `page.deleted` and `page.went_live` (a scheduled page's time came), plus `ping` from **Send a test**:
+The `webhooks` module (installed by default; off with `WEBHOOKS_ENABLED=false`) adds Admin → Webhooks (permission `settings.manage`), which sends every content change to other services: a static-site rebuild, a search index, a chat channel. Each active webhook gets a `POST` of JSON for `page.created`, `page.updated` (including translations and the trash), `page.deleted` and `page.went_live` (a scheduled page's time came), plus `ping` from **Send a test**:
 
 ```json
 {
