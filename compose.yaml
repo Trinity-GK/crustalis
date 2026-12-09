@@ -24,6 +24,11 @@ x-app: &app
         target: runtime
     image: laravel-rust-cms:latest
     restart: unless-stopped
+    # Everything in compose.env reaches the app (module switches, backups, Sentry, schedules...);
+    # the values below are derived for the containers and win over it.
+    env_file:
+        - path: docker/compose.env
+          required: false
     environment: &app-env
         APP_NAME: ${APP_NAME:-Rust CMS}
         APP_KEY: ${APP_KEY:?Set APP_KEY in docker/compose.env (generate one with key:generate --show)}

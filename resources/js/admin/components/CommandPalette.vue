@@ -51,7 +51,12 @@ const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [
             label: hit.title,
             suffix: hit.status === 'draft' ? t('Draft') : undefined,
             icon: 'i-lucide-file-text',
-            onSelect: () => go(route('admin.pages.edit', { page: hit.id })),
+            onSelect: () =>
+                go(
+                    hit.content_type === 'page'
+                        ? route('admin.pages.edit', { page: hit.id })
+                        : route('admin.entries.edit', { content_type: hit.content_type, page: hit.id }),
+                ),
         })),
     },
     {

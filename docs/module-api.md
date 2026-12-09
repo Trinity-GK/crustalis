@@ -26,10 +26,10 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - The types the hooks use: `modules::{Setting, Check, Level, Csp, Block, Fields, escape, Content, Problem, SectionFuture, Task, Card}`, `modules::settings::{Kind, ModuleSettings, of}` and `modules::page_fields::of`.
 - **Core models:** `User`, `Role`, `Permission`, `Site`, `Page`, `PageStatus`, `Media`, `Tag` and `AuditLog`, their factories and policies, and the columns they have in 1.0. `User::verified_email()` is how a module matches data it keeps by email address. `models::page_path` gives a page's path.
 - **Events:** the account events (`Registered`, `Login`, `Logout`, `PasswordChanged` and the others in [src/events/mod.rs](../src/events/mod.rs)), and the content events `ContentChanged`, `PageSaved` and `PageWentLive`. Also the `emit!` macro.
-- **Route guards:** `http::middleware::{require_permission, require_verified_email, require_staff_two_factor, require_password}`, `http::precognition`, and `routes::channels::is_staff` for broadcast channels.
+- **Route guards:** `http::middleware::{require_permission, require_verified_email, require_staff_two_factor, require_password}`, `http::handlers::impersonations::forbid_while_impersonating` (for account pages), `http::precognition`, and `routes::channels::is_staff` for broadcast channels.
 - **Rendering:** `http::handlers::pages::render_preview`, which renders a page as the site would (the previews module's links).
-- **Configuration:** `config::cms::AppRole` and the times in `config::schedule::ScheduleConfig`.
-- **Helpers:** `support::i18n` (`Bundle`, `translate`), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::markdown`, `support::fingerprint`, `support::content_cache`, `support::content_types` (posts and other content types), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
+- **Configuration:** `config::cms::AppRole`, `config::cms::Cms` for the site and admin addresses (`admin_url`, `site_url`), and the times in `config::schedule::ScheduleConfig`.
+- **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::markdown`, `support::fingerprint`, `support::content_cache`, `support::content_types` (posts and other content types), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
 
 **Testing** (the site crate, `app::…`)
 - `app::testing::{configure, with_module, staff_with, sudo, set_module_setting}`. These install the site's modules in every test application; the kernel's own `cms_kernel::testing` has none, so module tests use `app::testing`.
@@ -50,7 +50,8 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 These are still in the kernel and may become modules in 1.x. A minor release may move or change them, and the CHANGELOG then says how to update. When a feature becomes a module, it's installed by default, so a site keeps it:
 - **Features:** SEO and the sitemap, search, feeds, menus, Open Graph images, third-party scripts and consent, social login, magic links, passkeys, fonts and icons, image providers, and the core's own content checks.
 - **Their models and helpers:** `MenuItem`, `Passkey`, `SocialAccount`, `ThirdPartyScript`, `support::{seo, og_images, menus, feeds, consent, fonts, content_icons, image_providers}` and the core's checks in `support::content_checks` (its `Content` and `Problem` types are stable, above).
-- **Other models:** the page models besides `Page` (revisions, locks, translations, changes), and the media folders.
+- **Other models:** the page models besides `Page` (revisions, locks, translations, changes, redirects: `PageRedirect`), and the media folders.
+- **Content helpers the importer uses:** `support::{images, responsive_images, page_paths, tags}` and `content_checks::Draft`.
 
 A module that needs one of these should say so in its README.
 

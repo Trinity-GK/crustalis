@@ -20,6 +20,8 @@ pub struct PageHit {
     id: u64,
     title: String,
     status: PageStatus,
+    /// Which editor opens it: `page`, or another content type's key.
+    content_type: String,
 }
 
 const LIMIT: u64 = 8;
@@ -44,6 +46,7 @@ pub async fn index(user: Authenticated<User>, Query(query): Query<PageSearch>) -
             id: page.id,
             title: page.title,
             status: page.status,
+            content_type: page.content_type,
         })
         .collect();
 

@@ -78,13 +78,19 @@ function syncCargo(names) {
         console.error('Cargo.toml has no `# modules-begin` / `# modules-end` block for the module dependencies.');
         process.exit(1);
     }
+    // One line or several, as a formatter may have left it.
+    const defaultMembers = /^default-members = \[[^\]]*\]$/m;
+    if (!defaultMembers.test(text)) {
+        console.error('Cargo.toml has no `default-members = [...]` in [workspace].');
+        process.exit(1);
+    }
     const lines = names.map((module) => `cms-module-${module} = { path = "modules/${module}" }`);
     const members = ['.', 'crates/cms-kernel', ...names.map((module) => `modules/${module}`)];
     const next = text
         .replace(block, ['# modules-begin', ...lines, '# modules-end'].join('\n'))
         .replace(
-            /^default-members = \[.*\]$/m,
-            `default-members = [${members.map((member) => JSON.stringify(member)).join(', ')}]`,
+            defaultMembers,
+            ['default-members = [', ...members.map((member) => `    ${JSON.stringify(member)},`), ']'].join('\n'),
         );
     if (next !== text) writeFileSync(path, next.replaceAll('\n', newline));
 }
@@ -124,6 +130,15 @@ function present(module) {
     return existsSync(join(root, 'modules', module, 'module.json'));
 }
 
+/** A module's manifest, or `null` when its folder is gone or the file can't be read (a bad merge, say). */
+function readable(module) {
+    try {
+        return present(module) ? manifest(root, module) : null;
+    } catch {
+        return null;
+    }
+}
+
 /**
  * Makes `names` the installed modules: the list, Cargo.toml, tsconfig.json, .env.example and the
  * generated code. Additions are checked first, so a refused change leaves the site as it was. A
@@ -138,8 +153,10 @@ function apply(names, { check = true } = {}) {
     syncCargo(names);
     syncTsconfig(names);
     format();
-    for (const module of before.filter((module) => !names.includes(module) && present(module)))
-        updateEnvExample(manifest(root, module), false);
+    for (const module of before.filter((module) => !names.includes(module))) {
+        const data = readable(module);
+        if (data) updateEnvExample(data, false);
+    }
     for (const module of names.filter((module) => !before.includes(module)))
         updateEnvExample(manifest(root, module), true);
     regenerate();
@@ -198,7 +215,7 @@ try {
                     `"${name}" is required by ${needed.map((module) => `"${module}"`).join(', ')}; remove those first.`,
                 );
             }
-            const data = present(name) ? manifest(root, name) : {};
+            const data = readable(name) ?? {};
             apply(
                 names.filter((module) => module !== name),
                 { check: false },

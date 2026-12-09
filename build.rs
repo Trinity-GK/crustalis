@@ -190,7 +190,7 @@ fn installed(root: &Path) -> Result<Vec<String>, String> {
                 .filter(|name| is_name(name))
                 .map(str::to_owned)
                 .ok_or_else(|| {
-                    format!("`{name}` in cms.modules.json isn't a module name (lowercase letters, digits and _)")
+                    format!("`{name}` in cms.modules.json isn't a module name (lowercase letters, digits and _, not a Rust keyword)")
                 })
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -245,11 +245,21 @@ fn manifest(dir: &Path) -> Result<Manifest, String> {
 }
 
 /// Module names are Rust identifiers and folder names at once.
+/// Lowercase letters, digits and `_`, and not a Rust keyword: the registry writes
+/// `pub use cms_module_<name> as <name>;` (scripts/lib/modules.mjs checks the same).
 fn is_name(name: &str) -> bool {
+    const KEYWORDS: &[&str] = &[
+        "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "crate", "do", "dyn",
+        "else", "enum", "extern", "false", "final", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "macro",
+        "match", "mod", "move", "mut", "override", "priv", "pub", "ref", "return", "self", "static", "struct", "super",
+        "trait", "true", "try", "type", "typeof", "union", "unsafe", "unsized", "use", "virtual", "where", "while",
+        "yield",
+    ];
     name.starts_with(|c: char| c.is_ascii_lowercase())
         && name
             .chars()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        && !KEYWORDS.contains(&name)
 }
 
 /// Whether `version` meets every comparison in `range`, such as `>=1.0.0, <2.0.0` (the same rules

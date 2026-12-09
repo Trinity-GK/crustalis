@@ -51,6 +51,7 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **LINK-1** With `MAGIC_LINKS_ENABLED` (the default), `/login/link` emails a link valid for 15 minutes. Opening it shows a button; pressing the button signs in and spends the link, so a mail scanner opening it changes nothing.
 - **LINK-2** Unknown and suspended addresses get the same answer as real ones, and no email.
 - **LINK-3** Authenticator-app 2FA still applies after the link.
+- **LINK-4** A link to an account whose address was never confirmed takes it back, as a reset link does (AUTH-8): the password, passkeys, 2FA, linked accounts and sessions someone else set up are removed, and the address counts as confirmed.
 - **PASSKEY-1** Settings → Passkeys needs a recent password confirmation and lists only your own passkeys, never their keys or IDs. At most 10 per account.
 - **PASSKEY-2** The browser is asked for a resident passkey with user verification, for the `APP_URL` host; your other passkeys are excluded so a device isn't registered twice.
 - **PASSKEY-3** A registration or sign-in answer is accepted only for a ceremony this session started (once, within 5 minutes), from the `APP_URL` origin, with a valid signature. A passkey sign-in skips the authenticator-app code (it is two factors already).
@@ -250,6 +251,7 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **TYPE-3** Posts live at `/blog/{slug}` and `/blog` lists live posts, newest first. Drafts and scheduled posts are hidden from visitors. An item asked for under another type's address redirects (`301`) to its own.
 - **TYPE-4** Live posts appear in the sitemap (with `/blog`), site search and the feed, at their own address.
 - **TYPE-5** Creating, saving and trashing an item is recorded in the audit log. Someone who can't publish a type can save drafts of it but can't change a live item.
+- **TYPE-6** Items of other types only go through their own screens (`/admin/content/<type>`): the pages screens answer `404` for them, so a role's page permissions can't edit, publish, copy or delete a post.
 
 ## Search
 

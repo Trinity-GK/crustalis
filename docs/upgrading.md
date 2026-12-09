@@ -39,8 +39,10 @@ A site set up from an earlier checkout of `main` upgrades in place with the step
 - Renamed permissions (`content.import` → `import.content`, `messages.read` → `contact.read`) are rewritten in every role by a migration.
 - Settings that moved into a module's settings are moved by a migration.
 
-Three things to check:
+Things to check:
 
+- If you build your own Docker image, its server stage now also copies `app/`, `crates/`, `modules/` and `.cargo/` (the site, kernel and module crates of the workspace), as the bundled Dockerfile does.
+- Docker Compose passes everything in `docker/compose.env` to the app containers. Settings you added there before (module switches, `BACKUP_ENCRYPTION_KEY`, `SENTRY_DSN`) were ignored until now, so check them before you upgrade.
 - `cms.modules.json` lists every first-party module (`everything`). If you edited it by hand, run `npm run module:list`, and `npm run module:add <name>` for anything you want back. The build names a missing requirement, such as `forms` without `contact`.
 - Modules' routes are now named after the module (`contact.site.…`, `api.tokens.…`). Code of your own that calls `route('…')` with an old name fails `npm run types:check`, which names it.
 - The data export lists module data under `modules` (`modules.contact`, `modules.api` and so on) instead of top-level keys.

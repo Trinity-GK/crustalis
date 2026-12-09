@@ -41,9 +41,14 @@ pub async fn store(
         Some(id) => User::find(id).await?,
         None => None,
     };
-    let Some(user) = user.filter(|user| !user.is_suspended()) else {
+    let Some(mut user) = user.filter(|user| !user.is_suspended()) else {
         return Ok(Redirect::to("/login/link").with("status", EXPIRED));
     };
+    // The link reached the address, so its owner may be taking back an account someone else made
+    // with it: as with a reset link, whatever that person set up goes.
+    if user.email_verified_at.is_none() {
+        user.reclaim().await?;
+    }
 
     if user.has_two_factor() {
         PendingLogin::start(&session, &user, false)?;

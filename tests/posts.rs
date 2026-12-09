@@ -244,3 +244,34 @@ async fn type_1_optional_fields_can_be_left_empty(app: Application) -> laravel::
 
     Ok(())
 }
+
+/// TYPE-6: posts only go through their own screens, so the pages screens' page permissions can't
+/// publish, copy or delete them.
+#[laravel::test]
+async fn type_6_the_pages_screens_refuse_posts(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let draft = create!(Page::factory().post() { slug: "draft-post" }).await?;
+    let edits = json!({ "title": "Live", "slug": "draft-post", "excerpt": "", "body": "x", "status": "published" });
+
+    app.get(format!("/admin/pages/{}/edit", draft.id))
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+    app.put(format!("/admin/pages/{}", draft.id))
+        .acting_as(&admin)
+        .json(edits)
+        .await
+        .assert_not_found();
+    app.post(format!("/admin/pages/{}/copies", draft.id))
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+    app.delete(format!("/admin/pages/{}", draft.id))
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+    assert_eq!(Page::query().filter(Page::content_type.eq("post")).count().await?, 1);
+    assert_eq!(draft.fresh().await?.unwrap().status, PageStatus::Draft);
+
+    Ok(())
+}
