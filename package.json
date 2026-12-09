@@ -32,6 +32,7 @@
         "module:add": "node scripts/modules.mjs add",
         "module:remove": "node scripts/modules.mjs remove",
         "module:preset": "node scripts/modules.mjs preset",
+        "module:set": "node scripts/modules.mjs set",
         "setup": "node scripts/setup.mjs"
     },
     "dependencies": {
@@ -75,6 +76,7 @@
         "minimatch@>=7": "^11.0.10",
         "postcss-selector-parser@<6.1.5": "^6.1.5",
         "shadcn-vue": {
+            "validate-npm-package-name": "^7.0.2",
             "zod": "3.25.76"
         },
         "zod": "^4.6.6"

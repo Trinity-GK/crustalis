@@ -7,13 +7,14 @@ npm run module:list              # what's in modules/, and what's installed
 npm run module:remove examples   # switch it off
 npm run module:add examples      # and back on
 npm run module:preset            # the presets; module:preset blog switches to one
+npm run module:set forms,mcp     # exactly these (and what they require), nothing else
 ```
 
 Adding or removing a module edits `cms.modules.json`, the site's dependencies and the workspace's `default-members` in `Cargo.toml` (so only installed modules are built and tested), the type-checked folders in `tsconfig.json`, adds or removes its settings in `.env.example`, and regenerates the TypeScript types and routes. Restart `npm run dev` afterwards. The folder stays in `modules/` when removed, so it can be added again. A module's database tables stay too, since migrations only go forward; `module:remove` lists them.
 
 A module can need another (`requires` in its manifest) or rule one out (`conflicts`). `module:add` adds what it requires first, `module:remove` refuses while an installed module requires it, and both refuse a conflict. Both builds check the same rules, so a hand-edited `cms.modules.json` can't get past them.
 
-**Presets** are starting points, listed in [scripts/lib/presets.mjs](../scripts/lib/presets.mjs): `minimal` (the kernel with no modules), `blog`, `site` and `everything`. A new site picks one with `npm run setup` (or `npm run setup -- --preset blog --with forms`), which also makes `.env` with a fresh `APP_KEY` if there is none and runs the migrations; `npm run module:preset <name>` switches an existing site to one. CI sets up, builds and tests `minimal`, `blog` and `site`; `everything` is the committed list.
+**Presets** are starting points, listed in [scripts/lib/presets.mjs](../scripts/lib/presets.mjs): `minimal` (the kernel with no modules), `blog`, `site` and `everything`. A new site picks one with `npm run setup`, which then lists every module with the preset's ticked: arrow keys move, space ticks or unticks, `a` ticks all, Enter confirms. For scripts: `npm run setup -- --preset blog --with forms`, or `--modules forms,mcp` for an exact list. Setup also makes `.env` with a fresh `APP_KEY` if there is none and runs the migrations; `npm run module:preset <name>` switches an existing site to one. CI sets up, builds and tests `minimal`, `blog` and `site`; `everything` is the committed list.
 
 Start a new module with `npm run make:module -- <name>` (`--site` or `--admin` for one half, `--description="…"`): it writes a working module with an on/off setting, pages, a sidebar entry, translations and tests, then installs it. The `cms-generators` skill has the details.
 

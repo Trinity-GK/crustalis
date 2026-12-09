@@ -53,6 +53,8 @@ The first release, to be tagged `v1.0.0`. The module API is stable from this rel
 
 ### Added
 
+- `npm run setup` lists every module after the preset, with the preset's ticked: space ticks or unticks, `a` ticks all. `--modules a,b` and `npm run module:set a,b` choose an exact list.
+
 - `npm run ci` runs CI on your machine: format, lint, tests, generated code, the dependency audit and the browser tests. Add `--full` for the scaffold and the module presets. GitHub Actions now runs only when started by hand.
 
 - Deploy setups in `deploy/`: one server with automatic HTTPS (Compose plus Caddy, for EC2, Lightsail, Hetzner and the like), Railway, a Render Blueprint, and Fly.io. [docs/deployment.md](docs/deployment.md#choosing-a-host) compares them, with an ECS recipe for managed AWS.

@@ -14,7 +14,7 @@ Each site is its own repository, cloned from this one, and takes in CMS updates 
 npx github:michael-trinity/create-cms my-site
 ```
 
-[create-cms](https://github.com/michael-trinity/create-cms) asks for the preset and the site's GitHub repository, or takes `--preset blog --repo your-org/my-site` (`--no-github` to skip the repository). It clones the CMS, keeps it as the `upstream` remote (fetch only, so a site's changes never go back by mistake), makes the site's private repository, and runs `npm install` and `npm run setup`. Then `cargo run -- user:create-admin` and `npm run dev`.
+[create-cms](https://github.com/michael-trinity/create-cms) asks for the site's GitHub repository and a preset, then lists every module with the preset's ticked: space ticks or unticks, Enter confirms. Or pass it all: `--preset blog --modules forms,mcp --repo your-org/my-site` (`--no-github` to skip the repository). It clones the CMS, keeps it as the `upstream` remote (fetch only, so a site's changes never go back by mistake), makes the site's private repository, and runs `npm install` and `npm run setup`. Then `cargo run -- user:create-admin` and `npm run dev`.
 
 By hand, that is:
 

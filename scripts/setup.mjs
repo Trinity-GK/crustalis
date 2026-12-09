@@ -1,14 +1,16 @@
-// Sets up a site: `npm run setup` asks which preset to start from (scripts/lib/presets.mjs), or
-// `npm run setup -- --preset blog --with forms,newsletter` for scripts and CI. It makes a .env with a
-// fresh APP_KEY if there is none, installs the preset's modules (and what they require), adds any
-// `--with` modules, and runs the migrations unless `--no-migrate`. Safe to run again: it never
+// Sets up a site: `npm run setup` asks for a preset (scripts/lib/presets.mjs), then shows every
+// module with the preset's ticked, to tick or untick with space. For scripts and CI:
+// `npm run setup -- --preset blog --with forms,newsletter`, or `--modules forms,analytics` for an
+// exact list. It makes a .env with a fresh APP_KEY if there is none, installs the modules (and what
+// they require), and runs the migrations unless `--no-migrate`. Safe to run again: it never
 // overwrites an existing .env, and modules can be changed later with `npm run module:add`/`remove`.
 
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { createInterface } from 'node:readline/promises';
+import { available, manifest } from './lib/modules.mjs';
 import { PRESETS } from './lib/presets.mjs';
+import { multiselect, select } from './lib/prompts.mjs';
 
 const root = process.cwd();
 const args = process.argv.slice(2);
@@ -19,29 +21,39 @@ function option(name) {
 }
 
 function run(command, commandArgs) {
-    console.log(`\n> ${[command, ...commandArgs].join(' ')}`);
+    console.log(`
+> ${[command, ...commandArgs].join(' ')}`);
     execFileSync(command, commandArgs, { stdio: 'inherit' });
 }
 
-async function choosePreset() {
-    const given = option('preset');
-    if (given) return given;
-    const names = Object.keys(PRESETS);
-    if (!process.stdin.isTTY) return 'site';
+const list = (value) => (value ?? '').split(',').filter(Boolean);
+const scripted = Boolean(option('preset') || option('modules') || option('with')) || !process.stdin.isTTY;
 
-    console.log('Which modules should this site start with? You can add or remove any of them later.\n');
-    names.forEach((name, index) => console.log(`  ${index + 1}. ${name}: ${PRESETS[name].description}`));
-    const prompt = createInterface({ input: process.stdin, output: process.stdout });
-    const answer = (await prompt.question(`\nPreset [1-${names.length}, or a name; default site]: `)).trim();
-    prompt.close();
-    if (answer === '') return 'site';
-    return names[Number(answer) - 1] ?? answer;
-}
-
-const preset = await choosePreset();
+const preset = scripted
+    ? (option('preset') ?? 'site')
+    : await select(
+          'Which preset should this site start from?',
+          Object.entries(PRESETS).map(([name, { description }]) => ({ value: name, label: name, hint: description })),
+          Object.keys(PRESETS).indexOf('site'),
+      );
 if (!PRESETS[preset]) {
     console.error(`There's no preset "${preset}". Choose one of: ${Object.keys(PRESETS).join(', ')}.`);
     process.exit(1);
+}
+
+// An exact list of modules, or none to take the preset (plus `--with`) as it is.
+let modules = option('modules') === undefined ? undefined : list(option('modules'));
+if (!scripted) {
+    const presetModules = PRESETS[preset].modules.includes('*') ? available(root) : PRESETS[preset].modules;
+    modules = await multiselect(
+        'Which modules? Space ticks or unticks; you can change them later too.',
+        available(root).map((name) => {
+            const { description, requires = [] } = manifest(root, name);
+            const needs = requires.length ? ` (brings ${requires.join(', ')})` : '';
+            return { value: name, label: name, hint: `${description}${needs}` };
+        }),
+        presetModules,
+    );
 }
 
 if (!existsSync(join(root, '.env'))) {
@@ -50,9 +62,13 @@ if (!existsSync(join(root, '.env'))) {
     run('cargo', ['run', '--quiet', '--', 'key:generate']);
 }
 
-run(process.execPath, [join('scripts', 'modules.mjs'), 'preset', preset]);
-for (const module of (option('with') ?? '').split(',').filter(Boolean)) {
-    run(process.execPath, [join('scripts', 'modules.mjs'), 'add', module]);
+if (modules) {
+    run(process.execPath, [join('scripts', 'modules.mjs'), 'set', modules.join(',')]);
+} else {
+    run(process.execPath, [join('scripts', 'modules.mjs'), 'preset', preset]);
+    for (const module of list(option('with'))) {
+        run(process.execPath, [join('scripts', 'modules.mjs'), 'add', module]);
+    }
 }
 
 if (!args.includes('--no-migrate')) {
@@ -60,7 +76,7 @@ if (!args.includes('--no-migrate')) {
 }
 
 console.log(`
-Ready, with the "${preset}" preset. Next:
+Ready${modules ? '' : `, with the "${preset}" preset`}. Next:
   cargo run -- user:create-admin    # your first admin account
   npm run dev                       # site at http://127.0.0.1:8000, admin at http://localhost:8001
 Change modules any time with npm run module:list, module:add <name> and module:remove <name>.`);

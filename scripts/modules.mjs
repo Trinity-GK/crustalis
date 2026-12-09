@@ -1,7 +1,9 @@
 // Switches modules on and off: `npm run module:list`, `npm run module:add <name>`,
-// `npm run module:remove <name>` and `npm run module:preset <name>` (see scripts/lib/presets.mjs). A module is a crate in modules/ (see docs/modules.md); adding it
-// lists it in cms.modules.json, which both the Rust build (build.rs) and Vite read, makes it a
-// dependency of the site in Cargo.toml, and appends its settings to .env.example. Removing reverses
+// `npm run module:remove <name>`, `npm run module:preset <name>` (see scripts/lib/presets.mjs) and
+// `npm run module:set <a,b,c>` (exactly these, plus what they require). A module is a crate in
+// modules/ (see docs/modules.md); adding it lists it in cms.modules.json, which both the Rust build
+// (build.rs) and Vite read, makes it a dependency of the site in Cargo.toml, and appends its
+// settings to .env.example. Removing reverses
 // all three and leaves the folder, so it can be added again. Adding a module adds the modules its
 // manifest `requires` first; removing one that another installed module requires is refused.
 
@@ -119,7 +121,11 @@ function syncTsconfig(names) {
 
 /** A preset's modules and everything they require, in install order. */
 function presetModules(preset) {
-    const wanted = PRESETS[preset].modules.includes('*') ? available(root) : PRESETS[preset].modules;
+    return withRequired(PRESETS[preset].modules.includes('*') ? available(root) : PRESETS[preset].modules);
+}
+
+/** `wanted` and everything they require, in install order. */
+function withRequired(wanted) {
     const names = [];
     for (const module of wanted) names.push(...additions(root, module, names));
     return names;
@@ -245,9 +251,19 @@ try {
             console.log(`Switched to the "${name}" preset: ${names.length ? names.join(', ') : 'no modules'}.`);
             break;
         }
+        case 'set': {
+            const wanted = (name ?? '').split(',').filter(Boolean);
+            const names = withRequired(wanted);
+            apply(names);
+            for (const module of names.filter((module) => !wanted.includes(module))) {
+                console.log(`Installed "${module}", which another chosen module requires.`);
+            }
+            console.log(`Modules: ${names.length ? names.join(', ') : 'none'}.`);
+            break;
+        }
         default:
             console.error(
-                'Usage: npm run module:list | module:add <name> | module:remove <name> | module:preset [name]',
+                'Usage: npm run module:list | module:add <name> | module:remove <name> | module:preset [name] | module:set <a,b,c>',
             );
             process.exit(1);
     }
