@@ -8,6 +8,7 @@ The first release, to be tagged `v0.1.0`.
 
 ### Changed
 
+- Redirects and the 404 log are a module, `redirects`, installed by default. `redirects.manage` keeps its key and the URLs are unchanged; `REDIRECTS_ENABLED` switches it off, and old 404s are pruned by its own `redirects:prune` at the `cms:prune` time. Modules' web middleware now runs right after the site is resolved, where the 404 handling ran.
 - The broken-link checker is a module, `link_checker`, installed by default. It still uses `pages.view`; `LINK_CHECKER_ENABLED` switches it off, `SCHEDULE_LINKS` keeps its name, and the overview's warning is the module's card.
 - Page-view analytics are a module, `analytics`, installed by default. `analytics.view` keeps its key, and the "Count page views" switch moves from Settings to Settings → Analytics with each site's choice carried over. `ANALYTICS_ENABLED` switches the module off. Modules can now add web middleware (`Module::web_middleware`) and cards on the admin overview (`Module::dashboard`, shown by `resources/js/admin/DashboardCard.vue`).
 - CSP violation reports are a module, `csp_reports`, installed by default. The `csp_reports.view` permission keeps its key, so roles keep their grants, and a new `CSP_REPORTS_ENABLED` setting turns it off. They're pruned by their own `csp-reports:prune`, scheduled at the same time as `cms:prune`. Without the module, the policy asks browsers for no reports.

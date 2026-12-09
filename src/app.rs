@@ -86,14 +86,13 @@ pub fn configure() -> ApplicationBuilder {
             middleware.append(security_headers).append(capture_request_info);
 
             middleware.web(|web| {
-                web.append(crate::support::sites::resolve_site)
-                    .append(crate::support::not_found::redirect_or_log_not_found)
-                    .append(ensure_account_is_active)
-                    .append(imported_redirects);
+                web.append(crate::support::sites::resolve_site);
                 for module in crate::modules::installed() {
                     web.append(module.web_middleware());
                 }
-                web.append(set_locale)
+                web.append(ensure_account_is_active)
+                    .append(imported_redirects)
+                    .append(set_locale)
                     .append(translate_messages)
                     .append(share_fonts)
                     .append(inertia::middleware(HandleInertiaRequests));

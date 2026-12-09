@@ -1,5 +1,5 @@
 //! Redirects staff add by hand (`redirects.manage`), shown with the automatic ones renamed pages
-//! leave behind. A redirect applies only where nothing else answers (see `support::not_found`).
+//! leave behind. A redirect applies only where nothing else answers (see `not_found`).
 
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
@@ -8,9 +8,11 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::http::precognition::Form;
-use crate::models::{NotFoundPath, PageRedirect, SiteRedirect, User, is_system_path, normalize_path};
-use crate::support::audit::Entry;
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::{PageRedirect, User};
+use cms_kernel::support::audit::Entry;
+
+use crate::models::{NotFoundPath, SiteRedirect, is_system_path, normalize_path};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -50,7 +52,7 @@ pub async fn index() -> laravel::Result<Page> {
         .get()
         .await?
     {
-        let from_path = crate::models::page_path(&moved.locale, &moved.slug);
+        let from_path = cms_kernel::models::page_path(&moved.locale, &moved.slug);
         if let Some(to) = PageRedirect::target(&moved.locale, &moved.slug).await? {
             page_moves.push(PageMove { from_path, to });
         }

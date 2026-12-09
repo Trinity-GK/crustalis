@@ -1,0 +1,14 @@
+{
+    "name": "redirects",
+    "description": "Redirects staff add by hand, and a log of the 404s they can turn into redirects.",
+    "version": "0.1.0",
+    "cms": ">=0.1.0, <0.2.0",
+    "bundles": ["admin"],
+    "env": {
+        "REDIRECTS_ENABLED": {
+            "default": "true",
+            "description": "Apply redirects, count 404s, and serve Admin → Redirects and Admin → 404 log."
+        }
+    },
+    "tables": ["redirects", "not_found_paths"]
+}

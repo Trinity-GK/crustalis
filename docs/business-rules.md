@@ -288,10 +288,12 @@ These come from the `link_checker` module.
 
 ## Redirects and the 404 log
 
+These come from the `redirects` module; without it (or with `REDIRECTS_ENABLED=false`) a 404 stays a 404 and isn't counted.
+
 - **REDIR-1** Staff with `redirects.manage` add, edit and delete redirects from a path on the site to another path or to any `http(s)` address (only they can point the site at another one), permanent (`301`) or temporary (`302`), with an optional note. Each use is counted, with the time of the last. Adding, changing and removing them is in the audit log.
 - **REDIR-2** A redirect applies only where nothing else answers: a live page at the same address wins. Paths are matched without their query string or trailing slash.
 - **REDIR-3** A redirect can't start at the admin, sign-in, account or system paths, can't point at itself, and can't form a chain or a loop: its target may not be redirected, and no redirect may point at its source.
-- **REDIR-4** Public `GET`s answering 404 are counted by path (no query string), with the first and last time seen; no address, browser or referrer is stored, bots and the admin aren't logged, at most 5,000 paths are kept, and paths not seen for 30 days are pruned by `cms:prune`. Each can be turned into a redirect, which clears it from the log, or dismissed.
+- **REDIR-4** Public `GET`s answering 404 are counted by path (no query string), with the first and last time seen; no address, browser or referrer is stored, bots and the admin aren't logged, at most 5,000 paths are kept, and paths not seen for 30 days are pruned by `redirects:prune`, scheduled with `cms:prune`. Each can be turned into a redirect, which clears it from the log, or dismissed.
 - **REDIR-5** Renamed pages' old addresses (SEO-2) are listed beside the redirects, read-only.
 
 ## Examples

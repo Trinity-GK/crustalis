@@ -14,7 +14,7 @@ pub async fn index() -> laravel::Result<Page> {
         .with_query_string();
 
     Ok(inertia::render(
-        "admin/NotFound",
+        "admin/not-found/Index",
         props! { paths, "retentionDays" => NOT_FOUND_RETENTION_DAYS },
     ))
 }

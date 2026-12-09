@@ -2,7 +2,7 @@
 
 /**
  * A redirect staff added: requests for `from_path` that nothing else answers go to `to` (a path on
- * this site, or any http(s) URL). See `support::redirects` for when it applies.
+ * this site, or any http(s) URL). See `not_found` for when it applies.
  */
 export type SiteRedirect = { id: number, from_path: string, to: string, 
 /**

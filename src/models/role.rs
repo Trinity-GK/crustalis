@@ -31,7 +31,6 @@ pub enum Permission {
     MessagesRead,
     SettingsManage,
     AuditView,
-    RedirectsManage,
     SystemManage,
     ContentImport,
     /// A permission an installed module adds, by its key, such as `Permission::Module("reviews.manage")`.
@@ -41,7 +40,7 @@ pub enum Permission {
 
 impl Permission {
     /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
-    pub const CORE: [Self; 22] = [
+    pub const CORE: [Self; 21] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
@@ -61,7 +60,6 @@ impl Permission {
         Self::MessagesRead,
         Self::SettingsManage,
         Self::AuditView,
-        Self::RedirectsManage,
         Self::SystemManage,
         Self::ContentImport,
     ];
@@ -87,7 +85,6 @@ impl Permission {
             Self::MessagesRead => "messages.read",
             Self::SettingsManage => "settings.manage",
             Self::AuditView => "audit.view",
-            Self::RedirectsManage => "redirects.manage",
             Self::SystemManage => "system.manage",
             Self::ContentImport => "content.import",
             Self::Module(key) => key,
@@ -115,7 +112,6 @@ impl Permission {
             Self::MessagesRead => "Read contact form messages",
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
-            Self::RedirectsManage => "Manage redirects and the 404 log",
             Self::SystemManage => "Jobs, backups and system health",
             Self::ContentImport => "Import pages and posts from WordPress or Markdown",
             Self::Module(key) => crate::modules::permission(key).map_or(key, |declared| declared.label),
