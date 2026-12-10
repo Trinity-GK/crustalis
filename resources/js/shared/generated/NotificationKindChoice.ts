@@ -3,7 +3,7 @@
 /**
  * One kind of notice in the choices table: whether it comes in the app and by email.
  */
-export type NotificationKindChoice = { key: string, label: string, in_app: boolean, mail: boolean, 
+export type NotificationKindChoice = { key: string, label: string, in_app: boolean, mail: boolean, chat: boolean, 
 /**
  * Channels that can't be switched off (security notices email always).
  */

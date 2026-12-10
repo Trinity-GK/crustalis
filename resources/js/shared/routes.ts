@@ -185,6 +185,8 @@ export const routes = {
     'newsletter.site.unsubscribe': { methods: ['POST'], uri: '/newsletter/unsubscribe/{token}' },
     'newsletter.site.unsubscribe_form': { methods: ['GET'], uri: '/newsletter/unsubscribe/{token}' },
     'notifications.admin.notification_choices.update': { methods: ['PUT'], uri: '/admin/notifications/choices' },
+    'notifications.admin.notification_hooks.destroy': { methods: ['DELETE'], uri: '/admin/notifications/hook' },
+    'notifications.admin.notification_hooks.update': { methods: ['PUT'], uri: '/admin/notifications/hook' },
     'notifications.admin.notification_reads.store': { methods: ['POST'], uri: '/admin/notifications/read' },
     'notifications.admin.notification_summary.show': { methods: ['GET'], uri: '/admin/notifications/summary' },
     'notifications.admin.notifications.index': { methods: ['GET'], uri: '/admin/notifications' },
