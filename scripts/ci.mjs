@@ -14,7 +14,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { planFor } from './lib/ci-plan.mjs';
@@ -26,15 +26,6 @@ const PRESETS = ['minimal', 'blog', 'site'];
 
 const ROOT = resolve('.');
 const LOGS = join(ROOT, 'target', 'ci');
-/** Removes the link to this checkout's packages, never the packages themselves. */
-function unlinkJunction(path) {
-    try {
-        unlinkSync(path);
-    } catch {
-        rmSync(path, { force: true, recursive: false });
-    }
-}
-
 /** Each throwaway checkout's own Cargo target folder, so they build side by side. */
 const targets = new Map();
 
@@ -324,7 +315,6 @@ function clippy(cwd) {
 function throwaway(name, work) {
     const dir = join(tmpdir(), 'cms-ci', name);
     if (existsSync(dir)) {
-        unlinkJunction(join(dir, 'node_modules'));
         git(['worktree', 'remove', '--force', dir], ROOT, true);
         rmSync(dir, { recursive: true, force: true });
     }
@@ -339,11 +329,10 @@ function throwaway(name, work) {
         // What `key:generate` writes, without building the app to run it.
         const key = `base64:${randomBytes(32).toString('base64')}`;
         writeFileSync(join(dir, '.env'), env.replace(/^APP_KEY=.*$/m, `APP_KEY=${key}`));
-        // The same lockfile as this checkout: link its packages rather than install them again.
-        symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'junction');
+        // Its own packages: Nuxt UI writes the types it generates for the bundle into node_modules.
+        run('npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund'], dir);
         work(dir);
     } finally {
-        unlinkJunction(join(dir, 'node_modules'));
         git(['worktree', 'remove', '--force', dir], ROOT);
     }
 }
