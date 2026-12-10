@@ -175,9 +175,9 @@ pub async fn update(
     let (module_fields, type_fields) = fields(kind, &changes, Some(page.id)).await?;
     PageLock::check_save(page, user, version).await?;
 
-    // Proposed changes cover the title, slug, excerpt and body; module fields wait for a publisher.
+    // Proposed changes, module fields included, wait for a publisher.
     if kind.key == PAGE.key && user.can(PagePolicy::edits_need_approval, &*page).await? {
-        propose(user, page, &changes).await?;
+        propose(user, page, &changes, module_fields.as_ref()).await?;
         return Ok(Saved::Proposed);
     }
 
@@ -285,7 +285,12 @@ fn names(kind: &ContentType, verb: &str) -> (&'static str, String) {
     (event, kind.singular.to_lowercase())
 }
 
-async fn propose(user: &User, page: &Page, changes: &Changes) -> laravel::Result<()> {
+async fn propose(
+    user: &User,
+    page: &Page,
+    changes: &Changes,
+    module_fields: Option<&page_fields::Accepted>,
+) -> laravel::Result<()> {
     PageChange::propose(
         page,
         "",
@@ -295,6 +300,10 @@ async fn propose(user: &User, page: &Page, changes: &Changes) -> laravel::Result
             slug: &changes.slug,
             excerpt: changes.excerpt.clone(),
             body: &changes.body,
+            fields: None,
+            module_fields: module_fields
+                .filter(|fields| !fields.is_empty())
+                .map(page_fields::encode),
         },
     )
     .await?;

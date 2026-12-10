@@ -185,6 +185,25 @@ pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<N
     Ok(redirect!(index))
 }
 
+/// Back to `page`'s editor: the page form, or its type's (`admin::entries`).
+pub fn editor(page: &CmsPage) -> Redirect {
+    let kind = content_types::of(page);
+    match kind.key == content_types::PAGE.key {
+        true => redirect!(edit, page),
+        false => Redirect::to(format!("/admin/content/{}/{}/edit", kind.key, page.id)),
+    }
+}
+
+/// Edits to a live item of another type by someone who can't publish it are refused: only pages
+/// have the approval workflow so far (see `editing::update`).
+pub async fn refuse_unapprovable(user: &User, page: &CmsPage) -> laravel::Result<()> {
+    let needs_approval = user.can(PagePolicy::edits_need_approval, page).await?;
+    laravel::abort_if(
+        needs_approval && content_types::of(page).key != content_types::PAGE.key,
+        403,
+    )
+}
+
 /// 404 unless `page` is a page: other content types have their own screens and permissions
 /// (`admin::entries`), which these handlers' page-only checks would skip.
 pub fn only_pages(page: &CmsPage) -> laravel::Result<()> {
@@ -296,7 +315,7 @@ async fn parents() -> laravel::Result<Vec<serde_json::Value>> {
         .collect())
 }
 
-fn languages() -> serde_json::Value {
+pub fn languages() -> serde_json::Value {
     let config = crate::support::i18n::locales();
     let original = config.content_default();
     let translations: Vec<String> = config

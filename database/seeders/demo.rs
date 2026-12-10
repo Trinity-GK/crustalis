@@ -73,6 +73,8 @@ pub async fn demo() -> laravel::Result<()> {
             slug: "about",
             excerpt: Some("Who we are, what we do, and how to reach us.".to_owned()),
             body: "## Our story\n\nWe build **fast, secure** websites.\n\n- Rust on the server\n- Vue in the browser\n\n## Contact\n\nWrite to hello@example.test.\n\n```cta\ntitle: Want a site like this?\ntext: Tell us what you need.\nbutton: Get in touch | /contact\n```",
+            fields: None,
+            module_fields: None,
         },
     )
     .await?;

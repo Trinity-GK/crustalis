@@ -9,4 +9,14 @@ export type PageRevision = { id: number, page_id: number,
 /**
  * Empty for the original page, otherwise the translation's language.
  */
-locale: string, user_id: number | null, title: string, slug: string, excerpt: string | null, body: string, status: PageStatus, created_at: string, };
+locale: string, user_id: number | null, title: string, slug: string, excerpt: string | null, body: string, status: PageStatus, 
+/**
+ * The type's own fields (a translation's: its translated ones) as JSON, `{}` when empty;
+ * `None` in revisions from before fields were kept.
+ */
+fields: string | null, 
+/**
+ * The module page fields as `page_fields::stored` keeps them; `None` for translations and
+ * older revisions.
+ */
+module_fields: string | null, created_at: string, };

@@ -53,5 +53,5 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, change: PageChang
 
     inertia::flash("toast", toast)?;
 
-    Ok(redirect!(pages::edit, &page))
+    Ok(pages::editor(&page))
 }

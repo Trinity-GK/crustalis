@@ -45,5 +45,5 @@ pub async fn store(Authenticated(user): Authenticated<User>, change: PageChange)
 
     inertia::flash("toast", "Changes approved and published.")?;
 
-    Ok(redirect!(pages::edit, &page))
+    Ok(pages::editor(&page))
 }

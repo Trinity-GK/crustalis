@@ -145,7 +145,8 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
         seo::hide_from_search();
     }
 
-    let type_fields = shown_fields(&original).await?;
+    // In the reader's language: a translation's text fields replace the original's.
+    let type_fields = shown_fields(&page.page).await?;
     // A shared preview link shows the page alone: comments and the like belong to the live page.
     let sections = match preview {
         true => serde_json::Map::new(),

@@ -1,6 +1,6 @@
 //! Posts: the first content type besides pages (see `docs/content-types.md`).
 
-use app::models::{AuditLog, Page, PageStatus, Role, User};
+use app::models::{AuditLog, Page, PageRevision, PageStatus, PageTranslation, Role, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -262,6 +262,120 @@ async fn type_6_the_pages_screens_refuse_posts(app: Application) -> laravel::Res
         .assert_not_found();
     assert_eq!(Page::query().filter(Page::content_type.eq("post")).count().await?, 1);
     assert_eq!(draft.fresh().await?.unwrap().status, PageStatus::Draft);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn type_7_fields_are_kept_in_revisions_and_translations(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    app.post("/admin/content/post")
+        .acting_as(&editor)
+        .json(post("kept"))
+        .await;
+    let item = Page::first_where(Page::slug.eq("kept")).await?.unwrap();
+
+    let mut renamed = post("kept");
+    renamed["fields"]["byline"] = json!("Grace");
+    app.put(format!("/admin/content/post/{}", item.id))
+        .acting_as(&editor)
+        .json(renamed)
+        .await
+        .assert_redirect();
+
+    let revision = PageRevision::first_where(PageRevision::page_id.eq(item.id))
+        .await?
+        .unwrap();
+    assert_eq!(
+        revision.fields.as_deref(),
+        Some(r#"{"byline":"Ada","reviewed_on":"2026-12-01"}"#)
+    );
+    app.put(format!("/admin/pages/{}/revisions/{}", item.id, revision.id))
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to(format!("/admin/content/post/{}/edit", item.id));
+    let restored = Page::find(item.id).await?.unwrap();
+    assert_eq!(
+        restored.fields.as_deref(),
+        Some(r#"{"byline":"Ada","reviewed_on":"2026-12-01"}"#)
+    );
+
+    // A translation has its own text fields; the date stays the original's.
+    let translate = |fields: serde_json::Value| {
+        app.put(format!("/admin/pages/{}/translations/ja", item.id))
+            .acting_as(&editor)
+            .json(json!({ "title": "こんにちは", "slug": "konnichiwa", "body": "本文", "fields": fields }))
+    };
+    translate(json!({ "reviewed_on": "2026-12-02" }))
+        .await
+        .assert_invalid(&["fields.reviewed_on"]);
+    translate(json!({ "byline": "エイダ" }))
+        .await
+        .assert_redirect_to(format!("/admin/content/post/{}/edit", item.id));
+
+    let translation = PageTranslation::first_where(PageTranslation::page_id.eq(item.id))
+        .await?
+        .unwrap();
+    assert_eq!(translation.fields.as_deref(), Some(r#"{"byline":"エイダ"}"#));
+
+    app.get("/ja/blog/konnichiwa")
+        .await
+        .assert_inertia()
+        .satisfies("typeFields", |fields: Vec<serde_json::Value>| {
+            fields
+                .iter()
+                .any(|field| field["key"] == "byline" && field["value"] == "エイダ")
+                && fields
+                    .iter()
+                    .any(|field| field["key"] == "reviewed_on" && field["value"] == "2026-12-01")
+        });
+    app.get("/blog/kept")
+        .await
+        .assert_inertia()
+        .satisfies("typeFields", |fields: Vec<serde_json::Value>| {
+            fields
+                .iter()
+                .any(|field| field["key"] == "byline" && field["value"] == "Ada")
+        });
+
+    // The editor has a tab per language, with the translation and its history.
+    translate(json!({ "byline": "エイダ・L" })).await.assert_redirect();
+    app.get(format!("/admin/content/post/{}/edit", item.id))
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals("translations.0.locale", "ja")
+        .equals("translationRevisions.0.fields", r#"{"byline":"エイダ"}"#)
+        .equals("languages.translations.0", "ja");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn type_7_writers_cant_change_live_items_through_translations_or_restores(
+    app: Application,
+) -> laravel::Result<()> {
+    create!(Role {
+        key: "post_writer",
+        name: "Post writer",
+        permissions: r#"["admin.access","posts.view","posts.create","posts.edit"]"#,
+    })
+    .await?;
+    let writer = User::factory().role("post_writer").with_two_factor().create().await?;
+    let live = create!(Page::factory().post().published() { slug: "live-one" }).await?;
+    let revision = PageRevision::snapshot(&live, None).await?;
+
+    // Posts have no approvals yet, so these are refused rather than left waiting unseen.
+    app.put(format!("/admin/pages/{}/translations/ja", live.id))
+        .acting_as(&writer)
+        .json(json!({ "title": "公開", "slug": "kokai", "body": "本文" }))
+        .await
+        .assert_forbidden();
+    app.put(format!("/admin/pages/{}/revisions/{}", live.id, revision.id))
+        .acting_as(&writer)
+        .await
+        .assert_forbidden();
+    assert_eq!(PageTranslation::query().count().await?, 0);
 
     Ok(())
 }

@@ -53,9 +53,8 @@ lists it in `Module::content_types` (see [A module's own type](#a-modules-own-ty
   review, not a settings change.
 - Slugs are unique across all types, since they share a column. Posts and pages can't both use
   `about`.
-- Extra fields are not part of revisions or translations yet; the title, excerpt and body are.
 - Edits by someone who can't publish a type are refused on a live item, rather than sent for
-  approval as page edits are.
+  approval as page edits are. That covers its translations and restoring its revisions too.
 
 ## How it works
 
@@ -89,6 +88,13 @@ the site (`TypeFields.vue`); values are stored as typed JSON in `pages.fields`.
 | `Colour` | `#rrggbb` | six hex digits, stored lowercase | colour picker | a swatch under the title |
 
 An empty value isn't stored. A value saved before its field changed kind is kept but not shown.
+
+Fields are part of an item's history: each revision keeps them, and restoring one brings them back.
+Revisions from before 1.6 have none and leave the current values alone. In a translation, text,
+long text and Markdown fields have their own copy, edited in the item's language tab; an empty one
+shows the original's. Every other kind is shared by all languages. Module page fields
+([modules.md](modules.md)) are kept in a page's revisions too, and a writer's changes to them wait for
+approval with the rest of the page.
 Files in `Media` fields count as uses of the file under Admin → Media.
 
 ### The Posts type

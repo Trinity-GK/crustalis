@@ -8,9 +8,11 @@ use serde_json::json;
 
 use crate::http::handlers::admin::pages;
 use crate::http::precognition::Form;
-use crate::models::{Page as CmsPage, PageChange, PageLock, PagePolicy, PageTranslation, Proposal, User};
+use crate::models::{
+    Page as CmsPage, PageChange, PageLock, PagePolicy, PageTranslation, Proposal, TranslationText, User,
+};
 use crate::support::audit::Entry;
-use crate::support::content_cache;
+use crate::support::{content_cache, content_types};
 
 #[laravel::input]
 #[validate(authorize(PagePolicy::update, route("page")))]
@@ -24,6 +26,9 @@ pub struct TranslationInput {
     excerpt: Option<String>,
     #[validate(required, max_length(100000))]
     body: String,
+    /// The type's text fields in this language (`ContentType::check_translation`).
+    #[serde(default)]
+    fields: serde_json::Map<String, serde_json::Value>,
     /// The translation's `updated_at` when the form was loaded; a save over a newer one is refused.
     #[serde(default)]
     version: Option<Timestamp>,
@@ -40,6 +45,7 @@ pub async fn update(
     Form(input): Form<TranslationInput>,
 ) -> laravel::Result<Redirect> {
     let locale = translatable(&locale)?;
+    pages::refuse_unapprovable(&user, &page).await?;
     check_save(&page, &user, &locale, input.version, input.new).await?;
 
     let slug_taken = PageTranslation::query()
@@ -54,6 +60,7 @@ pub async fn update(
     if slug_taken {
         invalid!(slug => "The slug has already been taken.");
     }
+    let fields = content_types::of(&page).check_translation(&input.fields)?;
 
     if user.can(PagePolicy::edits_need_approval, &page).await? {
         PageChange::propose(
@@ -65,6 +72,8 @@ pub async fn update(
                 slug: &input.slug,
                 excerpt: input.excerpt.clone(),
                 body: &input.body,
+                fields: Some(fields.clone().unwrap_or_else(|| "{}".to_owned())),
+                module_fields: None,
             },
         )
         .await?;
@@ -81,16 +90,19 @@ pub async fn update(
 
         inertia::flash("toast", "Your changes were sent for approval.")?;
 
-        return Ok(redirect!(pages::edit, &page));
+        return Ok(pages::editor(&page));
     }
 
     PageTranslation::save(
         &page,
         &locale,
-        &input.title,
-        &input.slug,
-        input.excerpt.clone(),
-        &input.body,
+        TranslationText {
+            title: &input.title,
+            slug: &input.slug,
+            excerpt: input.excerpt.clone(),
+            body: &input.body,
+            fields,
+        },
         Some(user.id),
     )
     .await?;
@@ -107,7 +119,7 @@ pub async fn update(
 
     inertia::flash("toast", "Translation saved.")?;
 
-    Ok(redirect!(pages::edit, &page))
+    Ok(pages::editor(&page))
 }
 
 pub async fn destroy(
@@ -140,7 +152,7 @@ pub async fn destroy(
 
     inertia::flash("toast", "Translation removed.")?;
 
-    Ok(redirect!(pages::edit, &page))
+    Ok(pages::editor(&page))
 }
 
 /// Refuses a save that would overwrite someone else's work, as the page's own form does: while

@@ -8,11 +8,13 @@ import ModulePanels from '@/admin/components/ModulePanels.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
+import PageTranslationForm from '@/admin/components/PageTranslationForm.vue';
+import type { TabsItem } from '@nuxt/ui';
 import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref, useTemplateRef } from 'vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
-import { useI18n } from '@/shared/i18n';
+import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 import type {
     CmsPage,
     ContentFieldPreviews,
@@ -20,6 +22,7 @@ import type {
     LockClaim,
     PageRevision,
     PageStatus,
+    PageTranslation,
     Problem,
 } from '@/shared/types';
 
@@ -29,6 +32,9 @@ const props = defineProps<{
     values: Record<string, unknown>;
     previews: ContentFieldPreviews;
     revisions: PageRevision[];
+    translations?: PageTranslation[];
+    translationRevisions?: PageRevision[];
+    languages?: { original: string; translations: string[] };
     tags: string[];
     canPublish: boolean;
     seoImage: string | null;
@@ -102,6 +108,41 @@ function onTitleInput(): void {
     if (!slugTouched.value) form.slug = slugify(form.title);
 }
 
+function languageName(code: string): string {
+    return LANGUAGE_NAMES[code] ?? code;
+}
+
+// The original first, then a tab per language the item can be translated into, once it's saved.
+const tabs = computed<TabsItem[]>(() =>
+    props.entry && props.languages
+        ? [
+              { label: languageName(props.languages.original), value: 'original' },
+              ...props.languages.translations.map((code) => ({
+                  label: languageName(code),
+                  value: code,
+                  icon: translationFor(code) ? 'i-lucide-check' : 'i-lucide-plus',
+              })),
+          ]
+        : [],
+);
+
+const activeTab = ref('original');
+
+function translationFor(code: string): PageTranslation | null {
+    return (props.translations ?? []).find((translation) => translation.locale === code) ?? null;
+}
+
+// Each language keeps its own text fields; the rest are shared with the original.
+const translatableFields = computed(() =>
+    props.contentType.fields.filter((field) => ['text', 'long_text', 'markdown'].includes(field.kind)),
+);
+
+const shownRevisions = computed(() =>
+    activeTab.value === 'original'
+        ? props.revisions
+        : (props.translationRevisions ?? []).filter((revision) => revision.locale === activeTab.value),
+);
+
 function restore(revision: PageRevision): void {
     if (!props.entry) return;
     router.put(
@@ -141,14 +182,6 @@ useUnsavedChanges(form);
     <PageActions>
         <UButton
             v-if="entry"
-            :label="t('Translations')"
-            icon="i-lucide-languages"
-            color="neutral"
-            variant="outline"
-            :to="`/admin/pages/${entry.id}/edit`"
-        />
-        <UButton
-            v-if="entry"
             :label="t('View')"
             icon="i-lucide-eye"
             color="neutral"
@@ -166,7 +199,27 @@ useUnsavedChanges(form);
         :lock="lock"
     />
 
-    <form class="max-w-3xl space-y-5" @submit.prevent="submit">
+    <UTabs
+        v-if="tabs.length > 1"
+        v-model="activeTab"
+        :items="tabs"
+        variant="link"
+        :content="false"
+        class="mb-6 max-w-3xl"
+    />
+
+    <div v-if="entry && activeTab !== 'original'" class="max-w-3xl">
+        <PageTranslationForm
+            :key="activeTab"
+            :page="entry"
+            :locale="activeTab"
+            :translation="translationFor(activeTab)"
+            :fields="translatableFields"
+            :prefix="contentType.prefix"
+        />
+    </div>
+
+    <form v-show="activeTab === 'original'" class="max-w-3xl space-y-5" @submit.prevent="submit">
         <fieldset :disabled="readOnly" class="min-w-0 space-y-5">
             <UAlert
                 v-if="saveConflict"
@@ -265,15 +318,15 @@ useUnsavedChanges(form);
         </fieldset>
     </form>
 
-    <ModulePanels v-if="entry" :page-id="entry.id" :panels="panels ?? {}" />
+    <ModulePanels v-if="entry && activeTab === 'original'" :page-id="entry.id" :panels="panels ?? {}" />
 
-    <UCard v-if="entry && revisions.length" class="mt-8 max-w-3xl">
+    <UCard v-if="entry && shownRevisions.length" class="mt-8 max-w-3xl">
         <template #header>
             <p class="font-medium text-highlighted">{{ t('Revisions') }}</p>
         </template>
         <ul class="divide-y divide-default">
             <li
-                v-for="revision in revisions"
+                v-for="revision in shownRevisions"
                 :key="revision.id"
                 class="flex items-center justify-between gap-4 py-2 text-sm"
             >

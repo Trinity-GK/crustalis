@@ -6,7 +6,9 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::http::handlers::admin::pages;
-use crate::models::{Page as CmsPage, PageChange, PagePolicy, PageRevision, PageTranslation, Proposal, User};
+use crate::models::{
+    Page as CmsPage, PageChange, PagePolicy, PageRevision, PageTranslation, Proposal, TranslationText, User,
+};
 use crate::support::audit::Entry;
 
 pub async fn update(
@@ -20,6 +22,7 @@ pub async fn update(
         laravel::abort!(404);
     };
     laravel::abort_unless(revision.page_id == page.id, 404)?;
+    pages::refuse_unapprovable(&user, &page).await?;
     if !revision.locale.is_empty() {
         return restore_translation(&user, &page, revision).await;
     }
@@ -39,13 +42,15 @@ pub async fn update(
                 slug: if slug_taken { &page.slug } else { &revision.slug },
                 excerpt: revision.excerpt.clone(),
                 body: &revision.body,
+                fields: None,
+                module_fields: revision.module_fields.clone(),
             },
         )
         .await?;
 
         inertia::flash("toast", "Your changes were sent for approval.")?;
 
-        return Ok(redirect!(pages::edit, &page));
+        return Ok(pages::editor(&page));
     }
 
     PageRevision::snapshot(&page, Some(user.id)).await?;
@@ -62,6 +67,16 @@ pub async fn update(
         body: &revision.body,
     })
     .await?;
+    // Revisions from before fields were kept have none to bring back.
+    if let Some(fields) = &revision.fields {
+        update!(page {
+            fields: (fields != "{}").then(|| fields.clone()),
+        })
+        .await?;
+    }
+    if let Some(module_fields) = &revision.module_fields {
+        crate::modules::page_fields::restore(page.id, module_fields, true).await?;
+    }
 
     Entry::new(
         "page.restored_revision",
@@ -75,7 +90,7 @@ pub async fn update(
 
     inertia::flash("toast", "Earlier version restored.")?;
 
-    Ok(redirect!(pages::edit, &page))
+    Ok(pages::editor(&page))
 }
 
 /// A translation's revision goes back into that translation, through approval when edits need it.
@@ -110,21 +125,30 @@ async fn restore_translation(user: &User, page: &CmsPage, revision: PageRevision
                 slug: &slug,
                 excerpt: revision.excerpt.clone(),
                 body: &revision.body,
+                fields: revision.fields.clone(),
+                module_fields: None,
             },
         )
         .await?;
         inertia::flash("toast", "Your changes were sent for approval.")?;
 
-        return Ok(redirect!(pages::edit, page));
+        return Ok(pages::editor(page));
     }
 
+    let fields = match &revision.fields {
+        Some(fields) => (fields != "{}").then(|| fields.clone()),
+        None => current.and_then(|translation| translation.fields),
+    };
     PageTranslation::save(
         page,
         &locale,
-        &revision.title,
-        &slug,
-        revision.excerpt.clone(),
-        &revision.body,
+        TranslationText {
+            title: &revision.title,
+            slug: &slug,
+            excerpt: revision.excerpt.clone(),
+            body: &revision.body,
+            fields,
+        },
         Some(user.id),
     )
     .await?;
@@ -140,5 +164,5 @@ async fn restore_translation(user: &User, page: &CmsPage, revision: PageRevision
     .await;
     inertia::flash("toast", "Earlier version restored.")?;
 
-    Ok(redirect!(pages::edit, page))
+    Ok(pages::editor(page))
 }
