@@ -81,7 +81,7 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<MediaFilters
 /// A folder to upload into, if it exists.
 async fn upload_folder(id: Option<u64>) -> laravel::Result<Option<u64>> {
     match id {
-        Some(id) => Ok(MediaFolder::find(id).await?.map(|folder| folder.id)),
+        Some(id) => Ok(MediaFolder::in_library().find(id).await?.map(|folder| folder.id)),
         None => Ok(None),
     }
 }

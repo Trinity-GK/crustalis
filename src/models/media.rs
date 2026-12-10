@@ -1,4 +1,5 @@
-use laravel::model::model;
+use laravel::db::Builder;
+use laravel::model::{Changes, Draft, Hooks, model};
 use laravel::time::Timestamp;
 use serde::Serialize;
 use ts_rs::TS;
@@ -7,16 +8,19 @@ use crate::config::cms::Cms;
 use crate::support::documents;
 use crate::support::image_providers;
 use crate::support::images::{Crop, VariantFormat, WIDTHS};
+use crate::support::sites;
 
 /// An uploaded image or document. Files live on the media disk under `media/{directory}/`. Images
 /// are stored as `original.{ext}` plus resized `thumb.{ext}` and `large.{ext}` copies, all
 /// re-encoded so no upload metadata survives. Documents (PDFs and the like, see `documents`) are
 /// stored once, as they were uploaded, under a URL-safe version of their name.
-#[model]
+#[model(hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct Media {
     pub id: u64,
+    /// The site whose library it's in, or `None` when every site shares it.
+    pub site_id: Option<u64>,
     pub uploaded_by: Option<u64>,
     pub disk: String,
     pub directory: String,
@@ -76,7 +80,29 @@ pub struct MediaUrls {
     pub thumb: String,
 }
 
+impl Hooks for Media {
+    async fn creating(media: &mut Draft<Self>) -> laravel::Result<()> {
+        if media.get(Self::site_id).is_none_or(Option::is_none) && !sites::shares_media().await? {
+            media.set(Self::site_id, Some(sites::current_id()));
+        }
+        Ok(())
+    }
+
+    async fn updating(&mut self, _changes: &Changes<Self>) -> laravel::Result<()> {
+        sites::ensure_library_writable(self.site_id)
+    }
+
+    async fn deleting(&self) -> laravel::Result<()> {
+        sites::ensure_library_writable(self.site_id)
+    }
+}
+
 impl Media {
+    /// The current site's library: its own files and the shared ones.
+    pub fn in_library() -> Builder<Self> {
+        Self::query().filter(Self::site_id.is_null() | Self::site_id.eq(sites::current_id()))
+    }
+
     pub fn is_image(&self) -> bool {
         self.mime.starts_with("image/")
     }

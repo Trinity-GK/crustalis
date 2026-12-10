@@ -4,4 +4,8 @@
  * One of the sites this installation serves (docs/multi-site.md). Requests pick theirs by host
  * name; the default site answers on every host no other site lists.
  */
-export type Site = { id: number, key: string, name: string, created_at: string, updated_at: string, };
+export type Site = { id: number, key: string, name: string, 
+/**
+ * Whether new uploads here go to the library every site shares, rather than this site's own.
+ */
+shared_media: boolean, created_at: string, updated_at: string, };

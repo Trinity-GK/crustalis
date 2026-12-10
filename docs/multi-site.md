@@ -32,7 +32,7 @@ The current site comes from `sites::current_id()`, which reads the context value
 | Settings (name, tagline, fonts, module settings…) | yes | `settings` is keyed by `(site_id, key)` |
 | Theme settings | yes | stored in settings |
 | Languages | yes | planned: a `locales` setting per site, defaulting to the app's |
-| Media | per site, or shared | planned: `media.site_id`, null meaning shared with every site; `sites.shared_media` chooses which new uploads get |
+| Media | per site, or shared | `media.site_id` and `media_folders.site_id`, null meaning shared with every site; `sites.shared_media` chooses which new uploads get |
 | Tags, redirects, revisions, translations, changes | yes | follow their page; planned: their own `site_id` for direct queries |
 | Content cache, sitemap, feeds, OG images, search | yes | cache keys carry the site id; planned: search index filtered by site |
 | Analytics | yes | planned: `page_views.site_id` |
@@ -55,14 +55,14 @@ Built (the foundation):
 - Host resolution for the site and API, the session's site for the admin, and the checks above for **pages** (and entries of every content type), **menus** and **settings**.
 - Per-site content cache keys, so the home page, sitemap and feeds built through `content_cache` are per site.
 - Slugs per site: `/about` can exist on every site. Pages are unique by `(site_id, slug)`, translations and old addresses by `(site_id, locale, slug)`; both take their page's site.
+- Media per site: files and folders have a `site_id`, `null` meaning shared with every site (all files from before are shared). A site's library shows its own and the shared ones, and another site's own files can't be changed or deleted. `sites.shared_media` (on by default) chooses whether new uploads on a site are shared or its own.
 - Roles per site: Admin → Users → a person → **Roles on each site** (admins only) sets a role for one site, in place of their role everywhere else. Permission checks use the role on the site the request is for.
 - A site switcher (`PUT /admin/current-site`) listing the sites each person works on, when there are two or more. The admin opens on the site chosen last, or the first one they work on.
 - Tests (`tests/multi_site.rs`): host resolution and the default-site fallback; another site's pages can't be opened, saved, deleted, locked or copied by ID in the admin, and its menu links can't be changed or deleted; settings and menus differ per host; the API lists only its host's pages; only admins switch sites; and no code queries content outside `on_site()`.
 
 Remaining, in the order they should land:
 
-1. Media per site with the shared-media option.
-2. `site_id` on tags, redirects (the module's), revisions, changes, previews, locks, forms, contact messages, analytics, audit log and CSP reports, each added to `SCOPED_PARAMETERS`, with `on_site()` and write hooks like pages. Today these follow their page (a translation of another site's page can't be reached because its page can't), but their own list screens and IDs aren't scoped yet.
-3. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
-4. Per-site languages.
-5. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).
+1. `site_id` on tags, redirects (the module's), revisions, changes, previews, locks, forms, contact messages, analytics, audit log and CSP reports, each added to `SCOPED_PARAMETERS`, with `on_site()` and write hooks like pages. Today these follow their page (a translation of another site's page can't be reached because its page can't), but their own list screens and IDs aren't scoped yet.
+2. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
+3. Per-site languages.
+4. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).

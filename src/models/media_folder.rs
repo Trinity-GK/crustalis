@@ -1,13 +1,17 @@
-use laravel::model::model;
+use laravel::model::{Changes, Draft, Hooks, model};
 use laravel::time::Timestamp;
 use ts_rs::TS;
 
+use crate::support::sites;
+
 /// A folder in the media library. Folders nest through `parent_id`; `None` is the top level.
-#[model]
+#[model(hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct MediaFolder {
     pub id: u64,
+    /// The site whose library it's in, or `None` when every site shares it.
+    pub site_id: Option<u64>,
     pub parent_id: Option<u64>,
     pub name: String,
     #[ts(type = "string")]
@@ -16,11 +20,33 @@ pub struct MediaFolder {
     pub updated_at: Timestamp,
 }
 
+impl Hooks for MediaFolder {
+    async fn creating(folder: &mut Draft<Self>) -> laravel::Result<()> {
+        if folder.get(Self::site_id).is_none_or(Option::is_none) && !sites::shares_media().await? {
+            folder.set(Self::site_id, Some(sites::current_id()));
+        }
+        Ok(())
+    }
+
+    async fn updating(&mut self, _changes: &Changes<Self>) -> laravel::Result<()> {
+        sites::ensure_library_writable(self.site_id)
+    }
+
+    async fn deleting(&self) -> laravel::Result<()> {
+        sites::ensure_library_writable(self.site_id)
+    }
+}
+
 impl MediaFolder {
-    /// Every folder, by name. Libraries hold dozens of folders, not thousands, so the tree is
-    /// worked out in memory.
+    /// The current site's folders: its own and the shared ones.
+    pub fn in_library() -> laravel::db::Builder<Self> {
+        Self::query().filter(Self::site_id.is_null() | Self::site_id.eq(sites::current_id()))
+    }
+
+    /// The current site's folders, by name. Libraries hold dozens of folders, not thousands, so the
+    /// tree is worked out in memory.
     pub async fn tree() -> laravel::Result<Vec<Self>> {
-        Self::query().order_by(Self::name.asc()).get().await
+        Self::in_library().order_by(Self::name.asc()).get().await
     }
 
     /// The folder and every folder inside it, at any depth.

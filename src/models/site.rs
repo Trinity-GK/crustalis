@@ -15,6 +15,9 @@ pub struct Site {
     /// A JSON list of host names, like `["shop.example.com"]`.
     #[ts(skip)]
     pub hosts: String,
+    /// Whether new uploads here go to the library every site shares, rather than this site's own.
+    #[default]
+    pub shared_media: bool,
     #[ts(type = "string")]
     pub created_at: Timestamp,
     #[ts(type = "string")]

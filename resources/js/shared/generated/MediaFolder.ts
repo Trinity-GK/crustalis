@@ -3,4 +3,8 @@
 /**
  * A folder in the media library. Folders nest through `parent_id`; `None` is the top level.
  */
-export type MediaFolder = { id: number, parent_id: number | null, name: string, created_at: string, updated_at: string, };
+export type MediaFolder = { id: number, 
+/**
+ * The site whose library it's in, or `None` when every site shares it.
+ */
+site_id: number | null, parent_id: number | null, name: string, created_at: string, updated_at: string, };

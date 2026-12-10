@@ -1,7 +1,7 @@
 //! Several sites from one installation (docs/multi-site.md): host resolution, and isolation that
 //! holds even when a request names another site's rows directly.
 
-use app::models::{MenuItem, Page, Site, SiteRole, User};
+use app::models::{Media, MenuItem, Page, Site, SiteRole, User};
 use app::testing::{staff_with, sudo};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -421,6 +421,66 @@ async fn site_12_each_site_has_its_own_slugs(app: Application) -> laravel::Resul
         .assert_redirect_to("/pages/about-us");
     // The main site's page still answers at its own address.
     app.get("/pages/about").await.assert_ok().assert_see("Main");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn site_13_a_site_can_keep_its_own_media(app: Application) -> laravel::Result<()> {
+    let _queue = laravel::queue::fake();
+    laravel::storage::fake("public")?;
+    let mut shop = shop().await?;
+    laravel::model::update!(shop { shared_media: false }).await?;
+    let admin = admin().await?;
+    let in_shop = json!({ "admin_site": shop.id });
+    let upload = |name: &'static str| laravel::http::client::Attachment::fake_image(name, 40, 20);
+
+    // Files from before (and uploads on a site that shares) are in every site's library.
+    app.post("/admin/media")
+        .acting_as(&admin)
+        .attach("file", upload("shared.png"))
+        .await
+        .assert_redirect();
+    app.post("/admin/media")
+        .acting_as(&admin)
+        .with_session(in_shop.clone())
+        .attach("file", upload("shop.png"))
+        .await
+        .assert_redirect();
+
+    let shared = Media::first_where(Media::original_name.eq("shared.png"))
+        .await?
+        .unwrap();
+    let own = Media::first_where(Media::original_name.eq("shop.png")).await?.unwrap();
+    assert_eq!((shared.site_id, own.site_id), (None, Some(shop.id)));
+
+    app.get("/admin/media-library")
+        .acting_as(&admin)
+        .await
+        .assert_json_count_at("items", 1);
+    app.get("/admin/media-library")
+        .acting_as(&admin)
+        .with_session(in_shop.clone())
+        .await
+        .assert_json_count_at("items", 2);
+
+    // The main site can't change the shop's own file, but either may change a shared one.
+    app.put(format!("/admin/media/{}", own.id))
+        .acting_as(&admin)
+        .json(json!({ "alt": "Taken over" }))
+        .await
+        .assert_not_found();
+    app.put(format!("/admin/media/{}", shared.id))
+        .acting_as(&admin)
+        .with_session(in_shop)
+        .json(json!({ "alt": "Shared alt" }))
+        .await
+        .assert_redirect();
+    app.delete(format!("/admin/media/{}", own.id))
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+    assert!(own.fresh().await?.is_some());
 
     Ok(())
 }
