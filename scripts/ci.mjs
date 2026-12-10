@@ -54,7 +54,9 @@ const jobs =
               ? FULL
               : DEFAULT;
 
-const unknown = jobs.filter((job) => !JOBS.includes(job) && !PRESETS.some((preset) => job === `preset:${preset}`));
+const unknown = jobs.filter(
+    (job) => !JOBS.includes(job) && job !== 'round-trip' && !PRESETS.some((preset) => job === `preset:${preset}`),
+);
 if (unknown.length > 0) {
     fail(`Unknown job: ${unknown.join(', ')}. Jobs: ${JOBS.join(', ')}.`);
 }
@@ -87,7 +89,7 @@ function unitsOf(list) {
     for (const job of list) {
         if (job === 'e2e' && list.includes('frontend')) continue;
         if (job === 'frontend' && list.includes('e2e')) units.push(['frontend', 'e2e']);
-        else if (job === 'presets') units.push(...PRESETS.map((preset) => [`preset:${preset}`]));
+        else if (job === 'presets') units.push(...PRESETS.map((preset) => [`preset:${preset}`]), ['round-trip']);
         else units.push([job]);
     }
     return units;
@@ -277,6 +279,8 @@ function presets() {
         heading(`preset ${preset}`);
         runPreset(preset);
     }
+    heading('round trip');
+    roundTrip();
 }
 
 function runPreset(preset) {
@@ -287,21 +291,28 @@ function runPreset(preset) {
         // only a preset covers. The others need only build.
         if (preset === 'minimal') run('cargo', ['test', '--locked'], dir);
         frontend(dir);
-        if (preset === 'minimal') {
-            // All at once: one regeneration instead of one per module, the same files either way.
-            const committed = JSON.parse(git(['show', 'HEAD:cms.modules.json'], dir)).modules;
-            run('npm', ['run', 'module:set', '--', committed.join(',')], dir);
-            unchanged(
-                ['cms.modules.json', '.env.example', 'resources/js/shared'],
-                "Removing and adding the modules back doesn't restore the committed files.",
-                dir,
-            );
-        }
+    });
+}
+
+// Removing every module and adding them back restores the committed files. A checkout of its own,
+// so it runs alongside the minimal preset's tests rather than after them.
+function roundTrip() {
+    throwaway('round-trip', (dir) => {
+        run('npm', ['run', 'module:preset', '--', 'minimal'], dir);
+        // All at once: one regeneration instead of one per module, the same files either way.
+        const committed = JSON.parse(git(['show', 'HEAD:cms.modules.json'], dir)).modules;
+        run('npm', ['run', 'module:set', '--', committed.join(',')], dir);
+        unchanged(
+            ['cms.modules.json', '.env.example', 'resources/js/shared'],
+            "Removing and adding the modules back doesn't restore the committed files.",
+            dir,
+        );
     });
 }
 
 function stepFunction(step) {
     if (step.startsWith('preset:')) return () => runPreset(step.slice('preset:'.length));
+    if (step === 'round-trip') return roundTrip;
     return { rust: () => rust(), frontend: () => frontend(), audit, e2e, scaffold, presets, quick }[step];
 }
 
