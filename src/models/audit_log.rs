@@ -5,11 +5,13 @@ use ts_rs::TS;
 /// One row per security-relevant or administrative action. Written by [`crate::support::audit`].
 /// Entries are written in English and translated when shown, so the log reads the same whatever
 /// language the person who caused it was using.
-#[model]
+#[model(hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct AuditLog {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub actor_id: Option<u64>,
     pub event: String,
     pub description: String,
@@ -21,6 +23,8 @@ pub struct AuditLog {
     #[ts(type = "string")]
     pub created_at: Timestamp,
 }
+
+crate::site_owned!(AuditLog);
 
 impl AuditLog {
     /// This entry with its description in the current request's language.

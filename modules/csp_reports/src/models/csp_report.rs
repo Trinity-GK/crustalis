@@ -7,11 +7,13 @@ use ts_rs::TS;
 /// A kind of Content-Security-Policy violation browsers reported (`POST /csp-reports`), counted
 /// rather than stored one row per report. Nothing about the visitor is kept: no address, no query
 /// string, and only the origin of what was blocked.
-#[model]
+#[model(hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct CspReport {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub directive: String,
     pub blocked: String,
     pub document_path: String,
@@ -23,6 +25,8 @@ pub struct CspReport {
     #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
+
+cms_kernel::site_owned!(CspReport);
 
 /// Reports older than this (by last sighting) are pruned by `csp-reports:prune`.
 pub const RETENTION_DAYS: i64 = 30;
@@ -42,19 +46,21 @@ pub struct Violation {
 impl CspReport {
     /// Counts one more sighting of `violation`.
     pub async fn record(violation: &Violation) -> laravel::Result<()> {
-        let existing = Self::first_where(
-            Self::directive.eq(&violation.directive)
-                & Self::blocked.eq(&violation.blocked)
-                & Self::document_path.eq(&violation.document_path),
-        )
-        .await?;
+        let existing = Self::on_site()
+            .filter(
+                Self::directive.eq(&violation.directive)
+                    & Self::blocked.eq(&violation.blocked)
+                    & Self::document_path.eq(&violation.document_path),
+            )
+            .first()
+            .await?;
 
         match existing {
             Some(mut report) => {
                 let count = report.count + 1;
                 update!(report { count: count }).await?;
             }
-            None if Self::query().count().await? >= MAX_KINDS => {}
+            None if Self::on_site().count().await? >= MAX_KINDS => {}
             None => {
                 create!(CspReport {
                     directive: &violation.directive,

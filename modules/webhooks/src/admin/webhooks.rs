@@ -30,7 +30,7 @@ fn enabled() -> bool {
 }
 
 pub async fn index() -> laravel::Result<Page> {
-    let webhooks = Webhook::query().order_by(Webhook::id).get().await?;
+    let webhooks = Webhook::on_site().order_by(Webhook::id).get().await?;
 
     Ok(inertia::render("admin/webhooks/Index", props! { webhooks }))
 }
