@@ -1,0 +1,89 @@
+<script setup lang="ts">
+// A content type's own fields on its page (src/http/handlers/pages.rs, `shown_fields`): the short
+// ones as a line of facts under the title, the long ones (text, Markdown, files, links to other
+// items) as sections after the body. Markdown arrives as HTML sanitized on the server.
+import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import Image from '@/shared/components/Image.vue';
+import { formatDate, useI18n } from '@/shared/i18n';
+import type { PageCrumb, ShownField, ShownFile } from '@/shared/types';
+
+const props = defineProps<{ fields: ShownField[]; place: 'header' | 'body' }>();
+
+const { t, locale } = useI18n();
+
+const LONG = ['long_text', 'markdown', 'media', 'reference'];
+const shown = computed(() => props.fields.filter((field) => LONG.includes(field.kind) === (props.place === 'body')));
+
+function short(field: ShownField): string {
+    if (field.kind === 'date') {
+        return formatDate(String(field.value), locale.value, { dateStyle: 'long', timeZone: 'UTC' });
+    }
+    if (field.kind === 'toggle') return t('Yes');
+    if (field.kind === 'number') return Number(field.value).toLocaleString(locale.value);
+    return String(field.value);
+}
+
+const files = (field: ShownField) => field.value as ShownFile[];
+const items = (field: ShownField) => field.value as PageCrumb[];
+</script>
+
+<template>
+    <dl
+        v-if="place === 'header' && shown.length"
+        class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground"
+    >
+        <div v-for="field in shown" :key="field.key" class="flex items-center gap-1.5">
+            <dt>{{ t(field.label) }}:</dt>
+            <dd class="flex items-center gap-1.5 text-foreground">
+                <span
+                    v-if="field.kind === 'colour'"
+                    class="inline-block size-3.5 rounded-full border"
+                    :style="{ backgroundColor: String(field.value) }"
+                />
+                <a
+                    v-if="field.kind === 'link'"
+                    :href="String(field.value)"
+                    rel="noopener"
+                    class="text-primary underline-offset-4 hover:underline"
+                    >{{ String(field.value).replace(/^(https?:\/\/|mailto:)/, '') }}</a
+                >
+                <template v-else>{{ short(field) }}</template>
+            </dd>
+        </div>
+    </dl>
+    <template v-else-if="place === 'body'">
+        <section v-for="field in shown" :key="field.key" class="mt-10">
+            <h2 class="mb-3 text-lg font-semibold">{{ t(field.label) }}</h2>
+            <p v-if="field.kind === 'long_text'" class="whitespace-pre-line">{{ field.value }}</p>
+            <!-- Rendered from Markdown and allowlist-sanitized on the server (src/support/markdown.rs). -->
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <div
+                v-else-if="field.kind === 'markdown'"
+                class="prose prose-zinc max-w-none dark:prose-invert"
+                v-html="field.value"
+            />
+            <ul v-else-if="field.kind === 'media'" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <li v-for="file in files(field)" :key="file.url">
+                    <Image
+                        v-if="file.sources"
+                        :sources="file.sources"
+                        :alt="file.alt"
+                        sizes="(min-width: 640px) 33vw, 50vw"
+                        class="aspect-[4/3] w-full rounded-md object-cover"
+                    />
+                    <a v-else :href="file.url" class="text-primary underline-offset-4 hover:underline">{{
+                        file.name
+                    }}</a>
+                </li>
+            </ul>
+            <ul v-else-if="field.kind === 'reference'" class="list-disc space-y-1 ps-5">
+                <li v-for="item in items(field)" :key="item.url">
+                    <Link prefetch :href="item.url" class="text-primary underline-offset-4 hover:underline">{{
+                        item.title
+                    }}</Link>
+                </li>
+            </ul>
+        </section>
+    </template>
+</template>

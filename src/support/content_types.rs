@@ -7,19 +7,49 @@ use std::collections::BTreeMap;
 use laravel::time::civil::Date;
 use laravel::validation::InvalidInput;
 use serde::Serialize;
+use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::models::role::Permission;
-use crate::models::{Page, User, page_path};
+use crate::models::{Media, Page, User, page_path};
+use crate::support::i18n;
 
+/// What a field holds. Each kind has one validator here and one input in the admin
+/// (`ContentFields.vue`), and is shown on the site by `Show.vue`; nothing else is ever stored.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "snake_case")]
+#[serde(tag = "kind", rename_all = "snake_case")]
 #[ts(export, rename = "ContentFieldKind")]
 pub enum FieldKind {
     /// One line of plain text, at most `max` characters.
     Text { max: usize },
+    /// Plain text over several lines, at most `max` characters.
+    LongText { max: usize },
+    /// Markdown, at most `max` characters, rendered on the site like a page body.
+    Markdown { max: usize },
+    /// A whole number from `min` to `max`.
+    Number { min: i64, max: i64 },
+    /// Yes or no.
+    Toggle,
     /// A calendar day, `YYYY-MM-DD`.
     Date,
+    /// One of `options`, as `(value, label)`.
+    Choice {
+        #[ts(type = "Array<[string, string]>")]
+        options: &'static [(&'static str, &'static str)],
+    },
+    /// Files from the media library, by id: one, or up to 50 with `many`.
+    Media { many: bool },
+    /// Other items of the site, by id: of the content types named in `types` (any type when empty),
+    /// one or up to 50 with `many`.
+    Reference {
+        #[ts(type = "Array<string>")]
+        types: &'static [&'static str],
+        many: bool,
+    },
+    /// An address: `https://…`, `http://…`, `mailto:…` or a path on this site.
+    Link,
+    /// A colour, `#rrggbb`.
+    Colour,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, TS)]
@@ -27,9 +57,31 @@ pub enum FieldKind {
 pub struct Field {
     pub key: &'static str,
     pub label: &'static str,
+    #[serde(flatten)]
+    #[ts(flatten)]
     pub kind: FieldKind,
     pub required: bool,
 }
+
+impl Field {
+    /// An optional field; `.required()` makes it required.
+    pub const fn new(key: &'static str, label: &'static str, kind: FieldKind) -> Self {
+        Self {
+            key,
+            label,
+            kind,
+            required: false,
+        }
+    }
+
+    pub const fn required(mut self) -> Self {
+        self.required = true;
+        self
+    }
+}
+
+/// How many files or items a `many` field holds at most.
+pub const MANY: usize = 50;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -87,18 +139,8 @@ pub const POST: ContentType = ContentType {
         Permission::PostsDelete,
     ],
     fields: &[
-        Field {
-            key: "byline",
-            label: "Byline",
-            kind: FieldKind::Text { max: 120 },
-            required: false,
-        },
-        Field {
-            key: "reviewed_on",
-            label: "Last reviewed",
-            kind: FieldKind::Date,
-            required: false,
-        },
+        Field::new("byline", "Byline", FieldKind::Text { max: 120 }),
+        Field::new("reviewed_on", "Last reviewed", FieldKind::Date),
     ],
 };
 
@@ -200,10 +242,11 @@ impl ContentType {
 
     /// Checks submitted field values against this type's schema and returns them as the JSON
     /// stored in `pages.fields`. Unknown keys are refused rather than kept: nothing the schema
-    /// doesn't name is ever stored or rendered.
-    pub fn check(&self, input: &BTreeMap<String, Option<String>>) -> Result<Option<String>, InvalidInput> {
+    /// doesn't name is ever stored or rendered. Files must be in the site's library and references
+    /// must be items of this site (not `own_id`, the item itself) of the types the field names.
+    pub async fn check(&self, input: &Map<String, Value>, own_id: Option<u64>) -> laravel::Result<Option<String>> {
         let mut errors = InvalidInput::new();
-        let mut values = BTreeMap::new();
+        let mut values = Map::new();
 
         for key in input.keys() {
             if !self.fields.iter().any(|field| field.key == key) {
@@ -213,54 +256,36 @@ impl ContentType {
 
         for field in self.fields {
             let name = format!("fields.{}", field.key);
-            let value = input
-                .get(field.key)
-                .and_then(Option::as_deref)
-                .map(str::trim)
-                .unwrap_or_default();
-
-            if value.is_empty() {
-                if field.required {
-                    errors.add(name, format!("The {} field is required.", field.label.to_lowercase()));
+            match accept(field, input.get(field.key).unwrap_or(&Value::Null)) {
+                Ok(None) if field.required => {
+                    errors.add(name, message(field, "The :field field is required.", &[]));
                 }
-                continue;
-            }
-
-            match field.kind {
-                FieldKind::Text { max } if value.chars().count() > max => {
-                    errors.add(
-                        name,
-                        format!(
-                            "The {} may not be longer than {max} characters.",
-                            field.label.to_lowercase()
-                        ),
-                    );
-                }
-                FieldKind::Text { .. } if value.chars().any(char::is_control) => {
-                    errors.add(
-                        name,
-                        format!("The {} must be a single line of text.", field.label.to_lowercase()),
-                    );
-                }
-                FieldKind::Date if value.parse::<Date>().is_err() => {
-                    errors.add(name, format!("The {} must be a date.", field.label.to_lowercase()));
-                }
-                _ => {
-                    values.insert(field.key, value.to_owned());
+                Ok(None) => {}
+                Ok(Some(value)) => match exists(field, &value, own_id).await? {
+                    Ok(()) => {
+                        values.insert(field.key.to_owned(), value);
+                    }
+                    Err(problem) => {
+                        errors.add(name, problem);
+                    }
+                },
+                Err(problem) => {
+                    errors.add(name, problem);
                 }
             }
         }
 
         if !errors.is_empty() {
-            return Err(errors);
+            return Err(errors.into());
         }
 
-        Ok((!values.is_empty()).then(|| serde_json::to_string(&values).unwrap_or_default()))
+        Ok((!values.is_empty()).then(|| Value::Object(values).to_string()))
     }
 
-    /// The stored field values this type still knows about, by key.
-    pub fn values(&self, page: &Page) -> BTreeMap<String, String> {
-        let stored: BTreeMap<String, String> = page
+    /// The stored field values this type still knows about, by key. Values saved before a field
+    /// changed kind come back as stored; the form and the site skip what they can't show.
+    pub fn values(&self, page: &Page) -> BTreeMap<String, Value> {
+        let stored: BTreeMap<String, Value> = page
             .fields
             .as_deref()
             .and_then(|json| serde_json::from_str(json).ok())
@@ -270,5 +295,268 @@ impl ContentType {
             .into_iter()
             .filter(|(key, _)| self.fields.iter().any(|field| field.key == key))
             .collect()
+    }
+
+    /// The media-library files the item's fields use, for "where is this file used".
+    pub fn media_ids(&self, page: &Page) -> Vec<u64> {
+        let values = self.values(page);
+        self.fields
+            .iter()
+            .filter(|field| matches!(field.kind, FieldKind::Media { .. }))
+            .filter_map(|field| values.get(field.key))
+            .flat_map(ids)
+            .collect()
+    }
+}
+
+/// The ids in a media or reference value: one id, or a list of them.
+pub fn ids(value: &Value) -> Vec<u64> {
+    match value {
+        Value::Array(items) => items.iter().filter_map(Value::as_u64).collect(),
+        other => other.as_u64().into_iter().collect(),
+    }
+}
+
+/// A validation message in the current language, with `:field` filled in with the field's label.
+fn message(field: &Field, text: &str, params: &[(&str, &str)]) -> String {
+    let locale = i18n::current();
+    let label = i18n::translate(&locale, field.label);
+    let mut all = vec![("field", label.as_str())];
+    all.extend_from_slice(params);
+    i18n::translate_with(&locale, text, &all)
+}
+
+/// One submitted value checked against its field: `None` when it's empty, the value to store
+/// otherwise, or what's wrong with it.
+fn accept(field: &Field, value: &Value) -> Result<Option<Value>, String> {
+    let text = match value {
+        Value::Null => return Ok(None),
+        Value::String(text) => Some(text.trim()),
+        _ => None,
+    };
+    if text == Some("") {
+        return Ok(None);
+    }
+    let wrong = |text: &str| Err(message(field, text, &[]));
+
+    match field.kind {
+        FieldKind::Text { max } => {
+            let Some(text) = text else {
+                return wrong("The :field must be text.");
+            };
+            if text.chars().count() > max {
+                return Err(message(
+                    field,
+                    "The :field may not be longer than :max characters.",
+                    &[("max", &max.to_string())],
+                ));
+            }
+            if text.chars().any(char::is_control) {
+                return wrong("The :field must be a single line of text.");
+            }
+            Ok(Some(Value::from(text)))
+        }
+        FieldKind::LongText { max } | FieldKind::Markdown { max } => {
+            let Some(text) = text else {
+                return wrong("The :field must be text.");
+            };
+            let text = text.replace("\r\n", "\n");
+            if text.chars().count() > max {
+                return Err(message(
+                    field,
+                    "The :field may not be longer than :max characters.",
+                    &[("max", &max.to_string())],
+                ));
+            }
+            if text.chars().any(|c| c.is_control() && c != '\n' && c != '\t') {
+                return wrong("The :field contains characters that aren't text.");
+            }
+            Ok(Some(Value::from(text)))
+        }
+        FieldKind::Number { min, max } => {
+            let number = match (value, text) {
+                (Value::Number(number), _) => number.as_i64(),
+                (_, Some(text)) => text.parse::<i64>().ok(),
+                _ => None,
+            };
+            match number {
+                Some(number) if (min..=max).contains(&number) => Ok(Some(Value::from(number))),
+                _ => Err(message(
+                    field,
+                    "The :field must be a whole number from :min to :max.",
+                    &[("min", &min.to_string()), ("max", &max.to_string())],
+                )),
+            }
+        }
+        FieldKind::Toggle => match (value, text) {
+            (Value::Bool(true), _) | (_, Some("1" | "true")) => Ok(Some(Value::Bool(true))),
+            (Value::Bool(false), _) | (_, Some("0" | "false")) => Ok(None),
+            _ => wrong("The :field must be yes or no."),
+        },
+        FieldKind::Date => match text {
+            Some(text) if text.parse::<Date>().is_ok() => Ok(Some(Value::from(text))),
+            _ => wrong("The :field must be a date."),
+        },
+        FieldKind::Choice { options } => match text {
+            Some(text) if options.iter().any(|(option, _)| *option == text) => Ok(Some(Value::from(text))),
+            _ => wrong("Choose one of the options for the :field."),
+        },
+        FieldKind::Media { many } | FieldKind::Reference { many, .. } => {
+            let list = match value {
+                Value::Array(items) => items.clone(),
+                other => vec![other.clone()],
+            };
+            let mut ids: Vec<u64> = Vec::new();
+            for item in &list {
+                match item
+                    .as_u64()
+                    .or_else(|| item.as_str().and_then(|text| text.parse().ok()))
+                {
+                    Some(id) if !ids.contains(&id) => ids.push(id),
+                    Some(_) => {}
+                    None => return wrong("The :field must name items by their id."),
+                }
+            }
+            match (ids.len(), many) {
+                (0, _) => Ok(None),
+                (1, false) => Ok(Some(Value::from(ids[0]))),
+                (_, false) => wrong("The :field takes only one."),
+                (count, true) if count > MANY => Err(message(
+                    field,
+                    "The :field takes at most :max.",
+                    &[("max", &MANY.to_string())],
+                )),
+                (_, true) => Ok(Some(Value::from(ids))),
+            }
+        }
+        FieldKind::Link => match text {
+            Some(text) if is_link(text) => Ok(Some(Value::from(text))),
+            _ => wrong("The :field must be an address starting with https://, http://, mailto: or /."),
+        },
+        FieldKind::Colour => match text {
+            Some(text)
+                if text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit()) =>
+            {
+                Ok(Some(Value::from(text.to_ascii_lowercase())))
+            }
+            _ => wrong("The :field must be a colour like #1e40af."),
+        },
+    }
+}
+
+fn is_link(text: &str) -> bool {
+    let fits = text.len() <= 2000 && !text.chars().any(|c| c.is_whitespace() || c.is_control());
+    let scheme = ["https://", "http://", "mailto:"].iter().any(|scheme| {
+        text.get(..scheme.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(scheme))
+            && text.len() > scheme.len()
+    });
+    fits && (scheme || (text.starts_with('/') && !text.starts_with("//")))
+}
+
+/// Whether the files and items a field names exist where the field allows them.
+async fn exists(field: &Field, value: &Value, own_id: Option<u64>) -> laravel::Result<Result<(), String>> {
+    let wanted = ids(value);
+    match field.kind {
+        FieldKind::Media { .. } => {
+            let found = Media::in_library()
+                .filter(Media::id.is_in(wanted.clone()))
+                .count()
+                .await?;
+            Ok(match usize::try_from(found).unwrap_or_default() == wanted.len() {
+                true => Ok(()),
+                false => Err(message(
+                    field,
+                    "The :field names a file that isn't in the media library.",
+                    &[],
+                )),
+            })
+        }
+        FieldKind::Reference { types, .. } => {
+            if own_id.is_some_and(|id| wanted.contains(&id)) {
+                return Ok(Err(message(field, "The :field can't name the item itself.", &[])));
+            }
+            let found = Page::on_site()
+                .filter(Page::id.is_in(wanted.clone()) & Page::deleted_at.is_null())
+                .get()
+                .await?;
+            let fits = found.len() == wanted.len()
+                && found
+                    .iter()
+                    .all(|item| types.is_empty() || types.contains(&item.content_type.as_str()));
+            Ok(match fits {
+                true => Ok(()),
+                false => Err(message(
+                    field,
+                    "The :field names something that can't be chosen here.",
+                    &[],
+                )),
+            })
+        }
+        _ => Ok(Ok(())),
+    }
+}
+
+/// What the admin form shows for the files and items a type's fields name, so it can draw them
+/// before anything is searched for: names and thumbnails by media id, titles by item id.
+#[derive(Debug, Default, Serialize, TS)]
+#[ts(export, rename = "ContentFieldPreviews")]
+pub struct Previews {
+    pub media: BTreeMap<u64, MediaPreview>,
+    pub items: BTreeMap<u64, ItemPreview>,
+}
+
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct MediaPreview {
+    pub name: String,
+    /// `None` for documents.
+    pub thumb: Option<String>,
+}
+
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct ItemPreview {
+    pub title: String,
+    pub content_type: String,
+}
+
+impl ContentType {
+    pub async fn previews(&self, values: &BTreeMap<String, Value>) -> laravel::Result<Previews> {
+        let (mut media, mut items) = (Vec::new(), Vec::new());
+        for field in self.fields {
+            let Some(value) = values.get(field.key) else { continue };
+            match field.kind {
+                FieldKind::Media { .. } => media.extend(ids(value)),
+                FieldKind::Reference { .. } => items.extend(ids(value)),
+                _ => {}
+            }
+        }
+
+        let mut previews = Previews::default();
+        if !media.is_empty() {
+            for file in Media::in_library().filter(Media::id.is_in(media)).get().await? {
+                let thumb = file.is_image().then(|| file.urls().thumb);
+                previews.media.insert(
+                    file.id,
+                    MediaPreview {
+                        name: file.original_name,
+                        thumb,
+                    },
+                );
+            }
+        }
+        if !items.is_empty() {
+            for item in Page::on_site().filter(Page::id.is_in(items)).get().await? {
+                previews.items.insert(
+                    item.id,
+                    ItemPreview {
+                        title: item.title,
+                        content_type: item.content_type,
+                    },
+                );
+            }
+        }
+        Ok(previews)
     }
 }

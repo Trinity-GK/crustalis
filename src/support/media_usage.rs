@@ -55,6 +55,11 @@ pub async fn all() -> laravel::Result<BTreeMap<u64, Vec<Usage>>> {
         add(referenced(&page.body, &by_directory), &page.title, &edit_url(page));
         if let Some(fields) = &page.fields {
             add(referenced(fields, &by_directory), &page.title, &edit_url(page));
+            add(
+                content_types::of(page).media_ids(page).into_iter().collect(),
+                &page.title,
+                &edit_url(page),
+            );
         }
         if let Some(id) = page.seo_image_id {
             add(

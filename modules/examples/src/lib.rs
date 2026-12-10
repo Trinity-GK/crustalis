@@ -43,12 +43,30 @@ pub const RECIPE: ContentType = ContentType::new(
         Permission::Module("examples.recipes_delete"),
     ],
 )
-.fields(&[ContentField {
-    key: "serves",
-    label: "Serves",
-    kind: FieldKind::Text { max: 40 },
-    required: false,
-}]);
+.fields(&[
+    ContentField::new("serves", "Serves", FieldKind::Text { max: 40 }),
+    ContentField::new("minutes", "Minutes", FieldKind::Number { min: 1, max: 1440 }),
+    ContentField::new("vegetarian", "Vegetarian", FieldKind::Toggle),
+    ContentField::new(
+        "difficulty",
+        "Difficulty",
+        FieldKind::Choice {
+            options: &[("easy", "Easy"), ("medium", "Medium"), ("hard", "Hard")],
+        },
+    ),
+    ContentField::new("photos", "Photos", FieldKind::Media { many: true }),
+    ContentField::new(
+        "related",
+        "Related recipes",
+        FieldKind::Reference {
+            types: &["recipe"],
+            many: true,
+        },
+    ),
+    ContentField::new("source", "Source", FieldKind::Link),
+    ContentField::new("colour", "Card colour", FieldKind::Colour),
+    ContentField::new("tips", "Tips", FieldKind::Markdown { max: 5000 }),
+]);
 
 const CONTENT_TYPES: &[ContentType] = &[RECIPE];
 

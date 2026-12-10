@@ -47,8 +47,8 @@ pub struct NewEntry {
     tags: Vec<String>,
     #[fill(skip)]
     #[serde(default)]
-    // Optional: an empty input arrives as null, which a plain `String` refuses as missing.
-    fields: BTreeMap<String, Option<String>>,
+    /// Checked against the type's schema by `ContentType::check`.
+    fields: serde_json::Map<String, serde_json::Value>,
 }
 
 #[laravel::input(fills = CmsPage)]
@@ -79,8 +79,8 @@ pub struct EditEntry {
     tags: Vec<String>,
     #[fill(skip)]
     #[serde(default)]
-    // Optional: an empty input arrives as null, which a plain `String` refuses as missing.
-    fields: BTreeMap<String, Option<String>>,
+    /// Checked against the type's schema by `ContentType::check`.
+    fields: serde_json::Map<String, serde_json::Value>,
     /// The item's `updated_at` when the form was loaded; a save over a newer version is refused.
     #[fill(skip)]
     #[serde(default)]
@@ -172,7 +172,8 @@ pub async fn create(Authenticated(user): Authenticated<User>, Params(key): Param
             "contentType" => kind,
             "entry" => None::<CmsPage>,
             "seoImage" => None::<String>,
-            "values" => BTreeMap::<String, String>::new(),
+            "values" => BTreeMap::<String, serde_json::Value>::new(),
+            "previews" => content_types::Previews::default(),
             "tags" => Vec::<String>::new(),
             "revisions" => Vec::<PageRevision>::new(),
             "canPublish" => kind.allows(&user, Action::Publish).await?,
@@ -204,13 +205,15 @@ pub async fn edit(
     let item = find(kind, id).await?;
 
     let revisions = PageRevision::latest(item.id, "", 20).await?;
+    let values = kind.values(&item);
 
     Ok(inertia::render(
         "admin/entries/Form",
         props! {
             "lock" => PageLock::claim(&item, &user, false).await?,
             "contentType" => kind,
-            "values" => kind.values(&item),
+            "previews" => kind.previews(&values).await?,
+            "values" => values,
             "tags" => item.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
             "seoImage" => seo::share_image_thumb(item.seo_image_id).await?,
             "panels" => crate::modules::editor_panels(&item, &user).await?,
@@ -252,13 +255,6 @@ pub async fn destroy(
     Ok(Redirect::to(index_path(kind)))
 }
 
-fn type_fields(fields: BTreeMap<String, Option<String>>) -> serde_json::Map<String, serde_json::Value> {
-    fields
-        .into_iter()
-        .map(|(key, value)| (key, value.map_or(serde_json::Value::Null, serde_json::Value::String)))
-        .collect()
-}
-
 impl From<NewEntry> for Changes {
     fn from(input: NewEntry) -> Self {
         Changes {
@@ -274,7 +270,7 @@ impl From<NewEntry> for Changes {
             noindex: input.noindex,
             parent_id: None,
             tags: input.tags,
-            fields: type_fields(input.fields),
+            fields: input.fields,
         }
     }
 }
@@ -294,7 +290,7 @@ impl From<EditEntry> for Changes {
             noindex: input.noindex,
             parent_id: None,
             tags: input.tags,
-            fields: type_fields(input.fields),
+            fields: input.fields,
         }
     }
 }

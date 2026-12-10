@@ -114,7 +114,8 @@ fn overview(user: &User, _input: Value) -> ToolFuture<'_> {
                 "key": kind.key,
                 "name": kind.plural,
                 "items": items,
-                "fields": kind.fields.iter().map(|field| json!({ "key": field.key, "label": field.label, "required": field.required })).collect::<Vec<_>>(),
+                // Each with its kind and limits (`max`, `options`, `types`), so the assistant sends values that fit.
+                "fields": kind.fields,
                 "you_may": {
                     "create": kind.allows(user, Action::Create).await?,
                     "edit": kind.allows(user, Action::Edit).await?,

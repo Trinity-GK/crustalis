@@ -7,5 +7,16 @@
     "Create recipes": "レシピを作成",
     "Edit recipes": "レシピを編集",
     "Publish recipes": "レシピを公開",
-    "Delete recipes": "レシピを削除"
+    "Delete recipes": "レシピを削除",
+    "Minutes": "所要時間（分）",
+    "Vegetarian": "ベジタリアン",
+    "Difficulty": "難易度",
+    "Easy": "かんたん",
+    "Medium": "ふつう",
+    "Hard": "むずかしい",
+    "Photos": "写真",
+    "Related recipes": "関連レシピ",
+    "Source": "出典",
+    "Card colour": "カードの色",
+    "Tips": "コツ"
 }

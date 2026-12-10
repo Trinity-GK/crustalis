@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Content types have nine new field kinds next to text and date: long text, Markdown, number, yes/no, choice, media (one or many files from the library), a reference to other items (of chosen types), link and colour. Each has its input in the admin and its place on the item's page; media fields count as uses of the file (docs/content-types.md#field-kinds). The examples module's recipes use them all.
+- **Upgrade notes:** `pages.fields` now holds typed JSON (numbers, `true`, lists of ids) rather than strings only; text and date values are unchanged. `ContentType::check` is async and takes the submitted `Map<String, Value>` and the item's id; `ContentType::values` returns `serde_json::Value`s. Declare fields with `Field::new(key, label, kind)` (the struct literal still works). Validation messages for type fields now name the field through `:field`, so they're translated once rather than per field.
+
 ## [1.5.0] - 2026-12-11
 
 The module ecosystem: a reference page for every module, the first modules in the registry, and CI that tests them against each release.

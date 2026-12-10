@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import EditLock from '@/admin/components/EditLock.vue';
 import ContentChecks from '@/admin/components/ContentChecks.vue';
+import ContentFields from '@/admin/components/ContentFields.vue';
+import { emptyValue, type FieldValue } from '@/admin/lib/content-fields';
 import SeoFields from '@/admin/components/SeoFields.vue';
 import ModulePanels from '@/admin/components/ModulePanels.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
@@ -11,12 +13,21 @@ import { computed, ref, useTemplateRef } from 'vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { useI18n } from '@/shared/i18n';
-import type { CmsPage, ContentType, LockClaim, PageRevision, PageStatus, Problem } from '@/shared/types';
+import type {
+    CmsPage,
+    ContentFieldPreviews,
+    ContentType,
+    LockClaim,
+    PageRevision,
+    PageStatus,
+    Problem,
+} from '@/shared/types';
 
 const props = defineProps<{
     contentType: ContentType;
     entry: CmsPage | null;
-    values: Record<string, string>;
+    values: Record<string, unknown>;
+    previews: ContentFieldPreviews;
     revisions: PageRevision[];
     tags: string[];
     canPublish: boolean;
@@ -48,7 +59,12 @@ const form = useForm(props.entry ? 'put' : 'post', props.entry ? `${base}/${prop
     seo_image_id: props.entry?.seo_image_id ?? null,
     noindex: props.entry?.noindex ?? false,
     tags: [...props.tags],
-    fields: Object.fromEntries(props.contentType.fields.map((field) => [field.key, props.values[field.key] ?? ''])),
+    fields: Object.fromEntries(
+        props.contentType.fields.map((field) => [
+            field.key,
+            (props.values[field.key] as FieldValue | undefined) ?? emptyValue(field),
+        ]),
+    ) as Record<string, FieldValue>,
 });
 
 // `datetime-local` shows and edits the time in the editor's own zone; the server gets UTC.
@@ -84,10 +100,6 @@ function slugify(value: string): string {
 
 function onTitleInput(): void {
     if (!slugTouched.value) form.slug = slugify(form.title);
-}
-
-function fieldError(key: string): string | undefined {
-    return (form.errors as Record<string, string | undefined>)[`fields.${key}`];
 }
 
 function restore(revision: PageRevision): void {
@@ -198,23 +210,13 @@ useUnsavedChanges(form);
                 <UTextarea v-model="form.excerpt" class="w-full" :rows="2" maxlength="500" />
             </UFormField>
 
-            <UFormField
-                v-for="field in contentType.fields"
-                :key="field.key"
-                :label="t(field.label)"
-                :name="`fields.${field.key}`"
-                :required="field.required"
-                :hint="field.required ? undefined : t('Optional')"
-                :error="fieldError(field.key)"
-            >
-                <UInput v-if="field.kind === 'date'" v-model="form.fields[field.key]" type="date" class="w-48" />
-                <UInput
-                    v-else
-                    v-model="form.fields[field.key]"
-                    class="w-full"
-                    :maxlength="typeof field.kind === 'object' ? field.kind.text.max : undefined"
-                />
-            </UFormField>
+            <ContentFields
+                v-model="form.fields"
+                :fields="contentType.fields"
+                :previews="previews"
+                :errors="form.errors as Record<string, string | undefined>"
+                :disabled="readOnly"
+            />
 
             <UFormField :label="t('Body')" name="body" required :error="form.errors.body">
                 <MarkdownEditor v-model="form.body" @blur="form.validate('body')" />

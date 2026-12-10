@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import Icon from '@/shared/components/Icon.vue';
 import ModuleSections from '@/site/components/ModuleSections.vue';
+import TypeFields from '@/site/components/TypeFields.vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription } from '@/site/components/ui/alert';
 import type { LocalizedPage, PageAlternate, PageCrumb, PageSeo, PageTag, ShownField } from '@/shared/types';
@@ -33,12 +34,6 @@ const scheduled =
 const published = props.page.published_at
     ? formatDate(props.page.published_at, locale.value, { dateStyle: 'long' })
     : null;
-
-function fieldValue(field: ShownField): string {
-    return field.kind === 'date'
-        ? formatDate(field.value, locale.value, { dateStyle: 'long', timeZone: 'UTC' })
-        : field.value;
-}
 
 const others = props.alternates.filter((alternate) => alternate.locale !== props.page.locale);
 
@@ -102,12 +97,7 @@ function absolute(path: string): string {
                 <p v-if="published" class="mb-2 text-sm text-muted-foreground">{{ published }}</p>
                 <h1 class="text-4xl font-semibold tracking-tight text-balance">{{ page.title }}</h1>
                 <p v-if="page.excerpt" class="mt-3 text-xl text-muted-foreground">{{ page.excerpt }}</p>
-                <dl v-if="typeFields.length" class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
-                    <div v-for="field in typeFields" :key="field.key" class="flex gap-1.5">
-                        <dt>{{ t(field.label) }}:</dt>
-                        <dd class="text-foreground">{{ fieldValue(field) }}</dd>
-                    </div>
-                </dl>
+                <TypeFields :fields="typeFields" place="header" />
                 <p v-if="others.length" class="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     <Icon name="lucide:languages" class="size-4" />
                     {{ t('Also in') }}
@@ -127,6 +117,8 @@ function absolute(path: string): string {
             <!-- bodyHtml is Markdown rendered and allowlist-sanitized on the server (src/support/markdown.rs). -->
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div class="prose prose-zinc max-w-none dark:prose-invert prose-a:text-primary" v-html="bodyHtml" />
+
+            <TypeFields :fields="typeFields" place="body" />
 
             <footer v-if="tags.length" class="mt-10 flex flex-wrap items-center gap-2 border-t pt-6 text-sm">
                 <Icon name="lucide:tag" class="size-4 text-muted-foreground" />
