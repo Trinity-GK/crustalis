@@ -203,12 +203,7 @@ pub async fn edit(
     authorize(&user, kind, Action::Edit).await?;
     let item = find(kind, id).await?;
 
-    let revisions = PageRevision::query()
-        .filter(PageRevision::page_id.eq(item.id))
-        .order_by(PageRevision::id.desc())
-        .limit(20)
-        .get()
-        .await?;
+    let revisions = PageRevision::latest(item.id, "", 20).await?;
 
     Ok(inertia::render(
         "admin/entries/Form",

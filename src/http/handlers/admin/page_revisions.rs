@@ -1,11 +1,12 @@
-//! Restoring a page revision. The current version is snapshotted first, so a restore is undoable.
+//! Restoring a page revision, of the original or of a translation. The current version is
+//! snapshotted first, so a restore is undoable.
 
 use laravel::inertia;
 use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::http::handlers::admin::pages;
-use crate::models::{Page as CmsPage, PageChange, PagePolicy, PageRevision, Proposal, User};
+use crate::models::{Page as CmsPage, PageChange, PagePolicy, PageRevision, PageTranslation, Proposal, User};
 use crate::support::audit::Entry;
 
 pub async fn update(
@@ -19,6 +20,9 @@ pub async fn update(
         laravel::abort!(404);
     };
     laravel::abort_unless(revision.page_id == page.id, 404)?;
+    if !revision.locale.is_empty() {
+        return restore_translation(&user, &page, revision).await;
+    }
 
     let slug_taken = CmsPage::on_site()
         .filter(CmsPage::slug.eq(&revision.slug) & CmsPage::id.ne(page.id))
@@ -72,4 +76,69 @@ pub async fn update(
     inertia::flash("toast", "Earlier version restored.")?;
 
     Ok(redirect!(pages::edit, &page))
+}
+
+/// A translation's revision goes back into that translation, through approval when edits need it.
+async fn restore_translation(user: &User, page: &CmsPage, revision: PageRevision) -> laravel::Result<Redirect> {
+    let locale = revision.locale.clone();
+    let slug_taken = PageTranslation::query()
+        .filter(
+            PageTranslation::site_id.eq(page.site_id)
+                & PageTranslation::locale.eq(&locale)
+                & PageTranslation::slug.eq(&revision.slug)
+                & PageTranslation::page_id.ne(page.id),
+        )
+        .exists()
+        .await?;
+    let current = PageTranslation::query()
+        .filter(PageTranslation::page_id.eq(page.id) & PageTranslation::locale.eq(&locale))
+        .first()
+        .await?;
+    let slug = match (slug_taken, &current) {
+        (true, Some(current)) => current.slug.clone(),
+        (true, None) => page.slug.clone(),
+        (false, _) => revision.slug.clone(),
+    };
+
+    if user.can(PagePolicy::edits_need_approval, page).await? {
+        PageChange::propose(
+            page,
+            &locale,
+            user.id,
+            Proposal {
+                title: &revision.title,
+                slug: &slug,
+                excerpt: revision.excerpt.clone(),
+                body: &revision.body,
+            },
+        )
+        .await?;
+        inertia::flash("toast", "Your changes were sent for approval.")?;
+
+        return Ok(redirect!(pages::edit, page));
+    }
+
+    PageTranslation::save(
+        page,
+        &locale,
+        &revision.title,
+        &slug,
+        revision.excerpt.clone(),
+        &revision.body,
+        Some(user.id),
+    )
+    .await?;
+
+    Entry::new(
+        "page.restored_revision",
+        format!("Restored an earlier version of “{}”", page.title),
+    )
+    .by(user.id)
+    .on("page", page.id)
+    .with(serde_json::json!({ "revision": revision.id, "locale": locale }))
+    .record()
+    .await;
+    inertia::flash("toast", "Earlier version restored.")?;
+
+    Ok(redirect!(pages::edit, page))
 }

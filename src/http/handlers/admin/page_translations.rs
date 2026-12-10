@@ -27,6 +27,10 @@ pub struct TranslationInput {
     /// The translation's `updated_at` when the form was loaded; a save over a newer one is refused.
     #[serde(default)]
     version: Option<Timestamp>,
+    /// The form was opened while there was no translation in this language yet: a save over one
+    /// someone else created meanwhile is refused.
+    #[serde(default)]
+    new: bool,
 }
 
 pub async fn update(
@@ -36,7 +40,7 @@ pub async fn update(
     Form(input): Form<TranslationInput>,
 ) -> laravel::Result<Redirect> {
     let locale = translatable(&locale)?;
-    check_save(&page, &user, &locale, input.version).await?;
+    check_save(&page, &user, &locale, input.version, input.new).await?;
 
     let slug_taken = PageTranslation::query()
         .filter(
@@ -87,6 +91,7 @@ pub async fn update(
         &input.slug,
         input.excerpt.clone(),
         &input.body,
+        Some(user.id),
     )
     .await?;
 
@@ -140,19 +145,29 @@ pub async fn destroy(
 
 /// Refuses a save that would overwrite someone else's work, as the page's own form does: while
 /// another editor holds the page's lock, or when the translation changed since the form was loaded.
-async fn check_save(page: &CmsPage, user: &User, locale: &str, version: Option<Timestamp>) -> laravel::Result<()> {
+async fn check_save(
+    page: &CmsPage,
+    user: &User,
+    locale: &str,
+    version: Option<Timestamp>,
+    new: bool,
+) -> laravel::Result<()> {
     if PageLock::other_holder(page, user).await?.is_some() {
         invalid!(lock => "Someone else is editing this page. Take over before saving.");
     }
-
-    let Some(version) = version else {
+    if version.is_none() && !new {
         return Ok(());
-    };
+    }
+
     let current = PageTranslation::query()
         .filter(PageTranslation::page_id.eq(page.id) & PageTranslation::locale.eq(locale))
         .first()
         .await?;
-    if current.is_some_and(|current| current.updated_at != version) {
+    // Two people adding the first translation at once: the second would replace the first's.
+    if new && current.is_some() {
+        invalid!(version => "Someone else added this translation after you opened it. Copy your changes, load the latest version and save again.");
+    }
+    if current.is_some_and(|current| Some(current.updated_at) != version) {
         invalid!(version => "Someone else saved this translation after you opened it. Copy your changes, load the latest version and save again.");
     }
 

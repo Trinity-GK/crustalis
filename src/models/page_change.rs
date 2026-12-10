@@ -117,6 +117,7 @@ impl PageChange {
                     &self.slug,
                     self.excerpt.clone(),
                     &self.body,
+                    Some(approver_id),
                 )
                 .await?;
             }

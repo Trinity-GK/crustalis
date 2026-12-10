@@ -1,7 +1,7 @@
 use laravel::model::{create, model};
 use laravel::time::Timestamp;
 
-use crate::models::{Page, PageStatus};
+use crate::models::{Page, PageStatus, PageTranslation};
 use ts_rs::TS;
 
 pub const KEEP_REVISIONS: u64 = 50;
@@ -14,6 +14,9 @@ pub const KEEP_REVISIONS: u64 = 50;
 pub struct PageRevision {
     pub id: u64,
     pub page_id: u64,
+    /// Empty for the original page, otherwise the translation's language.
+    #[default]
+    pub locale: String,
     pub user_id: Option<u64>,
     pub title: String,
     pub slug: String,
@@ -38,15 +41,50 @@ impl PageRevision {
         })
         .await?;
 
-        Self::prune(page.id).await?;
+        Self::prune(page.id, "").await?;
 
         Ok(revision)
     }
 
-    /// Keeps the newest [`KEEP_REVISIONS`] snapshots of a page.
-    async fn prune(page_id: u64) -> laravel::Result<()> {
+    /// Snapshots a translation before it's replaced. Its status is the page's, which translations
+    /// follow.
+    pub async fn snapshot_translation(
+        page: &Page,
+        translation: &PageTranslation,
+        user_id: Option<u64>,
+    ) -> laravel::Result<Self> {
+        let revision = create!(PageRevision {
+            page_id: page.id,
+            locale: &translation.locale,
+            user_id,
+            title: &translation.title,
+            slug: &translation.slug,
+            excerpt: translation.excerpt.clone(),
+            body: &translation.body,
+            status: page.status,
+            created_at: laravel::now(),
+        })
+        .await?;
+
+        Self::prune(page.id, &translation.locale).await?;
+
+        Ok(revision)
+    }
+
+    /// The newest revisions of the original page (`locale` empty) or of one translation.
+    pub async fn latest(page_id: u64, locale: &str, limit: u64) -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .filter(Self::page_id.eq(page_id) & Self::locale.eq(locale))
+            .order_by(Self::id.desc())
+            .limit(limit)
+            .get()
+            .await
+    }
+
+    /// Keeps the newest [`KEEP_REVISIONS`] snapshots of a page, or of one of its translations.
+    async fn prune(page_id: u64, locale: &str) -> laravel::Result<()> {
         let keep: Vec<u64> = PageRevision::query()
-            .filter(PageRevision::page_id.eq(page_id))
+            .filter(PageRevision::page_id.eq(page_id) & PageRevision::locale.eq(locale))
             .order_by(PageRevision::id.desc())
             .limit(KEEP_REVISIONS)
             .pluck(PageRevision::id)
@@ -54,7 +92,9 @@ impl PageRevision {
 
         if keep.len() as u64 == KEEP_REVISIONS {
             PageRevision::query()
-                .filter(PageRevision::page_id.eq(page_id) & !PageRevision::id.is_in(keep))
+                .filter(
+                    PageRevision::page_id.eq(page_id) & PageRevision::locale.eq(locale) & !PageRevision::id.is_in(keep),
+                )
                 .delete()
                 .await?;
         }

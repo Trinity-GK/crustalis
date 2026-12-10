@@ -39,7 +39,12 @@ const saveConflict = computed(() => {
 });
 
 function submit(): void {
-    form.transform((data) => ({ ...data, version: props.translation?.updated_at ?? null })).submit({
+    // `new`: there was no translation when the form opened, so one added meanwhile isn't replaced.
+    form.transform((data) => ({
+        ...data,
+        version: props.translation?.updated_at ?? null,
+        new: !props.translation,
+    })).submit({
         preserveScroll: true,
     });
 }

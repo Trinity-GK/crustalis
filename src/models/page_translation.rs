@@ -75,6 +75,7 @@ impl PageTranslation {
         slug: &str,
         excerpt: Option<String>,
         body: &str,
+        by: Option<u64>,
     ) -> laravel::Result<Self> {
         let existing = Self::query()
             .filter(Self::page_id.eq(page.id) & Self::locale.eq(locale))
@@ -83,6 +84,7 @@ impl PageTranslation {
 
         match existing {
             Some(mut translation) => {
+                crate::models::PageRevision::snapshot_translation(page, &translation, by).await?;
                 update!(translation {
                     title,
                     slug,
