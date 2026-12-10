@@ -38,16 +38,23 @@ async fn image_5_img_serves_webp_except_for_gifs(app: Application) -> laravel::R
         .await
         .assert_ok()
         .assert_header("content-type", "image/webp");
-    let copy = image::load_from_memory(&disk.get("media/01webp/w640.webp").await?).unwrap();
+    let copy = disk.get("media/01webp/w640.lossy.webp").await?;
+    assert!(!copy.windows(4).any(|chunk| chunk == b"VP8L"), "lossy, not lossless");
+    let copy = image::load_from_memory(&copy).unwrap();
     assert_eq!((copy.width(), copy.height()), (640, 320));
 
     let sources = media.sources(640).unwrap();
     assert!(
         sources
             .webp
+            .as_deref()
             .unwrap()
             .contains(&format!("/img/{}/w640.webp 640w", media.id))
     );
+
+    // WebP alone by default: no AVIF to make or decode.
+    assert!(sources.avif.is_none());
+    app.get(format!("/img/{}/w640.avif", media.id)).await.assert_not_found();
 
     let gif = photo("01gif", "image/gif").await?;
     assert!(gif.sources(640).unwrap().webp.is_none());
@@ -59,7 +66,6 @@ async fn image_5_img_serves_webp_except_for_gifs(app: Application) -> laravel::R
 
 #[laravel::test]
 async fn image_5_uploads_store_a_placeholder_and_old_media_is_backfilled(app: Application) -> laravel::Result<()> {
-    // Every size is made by PrepareImageSizes, tested on its own in tests/image_sizes.rs.
     let _queue = queue::fake();
     storage::fake("public")?;
     let editor = User::factory().editor().with_two_factor().create().await?;
@@ -132,6 +138,33 @@ async fn image_6_presets_size_the_srcset(app: Application) -> laravel::Result<()
         .satisfies("media.data.0.sources.srcset", |srcset: String| {
             widest(&srcset) == "640w"
         });
+
+    Ok(())
+}
+
+fn avif_only() -> Application {
+    app::testing::configure().with_env("IMAGE_FORMATS", "avif").create()
+}
+
+#[laravel::test(app = avif_only)]
+async fn image_8_image_formats_picks_what_is_offered(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("public")?;
+    disk.put("media/01avif/large.jpg", jpeg(1000, 500).as_slice()).await?;
+    let media = photo("01avif", "image/jpeg").await?;
+
+    let sources = media.sources(640).unwrap();
+    assert!(sources.webp.is_none());
+    assert!(
+        sources
+            .avif
+            .unwrap()
+            .contains(&format!("/img/{}/w640.avif 640w", media.id))
+    );
+    app.get(format!("/img/{}/w640.webp", media.id)).await.assert_not_found();
+    app.get(format!("/img/{}/w640.avif", media.id))
+        .await
+        .assert_ok()
+        .assert_header("content-type", "image/avif");
 
     Ok(())
 }

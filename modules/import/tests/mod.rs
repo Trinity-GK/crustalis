@@ -61,7 +61,7 @@ async fn import_5_wordpress_pages_and_posts_come_across(app: Application) -> lar
     .await
     .assert_output_contains("Imported 2 pages and 2 posts: 4 new, 0 updated, 1 images, 9 redirects.")
     .assert_exit_code(0);
-    queue.assert_pushed::<app::support::image_sizes::PrepareImageSizes>();
+    queue.assert_not_pushed::<app::support::image_sizes::PrepareImageSizes>();
 
     let about = page("about").await;
     assert_eq!(about.title, "About & us");

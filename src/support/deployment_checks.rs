@@ -100,7 +100,7 @@ pub fn warnings(config: &Config) -> Vec<String> {
     }
 
     warnings.extend(offsite_warnings(backups, filesystems, &bucket(&cms.media_disk)));
-    warnings.extend(image_providers::warning(config.section::<ImageConfig>()));
+    warnings.extend(image_providers::warnings(config.section::<ImageConfig>()));
 
     warnings
 }

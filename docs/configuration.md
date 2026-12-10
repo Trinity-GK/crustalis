@@ -102,6 +102,7 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `MEDIA_URL` | | Public address of media on a bucket or CDN |
 | `ASSET_URL` | | CDN for `public/build` |
 | `IMAGE_PROVIDER` | `local` | Who resizes media-library images: `local` (`/img` on this server), `imgproxy` or `cloudflare` (see [Content → Image providers](content.md#image-providers)) |
+| `IMAGE_FORMATS` | `webp` | Formats offered ahead of the upload's own: `webp`, `avif,webp`, `avif` or `none` (see [Content → Formats](content.md#image-providers)) |
 | `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT` | | The imgproxy server and its signing key and salt (hex, as imgproxy takes them) |
 | `CLOUDFLARE_IMAGES_URL` | | The Cloudflare zone that resizes images, when it isn't the site's own |
 | `BACKUP_DISK` / `BACKUP_KEEP` | `local` / `14` | Where backups go, how many to keep |

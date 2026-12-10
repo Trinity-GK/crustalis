@@ -153,8 +153,12 @@ impl Media {
 
         Some(ImageSources {
             src,
-            avif: self.has_avif().then(|| self.srcset(VariantFormat::Avif, max)),
-            webp: self.has_avif().then(|| self.srcset(VariantFormat::Webp, max)),
+            avif: self
+                .offers(VariantFormat::Avif)
+                .then(|| self.srcset(VariantFormat::Avif, max)),
+            webp: self
+                .offers(VariantFormat::Webp)
+                .then(|| self.srcset(VariantFormat::Webp, max)),
             placeholder: self.placeholder.clone(),
             srcset,
             width: i32::try_from(self.shown_size().0).unwrap_or(i32::MAX),
@@ -229,8 +233,16 @@ impl Media {
         Some(hex::encode(&digest[..4]))
     }
 
-    /// Whether `/img` offers AVIF and WebP copies: GIFs keep only their own format.
-    pub fn has_avif(&self) -> bool {
-        self.is_image() && self.mime != "image/gif"
+    /// The formats offered ahead of the image's own, AVIF first (`IMAGE_FORMATS`): GIFs keep only
+    /// their own format.
+    pub fn formats(&self) -> Vec<VariantFormat> {
+        match self.is_image() && self.mime != "image/gif" {
+            true => crate::support::image_providers::formats(),
+            false => Vec::new(),
+        }
+    }
+
+    pub fn offers(&self, format: VariantFormat) -> bool {
+        self.formats().contains(&format)
     }
 }

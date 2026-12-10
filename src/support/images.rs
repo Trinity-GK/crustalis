@@ -94,8 +94,8 @@ fn process_blocking(bytes: &[u8]) -> Result<Processed, ImageError> {
 /// a handful of variants to make and cache, however the URL is altered.
 pub const WIDTHS: [u32; 7] = [320, 640, 960, 1280, 1600, 1920, 2560];
 
-/// A variant's format: AVIF (smallest, for browsers that take it), WebP (for those that don't) or
-/// the upload's own format.
+/// A variant's format: AVIF (smallest, slow to make and decode), lossy WebP (quick, and taken by
+/// every current browser) or the upload's own format. `IMAGE_FORMATS` picks which are offered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VariantFormat {
     Avif,
@@ -254,9 +254,20 @@ fn variant_blocking(
 
     match format {
         VariantFormat::Original => encode(&image, source),
-        // The encoder here is lossless only: larger than a lossy WebP, but only browsers without
-        // AVIF fetch it.
-        VariantFormat::Webp => encode(&DynamicImage::ImageRgba8(image.to_rgba8()), ImageFormat::WebP),
+        VariantFormat::Webp => {
+            // Quality 80: close to a JPEG at 85 in looks, at about two thirds of the size.
+            let encoded = match image.color().has_alpha() {
+                true => {
+                    let rgba = image.to_rgba8();
+                    webp::Encoder::from_rgba(rgba.as_raw(), rgba.width(), rgba.height()).encode_simple(false, 80.0)
+                }
+                false => {
+                    let rgb = image.to_rgb8();
+                    webp::Encoder::from_rgb(rgb.as_raw(), rgb.width(), rgb.height()).encode_simple(false, 80.0)
+                }
+            };
+            Ok(encoded.map_err(|_| ImageError::Unreadable)?.to_vec())
+        }
         VariantFormat::Avif => {
             let mut bytes = Vec::new();
             // Speed 8 of 10 and quality 60: close to a JPEG at 80 in looks, at a fraction of the size,
@@ -298,8 +309,10 @@ fn encode(image: &DynamicImage, format: ImageFormat) -> Result<Vec<u8>, ImageErr
     Ok(bytes)
 }
 
-/// Saves a processed image to the media disk (original, large and thumbnail) and the library, and
-/// queues its resized copies so the first visitors don't wait.
+/// Saves a processed image to the media disk (original, large and thumbnail) and the library. The
+/// resized copies are left to `/img`, which makes each the first time a page asks for it: making
+/// every width in every format here kept the server busy for seconds after each upload, mostly on
+/// copies no page ever shows.
 pub async fn store(
     processed: Processed,
     original_name: &str,
@@ -341,10 +354,6 @@ pub async fn store(
     })
     .await?;
 
-    crate::support::image_sizes::PrepareImageSizes { media: media.clone() }
-        .dispatch()
-        .await?;
-
     Ok(media)
 }
 
@@ -372,7 +381,7 @@ mod tests {
     }
 
     #[test]
-    fn image_1_variants_scale_down_only_and_make_avif() {
+    fn image_1_variants_scale_down_only_as_avif_or_lossy_webp() {
         let source = process_blocking(&png(1200, 600)).unwrap().original;
 
         let small =
@@ -388,6 +397,7 @@ mod tests {
 
         let webp = variant_blocking(&source, 640, VariantFormat::Webp, None).unwrap();
         assert_eq!((&webp[..4], &webp[8..12]), (&b"RIFF"[..], &b"WEBP"[..]));
+        assert!(!webp.windows(4).any(|chunk| chunk == b"VP8L"), "lossy, not lossless");
         let webp = image::load_from_memory(&webp).unwrap();
         assert_eq!((webp.width(), webp.height()), (640, 320));
     }

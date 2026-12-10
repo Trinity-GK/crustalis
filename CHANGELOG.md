@@ -9,10 +9,14 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 - `npm run images:push` builds the site's Docker images on your machine and pushes them to a registry, so a server pulls them instead of compiling Rust. Docker Compose takes them through `APP_IMAGE` and `SSR_IMAGE`.
 - Modules from other repositories: `npm run module:add github:owner/repo#v1.0.0` fetches one into `modules/` and installs it, `module:update` fetches it again, and `module:search` lists the modules in `modules.registry.json`.
 - The Atom feeds (`/feed.xml` and each tag's) are now the `feeds` module, installed by default and in the `blog` and `site` presets. Switch them off with `FEEDS_ENABLED=false`.
+- `IMAGE_FORMATS` picks the formats resized images are offered in: `webp` (the new default), `avif,webp` (the 1.0 behaviour), `avif` or `none`. AVIF is smaller, but slow to encode and noticeably slower to decode on phones; WebP is quick and every current browser takes it.
+- Uploads and crop changes no longer make every resized copy straight away, which kept the server busy and slowed responses after each upload. `/img` makes each copy the first time a page asks for it; **Prepare sizes** on the Media page still makes them all ahead.
+- WebP copies made on this server are now lossy (quality 80, through libwebp) instead of lossless, so several times smaller.
 
 ### Upgrade notes
 
 - If your `cms.modules.json` lists modules other than the CMS's own list (a site set up from a preset, or edited by hand), run `npm run module:add feeds` to keep the feeds. Without it, `/feed.xml` answers 404 and pages no longer link a feed.
+- Images are now offered as WebP instead of AVIF with a WebP fallback. Set `IMAGE_FORMATS=avif,webp` to keep 1.0's behaviour. Either way, run `cache:clear` after upgrading so cached pages pick up the new `<picture>`. The old lossless WebP copies stay on the media disk, unused, until their image is deleted.
 
 ## [1.0.0] - 2026-12-09
 

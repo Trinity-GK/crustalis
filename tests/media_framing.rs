@@ -52,8 +52,8 @@ async fn image_4_framing_is_clamped_and_validated(app: Application) -> laravel::
         (Some(0.0), Some(20.0), Some(100.0), Some(50.0))
     );
     assert_eq!(saved.crop_aspect.as_deref(), Some("16:9"));
-    // The new framing's copies are made ahead.
-    queue.assert_pushed::<PrepareImageSizes>();
+    // The new framing's copies are made when a page first asks for them.
+    queue.assert_not_pushed::<PrepareImageSizes>();
 
     // Half a crop, half a focal point and unknown ratios are refused.
     for body in [

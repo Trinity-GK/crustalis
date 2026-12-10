@@ -454,7 +454,6 @@ async fn page_9_every_save_keeps_a_restorable_revision(app: Application) -> lara
 
 #[laravel::test]
 async fn media_1_only_real_images_are_accepted(app: Application) -> laravel::Result<()> {
-    // Every size is made by PrepareImageSizes, tested on its own in tests/image_sizes.rs.
     let queue = queue::fake();
     let editor = User::factory().editor().with_two_factor().create().await?;
 
@@ -470,7 +469,8 @@ async fn media_1_only_real_images_are_accepted(app: Application) -> laravel::Res
         .attach("file", Attachment::fake_image("photo.png", 2000, 1000))
         .await
         .assert_redirect();
-    queue.assert_pushed::<PrepareImageSizes>();
+    // Resized copies are made when a page first asks for them, not all at once on upload.
+    queue.assert_not_pushed::<PrepareImageSizes>();
 
     let media = Media::first_where(Media::original_name.eq("photo.png")).await?.unwrap();
     assert_eq!((media.width, media.height), (2000, 1000));
