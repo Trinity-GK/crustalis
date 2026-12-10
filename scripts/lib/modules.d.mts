@@ -6,6 +6,9 @@ export interface Manifest {
     bundles: string[];
     env?: Record<string, { default: string; description: string }>;
     tables?: string[];
+    requires?: string[];
+    conflicts?: string[];
+    guide?: { title: string; path: string };
 }
 
 export interface InstalledModule {

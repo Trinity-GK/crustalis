@@ -3,6 +3,10 @@
     "description": "Content-Security-Policy violation reports: an endpoint browsers report to, and Admin → CSP reports.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "CSP reports",
+        "path": "features/csp-reports.md"
+    },
     "bundles": ["admin"],
     "env": {
         "CSP_REPORTS_ENABLED": {

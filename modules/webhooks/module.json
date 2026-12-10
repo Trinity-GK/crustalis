@@ -3,6 +3,10 @@
     "description": "Posts page and entry changes as signed JSON to the addresses staff add.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "Webhooks",
+        "path": "features/webhooks.md"
+    },
     "bundles": ["admin"],
     "env": {
         "WEBHOOKS_ENABLED": {

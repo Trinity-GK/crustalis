@@ -3,6 +3,10 @@
     "description": "One small, working demo per feature: the public /examples page and staff-only demos under Admin → Examples.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "Examples",
+        "path": "features/examples.md"
+    },
     "bundles": ["site", "admin"],
     "env": {
         "EXAMPLES_ENABLED": {

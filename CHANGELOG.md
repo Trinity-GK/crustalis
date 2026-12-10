@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Every module has a reference page in `docs/modules/`, generated from its manifest and code: settings, permissions, hooks, tables and where it shows up. `npm run modules:docs` writes them, `module:add` and `module:remove` run it, and CI checks they're current. A manifest can name its guide with `"guide": { "title", "path" }`.
+
 ## [1.4.0] - 2026-12-11
 
 A smaller kernel: menus, search, consent, fonts, image services, magic links, social sign-in and Open Graph images are modules, each installed by default. Plus UI kits for the site and email delivery in the admin.

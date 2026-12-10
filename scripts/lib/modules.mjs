@@ -8,7 +8,7 @@ import { join, relative, sep } from 'node:path';
 /**
  * @typedef {{ name: string, description: string, version: string, cms: string, bundles: string[],
  *   env?: Record<string, { default: string, description: string }>, tables?: string[],
- *   requires?: string[], conflicts?: string[] }} Manifest
+ *   requires?: string[], conflicts?: string[], guide?: { title: string, path: string } }} Manifest
  * @typedef {{ name: string, dir: string, manifest: Manifest }} InstalledModule
  */
 

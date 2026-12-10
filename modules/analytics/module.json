@@ -3,6 +3,10 @@
     "description": "Page views counted without cookies or personal data, and a \"Site visits\" card on the overview.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "Analytics",
+        "path": "features/analytics.md"
+    },
     "bundles": ["admin"],
     "env": {
         "ANALYTICS_ENABLED": {

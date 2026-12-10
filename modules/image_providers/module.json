@@ -3,6 +3,10 @@
     "description": "Image services that resize media-library images instead of this server: imgproxy, Cloudflare, imgix and Bunny Optimizer, chosen with IMAGE_PROVIDER.",
     "version": "1.0.0",
     "cms": ">=1.3.0, <2.0.0",
+    "guide": {
+        "title": "Responsive images",
+        "path": "features/responsive-images.md"
+    },
     "bundles": [],
     "env": {
         "IMGPROXY_URL": {

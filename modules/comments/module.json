@@ -3,6 +3,10 @@
     "description": "Comments under posts and pages: guests or signed-in people, replies, a moderation queue and live updates.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "Comments",
+        "path": "features/comments.md"
+    },
     "bundles": ["site", "admin"],
     "env": {
         "COMMENTS_ENABLED": {

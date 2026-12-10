@@ -3,6 +3,10 @@
     "description": "A headless API: personal access tokens, token-authenticated endpoints and their OpenAPI reference.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "API",
+        "path": "features/api.md"
+    },
     "bundles": ["site"],
     "env": {
         "API_ENABLED": {

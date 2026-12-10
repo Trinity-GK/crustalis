@@ -3,6 +3,10 @@
     "description": "Shareable links to a page's draft, lasting 1, 7 or 30 days.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "Preview links",
+        "path": "features/previews.md"
+    },
     "bundles": ["admin"],
     "env": {
         "PREVIEWS_ENABLED": {

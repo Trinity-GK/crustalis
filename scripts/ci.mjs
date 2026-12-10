@@ -196,7 +196,7 @@ function seconds(since) {
 
 function rust(cwd = '.') {
     // Taken first: the tests also write the generated types (ts-rs), which would hide stale ones.
-    const before = snapshot(['resources/js/shared'], cwd);
+    const before = snapshot(GENERATED, cwd);
     run('cargo', ['fmt', '--check'], cwd);
     clippy(cwd);
     if (rustTests === 'all') {
@@ -265,14 +265,20 @@ function quick() {
 
 // Compared with the files before generating, not with the last commit, so uncommitted work passes
 // when its generated files are current.
-function generated(cwd = '.', before = snapshot(['resources/js/shared'], cwd)) {
+function generated(cwd = '.', before = snapshot(GENERATED, cwd)) {
     run('node', ['scripts/generate-types.mjs'], cwd);
     run('node', ['scripts/generate-routes.mjs'], cwd);
-    if (snapshot(['resources/js/shared'], cwd) !== before) {
-        spawnSync('git', ['diff', '--', 'resources/js/shared'], { cwd, stdio: 'inherit' });
-        fail('The generated types or routes were out of date: they are updated now, so review and commit them.');
+    run('node', ['scripts/generate-module-docs.mjs'], cwd);
+    if (snapshot(GENERATED, cwd) !== before) {
+        spawnSync('git', ['diff', '--', ...GENERATED], { cwd, stdio: 'inherit' });
+        fail(
+            'The generated types, routes or module docs were out of date: they are updated now, so review and commit them.',
+        );
     }
 }
+
+/** What the code generators write. */
+const GENERATED = ['resources/js/shared', 'docs/modules', 'docs/modules.md'];
 
 // What git sees in these paths: status plus the diff against HEAD.
 function snapshot(paths, cwd) {
