@@ -1,7 +1,8 @@
 // The frontend half of modules (src/modules/mod.rs is the Rust half). For each bundle, the virtual
 // module `virtual:cms-modules/site` or `virtual:cms-modules/admin` exports the pages the installed
 // modules add (loaded on demand, like core pages) and, for the admin, their sidebar entries from
-// `modules/<name>/resources/js/admin/nav.ts` and their overview cards from `…/admin/DashboardCard.vue` and editor panels from `…/admin/EditorPanel.vue`; for the site, the sections they show under pages from
+// `modules/<name>/resources/js/admin/nav.ts` and their overview cards from `…/admin/DashboardCard.vue`, editor panels from
+// `…/admin/EditorPanel.vue` and items in the admin's top bar from `…/admin/HeaderItem.vue`; for the site, the sections they show under pages from
 // `modules/<name>/resources/js/site/PageSection.vue`. Nothing of a module reaches a bundle it doesn't serve.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,6 +36,7 @@ export default function modules(): Plugin {
             const sections: string[] = [];
             const cards: string[] = [];
             const panels: string[] = [];
+            const headerItems: string[] = [];
             const settingsNavs: string[] = [];
 
             for (const module of list) {
@@ -56,6 +58,11 @@ export default function modules(): Plugin {
                     const file = panel.replaceAll('\\', '/');
                     panels.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
                 }
+                const headerItem = join(module.dir, 'resources', 'js', 'admin', 'HeaderItem.vue');
+                if (bundle === 'admin' && existsSync(headerItem)) {
+                    const file = headerItem.replaceAll('\\', '/');
+                    headerItems.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
+                }
                 const settingsNav = join(module.dir, 'resources', 'js', 'site', 'settings-nav.ts');
                 if (bundle === 'site' && existsSync(settingsNav)) {
                     lines.push(
@@ -75,6 +82,7 @@ export default function modules(): Plugin {
                 lines.push(`export const nav = [${navs.join(', ')}];`);
                 lines.push(`export const cards = {\n${cards.join('\n')}\n};`);
                 lines.push(`export const panels = {\n${panels.join('\n')}\n};`);
+                lines.push(`export const headerItems = {\n${headerItems.join('\n')}\n};`);
             } else {
                 lines.push(`export const sections = {\n${sections.join('\n')}\n};`);
                 lines.push(`export const settingsNav = [${settingsNavs.join(', ')}];`);

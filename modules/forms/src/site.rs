@@ -85,6 +85,7 @@ pub async fn store(Params(slug): Params<String>, Valid(input): Valid<Submission>
         fields: Some(serde_json::to_string(&fields)?),
     })
     .await?;
+    cms_module_contact::notify(&message).await;
 
     let recipients = form.notify_addresses();
     if !recipients.is_empty() {

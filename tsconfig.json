@@ -51,6 +51,8 @@
         "modules/mcp/resources/js/**/*.vue",
         "modules/feeds/resources/js/**/*.ts",
         "modules/feeds/resources/js/**/*.vue",
+        "modules/notifications/resources/js/**/*.ts",
+        "modules/notifications/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

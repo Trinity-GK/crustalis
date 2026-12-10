@@ -1,0 +1,18 @@
+{
+    "name": "notifications",
+    "description": "Notifications for staff and members: in the admin under a live bell, by email, and each person's choice per kind.",
+    "version": "1.0.0",
+    "cms": ">=1.0.0, <2.0.0",
+    "bundles": ["admin"],
+    "env": {
+        "NOTIFICATIONS_ENABLED": {
+            "default": "true",
+            "description": "Deliver notices in the admin and by email, and serve Admin → Notifications."
+        },
+        "NOTIFICATIONS_KEEP_DAYS": {
+            "default": "90",
+            "description": "Delete read notifications after this many days (unread ones after a year)."
+        }
+    },
+    "tables": ["notifications", "notification_choices"]
+}

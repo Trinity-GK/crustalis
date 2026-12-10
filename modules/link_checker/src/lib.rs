@@ -64,6 +64,10 @@ impl Module for LinkChecker {
         }
     }
 
+    fn notices(&self) -> &'static [cms_kernel::notices::Kind] {
+        NOTICES
+    }
+
     fn dashboard(&self, user: &User) -> Option<Card> {
         let user = user.clone();
         Some(Box::pin(async move {
@@ -82,6 +86,29 @@ impl Module for LinkChecker {
             Bundle::Site => None,
         }
     }
+}
+
+/// More links are broken than before the last check, for staff who edit pages.
+pub const BROKEN_LINKS: &str = "link_checker.broken";
+
+const NOTICES: &[cms_kernel::notices::Kind] = &[cms_kernel::notices::Kind::new(
+    BROKEN_LINKS,
+    "The link checker found new broken links",
+)];
+
+pub async fn notify_broken(broken: u64) {
+    use cms_kernel::notices::{self, Audience, Notice};
+
+    notices::send(
+        Notice::new(
+            BROKEN_LINKS,
+            Audience::Permission(Permission::PagesEdit),
+            "The link checker found broken links: :count in all",
+        )
+        .with("count", broken.to_string())
+        .link("/admin/links"),
+    )
+    .await;
 }
 
 /// Checks every link in published pages (see `checker`).

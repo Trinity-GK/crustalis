@@ -377,7 +377,12 @@
         "Use words that make sense on their own, like “Read the pricing guide”.": "「料金ガイドを読む」のように、それだけで意味が通じる言葉にしてください。",
         "Write a shorter search title under Search and sharing.": "「検索と共有」で短い検索用タイトルを書いてください。",
         "Write one under Search and sharing, or an excerpt: one or two sentences on what the page offers.": "「検索と共有」か抜粋に、ページの内容を一、二文で書いてください。",
-        "Write what the link leads to in the brackets: [Pricing](:href).": "角かっこ内にリンク先の内容を書いてください：[料金](:href)。"
+        "Write what the link leads to in the brackets: [Pricing](:href).": "角かっこ内にリンク先の内容を書いてください：[料金](:href)。",
+        "A change to “:title” waits for review": "「:title」の変更がレビューを待っています",
+        "“:title” went live as scheduled": "「:title」が予定どおり公開されました",
+        "Your password was changed. If this wasn't you, reset it now and sign out your other devices.": "パスワードが変更されました。心当たりがない場合は、すぐにパスワードを再設定し、ほかの端末からサインアウトしてください。",
+        "An administrator turned off two-factor sign-in for your account. Set it up again in your security settings.": "管理者があなたのアカウントの二要素認証をオフにしました。セキュリティ設定でもう一度設定してください。",
+        "Two-factor sign-in was turned off for your account. If this wasn't you, change your password now.": "あなたのアカウントの二要素認証がオフになりました。心当たりがない場合は、すぐにパスワードを変更してください。"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

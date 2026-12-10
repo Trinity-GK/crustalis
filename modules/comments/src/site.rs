@@ -10,9 +10,10 @@ use laravel::validation::{InvalidInput, invalid};
 
 use crate::mail::NewCommentEmail;
 use crate::models::{Comment, CommentView, Status};
-use crate::{CommentPublished, MODERATE, guests_allowed, open};
+use crate::{CommentPublished, MODERATE, NEW_COMMENT, guests_allowed, open};
 use cms_kernel::models::{Page, User};
 use cms_kernel::modules::settings;
+use cms_kernel::notices::{self, Audience, Channel, Notice};
 use cms_kernel::support::i18n::{self, LocaleConfig};
 use cms_kernel::support::{honeypot, turnstile};
 
@@ -175,7 +176,7 @@ async fn status_for(user: Option<&User>, email: &str) -> laravel::Result<Status>
     Ok(Status::Pending)
 }
 
-/// Emails staff who may moderate comments.
+/// Tells staff who may moderate comments: a notice, and an email to those who want one.
 async fn notify(page: &Page, comment: &Comment) -> laravel::Result<()> {
     let admin_url = laravel::config()
         .section::<cms_kernel::config::cms::Cms>()
@@ -184,9 +185,25 @@ async fn notify(page: &Page, comment: &Comment) -> laravel::Result<()> {
         .unwrap_or_default();
     let locale = laravel::config().section::<LocaleConfig>().content_default();
     let pending = comment.has_status(Status::Pending);
+    let queue = format!("/admin/comments?status={}", comment.status);
 
-    for moderator in User::query().filter(User::role.ne("user")).get().await? {
-        if moderator.suspended_at.is_some() || !moderator.can_do(MODERATE).await? {
+    notices::send(
+        Notice::new(
+            NEW_COMMENT,
+            Audience::Permission(MODERATE),
+            match pending {
+                true => "New comment on “:title” waits for approval",
+                false => "New comment on “:title”",
+            },
+        )
+        .with("title", &page.title)
+        .link(&queue)
+        .by(comment.user_id),
+    )
+    .await;
+
+    for moderator in notices::recipients(&Audience::Permission(MODERATE), comment.user_id).await? {
+        if !notices::wants(&moderator, NEW_COMMENT, Channel::Mail).await? {
             continue;
         }
         mail::to(moderator.email.as_str())
@@ -196,11 +213,7 @@ async fn notify(page: &Page, comment: &Comment) -> laravel::Result<()> {
                 email: comment.email.clone(),
                 html: comment.view().html,
                 pending,
-                url: format!(
-                    "{}/admin/comments?status={}",
-                    admin_url.trim_end_matches('/'),
-                    comment.status
-                ),
+                url: format!("{}{queue}", admin_url.trim_end_matches('/')),
                 locale: moderator.locale.clone().unwrap_or_else(|| locale.clone()),
             })
             .await?;
