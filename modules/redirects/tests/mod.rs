@@ -184,7 +184,7 @@ async fn redirects_5_a_404_becomes_a_redirect(app: Application) -> laravel::Resu
 async fn redirects_6_staff_edit_and_delete_and_see_page_moves(app: Application) -> laravel::Result<()> {
     let staff = manager().await?;
     let page = create!(Page::factory().published() { title: "Team", slug: "team" }).await?;
-    PageRedirect::remember(page.id, "", "people", "team").await?;
+    PageRedirect::remember(page.site_id, page.id, "", "people", "team").await?;
     let existing = create!(SiteRedirect {
         from_path: "/a",
         to: "/b",

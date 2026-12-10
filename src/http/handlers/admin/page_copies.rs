@@ -50,7 +50,8 @@ pub async fn store(Authenticated(user): Authenticated<User>, page: Page) -> lara
         let base = copy_base(&translation.slug);
         let taken = PageTranslation::query()
             .filter(
-                PageTranslation::locale.eq(&translation.locale)
+                PageTranslation::site_id.eq(copy.site_id)
+                    & PageTranslation::locale.eq(&translation.locale)
                     & PageTranslation::slug.like(format!("{}%", escape_like(&base))),
             )
             .pluck(PageTranslation::slug)
@@ -58,6 +59,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, page: Page) -> lara
         let slug = free_slug(&base, &taken);
 
         create!(PageTranslation {
+            site_id: copy.site_id,
             page_id: copy.id,
             locale: &translation.locale,
             title: &translation.title,

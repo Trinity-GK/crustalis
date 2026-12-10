@@ -41,7 +41,8 @@ pub async fn update(
 
     let slug_taken = PageTranslation::query()
         .filter(
-            PageTranslation::locale.eq(&locale)
+            PageTranslation::site_id.eq(page.site_id)
+                & PageTranslation::locale.eq(&locale)
                 & PageTranslation::slug.eq(&input.slug)
                 & PageTranslation::page_id.ne(page.id),
         )

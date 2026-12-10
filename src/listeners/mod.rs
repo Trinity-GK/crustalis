@@ -260,7 +260,7 @@ pub async fn path_on_translation_deleted(_: Event<Deleted<PageTranslation>>) -> 
 pub async fn remember_page_slug(event: Event<Updated<Page>>) -> laravel::Result<()> {
     if event.changes.has(Page::slug) {
         let old: &str = event.changes.old(Page::slug);
-        PageRedirect::remember(event.model.id, "", old, &event.model.slug).await?;
+        PageRedirect::remember(event.model.site_id, event.model.id, "", old, &event.model.slug).await?;
     }
 
     Ok(())
@@ -271,7 +271,7 @@ pub async fn remember_translation_slug(event: Event<Updated<PageTranslation>>) -
     if event.changes.has(PageTranslation::slug) {
         let old: &str = event.changes.old(PageTranslation::slug);
         let model = &event.model;
-        PageRedirect::remember(model.page_id, &model.locale, old, &model.slug).await?;
+        PageRedirect::remember(model.site_id, model.page_id, &model.locale, old, &model.slug).await?;
     }
 
     Ok(())

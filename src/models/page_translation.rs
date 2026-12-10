@@ -1,4 +1,4 @@
-use laravel::model::{create, model, update};
+use laravel::model::{Draft, Hooks, create, model, update};
 use laravel::search::Searchable;
 use laravel::time::Timestamp;
 use serde::Serialize;
@@ -9,11 +9,15 @@ use ts_rs::TS;
 
 /// A page's content in a language other than the default. Status, publishing and the trash belong
 /// to the page, so a translation is live exactly when its page is.
-#[model(searchable)]
+#[model(searchable, hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct PageTranslation {
     pub id: u64,
+    /// Its page's site; slugs are unique per site and language.
+    #[default]
+    #[search(filterable)]
+    pub site_id: u64,
     #[search(filterable)]
     pub page_id: u64,
     #[search(filterable)]
@@ -37,6 +41,26 @@ pub struct PageTranslation {
 /// Searched in the visitor's language; whether the page is live is checked on the results (search
 /// filters can't reach the page row).
 impl Searchable for PageTranslation {}
+
+impl Hooks for PageTranslation {
+    async fn creating(translation: &mut Draft<Self>) -> laravel::Result<()> {
+        if translation.get(Self::site_id).is_none_or(|site| *site == 0) {
+            let page = translation.get(Self::page_id).copied().unwrap_or_default();
+            translation.set(Self::site_id, site_of(page).await?);
+        }
+        Ok(())
+    }
+}
+
+/// The site `page_id` belongs to.
+pub async fn site_of(page_id: u64) -> laravel::Result<u64> {
+    let site: Option<i64> = laravel::db::table("pages")
+        .filter(laravel::db::col("id").eq(page_id))
+        .value("site_id")
+        .await?;
+
+    Ok(site.map_or(crate::models::DEFAULT_SITE, |site| site as u64))
+}
 
 impl PageTranslation {
     /// The address below `/{locale}/pages/`.
@@ -71,6 +95,7 @@ impl PageTranslation {
             }
             None => {
                 create!(PageTranslation {
+                    site_id: page.site_id,
                     page_id: page.id,
                     locale,
                     title,

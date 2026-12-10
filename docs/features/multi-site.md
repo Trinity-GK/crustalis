@@ -2,7 +2,7 @@
 
 One installation can serve several sites, each on its own host names, with its own pages, posts, menus and settings. A single-site installation needs no setup: everything belongs to the default site, which answers on every host.
 
-**This is partly built.** Host resolution, per-site pages, menus, settings and caches, roles per site, and a site switcher work today. Per-site slugs, per-site media, and creating sites in the admin are planned; the [design and status](../multi-site.md#status) lists what remains.
+**This is partly built.** Host resolution, per-site pages, menus, settings and caches, roles per site, slugs per site, and a site switcher work today. Per-site media, and creating sites in the admin are planned; the [design and status](../multi-site.md#status) lists what remains.
 
 ## In the admin
 

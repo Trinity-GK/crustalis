@@ -24,7 +24,7 @@ pub struct NewEntry {
     #[validate(required, max_length(255))]
     title: String,
     #[transform(lowercase)]
-    #[validate(bail, required, max_length(255), regex(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\z").message("The slug may only contain lowercase letters, numbers and single dashes."), unique(CmsPage::slug))]
+    #[validate(bail, required, max_length(255), regex(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\z").message("The slug may only contain lowercase letters, numbers and single dashes."), unique(CmsPage::slug, filter = CmsPage::site_id.eq(crate::support::sites::current_id())))]
     slug: String,
     #[validate(max_length(500))]
     excerpt: Option<String>,
@@ -57,7 +57,7 @@ pub struct EditEntry {
     #[validate(required, max_length(255))]
     title: String,
     #[transform(lowercase)]
-    #[validate(bail, required, max_length(255), regex(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\z").message("The slug may only contain lowercase letters, numbers and single dashes."), unique(CmsPage::slug, ignore = route("page")))]
+    #[validate(bail, required, max_length(255), regex(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\z").message("The slug may only contain lowercase letters, numbers and single dashes."), unique(CmsPage::slug, ignore = route("page"), filter = CmsPage::site_id.eq(crate::support::sites::current_id())))]
     slug: String,
     #[validate(max_length(500))]
     excerpt: Option<String>,
