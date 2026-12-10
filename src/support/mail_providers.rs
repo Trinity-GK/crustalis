@@ -35,6 +35,10 @@ const FRESH_FOR: Duration = Duration::from_secs(30);
 
 /// Makes `cms` the default mailer, keeping `.env`'s choice as `env`.
 pub fn configure(mail: &mut Mail) {
+    // Configured again (a test app built from another's config): `env` is set already.
+    if mail.default == MAILER {
+        return;
+    }
     if let Some(chosen) = mail.mailers.get(&mail.default).cloned() {
         mail.mailers.insert(ENV_MAILER.to_owned(), chosen);
         mail.add_mailer(MAILER, MailerConfig::custom(MAILER));
@@ -84,14 +88,19 @@ pub struct CmsTransport;
 
 impl Transport for CmsTransport {
     async fn send(&self, email: &Email) -> laravel::Result<SentMessage> {
-        match saved().await? {
-            Some(provider) => provider.send(email).await,
-            None => {
-                laravel::mail::mailer(ENV_MAILER)
-                    .send(Forward(message(email).await?))
-                    .await
+        // A task of its own, with a fresh stack: an email sent from inside a request already sits
+        // deep in one, too deep in a debug build for a database read and a second mail pipeline.
+        let email = email.clone();
+        laravel::task::spawn(async move {
+            match saved().await? {
+                Some(provider) => provider.send(&email).await,
+                None => {
+                    let message = message(&email).await?;
+                    laravel::mail::mailer(ENV_MAILER).send(Forward(message)).await
+                }
             }
-        }
+        })
+        .await?
     }
 }
 
