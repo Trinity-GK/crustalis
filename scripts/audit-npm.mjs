@@ -3,12 +3,7 @@
 // once the fix is reachable. CI runs this as `npm run audit` (job "Dependency audit").
 import { execSync } from 'node:child_process';
 
-const IGNORED = {
-    // zod <4.6.6: memory exhaustion validating oversized collections. Only reached through the
-    // shadcn-vue CLI (a dev tool for adding components, pinned by an override in package.json),
-    // never in the built site or admin, and it only validates the CLI's own config files.
-    'GHSA-mrhx-c7xc-m3w5': 'zod inside the shadcn-vue dev CLI only',
-};
+const IGNORED = {};
 
 let output;
 try {
