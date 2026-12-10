@@ -5,7 +5,7 @@ import type { ModuleNav } from '@/admin/modules';
 const nav: ModuleNav = ({ t, props }) =>
     (props.modules.link_checker as { enabled?: boolean } | undefined)?.enabled &&
     props.auth.permissions.includes('pages.view')
-        ? [{ label: t('Broken links'), icon: 'i-lucide-unlink', to: '/admin/links' }]
+        ? [{ label: t('Broken links'), icon: 'i-lucide-unlink', to: '/admin/links', under: '/admin/pages' }]
         : [];
 
 export default nav;

@@ -171,4 +171,13 @@ test('modules with several screens get one sidebar entry with a submenu', async 
     await sidebar.getByRole('button', { name: 'System' }).click();
     await sidebar.getByRole('link', { name: 'Audit log', exact: true }).click();
     await expect(page).toHaveURL(`${ADMIN_URL}/admin/audit`);
+
+    // Or under another entry: forms sit with the messages they send, broken links with pages.
+    await sidebar.getByRole('button', { name: 'Messages' }).click();
+    await sidebar.getByRole('link', { name: 'Forms', exact: true }).click();
+    await expect(page).toHaveURL(`${ADMIN_URL}/admin/forms`);
+    await sidebar.getByRole('button', { name: 'Pages' }).click();
+    await sidebar.getByRole('link', { name: 'Pages', exact: true }).click();
+    await expect(page).toHaveURL(`${ADMIN_URL}/admin/pages`);
+    await expect(sidebar.getByRole('link', { name: 'Broken links', exact: true })).toBeVisible();
 });

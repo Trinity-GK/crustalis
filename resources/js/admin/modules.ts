@@ -20,8 +20,12 @@ export interface ModuleNavEntry extends ModuleNavLink {
      * entry's own screen here too, usually first.
      */
     children?: ModuleNavLink[];
-    /** Shown in this core group's submenu instead of as a main entry. */
-    under?: NavSection;
+    /**
+     * Shown in a submenu instead of as a main entry: a core group's, or the entry at that address
+     * (a core screen such as `/admin/pages`, or another module's), which then gets a submenu. If
+     * that entry isn't shown (its module is off, say), this one is a main entry after all.
+     */
+    under?: NavSection | `/admin/${string}`;
 }
 
 /** Given the translator and the shared props, the entries to show (permissions are checked again on the server). */
@@ -61,18 +65,39 @@ export function navItem(entry: ModuleNavEntry, url: string): NavigationMenuItem 
     };
 }
 
-/** The modules' entries, split into main entries and those filed under a core group. */
+/** The modules' entries, split into main entries and those filed under another entry or group. */
 export function moduleEntries(
     navs: ModuleNav[],
     context: Parameters<ModuleNav>[0],
-): { main: ModuleNavEntry[]; under: Record<NavSection, ModuleNavLink[]> } {
-    const entries = navs.flatMap((nav) => nav(context));
-    const under: Record<NavSection, ModuleNavLink[]> = { settings: [], system: [] };
-    for (const entry of entries) {
-        if (entry.under) under[entry.under].push(entry);
+): { main: ModuleNavEntry[]; under: Map<string, ModuleNavEntry[]> } {
+    const main: ModuleNavEntry[] = [];
+    const under = new Map<string, ModuleNavEntry[]>();
+    for (const entry of navs.flatMap((nav) => nav(context))) {
+        if (entry.under) under.set(entry.under, [...(under.get(entry.under) ?? []), entry]);
+        else main.push(entry);
     }
 
-    return { main: entries.filter((entry) => !entry.under), under };
+    return { main, under };
+}
+
+/**
+ * Files the entries `under` names into the main entries at those addresses, as submenus; entries
+ * whose target isn't shown stay main entries, at the end.
+ */
+export function fileUnder(main: ModuleNavEntry[], under: Map<string, ModuleNavEntry[]>): ModuleNavEntry[] {
+    const filed = main.map((entry) => {
+        const extra = under.get(entry.to);
+        if (!extra) return entry;
+        const own = entry.children ?? [{ label: entry.label, to: entry.to }];
+        return { ...entry, children: [...own, ...extra] };
+    });
+    const targets = new Set(main.map((entry) => entry.to));
+    const orphans = [...under.entries()]
+        .filter(([target]) => target.startsWith('/') && !targets.has(target))
+        .flatMap(([, entries]) => entries)
+        .map((entry) => ({ ...entry, under: undefined }));
+
+    return [...filed, ...orphans];
 }
 
 /** Every link in the sidebar, submenus included, for the command palette. */

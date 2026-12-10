@@ -5,7 +5,7 @@ import type { ModuleNav } from '@/admin/modules';
 const nav: ModuleNav = ({ t, props }) =>
     (props.modules.import as { enabled?: boolean } | undefined)?.enabled &&
     props.auth.permissions.includes('import.content')
-        ? [{ label: t('Import'), icon: 'i-lucide-file-up', to: '/admin/imports' }]
+        ? [{ label: t('Import'), icon: 'i-lucide-file-up', to: '/admin/imports', under: 'system' }]
         : [];
 
 export default nav;
