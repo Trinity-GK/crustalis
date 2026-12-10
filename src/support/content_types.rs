@@ -258,7 +258,7 @@ impl ContentType {
             let name = format!("fields.{}", field.key);
             match accept(field, input.get(field.key).unwrap_or(&Value::Null)) {
                 Ok(None) if field.required => {
-                    errors.add(name, message(field, "The :field field is required.", &[]));
+                    errors.add(name, message(field, "Fill in the :field.", &[]));
                 }
                 Ok(None) => {}
                 Ok(Some(value)) => match exists(field, &value, own_id).await? {

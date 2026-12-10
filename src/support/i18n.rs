@@ -515,8 +515,12 @@ fn load_catalog(directories: &[std::path::PathBuf]) -> Catalog {
         .map(|(key, value)| (key.to_lowercase(), value))
         .collect();
 
-    let mut templates: Vec<Template> = messages
-        .iter()
+    // Most specific first; templates as specific as each other in a fixed order, so the same
+    // message is never translated two ways from one run to the next.
+    let mut sources: Vec<(&String, &String)> = messages.iter().collect();
+    sources.sort();
+    let mut templates: Vec<Template> = sources
+        .into_iter()
         .filter_map(|(source, translation)| Template::parse(source, translation))
         .collect();
     templates.sort_by_key(|template| std::cmp::Reverse(template.literal_length()));
