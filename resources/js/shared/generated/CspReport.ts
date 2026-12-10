@@ -5,7 +5,7 @@
  * rather than stored one row per report. Nothing about the visitor is kept: no address, no query
  * string, and only the origin of what was blocked.
  */
-export type CspReport = { id: number, directive: string, blocked: string, document_path: string, count: number, 
+export type CspReport = { id: number, site_id: number, directive: string, blocked: string, document_path: string, count: number, 
 /**
  * First seen.
  */
