@@ -26,6 +26,8 @@ const PRESETS = ['minimal', 'blog', 'site'];
 
 const ROOT = resolve('.');
 const LOGS = join(ROOT, 'target', 'ci');
+/** Each throwaway checkout's own Cargo target folder, so they build side by side. */
+const targets = new Map();
 
 const args = process.argv.slice(2);
 const baseIndex = args.indexOf('--base');
@@ -314,9 +316,6 @@ function throwaway(name, work) {
         git(['worktree', 'remove', '--force', dir], ROOT);
     }
 }
-
-/** Each throwaway checkout's own Cargo target folder, so they build side by side. */
-const targets = new Map();
 
 function unchanged(paths, message, cwd = '.') {
     const changed = git(['status', '--porcelain', '--', ...paths], cwd);
