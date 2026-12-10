@@ -12,6 +12,10 @@ use crate::models::role::{Permission, SUPER_ROLE, permissions_for};
 use crate::support::two_factor;
 use ts_rs::TS;
 
+/// Who signed in with a passkey in this browser session: the session key, and the request context
+/// key `ensure_account_is_active` copies it to (0 when nobody did) for [`User::owes_two_factor`].
+pub const PASSKEY_SESSION: &str = "auth.passkey_user";
+
 #[model]
 #[derive(Authenticatable, MustVerifyEmail, TS)]
 #[ts(export)]
@@ -117,12 +121,31 @@ impl User {
 
     /// Staff who still have to set up 2FA (`REQUIRE_STAFF_2FA`) before they may use anything
     /// staff-only: the admin panel, and the live channels that go with it.
+    ///
+    /// A passkey counts as the second factor when it's how this browser session signed in: someone
+    /// with only the password still owes one. Outside a browser session (an AI assistant's token,
+    /// issued from a session that passed this check) having a passkey is enough.
     pub async fn owes_two_factor(&self) -> laravel::Result<bool> {
         let enforced = laravel::config()
             .section::<crate::config::cms::Cms>()
             .require_staff_two_factor;
+        if !enforced || self.has_two_factor() || !self.is_staff().await? {
+            return Ok(false);
+        }
 
-        Ok(enforced && !self.has_two_factor() && self.is_staff().await?)
+        let passkey_session = match laravel::context::get_hidden::<u64>(PASSKEY_SESSION) {
+            Some(user_id) => user_id == self.id,
+            None => true,
+        };
+
+        Ok(!(passkey_session && self.has_passkey().await?))
+    }
+
+    pub async fn has_passkey(&self) -> laravel::Result<bool> {
+        crate::models::Passkey::query()
+            .filter(crate::models::Passkey::user_id.eq(self.id))
+            .exists()
+            .await
     }
 
     /// Whether this user may manage `other`'s account (their details, password, 2FA, suspension):

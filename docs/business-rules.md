@@ -86,7 +86,7 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **2FA-6** Challenge attempts are throttled: 5 failures lock that challenge for a minute.
 - **2FA-7** Disabling 2FA or regenerating recovery codes requires the current password.
 - **2FA-8** Secrets and recovery codes are stored encrypted and never appear in page props or JSON, except recovery codes shown once right after they're generated.
-- **2FA-9** When `REQUIRE_STAFF_2FA=true` (the default), editors and admins without 2FA confirmed are sent to the 2FA setup page instead of the admin panel.
+- **2FA-9** When `REQUIRE_STAFF_2FA=true` (the default), editors and admins without 2FA confirmed are sent to the 2FA setup page instead of the admin panel, unless they signed in with a passkey, which counts as both factors. Signing in to a passkey account with only the password still needs the authenticator app.
 - **2FA-11** Besides 5 wrong codes a minute, an account allows 30 wrong codes a day; reaching that blocks further tries for the day and emails the owner that someone with their password is guessing.
 - **2FA-12** A recovery code can be spent only once, even by simultaneous requests.
 - **2FA-10** An admin can reset another user's 2FA, for example after a lost phone. Admins can't reset their own.
