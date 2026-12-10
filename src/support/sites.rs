@@ -67,6 +67,16 @@ pub fn enter(site: u64) {
     laravel::context::add(CONTEXT_KEY, site);
 }
 
+/// Enters `site` along with its languages (see `i18n::locales`), as requests do.
+async fn enter_with_languages(site: u64) -> laravel::Result<()> {
+    enter(site);
+    if let Some(site) = Site::find(site).await? {
+        laravel::context::add_hidden(crate::support::i18n::SITE_LANGUAGES, site.languages());
+    }
+
+    Ok(())
+}
+
 /// Every site's id, in order. Commands and scheduled tasks start on no site (and so see only the
 /// default site's rows through `on_site()`): what they do per site loops over these, `enter`s each
 /// and `leave`s at the end.
@@ -166,7 +176,7 @@ pub async fn resolve_site(
         false => for_host(&request.host()).await?,
     };
 
-    enter(site);
+    Box::pin(enter_with_languages(site)).await?;
     refuse_other_sites_rows(&request).await?;
 
     Ok(next.run(request).await)
@@ -175,7 +185,7 @@ pub async fn resolve_site(
 /// The API has no session: it always serves the site of its host.
 #[middleware]
 pub async fn resolve_api_site(request: Request, next: Next) -> laravel::Result<Response> {
-    enter(for_host(&request.host()).await?);
+    enter_with_languages(for_host(&request.host()).await?).await?;
     refuse_other_sites_rows(&request).await?;
 
     Ok(next.run(request).await)

@@ -31,7 +31,7 @@ The current site comes from `sites::current_id()`, which reads the context value
 | Menus | yes | `menu_items.site_id` |
 | Settings (name, tagline, fonts, module settings…) | yes | `settings` is keyed by `(site_id, key)` |
 | Theme settings | yes | stored in settings |
-| Languages | yes | planned: a `locales` setting per site, defaulting to the app's |
+| Languages | yes | `sites.locales` (comma-separated, from the app's `APP_LOCALES`; empty for all) and `sites.default_locale` (the language its pages are written in first; empty for `APP_LOCALE`). Code reads them through `i18n::locales()`, never `LocaleConfig` directly |
 | Media | per site, or shared | `media.site_id` and `media_folders.site_id`, null meaning shared with every site; `sites.shared_media` chooses which new uploads get |
 | Translations and old addresses | yes | `page_translations.site_id`, `page_redirects.site_id` |
 | Revisions and changes | yes | follow their page, also when named by ID |
@@ -71,5 +71,4 @@ Built (the foundation):
 
 Remaining, in the order they should land:
 
-1. Per-site languages.
-2. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).
+1. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).

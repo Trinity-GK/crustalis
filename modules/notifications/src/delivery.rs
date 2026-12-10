@@ -10,7 +10,7 @@ use laravel::view::{Html, data, view};
 use cms_kernel::models::User;
 use cms_kernel::modules::escape;
 use cms_kernel::notices::{self, Channel, Notice};
-use cms_kernel::support::i18n::{self, LocaleConfig};
+use cms_kernel::support::i18n::{self};
 
 use crate::models::Notification;
 
@@ -88,7 +88,7 @@ pub async fn changed(user_id: u64) -> laravel::Result<()> {
 pub fn locale_of(user: &User) -> String {
     user.locale
         .clone()
-        .unwrap_or_else(|| laravel::config().section::<LocaleConfig>().content_default())
+        .unwrap_or_else(|| cms_kernel::support::i18n::locales().content_default())
 }
 
 /// An admin path as a full URL for email; full URLs stay as they are.

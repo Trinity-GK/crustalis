@@ -40,6 +40,29 @@ pub struct LocaleConfig {
     pub default: String,
 }
 
+/// Which site's languages the request is on: set by `sites::resolve_site` from the site's row.
+pub const SITE_LANGUAGES: &str = "site_languages";
+
+/// The current site's languages: the app's (`APP_LOCALES`, `APP_LOCALE`) narrowed to those the
+/// site lists, with the site's own default language if it has one. Sites that list none, and code
+/// outside a request, get the app's.
+pub fn locales() -> LocaleConfig {
+    let app = laravel::config().section::<LocaleConfig>().clone();
+    let Some((listed, default)) = laravel::context::get_hidden::<(Vec<String>, Option<String>)>(SITE_LANGUAGES) else {
+        return app;
+    };
+    let supported = app.supported();
+    let locales: Vec<String> = listed.into_iter().filter(|locale| supported.contains(locale)).collect();
+    if locales.is_empty() {
+        return app;
+    }
+
+    LocaleConfig {
+        default: default.unwrap_or(app.default),
+        locales,
+    }
+}
+
 impl LocaleConfig {
     pub fn supported(&self) -> Vec<String> {
         let mut locales: Vec<String> = self
@@ -82,7 +105,7 @@ pub enum Bundle {
 
 #[middleware]
 pub async fn set_locale(session: Session, request: Request, next: Next) -> Response {
-    let config = laravel::config().section::<LocaleConfig>().clone();
+    let config = locales();
     let supported = config.supported();
 
     let mut locale = session

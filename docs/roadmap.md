@@ -51,7 +51,7 @@ this order:
    revisions and changes named by ID.
 5. **Scheduled tasks per site** (done): publishing, `cms:prune` and the link checker loop over the
    sites; site search filters by site. OG images and the content cache were already keyed by site.
-6. **Languages per site.**
+6. **Languages per site** (done): each site offers some of the app's languages, with its own default.
 7. **Sites in the admin:** create and edit sites and their host names, instead of SQL.
 
 **Done when:** two sites on one installation have their own editors, slugs, media and languages, and

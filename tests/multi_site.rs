@@ -607,6 +607,39 @@ async fn site_17_scheduled_tasks_run_on_every_site(app: Application) -> laravel:
     Ok(())
 }
 
+#[laravel::test]
+async fn site_18_a_site_offers_its_own_languages(app: Application) -> laravel::Result<()> {
+    let mut shop = shop().await?;
+    laravel::model::update!(shop {
+        locales: Some("ja".to_owned()),
+        default_locale: Some("ja".to_owned())
+    })
+    .await?;
+
+    // The shop is Japanese only, whatever the browser asks for; the main site keeps both.
+    app.get("/")
+        .header("host", SHOP)
+        .header("accept-language", "en")
+        .await
+        .assert_inertia()
+        .equals("locales", json!(["ja"]))
+        .equals("locale", "ja");
+    app.get("/")
+        .header("accept-language", "en")
+        .await
+        .assert_inertia()
+        .equals("locales", json!(["en", "ja"]))
+        .equals("locale", "en");
+
+    app.put("/locale")
+        .header("host", SHOP)
+        .json(json!({ "locale": "en" }))
+        .await
+        .assert_invalid(&["locale"]);
+
+    Ok(())
+}
+
 #[test]
 fn site_9_content_is_only_queried_through_on_site() {
     let mut patterns: Vec<String> = ["Page", "MenuItem"]

@@ -11,7 +11,6 @@ use crate::http::precognition::Form;
 use crate::models::{Page as CmsPage, PageChange, PageLock, PagePolicy, PageTranslation, Proposal, User};
 use crate::support::audit::Entry;
 use crate::support::content_cache;
-use crate::support::i18n::LocaleConfig;
 
 #[laravel::input]
 #[validate(authorize(PagePolicy::update, route("page")))]
@@ -162,7 +161,7 @@ async fn check_save(page: &CmsPage, user: &User, locale: &str, version: Option<T
 
 /// Only supported languages other than the default (which is the page itself) take translations.
 fn translatable(locale: &str) -> laravel::Result<String> {
-    let config = laravel::config().section::<LocaleConfig>().clone();
+    let config = crate::support::i18n::locales();
     let locale = locale.to_lowercase();
 
     laravel::abort_unless(config.is_supported(&locale) && locale != config.content_default(), 404)?;

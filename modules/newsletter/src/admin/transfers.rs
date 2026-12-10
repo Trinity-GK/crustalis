@@ -10,7 +10,6 @@ use laravel::validation::invalid;
 
 use crate::models::{Status, Subscriber};
 use cms_kernel::models::User;
-use cms_kernel::support::i18n::LocaleConfig;
 
 const HEADER: &str = "email,locale,status,source,consented_at,confirmed_at,unsubscribed_at";
 const MAX_ROWS: usize = 50_000;
@@ -77,7 +76,7 @@ pub async fn import(
     let column = |name: &str| header.iter().position(|cell| cell == name);
     let (locale_column, status_column) = (column("locale"), column("status"));
 
-    let config = laravel::config().section::<LocaleConfig>().clone();
+    let config = cms_kernel::support::i18n::locales();
     let now = laravel::now().timestamp();
     let (mut added, mut skipped) = (0, 0);
     for row in rows.iter().skip(1) {
