@@ -1,8 +1,11 @@
 // CI on this machine (`npm run ci`): the jobs of .github/workflows/ci.yml, run in order, stopping at
 // the first failure. GitHub Actions only runs when started by hand.
 //
-//   npm run ci                      rust, frontend, audit and e2e
-//   npm run ci -- rust frontend     only the jobs named
+//   npm run ci                      what the changes since main need (scripts/lib/ci-plan.mjs)
+//   npm run ci -- --plan            show that plan without running it
+//   npm run ci -- --base <ref>      compare with <ref> instead of origin/main
+//   npm run ci -- --all             rust, frontend, audit and e2e, whatever changed
+//   npm run ci -- rust frontend     only the jobs named, in full
 //   npm run ci -- --full            also scaffold and the presets, in a throwaway worktree of HEAD
 //   npm run ci -- quick             the checks the pre-push hook runs (.githooks/pre-push)
 //
@@ -12,6 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { planFor } from './lib/ci-plan.mjs';
 
 const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
 const FULL = [...DEFAULT, 'scaffold', 'presets'];
@@ -19,8 +23,13 @@ const JOBS = [...FULL, 'quick'];
 const PRESETS = ['minimal', 'blog', 'site'];
 
 const args = process.argv.slice(2);
-const named = args.filter((arg) => !arg.startsWith('--'));
-const jobs = named.length > 0 ? named : args.includes('--full') ? FULL : DEFAULT;
+const baseIndex = args.indexOf('--base');
+const base = baseIndex >= 0 ? args[baseIndex + 1] : null;
+const named = args.filter((arg, index) => !arg.startsWith('--') && index !== baseIndex + 1);
+const changedOnly = named.length === 0 && !args.includes('--full') && !args.includes('--all');
+/** What `rust` tests: everything, unless the plan for the changes narrowed it. */
+let rustTests = 'all';
+const jobs = named.length > 0 ? named : changedOnly ? plannedJobs() : args.includes('--full') ? FULL : DEFAULT;
 
 const unknown = jobs.filter((job) => !JOBS.includes(job));
 if (unknown.length > 0) {
@@ -37,8 +46,60 @@ console.log(`\nCI passed: ${jobs.join(', ')} (${Math.round((Date.now() - started
 function rust(cwd = '.') {
     run('cargo', ['fmt', '--check'], cwd);
     clippy(cwd);
-    run('cargo', ['test', '--locked'], cwd);
+    if (rustTests === 'all') {
+        run('cargo', ['test', '--locked'], cwd);
+    } else {
+        const { targets, modules, crates } = rustTests;
+        if (crates.size > 0) {
+            run('cargo', ['test', '--locked', ...[...crates].flatMap((crate) => ['-p', crate])], cwd);
+        }
+        if (targets.size > 0) {
+            run('cargo', ['test', '--locked', ...[...targets].flatMap((target) => ['--test', target])], cwd);
+        }
+        if (modules.size > 0) {
+            run(
+                'cargo',
+                ['test', '--locked', '--test', 'modules', '--', ...[...modules].map((module) => `${module}::`)],
+                cwd,
+            );
+        }
+    }
     generated(cwd);
+}
+
+// The jobs the changes since `base` need, with the Rust tests narrowed to the ones they touch.
+function plannedJobs() {
+    const from = base ?? (git(['rev-parse', '--verify', '--quiet', 'origin/main'], '.', true) ? 'origin/main' : 'main');
+    const mergeBase = git(['merge-base', from, 'HEAD']).trim();
+    const files = new Set(
+        [
+            ...git(['diff', '--name-only', mergeBase, 'HEAD']).split('\n'),
+            ...git(['diff', '--name-only', 'HEAD']).split('\n'),
+            ...git(['ls-files', '--others', '--exclude-standard']).split('\n'),
+        ].filter(Boolean),
+    );
+    const plan = planFor([...files]);
+    rustTests = plan.rustTests;
+
+    heading(`changes since ${from} (${files.size} file(s))`);
+    for (const reason of plan.reasons) console.log(`  ${reason}`);
+    const planned = DEFAULT.filter((job) => plan.jobs.has(job));
+    if (rustTests !== 'all' && planned.includes('rust')) {
+        const { targets, modules, crates } = rustTests;
+        console.log(
+            `  Rust tests: ${[...targets]
+                .map((t) => `tests/${t}.rs`)
+                .concat(
+                    [...modules].map((m) => `modules/${m}`),
+                    [...crates],
+                )
+                .join(', ')}`,
+        );
+    }
+    console.log(planned.length > 0 ? `  Jobs: ${planned.join(', ')}` : '  Nothing to check.');
+    if (args.includes('--plan')) process.exit(0);
+    // Formatting, lint, translations and generated files are quick, so they always run.
+    return planned.length > 0 ? planned : ['quick'];
 }
 
 // What a push most often gets wrong, in a minute or two instead of the whole of CI.
@@ -157,9 +218,10 @@ function unchanged(paths, message, cwd = '.') {
     }
 }
 
-function git(gitArgs, cwd = '.') {
+function git(gitArgs, cwd = '.', quiet = false) {
     const result = spawnSync('git', gitArgs, { cwd, encoding: 'utf8' });
     if (result.status !== 0) {
+        if (quiet) return '';
         fail(`git ${gitArgs.join(' ')}: ${result.stderr.trim()}`);
     }
     return result.stdout;
