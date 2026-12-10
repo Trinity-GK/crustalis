@@ -11,8 +11,8 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.2](#12-multi-site-finished) | Multi-site, finished | Released (`v1.2.0`) |
 | [1.3](#13-editorial-workflow) | Editorial workflow | Released (`v1.3.0`) |
 | [1.4](#14-provisional-features-become-modules) | Provisional features become modules | Released (`v1.4.0`) |
-| [1.5](#15-ecosystem) | Ecosystem | Next |
-| [1.6](#16-content-modelling-and-declarative-plugins) | Content modelling and declarative plugins | Planned |
+| [1.5](#15-ecosystem) | Ecosystem | Released (`v1.5.0`) |
+| [1.6](#16-content-modelling-and-declarative-plugins) | Content modelling and declarative plugins | Next |
 | [1.7](#17-webassembly-plugins) | WebAssembly plugins | Planned |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Later |
 
@@ -101,7 +101,6 @@ moves.
   finds nothing. Publish the first modules from their own repositories and list them.
 - **Compatibility checks:** each listed module is built and tested against every CMS release.
 - **Docs per module**, generated from its manifest and config section.
-- **GitHub Actions:** CI runs on every pull request again (today it runs locally with `npm run ci`).
 
 ## 1.6: content modelling and declarative plugins
 
@@ -161,5 +160,6 @@ that wait for it, with an upgrade guide and data migrations, so a 1.x site upgra
 
 ## Not planned
 
+- **CI on GitHub for every pull request.** CI runs on the maintainer's machine (`npm run ci`, `--full` before a release); the GitHub workflow stays for starting by hand.
 - **Separate databases per customer** (multi-tenancy in Loco's sense). Multi-site shares one database.
 - **Static site generation.** Pages are rendered on the server and cached, which keeps editing instant.
