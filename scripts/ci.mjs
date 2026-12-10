@@ -312,7 +312,10 @@ function throwaway(name, work) {
         git(['worktree', 'remove', '--force', dir], ROOT, true);
         rmSync(dir, { recursive: true, force: true });
     }
-    git(['worktree', 'prune'], ROOT);
+    // Left over from a run that was stopped: git still lists it, maybe locked.
+    git(['worktree', 'unlock', dir], ROOT, true);
+    git(['worktree', 'remove', '--force', '--force', dir], ROOT, true);
+    git(['worktree', 'prune'], ROOT, true);
     git(['worktree', 'add', '--detach', dir, 'HEAD'], ROOT);
     targets.set(dir, join(ROOT, 'target', 'ci-build', name));
     try {
