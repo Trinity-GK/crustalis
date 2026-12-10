@@ -1,6 +1,6 @@
 # SEO and sitemaps
 
-Search engines and link previews read the server's HTML and don't run JavaScript. So every public page's title, description, canonical address, Open Graph and Twitter tags and structured data (JSON-LD) are rendered on the server. The site also serves `/sitemap.xml`, `/robots.txt`, a generated share card for each page, and keeps renamed pages' old addresses working.
+Search engines and link previews read the server's HTML and don't run JavaScript. So every public page's title, description, canonical address, Open Graph and Twitter tags and structured data (JSON-LD) are rendered on the server. The site also serves `/sitemap.xml`, `/robots.txt`, a generated share card for each page (the **og_images** module, installed by default), and keeps renamed pages' old addresses working.
 
 ## In the admin
 
@@ -10,7 +10,7 @@ Search engines and link previews read the server's HTML and don't run JavaScript
 | --- | --- |
 | **Search title** (up to 120 characters): "Shown in search results and link previews." | The page's title |
 | **Meta description** (up to 300 characters) | The excerpt, then the site's tagline |
-| **Share image** (**Choose image** from the media library; **Remove** clears it) | The generated card at `/og/pages/{id}/card.png`, with the title |
+| **Share image** (**Choose image** from the media library; **Remove** clears it) | The generated card at `/og/pages/{id}/card.png`, with the title (with the og_images module; without it, no image) |
 | **Hide from search engines**: "Adds noindex and leaves it out of the sitemap. Visitors can still open it." | Off |
 
 A translation uses its own title and excerpt rather than the original's search title and description, and shares the share image and the noindex switch.
@@ -74,7 +74,7 @@ Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../../resources/j
 
 **Sitemap and robots.** `/sitemap.xml` lists the home page, live pages and posts (with `hreflang`), `/blog`, and tags that have live pages. It's built through the [page cache](page-cache.md). `/robots.txt` points at it.
 
-**Share cards.** `/og/site.png` and `/og/pages/{page}/card.png` are drawn on the server ([src/support/og_images.rs](../../src/support/og_images.rs)).
+**Share cards.** `/og/site.png` and `/og/pages/{page}/card.png` are drawn on the server by the og_images module ([modules/og_images/src/cards.rs](../../modules/og_images/src/cards.rs)). It offers them through `Module::share_image`: a page's own share image wins, then the first switched-on module's card. Without the module, a page with no share image of its own has no `og:image`, the Checks panel asks for one, and the server doesn't link resvg.
 
 ## Limits and gotchas
 

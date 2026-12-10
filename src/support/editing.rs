@@ -72,7 +72,7 @@ impl Changes {
             seo_title: self.seo_title.clone(),
             seo_description: self.seo_description.clone(),
             has_share_image: self.seo_image_id.is_some(),
-            has_generated_card: true,
+            has_generated_card: crate::support::seo::draws_share_cards(),
         }
     }
 

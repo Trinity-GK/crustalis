@@ -9,7 +9,6 @@ use laravel::view;
 use serde_json::json;
 
 use cms_kernel::support::i18n::{self};
-use cms_kernel::support::og_images;
 use cms_kernel::support::settings;
 
 /// Icon sizes: the two the manifest needs, and Apple's home-screen size.
@@ -61,7 +60,7 @@ pub async fn icon(Params(icon): Params<String>) -> laravel::Result<Response> {
     };
 
     let site_name = settings::current().await?.site_name.clone();
-    let bytes = tokio::task::spawn_blocking(move || og_images::app_icon(&site_name, size))
+    let bytes = tokio::task::spawn_blocking(move || cms_module_og_images::cards::app_icon(&site_name, size))
         .await?
         .map_err(laravel::Error::msg)?;
 

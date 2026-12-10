@@ -1,12 +1,13 @@
 //! Link-preview images (`og:image`): `/og/site.png` for the site and `/og/pages/{page}/card.png` for
-//! each live page, drawn by `support::og_images`. Addresses carry the page's last change (`?v=`), so
+//! each live page, drawn by `cards`. Addresses carry the page's last change (`?v=`), so
 //! they can be cached for a day without showing an old title for long.
 
 use laravel::prelude::*;
 
-use crate::models::{LocalizedPage, Page, PageTranslation};
-use crate::support::og_images::{self, Card};
-use crate::support::settings;
+use cms_kernel::models::{LocalizedPage, Page, PageTranslation};
+use cms_kernel::support::settings;
+
+use crate::cards::{self, Card};
 
 #[laravel::query]
 pub struct CardQuery {
@@ -47,7 +48,7 @@ pub async fn page(page: Page, Query(query): Query<CardQuery>) -> laravel::Result
 async fn png(title: &str, site_name: &str, detail: Option<&str>) -> laravel::Result<Response> {
     let (title, site_name, detail) = (title.to_owned(), site_name.to_owned(), detail.map(str::to_owned));
     let bytes = tokio::task::spawn_blocking(move || {
-        og_images::render(&Card {
+        cards::render(&Card {
             title: &title,
             site_name: &site_name,
             detail: detail.as_deref(),

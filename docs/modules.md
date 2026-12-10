@@ -64,6 +64,7 @@ npm run module:search gallery                       # modules listed in modules.
 | `fonts` | Self-hosted web fonts, chosen under Admin → Settings → Fonts | [Frontend: fonts](frontend.md#fonts) |
 | `social_login` | Signing in and signing up with Google, GitHub or Microsoft | [Social sign-in](features/social-sign-in.md) |
 | `magic_links` | Signing in with a one-time link by email, on the site's and the admin's login pages | [Magic links](features/magic-links.md) |
+| `og_images` | Link-preview images: a card for the site and every live page, drawn on the server | [SEO](features/seo.md) |
 | `image_providers` | imgproxy, Cloudflare, imgix and Bunny Optimizer resize images instead of this server (`IMAGE_PROVIDER`) | [Responsive images](features/responsive-images.md) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
@@ -151,6 +152,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_kernel::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
 | `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
 | `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |
+| `share_image(page)` | A share image (`og:image`) the module draws for a live page with none of its own, or for the site with `None`. The first switched-on module that answers wins. The og_images module's cards are the example. |
 | `image_providers()` | Image services that resize media-library images, chosen by name with `IMAGE_PROVIDER`. Each implements `ImageProvider`: `name`, `check` (why its settings can't work), `url(&Resize)` (crop, focal point and source come with it) and `origin` (for the CSP). The image_providers module's are the examples. |
 | `checks(config)` | Problems in the module's configuration, as `Check::warning` or `Check::error`: logged at startup, listed by `laravel doctor` (an error fails it) and on Admin → System. Only asked while the module is on. See [Checks](#checks). |
 

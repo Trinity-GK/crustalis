@@ -46,7 +46,7 @@ pub struct Draft {
     pub seo_title: Option<String>,
     pub seo_description: Option<String>,
     pub has_share_image: bool,
-    /// Whether the site draws a share card for it (`/og/`); pages and entries always get one.
+    /// Whether a module draws a share card for it (`seo::draws_share_cards`).
     pub has_generated_card: bool,
 }
 

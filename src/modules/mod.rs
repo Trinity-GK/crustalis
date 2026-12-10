@@ -23,7 +23,7 @@ use laravel::prelude::*;
 use serde_json::{Map, Value};
 
 use crate::config::cms::AppRole;
-use crate::models::{Permission, User};
+use crate::models::{LocalizedPage, Permission, User};
 use crate::support::i18n::Bundle;
 
 pub use crate::support::blocks::{Block, Fields, escape};
@@ -150,6 +150,13 @@ pub trait Module: Sync {
     /// Asked of every installed module, switched on or not.
     fn reclaim<'a>(&'a self, _user: &'a User) -> Task<'a> {
         Box::pin(async { Ok(()) })
+    }
+
+    /// A share image (`og:image`) the module draws, as a path or URL: for `page`, a live page with
+    /// no image of its own, or for the site with `None`. The first switched-on module that answers
+    /// wins; with none, pages without their own image have none.
+    fn share_image(&self, _page: Option<&LocalizedPage>) -> Option<String> {
+        None
     }
 
     /// The path browsers should report policy violations to (`report-uri`, and `report-to` through
@@ -604,6 +611,13 @@ pub async fn personal_data(user: &User) -> laravel::Result<Map<String, Value>> {
         }
     }
     Ok(data)
+}
+
+/// The share image a switched-on module draws for `page`, or for the site with `None`.
+pub fn share_image(page: Option<&LocalizedPage>) -> Option<String> {
+    enabled(&laravel::config())
+        .into_iter()
+        .find_map(|module| module.share_image(page))
 }
 
 /// Has every installed module remove the ways to sign in it keeps for `user` (`User::reclaim`).

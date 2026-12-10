@@ -2,10 +2,10 @@
 
 /**
  * What search engines and link previews get for a page: its own overrides where set, else the
- * title, the excerpt and the generated `/og/` card.
+ * title, the excerpt and the share card a module draws (the og_images module).
  */
 export type PageSeo = { title: string, description: string | null, 
 /**
- * A path or URL to the share image.
+ * A path or URL to the share image; `None` when the page has none and no module draws one.
  */
-image: string, noindex: boolean, };
+image: string | null, noindex: boolean, };

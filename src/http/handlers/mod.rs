@@ -10,7 +10,6 @@ pub mod home;
 pub mod image_variants;
 pub mod impersonations;
 pub mod locales;
-pub mod og_images;
 pub mod page_translations;
 pub mod pages;
 pub mod passkey_challenges;

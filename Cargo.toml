@@ -32,6 +32,7 @@ default-members = [
     "modules/image_providers",
     "modules/magic_links",
     "modules/social_login",
+    "modules/og_images",
 ]
 
 [workspace.package]
@@ -142,6 +143,7 @@ cms-module-fonts = { path = "modules/fonts" }
 cms-module-image_providers = { path = "modules/image_providers" }
 cms-module-magic_links = { path = "modules/magic_links" }
 cms-module-social_login = { path = "modules/social_login" }
+cms-module-og_images = { path = "modules/og_images" }
 # modules-end
 
 [dev-dependencies]
@@ -158,7 +160,6 @@ inertia_core.workspace = true
 laravel-rust.workspace = true
 percent-encoding.workspace = true
 pulldown-cmark.workspace = true
-resvg.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha1.workspace = true

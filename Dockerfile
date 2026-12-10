@@ -49,7 +49,7 @@ FROM debian:bookworm-slim AS runtime
 
 # pg_dump for backups must be at least the server's major version, so it comes from the PostgreSQL
 # apt repository rather than Debian's (which ships 15). The fonts draw link-preview images
-# (src/support/og_images.rs): Inter, and IPA Gothic for Japanese.
+# (modules/og_images/src/cards.rs): Inter, and IPA Gothic for Japanese.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl postgresql-common fonts-inter fonts-ipafont-gothic \
     && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \

@@ -186,7 +186,7 @@ pub async fn apply(
                     seo_title: None,
                     seo_description: seo_description.clone(),
                     has_share_image: seo_image_id.is_some(),
-                    has_generated_card: true,
+                    has_generated_card: cms_kernel::support::seo::draws_share_cards(),
                 })
                 .await? =>
             {

@@ -62,6 +62,12 @@ async fn checks_1_the_panel_lists_problems_as_the_editor_types(app: Application)
         .iter()
         .map(|p| p["rule"].as_str().unwrap())
         .collect();
+    // Without a module that draws share cards (og_images), a page needs an image of its own.
+    let draws_cards = app::modules::installed()
+        .iter()
+        .any(|module| module.share_image(None).is_some());
+    assert_eq!(rules.contains(&"share-image"), !draws_cards);
+    let rules: Vec<&str> = rules.into_iter().filter(|rule| *rule != "share-image").collect();
     assert_eq!(
         rules,
         [
@@ -74,8 +80,14 @@ async fn checks_1_the_panel_lists_problems_as_the_editor_types(app: Application)
     );
     assert_eq!(problems[0]["severity"], "error");
     assert_eq!(problems[0]["message"], "An image has no alt text: /cat.png");
+    let unpublished = problems
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|problem| problem["rule"] == "link-unpublished")
+        .unwrap();
     assert_eq!(
-        problems[3]["hint"],
+        unpublished["hint"],
         "Publish “Draft plans” first, or visitors get a “not found” page."
     );
 

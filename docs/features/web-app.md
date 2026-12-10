@@ -49,7 +49,7 @@ fn head(&self, bundle: Bundle) -> &'static str {
 
 The site registers the worker only in a production build, and only when the manifest link is on the page ([resources/js/site/app.ts](../../resources/js/site/app.ts)). So `npm run dev` never meets a stale worker; test it with `npm run build`.
 
-To change the icon's drawing, edit `app_icon` in [src/support/og_images.rs](../../src/support/og_images.rs). To make browsers drop everything an older worker stored, bump `VERSION` in `sw.js`:
+To change the icon's drawing, edit `app_icon` in [modules/og_images/src/cards.rs](../../modules/og_images/src/cards.rs) (the web_app module requires og_images). To make browsers drop everything an older worker stored, bump `VERSION` in `sw.js`:
 
 ```js
 const VERSION = 'v2';

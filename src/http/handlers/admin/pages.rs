@@ -24,7 +24,7 @@ macro_rules! draft {
             seo_title: $input.seo_title.clone(),
             seo_description: $input.seo_description.clone(),
             has_share_image: $input.seo_image_id.is_some(),
-            has_generated_card: true,
+            has_generated_card: crate::support::seo::draws_share_cards(),
         }
     };
 }

@@ -9,7 +9,7 @@ async fn og_2_live_pages_and_the_site_have_preview_cards(app: Application) -> la
     let page = create!(Page::factory().published() { title: "About us", slug: "about" }).await?;
     let draft = create!(Page::factory() { title: "Secret plans", slug: "secret" }).await?;
 
-    // The card itself (size, text, escaping) is tested in src/support/og_images.rs.
+    // The card itself (size, text, escaping) is tested in modules/og_images/src/cards.rs.
     app.get(format!("/og/pages/{}/card.png", page.id))
         .await
         .assert_ok()
@@ -28,7 +28,8 @@ async fn og_2_live_pages_and_the_site_have_preview_cards(app: Application) -> la
         .assert_inertia()
         .satisfies("seo.image", |url: String| {
             url.starts_with(&format!("/og/pages/{}/card.png?locale=en&v=", page.id))
-        });
+        })
+        .equals("site.shareImage", "/og/site.png");
 
     Ok(())
 }

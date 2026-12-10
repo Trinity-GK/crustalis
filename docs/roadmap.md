@@ -79,11 +79,13 @@ The features [module-api.md](module-api.md#provisional) lists as provisional mov
 one pull request each, the way the feeds did in 1.1. Each is **installed by default**, so an
 upgrading site keeps it, and each move keeps its migrations, permission keys and settings:
 
-- SEO and the sitemap, and OG images
+- OG images (done: the og_images module). SEO tags, the sitemap and `robots.txt` stay in the kernel:
+  every public page and module uses `seo::describe`, so a site without them isn't a site
 - Search (done)
 - Menus (done)
 - Third-party scripts and consent (done)
-- Social login (done), magic links (done) and passkeys
+- Social login (done) and magic links (done). Passkeys stay in the kernel: they count as the staff
+  second factor (`User::owes_two_factor`), which modules shouldn't be able to remove
 - Fonts (done) and content icons (done: the menus module's)
 - Image providers, gaining imgix and Bunny Optimizer alongside local, imgproxy and Cloudflare (done: the image_providers module)
 

@@ -12,8 +12,8 @@ const props = defineProps<{
     noindex?: boolean;
     /** `article` for content pages, `website` otherwise. */
     type?: 'website' | 'article';
-    /** A path or URL to the link-preview image (src/support/og_images.rs); the site's card by default. */
-    image?: string;
+    /** A path or URL to the link-preview image; the site's share image (the og_images module's card) by default. */
+    image?: string | null;
 }>();
 
 const page = usePage();
@@ -23,7 +23,7 @@ const base = computed(() => page.props.links.site.replace(/\/$/, ''));
 // separate pages.
 const canonical = computed(() => `${base.value}${page.url.split('?')[0]}`);
 // Link previews need an absolute address for the image.
-const imagePath = computed(() => props.image ?? '/og/site.png');
+const imagePath = computed(() => props.image ?? page.props.site.shareImage ?? '');
 // A library image on a bucket or CDN is already absolute.
 const image = computed(() =>
     /^https?:\/\//.test(imagePath.value) ? imagePath.value : `${base.value}${imagePath.value}`,
@@ -48,11 +48,15 @@ const fullTitle = computed(() =>
         <meta head-key="og:type" property="og:type" :content="type ?? 'website'" />
         <meta v-if="base" head-key="og:url" property="og:url" :content="canonical" />
         <meta head-key="og:locale" property="og:locale" :content="page.props.locale" />
-        <meta v-if="base" head-key="og:image" property="og:image" :content="image" />
+        <meta v-if="base && imagePath" head-key="og:image" property="og:image" :content="image" />
         <meta v-if="base && generated" head-key="og:image:width" property="og:image:width" content="1200" />
         <meta v-if="base && generated" head-key="og:image:height" property="og:image:height" content="630" />
 
-        <meta head-key="twitter:card" name="twitter:card" :content="base ? 'summary_large_image' : 'summary'" />
+        <meta
+            head-key="twitter:card"
+            name="twitter:card"
+            :content="base && imagePath ? 'summary_large_image' : 'summary'"
+        />
         <meta head-key="twitter:title" name="twitter:title" :content="fullTitle" />
         <meta v-if="description" head-key="twitter:description" name="twitter:description" :content="description" />
     </Head>

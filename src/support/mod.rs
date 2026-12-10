@@ -23,7 +23,6 @@ pub mod markdown;
 pub mod media_search;
 pub mod media_usage;
 pub mod menus;
-pub mod og_images;
 pub mod page_paths;
 pub mod passkeys;
 pub mod public_urls;

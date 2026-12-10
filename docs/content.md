@@ -198,7 +198,7 @@ Scripts run with the page's full access, so add only ones you trust. Prefer self
 
 ## Installing the site
 
-Visitors can install the site as an app from their browser's menu, or with **Add to Home Screen** on a phone. The app's name and description come from Settings, and its icon is the site name's first letter on the brand colours (`/icons/app-512.png`); to change the drawing, edit `app_icon` in [og_images.rs](../src/support/og_images.rs).
+Visitors can install the site as an app from their browser's menu, or with **Add to Home Screen** on a phone. The app's name and description come from Settings, and its icon is the site name's first letter on the brand colours (`/icons/app-512.png`); to change the drawing, edit `app_icon` in [cards.rs](../modules/og_images/src/cards.rs) in the og_images module.
 
 In production, a service worker ([sw.js](../modules/web_app/src/sw.js), from the `web_app` module) shows an offline page when a page can't load. It stores that page and the hashed build files, never pages themselves. To drop everything an older worker stored, bump `VERSION` in it.
 
@@ -224,7 +224,7 @@ Each page (and each content type built on pages, like posts) has an optional **S
 | --- | --- |
 | Search title (up to 120 characters) | The page's title |
 | Meta description (up to 300 characters) | The excerpt, then the site's tagline |
-| Share image (an image from the media library) | The generated `/og/pages/…` card |
+| Share image (an image from the media library) | The generated `/og/pages/…` card (the og_images module) |
 | Hide from search engines | Off. When on, the page gets `noindex` and is left out of the sitemap; visitors can still open it |
 
 `seo::page_seo` works these out and the page's `seo` prop carries them to `SeoHead.vue`. A translation uses its own title and excerpt rather than the original's search title and description, and shares the image and the noindex switch. Changes proposed for approval don't include these settings yet.

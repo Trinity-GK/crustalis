@@ -65,6 +65,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 tagline: site.tagline.clone(),
                 footer_text: site.footer_text.clone(),
                 contact_email: site.contact_email.clone(),
+                share_image: crate::modules::share_image(None),
             },
             status: request
                 .session()
@@ -221,6 +222,8 @@ pub struct SharedSite {
     tagline: String,
     footer_text: String,
     contact_email: String,
+    /// The site's share image when a module draws one (the og_images module's `/og/site.png`).
+    share_image: Option<String>,
 }
 
 #[derive(Serialize, TS)]

@@ -13,6 +13,7 @@
         "calendar",
         "previews",
         "webhooks",
+        "og_images",
         "web_app",
         "api",
         "mcp",

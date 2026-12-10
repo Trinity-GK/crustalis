@@ -43,7 +43,7 @@ fn page_input(extra: serde_json::Value) -> serde_json::Value {
 
 #[laravel::test]
 async fn seo_4_empty_settings_fall_back_to_title_excerpt_and_card(app: Application) -> laravel::Result<()> {
-    let page = create!(Page::factory().published() {
+    create!(Page::factory().published() {
         slug: "about",
         title: "About us",
         excerpt: "Who we are.",
@@ -56,14 +56,7 @@ async fn seo_4_empty_settings_fall_back_to_title_excerpt_and_card(app: Applicati
         .title(&format!("About us · {}", site_name()))
         .meta("description", "Who we are.")
         .missing("robots");
-
-    let response = app.get("/pages/about").await;
-    let inertia = response.assert_inertia();
-    let image = inertia
-        .prop("seo.image")
-        .and_then(|image| image.as_str())
-        .unwrap_or_default();
-    assert!(image.starts_with(&format!("/og/pages/{}/card.png", page.id)));
+    // Without an image of its own, the page gets the og_images module's card (tested there).
 
     Ok(())
 }

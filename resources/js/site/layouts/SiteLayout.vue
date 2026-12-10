@@ -28,8 +28,8 @@ defineProps<{
     description?: string | null;
     noindex?: boolean;
     type?: 'website' | 'article';
-    /** The link-preview image; the site's card when not given. */
-    image?: string;
+    /** The link-preview image; the site's share image when not given. */
+    image?: string | null;
 }>();
 
 const page = usePage();

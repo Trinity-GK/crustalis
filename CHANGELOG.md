@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Open Graph images are the **og_images** module, installed by default and in the `blog` and `site` presets: `/og/site.png` and the page cards work as before, and the web_app module requires it for its icons. Without it, the server no longer links resvg and pages without their own share image have none. A new module hook, `Module::share_image`, offers the fallback image.
 - Magic links are the **magic_links** module, installed by default and in the `blog` and `site` presets: `/login/link` and the login pages' **Email me a sign-in link instead** work as before, and `MAGIC_LINKS_ENABLED=false` still switches them off. Modules can add sign-in options under the login forms (`resources/js/{site,admin}/LoginOption.vue`).
 - Social sign-in is the **social_login** module, installed by default and in the `blog` and `site` presets, with the same `SOCIAL_PROVIDERS` and OAuth settings. A new module hook, `Module::reclaim`, removes a module's ways in when the owner of an unconfirmed address takes the account back.
 - Image services are the **image_providers** module, installed by default and in the `blog` and `site` presets: `IMAGE_PROVIDER=imgproxy` and `cloudflare` work as before, and two are new: `imgix` (signed with `IMGIX_TOKEN`) and `bunny` (Bunny Optimizer). `local` stays built in. Modules can add providers with the new `Module::image_providers` hook.
@@ -20,6 +21,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ### Upgrade notes
 
+- Keep `og_images` in `cms.modules.json` to keep generated share cards. `support::og_images` moved to `cms_module_og_images::cards`, `PageSeo.image` is now optional (`string | null`), and the site's default share image is the shared `site.shareImage` prop rather than a fixed `/og/site.png`.
 - Keep `magic_links` in `cms.modules.json` to keep sign-in links. `Cms::magic_links_enabled` and the login pages' `magicLinks` prop are gone (read `cms_module_magic_links::enabled()`), and `MagicLinkEmail` moved from `app::mail` to `cms_module_magic_links::mail`. Customised login pages should render `<ModuleLoginOptions on="login" />` where the link button was.
 - Keep `social_login` in `cms.modules.json` to keep Google, GitHub and Microsoft sign-in. `Cms::social_providers`, the `socialProviders` page prop and `SocialButtons.vue` are gone (read `cms_module_social_login::providers()`, or `modules.social_login.providers` on the page), `SocialAccount` moved to `cms_module_social_login`, and the data export lists linked accounts under `modules.social_login.linked_accounts`. Customised sign-up pages should render `<ModuleLoginOptions on="register" />`.
 - Keep `image_providers` in `cms.modules.json` if you use `IMAGE_PROVIDER=imgproxy` or `cloudflare`; without it the site resizes images itself and warns at startup. `ImageConfig` lost the imgproxy and Cloudflare fields (now `cms_module_image_providers::ImageServicesConfig`) and its `resolve()`; use `image_providers::provider()` or `is_local()`.
