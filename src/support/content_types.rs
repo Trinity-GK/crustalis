@@ -105,6 +105,10 @@ pub const POST: ContentType = ContentType {
 /// The core's own types. Modules add theirs with `Module::content_types`.
 pub const CORE: [&ContentType; 2] = [&PAGE, &POST];
 
+/// The core's own types, as before modules could add theirs (1.2 and earlier).
+#[deprecated(since = "1.3.0", note = "use `all()`, which includes modules' types, or `CORE`")]
+pub const ALL: [&ContentType; 2] = CORE;
+
 /// Every type the site serves: the core's, then each switched-on module's.
 pub fn all() -> Vec<&'static ContentType> {
     CORE.into_iter().chain(from_modules()).collect()

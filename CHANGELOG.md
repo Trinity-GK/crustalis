@@ -4,11 +4,21 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
-- Modules can add content types: list `ContentType::new(…)` constants in the new `Module::content_types` hook and the kernel gives each an admin list and editor, a sidebar entry for people who may view it, and site addresses (`/{prefix}`, `/{prefix}/{slug}`, `/{locale}/{prefix}/{slug}`). The examples module adds recipes to show how. `content_types::ALL` is now `content_types::all()` (the core's own are `CORE`).
+## [1.3.0] - 2026-12-10
+
+Editorial workflow.
+
+- Modules can add content types: list `ContentType::new(…)` constants in the new `Module::content_types` hook and the kernel gives each an admin list and editor, a sidebar entry for people who may view it, and site addresses (`/{prefix}`, `/{prefix}/{slug}`, `/{locale}/{prefix}/{slug}`). The examples module adds recipes to show how. `content_types::all()` lists every type, modules' included; `content_types::ALL` (the core's only, now also `CORE`) is deprecated.
 - Passkeys count as two-factor authentication for staff when `REQUIRE_STAFF_2FA` is on: someone who signs in with a passkey opens the admin without setting up an authenticator app. Signing in to the same account with only the password still asks for one.
 - Translations keep revisions of their own: saving one (or approving a change to it) keeps the version it replaces, listed under that language's tab and restorable into it. Two people adding the first translation in a language at once no longer replace each other's: the second save is refused, as a save over a newer version already was.
 - Notifications in chat: staff paste an incoming-webhook address under Admin → Notifications (Slack, Microsoft Teams, Discord or any address that takes JSON) and tick, per kind, which notices go there. The address is stored encrypted, must be public `https://`, and is posted to from the queue.
 - Notifications: proposers hear when a publisher approves or turns down their change (`pages.change_reviewed`), and authors hear when a comment shows on their post (`comments.on_mine`, in the admin by default). Anyone can switch on **One email a day** under Admin → Notifications to get their notification emails as one daily digest (`notifications:digest`, at `NOTIFICATIONS_DIGEST_AT`, 08:00 by default); security notices still email straight away.
+
+### Upgrade notes
+
+- Run the migrations: translations' revisions (`page_revisions.locale`) and the notifications module's digest and chat tables.
+- Modules that listed content types with `content_types::ALL` should use `content_types::all()`, which includes other modules' types; `ALL` still compiles, with a deprecation warning.
+- New setting `NOTIFICATIONS_DIGEST_AT` (default `0 8 * * *`) for the daily digest.
 
 ## [1.2.0] - 2026-12-10
 
@@ -189,7 +199,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.2.0...main
+[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.3.0...main
+[1.3.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/michael-trinity/laravel-rust-cms/releases/tag/v1.0.0
