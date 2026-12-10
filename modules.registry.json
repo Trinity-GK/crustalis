@@ -1,3 +1,14 @@
 {
-    "modules": []
+    "modules": [
+        {
+            "name": "readability",
+            "description": "Readability checks in the page editor: overlong sentences and paragraphs, and long bodies without subheadings.",
+            "source": "github:michael-trinity/cms-readability#v1.0.0"
+        },
+        {
+            "name": "share_links",
+            "description": "Share links under posts and pages: X, Bluesky, LinkedIn, Facebook, email and copy link, with no third-party scripts.",
+            "source": "github:michael-trinity/cms-share-links#v1.0.0"
+        }
+    ]
 }
