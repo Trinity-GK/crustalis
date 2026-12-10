@@ -1,7 +1,7 @@
 use laravel::model::{create, model, update};
 use laravel::time::Timestamp;
 
-use crate::models::{Page, PageRevision, PageTranslation};
+use crate::models::{Page, PageRevision, PageTranslation, TranslationText as Text};
 use ts_rs::TS;
 
 /// Edits to a published page by someone who can't publish. They wait here, one set per page and
@@ -20,6 +20,10 @@ pub struct PageChange {
     pub slug: String,
     pub excerpt: Option<String>,
     pub body: String,
+    /// A translation's translated fields as JSON; `None` leaves them as they are.
+    pub fields: Option<String>,
+    /// Module page fields as `page_fields::encode` writes them; `None` leaves them as they are.
+    pub module_fields: Option<String>,
     #[ts(type = "string")]
     pub created_at: Timestamp,
     #[ts(type = "string")]
@@ -32,6 +36,8 @@ pub struct Proposal<'a> {
     pub slug: &'a str,
     pub excerpt: Option<String>,
     pub body: &'a str,
+    pub fields: Option<String>,
+    pub module_fields: Option<String>,
 }
 
 /// Why approved changes couldn't be applied.
@@ -66,6 +72,8 @@ impl PageChange {
                 slug: proposal.slug,
                 excerpt: proposal.excerpt,
                 body: proposal.body,
+                fields: proposal.fields,
+                module_fields: proposal.module_fields,
             })
             .await
         })
@@ -96,6 +104,9 @@ impl PageChange {
                     body: &self.body,
                 })
                 .await?;
+                if let Some(module_fields) = &self.module_fields {
+                    crate::modules::page_fields::restore(page.id, module_fields, false).await?;
+                }
             } else {
                 let taken = PageTranslation::query()
                     .filter(
@@ -110,13 +121,20 @@ impl PageChange {
                     return Ok(Err(Conflict::SlugTaken));
                 }
 
+                let fields = match &self.fields {
+                    Some(fields) => (fields != "{}").then(|| fields.clone()),
+                    None => current_fields(page.id, &self.locale).await?,
+                };
                 PageTranslation::save(
                     page,
                     &self.locale,
-                    &self.title,
-                    &self.slug,
-                    self.excerpt.clone(),
-                    &self.body,
+                    Text {
+                        title: &self.title,
+                        slug: &self.slug,
+                        excerpt: self.excerpt.clone(),
+                        body: &self.body,
+                        fields,
+                    },
                     Some(approver_id),
                 )
                 .await?;
@@ -128,4 +146,13 @@ impl PageChange {
         })
         .await
     }
+}
+
+/// A translation's saved fields, kept when a proposal doesn't name any.
+async fn current_fields(page_id: u64, locale: &str) -> laravel::Result<Option<String>> {
+    Ok(PageTranslation::query()
+        .filter(PageTranslation::page_id.eq(page_id) & PageTranslation::locale.eq(locale))
+        .first()
+        .await?
+        .and_then(|translation| translation.fields))
 }

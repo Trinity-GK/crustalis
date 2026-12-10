@@ -1,6 +1,6 @@
 //! The example pages (`EXAMPLES_ENABLED`): off by default, staff-only in the admin, and each demo works.
 
-use app::models::{Media, Page, User};
+use app::models::{Media, Page, PageChange, PageRevision, User};
 use app::modules::examples::{ExampleAnnouncement, ExampleChatMessage, ExampleClicked, ExampleMessage};
 use app::testing::{set_module_setting, staff_with, sudo, with_module};
 use laravel::broadcast;
@@ -482,6 +482,57 @@ async fn ex_14_page_fields_validate_save_and_reach_the_site(app: Application) ->
         .equals("fields.examples.subtitle", "Hi")
         .equals("fields.examples.tone", "bold")
         .equals("fields.examples.featured", true);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn ex_14_page_fields_wait_for_approval_and_come_back_with_a_revision(app: Application) -> laravel::Result<()> {
+    let writer = staff_with(&["admin.access", "pages.view", "pages.edit"]).await?;
+    let publisher = staff().await?;
+    let page = create!(Page::factory().published() { slug: "approved" }).await?;
+    let save = |user: &User, tone: &str| {
+        app.put(format!("/admin/pages/{}", page.id)).acting_as(user).json(json!({
+            "title": page.title,
+            "slug": page.slug,
+            "body": page.body,
+            "status": "published",
+            "fields": { "examples": { "tone": tone } },
+        }))
+    };
+
+    save(&publisher, "bold").await.assert_redirect();
+    save(&writer, "calm").await.assert_redirect();
+    app.get("/pages/approved")
+        .await
+        .assert_inertia()
+        .equals("fields.examples.tone", "bold");
+
+    let change = PageChange::first_where(PageChange::page_id.eq(page.id)).await?.unwrap();
+    app.post(format!("/admin/page-changes/{}/approval", change.id))
+        .acting_as(&publisher)
+        .await
+        .assert_redirect();
+    app.get("/pages/approved")
+        .await
+        .assert_inertia()
+        .equals("fields.examples.tone", "calm");
+
+    // The revision taken when the change went live brings the earlier value back.
+    let revision = PageRevision::query()
+        .filter(PageRevision::page_id.eq(page.id))
+        .order_by(PageRevision::id.desc())
+        .first()
+        .await?
+        .unwrap();
+    app.put(format!("/admin/pages/{}/revisions/{}", page.id, revision.id))
+        .acting_as(&publisher)
+        .await
+        .assert_redirect();
+    app.get("/pages/approved")
+        .await
+        .assert_inertia()
+        .equals("fields.examples.tone", "bold");
 
     Ok(())
 }

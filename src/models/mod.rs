@@ -23,7 +23,7 @@ pub use page_change::{Conflict, PageChange, Proposal};
 pub use page_lock::{LOCK_TTL_SECONDS, LockClaim, LockHolder, PageLock};
 pub use page_redirect::PageRedirect;
 pub use page_revision::{KEEP_REVISIONS, PageRevision};
-pub use page_translation::{LocalizedPage, PageTranslation, page_path};
+pub use page_translation::{LocalizedPage, PageTranslation, Text as TranslationText, page_path};
 pub use passkey::Passkey;
 pub use role::{Permission, Role, RolePolicy};
 pub use site::{DEFAULT_SITE, Site, SiteChoice, SiteRole};

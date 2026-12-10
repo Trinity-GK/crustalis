@@ -297,6 +297,63 @@ impl ContentType {
             .collect()
     }
 
+    /// The fields a translation has its own copy of: text, long text and Markdown. The others
+    /// (numbers, dates, files, references…) are the same in every language.
+    pub fn translatable(&self) -> impl Iterator<Item = &'static Field> {
+        self.fields.iter().filter(|field| {
+            matches!(
+                field.kind,
+                FieldKind::Text { .. } | FieldKind::LongText { .. } | FieldKind::Markdown { .. }
+            )
+        })
+    }
+
+    /// Checks a translation's fields like `check`, but only the translatable ones, and none is
+    /// required (a missing translation falls back to the original's value).
+    pub fn check_translation(&self, input: &Map<String, Value>) -> laravel::Result<Option<String>> {
+        let mut errors = InvalidInput::new();
+        let mut values = Map::new();
+
+        for key in input.keys() {
+            if !self.translatable().any(|field| field.key == key) {
+                errors.add(format!("fields.{key}"), "This field is not part of this content type.");
+            }
+        }
+        for field in self.translatable() {
+            match accept(field, input.get(field.key).unwrap_or(&Value::Null)) {
+                Ok(Some(value)) => {
+                    values.insert(field.key.to_owned(), value);
+                }
+                Ok(None) => {}
+                Err(problem) => {
+                    errors.add(format!("fields.{}", field.key), problem);
+                }
+            }
+        }
+
+        if !errors.is_empty() {
+            return Err(errors.into());
+        }
+        Ok((!values.is_empty()).then(|| Value::Object(values).to_string()))
+    }
+
+    /// The item's fields as a reader of `translation` gets them: the translation's text where it
+    /// has some, the original's for everything else.
+    pub fn translated_fields(&self, page: &Page, translation: &crate::models::PageTranslation) -> Option<String> {
+        let mut values: Map<String, Value> = self.values(page).into_iter().collect();
+        let translated: Map<String, Value> = translation
+            .fields
+            .as_deref()
+            .and_then(|json| serde_json::from_str(json).ok())
+            .unwrap_or_default();
+        for field in self.translatable() {
+            if let Some(value) = translated.get(field.key) {
+                values.insert(field.key.to_owned(), value.clone());
+            }
+        }
+        (!values.is_empty()).then(|| Value::Object(values).to_string())
+    }
+
     /// The media-library files the item's fields use, for "where is this file used".
     pub fn media_ids(&self, page: &Page) -> Vec<u64> {
         let values = self.values(page);

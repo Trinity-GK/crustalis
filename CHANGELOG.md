@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Fields are kept in an item's history. Revisions keep a type's fields and a page's module fields, and restoring one brings them back. A writer's changes to module fields wait for approval with the rest of the page. Translations have their own text, long-text and Markdown fields. Items of other types now have language tabs in their editor, as pages do. Before this, their Translations button opened a page screen that refused them; restoring a revision did the same.
+- **Upgrade notes:** a migration adds `fields` and `module_fields` to `page_revisions` and `page_changes`, and `fields` to `page_translations`. `PageTranslation::save` takes the translation's fields (`Option<String>`) before `by`, and `Proposal` has `fields` and `module_fields`.
 - Content types have nine new field kinds next to text and date: long text, Markdown, number, yes/no, choice, media (one or many files from the library), a reference to other items (of chosen types), link and colour. Each has its input in the admin and its place on the item's page; media fields count as uses of the file (docs/content-types.md#field-kinds). The examples module's recipes use them all.
 - **Upgrade notes:** `pages.fields` now holds typed JSON (numbers, `true`, lists of ids) rather than strings only; text and date values are unchanged. `ContentType::check` is async and takes the submitted `Map<String, Value>` and the item's id; `ContentType::values` returns `serde_json::Value`s. Declare fields with `Field::new(key, label, kind)` (the struct literal still works). Validation messages for type fields now name the field through `:field`, so they're translated once rather than per field.
 

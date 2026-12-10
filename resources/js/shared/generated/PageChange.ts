@@ -9,4 +9,12 @@ export type PageChange = { id: number, page_id: number,
 /**
  * Empty for the page's original language, otherwise the translation's language.
  */
-locale: string, user_id: number | null, title: string, slug: string, excerpt: string | null, body: string, created_at: string, updated_at: string, };
+locale: string, user_id: number | null, title: string, slug: string, excerpt: string | null, body: string, 
+/**
+ * A translation's translated fields as JSON; `None` leaves them as they are.
+ */
+fields: string | null, 
+/**
+ * Module page fields as `page_fields::encode` writes them; `None` leaves them as they are.
+ */
+module_fields: string | null, created_at: string, updated_at: string, };

@@ -12,4 +12,9 @@ site_id: number, page_id: number, locale: string, title: string, slug: string,
 /**
  * Like the page's path, with the translated slugs of the parents that have one.
  */
-path: string, excerpt: string | null, body: string, created_at: string, updated_at: string, };
+path: string, excerpt: string | null, body: string, 
+/**
+ * The type's text fields in this language, as JSON (`ContentType::check_translation`); the
+ * others are the original's.
+ */
+fields: string | null, created_at: string, updated_at: string, };

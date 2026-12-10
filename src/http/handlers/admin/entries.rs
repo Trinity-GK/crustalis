@@ -10,9 +10,9 @@ use laravel::time::Timestamp;
 use serde_json::json;
 
 use crate::events::ContentChanged;
-use crate::http::handlers::admin::pages::{escape_like, saved_draft};
+use crate::http::handlers::admin::pages::{self, escape_like, saved_draft};
 use crate::http::precognition::Form;
-use crate::models::{Page as CmsPage, PageLock, PageRevision, PageStatus, User};
+use crate::models::{Page as CmsPage, PageLock, PageRevision, PageStatus, PageTranslation, User};
 use crate::support::content_checks::{self};
 use crate::support::content_types::{self, Action, ContentType};
 use crate::support::editing::{self, Changes};
@@ -205,6 +205,13 @@ pub async fn edit(
     let item = find(kind, id).await?;
 
     let revisions = PageRevision::latest(item.id, "", 20).await?;
+    let translation_revisions = PageRevision::query()
+        .filter(PageRevision::page_id.eq(item.id) & PageRevision::locale.ne(""))
+        .order_by(PageRevision::id.desc())
+        .limit(100)
+        .get()
+        .await?;
+    let translations = PageTranslation::of(&item).await?;
     let values = kind.values(&item);
 
     Ok(inertia::render(
@@ -221,6 +228,9 @@ pub async fn edit(
             "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
             "entry" => item,
             revisions,
+            translations,
+            "translationRevisions" => translation_revisions,
+            "languages" => pages::languages(),
             "canPublish" => kind.allows(&user, Action::Publish).await?,
         },
     ))

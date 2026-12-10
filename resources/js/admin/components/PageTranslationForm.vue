@@ -3,10 +3,12 @@ import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
+import ContentFields from '@/admin/components/ContentFields.vue';
+import type { FieldValue } from '@/admin/lib/content-fields';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
-import type { CmsPage, PageTranslation, PendingChange } from '@/shared/types';
+import type { CmsPage, ContentField, PageTranslation, PendingChange } from '@/shared/types';
 
 const props = defineProps<{
     page: CmsPage;
@@ -14,7 +16,16 @@ const props = defineProps<{
     translation: PageTranslation | null;
     /** The current user's own waiting changes, to keep editing instead of the live text. */
     change?: PendingChange | null;
+    /** The type's text fields, which each language has its own copy of; none for pages. */
+    fields?: ContentField[];
+    /** The type's site prefix, `pages` for pages. */
+    prefix?: string;
 }>();
+
+const prefix = props.prefix ?? 'pages';
+// None is required: one left empty shows the original's value.
+const fields = (props.fields ?? []).map((field) => ({ ...field, required: false }));
+const noPreviews = { media: {}, items: {} };
 
 const { t } = useI18n();
 const siteUrl = useSiteUrl();
@@ -29,7 +40,18 @@ const form = useForm('put', url, {
     slug: startFrom?.slug ?? props.page.slug,
     excerpt: startFrom?.excerpt ?? '',
     body: startFrom?.body ?? '',
+    fields: Object.fromEntries(
+        fields.map((field) => [field.key, (savedFields()[field.key] as FieldValue | undefined) ?? '']),
+    ) as Record<string, FieldValue>,
 });
+
+function savedFields(): Record<string, unknown> {
+    try {
+        return JSON.parse(startFrom?.fields ?? '{}') as Record<string, unknown>;
+    } catch {
+        return {};
+    }
+}
 
 const language = LANGUAGE_NAMES[props.locale] ?? props.locale;
 
@@ -97,7 +119,7 @@ useUnsavedChanges(form);
                 @blur="form.validate('slug')"
             >
                 <template #leading>
-                    <span class="text-sm text-muted">/{{ locale }}/pages/</span>
+                    <span class="text-sm text-muted">/{{ locale }}/{{ prefix }}/</span>
                 </template>
             </UInput>
         </UFormField>
@@ -113,6 +135,14 @@ useUnsavedChanges(form);
             />
         </UFormField>
 
+        <ContentFields
+            v-if="fields.length"
+            v-model="form.fields"
+            :fields="fields"
+            :previews="noPreviews"
+            :errors="form.errors as Record<string, string | undefined>"
+        />
+
         <UFormField :label="t('Body')" name="body" required :error="form.errors.body">
             <MarkdownEditor v-model="form.body" :lang="locale" @blur="form.validate('body')" />
         </UFormField>
@@ -125,7 +155,7 @@ useUnsavedChanges(form);
                 icon="i-lucide-eye"
                 color="neutral"
                 variant="outline"
-                :to="siteUrl(`/${locale}/pages/${translation.path || translation.slug}`)"
+                :to="siteUrl(`/${locale}/${prefix}/${translation.path || translation.slug}`)"
                 target="_blank"
             />
             <ConfirmDelete

@@ -142,3 +142,64 @@ pub async fn json(page_id: u64) -> laravel::Result<Map<String, Value>> {
         .map(|(module, fields)| (module.to_owned(), Value::Object(fields.json())))
         .collect())
 }
+
+/// The page's saved module fields as stored, `{ module: { key: "value" } }`, for a revision or a
+/// proposal: only values someone saved, so restoring brings back defaults where there were none.
+pub async fn stored(page_id: u64) -> laravel::Result<String> {
+    let rows: Vec<Row> = db::table("page_fields")
+        .filter(db::col("page_id").eq(page_id))
+        .get()
+        .await?;
+    let mut modules = Map::new();
+    for row in rows {
+        let module = modules.entry(row.module).or_insert_with(|| Value::Object(Map::new()));
+        if let Value::Object(fields) = module {
+            fields.insert(row.key, Value::String(row.value));
+        }
+    }
+    Ok(Value::Object(modules).to_string())
+}
+
+/// Accepted values as `stored` writes them, for a proposal that waits for a publisher.
+pub fn encode(accepted: &Accepted) -> String {
+    let mut modules = Map::new();
+    for (module, key, value) in accepted {
+        let fields = modules
+            .entry((*module).to_owned())
+            .or_insert_with(|| Value::Object(Map::new()));
+        if let Value::Object(fields) = fields {
+            fields.insert((*key).to_owned(), Value::String(value.clone()));
+        }
+    }
+    Value::Object(modules).to_string()
+}
+
+/// Writes values kept by `stored` or `encode` back for the page `page_id`. With `replace`, every
+/// other saved value goes (a revision is the whole set); otherwise the rest stay (a proposal names
+/// only what the form sent). Fields no module declares any more are skipped, and each value is
+/// checked against its field again, since the field may have changed since.
+pub async fn restore(page_id: u64, json: &str, replace: bool) -> laravel::Result<()> {
+    let kept: Map<String, Value> = serde_json::from_str(json).unwrap_or_default();
+    let mut accepted = Vec::new();
+    for module in with_fields() {
+        let Some(Value::Object(values)) = kept.get(module.name()) else {
+            continue;
+        };
+        for field in module.page_fields() {
+            if let Some(Value::String(value)) = values.get(field.key)
+                && let Ok(value) = field.accept(&field.json(value))
+            {
+                accepted.push((module.name(), field.key, value));
+            }
+        }
+    }
+    if replace {
+        db::table("page_fields")
+            .filter(db::col("page_id").eq(page_id))
+            .delete()
+            .await?;
+    }
+    save(page_id, &accepted).await?;
+    // The page row may not change at all, so its own events can't be relied on to clear the cache.
+    crate::support::content_cache::changed().await
+}

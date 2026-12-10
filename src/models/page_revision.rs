@@ -23,6 +23,12 @@ pub struct PageRevision {
     pub excerpt: Option<String>,
     pub body: String,
     pub status: PageStatus,
+    /// The type's own fields (a translation's: its translated ones) as JSON, `{}` when empty;
+    /// `None` in revisions from before fields were kept.
+    pub fields: Option<String>,
+    /// The module page fields as `page_fields::stored` keeps them; `None` for translations and
+    /// older revisions.
+    pub module_fields: Option<String>,
     #[ts(type = "string")]
     pub created_at: Timestamp,
 }
@@ -37,6 +43,8 @@ impl PageRevision {
             excerpt: page.excerpt.clone(),
             body: &page.body,
             status: page.status,
+            fields: Some(page.fields.clone().unwrap_or_else(|| "{}".to_owned())),
+            module_fields: Some(crate::modules::page_fields::stored(page.id).await?),
             created_at: laravel::now(),
         })
         .await?;
@@ -62,6 +70,7 @@ impl PageRevision {
             excerpt: translation.excerpt.clone(),
             body: &translation.body,
             status: page.status,
+            fields: Some(translation.fields.clone().unwrap_or_else(|| "{}".to_owned())),
             created_at: laravel::now(),
         })
         .await?;

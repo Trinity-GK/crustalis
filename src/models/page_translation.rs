@@ -6,6 +6,15 @@ use serde::Serialize;
 use crate::models::{Page, PageStatus};
 use ts_rs::TS;
 
+/// What a translation says: its own title, slug, excerpt, body and text fields (as JSON).
+pub struct Text<'a> {
+    pub title: &'a str,
+    pub slug: &'a str,
+    pub excerpt: Option<String>,
+    pub body: &'a str,
+    pub fields: Option<String>,
+}
+
 /// A page's content in a language other than the default. Status, publishing and the trash belong
 /// to the page, so a translation is live exactly when its page is.
 #[model(searchable, hooks)]
@@ -31,6 +40,9 @@ pub struct PageTranslation {
     pub excerpt: Option<String>,
     #[search]
     pub body: String,
+    /// The type's text fields in this language, as JSON (`ContentType::check_translation`); the
+    /// others are the original's.
+    pub fields: Option<String>,
     #[ts(type = "string")]
     pub created_at: Timestamp,
     #[ts(type = "string")]
@@ -68,15 +80,14 @@ impl PageTranslation {
     }
 
     /// Creates or replaces `page`'s translation into `locale`.
-    pub async fn save(
-        page: &Page,
-        locale: &str,
-        title: &str,
-        slug: &str,
-        excerpt: Option<String>,
-        body: &str,
-        by: Option<u64>,
-    ) -> laravel::Result<Self> {
+    pub async fn save(page: &Page, locale: &str, text: Text<'_>, by: Option<u64>) -> laravel::Result<Self> {
+        let Text {
+            title,
+            slug,
+            excerpt,
+            body,
+            fields,
+        } = text;
         let existing = Self::query()
             .filter(Self::page_id.eq(page.id) & Self::locale.eq(locale))
             .first()
@@ -89,7 +100,8 @@ impl PageTranslation {
                     title,
                     slug,
                     excerpt,
-                    body
+                    body,
+                    fields
                 })
                 .await?;
                 Ok(translation)
@@ -103,6 +115,7 @@ impl PageTranslation {
                     slug,
                     excerpt,
                     body,
+                    fields,
                 })
                 .await
             }
@@ -176,6 +189,7 @@ impl LocalizedPage {
         page.path = translation.address().to_owned();
         page.excerpt.clone_from(&translation.excerpt);
         page.body.clone_from(&translation.body);
+        page.fields = crate::support::content_types::of(&page).translated_fields(&page, translation);
         // The search title and description are written in the original language; a translation
         // falls back to its own title and excerpt. The share image and noindex carry over.
         page.seo_title = None;
