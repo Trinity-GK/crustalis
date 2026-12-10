@@ -5,7 +5,7 @@ import type { ModuleNav } from '@/admin/modules';
 const nav: ModuleNav = ({ t, props }) =>
     (props.modules.webhooks as { enabled?: boolean } | undefined)?.enabled &&
     props.auth.permissions.includes('settings.manage')
-        ? [{ label: t('Webhooks'), icon: 'i-lucide-webhook', to: '/admin/webhooks' }]
+        ? [{ label: t('Webhooks'), icon: 'i-lucide-webhook', to: '/admin/webhooks', under: 'settings' }]
         : [];
 
 export default nav;

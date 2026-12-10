@@ -10,7 +10,7 @@ import ModuleHeaderItems from '@/admin/components/ModuleHeaderItems.vue';
 import SiteSwitcher from '@/admin/components/SiteSwitcher.vue';
 import ThemeToggle from '@/admin/components/ThemeToggle.vue';
 import { useSiteUrl } from '@/admin/lib/site';
-import { moduleEntries } from '@/admin/modules';
+import { flatten, moduleEntries, navItem, type ModuleNavEntry, type ModuleNavLink } from '@/admin/modules';
 import { nav as moduleNav } from 'virtual:cms-modules/admin';
 import { useI18n } from '@/shared/i18n';
 
@@ -24,14 +24,22 @@ const { t } = useI18n();
 
 const can = computed(() => page.props.auth.can);
 
-function entry(label: string, icon: string, to: string, allowed = true): NavigationMenuItem[] {
-    return allowed
-        ? [{ label, icon, to, active: to === '/admin' ? page.url === '/admin' : page.url.startsWith(to) }]
-        : [];
+function entry(label: string, icon: string, to: string, allowed = true): ModuleNavEntry[] {
+    return allowed ? [{ label, icon, to }] : [];
 }
 
-const items = computed<NavigationMenuItem[][]>(() => [
-    [
+function link(label: string, to: string, allowed = true): ModuleNavLink[] {
+    return allowed ? [{ label, to }] : [];
+}
+
+/** A core group: a submenu of its own screens and those modules file under it, or nothing if empty. */
+function group(label: string, icon: string, children: ModuleNavLink[]): ModuleNavEntry[] {
+    return children.length > 0 ? [{ label, icon, to: children[0].to, children }] : [];
+}
+
+const items = computed<NavigationMenuItem[][]>(() => {
+    const modules = moduleEntries(moduleNav, { t, props: page.props });
+    const main: ModuleNavEntry[] = [
         ...entry(t('Overview'), 'i-lucide-layout-dashboard', '/admin'),
         ...entry(t('Pages'), 'i-lucide-file-text', '/admin/pages', can.value.managePages),
         ...entry(t('Posts'), 'i-lucide-newspaper', '/admin/content/post', can.value.managePosts),
@@ -39,26 +47,42 @@ const items = computed<NavigationMenuItem[][]>(() => [
         ...entry(t('Users'), 'i-lucide-users', '/admin/users', can.value.manageUsers),
         ...entry(t('Roles'), 'i-lucide-shield', '/admin/roles', can.value.manageRoles),
         ...entry(t('Menus'), 'i-lucide-menu', '/admin/menus', can.value.manageMenus),
-        ...entry(t('Settings'), 'i-lucide-settings', '/admin/settings', can.value.manageSettings),
-        ...entry(t('Scripts'), 'i-lucide-cookie', '/admin/scripts', can.value.manageSettings),
-        ...entry(t('Audit log'), 'i-lucide-scroll-text', '/admin/audit', can.value.viewAudit),
-        ...entry(t('System'), 'i-lucide-server', '/admin/system', can.value.manageSystem),
-        ...entry(t('Modules'), 'i-lucide-puzzle', '/admin/modules', can.value.manageSystem),
-        ...moduleEntries(moduleNav, { t, props: page.props }, (to) => page.url.startsWith(to)),
-    ],
-    [
-        { label: t('View site'), icon: 'i-lucide-external-link', to: siteUrl('/'), target: '_blank', active: false },
-        {
-            label: t('My account'),
-            icon: 'i-lucide-user-cog',
-            to: '/settings/profile',
-            active: page.url.startsWith('/settings'),
-        },
-    ],
-]);
+        ...modules.main,
+        ...group(t('Settings'), 'i-lucide-settings', [
+            ...link(t('Settings'), '/admin/settings', can.value.manageSettings),
+            ...link(t('Scripts'), '/admin/scripts', can.value.manageSettings),
+            ...modules.under.settings,
+        ]),
+        ...group(t('System'), 'i-lucide-server', [
+            ...link(t('System'), '/admin/system', can.value.manageSystem),
+            ...link(t('Modules'), '/admin/modules', can.value.manageSystem),
+            ...link(t('Audit log'), '/admin/audit', can.value.viewAudit),
+            ...modules.under.system,
+        ]),
+    ];
+
+    return [
+        main.map((item) => navItem(item, page.url)),
+        [
+            {
+                label: t('View site'),
+                icon: 'i-lucide-external-link',
+                to: siteUrl('/'),
+                target: '_blank',
+                active: false,
+            },
+            {
+                label: t('My account'),
+                icon: 'i-lucide-user-cog',
+                to: '/settings/profile',
+                active: page.url.startsWith('/settings'),
+            },
+        ],
+    ];
+});
 
 // Everything in the sidebar is also in the command palette.
-const destinations = computed(() => [...items.value[0], ...items.value[1]]);
+const destinations = computed(() => flatten([...items.value[0], ...items.value[1]]));
 
 function logout(): void {
     router.post('/logout');

@@ -5,7 +5,7 @@ import type { ModuleNav } from '@/admin/modules';
 const nav: ModuleNav = ({ t, props }) =>
     (props.modules.csp_reports as { enabled?: boolean } | undefined)?.enabled &&
     props.auth.permissions.includes('csp_reports.view')
-        ? [{ label: t('CSP reports'), icon: 'i-lucide-shield-alert', to: '/admin/csp-reports' }]
+        ? [{ label: t('CSP reports'), icon: 'i-lucide-shield-alert', to: '/admin/csp-reports', under: 'system' }]
         : [];
 
 export default nav;

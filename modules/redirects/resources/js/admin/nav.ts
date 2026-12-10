@@ -6,8 +6,15 @@ const nav: ModuleNav = ({ t, props }) =>
     (props.modules.redirects as { enabled?: boolean } | undefined)?.enabled &&
     props.auth.permissions.includes('redirects.manage')
         ? [
-              { label: t('Redirects'), icon: 'i-lucide-corner-up-right', to: '/admin/redirects' },
-              { label: t('404 log'), icon: 'i-lucide-file-question', to: '/admin/not-found' },
+              {
+                  label: t('Redirects'),
+                  icon: 'i-lucide-corner-up-right',
+                  to: '/admin/redirects',
+                  children: [
+                      { label: t('Redirects'), to: '/admin/redirects' },
+                      { label: t('404 log'), to: '/admin/not-found' },
+                  ],
+              },
           ]
         : [];
 
