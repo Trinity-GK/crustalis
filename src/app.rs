@@ -33,11 +33,17 @@ pub fn configure() -> ApplicationBuilder {
             for name in discovered_crates() {
                 config.discover(&name, env);
             }
+            crate::support::mail_providers::configure(&mut config.mail);
         })
         .with_services(|app| {
             for name in discovered_crates() {
                 app.discover(&name);
             }
+            app.mail()
+                .extend(crate::support::mail_providers::MAILER, async |_app, _mailer| {
+                    Ok(crate::support::mail_providers::CmsTransport)
+                });
+            app.instance(crate::support::mail_providers::Saved::default());
             app.instance(PasswordRule::min(12).max(128).letters().mixed_case().numbers());
         })
         .with_seeders(|seeders, _| {

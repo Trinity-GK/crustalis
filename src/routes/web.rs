@@ -336,6 +336,16 @@ fn admin(route: &mut Router) {
                     route.get("/settings", admin::settings::edit);
                     route.put("/settings", admin::settings::update).middleware(precognitive);
                     route.get("/settings/modules/{module}", admin::module_settings::edit);
+                    route.get("/settings/email", admin::mail_settings::edit);
+                    route
+                        .put("/settings/email", admin::mail_settings::update)
+                        .middleware((require_password, precognitive));
+                    route
+                        .delete("/settings/email", admin::mail_settings::destroy)
+                        .middleware(require_password);
+                    route
+                        .post("/settings/email/test", admin::mail_tests::store)
+                        .middleware((require_password, Throttle::per_minute(5).bucket("mail-test")));
                     route.put("/settings/modules/{module}", admin::module_settings::update);
                 });
 

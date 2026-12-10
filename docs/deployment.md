@@ -158,7 +158,7 @@ In production the app logs a warning at startup for each single-server setting (
 - HTTPS `APP_URL` per service, separate `SESSION_COOKIE` names
 - `npm run build:ssr`, then the release binary or the Docker image
 - A queue worker and a scheduler running
-- A real `MAIL_MAILER`
+- A real `MAIL_MAILER`, or a provider under Admin → Settings → Email delivery
 - `TRUSTED_PROXIES` behind a load balancer: its addresses, not `*`
 - App ports reachable only through your proxy (Compose publishes them on `127.0.0.1`)
 - `HEALTH_TOKEN` for monitoring

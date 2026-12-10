@@ -1,0 +1,7 @@
+{#- Sent by src/mail.rs; every string arrives already translated into the recipient's language. -#}
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1 lang="{{ lang }}">{{ heading }}</h1>
+    <p>{{ intro }}</p>
+{% endblock %}

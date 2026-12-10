@@ -406,7 +406,20 @@
         "Your change to “:title” was approved and published": "「:title」への変更が承認され、公開されました",
         "Your change to “:title” was turned down": "「:title」への変更は却下されました",
         "Someone else added this translation after you opened it. Copy your changes, load the latest version and save again.": "あなたが開いた後に、他の人がこの翻訳を追加しました。変更をコピーし、最新の版を読み込んでから保存し直してください。",
-        "Sign in with your passkey, or set up two-factor authentication, to use the admin panel.": "管理画面を使うには、パスキーでサインインするか、二要素認証を設定してください。"
+        "Sign in with your passkey, or set up two-factor authentication, to use the admin panel.": "管理画面を使うには、パスキーでサインインするか、二要素認証を設定してください。",
+        "Changed the email provider": "メールプロバイダーを変更しました",
+        "Removed the email provider; email goes out as .env says": "メールプロバイダーを削除しました。メールは.envの設定に従って送信されます",
+        "Email settings saved. Send a test email to check them.": "メール設定を保存しました。テストメールを送って確認してください。",
+        "Email goes out as the server's settings say again.": "メールは再びサーバーの設定に従って送信されます。",
+        "Test email sent. Check your inbox (and the spam folder).": "テストメールを送信しました。受信トレイ（と迷惑メールフォルダ）を確認してください。",
+        "The test email couldn't be sent: :error": "テストメールを送信できませんでした: :error",
+        "Test email": "テストメール",
+        "This email was sent through :provider. If you're reading it, email works.": "このメールは :provider から送信されました。読めていれば、メールは正常に動作しています。",
+        "Enter the server's host name.": "サーバーのホスト名を入力してください。",
+        "Enter a mail server on the public internet.": "インターネット上のメールサーバーを入力してください。",
+        "Use port 587, 465, 2525 or 25.": "ポート587、465、2525、25のいずれかを使ってください。",
+        "Enter the API key.": "APIキーを入力してください。",
+        "Enter the domain you send from in Mailgun, such as mg.example.com.": "Mailgunで送信に使うドメインを入力してください（例: mg.example.com）。"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }
