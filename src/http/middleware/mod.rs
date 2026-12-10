@@ -43,8 +43,12 @@ pub async fn require_staff_two_factor(auth: Auth<User>, request: Request, next: 
     if let Some(user) = auth.user().await?
         && user.owes_two_factor().await?
     {
+        let status = match user.has_passkey().await? {
+            true => "Sign in with your passkey, or set up two-factor authentication, to use the admin panel.",
+            false => "Set up two-factor authentication to use the admin panel.",
+        };
         return Ok(Redirect::to("/settings/two-factor")
-            .with("status", "Set up two-factor authentication to use the admin panel.")
+            .with("status", status)
             .into_response());
     }
 
@@ -154,6 +158,11 @@ pub async fn ensure_account_is_active(
             .with("status", "This account has been suspended.")
             .into_response());
     }
+
+    laravel::context::add_hidden(
+        crate::models::PASSKEY_SESSION,
+        session.get::<u64>(crate::models::PASSKEY_SESSION).unwrap_or(0),
+    );
 
     if !impersonations::still_allowed(&session, &user).await? {
         impersonations::end(&session)?;

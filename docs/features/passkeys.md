@@ -63,7 +63,7 @@ async fn registration_options_name_this_site(app: Application) -> laravel::Resul
 - At most 10 passkeys per account.
 - The relying party comes from `APP_URL`, never from the request's `Host` header, which a phishing proxy could set.
 - Site and admin have different `APP_URL`s, so they are different relying parties.
-- With `REQUIRE_STAFF_2FA` on, staff still need an authenticator app set up to open the admin. A passkey replaces the code at sign-in, not the setup ([Two-factor authentication](two-factor.md)).
+- With `REQUIRE_STAFF_2FA` on, a passkey counts as staff's second factor when it's how they signed in: they open the admin without an authenticator app. Signing in to the same account with only the password still asks for one ([Two-factor authentication](two-factor.md)). AI assistants' tokens keep working for staff who have a passkey, since they're issued from a signed-in session.
 - Linking a social account or using a magic link on an account whose address was never confirmed removes its passkeys, along with the password ([Social sign-in](social-sign-in.md)).
 
 ## See also

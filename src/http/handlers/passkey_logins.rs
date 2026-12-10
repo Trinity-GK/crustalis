@@ -39,6 +39,9 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(input): Valid<Passk
     .await?;
 
     auth.login(&user).await?;
+    // A passkey proves two factors at once, so it stands in for 2FA in this session (see
+    // `User::owes_two_factor`).
+    session.put(crate::models::PASSKEY_SESSION, user.id);
     emit!(LoggedIn {
         user_id: user.id,
         remember: false,

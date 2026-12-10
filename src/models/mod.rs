@@ -34,4 +34,4 @@ pub use tag::{Tag, TagLink};
 pub use third_party_script::{
     CATEGORIES as SCRIPT_CATEGORIES, ConsentRecord, ThirdPartyScript, ThirdPartyScriptFactory,
 };
-pub use user::{User, UserFactory, UserPolicy};
+pub use user::{PASSKEY_SESSION, User, UserFactory, UserPolicy};

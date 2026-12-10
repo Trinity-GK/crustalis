@@ -149,3 +149,28 @@ async fn passkey_6_an_ip_address_app_url_offers_no_passkeys(app: Application) ->
 
     Ok(())
 }
+
+#[laravel::test]
+async fn passkey_7_signing_in_with_one_counts_as_two_factor_for_staff(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    let signed_in_with_passkey = |user_id: u64| json!({ "auth": { "passkey_user": user_id } });
+
+    // Without an authenticator app or a passkey, staff are sent to set one up...
+    app.get("/admin")
+        .acting_as(&editor)
+        .with_session(signed_in_with_passkey(editor.id))
+        .await
+        .assert_redirect_to("/settings/two-factor");
+
+    passkey_for(&editor, "Laptop").await?;
+    // ...a passkey lets them in when it's how they signed in...
+    app.get("/admin")
+        .acting_as(&editor)
+        .with_session(signed_in_with_passkey(editor.id))
+        .await
+        .assert_ok();
+    // ...but signing in with only the password still owes the second factor.
+    app.get("/admin").acting_as(&editor).await.assert_redirect_to("/settings/two-factor");
+
+    Ok(())
+}

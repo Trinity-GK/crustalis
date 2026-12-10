@@ -68,7 +68,7 @@ Small features that make working together smoother, most of them building on not
   kind like email.
 - **Translations** (done): revisions of their own (today only the original page keeps them), and catching
   two people creating the *first* translation in a language at the same moment.
-- **Passkeys count as two-factor** for staff when `REQUIRE_STAFF_2FA` is on, so an authenticator app
+- **Passkeys count as two-factor** (done) for staff when `REQUIRE_STAFF_2FA` is on, so an authenticator app
   becomes optional for people with a passkey.
 - **Content types from modules:** a hook to add a content type and its sidebar entry, instead of
   editing `AdminLayout.vue`.
