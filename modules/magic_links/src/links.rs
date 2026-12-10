@@ -4,16 +4,15 @@
 //! or not the address has an account, and two-factor authentication still applies after the link.
 
 use laravel::cache;
-use laravel::config::Section;
 use laravel::inertia::{self, Page, props};
 use laravel::mail;
 use laravel::prelude::*;
 
-use crate::config::cms::Cms;
-use crate::http::handlers::magic_link_logins;
+use cms_kernel::models::User;
+use cms_kernel::support::{fingerprint, honeypot, i18n};
+
+use crate::logins;
 use crate::mail::MagicLinkEmail;
-use crate::models::User;
-use crate::support::{fingerprint, honeypot, i18n};
 
 pub const MINUTES: i64 = 15;
 
@@ -29,8 +28,8 @@ pub struct RequestLink {
     form_token: Option<String>,
 }
 
-pub async fn create(cms: Section<Cms>) -> laravel::Result<Page> {
-    laravel::abort_unless(cms.magic_links_enabled, 404)?;
+pub async fn create() -> laravel::Result<Page> {
+    laravel::abort_unless(crate::enabled(), 404)?;
 
     Ok(inertia::render(
         "auth/MagicLink",
@@ -38,10 +37,10 @@ pub async fn create(cms: Section<Cms>) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn store(cms: Section<Cms>, Valid(form): Valid<RequestLink>) -> laravel::Result<Redirect> {
+pub async fn store(Valid(form): Valid<RequestLink>) -> laravel::Result<Redirect> {
     const SENT: &str = "If that email has an account, we've sent it a sign-in link.";
 
-    laravel::abort_unless(cms.magic_links_enabled, 404)?;
+    laravel::abort_unless(crate::enabled(), 404)?;
 
     if !honeypot::passes(form.website.as_deref(), form.form_token.as_deref()) {
         return Ok(Redirect::back().with("status", SENT));
@@ -53,7 +52,7 @@ pub async fn store(cms: Section<Cms>, Valid(form): Valid<RequestLink>) -> larave
         let token = laravel::str::random(48);
         cache::put(&key(&token), user.id, MINUTES.minutes()).await?;
 
-        let url = route!(magic_link_logins::show, token = &token)?;
+        let url = route!(logins::show, token = &token)?;
         let locale = user.locale.clone().unwrap_or_else(i18n::current);
         mail::to(&user).queue(MagicLinkEmail { url, locale }).await?;
     }

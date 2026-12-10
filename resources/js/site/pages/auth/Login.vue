@@ -3,7 +3,7 @@ import Icon from '@/shared/components/Icon.vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import InputError from '@/site/components/InputError.vue';
-import SocialButtons from '@/site/components/SocialButtons.vue';
+import ModuleLoginOptions from '@/site/components/ModuleLoginOptions.vue';
 import AuthLayout from '@/site/layouts/AuthLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { Checkbox } from '@/site/components/ui/checkbox';
@@ -12,7 +12,7 @@ import { Label } from '@/site/components/ui/label';
 import { useI18n } from '@/shared/i18n';
 import { usePasskeys } from '@/shared/passkeys';
 
-defineProps<{ socialProviders: string[]; magicLinks: boolean; passkeys: boolean }>();
+defineProps<{ passkeys: boolean }>();
 
 const { t } = useI18n();
 
@@ -84,11 +84,7 @@ function signInWithPasskey(): Promise<void> {
             <InputError v-if="passkey.failed.value" :message="t(`That didn't work. Try again.`)" class="mt-1" />
         </template>
 
-        <Button v-if="magicLinks" variant="ghost" class="mt-2 w-full" as-child>
-            <Link href="/login/link">{{ t(`Email me a sign-in link instead`) }}</Link>
-        </Button>
-
-        <SocialButtons :providers="socialProviders" class="mt-4" />
+        <ModuleLoginOptions on="login" />
 
         <template #footer>
             <p v-if="page.props.canRegister" class="text-sm text-muted-foreground">

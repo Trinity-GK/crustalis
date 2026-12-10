@@ -62,6 +62,8 @@ npm run module:search gallery                       # modules listed in modules.
 | `search` | Site search at `/search` and the header's magnifier | [Search](features/search.md) |
 | `consent` | Third-party scripts behind a consent banner, under Admin → Settings → Scripts | [Third-party scripts](features/third-party-scripts.md) |
 | `fonts` | Self-hosted web fonts, chosen under Admin → Settings → Fonts | [Frontend: fonts](frontend.md#fonts) |
+| `social_login` | Signing in and signing up with Google, GitHub or Microsoft | [Social sign-in](features/social-sign-in.md) |
+| `magic_links` | Signing in with a one-time link by email, on the site's and the admin's login pages | [Magic links](features/magic-links.md) |
 | `image_providers` | imgproxy, Cloudflare, imgix and Bunny Optimizer resize images instead of this server (`IMAGE_PROVIDER`) | [Responsive images](features/responsive-images.md) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
@@ -137,6 +139,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `editor_panel(page, user)` | A panel in the page and entry editors: a future yielding the data (or `None`, to leave it off that page), shown by the module's `resources/js/admin/EditorPanel.vue` with `data` and `page-id` props. Check permissions here. The previews module's links are one. |
 | `personal_data(user)` | What the module keeps about a person (by id, or by email through `user.verified_email()`, never the unconfirmed address), added to their data export under the module's name; `None` when nothing. Leave out secrets. Asked of every installed module, on or off. |
 | `forget(user)` | Deletes what the module keeps about a person when their account is deleted, by them or by an admin, in the same transaction as the account (an error leaves everything as it was). Asked of every installed module, on or off. A module that stores anything about people should implement both. |
+| `reclaim(user)` | Removes the ways to sign in the module keeps for a person (linked accounts, say) when the owner of an address takes back an account someone else made with it and never confirmed. Asked of every installed module, on or off. |
 | `csp_reports()` | The path browsers should report policy violations to. The core adds it to the policy (`report-uri`, and `report-to` through `Reporting-Endpoints`) on both services; with no module naming one, the policy asks for no reports. |
 | `api_routes(route, role)` | Routes under `/api`, like `routes` for the web. The api module's token-authenticated endpoints are here. |
 | `head(bundle)` | Fixed tags for the `<head>` of every page of `site` or `admin`, such as the web_app module's manifest link. Never built from input; only added while the module is on. |
@@ -284,6 +287,8 @@ Migrations in `database/migrations/` run with the core's, in name order, once th
 - **Styles and icons.** Tailwind and `<Icon>` scan `modules/` like the core's folders.
 
 A module can add an item to the site's footer with `resources/js/site/FooterItem.vue` (no props; it reads what it needs from the shared props and decides itself whether to show). The consent module's **Privacy choices** link and banner are one.
+
+A module can offer another way to sign in under the login form with `resources/js/site/LoginOption.vue` and `resources/js/admin/LoginOption.vue` (no props; each decides from the module's shared props whether to show). Each gets `on` (`login`, or `register` on the site's sign-up page) to decide where it belongs. The magic_links module's **Email me a sign-in link instead** and the social_login module's **Continue with …** buttons are two.
 
 A module whose editors pick icons for content lists the names they may pick in `content_icons.json` at the module's root (`["lucide:house", …]`). The build bundles every installed module's list, so the icons exist even though no code names them; the module's own code checks a chosen name against it, and the admin's `<IconPicker :icons>` offers it. The menus module's is the example.
 

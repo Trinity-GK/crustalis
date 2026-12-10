@@ -10,18 +10,20 @@ use laravel::config::Section;
 use laravel::model::create;
 use laravel::prelude::*;
 
-use crate::config::cms::Cms;
-use crate::emit;
-use crate::events::{Login as LoggedIn, LoginMethod, Registered};
-use crate::http::handlers::dashboard;
-use crate::http::handlers::two_factor_challenges::{self, PendingLogin};
-use crate::models::{SocialAccount, User};
-use crate::support::audit::Entry;
-use crate::support::i18n;
+use cms_kernel::config::cms::Cms;
+use cms_kernel::emit;
+use cms_kernel::events::{Login as LoggedIn, LoginMethod, Registered};
+use cms_kernel::http::handlers::dashboard;
+use cms_kernel::http::handlers::two_factor_challenges::{self, PendingLogin};
+use cms_kernel::models::User;
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::i18n;
+
+use crate::SocialAccount;
 
 /// Sends the visitor to the provider.
-pub async fn create(cms: Section<Cms>, Params(provider): Params<Provider>) -> laravel::Result<Redirect> {
-    laravel::abort_unless(enabled(&cms, &provider), 404)?;
+pub async fn create(Params(provider): Params<Provider>) -> laravel::Result<Redirect> {
+    laravel::abort_unless(enabled(&provider), 404)?;
 
     social::redirect(provider)
 }
@@ -33,7 +35,7 @@ pub async fn show(
     session: Session,
     Params(provider): Params<Provider>,
 ) -> laravel::Result<Redirect> {
-    laravel::abort_unless(enabled(&cms, &provider), 404)?;
+    laravel::abort_unless(enabled(&provider), 404)?;
 
     let profile = match social::user(provider).await {
         Ok(profile) => profile,
@@ -73,17 +75,8 @@ pub async fn show(
     Ok(Redirect::intended(dashboard::show, ()))
 }
 
-/// The providers offered on the sign-in pages.
-pub fn providers(cms: &Cms) -> Vec<String> {
-    cms.social_providers
-        .iter()
-        .map(|name| name.trim().to_lowercase())
-        .filter(|name| ["google", "github", "microsoft"].contains(&name.as_str()))
-        .collect()
-}
-
-fn enabled(cms: &Cms, provider: &Provider) -> bool {
-    providers(cms).iter().any(|name| provider == name.as_str())
+fn enabled(provider: &Provider) -> bool {
+    crate::providers().iter().any(|name| provider == name.as_str())
 }
 
 enum Found {

@@ -1,0 +1,7 @@
+{
+    "messages": {
+        "That account didn't share a confirmed email address with us. Log in with your password instead.": "そのアカウントからは確認済みのメールアドレスが共有されませんでした。パスワードでログインしてください。",
+        "There's no account for that email address.": "そのメールアドレスのアカウントはありません。",
+        "Social login": "外部アカウントでのログイン"
+    }
+}

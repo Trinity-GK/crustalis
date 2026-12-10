@@ -3,7 +3,7 @@ import { Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import HoneypotFields from '@/site/components/HoneypotFields.vue';
 import InputError from '@/site/components/InputError.vue';
-import SocialButtons from '@/site/components/SocialButtons.vue';
+import ModuleLoginOptions from '@/site/components/ModuleLoginOptions.vue';
 import TurnstileWidget from '@/site/components/TurnstileWidget.vue';
 import AuthLayout from '@/site/layouts/AuthLayout.vue';
 import { Button } from '@/site/components/ui/button';
@@ -14,7 +14,7 @@ import type { Honeypot } from '@/shared/types';
 
 const { t } = useI18n();
 
-const props = defineProps<{ honeypot: Honeypot; socialProviders: string[]; turnstile: string | null }>();
+const props = defineProps<{ honeypot: Honeypot; turnstile: string | null }>();
 const captcha = ref<InstanceType<typeof TurnstileWidget>>();
 
 const form = useForm({
@@ -106,7 +106,7 @@ function submit(): void {
             <Button type="submit" class="w-full" :disabled="form.processing">{{ t(`Create account`) }}</Button>
         </form>
 
-        <SocialButtons :providers="socialProviders" class="mt-4" />
+        <ModuleLoginOptions on="register" />
 
         <template #footer>
             <p class="text-sm text-muted-foreground">

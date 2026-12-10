@@ -9,7 +9,7 @@ use laravel::validation::invalid;
 use crate::config::cms::Cms;
 use crate::emit;
 use crate::events::Registered;
-use crate::http::handlers::{dashboard, email_verifications, social_logins};
+use crate::http::handlers::{dashboard, email_verifications};
 use crate::models::User;
 use crate::support::breached_passwords::NotBreached;
 use crate::support::{honeypot, i18n, turnstile};
@@ -39,7 +39,6 @@ pub async fn create(cms: Section<Cms>) -> laravel::Result<Page> {
         "auth/Register",
         props! {
             "honeypot" => honeypot::issue()?,
-            "socialProviders" => social_logins::providers(&cms),
             "turnstile" => turnstile::site_key(),
         },
     ))

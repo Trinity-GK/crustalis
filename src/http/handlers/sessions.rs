@@ -1,16 +1,14 @@
 use laravel::auth::Auth;
-use laravel::config::Section;
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
-use crate::config::cms::Cms;
 use crate::emit;
 use crate::events::{Failed, Lockout, Login as LoggedIn, LoginMethod, Logout};
+use crate::http::handlers::dashboard;
 use crate::http::handlers::two_factor_challenges::{self, PendingLogin};
-use crate::http::handlers::{dashboard, social_logins};
 use crate::models::User;
 use crate::support::passkeys;
 
@@ -27,12 +25,10 @@ pub struct Login {
 }
 
 #[laravel::auth::page(login)]
-pub async fn create(cms: Section<Cms>) -> Page {
+pub async fn create() -> Page {
     inertia::render(
         "auth/Login",
         props! {
-            "socialProviders" => social_logins::providers(&cms),
-            "magicLinks" => cms.magic_links_enabled,
             "passkeys" => passkeys::available(),
         },
     )

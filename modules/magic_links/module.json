@@ -1,0 +1,13 @@
+{
+    "name": "magic_links",
+    "description": "Signing in with a one-time link by email, offered on the site's and the admin's login pages.",
+    "version": "1.0.0",
+    "cms": ">=1.3.0, <2.0.0",
+    "bundles": ["site", "admin"],
+    "env": {
+        "MAGIC_LINKS_ENABLED": {
+            "default": "true",
+            "description": "Offer a one-time sign-in link by email on the login pages. Off, /login/link answers 404."
+        }
+    }
+}

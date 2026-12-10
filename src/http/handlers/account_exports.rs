@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use crate::models::{AuditLog, Media, Page, Passkey, SocialAccount, User};
+use crate::models::{AuditLog, Media, Page, Passkey, User};
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Download> {
     let export = json!({
@@ -34,7 +34,6 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<D
         },
         "sessions": sessions(&user).await?,
         "passkeys": passkeys(&user).await?,
-        "linked_accounts": linked_accounts(&user).await?,
         "activity": activity(&user).await?,
         "pages_written": pages(&user).await?,
         "media_uploaded": media(&user).await?,
@@ -66,16 +65,6 @@ async fn passkeys(user: &User) -> laravel::Result<Value> {
         .await?
         .into_iter()
         .map(|passkey| json!({ "name": passkey.name, "last_used_at": passkey.last_used_at, "created_at": passkey.created_at }))
-        .collect())
-}
-
-async fn linked_accounts(user: &User) -> laravel::Result<Value> {
-    Ok(SocialAccount::query()
-        .filter(SocialAccount::user_id.eq(user.id))
-        .get()
-        .await?
-        .into_iter()
-        .map(|account| json!({ "provider": account.provider.as_str(), "linked_at": account.created_at }))
         .collect())
 }
 

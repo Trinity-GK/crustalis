@@ -15,7 +15,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - Its methods and their signatures:
   - `name`, `enabled`, `routes`, `api_routes`, `channels`, `props`, `shared_props`;
   - `web_middleware`, `dashboard`, `editor_panel`, `page_section`;
-  - `personal_data`, `forget`;
+  - `personal_data`, `forget`, `reclaim`;
   - `csp`, `csp_reports`, `head`;
   - `permissions`, `settings`, `page_fields`, `blocks`;
   - `checks`, `content_checks`, `tools`, `serves_home`;
@@ -54,8 +54,8 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 ## Provisional
 
 These are still in the kernel and may become modules in 1.x. A minor release may move or change them, and the CHANGELOG then says how to update. When a feature becomes a module, it's installed by default, so a site keeps it:
-- **Features:** SEO and the sitemap, Open Graph images, social login, magic links, passkeys, and the core's own content checks.
-- **Their models and helpers:** `Passkey`, `SocialAccount`, `support::{seo, og_images}` and the core's checks in `support::content_checks` (its `Content` and `Problem` types are stable, above).
+- **Features:** SEO and the sitemap, Open Graph images, passkeys, and the core's own content checks.
+- **Their models and helpers:** `Passkey`, `support::{seo, og_images}` and the core's checks in `support::content_checks` (its `Content` and `Problem` types are stable, above).
 - **Other models:** the page models besides `Page` (revisions, locks, translations, changes, redirects: `PageRedirect`), and the media folders.
 - **Content helpers the importer uses:** `support::{images, responsive_images, page_paths, tags}` and `content_checks::Draft`.
 

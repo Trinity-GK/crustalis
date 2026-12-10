@@ -39,6 +39,7 @@ export default function modules(): Plugin {
             const headerItems: string[] = [];
             const footerItems: string[] = [];
             const settingsNavs: string[] = [];
+            const loginOptions: string[] = [];
 
             for (const module of list) {
                 for (const [component, file] of Object.entries(pages(root, module, bundle))) {
@@ -76,6 +77,11 @@ export default function modules(): Plugin {
                     const file = footerItem.replaceAll('\\', '/');
                     footerItems.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
                 }
+                const loginOption = join(module.dir, 'resources', 'js', bundle, 'LoginOption.vue');
+                if (existsSync(loginOption)) {
+                    const file = loginOption.replaceAll('\\', '/');
+                    loginOptions.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
+                }
                 const section = join(module.dir, 'resources', 'js', 'site', 'PageSection.vue');
                 if (bundle === 'site' && existsSync(section)) {
                     const file = section.replaceAll('\\', '/');
@@ -84,6 +90,7 @@ export default function modules(): Plugin {
             }
 
             lines.push(`export const pages = {\n${loaders.join('\n')}\n};`);
+            lines.push(`export const loginOptions = {\n${loginOptions.join('\n')}\n};`);
             if (bundle === 'admin') {
                 lines.push(`export const nav = [${navs.join(', ')}];`);
                 lines.push(`export const cards = {\n${cards.join('\n')}\n};`);

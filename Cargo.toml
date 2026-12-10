@@ -30,6 +30,8 @@ default-members = [
     "modules/consent",
     "modules/fonts",
     "modules/image_providers",
+    "modules/magic_links",
+    "modules/social_login",
 ]
 
 [workspace.package]
@@ -138,6 +140,8 @@ cms-module-search = { path = "modules/search" }
 cms-module-consent = { path = "modules/consent" }
 cms-module-fonts = { path = "modules/fonts" }
 cms-module-image_providers = { path = "modules/image_providers" }
+cms-module-magic_links = { path = "modules/magic_links" }
+cms-module-social_login = { path = "modules/social_login" }
 # modules-end
 
 [dev-dependencies]

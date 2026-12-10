@@ -186,8 +186,9 @@ impl User {
 
     /// The owner of the address has just proven it (through a sign-in provider or a reset link) on
     /// an account that was never confirmed. Whoever made the account may not have been them, so
-    /// nothing they set up survives: password, "remember me", two-factor, passkeys, linked accounts,
-    /// other sessions, and, through `PasswordChanged`, API tokens. The account is then confirmed.
+    /// nothing they set up survives: password, "remember me", two-factor, passkeys, the ways in that
+    /// modules keep (`Module::reclaim`, such as linked accounts), other sessions, and, through
+    /// `PasswordChanged`, API tokens. The account is then confirmed.
     pub async fn reclaim(&mut self) -> laravel::Result<()> {
         let password = laravel::str::random(64);
         laravel::model::update!(self {
@@ -203,10 +204,7 @@ impl User {
             .filter(crate::models::Passkey::user_id.eq(self.id))
             .delete()
             .await?;
-        crate::models::SocialAccount::query()
-            .filter(crate::models::SocialAccount::user_id.eq(self.id))
-            .delete()
-            .await?;
+        crate::modules::reclaim(self).await?;
         laravel::db::table("sessions")
             .filter(laravel::db::col("user_id").eq(self.id))
             .delete()

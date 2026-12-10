@@ -11,7 +11,6 @@ mod page_translation;
 mod passkey;
 pub mod role;
 mod site;
-mod social_account;
 mod tag;
 mod user;
 
@@ -28,6 +27,5 @@ pub use page_translation::{LocalizedPage, PageTranslation, page_path};
 pub use passkey::Passkey;
 pub use role::{Permission, Role, RolePolicy};
 pub use site::{DEFAULT_SITE, Site, SiteChoice, SiteRole};
-pub use social_account::SocialAccount;
 pub use tag::{Tag, TagLink};
 pub use user::{PASSKEY_SESSION, User, UserFactory, UserPolicy};

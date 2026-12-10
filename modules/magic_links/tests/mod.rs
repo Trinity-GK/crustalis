@@ -1,6 +1,6 @@
 //! Signing in with a one-time link sent by email.
 
-use app::mail::MagicLinkEmail;
+use app::modules::magic_links::mail::MagicLinkEmail;
 use app::models::User;
 use app::support::honeypot;
 use laravel::testing::prelude::*;

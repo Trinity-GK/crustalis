@@ -1,6 +1,7 @@
 //! Signing in with Google, GitHub or Microsoft.
 
-use app::models::{Passkey, SocialAccount, User};
+use app::models::{Passkey, User};
+use app::modules::social_login::SocialAccount;
 use laravel::auth::social::{self, Provider};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -28,7 +29,7 @@ async fn social_1_only_configured_providers_are_offered(app: Application) {
     app.get("/login")
         .await
         .assert_inertia()
-        .equals("socialProviders", json!([]));
+        .missing("modules.social_login");
 }
 
 #[laravel::test(app = with_google)]
@@ -43,7 +44,7 @@ async fn social_1_new_people_sign_up_with_a_verified_address(app: Application) -
     app.get("/login")
         .await
         .assert_inertia()
-        .equals("socialProviders", json!(["google"]));
+        .equals("modules.social_login.providers", json!(["google"]));
     app.get("/auth/google/redirect").await.assert_redirect();
     social.assert_redirected(Provider::GOOGLE);
     app.get("/auth/github/redirect").await.assert_not_found();
@@ -196,4 +197,29 @@ async fn social_4_people_who_cancel_go_back_to_log_in(app: Application) {
     let _social = social::fake().denied(Provider::GOOGLE);
 
     app.get("/auth/google/callback").await.assert_redirect_to("/login");
+}
+
+/// GDPR-1: linked accounts are in the person's data export, without the provider's ID for them.
+#[laravel::test]
+async fn social_5_linked_accounts_are_in_the_data_export(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    create!(SocialAccount {
+        user_id: user.id,
+        provider: Provider::GITHUB,
+        provider_id: "github-secret-id",
+    })
+    .await?;
+
+    let response = app
+        .get("/settings/account/export")
+        .acting_as(&user)
+        .with_session(app::testing::sudo())
+        .await;
+    response.assert_ok();
+
+    let data: serde_json::Value = serde_json::from_str(&response.text())?;
+    assert_eq!(data["modules"]["social_login"]["linked_accounts"][0]["provider"], "github");
+    assert!(!response.text().contains("github-secret-id"));
+
+    Ok(())
 }

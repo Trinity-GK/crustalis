@@ -117,7 +117,7 @@ async fn image_5_prepare_sizes_queues_every_image(app: Application) -> laravel::
 app.job(PrepareImageSizes { media: media.clone() }).await.assert_succeeded();
 ```
 
-Routes behind [sudo mode](sudo-mode.md) need `.with_session(sudo())`. Forms with the honeypot need a token issued long enough ago: `honeypot::issue()?.token` plus `app.travel(3.seconds())`, as in [tests/magic_links.rs](../../tests/magic_links.rs).
+Routes behind [sudo mode](sudo-mode.md) need `.with_session(sudo())`. Forms with the honeypot need a token issued long enough ago: `honeypot::issue()?.token` plus `app.travel(3.seconds())`, as in [modules/magic_links/tests/mod.rs](../../modules/magic_links/tests/mod.rs).
 
 Other checks: `app.assert_database_has("audit_logs", json!({ "event": "comment.approved" })).await`, `.assert_head().title(..)` for the server-rendered `<title>`, and `.assert_forbidden()`, `.assert_not_found()`, `.assert_too_many_requests()`.
 

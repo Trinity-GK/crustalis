@@ -11,6 +11,7 @@ declare module 'virtual:cms-modules/site' {
     export const sections: Record<string, () => Promise<{ default: import('vue').Component }>>;
     export const settingsNav: import('@/site/modules').ModuleSettingsNav[];
     export const footerItems: Record<string, () => Promise<{ default: import('vue').Component }>>;
+    export const loginOptions: Record<string, () => Promise<{ default: import('vue').Component }>>;
 }
 
 declare module 'virtual:cms-modules/admin' {
@@ -19,6 +20,7 @@ declare module 'virtual:cms-modules/admin' {
     export const cards: Record<string, () => Promise<{ default: import('vue').Component }>>;
     export const panels: Record<string, () => Promise<{ default: import('vue').Component }>>;
     export const headerItems: Record<string, () => Promise<{ default: import('vue').Component }>>;
+    export const loginOptions: Record<string, () => Promise<{ default: import('vue').Component }>>;
 }
 
 declare module 'virtual:cms-icons' {

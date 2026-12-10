@@ -1,6 +1,6 @@
 # Magic links
 
-A magic link signs someone in from an email instead of their password. It works once, for 15 minutes, and only when they press a button on the page it opens, so a mail scanner that opens links can't use it up.
+A magic link signs someone in from an email instead of their password. It's the **magic_links** module, installed by default and in the `blog` and `site` presets. It works once, for 15 minutes, and only when they press a button on the page it opens, so a mail scanner that opens links can't use it up.
 
 ## In the admin
 
@@ -17,17 +17,17 @@ The answer is the same whether or not the address has an account: "If that email
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `MAGIC_LINKS_ENABLED` | `true` | Offer the link. Off, `/login/link` answers `404` |
+| `MAGIC_LINKS_ENABLED` | `true` | Offer the link. Off (or without the module: `npm run module:remove magic_links`), the login pages don't offer it and `/login/link` answers `404` |
 | `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | | The link is sent by email; it needs a working mailer in production |
 
 ## For developers
 
-The link is a `MagicLinkEmail` ([src/mail.rs](../../src/mail.rs)) queued to the user. The routes are `GET`/`POST /login/link` (ask for one; 3 a minute) and `GET`/`POST /login/link/{token}` (open it, then use it).
+The link is a `MagicLinkEmail` ([modules/magic_links/src/mail.rs](../../modules/magic_links/src/mail.rs)) queued to the user. The login pages show the option through the module's `LoginOption.vue` ([Modules](../modules.md)). The routes are `GET`/`POST /login/link` (ask for one; 3 a minute) and `GET`/`POST /login/link/{token}` (open it, then use it).
 
-Tests fake the mailer and read the link out of the queued email ([tests/magic_links.rs](../../tests/magic_links.rs)):
+Tests fake the mailer and read the link out of the queued email ([modules/magic_links/tests](../../modules/magic_links/tests/mod.rs)):
 
 ```rust
-use app::mail::MagicLinkEmail;
+use app::modules::magic_links::mail::MagicLinkEmail;
 use app::support::honeypot;
 
 let mail = laravel::mail::fake();
@@ -58,4 +58,4 @@ Each sign-in is recorded in the [audit log](audit-log.md) as "Signed in with an 
 ## See also
 
 - [Users and security](../users-and-security.md#accounts) and the LINK rules in [Business rules](../business-rules.md#accounts-and-authentication)
-- [src/http/handlers/magic_links.rs](../../src/http/handlers/magic_links.rs), [src/http/handlers/magic_link_logins.rs](../../src/http/handlers/magic_link_logins.rs)
+- [modules/magic_links/src/links.rs](../../modules/magic_links/src/links.rs), [modules/magic_links/src/logins.rs](../../modules/magic_links/src/logins.rs)

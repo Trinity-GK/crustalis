@@ -13,8 +13,8 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `REQUIRE_STAFF_2FA` | `true` | Staff need 2FA to open the admin |
 | `IMPERSONATION_MINUTES` | `60` | How long support staff may view the site as a customer |
 | `REQUIRE_EMAIL_VERIFICATION` | `true` | Accounts confirm their email (a link) before the dashboard, API tokens or the admin; a changed address is confirmed again |
-| `MAGIC_LINKS_ENABLED` | `true` | Offer a one-time sign-in link by email |
-| `SOCIAL_PROVIDERS` | | Comma-separated `google`, `github`, `microsoft`; each needs `{PROVIDER}_CLIENT_ID` and `{PROVIDER}_CLIENT_SECRET`, with the callback `{APP_URL}/auth/{provider}/callback` registered at the provider |
+| `MAGIC_LINKS_ENABLED` | `true` | Offer a one-time sign-in link by email (the magic_links module) |
+| `SOCIAL_PROVIDERS` | | Comma-separated `google`, `github`, `microsoft`; each needs `{PROVIDER}_CLIENT_ID` and `{PROVIDER}_CLIENT_SECRET`, with the callback `{APP_URL}/auth/{provider}/callback` registered at the provider (the social_login module) |
 | `PASSWORD_BREACH_CHECK` | `true` | Refuse new passwords found in Have I Been Pwned (k-anonymity: only 5 hash characters are sent; accepted if the service is down) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | unset | With both set, sign-up and the contact form also need a Cloudflare Turnstile check (refused if Cloudflare can't be reached) |
 | `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default and offered languages |

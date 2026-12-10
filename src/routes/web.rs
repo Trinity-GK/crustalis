@@ -6,10 +6,10 @@ use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
     account_exports, accounts, admin, browser_sessions, content_lists, dashboard, email_verifications, health, home,
-    image_variants, impersonations, locales, magic_link_logins, magic_links, og_images, page_translations, pages,
-    passkey_challenges, passkey_logins, passkey_registrations, passkeys, password, password_confirmations,
-    password_reset_links, password_resets, posts, profile, recovery_codes, registrations, seo, sessions, social_logins,
-    tags, two_factor, two_factor_challenges, two_factor_confirmations,
+    image_variants, impersonations, locales, og_images, page_translations, pages, passkey_challenges, passkey_logins,
+    passkey_registrations, passkeys, password, password_confirmations, password_reset_links, password_resets, posts,
+    profile, recovery_codes, registrations, seo, sessions, tags, two_factor, two_factor_challenges,
+    two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -103,29 +103,11 @@ fn sign_in(route: &mut Router, role: AppRole) {
                 .middleware(Throttle::per_hour(10).bucket("register"));
         }
 
-        route.get("/login/link", magic_links::create);
-        route
-            .post("/login/link", magic_links::store)
-            .middleware(Throttle::per_minute(3).bucket("magic-links"));
-        route
-            .middleware(Throttle::per_minute(10).bucket("magic-link-logins"))
-            .group(|route| {
-                route.get("/login/link/{token}", magic_link_logins::show);
-                route.post("/login/link/{token}", magic_link_logins::store);
-            });
-
         route
             .middleware(Throttle::per_minute(20).bucket("passkey-login"))
             .group(|route| {
                 route.post("/login/passkey/options", passkey_challenges::store);
                 route.post("/login/passkey", passkey_logins::store);
-            });
-
-        route
-            .middleware(Throttle::per_minute(20).bucket("social-login"))
-            .group(|route| {
-                route.get("/auth/{provider}/redirect", social_logins::create);
-                route.get("/auth/{provider}/callback", social_logins::show);
             });
 
         route.get("/forgot-password", password_reset_links::create);

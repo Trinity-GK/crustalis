@@ -1,0 +1,10 @@
+{
+    "messages": {
+        "If that email has an account, we've sent it a sign-in link.": "そのメールアドレスのアカウントがあれば、ログインリンクを送信しました。",
+        "That sign-in link has expired or was already used. Ask for a new one.": "このログインリンクは期限切れか、すでに使用されています。新しいリンクをリクエストしてください。",
+        "Your sign-in link": "ログインリンク",
+        "Use the button below to sign in. The link works once.": "下のボタンからログインしてください。このリンクは1回だけ使えます。",
+        "This link expires in 15 minutes. If you didn't ask for it, you can ignore this email; nobody can sign in without it.": "このリンクの有効期限は15分です。心当たりがない場合は、このメールを無視してください。リンクがなければ誰もログインできません。",
+        "Magic links": "メールリンクでのログイン"
+    }
+}

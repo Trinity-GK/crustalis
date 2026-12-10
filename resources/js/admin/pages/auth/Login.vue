@@ -2,11 +2,11 @@
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
-import SocialButtons from '@/admin/components/SocialButtons.vue';
+import ModuleLoginOptions from '@/admin/components/ModuleLoginOptions.vue';
 import { useI18n } from '@/shared/i18n';
 import { usePasskeys } from '@/shared/passkeys';
 
-defineProps<{ socialProviders: string[]; magicLinks: boolean; passkeys: boolean }>();
+defineProps<{ passkeys: boolean }>();
 
 const form = useForm({ email: '', password: '', remember: false });
 
@@ -59,14 +59,5 @@ function signInWithPasskey(): Promise<void> {
         <p v-if="passkeyError" class="mt-1 text-sm text-error">{{ passkeyError }}</p>
         <p v-else-if="passkey.failed.value" class="mt-1 text-sm text-error">{{ t(`That didn't work. Try again.`) }}</p>
     </template>
-    <UButton
-        v-if="magicLinks"
-        :label="t('Email me a sign-in link instead')"
-        to="/login/link"
-        color="neutral"
-        variant="ghost"
-        block
-        class="mt-2"
-    />
-    <SocialButtons :providers="socialProviders" />
+    <ModuleLoginOptions on="login" />
 </template>

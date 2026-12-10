@@ -1418,6 +1418,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-magic_links"
+version = "1.3.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cms-module-mcp"
 version = "1.3.0"
 dependencies = [
@@ -1512,6 +1522,16 @@ dependencies = [
  "tokio",
  "tracing",
  "ts-rs",
+]
+
+[[package]]
+name = "cms-module-social_login"
+version = "1.3.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3533,6 +3553,7 @@ dependencies = [
  "cms-module-image_providers",
  "cms-module-import",
  "cms-module-link_checker",
+ "cms-module-magic_links",
  "cms-module-mcp",
  "cms-module-menus",
  "cms-module-newsletter",
@@ -3540,6 +3561,7 @@ dependencies = [
  "cms-module-previews",
  "cms-module-redirects",
  "cms-module-search",
+ "cms-module-social_login",
  "cms-module-web_app",
  "cms-module-webhooks",
  "constant_time_eq 0.6.2",

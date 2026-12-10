@@ -145,6 +145,13 @@ pub trait Module: Sync {
         Box::pin(async { Ok(()) })
     }
 
+    /// Removes the ways to sign in that the module keeps for `user` (linked accounts, say), when the
+    /// owner of their address takes back an account someone else made with it (`User::reclaim`).
+    /// Asked of every installed module, switched on or not.
+    fn reclaim<'a>(&'a self, _user: &'a User) -> Task<'a> {
+        Box::pin(async { Ok(()) })
+    }
+
     /// The path browsers should report policy violations to (`report-uri`, and `report-to` through
     /// `Reporting-Endpoints`), on both services. The first switched-on module that names one wins;
     /// with none, the policy asks for no reports.
@@ -597,6 +604,14 @@ pub async fn personal_data(user: &User) -> laravel::Result<Map<String, Value>> {
         }
     }
     Ok(data)
+}
+
+/// Has every installed module remove the ways to sign in it keeps for `user` (`User::reclaim`).
+pub async fn reclaim(user: &User) -> laravel::Result<()> {
+    for module in installed() {
+        module.reclaim(user).await?;
+    }
+    Ok(())
 }
 
 /// Has every installed module delete what it keeps about `user`.

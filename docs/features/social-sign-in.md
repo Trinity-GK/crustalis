@@ -1,6 +1,6 @@
 # Social sign-in
 
-People can sign in, or sign up, with a Google, GitHub or Microsoft account. A returning person is found by the provider's ID for them, and a new account or a link to an existing one needs an email address the provider has confirmed.
+People can sign in, or sign up, with a Google, GitHub or Microsoft account. A returning person is found by the provider's ID for them, and a new account or a link to an existing one needs an email address the provider has confirmed. It's the **social_login** module, installed by default and in the `blog` and `site` presets.
 
 ## In the admin
 
@@ -35,9 +35,9 @@ GITHUB_CLIENT_SECRET=…
 
 ## For developers
 
-The routes are `GET /auth/{provider}/redirect` and `GET /auth/{provider}/callback` ([src/http/handlers/social_logins.rs](../../src/http/handlers/social_logins.rs)). The login page gets the configured providers as the `socialProviders` prop. Linked accounts are `SocialAccount` rows.
+The routes are `GET /auth/{provider}/redirect` and `GET /auth/{provider}/callback` ([modules/social_login/src/logins.rs](../../modules/social_login/src/logins.rs)). The pages get the configured providers as `modules.social_login.providers`, and the module's `LoginOption.vue` shows the buttons. Linked accounts are `SocialAccount` rows (`cms_module_social_login::SocialAccount`). They're in the person's data export under `modules.social_login`, and go when the owner of an unconfirmed address takes the account back (`Module::reclaim`).
 
-Tests fake the provider with the framework's `social::fake()` ([tests/social_login.rs](../../tests/social_login.rs)):
+Tests fake the provider with the framework's `social::fake()` ([modules/social_login/tests](../../modules/social_login/tests/mod.rs)):
 
 ```rust
 use laravel::auth::social::{self, Provider};
