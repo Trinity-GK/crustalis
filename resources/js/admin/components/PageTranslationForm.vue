@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
@@ -32,11 +33,30 @@ const form = useForm('put', url, {
 
 const language = LANGUAGE_NAMES[props.locale] ?? props.locale;
 
+const saveConflict = computed(() => {
+    const errors = form.errors as Record<string, string | undefined>;
+    return errors.version ?? errors.lock;
+});
+
+function submit(): void {
+    form.transform((data) => ({ ...data, version: props.translation?.updated_at ?? null })).submit({
+        preserveScroll: true,
+    });
+}
+
 useUnsavedChanges(form);
 </script>
 
 <template>
-    <form class="space-y-5" @submit.prevent="form.submit({ preserveScroll: true })">
+    <form class="space-y-5" @submit.prevent="submit">
+        <UAlert
+            v-if="saveConflict"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-triangle-alert"
+            :title="saveConflict"
+            data-test="save-conflict"
+        />
         <UAlert
             v-if="!translation"
             color="neutral"

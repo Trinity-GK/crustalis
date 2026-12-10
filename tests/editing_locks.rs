@@ -1,7 +1,7 @@
 //! Editing locks: one editor at a time per page, take-overs, lapsing locks and version checks.
 
 use app::events::PageLockTaken;
-use app::models::{Page, PageLock, User};
+use app::models::{Page, PageLock, PageTranslation, User};
 use laravel::broadcast;
 use laravel::testing::prelude::*;
 
@@ -163,6 +163,59 @@ async fn lock_5_only_people_who_may_edit_the_page_can_lock_it(app: Application) 
         .assert_forbidden();
     app.post(&lock).json(json!({})).await.assert_status(401);
     assert!(PageLock::first_where(PageLock::page_id.eq(page.id)).await?.is_none());
+
+    Ok(())
+}
+
+fn translation(title: &str, version: Option<serde_json::Value>) -> serde_json::Value {
+    json!({ "title": title, "slug": "uber", "excerpt": "", "body": "Text", "version": version })
+}
+
+#[laravel::test]
+async fn lock_6_translations_are_saved_under_the_same_rules(app: Application) -> laravel::Result<()> {
+    let page = Page::factory().create().await?;
+    let (first, second) = (editor().await?, editor().await?);
+    let url = format!("/admin/pages/{}/translations/ja", page.id);
+
+    app.put(&url)
+        .acting_as(&first)
+        .json(translation("One", None))
+        .await
+        .assert_redirect()
+        .assert_valid(&["version", "lock"]);
+    let saved = PageTranslation::query()
+        .filter(PageTranslation::page_id.eq(page.id))
+        .first()
+        .await?
+        .expect("it was saved");
+    let loaded = serde_json::to_value(saved.updated_at)?;
+
+    app.travel(2.seconds());
+    app.put(&url)
+        .acting_as(&first)
+        .json(translation("Two", Some(loaded.clone())))
+        .await
+        .assert_valid(&["version", "lock"]);
+    // The form that loaded "One" is out of date now.
+    app.put(&url)
+        .acting_as(&first)
+        .json(translation("Three", Some(loaded)))
+        .await
+        .assert_invalid(&["version"]);
+
+    // While someone else holds the page, nobody else saves its translations.
+    app.post(format!("/admin/pages/{}/lock", page.id))
+        .acting_as(&first)
+        .json(json!({}))
+        .await
+        .assert_ok();
+    app.put(&url)
+        .acting_as(&second)
+        .json(translation("Four", None))
+        .await
+        .assert_invalid(&["lock"]);
+
+    assert_eq!(saved.fresh().await?.unwrap().title, "Two");
 
     Ok(())
 }

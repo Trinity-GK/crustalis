@@ -382,7 +382,8 @@
         "“:title” went live as scheduled": "「:title」が予定どおり公開されました",
         "Your password was changed. If this wasn't you, reset it now and sign out your other devices.": "パスワードが変更されました。心当たりがない場合は、すぐにパスワードを再設定し、ほかの端末からサインアウトしてください。",
         "An administrator turned off two-factor sign-in for your account. Set it up again in your security settings.": "管理者があなたのアカウントの二要素認証をオフにしました。セキュリティ設定でもう一度設定してください。",
-        "Two-factor sign-in was turned off for your account. If this wasn't you, change your password now.": "あなたのアカウントの二要素認証がオフになりました。心当たりがない場合は、すぐにパスワードを変更してください。"
+        "Two-factor sign-in was turned off for your account. If this wasn't you, change your password now.": "あなたのアカウントの二要素認証がオフになりました。心当たりがない場合は、すぐにパスワードを変更してください。",
+        "Someone else saved this translation after you opened it. Copy your changes, load the latest version and save again.": "あなたが開いた後に、ほかの人がこの翻訳を保存しました。変更内容をコピーし、最新の版を読み込んでからもう一度保存してください。"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }
