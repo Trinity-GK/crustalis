@@ -44,6 +44,8 @@ for (const job of jobs) {
 console.log(`\nCI passed: ${jobs.join(', ')} (${Math.round((Date.now() - started) / 1000)}s)`);
 
 function rust(cwd = '.') {
+    // Taken first: the tests also write the generated types (ts-rs), which would hide stale ones.
+    const before = snapshot(['resources/js/shared'], cwd);
     run('cargo', ['fmt', '--check'], cwd);
     clippy(cwd);
     if (rustTests === 'all') {
@@ -64,7 +66,7 @@ function rust(cwd = '.') {
             );
         }
     }
-    generated(cwd);
+    generated(cwd, before);
 }
 
 // The jobs the changes since `base` need, with the Rust tests narrowed to the ones they touch.
@@ -112,8 +114,7 @@ function quick() {
 
 // Compared with the files before generating, not with the last commit, so uncommitted work passes
 // when its generated files are current.
-function generated(cwd = '.') {
-    const before = snapshot(['resources/js/shared'], cwd);
+function generated(cwd = '.', before = snapshot(['resources/js/shared'], cwd)) {
     run('node', ['scripts/generate-types.mjs'], cwd);
     run('node', ['scripts/generate-routes.mjs'], cwd);
     if (snapshot(['resources/js/shared'], cwd) !== before) {
