@@ -15,7 +15,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { planFor } from './lib/ci-plan.mjs';
 
@@ -28,6 +28,13 @@ const ROOT = resolve('.');
 const LOGS = join(ROOT, 'target', 'ci');
 /** Each throwaway checkout's own Cargo target folder, so they build side by side. */
 const targets = new Map();
+
+// Half the machine, so it stays usable while CI runs (CI_CORES to change it): at most four jobs at a
+// time, sharing those cores between their builds and test runs.
+const CORES = Number(process.env.CI_CORES) || Math.max(1, Math.floor(availableParallelism() / 2));
+const AT_ONCE = Math.min(4, CORES);
+process.env.CARGO_BUILD_JOBS ??= String(CORES);
+process.env.RUST_TEST_THREADS ??= String(CORES);
 
 // Tests need no debugger: without debug info the many test binaries link several times faster.
 process.env.CARGO_PROFILE_DEV_DEBUG ??= '0';
@@ -97,26 +104,41 @@ function unitsOf(list) {
 
 async function parallel(units) {
     mkdirSync(LOGS, { recursive: true });
-    const names = units.map((unit) => unit.join('+'));
-    console.log(`Running ${names.join(', ')} at the same time; logs in ${LOGS}.`);
+    // The slowest first (each throwaway checkout builds the app again), so the slots stay busy.
+    const slow = (name) => /^(preset|scaffold|round-trip)/.test(name);
+    const names = units.map((unit) => unit.join('+')).sort((a, b) => Number(slow(b)) - Number(slow(a)));
+    console.log(`Running ${names.join(', ')}, ${AT_ONCE} at a time on ${CORES} cores; logs in ${LOGS}.`);
     const children = new Set();
-    const env = { ...process.env, CI_RUST_TESTS: rustTests === 'all' ? '' : toJson(rustTests) };
+    const share = String(Math.max(1, Math.floor(CORES / AT_ONCE)));
+    const env = {
+        ...process.env,
+        CI_RUST_TESTS: rustTests === 'all' ? '' : toJson(rustTests),
+        CARGO_BUILD_JOBS: share,
+        RUST_TEST_THREADS: share,
+    };
+    let free = AT_ONCE;
+    const waiting = [];
+    const slot = () => (free > 0 ? (free--, Promise.resolve()) : new Promise((go) => waiting.push(go)));
+    const release = () => (waiting.length > 0 ? waiting.shift()() : free++);
     const runs = names.map(
         (name) =>
-            new Promise((done) => {
-                const log = join(LOGS, `${name.replaceAll(':', '-')}.log`);
-                const out = openSync(log, 'w');
-                const start = Date.now();
-                const child = spawn(process.execPath, [join(ROOT, 'scripts', 'ci.mjs'), '--unit', name], {
-                    stdio: ['ignore', out, out],
-                    env,
-                });
-                children.add(child);
-                child.on('exit', (code) => {
-                    children.delete(child);
-                    done({ name, log, ok: code === 0, time: seconds(start) });
-                });
-            }),
+            new Promise((done) =>
+                slot().then(() => {
+                    const log = join(LOGS, `${name.replaceAll(':', '-')}.log`);
+                    const out = openSync(log, 'w');
+                    const start = Date.now();
+                    const child = spawn(process.execPath, [join(ROOT, 'scripts', 'ci.mjs'), '--unit', name], {
+                        stdio: ['ignore', out, out],
+                        env,
+                    });
+                    children.add(child);
+                    child.on('exit', (code) => {
+                        children.delete(child);
+                        release();
+                        done({ name, log, ok: code === 0, time: seconds(start) });
+                    });
+                }),
+            ),
     );
     // Reported as each finishes; the first failure stops the others.
     await Promise.all(
