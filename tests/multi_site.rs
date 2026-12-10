@@ -1,7 +1,8 @@
 //! Several sites from one installation (docs/multi-site.md): host resolution, and isolation that
 //! holds even when a request names another site's rows directly.
 
-use app::models::{MenuItem, Page, Site, User};
+use app::models::{MenuItem, Page, Site, SiteRole, User};
+use app::testing::{staff_with, sudo};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -214,20 +215,136 @@ async fn site_6_settings_belong_to_their_site(app: Application) -> laravel::Resu
 }
 
 #[laravel::test]
-async fn site_8_only_admins_switch_sites(app: Application) -> laravel::Result<()> {
+async fn site_8_people_switch_only_to_sites_they_work_on(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
     let editor = User::factory().editor().with_two_factor().create().await?;
+    let main_only = User::factory().editor().with_two_factor().create().await?;
+    create!(SiteRole {
+        site_id: shop.id,
+        user_id: main_only.id,
+        role: "user"
+    })
+    .await?;
 
+    // Their role everywhere covers the shop too.
     app.put("/admin/current-site")
         .acting_as(&editor)
         .json(json!({ "site": shop.id }))
         .await
+        .assert_redirect();
+    app.get("/admin")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals("sites.choices.1.name", "Shop");
+
+    // A plain user on the shop can't work there, and isn't offered it.
+    app.put("/admin/current-site")
+        .acting_as(&main_only)
+        .json(json!({ "site": shop.id }))
+        .await
         .assert_forbidden();
+    app.get("/admin")
+        .acting_as(&main_only)
+        .await
+        .assert_inertia()
+        .equals("sites", serde_json::Value::Null);
+
     app.put("/admin/current-site")
         .acting_as(&admin().await?)
         .json(json!({ "site": 999 }))
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn site_10_a_role_on_one_site_replaces_their_role_there(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    // A customer everywhere, but the shop's editor.
+    let shop_editor = User::factory().with_two_factor().create().await?;
+    create!(SiteRole {
+        site_id: shop.id,
+        user_id: shop_editor.id,
+        role: "editor"
+    })
+    .await?;
+    let page = create!(Page::factory() { slug: "shop-page", title: "Shop page", site_id: shop.id }).await?;
+
+    // They don't work on the default site, so the admin opens on the first site they do work on,
+    // even when the session last chose another.
+    app.get(format!("/admin/pages/{}/edit", page.id))
+        .acting_as(&shop_editor)
+        .with_session(json!({ "admin_site": 1 }))
+        .await
+        .assert_ok();
+    app.get(format!("/admin/pages/{}/edit", page.id))
+        .acting_as(&shop_editor)
+        .await
+        .assert_ok();
+    // Only as much as an editor may.
+    app.get("/admin/users")
+        .acting_as(&shop_editor)
+        .with_session(json!({ "admin_site": shop.id }))
+        .await
+        .assert_forbidden();
+    // On the public site they're still a customer.
+    assert!(!shop_editor.is_staff_on(1).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn site_11_admins_set_each_persons_role_per_site(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    let admin = admin().await?;
+    let editor = User::factory().editor().with_two_factor().create().await?;
+
+    app.get(format!("/admin/users/{}/edit", editor.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("siteRoles.1.site_name", "Shop")
+        .equals("siteRoles.1.role", serde_json::Value::Null);
+
+    app.put(format!("/admin/users/{}/site-roles", editor.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(json!({ "roles": { shop.id.to_string(): "user", "1": null } }))
+        .await
+        .assert_redirect();
+    assert_eq!(editor.role_on(shop.id).await?, "user");
+    assert_eq!(editor.role_on(1).await?, "editor");
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "user.site_role_changed", "subject_id": editor.id }),
+    )
+    .await;
+
+    // Back to their role everywhere.
+    app.put(format!("/admin/users/{}/site-roles", editor.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(json!({ "roles": { shop.id.to_string(): null } }))
+        .await
+        .assert_redirect();
+    assert_eq!(editor.role_on(shop.id).await?, "editor");
+
+    // Admins stay admins everywhere, and only admins set these.
+    app.put(format!("/admin/users/{}/site-roles", editor.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(json!({ "roles": { shop.id.to_string(): "admin" } }))
+        .await
+        .assert_invalid(&["roles"]);
+    let manager = staff_with(&["admin.access", "users.manage"]).await?;
+    app.put(format!("/admin/users/{}/site-roles", editor.id))
+        .acting_as(&manager)
+        .with_session(sudo())
+        .json(json!({ "roles": { shop.id.to_string(): "user" } }))
+        .await
+        .assert_forbidden();
 
     Ok(())
 }

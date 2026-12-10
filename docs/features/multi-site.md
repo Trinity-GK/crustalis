@@ -2,11 +2,13 @@
 
 One installation can serve several sites, each on its own host names, with its own pages, posts, menus and settings. A single-site installation needs no setup: everything belongs to the default site, which answers on every host.
 
-**This is partly built.** Host resolution, per-site pages, menus, settings and caches, and an admin site switcher work today. Per-site roles, per-site slugs, per-site media, and creating sites in the admin are planned; the [design and status](../multi-site.md#status) lists what remains.
+**This is partly built.** Host resolution, per-site pages, menus, settings and caches, roles per site, and a site switcher work today. Per-site slugs, per-site media, and creating sites in the admin are planned; the [design and status](../multi-site.md#status) lists what remains.
 
 ## In the admin
 
-**Switch sites.** When there is more than one site, admins see a **Site** switcher in the admin header. Choosing a site stores it in your session; every admin screen then reads and writes that site only. Today only admins can switch: other staff work on the default site.
+**Switch sites.** When you work on more than one site, a **Site** switcher shows in the admin header. Choosing a site stores it in your session; every admin screen then reads and writes that site only. Admins work on every site; other staff work on each site where their role opens the admin.
+
+**Roles per site.** Someone's role (Admin → Users) applies on every site. To give them a different role on one site, an admin opens their account and picks it under **Roles on each site**: for example *Editor* on the shop and *User* everywhere else. Permission checks use the role on the site being worked on. Admins are admins on every site, so the admin role can't be given per site.
 
 **Add a site.** There's no screen for it yet. Add a row to the `sites` table with SQL or a seeder, with its host names as a JSON list (see [For developers](#for-developers)). Then point the host names' DNS at the site service.
 

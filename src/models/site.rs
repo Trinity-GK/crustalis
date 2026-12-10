@@ -41,3 +41,19 @@ pub struct SiteChoice {
     pub id: u64,
     pub name: String,
 }
+
+/// Someone's role on one site where it differs from their role everywhere else (`users.role`),
+/// so an editor of one site can be a plain user on another (docs/multi-site.md).
+#[model]
+#[derive(TS)]
+#[ts(export)]
+pub struct SiteRole {
+    pub id: u64,
+    pub site_id: u64,
+    pub user_id: u64,
+    pub role: String,
+    #[ts(type = "string")]
+    pub created_at: Timestamp,
+    #[ts(type = "string")]
+    pub updated_at: Timestamp,
+}

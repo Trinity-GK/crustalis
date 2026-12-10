@@ -40,9 +40,9 @@ Today host resolution, per-site pages, menus, settings and caches, and the admin
 the rest is listed under [Status in Multi-site](multi-site.md#status). This release finishes it, in
 this order:
 
-1. **Roles per site:** `site_user` memberships with a role each, replacing the global role in
-   permission checks. The switcher lists each person's own sites. A data migration gives every
-   existing user their current role on every existing site, so nobody loses access.
+1. **Roles per site** (done): a role for one site replaces someone's role everywhere else, and the
+   switcher lists each person's own sites. Existing roles keep applying everywhere, so upgrading
+   needs no data migration.
 2. **Per-site slugs:** `/about` can exist on two sites (`pages.slug` becomes unique per site).
 3. **Media per site**, with a shared library option.
 4. **`site_id` on everything else** that pages own today (tags, redirects, translations, revisions,

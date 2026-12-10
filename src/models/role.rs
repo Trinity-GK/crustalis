@@ -231,7 +231,7 @@ impl RolePolicy {
             return Ok(Access::allow());
         }
 
-        if role.is_system || role.key == user.role || !user.holds_all(&role.permission_set()).await? {
+        if role.is_system || role.key == user.role_here().await? || !user.holds_all(&role.permission_set()).await? {
             return Ok(Access::deny(
                 "You can only change roles with fewer permissions than yours.",
             ));

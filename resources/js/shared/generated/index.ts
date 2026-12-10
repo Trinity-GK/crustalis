@@ -98,6 +98,8 @@ export type * from './SiteChoice';
 export type * from './SiteConsent';
 export type * from './SiteMenus';
 export type * from './SiteRedirect';
+export type * from './SiteRole';
+export type * from './SiteRoleChoice';
 export type * from './SiteSettings';
 export type * from './SiteSwitcher';
 export type * from './ThirdPartyScript';
