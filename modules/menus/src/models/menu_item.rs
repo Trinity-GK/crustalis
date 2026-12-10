@@ -4,7 +4,7 @@ use laravel::db::Builder;
 use laravel::model::{Changes, Draft, Hooks, model};
 use laravel::time::Timestamp;
 
-use crate::support::sites;
+use cms_kernel::support::sites;
 
 /// The site's menus.
 pub const MENUS: [&str; 2] = ["main", "footer"];

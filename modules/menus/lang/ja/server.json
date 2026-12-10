@@ -1,0 +1,13 @@
+{
+    "messages": {
+        "Choose a page that exists.": "存在するページを選択してください。",
+        "Choose a page, or enter a link starting with /, https:// or mailto:.": "ページを選択するか、/・https://・mailto: で始まるリンクを入力してください。",
+        "Choose a top-level item of this menu.": "このメニューの最上位の項目を選択してください。",
+        "Choose an icon from the list.": "一覧からアイコンを選択してください。",
+        "Edit the site's menus": "サイトのメニューを編集",
+        "Menu item added.": "メニュー項目を追加しました。",
+        "Menu item removed.": "メニュー項目を削除しました。",
+        "Menu item saved.": "メニュー項目を保存しました。",
+        "This item has a submenu of its own, so it stays at the top level.": "この項目には独自のサブメニューがあるため、最上位のままになります。"
+    }
+}

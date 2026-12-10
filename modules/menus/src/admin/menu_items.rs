@@ -10,11 +10,12 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::events::ContentChanged;
-use crate::http::precognition::Form;
-use crate::models::{MENUS, MenuItem, Page as CmsPage, User, is_safe_url};
-use crate::support::audit::Entry;
-use crate::support::{content_cache, content_icons};
+use crate::models::{MENUS, MenuItem, is_safe_url};
+use cms_kernel::events::ContentChanged;
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::{Page as CmsPage, User};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::{content_cache, content_icons};
 
 #[laravel::query]
 pub struct MenuQuery {
@@ -105,7 +106,7 @@ pub async fn index(Query(query): Query<MenuQuery>) -> laravel::Result<Page> {
         })
         .collect();
 
-    let locales = crate::support::i18n::locales();
+    let locales = cms_kernel::support::i18n::locales();
     let original = locales.content_default();
     let translations: Vec<String> = locales
         .supported()
@@ -289,7 +290,7 @@ fn icon(input: &MenuItemInput) -> laravel::Result<Option<String>> {
 }
 
 fn labels_json(labels: &BTreeMap<String, Option<String>>) -> Option<String> {
-    let supported = crate::support::i18n::locales().supported();
+    let supported = cms_kernel::support::i18n::locales().supported();
     let labels: BTreeMap<&str, String> = labels
         .iter()
         .filter_map(|(locale, label)| Some((locale, label.as_deref()?.trim())))
@@ -314,5 +315,5 @@ pub async fn changed(user: &User, event: &'static str, description: String) {
     if let Err(error) = content_cache::changed().await {
         laravel::report(error);
     }
-    crate::emit!(ContentChanged {});
+    cms_kernel::emit!(ContentChanged {});
 }

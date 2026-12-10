@@ -53,6 +53,8 @@
         "modules/feeds/resources/js/**/*.vue",
         "modules/notifications/resources/js/**/*.ts",
         "modules/notifications/resources/js/**/*.vue",
+        "modules/menus/resources/js/**/*.ts",
+        "modules/menus/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

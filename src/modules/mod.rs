@@ -102,6 +102,13 @@ pub trait Module: Sync {
         None
     }
 
+    /// Shared props that need the database or the visitor's language, such as the site's menus:
+    /// merged into `modules.<name>` alongside [`props`](Self::props). Only asked while the module
+    /// is on, on every page of `bundle`, so cache what it reads (`support::content_cache`).
+    fn shared_props<'a>(&'a self, _bundle: Bundle, _locale: &'a str) -> SectionFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// Middleware for every web request, run right after the site is resolved, so it wraps the
     /// account check, imported redirects, the locale, Inertia and the handler (src/app.rs).
     /// Installed modules add theirs whether they're on or not, so each middleware checks for itself.
@@ -626,11 +633,23 @@ pub fn channels(channels: &mut Channels, modules: &[&'static dyn Module]) {
 }
 
 /// The `modules` shared prop: each module's props under its name.
-pub fn props(bundle: Bundle) -> Map<String, Value> {
-    installed()
+pub async fn props(bundle: Bundle, locale: &str) -> laravel::Result<Map<String, Value>> {
+    let mut props: Map<String, Value> = installed()
         .iter()
         .filter_map(|module| Some((module.name().to_owned(), module.props(bundle)?)))
-        .collect()
+        .collect();
+    for module in enabled(&laravel::config()) {
+        let Some(value) = module.shared_props(bundle, locale).await? else {
+            continue;
+        };
+        match (props.get_mut(module.name()), value) {
+            (Some(Value::Object(existing)), Value::Object(more)) => existing.extend(more),
+            (_, value) => {
+                props.insert(module.name().to_owned(), value);
+            }
+        }
+    }
+    Ok(props)
 }
 
 /// The switched-on modules' origins for `bundle`, checked and de-duplicated.

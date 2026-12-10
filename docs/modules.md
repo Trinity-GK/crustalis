@@ -1,6 +1,6 @@
 # Modules
 
-A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (SEO, search, menus and others as modules) is in the [roadmap](roadmap.md#14-provisional-features-become-modules).
+A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (SEO, search and others as modules; menus moved in 1.4) is in the [roadmap](roadmap.md#14-provisional-features-become-modules).
 
 ```shell
 npm run module:list              # what's in modules/, and what's installed
@@ -125,6 +125,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. |
 | `channels(channels)` | Who may listen to its private and presence broadcast channels. |
 | `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
+| `shared_props(bundle, locale)` | Like `props`, but a future, for props that read the database or depend on the visitor's language; merged into `modules.<name>`. Asked only while the module is on, on every page, so cache what it reads. The menus module's site menus are one. |
 | `web_middleware()` | Middleware for every web request, as a `MiddlewareGroup`, run right after the site is resolved, so it wraps the account check, imported redirects, the locale, Inertia and the handler (and sees their response). Added whether the module is on or not, so the middleware checks for itself. |
 | `dashboard(user)` | A card on the admin overview: a future yielding the data (or `None`, to leave it out), shown by the module's `resources/js/admin/DashboardCard.vue` as its `data` prop. Check permissions here. |
 | `editor_panel(page, user)` | A panel in the page and entry editors: a future yielding the data (or `None`, to leave it off that page), shown by the module's `resources/js/admin/EditorPanel.vue` with `data` and `page-id` props. Check permissions here. The previews module's links are one. |

@@ -17,6 +17,7 @@
         "api",
         "mcp",
         "feeds",
-        "notifications"
+        "notifications",
+        "menus"
     ]
 }

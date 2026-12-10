@@ -1,7 +1,7 @@
 //! Several sites from one installation (docs/multi-site.md): host resolution, and isolation that
 //! holds even when a request names another site's rows directly.
 
-use app::models::{AuditLog, Media, MenuItem, Page, Site, SiteRole, Tag, ThirdPartyScript, User};
+use app::models::{AuditLog, Media, Page, Site, SiteRole, Tag, ThirdPartyScript, User};
 use app::testing::{staff_with, sudo};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -137,54 +137,6 @@ async fn site_4_pages_created_on_a_site_stay_on_it(app: Application) -> laravel:
 
     app.get("/pages/new-in-shop").header("host", SHOP).await.assert_ok();
     app.get("/pages/new-in-shop").await.assert_not_found();
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn site_5_menus_belong_to_their_site(app: Application) -> laravel::Result<()> {
-    let shop = shop().await?;
-    let admin = admin().await?;
-    let link = |label: &str| json!({ "menu": "main", "label": label, "labels": {}, "page_id": null, "url": "/blog", "new_tab": false });
-
-    app.post("/admin/menus")
-        .acting_as(&admin)
-        .with_session(json!({ "admin_site": shop.id }))
-        .json(link("Shop link"))
-        .await
-        .assert_redirect();
-    let item = MenuItem::query()
-        .filter(MenuItem::label.eq("Shop link"))
-        .first()
-        .await?
-        .unwrap();
-    assert_eq!(item.site_id, shop.id);
-
-    app.get("/")
-        .header("host", SHOP)
-        .await
-        .assert_inertia()
-        .satisfies("menus.main", |main: serde_json::Value| {
-            main.to_string().contains("Shop link")
-        });
-    app.get("/")
-        .await
-        .assert_inertia()
-        .satisfies("menus.main", |main: serde_json::Value| {
-            !main.to_string().contains("Shop link")
-        });
-
-    // From the default site, the shop's link can't be changed or deleted by its ID.
-    app.put(format!("/admin/menus/{}", item.id))
-        .acting_as(&admin)
-        .json(link("Hijacked"))
-        .await
-        .assert_not_found();
-    app.delete(format!("/admin/menus/{}", item.id))
-        .acting_as(&admin)
-        .await
-        .assert_not_found();
-    assert_eq!(MenuItem::query().find_or_fail(item.id).await?.label, "Shop link");
 
     Ok(())
 }

@@ -3,8 +3,9 @@
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::http::handlers::admin::menu_items::{changed, menu_name};
-use crate::models::{MenuItem, User};
+use crate::admin::menu_items::{changed, menu_name};
+use crate::models::MenuItem;
+use cms_kernel::models::User;
 
 #[laravel::input]
 #[validate(authenticated)]
