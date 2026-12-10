@@ -5,7 +5,7 @@ use laravel::validation::invalid;
 
 use crate::http::handlers::impersonations::IMPERSONATOR;
 use crate::models::User;
-use crate::support::i18n::{self, LocaleConfig};
+use crate::support::i18n::{self};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -21,7 +21,7 @@ pub async fn update(
     auth: Auth<User>,
     Valid(input): Valid<ChangeLocale>,
 ) -> laravel::Result<Redirect> {
-    if !laravel::config().section::<LocaleConfig>().is_supported(&input.locale) {
+    if !crate::support::i18n::locales().is_supported(&input.locale) {
         invalid!(locale => "That language isn't available.");
     }
 

@@ -11,7 +11,7 @@ use serde_json::{Map, Value, json};
 
 use crate::admin::is_email;
 use crate::models::{FieldKind, Form, FormField};
-use cms_kernel::support::i18n::{self, LocaleConfig};
+use cms_kernel::support::i18n::{self};
 use cms_kernel::support::{honeypot, seo, settings, turnstile};
 use cms_module_contact::mail::ContactMessageEmail;
 use cms_module_contact::models::ContactMessage;
@@ -100,7 +100,7 @@ pub async fn store(Params(slug): Params<String>, Valid(input): Valid<Submission>
                 .queue(ContactMessageEmail {
                     inbox_url: format!("{}/admin/messages/{}", admin_url.trim_end_matches('/'), message.id),
                     site_name: site.site_name.clone(),
-                    locale: laravel::config().section::<LocaleConfig>().content_default(),
+                    locale: cms_kernel::support::i18n::locales().content_default(),
                     message: message.clone(),
                 })
                 .await?;

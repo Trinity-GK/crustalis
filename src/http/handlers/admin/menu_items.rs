@@ -14,7 +14,6 @@ use crate::events::ContentChanged;
 use crate::http::precognition::Form;
 use crate::models::{MENUS, MenuItem, Page as CmsPage, User, is_safe_url};
 use crate::support::audit::Entry;
-use crate::support::i18n::LocaleConfig;
 use crate::support::{content_cache, content_icons};
 
 #[laravel::query]
@@ -106,7 +105,7 @@ pub async fn index(Query(query): Query<MenuQuery>) -> laravel::Result<Page> {
         })
         .collect();
 
-    let locales = laravel::config().section::<LocaleConfig>().clone();
+    let locales = crate::support::i18n::locales();
     let original = locales.content_default();
     let translations: Vec<String> = locales
         .supported()
@@ -290,7 +289,7 @@ fn icon(input: &MenuItemInput) -> laravel::Result<Option<String>> {
 }
 
 fn labels_json(labels: &BTreeMap<String, Option<String>>) -> Option<String> {
-    let supported = laravel::config().section::<LocaleConfig>().supported();
+    let supported = crate::support::i18n::locales().supported();
     let labels: BTreeMap<&str, String> = labels
         .iter()
         .filter_map(|(locale, label)| Some((locale, label.as_deref()?.trim())))

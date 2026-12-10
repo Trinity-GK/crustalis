@@ -11,7 +11,6 @@ use crate::models::{AuditLog, Media, MenuItem, Page, Permission, Role, User, rol
 use crate::modules;
 use crate::support::audit::Entry;
 use crate::support::content_types::{self, Action};
-use crate::support::i18n::LocaleConfig;
 use crate::support::{deployment_checks, queue_info, settings, sites};
 
 pub const TOOLS: &[Tool] = &[
@@ -148,7 +147,7 @@ fn overview(user: &User, _input: Value) -> ToolFuture<'_> {
             .collect();
 
         let held = role::permissions_for(user.role_here().await?).await?;
-        let locales = config.section::<LocaleConfig>();
+        let locales = crate::support::i18n::locales();
 
         Ok(json!({
             "site": { "id": sites::current_id(), "name": site.site_name, "tagline": site.tagline },

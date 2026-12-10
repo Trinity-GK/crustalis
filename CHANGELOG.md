@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Multi-site: languages per site. A site can offer some of the app's languages (`sites.locales`, comma-separated) and write its pages in its own default language (`sites.default_locale`); left empty, it has all of them, as before. Code reads the current site's languages with `i18n::locales()` instead of `LocaleConfig`.
 - Multi-site: scheduled tasks cover every site. `cms:prune` empties each site's trash (it used to empty only the default site's), `pages:publish-scheduled` refreshes the caches of each site whose scheduled pages went live, and the link checker checks each site's links against its own pages. Site search only finds the current site's pages, and no longer shows a scheduled page before its time.
 - Admin sidebar submenus. Settings (with Scripts and Webhooks) and System (with Modules, the audit log and CSP reports) are now groups, and the redirects (Redirects, 404 log) and newsletter (Subscribers, Campaigns) modules each show one entry with a submenu. A module's `nav.ts` gives an entry `children` for a submenu, or `under` to file it under a core group (`'settings'`, `'system'`) or another entry (`'/admin/pages'`). Calendar and Broken links sit under Pages, Forms under Messages, Import and Examples under System.
 - Every `git push` runs the quick CI checks first (formatting, lint, translations, and stale generated types or routes). `npm install` turns the hook on; `git push --no-verify` skips it.

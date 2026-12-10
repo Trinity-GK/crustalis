@@ -9,7 +9,6 @@ use ts_rs::TS;
 
 use crate::models::{MenuItem, Page, PageTranslation};
 use crate::support::content_cache;
-use crate::support::i18n::LocaleConfig;
 
 #[derive(Clone, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -56,7 +55,7 @@ async fn build(locale: &str) -> laravel::Result<SiteMenus> {
         .map(|page| (page.id, page))
         .collect();
 
-    let original = laravel::config().section::<LocaleConfig>().content_default();
+    let original = crate::support::i18n::locales().content_default();
     let translations: BTreeMap<u64, PageTranslation> = match locale == original {
         true => BTreeMap::new(),
         false => PageTranslation::query()

@@ -18,6 +18,11 @@ pub struct Site {
     /// Whether new uploads here go to the library every site shares, rather than this site's own.
     #[default]
     pub shared_media: bool,
+    /// The languages the site offers, comma-separated, from those the app has (`APP_LOCALES`);
+    /// empty for all of them.
+    pub locales: Option<String>,
+    /// The language the site's pages are written in first; empty for `APP_LOCALE`.
+    pub default_locale: Option<String>,
     #[ts(type = "string")]
     pub created_at: Timestamp,
     #[ts(type = "string")]
@@ -30,6 +35,25 @@ pub const DEFAULT_SITE: u64 = 1;
 impl Site {
     pub fn host_names(&self) -> Vec<String> {
         serde_json::from_str(&self.hosts).unwrap_or_default()
+    }
+
+    /// The languages it lists, and its own default language, if any.
+    pub fn languages(&self) -> (Vec<String>, Option<String>) {
+        let listed = self
+            .locales
+            .as_deref()
+            .unwrap_or_default()
+            .split(',')
+            .map(|locale| locale.trim().to_lowercase())
+            .filter(|locale| !locale.is_empty())
+            .collect();
+        let default = self
+            .default_locale
+            .as_deref()
+            .map(|locale| locale.trim().to_lowercase())
+            .filter(|locale| !locale.is_empty());
+
+        (listed, default)
     }
 
     pub fn answers_on(&self, host: &str) -> bool {

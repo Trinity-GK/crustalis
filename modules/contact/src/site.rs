@@ -10,7 +10,7 @@ use laravel::validation::invalid;
 use crate::mail::ContactMessageEmail;
 use crate::models::ContactMessage;
 use cms_kernel::http::precognition::Form;
-use cms_kernel::support::i18n::{self, LocaleConfig};
+use cms_kernel::support::i18n::{self};
 use cms_kernel::support::{honeypot, seo, settings, turnstile};
 
 #[laravel::input]
@@ -74,7 +74,7 @@ pub async fn store(Form(input): Form<NewContactMessage>) -> laravel::Result<Redi
             .queue(ContactMessageEmail {
                 inbox_url: format!("{}/admin/messages/{}", admin_url.trim_end_matches('/'), message.id),
                 site_name: site.site_name.clone(),
-                locale: laravel::config().section::<LocaleConfig>().content_default(),
+                locale: cms_kernel::support::i18n::locales().content_default(),
                 message,
             })
             .await?;

@@ -11,7 +11,6 @@ use ts_rs::TS;
 
 use crate::models::role::Permission;
 use crate::models::{Page, User, page_path};
-use crate::support::i18n::LocaleConfig;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -125,7 +124,7 @@ impl ContentType {
             return page_path(locale, address);
         }
 
-        let default = laravel::config().section::<LocaleConfig>().content_default();
+        let default = crate::support::i18n::locales().content_default();
         match locale.is_empty() || locale == default {
             true => format!("/{}/{address}", self.prefix),
             false => format!("/{locale}/{}/{address}", self.prefix),

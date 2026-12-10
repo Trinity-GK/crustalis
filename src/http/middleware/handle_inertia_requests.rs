@@ -14,7 +14,7 @@ use crate::http::handlers::impersonations::IMPERSONATOR;
 use crate::models::{Permission, SiteChoice, User};
 use crate::support::consent::{self, SiteConsent};
 use crate::support::error_reporting::{self, BrowserReporting};
-use crate::support::i18n::{self, Bundle, LocaleConfig};
+use crate::support::i18n::{self, Bundle};
 use crate::support::menus::{self, SiteMenus};
 use crate::support::realtime::{self, RealtimeClient};
 use crate::support::{settings, sites};
@@ -67,7 +67,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
 
         let shared = SharedProps {
-            locales: config.section::<LocaleConfig>().supported(),
+            locales: crate::support::i18n::locales().supported(),
             locale,
             messages,
             app_name: site.site_name.clone(),

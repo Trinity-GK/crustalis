@@ -11,7 +11,6 @@ use crate::models::{
 use crate::modules::page_fields;
 use crate::support::content_checks::{self, Draft};
 use crate::support::editing::{self, Changes, Saved};
-use crate::support::i18n::LocaleConfig;
 use crate::support::{content_types, seo, settings};
 use ts_rs::TS;
 
@@ -296,7 +295,7 @@ async fn parents() -> laravel::Result<Vec<serde_json::Value>> {
 }
 
 fn languages() -> serde_json::Value {
-    let config = laravel::config().section::<LocaleConfig>().clone();
+    let config = crate::support::i18n::locales();
     let original = config.content_default();
     let translations: Vec<String> = config
         .supported()

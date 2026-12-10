@@ -10,7 +10,6 @@ use crate::delivery::recipients;
 use crate::models::Campaign;
 use cms_kernel::http::precognition;
 use cms_kernel::models::User;
-use cms_kernel::support::i18n::LocaleConfig;
 use cms_kernel::support::markdown;
 
 #[laravel::input]
@@ -140,7 +139,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, campaign: Campaig
 }
 
 fn locales() -> Vec<String> {
-    laravel::config().section::<LocaleConfig>().supported()
+    cms_kernel::support::i18n::locales().supported()
 }
 
 fn locale(input: &CampaignInput) -> laravel::Result<Option<String>> {

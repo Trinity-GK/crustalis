@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::view;
 use serde_json::json;
 
-use cms_kernel::support::i18n::{self, LocaleConfig};
+use cms_kernel::support::i18n::{self};
 use cms_kernel::support::og_images;
 use cms_kernel::support::settings;
 
@@ -34,7 +34,7 @@ pub async fn manifest() -> laravel::Result<Response> {
         "name": site.site_name,
         "short_name": site.site_name.chars().take(12).collect::<String>(),
         "description": site.tagline,
-        "lang": laravel::config().section::<LocaleConfig>().content_default(),
+        "lang": cms_kernel::support::i18n::locales().content_default(),
         "start_url": "/",
         "scope": "/",
         "display": "standalone",

@@ -14,7 +14,7 @@ use crate::{CommentPublished, MODERATE, NEW_COMMENT, guests_allowed, open};
 use cms_kernel::models::{Page, User};
 use cms_kernel::modules::settings;
 use cms_kernel::notices::{self, Audience, Channel, Notice};
-use cms_kernel::support::i18n::{self, LocaleConfig};
+use cms_kernel::support::i18n::{self};
 use cms_kernel::support::{honeypot, turnstile};
 
 #[laravel::input]
@@ -183,7 +183,7 @@ async fn notify(page: &Page, comment: &Comment) -> laravel::Result<()> {
         .admin_url
         .clone()
         .unwrap_or_default();
-    let locale = laravel::config().section::<LocaleConfig>().content_default();
+    let locale = cms_kernel::support::i18n::locales().content_default();
     let pending = comment.has_status(Status::Pending);
     let queue = format!("/admin/comments?status={}", comment.status);
 

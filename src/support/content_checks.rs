@@ -10,7 +10,7 @@ use ts_rs::TS;
 
 use crate::models::Page;
 use crate::support::content_types::{self, ContentType};
-use crate::support::i18n::{self, LocaleConfig};
+use crate::support::i18n::{self};
 use crate::support::markdown;
 
 /// Search results cut titles and descriptions at about these lengths.
@@ -427,7 +427,7 @@ fn internal_target(href: &str) -> Option<(&'static ContentType, String)> {
     let prefix = segments.next()?;
     let address = segments.next()?.trim_end_matches('/');
 
-    let locales = laravel::config().section::<LocaleConfig>().supported();
+    let locales = crate::support::i18n::locales().supported();
     if locales.iter().any(|locale| locale == prefix) || address.is_empty() {
         return None;
     }

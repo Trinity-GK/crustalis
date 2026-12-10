@@ -4,7 +4,6 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::models::{Page, PageStatus};
-use crate::support::i18n::LocaleConfig;
 use ts_rs::TS;
 
 /// A page's content in a language other than the default. Status, publishing and the trash belong
@@ -163,7 +162,7 @@ impl From<LocalizedPage> for PublicPage {
 
 impl LocalizedPage {
     pub fn original(page: Page) -> Self {
-        let locale = laravel::config().section::<LocaleConfig>().content_default();
+        let locale = crate::support::i18n::locales().content_default();
         let url = page.url_in(&locale, page.address());
 
         Self { page, locale, url }
@@ -198,7 +197,7 @@ impl LocalizedPage {
 
 /// `/pages/{path}` in the default language, `/{locale}/pages/{path}` in the others.
 pub fn page_path(locale: &str, path: &str) -> String {
-    if locale.is_empty() || locale == laravel::config().section::<LocaleConfig>().content_default() {
+    if locale.is_empty() || locale == crate::support::i18n::locales().content_default() {
         format!("/pages/{path}")
     } else {
         format!("/{locale}/pages/{path}")
