@@ -10,7 +10,7 @@ import ModuleHeaderItems from '@/admin/components/ModuleHeaderItems.vue';
 import SiteSwitcher from '@/admin/components/SiteSwitcher.vue';
 import ThemeToggle from '@/admin/components/ThemeToggle.vue';
 import { useSiteUrl } from '@/admin/lib/site';
-import { flatten, moduleEntries, navItem, type ModuleNavEntry, type ModuleNavLink } from '@/admin/modules';
+import { fileUnder, flatten, moduleEntries, navItem, type ModuleNavEntry, type ModuleNavLink } from '@/admin/modules';
 import { nav as moduleNav } from 'virtual:cms-modules/admin';
 import { useI18n } from '@/shared/i18n';
 
@@ -51,18 +51,18 @@ const items = computed<NavigationMenuItem[][]>(() => {
         ...group(t('Settings'), 'i-lucide-settings', [
             ...link(t('Settings'), '/admin/settings', can.value.manageSettings),
             ...link(t('Scripts'), '/admin/scripts', can.value.manageSettings),
-            ...modules.under.settings,
+            ...(modules.under.get('settings') ?? []),
         ]),
         ...group(t('System'), 'i-lucide-server', [
             ...link(t('System'), '/admin/system', can.value.manageSystem),
             ...link(t('Modules'), '/admin/modules', can.value.manageSystem),
             ...link(t('Audit log'), '/admin/audit', can.value.viewAudit),
-            ...modules.under.system,
+            ...(modules.under.get('system') ?? []),
         ]),
     ];
 
     return [
-        main.map((item) => navItem(item, page.url)),
+        fileUnder(main, modules.under).map((item) => navItem(item, page.url)),
         [
             {
                 label: t('View site'),

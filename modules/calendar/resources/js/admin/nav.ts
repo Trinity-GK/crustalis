@@ -5,7 +5,7 @@ import type { ModuleNav } from '@/admin/modules';
 const nav: ModuleNav = ({ t, props }) =>
     (props.modules.calendar as { enabled?: boolean } | undefined)?.enabled &&
     (props.auth.permissions.includes('pages.view') || props.auth.permissions.includes('posts.view'))
-        ? [{ label: t('Calendar'), icon: 'i-lucide-calendar-days', to: '/admin/calendar' }]
+        ? [{ label: t('Calendar'), icon: 'i-lucide-calendar-days', to: '/admin/calendar', under: '/admin/pages' }]
         : [];
 
 export default nav;

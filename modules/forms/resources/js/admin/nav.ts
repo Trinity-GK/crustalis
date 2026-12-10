@@ -5,7 +5,7 @@ import type { ModuleNav } from '@/admin/modules';
 const nav: ModuleNav = ({ t, props }) =>
     (props.modules.forms as { enabled?: boolean } | undefined)?.enabled &&
     props.auth.permissions.includes('forms.manage')
-        ? [{ label: t('Forms'), icon: 'i-lucide-clipboard-list', to: '/admin/forms' }]
+        ? [{ label: t('Forms'), icon: 'i-lucide-clipboard-list', to: '/admin/forms', under: '/admin/messages' }]
         : [];
 
 export default nav;

@@ -4,7 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
-- Admin sidebar submenus. Settings (with Scripts and Webhooks) and System (with Modules, the audit log and CSP reports) are now groups, and the redirects (Redirects, 404 log) and newsletter (Subscribers, Campaigns) modules each show one entry with a submenu. A module's `nav.ts` gives an entry `children` for a submenu, or `under: 'settings' | 'system'` to file it under a core group.
+- Admin sidebar submenus. Settings (with Scripts and Webhooks) and System (with Modules, the audit log and CSP reports) are now groups, and the redirects (Redirects, 404 log) and newsletter (Subscribers, Campaigns) modules each show one entry with a submenu. A module's `nav.ts` gives an entry `children` for a submenu, or `under` to file it under a core group (`'settings'`, `'system'`) or another entry (`'/admin/pages'`). Calendar and Broken links sit under Pages, Forms under Messages, Import and Examples under System.
 - Every `git push` runs the quick CI checks first (formatting, lint, translations, and stale generated types or routes). `npm install` turns the hook on; `git push --no-verify` skips it.
 - `npm run cms:update` brings a site made with create-cms up to a newer release: it shows the CHANGELOG since your version, merges, installs packages and runs the migrations.
 - `npm run images:push` builds the site's Docker images on your machine and pushes them to a registry, so a server pulls them instead of compiling Rust. Docker Compose takes them through `APP_IMAGE` and `SSR_IMAGE`.
