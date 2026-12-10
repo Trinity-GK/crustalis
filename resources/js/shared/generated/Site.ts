@@ -8,4 +8,13 @@ export type Site = { id: number, key: string, name: string,
 /**
  * Whether new uploads here go to the library every site shares, rather than this site's own.
  */
-shared_media: boolean, created_at: string, updated_at: string, };
+shared_media: boolean, 
+/**
+ * The languages the site offers, comma-separated, from those the app has (`APP_LOCALES`);
+ * empty for all of them.
+ */
+locales: string | null, 
+/**
+ * The language the site's pages are written in first; empty for `APP_LOCALE`.
+ */
+default_locale: string | null, created_at: string, updated_at: string, };
