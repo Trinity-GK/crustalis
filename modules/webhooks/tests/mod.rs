@@ -208,3 +208,18 @@ async fn hook_tools_list_webhooks_without_secrets(_app: Application) -> laravel:
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hook_7_webhooks_hear_only_their_sites_pages(_app: Application) -> laravel::Result<()> {
+    let shop = create!(app::models::Site { key: "shop", name: "Shop", hosts: r#"["shop.test"]"# }).await?;
+    create!(Webhook::factory() { site_id: shop.id, url: "https://shop-hooks.example.com/cms" }).await?;
+    create!(Webhook::factory() { url: "https://main-hooks.example.com/cms" }).await?;
+    let http = client::fake().with("*", 200);
+
+    create!(Page::factory().published() { title: "Shop news", slug: "shop-news", site_id: shop.id }).await?;
+
+    http.assert_sent(|request| request.url() == "https://shop-hooks.example.com/cms");
+    http.assert_not_sent(|request| request.url() == "https://main-hooks.example.com/cms");
+
+    Ok(())
+}

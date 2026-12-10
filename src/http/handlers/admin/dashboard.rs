@@ -10,7 +10,13 @@ use ts_rs::TS;
 
 pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     let activity: Vec<AuditLog> = match user.can_do(Permission::AuditView).await? {
-        true => AuditLog::on_site().order_by(AuditLog::id.desc()).limit(10).get().await?,
+        true => {
+            AuditLog::on_site()
+                .order_by(AuditLog::id.desc())
+                .limit(10)
+                .get()
+                .await?
+        }
         false => {
             AuditLog::on_site()
                 .filter(AuditLog::actor_id.eq(user.id))
