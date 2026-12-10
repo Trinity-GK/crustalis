@@ -89,6 +89,8 @@ async fn csp_5_large_bodies_and_floods_are_refused(app: Application) {
     let large = format!(r#"{{"csp-report":{{"x":"{}"}}}}"#, "a".repeat(40 * 1024));
     report(&app, "application/csp-report", &large).await.assert_status(413);
 
+    // The limit counts per minute: a slow machine mustn't cross into the next one halfway.
+    app.freeze_time();
     for _ in 0..30 {
         report(&app, "application/csp-report", REPORT_URI)
             .await

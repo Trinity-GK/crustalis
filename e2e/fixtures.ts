@@ -20,7 +20,9 @@ export const test = base.extend<{ consoleErrors: string[] }>({
         async ({ page }, use) => {
             const errors: string[] = [];
             page.on('console', (message) => {
-                if (message.type() === 'error') errors.push(message.text());
+                // A 422 is a form's answer (live validation or a refused save), shown on the page.
+                if (message.type() === 'error' && !message.text().includes('status of 422'))
+                    errors.push(message.text());
             });
             page.on('pageerror', (error) => errors.push(error.message));
 
