@@ -14,7 +14,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { planFor } from './lib/ci-plan.mjs';
@@ -26,8 +26,21 @@ const PRESETS = ['minimal', 'blog', 'site'];
 
 const ROOT = resolve('.');
 const LOGS = join(ROOT, 'target', 'ci');
+/** Removes the link to this checkout's packages, never the packages themselves. */
+function unlinkJunction(path) {
+    try {
+        unlinkSync(path);
+    } catch {
+        rmSync(path, { force: true, recursive: false });
+    }
+}
+
 /** Each throwaway checkout's own Cargo target folder, so they build side by side. */
 const targets = new Map();
+
+// Tests need no debugger: without debug info the many test binaries link several times faster.
+process.env.CARGO_PROFILE_DEV_DEBUG ??= '0';
+process.env.CARGO_PROFILE_TEST_DEBUG ??= '0';
 
 const args = process.argv.slice(2);
 const baseIndex = args.indexOf('--base');
@@ -279,7 +292,9 @@ function runPreset(preset) {
     throwaway(`preset-${preset}`, (dir) => {
         run('npm', ['run', 'setup', '--', '--preset', preset], dir);
         clippy(dir);
-        run('cargo', ['test', '--locked'], dir);
+        // The main job runs every test with every module; the kernel alone (minimal) is the case
+        // only a preset covers. The others need only build.
+        if (preset === 'minimal') run('cargo', ['test', '--locked'], dir);
         frontend(dir);
         if (preset === 'minimal') {
             // All at once: one regeneration instead of one per module, the same files either way.
@@ -309,6 +324,7 @@ function clippy(cwd) {
 function throwaway(name, work) {
     const dir = join(tmpdir(), 'cms-ci', name);
     if (existsSync(dir)) {
+        unlinkJunction(join(dir, 'node_modules'));
         git(['worktree', 'remove', '--force', dir], ROOT, true);
         rmSync(dir, { recursive: true, force: true });
     }
@@ -323,9 +339,11 @@ function throwaway(name, work) {
         // What `key:generate` writes, without building the app to run it.
         const key = `base64:${randomBytes(32).toString('base64')}`;
         writeFileSync(join(dir, '.env'), env.replace(/^APP_KEY=.*$/m, `APP_KEY=${key}`));
-        run('npm', ['ci', '--no-audit', '--no-fund'], dir);
+        // The same lockfile as this checkout: link its packages rather than install them again.
+        symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'junction');
         work(dir);
     } finally {
+        unlinkJunction(join(dir, 'node_modules'));
         git(['worktree', 'remove', '--force', dir], ROOT);
     }
 }
