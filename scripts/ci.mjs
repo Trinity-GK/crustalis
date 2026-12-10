@@ -32,22 +32,32 @@ const targets = new Map();
 const args = process.argv.slice(2);
 const baseIndex = args.indexOf('--base');
 const base = baseIndex >= 0 ? args[baseIndex + 1] : null;
-const named = args.filter((arg, index) => !arg.startsWith('--') && (baseIndex < 0 || index !== baseIndex + 1));
+// A unit is one or more jobs run one after the other in a process of its own (`--unit rust`).
+const unitIndex = args.indexOf('--unit');
+const valueIndexes = [baseIndex, unitIndex].filter((index) => index >= 0).map((index) => index + 1);
+const named = args.filter((arg, index) => !arg.startsWith('--') && !valueIndexes.includes(index));
 const changedOnly = named.length === 0 && !args.includes('--full') && !args.includes('--all');
 /** What `rust` tests: everything, unless the plan for the changes narrowed it. */
 let rustTests = 'all';
-const jobs = named.length > 0 ? named : changedOnly ? plannedJobs() : args.includes('--full') ? FULL : DEFAULT;
+const jobs =
+    unitIndex >= 0
+        ? args[unitIndex + 1].split('+')
+        : named.length > 0
+          ? named
+          : changedOnly
+            ? plannedJobs()
+            : args.includes('--full')
+              ? FULL
+              : DEFAULT;
 
-const unknown = jobs.filter((job) => !JOBS.includes(job));
+const unknown = jobs.filter((job) => !JOBS.includes(job) && !PRESETS.some((preset) => job === `preset:${preset}`));
 if (unknown.length > 0) {
     fail(`Unknown job: ${unknown.join(', ')}. Jobs: ${JOBS.join(', ')}.`);
 }
 
-// A unit is one or more jobs run one after the other in a process of its own (`--unit`).
-const unitIndex = args.indexOf('--unit');
 if (unitIndex >= 0) {
     if (process.env.CI_RUST_TESTS) rustTests = fromJson(process.env.CI_RUST_TESTS);
-    for (const step of args[unitIndex + 1].split('+')) {
+    for (const step of jobs) {
         heading(step);
         stepFunction(step)();
     }
