@@ -49,7 +49,7 @@ A failed run keeps a trace in `test-results/` (`npx playwright show-trace <file>
 
 ## CI
 
-CI runs on your machine: `npm run ci` ([scripts/ci.mjs](../scripts/ci.mjs)) runs these jobs in order and stops at the first failure. Run it before merging.
+CI runs on your machine: `npm run ci` ([scripts/ci.mjs](../scripts/ci.mjs)) runs these jobs in order and stops at the first failure. Run it before merging. Without arguments it runs only what the changes since `origin/main` need, down to the test files and modules they touch (`--plan` shows it, `--all` runs every job; see [Local CI](features/local-ci.md)).
 
 - **rust:** `cargo fmt --check`, clippy (warnings fail) and the tests. The generated types and routes must also be up to date.
 - **frontend:** a build with SSR, then `npm run check`, `types:check` and `translations:check`.
