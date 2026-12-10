@@ -7,22 +7,22 @@ import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { SiteDetails } from '@/shared/types';
 
-const props = defineProps<{ site: SiteDetails | null; languages: string[] }>();
+const props = defineProps<{ record: SiteDetails | null; languages: string[] }>();
 
 const { t } = useI18n();
 
 const APP_DEFAULT = 'app';
 
 const form = useForm(
-    props.site ? 'put' : 'post',
-    props.site ? route('admin.sites.update', { site: props.site.id }) : route('admin.sites.store'),
+    props.record ? 'put' : 'post',
+    props.record ? route('admin.sites.update', { site: props.record.id }) : route('admin.sites.store'),
     {
-        name: props.site?.name ?? '',
-        key: props.site?.key ?? '',
-        hosts: props.site?.hosts.join('\n') ?? '',
-        shared_media: props.site?.shared_media ?? true,
-        locales: props.site?.locales ?? ([] as string[]),
-        default_locale: props.site?.default_locale ?? APP_DEFAULT,
+        name: props.record?.name ?? '',
+        key: props.record?.key ?? '',
+        hosts: props.record?.hosts.join('\n') ?? '',
+        shared_media: props.record?.shared_media ?? true,
+        locales: props.record?.locales ?? ([] as string[]),
+        default_locale: props.record?.default_locale ?? APP_DEFAULT,
     },
 );
 
@@ -42,7 +42,7 @@ useUnsavedChanges(form);
 </script>
 
 <template>
-    <PageMeta :title="site ? t('Edit site: :name', { name: site.name }) : t('New site')" />
+    <PageMeta :title="record ? t('Edit site: :name', { name: record.name }) : t('New site')" />
 
     <form class="max-w-2xl space-y-5" @submit.prevent="form.submit({ preserveScroll: true })">
         <UFormField :label="t('Name')" name="name" required :error="form.errors.name">
@@ -63,7 +63,7 @@ useUnsavedChanges(form);
             :label="t('Host names')"
             name="hosts"
             :help="
-                site?.is_default
+                record?.is_default
                     ? t('The default site also answers on every host no other site lists.')
                     : t('One per line, like shop.example.com. Point each at this server.')
             "
@@ -97,7 +97,7 @@ useUnsavedChanges(form);
         />
 
         <div class="flex gap-2">
-            <UButton type="submit" :label="site ? t('Save') : t('Add site')" :loading="form.processing" />
+            <UButton type="submit" :label="record ? t('Save') : t('Add site')" :loading="form.processing" />
             <UButton :label="t('Back')" color="neutral" variant="ghost" :to="route('admin.sites.index')" />
         </div>
     </form>

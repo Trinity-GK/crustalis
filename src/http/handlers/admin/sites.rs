@@ -74,7 +74,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .map(SiteRow::of)
         .collect();
 
-    Ok(inertia::render("admin/sites/Index", props! { sites }))
+    Ok(inertia::render("admin/sites/Index", props! { "rows" => sites }))
 }
 
 pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -82,7 +82,7 @@ pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result
 
     Ok(inertia::render(
         "admin/sites/Form",
-        props! { "site" => None::<SiteRow>, "languages" => app_languages() },
+        props! { "record" => None::<SiteRow>, "languages" => app_languages() },
     ))
 }
 
@@ -118,7 +118,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, site: Site) -> larav
 
     Ok(inertia::render(
         "admin/sites/Form",
-        props! { "site" => SiteRow::of(&site), "languages" => app_languages() },
+        props! { "record" => SiteRow::of(&site), "languages" => app_languages() },
     ))
 }
 

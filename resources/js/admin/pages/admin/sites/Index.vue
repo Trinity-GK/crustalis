@@ -7,7 +7,7 @@ import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { SiteDetails } from '@/shared/types';
 
-defineProps<{ sites: SiteDetails[] }>();
+defineProps<{ rows: SiteDetails[] }>();
 
 const { t } = useI18n();
 
@@ -33,7 +33,7 @@ const columns = computed<TableColumn<SiteDetails>[]>(() => [
         }}
     </p>
 
-    <UTable :data="sites" :columns="columns" class="rounded-lg border border-default">
+    <UTable :data="rows" :columns="columns" class="rounded-lg border border-default">
         <template #name-cell="{ row }">
             <p class="font-medium text-highlighted">
                 {{ row.original.name }}
