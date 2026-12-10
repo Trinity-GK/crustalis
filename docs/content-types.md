@@ -88,7 +88,7 @@ pub const RECIPE: ContentType = ContentType::new(
     "Recipe",            // singular and plural labels, translated through the module's catalogs
     "Recipes",
     "recipes",           // site prefix: /recipes, /recipes/{slug}, /{locale}/recipes/{slug}
-    "i-lucide-chef-hat", // sidebar icon
+    "i-lucide-chef-hat", // sidebar icon, bundled at build time (the build scans modules' Rust for it)
     [
         Permission::Module("examples.recipes_view"),
         Permission::Module("examples.recipes_create"),

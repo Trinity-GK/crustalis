@@ -81,11 +81,12 @@ export default defineConfig({
             router: 'inertia',
             colorMode: false,
             // Bundle every icon the code uses so nothing is fetched from the Iconify API at runtime (CSP-safe)...
-            // TypeScript too: modules name their sidebar icons in nav.ts.
+            // TypeScript too: modules name their sidebar icons in nav.ts, and Rust for the content types
+            // they add (`ContentType::new(…, "i-lucide-…", …)`).
             icon: {
                 clientBundle: {
                     scan: {
-                        globInclude: ['{resources/js,modules}/**/*.{vue,ts}'],
+                        globInclude: ['{resources/js,modules}/**/*.{vue,ts}', 'modules/*/src/**/*.rs'],
                         globExclude: ['node_modules', 'dist', 'build', '.*'],
                     },
                 },
