@@ -35,6 +35,23 @@ const CORES = Number(process.env.CI_CORES) || Math.max(1, Math.floor(availablePa
 const AT_ONCE = Math.min(4, CORES);
 process.env.CARGO_BUILD_JOBS ??= String(CORES);
 process.env.RUST_TEST_THREADS ??= String(CORES);
+// Thread counts alone don't hold it to that (the linker, Vite and Node start threads of their own),
+// so CI and everything it starts are also pinned to that many processors.
+if (!process.argv.includes('--unit')) pinTo(CORES);
+
+function pinTo(cores) {
+    if (cores >= availableParallelism()) return;
+    if (process.platform === 'win32') {
+        const mask = (1n << BigInt(Math.min(cores, 63))) - 1n;
+        spawnSync('powershell', [
+            '-NoProfile',
+            '-Command',
+            `(Get-Process -Id ${process.pid}).ProcessorAffinity = [IntPtr]${mask}`,
+        ]);
+    } else if (process.platform === 'linux') {
+        spawnSync('taskset', ['-a', '-p', '-c', `0-${cores - 1}`, String(process.pid)]);
+    }
+}
 
 // Tests need no debugger: without debug info the many test binaries link several times faster.
 process.env.CARGO_PROFILE_DEV_DEBUG ??= '0';
