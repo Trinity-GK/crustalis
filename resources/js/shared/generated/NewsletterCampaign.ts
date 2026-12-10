@@ -5,7 +5,7 @@
  * (or all of them), in batches by the queue. The counts are all it tracks: no pixels, no rewritten
  * links.
  */
-export type NewsletterCampaign = { id: number, subject: string, body: string, 
+export type NewsletterCampaign = { id: number, site_id: number, subject: string, body: string, 
 /**
  * Only subscribers in this language get it; `None` sends to everyone.
  */

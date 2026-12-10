@@ -5,7 +5,7 @@
  * in their language, until they unsubscribe. The consent record (when, and where they signed up)
  * is kept with them.
  */
-export type NewsletterSubscriber = { id: number, email: string, locale: string, 
+export type NewsletterSubscriber = { id: number, site_id: number, email: string, locale: string, 
 /**
  * `pending` until the confirmation link is opened, then `confirmed`, or `unsubscribed`.
  */
