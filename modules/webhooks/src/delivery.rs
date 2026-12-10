@@ -24,21 +24,24 @@ use crate::models::Webhook;
 pub const SIGNATURE_HEADER: &str = "x-cms-signature";
 pub const EVENT_HEADER: &str = "x-cms-event";
 
-/// Tells every active webhook that `page` changed (`page.created`, `page.updated`, `page.deleted`,
+/// Tells every active webhook of the page's site that `page` changed (`page.created`, `page.updated`, `page.deleted`,
 /// `page.went_live`). Failures are reported, never passed on to the change that caused them.
 pub async fn page_changed(event: &'static str, page: &Page) {
     // The listeners stay registered while the module is switched off.
     if !crate::enabled() {
         return;
     }
-    if let Err(error) = send(event, page_data(page)).await {
+    if let Err(error) = send(page.site_id, event, page_data(page)).await {
         laravel::report(error);
     }
 }
 
-/// Queues one delivery of `event` per active webhook.
-pub async fn send(event: &str, data: Value) -> laravel::Result<()> {
-    let webhooks = Webhook::query().filter(Webhook::active.eq(true)).get().await?;
+/// Queues one delivery of `event` per active webhook of the site `site_id`.
+pub async fn send(site_id: u64, event: &str, data: Value) -> laravel::Result<()> {
+    let webhooks = Webhook::query()
+        .filter(Webhook::site_id.eq(site_id) & Webhook::active.eq(true))
+        .get()
+        .await?;
     for webhook in webhooks {
         deliver(webhook, event, data.clone()).await?;
     }

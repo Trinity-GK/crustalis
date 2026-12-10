@@ -7,7 +7,7 @@ use laravel::inertia::{self, Page, props};
 use crate::models::{CspReport, RETENTION_DAYS};
 
 pub async fn index() -> laravel::Result<Page> {
-    let reports = CspReport::query()
+    let reports = CspReport::on_site()
         .order_by(CspReport::updated_at.desc())
         .paginate(50)
         .await?

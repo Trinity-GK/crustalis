@@ -35,7 +35,9 @@ The current site comes from `sites::current_id()`, which reads the context value
 | Media | per site, or shared | `media.site_id` and `media_folders.site_id`, null meaning shared with every site; `sites.shared_media` chooses which new uploads get |
 | Translations and old addresses | yes | `page_translations.site_id`, `page_redirects.site_id` |
 | Revisions and changes | yes | follow their page, also when named by ID |
-| Tags | yes | follow their page; planned: their own `site_id` for direct queries |
+| Tags | yes | `tags.site_id`: a tag of the same name on each site is its own tag, with its own list |
+| Audit log | yes | `audit_logs.site_id`: each site's admin shows what was done on it |
+| Webhooks and CSP reports (modules) | yes | `webhooks.site_id` (a webhook hears only its site's pages), `csp_reports.site_id` |
 | Third-party scripts | yes | `third_party_scripts.site_id` |
 | Redirects and the 404 log (redirects module) | yes | `redirects.site_id`, `not_found_paths.site_id`; the same path can redirect differently on each site |
 | Forms and their submissions, contact messages | yes | `forms.site_id`, `contact_messages.site_id` (the site a message was sent on) |
@@ -67,7 +69,7 @@ Built (the foundation):
 
 Remaining, in the order they should land:
 
-1. `site_id` on tags, analytics, the audit log, CSP reports, newsletter subscribers and campaigns, and webhooks, with `on_site()` and write hooks like the others. Today these follow their page where they have one, but their own list screens aren't scoped yet.
+1. `site_id` on analytics and the newsletter's subscribers and campaigns, with `on_site()` and write hooks like the others.
 2. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
 3. Per-site languages.
 4. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).

@@ -39,6 +39,10 @@ pub fn enabled() -> bool {
 }
 
 impl Module for Webhooks {
+    fn site_scoped(&self) -> &'static [cms_kernel::support::sites::Scoped] {
+        &[cms_kernel::support::sites::Scoped::Site("webhook", "webhooks")]
+    }
+
     fn name(&self) -> &'static str {
         "webhooks"
     }

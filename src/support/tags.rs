@@ -42,7 +42,7 @@ pub async fn ids_for(names: &[String]) -> laravel::Result<Vec<u64>> {
 
     for name in tidy(names) {
         let slug = slug(&name);
-        let tag = match Tag::first_where(Tag::slug.eq(&slug)).await? {
+        let tag = match Tag::on_site().filter(Tag::slug.eq(&slug)).first().await? {
             Some(tag) => tag,
             None => {
                 create!(Tag {

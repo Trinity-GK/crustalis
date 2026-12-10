@@ -1,7 +1,7 @@
 //! Several sites from one installation (docs/multi-site.md): host resolution, and isolation that
 //! holds even when a request names another site's rows directly.
 
-use app::models::{Media, MenuItem, Page, Site, SiteRole, ThirdPartyScript, User};
+use app::models::{AuditLog, Media, MenuItem, Page, Site, SiteRole, Tag, ThirdPartyScript, User};
 use app::testing::{staff_with, sudo};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -507,6 +507,49 @@ async fn site_14_third_party_scripts_belong_to_their_site(app: Application) -> l
         .await
         .assert_inertia()
         .has_count("scripts", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn site_15_tags_and_the_audit_log_belong_to_their_site(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    let admin = admin().await?;
+    let page = |title: &str, slug: &str| json!({ "title": title, "slug": slug, "excerpt": "", "body": "Hi", "status": "published", "tags": ["News"] });
+
+    app.post("/admin/pages")
+        .acting_as(&admin)
+        .with_session(json!({ "admin_site": shop.id }))
+        .json(page("Shop news", "shop-news"))
+        .await
+        .assert_redirect();
+    app.post("/admin/pages")
+        .acting_as(&admin)
+        .json(page("Main news", "main-news"))
+        .await
+        .assert_redirect();
+
+    // One "News" tag on each site, each listing only its own site's pages.
+    let tags = Tag::query().filter(Tag::slug.eq("news")).get().await?;
+    let mut sites: Vec<u64> = tags.iter().map(|tag| tag.site_id).collect();
+    sites.sort_unstable();
+    assert_eq!(sites, [1, shop.id]);
+    app.get("/tags/news")
+        .header("host", SHOP)
+        .await
+        .assert_inertia()
+        .has_count("pages", 1)
+        .equals("pages.0.title", "Shop news");
+
+    let shop_entries = AuditLog::query().filter(AuditLog::site_id.eq(shop.id)).count().await?;
+    assert!(shop_entries > 0, "the shop's page creation was logged on the shop");
+    app.get("/admin/audit")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("logs.data", |logs: Vec<serde_json::Value>| {
+            !logs.is_empty() && logs.iter().all(|log| !log.to_string().contains("Shop news"))
+        });
 
     Ok(())
 }

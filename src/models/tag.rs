@@ -6,9 +6,11 @@ use crate::models::{Page, PageStatus};
 
 /// A topic pages are filed under. Each has a page listing its live pages (`/tags/{slug}`) and a
 /// feed.
-#[model]
+#[model(hooks)]
 pub struct Tag {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub name: String,
     pub slug: String,
     pub created_at: laravel::time::Timestamp,
@@ -17,6 +19,8 @@ pub struct Tag {
     #[belongs_to_many]
     pub pages: BelongsToMany<Page>,
 }
+
+crate::site_owned!(Tag);
 
 /// A tag as pages show it: its name and where its list is.
 #[derive(Clone, Serialize, Deserialize, TS)]
@@ -29,7 +33,7 @@ pub struct TagLink {
 impl Tag {
     /// Tags that at least one live page carries.
     pub fn in_use() -> laravel::db::Builder<Self> {
-        Self::query().has_where(
+        Self::on_site().has_where(
             Self::pages,
             Page::status.eq(PageStatus::Published)
                 & Page::deleted_at.is_null()
