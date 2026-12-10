@@ -65,7 +65,7 @@ function updateEnvExample(data, add) {
 }
 
 function regenerate() {
-    for (const script of ['generate-types.mjs', 'generate-routes.mjs']) {
+    for (const script of ['generate-types.mjs', 'generate-routes.mjs', 'generate-module-docs.mjs']) {
         console.log(`Running scripts/${script}…`);
         execFileSync(process.execPath, [join(root, 'scripts', script)], { stdio: 'inherit' });
     }

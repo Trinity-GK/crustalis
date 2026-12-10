@@ -3,6 +3,10 @@
     "description": "Notifications for staff and members: in the admin under a live bell, by email, and each person's choice per kind.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "Notifications",
+        "path": "notifications.md"
+    },
     "bundles": ["admin"],
     "env": {
         "NOTIFICATIONS_ENABLED": {

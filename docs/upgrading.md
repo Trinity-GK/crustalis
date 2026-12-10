@@ -29,7 +29,7 @@ Upgrade one version at a time when several have breaking notes; otherwise jumpin
 
 1. Move the **Unreleased** entries into a new `## [x.y.z] - YYYY-MM-DD` section and update the compare links at the bottom.
 2. Set `version` in `Cargo.toml` and run `cargo check` so `Cargo.lock` follows. For a new major version, also set every first-party module's `cms` range in `module.json` to the new major (`>=2.0.0, <3.0.0`).
-3. Run the full checks (see [testing.md](testing.md)), commit as `Release x.y.z`, tag `vx.y.z` and push the tag.
+3. Run the full checks (`npm run ci -- --full`, see [testing.md](testing.md)). They include every module in `modules.registry.json`, installed, built and tested with this release; tell the authors of any that fail, and take a module off the registry if it stays broken. Then commit as `Release x.y.z`, tag `vx.y.z` and push the tag.
 
 ## Upgrading a 0.x site to 1.0
 

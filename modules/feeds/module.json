@@ -3,6 +3,10 @@
     "description": "Atom feeds of the newest pages, for the whole site and for each tag.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "Feeds",
+        "path": "features/feeds.md"
+    },
     "bundles": ["site"],
     "env": {
         "FEEDS_ENABLED": {

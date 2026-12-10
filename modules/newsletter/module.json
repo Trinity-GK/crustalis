@@ -3,6 +3,10 @@
     "description": "A newsletter: double opt-in sign-up, campaigns written in Markdown and sent in batches, and CSV import and export.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "Newsletter",
+        "path": "features/newsletter.md"
+    },
     "bundles": ["site", "admin"],
     "env": {
         "NEWSLETTER_ENABLED": {

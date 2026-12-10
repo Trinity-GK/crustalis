@@ -3,6 +3,10 @@
     "description": "Site search at /search (the magnifier in the header) over live pages and posts, in the visitor's language.",
     "version": "1.0.0",
     "cms": ">=1.3.0, <2.0.0",
+    "guide": {
+        "title": "Search",
+        "path": "features/search.md"
+    },
     "bundles": ["site"],
     "env": {
         "SEARCH_ENABLED": {

@@ -36,6 +36,7 @@
         "module:set": "node scripts/modules.mjs set",
         "module:update": "node scripts/modules.mjs update",
         "module:search": "node scripts/modules.mjs search",
+        "modules:docs": "node scripts/generate-module-docs.mjs",
         "setup": "node scripts/setup.mjs",
         "ui:list": "node scripts/ui.mjs list",
         "ui:set": "node scripts/ui.mjs set",

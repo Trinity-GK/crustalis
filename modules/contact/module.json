@@ -3,6 +3,10 @@
     "description": "A contact form at /contact, its messages in the admin, and an email for each.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "Contact form",
+        "path": "features/contact.md"
+    },
     "bundles": ["site", "admin"],
     "env": {
         "CONTACT_ENABLED": {

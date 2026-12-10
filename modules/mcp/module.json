@@ -3,6 +3,10 @@
     "description": "Lets AI assistants (Claude and other MCP clients) work with the CMS as you: an MCP server with OAuth sign-in and personal tokens.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "AI assistants (MCP)",
+        "path": "features/mcp.md"
+    },
     "bundles": ["site"],
     "env": {
         "MCP_ENABLED": {

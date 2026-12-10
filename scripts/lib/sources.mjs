@@ -70,10 +70,26 @@ export function fetchModule(root, source, { replace = false } = {}) {
     }
 }
 
-/** The registry's modules: `{ name, description, source }`. */
+/** The registry's modules, checked: `{ name, description, source }`, each name once. */
 export function registry(root) {
     const path = join(root, REGISTRY);
-    return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')).modules : [];
+    if (!existsSync(path)) return [];
+    const { modules } = JSON.parse(readFileSync(path, 'utf8'));
+    if (!Array.isArray(modules)) throw new Error(`${REGISTRY} needs a "modules" list`);
+    const seen = new Set();
+    for (const entry of modules) {
+        for (const key of ['name', 'description', 'source']) {
+            if (typeof entry?.[key] !== 'string' || entry[key] === '') {
+                throw new Error(`${REGISTRY}: every module needs a "${key}" (${JSON.stringify(entry)})`);
+            }
+        }
+        const problem = nameProblem(entry.name);
+        if (problem) throw new Error(`${REGISTRY}: ${problem}`);
+        if (seen.has(entry.name)) throw new Error(`${REGISTRY} lists "${entry.name}" twice`);
+        seen.add(entry.name);
+        parseSource(entry.source);
+    }
+    return modules;
 }
 
 function git(args) {

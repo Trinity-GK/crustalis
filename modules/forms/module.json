@@ -3,6 +3,10 @@
     "description": "A form builder: forms editors make in the admin and put on pages with a block.",
     "version": "1.0.0",
     "cms": ">=1.0.0, <2.0.0",
+    "guide": {
+        "title": "Forms",
+        "path": "features/forms.md"
+    },
     "bundles": ["site", "admin"],
     "requires": ["contact"],
     "env": {
