@@ -4,7 +4,6 @@ import type { RealtimeClient } from "./RealtimeClient";
 import type { SharedAuth } from "./SharedAuth";
 import type { SharedLinks } from "./SharedLinks";
 import type { SharedSite } from "./SharedSite";
-import type { SiteConsent } from "./SiteConsent";
 import type { SiteSwitcher } from "./SiteSwitcher";
 
 /**
@@ -35,10 +34,6 @@ errorReporting: BrowserReporting | null,
  * Props from installed modules, each under its name (src/modules/mod.rs).
  */
 modules: Record<string, unknown>, 
-/**
- * Third-party scripts waiting for the visitor's consent; `null` when there are none (site only).
- */
-consent: SiteConsent | null, 
 /**
  * The sites the admin may switch between; `null` with only one (admin pages only).
  */

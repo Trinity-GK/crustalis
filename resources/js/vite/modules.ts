@@ -3,7 +3,7 @@
 // modules add (loaded on demand, like core pages) and, for the admin, their sidebar entries from
 // `modules/<name>/resources/js/admin/nav.ts` and their overview cards from `…/admin/DashboardCard.vue`, editor panels from
 // `…/admin/EditorPanel.vue` and items in the admin's top bar from `…/admin/HeaderItem.vue`; for the site, the sections they show under pages from
-// `modules/<name>/resources/js/site/PageSection.vue`. Nothing of a module reaches a bundle it doesn't serve.
+// `modules/<name>/resources/js/site/PageSection.vue` and items in its footer from `…/site/FooterItem.vue`. Nothing of a module reaches a bundle it doesn't serve.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
@@ -37,6 +37,7 @@ export default function modules(): Plugin {
             const cards: string[] = [];
             const panels: string[] = [];
             const headerItems: string[] = [];
+            const footerItems: string[] = [];
             const settingsNavs: string[] = [];
 
             for (const module of list) {
@@ -70,6 +71,11 @@ export default function modules(): Plugin {
                     );
                     settingsNavs.push(`settings_nav_${module.name}`);
                 }
+                const footerItem = join(module.dir, 'resources', 'js', 'site', 'FooterItem.vue');
+                if (bundle === 'site' && existsSync(footerItem)) {
+                    const file = footerItem.replaceAll('\\', '/');
+                    footerItems.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
+                }
                 const section = join(module.dir, 'resources', 'js', 'site', 'PageSection.vue');
                 if (bundle === 'site' && existsSync(section)) {
                     const file = section.replaceAll('\\', '/');
@@ -86,6 +92,7 @@ export default function modules(): Plugin {
             } else {
                 lines.push(`export const sections = {\n${sections.join('\n')}\n};`);
                 lines.push(`export const settingsNav = [${settingsNavs.join(', ')}];`);
+                lines.push(`export const footerItems = {\n${footerItems.join('\n')}\n};`);
             }
             return lines.join('\n');
         },

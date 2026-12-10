@@ -57,6 +57,8 @@
         "modules/menus/resources/js/**/*.vue",
         "modules/search/resources/js/**/*.ts",
         "modules/search/resources/js/**/*.vue",
+        "modules/consent/resources/js/**/*.ts",
+        "modules/consent/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

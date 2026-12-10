@@ -5,11 +5,11 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    account_exports, accounts, admin, browser_sessions, consent_records, content_lists, dashboard, email_verifications,
-    health, home, image_variants, impersonations, locales, magic_link_logins, magic_links, og_images,
-    page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations, passkeys, password,
-    password_confirmations, password_reset_links, password_resets, posts, profile, recovery_codes, registrations, seo,
-    sessions, social_logins, tags, two_factor, two_factor_challenges, two_factor_confirmations,
+    account_exports, accounts, admin, browser_sessions, content_lists, dashboard, email_verifications, health, home,
+    image_variants, impersonations, locales, magic_link_logins, magic_links, og_images, page_translations, pages,
+    passkey_challenges, passkey_logins, passkey_registrations, passkeys, password, password_confirmations,
+    password_reset_links, password_resets, posts, profile, recovery_codes, registrations, seo, sessions, social_logins,
+    tags, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -71,9 +71,6 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
     }
     route.get("/tags/{slug}", tags::show);
     route.get("/sitemap.xml", seo::sitemap);
-    route
-        .post("/consent", consent_records::store)
-        .middleware(Throttle::per_minute(10).bucket("consent"));
     route
         .get("/og/site.png", og_images::site)
         .middleware(Throttle::per_minute(60).bucket("og-images"));
@@ -340,18 +337,6 @@ fn admin(route: &mut Router) {
                     route.put("/settings", admin::settings::update).middleware(precognitive);
                     route.get("/settings/modules/{module}", admin::module_settings::edit);
                     route.put("/settings/modules/{module}", admin::module_settings::update);
-                    route.get("/scripts", admin::third_party_scripts::index);
-                    route.get("/scripts/create", admin::third_party_scripts::create);
-                    route
-                        .post("/scripts", admin::third_party_scripts::store)
-                        .middleware((require_password, precognitive));
-                    route.get("/scripts/{third_party_script}/edit", admin::third_party_scripts::edit);
-                    route
-                        .put("/scripts/{third_party_script}", admin::third_party_scripts::update)
-                        .middleware((require_password, precognitive));
-                    route
-                        .delete("/scripts/{third_party_script}", admin::third_party_scripts::destroy)
-                        .middleware(require_password);
                 });
 
             route

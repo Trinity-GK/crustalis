@@ -1,7 +1,7 @@
 //! Several sites from one installation (docs/multi-site.md): host resolution, and isolation that
 //! holds even when a request names another site's rows directly.
 
-use app::models::{AuditLog, Media, Page, Site, SiteRole, Tag, ThirdPartyScript, User};
+use app::models::{AuditLog, Media, Page, Site, SiteRole, Tag, User};
 use app::testing::{staff_with, sudo};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -439,30 +439,6 @@ async fn site_13_a_site_can_keep_its_own_media(app: Application) -> laravel::Res
 
 /// Isolation relies on every content query starting from `on_site()`. A query built any other way
 /// outside the models would skip it.
-#[laravel::test]
-async fn site_14_third_party_scripts_belong_to_their_site(app: Application) -> laravel::Result<()> {
-    let shop = shop().await?;
-    let admin = admin().await?;
-    let script = create!(ThirdPartyScript::factory() { site_id: shop.id, name: "Shop stats" }).await?;
-
-    app.get(format!("/admin/scripts/{}/edit", script.id))
-        .acting_as(&admin)
-        .await
-        .assert_not_found();
-    app.get(format!("/admin/scripts/{}/edit", script.id))
-        .acting_as(&admin)
-        .with_session(json!({ "admin_site": shop.id }))
-        .await
-        .assert_ok();
-    app.get("/admin/scripts")
-        .acting_as(&admin)
-        .await
-        .assert_inertia()
-        .has_count("scripts", 0);
-
-    Ok(())
-}
-
 #[laravel::test]
 async fn site_15_tags_and_the_audit_log_belong_to_their_site(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;

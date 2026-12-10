@@ -55,7 +55,6 @@ const items = computed<NavigationMenuItem[][]>(() => {
         ...modules.main,
         ...group(t('Settings'), 'i-lucide-settings', [
             ...link(t('Settings'), '/admin/settings', can.value.manageSettings),
-            ...link(t('Scripts'), '/admin/scripts', can.value.manageSettings),
             ...(modules.under.get('settings') ?? []),
         ]),
         ...group(t('System'), 'i-lucide-server', [

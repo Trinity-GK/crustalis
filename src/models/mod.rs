@@ -12,7 +12,6 @@ pub mod role;
 mod site;
 mod social_account;
 mod tag;
-mod third_party_script;
 mod user;
 
 pub use audit_log::AuditLog;
@@ -29,7 +28,4 @@ pub use role::{Permission, Role, RolePolicy};
 pub use site::{DEFAULT_SITE, Site, SiteChoice, SiteRole};
 pub use social_account::SocialAccount;
 pub use tag::{Tag, TagLink};
-pub use third_party_script::{
-    CATEGORIES as SCRIPT_CATEGORIES, ConsentRecord, ThirdPartyScript, ThirdPartyScriptFactory,
-};
 pub use user::{PASSKEY_SESSION, User, UserFactory, UserPolicy};

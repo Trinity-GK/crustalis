@@ -24,7 +24,7 @@ pub struct ThirdPartyScript {
     pub updated_at: Timestamp,
 }
 
-crate::site_owned!(ThirdPartyScript);
+cms_kernel::site_owned!(ThirdPartyScript);
 
 pub const CATEGORIES: [&str; 2] = ["analytics", "marketing"];
 

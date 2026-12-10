@@ -6,11 +6,12 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::precognition::Form;
-use crate::models::{SCRIPT_CATEGORIES, ThirdPartyScript, User};
-use crate::support::audit::Entry;
-use crate::support::content_cache;
-use crate::support::public_urls::{PublicHttpsUrl, check_url};
+use crate::models::{CATEGORIES as SCRIPT_CATEGORIES, ThirdPartyScript};
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::User;
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::content_cache;
+use cms_kernel::support::public_urls::{PublicHttpsUrl, check_url};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -128,7 +129,7 @@ fn origins(raw: Option<&str>) -> laravel::Result<String> {
     let mut origins = Vec::new();
 
     for value in raw.unwrap_or_default().split_whitespace().take(20) {
-        let origin = crate::support::consent::origin(value).filter(|_| check_url(value).is_ok());
+        let origin = crate::consent::origin(value).filter(|_| check_url(value).is_ok());
         match origin {
             Some(origin) if value.trim_end_matches('/') == origin => origins.push(origin),
             _ => invalid!(connect_origins => "Enter https origins like https://stats.example.com, one per line."),

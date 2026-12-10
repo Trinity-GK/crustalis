@@ -1,6 +1,6 @@
 # Modules
 
-A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (SEO and others as modules; menus and search moved in 1.4) is in the [roadmap](roadmap.md#14-provisional-features-become-modules).
+A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (SEO and others as modules; menus, search and consent moved in 1.4) is in the [roadmap](roadmap.md#14-provisional-features-become-modules).
 
 ```shell
 npm run module:list              # what's in modules/, and what's installed
@@ -58,6 +58,9 @@ npm run module:search gallery                       # modules listed in modules.
 | `api` | A headless API: personal access tokens, `/api/me` and `/api/pages`, and their OpenAPI reference | [API tokens](users-and-security.md#api-tokens) |
 | `mcp` | Lets AI assistants (Claude and other MCP clients) work in the CMS as you: an MCP server with OAuth sign-in and personal tokens under Settings → AI assistants | [AI assistants](ai-assistants.md) |
 | `notifications` | Notices for staff in the admin under a live bell, and for anyone by email, as each person chooses | [Notifications](notifications.md) |
+| `menus` | The site's main and footer menus, edited under Admin → Menus | [Menus](features/menus.md) |
+| `search` | Site search at `/search` and the header's magnifier | [Search](features/search.md) |
+| `consent` | Third-party scripts behind a consent banner, under Admin → Settings → Scripts | [Third-party scripts](features/third-party-scripts.md) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
 ## What's in a module
@@ -125,6 +128,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. |
 | `channels(channels)` | Who may listen to its private and presence broadcast channels. |
 | `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
+| `csp_now(bundle)` | Like `csp`, but a future, for origins read from the database for each request (the consent module's active scripts). Only `https://` origins are kept. |
 | `shared_props(bundle, locale)` | Like `props`, but a future, for props that read the database or depend on the visitor's language; merged into `modules.<name>`. Asked only while the module is on, on every page, so cache what it reads. The menus module's site menus are one. |
 | `web_middleware()` | Middleware for every web request, as a `MiddlewareGroup`, run right after the site is resolved, so it wraps the account check, imported redirects, the locale, Inertia and the handler (and sees their response). Added whether the module is on or not, so the middleware checks for itself. |
 | `dashboard(user)` | A card on the admin overview: a future yielding the data (or `None`, to leave it out), shown by the module's `resources/js/admin/DashboardCard.vue` as its `data` prop. Check permissions here. |
@@ -275,6 +279,8 @@ Migrations in `database/migrations/` run with the core's, in name order, once th
   - Every link, submenus included, is also in the command palette (Ctrl+K).
 - **Translations.** Strings a module's pages pass to `t()` may be in the core catalogs or in its own `lang/<locale>/`. The server merges them, and the core's wording wins on a clash. `npm run translations:check` checks module strings too.
 - **Styles and icons.** Tailwind and `<Icon>` scan `modules/` like the core's folders.
+
+A module can add an item to the site's footer with `resources/js/site/FooterItem.vue` (no props; it reads what it needs from the shared props and decides itself whether to show). The consent module's **Privacy choices** link and banner are one.
 
 A module can list its own pages in the site's account settings with `resources/js/site/settings-nav.ts`, which default-exports a `ModuleSettingsNav` (see [resources/js/site/modules.ts](../resources/js/site/modules.ts)): given the translator and the shared props, the entries to show. The api module's "API tokens" is one.
 

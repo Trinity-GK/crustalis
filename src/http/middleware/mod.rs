@@ -11,8 +11,8 @@ use crate::http::precognition::{self, is_precognitive};
 use crate::models::{Permission, User};
 use crate::support::i18n::Bundle;
 use crate::support::image_providers::ImageConfig;
-use crate::support::{consent, realtime, turnstile};
 use crate::support::{fonts, settings};
+use crate::support::{realtime, turnstile};
 
 pub use handle_inertia_requests::HandleInertiaRequests;
 
@@ -267,33 +267,22 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
         .flatten()
         .map(|origin| format!(" {origin}"))
         .collect::<String>();
-    // Third-party scripts a visitor may agree to (support::consent) report to their own origins,
-    // often with an image beacon. Only on the site, and only while such scripts are active.
-    let script_origins = match admin {
-        true => String::new(),
-        false => consent::config()
-            .await
-            .ok()
-            .flatten()
-            .map(|config| config.origins.iter().map(|origin| format!(" {origin}")).collect())
-            .unwrap_or_default(),
-    };
-    // Origins installed modules declare for this service (src/modules/mod.rs).
-    let modules = crate::modules::csp(match admin {
+    // Origins installed modules declare for this service (src/modules/mod.rs), fixed ones and those
+    // read for this request, such as the consent module's active third-party scripts.
+    let bundle = match admin {
         true => Bundle::Admin,
         false => Bundle::Site,
-    });
+    };
+    let mut modules = crate::modules::csp(bundle);
+    modules.extend(crate::modules::csp_now(bundle).await);
     let joined = |origins: &[String]| origins.iter().map(|origin| format!(" {origin}")).collect::<String>();
-    let img_src = format!(
-        "'self' data:{media_origin}{asset_origin}{script_origins}{}",
-        joined(&modules.img)
-    );
+    let img_src = format!("'self' data:{media_origin}{asset_origin}{}", joined(&modules.img));
     let font_src = format!("'self'{asset_origin}{}", joined(&modules.font));
     let style_src = format!("{style_src}{asset_origin}");
     // Live updates open a WebSocket to the Reverb server, which usually has its own host or port.
     let connect_src = match realtime::client() {
-        Some(client) => format!("'self' {}{script_origins}", client.websocket_origin()),
-        None => format!("'self'{script_origins}"),
+        Some(client) => format!("'self' {}", client.websocket_origin()),
+        None => "'self'".to_owned(),
     } + &joined(&modules.connect)
         + &crate::support::error_reporting::browser_origin(&laravel::config())
             .map(|origin| format!(" {origin}"))

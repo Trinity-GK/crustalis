@@ -19,6 +19,7 @@
         "feeds",
         "notifications",
         "menus",
-        "search"
+        "search",
+        "consent"
     ]
 }

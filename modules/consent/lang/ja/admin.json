@@ -1,0 +1,23 @@
+{
+    "Active": "有効",
+    "Add script": "スクリプトを追加",
+    "Also sends data to": "その他の送信先",
+    "Analytics": "アクセス解析",
+    "Analytics and marketing scripts from other services. The site asks visitors first, and loads each only for those who agree to its category.": "外部サービスのアクセス解析やマーケティング用スクリプトです。サイトはまず訪問者に確認し、そのカテゴリーに同意した訪問者にのみ読み込みます。",
+    "Back": "戻る",
+    "Category": "カテゴリー",
+    "Edit": "編集",
+    "Edit script: :name": "スクリプトを編集: :name",
+    "Marketing": "マーケティング",
+    "Name": "名前",
+    "New script": "新しいスクリプト",
+    "No scripts. Visitors see no consent banner and get no third-party cookies.": "スクリプトはありません。訪問者に同意バナーは表示されず、サードパーティのCookieも使われません。",
+    "Other https origins the script reports to, one per line. Its own origin is allowed already.": "スクリプトがデータを送信するその他の https オリジン（1行に1つ）。スクリプト自身のオリジンはすでに許可されています。",
+    "Paused": "一時停止中",
+    "Remove the :name script?": "スクリプト「:name」を削除しますか？",
+    "Save": "保存",
+    "Script address": "スクリプトのアドレス",
+    "Scripts": "スクリプト",
+    "Shown to visitors in the consent banner.": "同意バナーで訪問者に表示されます。",
+    "This can't be undone.": "この操作は取り消せません。"
+}
