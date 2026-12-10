@@ -24,6 +24,7 @@ default-members = [
     "modules/api",
     "modules/mcp",
     "modules/feeds",
+    "modules/notifications",
 ]
 
 [workspace.package]
@@ -117,6 +118,7 @@ cms-module-web_app = { path = "modules/web_app" }
 cms-module-api = { path = "modules/api" }
 cms-module-mcp = { path = "modules/mcp" }
 cms-module-feeds = { path = "modules/feeds" }
+cms-module-notifications = { path = "modules/notifications" }
 # modules-end
 
 [dev-dependencies]

@@ -1,0 +1,140 @@
+# Notifications
+
+The kernel and modules tell people about things that happened: a change waits for review, a comment
+needs moderating, a password changed. Each of these is a **notice**. The `notifications` module
+delivers them:
+
+- **In the admin**, for staff: a bell in the top bar with the unread count, which updates live, and
+  Admin → Notifications with the full list.
+- **By email**, for anyone, staff or customer, in their own language.
+
+Each person chooses, per kind of notice, whether they get it in the admin, by email, both or
+neither, at the bottom of Admin → Notifications. Security notices about someone's own account
+(password changed, two-factor sign-in turned off) always email; that box can't be cleared.
+
+Without the module (`NOTIFICATIONS_ENABLED=false`, or `npm run module:remove notifications`), notices
+are sent into the void: nothing breaks, nobody is told. Modules that email for themselves, such as
+comments, keep emailing as before.
+
+## What sends notices
+
+| Kind | Who gets it | By default | Sent by |
+| --- | --- | --- | --- |
+| `pages.change_proposed` | Staff who may publish that content type | admin and email | the kernel, when someone proposes a change to a live page |
+| `pages.went_live` | The page's author | admin | the kernel, when a scheduled page goes live |
+| `account.password_changed` | The account's owner | email (always) | the kernel |
+| `account.two_factor_disabled` | The account's owner | email (always) | the kernel, when they or an administrator turn it off |
+| `comments.new` | Staff who moderate comments | admin and email (the comments module's own email) | `comments` |
+| `contact.message` | Staff who read the inbox | admin | `contact` and `forms` (the site's contact address is still emailed) |
+| `link_checker.broken` | Staff who edit pages | admin and email | `link_checker`, when a check finds more broken links than before |
+
+Whoever caused a notice doesn't get it: you aren't told about your own proposed change. Suspended
+accounts get nothing.
+
+## Settings
+
+| Variable | Default | |
+| --- | --- | --- |
+| `NOTIFICATIONS_ENABLED` | `true` | Deliver notices and serve Admin → Notifications. |
+| `NOTIFICATIONS_KEEP_DAYS` | `90` | Read notifications older than this are deleted; unread ones after a year. |
+
+`notifications:prune` deletes them, on the kernel's `SCHEDULE_PRUNE` schedule. Notifications are in
+a person's data export and are deleted with their account.
+
+The bell updates live when Reverb is set up ([Realtime](realtime.md)); without it, it updates on the
+next page load.
+
+## Sending a notice from a module
+
+Declare the kinds your module sends with the `notices` hook, so they appear in everyone's choices,
+and send them with `cms_kernel::notices::send`:
+
+```rust
+use cms_kernel::notices::{self, Audience, Channel, Kind, Notice};
+
+pub const ORDER_PLACED: &str = "shop.order_placed";
+
+const NOTICES: &[Kind] = &[
+    // Shown in the choices table, translated through the admin's catalog.
+    Kind::new(ORDER_PLACED, "A new order"),
+];
+
+impl Module for Shop {
+    fn notices(&self) -> &'static [Kind] {
+        NOTICES
+    }
+    // …
+}
+
+async fn placed(order: &Order) {
+    notices::send(
+        Notice::new(ORDER_PLACED, Audience::Permission(VIEW_ORDERS), "Order :number from :name")
+            .with("number", order.number.to_string())
+            .with("name", &order.name)
+            .link(format!("/admin/orders/{}", order.id))
+            .by(order.user_id),
+    )
+    .await;
+}
+```
+
+- **The message** is English with `:placeholders`, and goes in your module's `lang/<locale>/server.json`
+  like any server string. It's translated for each reader when it's shown or emailed, so keep it a
+  constant: put names and numbers in `with`.
+- **`Audience::User(id)`** sends to one person; **`Audience::Permission(p)`** to every staff member
+  who has `p`.
+- **`link`** is an address in the admin or on the site, starting with `/`. Opening the notification
+  marks it read and goes there; emails get a button to it.
+- **`by`** is whoever caused it, who is left out.
+- `send` never fails the caller: a problem delivering is logged.
+
+### Kind options
+
+```rust
+Kind::new(KEY, "Label")                       // admin and email by default
+    .defaults(&[Channel::InApp])              // only in the admin unless someone opts in to email
+    .required(&[Channel::Mail])               // always emailed; the box can't be cleared
+    .own_mail()                               // your module sends its own email (see below)
+```
+
+### Sending your own email
+
+If your email needs more than a sentence and a button (the comments module puts the comment itself
+in it), mark the kind `own_mail()`. The notice then only goes to the admin, and you email whoever
+wants it:
+
+```rust
+for moderator in notices::recipients(&Audience::Permission(MODERATE), comment.user_id).await? {
+    if notices::wants(&moderator, NEW_COMMENT, Channel::Mail).await? {
+        mail::to(moderator.email.as_str()).queue(NewCommentEmail { /* … */ }).await?;
+    }
+}
+```
+
+`wants` answers each person's choice, the kind's default when they haven't chosen, and `true` for a
+required channel. Without the notifications module, it's the kind's default.
+
+## Listening for notices
+
+A notice is an event (`cms_kernel::notices::Notice`), so a module can listen for it too, for example
+to post to a chat service:
+
+```rust
+#[listener]
+async fn to_slack(Event(notice): Event<Notice>) -> laravel::Result<()> {
+    if notice.kind == notices::CHANGE_PROPOSED {
+        post_to_slack(&notice.text("en")).await?;
+    }
+    Ok(())
+}
+```
+
+## In the admin
+
+The bell is the module's `resources/js/admin/HeaderItem.vue`. Any module can add an item to the top
+bar the same way: the admin loads each installed module's `HeaderItem.vue` and shows it before the
+site and language switchers. It gets no props; read what it needs from the shared
+`modules.<name>` props.
+
+The bell listens on the private channel `notifications.{user id}` for `NotificationsChanged`
+(`{ user_id, unread }`), which only that person may join.

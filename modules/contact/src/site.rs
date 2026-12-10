@@ -60,6 +60,7 @@ pub async fn store(Form(input): Form<NewContactMessage>) -> laravel::Result<Redi
         locale: i18n::current(),
     })
     .await?;
+    crate::notify(&message).await;
 
     let site = settings::current().await?;
     if !site.contact_email.is_empty() {

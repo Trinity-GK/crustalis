@@ -14,6 +14,7 @@ A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one
 | [Frontend](frontend.md) | The two bundles, layouts, typed props and routes, forms, Nuxt-style helpers |
 | [Languages](languages.md) | Interface translations, server messages, translated pages |
 | [Realtime](realtime.md) | WebSockets with Reverb and Echo, live props, presence, whispers |
+| [Notifications](notifications.md) | Notices in the admin and by email, each person's choices, and sending them from a module |
 | [Configuration](configuration.md) | Every environment setting |
 | [Deployment](deployment.md) | Docker, platforms, scaling, Redis, PgBouncer, CDN, scheduler, backups, health |
 | [Operations](operations.md) | Off-site encrypted backups, uptime monitors, heartbeat, error reporting: what to set up on your side |

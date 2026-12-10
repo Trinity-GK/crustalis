@@ -18,13 +18,15 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
   - `personal_data`, `forget`;
   - `csp`, `csp_reports`, `head`;
   - `permissions`, `settings`, `page_fields`, `blocks`;
-  - `checks`, `content_checks`, `tools`, `serves_home`.
+  - `checks`, `content_checks`, `tools`, `serves_home`;
+  - `notices`, `notice_choice` (see [Notifications](notifications.md)).
 - New methods may be added in a minor release, always with a default that does nothing. So a module that implements only what it needs keeps compiling.
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 
 **Kernel items** (`cms_kernel::…`)
 - The types the hooks use: `modules::{Setting, Check, Level, Csp, Block, Fields, escape, Content, Problem, SectionFuture, Task, Card}`, `modules::settings::{Kind, ModuleSettings, of}` and `modules::page_fields::of`.
 - **Core models:** `User`, `Role`, `Permission`, `Site`, `Page`, `PageStatus`, `Media`, `Tag` and `AuditLog`, their factories and policies, and the columns they have in 1.0. `User::verified_email()` is how a module matches data it keeps by email address. `models::page_path` gives a page's path.
+- **Notices:** `notices::{Notice, Kind, Channel, Audience, send, recipients, wants}` and the kernel's kind keys (`notices::CHANGE_PROPOSED` and the others), how the kernel and modules tell people about something. See [Notifications](notifications.md).
 - **Events:** the account events (`Registered`, `Login`, `Logout`, `PasswordChanged` and the others in [src/events/mod.rs](../src/events/mod.rs)), and the content events `ContentChanged`, `PageSaved` and `PageWentLive`. Also the `emit!` macro.
 - **Route guards:** `http::middleware::{require_permission, require_verified_email, require_staff_two_factor, require_password}`, `http::handlers::impersonations::forbid_while_impersonating` (for account pages), `http::precognition`, and `routes::channels::is_staff` for broadcast channels.
 - **Rendering:** `http::handlers::pages::render_preview`, which renders a page as the site would (the previews module's links).
@@ -37,7 +39,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 
 **Frontend**
 - Pages in `resources/js/<bundle>/pages/`.
-- `resources/js/admin/nav.ts` (`ModuleNav`), `DashboardCard.vue` (`data` prop) and `EditorPanel.vue` (`data` and `page-id` props).
+- `resources/js/admin/nav.ts` (`ModuleNav`), `DashboardCard.vue` (`data` prop), `EditorPanel.vue` (`data` and `page-id` props) and `HeaderItem.vue` (no props; an item in the admin's top bar).
 - `resources/js/site/PageSection.vue` (`data` prop) and `resources/js/site/settings-nav.ts` (`ModuleSettingsNav`).
 - The shared props `auth`, `modules.<name>` and `locale`.
 - The `@/shared/…` helpers `useI18n` and `route`.

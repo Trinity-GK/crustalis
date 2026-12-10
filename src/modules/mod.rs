@@ -216,6 +216,24 @@ pub trait Module: Sync {
         &[]
     }
 
+    /// The sorts of notice the module sends with `notices::send`, listed in each person's notification
+    /// settings. Keys start with the module's name, such as `comments.new`.
+    fn notices(&self) -> &'static [crate::notices::Kind] {
+        &[]
+    }
+
+    /// `user`'s own choice of whether to get notices of `kind` by `channel`, for the module that
+    /// stores people's choices (the notifications module). `None` when it has none, and the kind's
+    /// default applies. Only asked while the module is on.
+    fn notice_choice<'a>(
+        &'a self,
+        _user: &'a User,
+        _kind: &'static str,
+        _channel: crate::notices::Channel,
+    ) -> ChoiceFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// Whether the module serves the site's home page. The core then leaves `/` out, and the module
     /// adds it in [`Module::routes`] where `role.serves_site()`. Only one enabled module should.
     fn serves_home(&self) -> bool {
@@ -225,6 +243,9 @@ pub trait Module: Sync {
 
 /// Work a hook does that yields nothing, such as [`Module::forget`].
 pub type Task<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<()>> + Send + 'a>>;
+
+/// What [`Module::notice_choice`] returns.
+pub type ChoiceFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<bool>>> + Send + 'a>>;
 
 /// What [`Module::page_section`] and other data hooks return: `Box::pin(async move { … })`.
 pub type SectionFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<Value>>> + Send + 'a>>;

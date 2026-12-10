@@ -1,17 +1,20 @@
 //! Every authentication event lands in the audit log; page writes refresh the public site's cache and
-//! tell open admin screens (`ContentChanged`).
+//! tell open admin screens (`ContentChanged`); changes for review, scheduled pages going live and
+//! account changes become notices.
 
 use laravel::event::{Event, listener};
 use laravel::model::{Created, Deleted, Updated};
 use serde_json::json;
 
 use crate::events::{
-    ContentChanged, Failed, Lockout, Login, LoginMethod, Logout, OtherDeviceLogout, PasswordConfirmed, PasswordReset,
-    PasswordResetLinkSent, PasswordUpdated, RecoveryCodeUsed, RecoveryCodesGenerated, Registered, SessionRevoked,
-    TwoFactorChallengeFailed, TwoFactorDisabled, TwoFactorEnabled,
+    ContentChanged, Failed, Lockout, Login, LoginMethod, Logout, OtherDeviceLogout, PageWentLive, PasswordChanged,
+    PasswordConfirmed, PasswordReset, PasswordResetLinkSent, PasswordUpdated, RecoveryCodeUsed, RecoveryCodesGenerated,
+    Registered, SessionRevoked, TwoFactorChallengeFailed, TwoFactorDisabled, TwoFactorEnabled,
 };
 use crate::models::{Page, PageChange, PageRedirect, PageTranslation};
+use crate::notices::{self, Audience, Notice};
 use crate::support::audit::Entry;
+use crate::support::content_types::{self, Action};
 use crate::support::{content_cache, page_paths};
 
 #[listener]
@@ -280,4 +283,79 @@ async fn content_changed() {
     }
 
     crate::emit!(ContentChanged {});
+}
+
+// --- Notices -------------------------------------------------------------------------------------
+//
+// What people hear about through the notifications module (src/notices.rs). Without it these go
+// nowhere.
+
+#[listener]
+pub async fn notice_change_proposed(event: Event<Created<PageChange>>) {
+    let change = &event.model;
+    let Ok(Some(page)) = Page::on_site().find(change.page_id).await else {
+        return;
+    };
+    let kind = content_types::of(&page);
+
+    notices::send(
+        Notice::new(
+            notices::CHANGE_PROPOSED,
+            Audience::Permission(kind.permission(Action::Publish)),
+            "A change to “:title” waits for review",
+        )
+        .with("title", &change.title)
+        .link(edit_url(&page))
+        .by(change.user_id),
+    )
+    .await;
+}
+
+#[listener]
+pub async fn notice_page_went_live(event: Event<PageWentLive>) {
+    let page = &event.page;
+    let Some(author) = page.author_id else {
+        return;
+    };
+
+    notices::send(
+        Notice::new(
+            notices::WENT_LIVE,
+            Audience::User(author),
+            "“:title” went live as scheduled",
+        )
+        .with("title", &page.title)
+        .link(edit_url(page)),
+    )
+    .await;
+}
+
+#[listener]
+pub async fn notice_password_changed(event: Event<PasswordChanged>) {
+    notices::send(Notice::new(
+        notices::PASSWORD_CHANGED,
+        Audience::User(event.user_id),
+        "Your password was changed. If this wasn't you, reset it now and sign out your other devices.",
+    ))
+    .await;
+}
+
+#[listener]
+pub async fn notice_two_factor_disabled(event: Event<TwoFactorDisabled>) {
+    let message = match event.by {
+        Some(_) => {
+            "An administrator turned off two-factor sign-in for your account. Set it up again in your security settings."
+        }
+        None => "Two-factor sign-in was turned off for your account. If this wasn't you, change your password now.",
+    };
+
+    notices::send(Notice::new(notices::TWO_FACTOR_DISABLED, Audience::User(event.user_id), message).by(event.by)).await;
+}
+
+/// Where staff edit `page` in the admin.
+fn edit_url(page: &Page) -> String {
+    match content_types::of(page).key {
+        "page" => format!("/admin/pages/{}/edit", page.id),
+        key => format!("/admin/content/{key}/{}/edit", page.id),
+    }
 }
