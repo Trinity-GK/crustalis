@@ -232,7 +232,7 @@ export const routes = {
     'redirects.admin.redirects.update': { methods: ['PUT'], uri: '/admin/redirects/{site_redirect}' },
     'registrations.create': { methods: ['GET'], uri: '/register' },
     'registrations.store': { methods: ['POST'], uri: '/register' },
-    'search.index': { methods: ['GET'], uri: '/search' },
+    'search.site.index': { methods: ['GET'], uri: '/search' },
     'seo.robots': { methods: ['GET'], uri: '/robots.txt' },
     'seo.sitemap': { methods: ['GET'], uri: '/sitemap.xml' },
     'sessions.create': { methods: ['GET'], uri: '/login' },
