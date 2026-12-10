@@ -5,6 +5,7 @@ import { pages as modulePages } from 'virtual:cms-modules/site';
 import { startRealtime } from '@/shared/realtime';
 import { reportError, startErrorReporting } from '@/shared/error-reporting';
 import { withPageTransitions } from '@/shared/transitions';
+import setupUi from '@/site/ui-kit';
 
 startErrorReporting('site');
 
@@ -19,6 +20,7 @@ void createInertiaApp({
     // Live props and Echo (see shared/realtime.ts). Nothing connects until a page uses them.
     live: startRealtime(),
     withApp: (app) => {
+        setupUi(app);
         app.config.errorHandler = (error) => {
             reportError(error);
             console.error(error);

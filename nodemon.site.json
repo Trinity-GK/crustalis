@@ -5,6 +5,7 @@
         "crates",
         "modules",
         "cms.modules.json",
+        "cms.ui.json",
         "database/migrations",
         "database/schema",
         "Cargo.toml",

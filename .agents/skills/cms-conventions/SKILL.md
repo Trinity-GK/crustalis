@@ -9,7 +9,7 @@ This app is Laravel for Rust + Inertia v3 + **Vue 3** (not React: ignore React e
 
 ## Two services, one binary
 
-`APP_ROLE` = `site` (public pages, `resources/js/site`, shadcn-vue + Tailwind, server-rendered) or `admin` (`/admin`, `resources/js/admin`, Nuxt UI, browser-only). Tests use `all`.
+`APP_ROLE` = `site` (public pages, `resources/js/site`, Tailwind + the UI kit in `cms.ui.json` (shadcn-vue by default, docs/features/ui-kits.md), server-rendered) or `admin` (`/admin`, `resources/js/admin`, Nuxt UI, browser-only). Tests use `all`.
 
 - Public routes go in `site()` in `src/routes/web.rs`; staff routes in `admin()` (already behind `Authenticate`, `require_permission(Permission::AdminAccess)`, `require_staff_two_factor`).
 - Never import site code into the admin bundle or the reverse; shared code lives in `resources/js/shared`.

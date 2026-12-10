@@ -1,8 +1,14 @@
-/* Public site: Tailwind + shadcn-vue + typography. Never imports Nuxt UI, so its tokens can't clash. */
+/* Public site: Tailwind + typography, and the UI kit in cms.ui.json (shadcn-vue unless changed). The
+   tokens below are the site's palette; every kit draws its colours from them. */
+/* Kits' CSS layers (PrimeVue, Vuetify) sit between Tailwind's base styles and its utilities: they
+   restyle the reset, and classes given to a component still win. */
+@layer theme, base, primevue, vuetify-core, vuetify-components, vuetify-overrides, vuetify-utilities, vuetify-final, components, utilities;
 @import 'tailwindcss' source(none);
 @import 'tw-animate-css';
 @plugin '@tailwindcss/typography';
 @import './blocks.css';
+/* The UI kit's own styles (cms.ui.json; resources/js/site/ui/<kit>/kit.css). */
+@import '@/site/ui-kit.css';
 
 @source '../js/site';
 @source '../js/shared';

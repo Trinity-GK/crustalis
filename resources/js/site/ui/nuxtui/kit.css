@@ -1,0 +1,27 @@
+/* Nuxt UI kit: its styles and components, coloured from the site's palette (site.css) so the site
+   looks the same before and after scripts run. */
+@import '@nuxt/ui';
+
+:root,
+:host,
+.light,
+.dark {
+    --ui-primary: var(--primary);
+    --ui-error: var(--destructive);
+    --ui-radius: calc(var(--radius) * 0.6);
+    --ui-bg: var(--background);
+    --ui-bg-muted: var(--muted);
+    --ui-bg-elevated: var(--muted);
+    --ui-bg-accented: var(--accent);
+    --ui-bg-inverted: var(--foreground);
+    --ui-text: var(--foreground);
+    --ui-text-dimmed: var(--muted-foreground);
+    --ui-text-muted: var(--muted-foreground);
+    --ui-text-toned: var(--foreground);
+    --ui-text-highlighted: var(--foreground);
+    --ui-text-inverted: var(--background);
+    --ui-border: var(--border);
+    --ui-border-muted: var(--border);
+    --ui-border-accented: var(--input);
+    --ui-border-inverted: var(--foreground);
+}

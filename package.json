@@ -37,6 +37,8 @@
         "module:update": "node scripts/modules.mjs update",
         "module:search": "node scripts/modules.mjs search",
         "setup": "node scripts/setup.mjs",
+        "ui:list": "node scripts/ui.mjs list",
+        "ui:set": "node scripts/ui.mjs set",
         "cms:update": "node scripts/update.mjs",
         "images:push": "node scripts/images.mjs"
     },
@@ -66,14 +68,18 @@
         "@iconify/types": "^2.0.0",
         "@iconify/utils": "^3.1.8",
         "@playwright/test": "^1.65.2",
+        "@primeuix/styled": "^0.7.4",
+        "@primeuix/themes": "~2.0.3",
         "@types/node": "^26.6.11",
         "concurrently": "^10.1.0",
         "fontaine": "^0.8.2",
         "laravel-vite-plugin": "^3.2.1",
         "nodemon": "3.1.14",
+        "primevue": "~4.5.5",
         "vite-plugin-vue-devtools": "8.2.1",
         "vite-plus": "1.9.0",
-        "vue-tsc": "^3.3.14"
+        "vue-tsc": "^3.3.14",
+        "vuetify": "^4.4.0"
     },
     "overrides": {
         "decode-uri-component": "^0.5.1",

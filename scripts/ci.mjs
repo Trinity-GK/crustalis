@@ -7,10 +7,11 @@
 //   npm run ci -- --base <ref>      compare with <ref> instead of origin/main
 //   npm run ci -- --all             rust, frontend, audit and e2e, whatever changed
 //   npm run ci -- rust frontend     only the jobs named, in full
-//   npm run ci -- --full            also scaffold and the presets, in a throwaway worktree of HEAD
+//   npm run ci -- --full            also scaffold, the presets and the other UI kits, in throwaway
+//                                   worktrees of HEAD
 //   npm run ci -- quick             the checks the pre-push hook runs (.githooks/pre-push)
 //
-// Jobs: rust, frontend, audit, e2e, scaffold, presets, quick.
+// Jobs: rust, frontend, audit, e2e, scaffold, presets, ui-kits, quick.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -18,9 +19,10 @@ import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } 
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { planFor } from './lib/ci-plan.mjs';
+import { KITS, currentKit } from './lib/ui.mjs';
 
 const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
-const FULL = [...DEFAULT, 'scaffold', 'presets'];
+const FULL = [...DEFAULT, 'scaffold', 'presets', 'ui-kits'];
 const JOBS = [...FULL, 'quick'];
 const PRESETS = ['minimal', 'blog', 'site'];
 
@@ -122,7 +124,7 @@ function unitsOf(list) {
 async function parallel(units) {
     mkdirSync(LOGS, { recursive: true });
     // The slowest first (each throwaway checkout builds the app again), so the slots stay busy.
-    const slow = (name) => /^(preset|scaffold|round-trip)/.test(name);
+    const slow = (name) => /^(preset|scaffold|round-trip|ui-kits)/.test(name);
     const names = units.map((unit) => unit.join('+')).sort((a, b) => Number(slow(b)) - Number(slow(a)));
     console.log(`Running ${names.join(', ')}, ${AT_ONCE} at a time on ${CORES} cores; logs in ${LOGS}.`);
     const children = new Set();
@@ -234,7 +236,7 @@ function plannedJobs() {
 
     heading(`changes since ${from} (${files.size} file(s))`);
     for (const reason of plan.reasons) console.log(`  ${reason}`);
-    const planned = DEFAULT.filter((job) => plan.jobs.has(job));
+    const planned = [...DEFAULT, 'ui-kits'].filter((job) => plan.jobs.has(job));
     if (rustTests !== 'all' && planned.includes('rust')) {
         const { targets, modules, crates } = rustTests;
         console.log(
@@ -311,6 +313,18 @@ function scaffold() {
     });
 }
 
+// The site builds, lints and type-checks with each UI kit, not only the one in cms.ui.json (which the
+// frontend job covers).
+function uiKits() {
+    throwaway('ui-kits', (dir) => {
+        for (const kit of Object.keys(KITS).filter((kit) => kit !== currentKit(dir))) {
+            heading(`ui kit ${kit}`);
+            run('npm', ['run', 'ui:set', '--', kit], dir);
+            frontend(dir);
+        }
+    });
+}
+
 // Every preset sets up, builds and passes its tests; removing every module and adding them back
 // restores the committed files.
 function presets() {
@@ -352,7 +366,16 @@ function roundTrip() {
 function stepFunction(step) {
     if (step.startsWith('preset:')) return () => runPreset(step.slice('preset:'.length));
     if (step === 'round-trip') return roundTrip;
-    return { rust: () => rust(), frontend: () => frontend(), audit, e2e, scaffold, presets, quick }[step];
+    return {
+        rust: () => rust(),
+        frontend: () => frontend(),
+        audit,
+        e2e,
+        scaffold,
+        presets,
+        'ui-kits': uiKits,
+        quick,
+    }[step];
 }
 
 function clippy(cwd) {

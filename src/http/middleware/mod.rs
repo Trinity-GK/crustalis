@@ -248,9 +248,10 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
         return response;
     }
 
-    // Nuxt UI injects its color variables in a runtime <style> tag, so only the admin allows inline styles.
-    // The public site keeps styles nonce-only too...
-    let style_src = match admin {
+    // Nuxt UI injects its color variables in a runtime <style> tag, so the admin allows inline styles,
+    // and so does the site when its UI kit needs inline styles (src/support/ui_kit.rs). Otherwise the public
+    // site keeps styles nonce-only too...
+    let style_src = match admin || crate::support::ui_kit::needs_inline_styles() {
         true => "'self' 'unsafe-inline'".to_owned(),
         false => format!("'self' 'nonce-{nonce}'"),
     };

@@ -46,6 +46,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | Page | What it covers |
 | --- | --- |
 | [Menus](menus.md) | The main and footer menus, submenus and icons |
+| [UI kits](ui-kits.md) | The site's components from shadcn-vue, Reka UI, Nuxt UI, PrimeVue, Vuetify, plain Tailwind or none, chosen at setup |
 | [Email delivery](email-delivery.md) | The email provider (Resend, Postmark, Mailgun, SendGrid, Brevo, SMTP), chosen and tested in the admin |
 | [Site settings](site-settings.md) | Name, tagline, fonts, publishing checks and module settings |
 | [Third-party scripts](third-party-scripts.md) | Analytics or marketing scripts behind a consent banner |

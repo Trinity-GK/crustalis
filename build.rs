@@ -12,6 +12,7 @@ use std::{env, fs};
 
 fn main() {
     println!("cargo::rerun-if-changed=cms.modules.json");
+    println!("cargo::rerun-if-changed=cms.ui.json");
     println!("cargo::rerun-if-changed=Cargo.toml");
     println!("cargo::rerun-if-changed=modules");
 

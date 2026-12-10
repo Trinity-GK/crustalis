@@ -186,7 +186,7 @@ The API comes from the `api` module; it revokes tokens by listening for the core
 The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public site and customer accounts) and `admin` (admin panel and staff sign-in). Tests use `all`.
 
 - **SVC-1** The site service registers no `/admin` routes, and the admin service registers no public pages or sign-up. A route that isn't registered returns `404`, whatever the user's role.
-- **SVC-2** Each service renders its own frontend bundle: shadcn-vue + Tailwind for the site, Nuxt UI for the admin. They share no JavaScript or CSS.
+- **SVC-2** Each service renders its own frontend bundle: Tailwind and the UI kit in `cms.ui.json` for the site (shadcn-vue by default), Nuxt UI for the admin. They share no JavaScript or CSS.
 - **SVC-3** Outside debug mode, the site's content security policy allows no inline styles. Only the admin allows them, because Nuxt UI needs them.
 - **SVC-5** Visitors aren't sent the admin panel's address; only staff are.
 - **SVC-4** *(design)* Site and admin use different hostnames and session cookie names, so signing in to one doesn't sign you in to the other.

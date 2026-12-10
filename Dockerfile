@@ -15,7 +15,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
-COPY vite.config.ts tsconfig.json components.json Cargo.toml cms.modules.json ./
+COPY vite.config.ts tsconfig.json components.json Cargo.toml cms.modules.json cms.ui.json ./
 COPY scripts/lib ./scripts/lib
 # The icons editors may pick in content: the build bundles them (vite.config.ts).
 COPY src/support/content_icons.json ./src/support/content_icons.json
@@ -30,7 +30,7 @@ WORKDIR /app
 # .cargo/config.toml puts build-dir in each checkout (target/build); keep it on the cache mount here...
 ENV CARGO_BUILD_BUILD_DIR=/app/target
 
-COPY Cargo.toml Cargo.lock build.rs rustfmt.toml cms.modules.json ./
+COPY Cargo.toml Cargo.lock build.rs rustfmt.toml cms.modules.json cms.ui.json ./
 COPY .cargo ./.cargo
 COPY src ./src
 COPY app ./app

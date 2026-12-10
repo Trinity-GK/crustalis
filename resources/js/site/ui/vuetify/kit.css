@@ -1,0 +1,53 @@
+/* Vuetify kit: its components bring their own CSS; with its theme off, these are the colours it reads
+   (RGB triplets of the site's palette in site.css: change them together). */
+:root {
+    --v-theme-background: 250, 250, 250;
+    --v-theme-on-background: 24, 24, 27;
+    --v-theme-surface: 255, 255, 255;
+    --v-theme-on-surface: 24, 24, 27;
+    --v-theme-surface-variant: 244, 244, 245;
+    --v-theme-on-surface-variant: 24, 24, 27;
+    --v-theme-surface-light: 244, 244, 245;
+    --v-theme-on-surface-light: 24, 24, 27;
+    --v-theme-primary: 79, 70, 229;
+    --v-theme-on-primary: 250, 250, 250;
+    --v-theme-error: 220, 38, 38;
+    --v-theme-on-error: 250, 250, 250;
+    --v-theme-overlay-multiplier: 1;
+    --v-border-color: 0, 0, 0;
+    --v-border-opacity: 0.12;
+    --v-shadow-color: 0, 0, 0;
+    --v-high-emphasis-opacity: 0.87;
+    --v-medium-emphasis-opacity: 0.6;
+    --v-disabled-opacity: 0.38;
+    --v-idle-opacity: 0.04;
+    --v-hover-opacity: 0.04;
+    --v-focus-opacity: 0.12;
+    --v-selected-opacity: 0.08;
+    --v-activated-opacity: 0.12;
+    --v-pressed-opacity: 0.12;
+    --v-dragged-opacity: 0.08;
+    --v-elevation-overlay-color: black;
+}
+
+.dark {
+    --v-theme-background: 9, 9, 11;
+    --v-theme-on-background: 250, 250, 250;
+    --v-theme-surface: 24, 24, 27;
+    --v-theme-on-surface: 250, 250, 250;
+    --v-theme-surface-variant: 39, 39, 42;
+    --v-theme-on-surface-variant: 250, 250, 250;
+    --v-theme-surface-light: 39, 39, 42;
+    --v-theme-on-surface-light: 250, 250, 250;
+    --v-theme-primary: 129, 140, 248;
+    --v-theme-on-primary: 9, 9, 11;
+    --v-theme-error: 248, 113, 113;
+    --v-theme-on-error: 9, 9, 11;
+    --v-theme-overlay-multiplier: 2;
+    --v-border-color: 255, 255, 255;
+    --v-high-emphasis-opacity: 1;
+    --v-medium-emphasis-opacity: 0.7;
+    --v-disabled-opacity: 0.5;
+    --v-idle-opacity: 0.1;
+    --v-pressed-opacity: 0.16;
+}

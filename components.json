@@ -13,7 +13,7 @@
         "components": "@/site/components",
         "composables": "@/site/composables",
         "utils": "@/site/lib/utils",
-        "ui": "@/site/components/ui",
+        "ui": "@/site/ui/shadcn",
         "lib": "@/site/lib"
     },
     "iconLibrary": "lucide"

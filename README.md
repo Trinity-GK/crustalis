@@ -4,7 +4,7 @@ Laravel for Rust + Inertia + Vue 3, deployed as **two services from one image**:
 
 | Service | `APP_ROLE` | Serves | Frontend |
 | --- | --- | --- | --- |
-| Site | `site` | Public pages, sign-up, customer accounts | shadcn-vue + Tailwind + typography (`resources/js/site`) |
+| Site | `site` | Public pages, sign-up, customer accounts | Tailwind + typography and a UI kit: shadcn-vue, Reka UI, Nuxt UI, PrimeVue, Vuetify, plain Tailwind or none (`resources/js/site`) |
 | Admin | `admin` | `/admin`, staff sign-in and account settings | Nuxt UI (`resources/js/admin`) |
 
 Both share the models, policies, migrations and business rules in `src/`. Each service registers only its own routes, renders only its own bundle, and sends its own content security policy. The same image also runs `migrate --force`, `queue:work` and `schedule:work`.
@@ -149,7 +149,7 @@ Events that update open screens are declared with `immediately` (`#[event(broadc
 | `BACKUP_DISK` / `BACKUP_BUCKET` / `BACKUP_KEEP` | `local` / – / `14` | Where backups are stored (`backups` = the private `BACKUP_BUCKET` on the `AWS_*` account, off the server); how many to keep |
 | `MEDIA_DISK` / `MEDIA_URL` / `ASSET_URL` | `public` / – / – | Upload storage, and CDN addresses for media and built assets (see [Deploying anywhere](#deploying-anywhere)) |
 
-Page bodies are Markdown, rendered and sanitized on the server ([src/support/markdown.rs](src/support/markdown.rs)) and styled with Tailwind's `prose` classes. To add shadcn-vue components to the site, run `npm run shadcn -- add <component>`.
+Page bodies are Markdown, rendered and sanitized on the server ([src/support/markdown.rs](src/support/markdown.rs)) and styled with Tailwind's `prose` classes. The site's components come from the UI kit chosen at setup (`npm run ui:set <kit>`, see [docs/features/ui-kits.md](docs/features/ui-kits.md)); with shadcn-vue, `npm run shadcn -- add <component>` adds more.
 
 ## Tests
 

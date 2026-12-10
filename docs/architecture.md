@@ -6,7 +6,7 @@
 
 | Role | Serves | Frontend bundle |
 | --- | --- | --- |
-| `site` | Public pages, sign-up, customer accounts, `/api` | `resources/js/site` (shadcn-vue + Tailwind), server-rendered |
+| `site` | Public pages, sign-up, customer accounts, `/api` | `resources/js/site` (Tailwind + a UI kit, shadcn-vue by default), server-rendered |
 | `admin` | `/admin`, staff sign-in and account settings | `resources/js/admin` (Nuxt UI), browser-rendered |
 | `all` | Everything (tests only) | both |
 

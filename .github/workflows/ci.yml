@@ -235,6 +235,28 @@ jobs:
             - name: Every interface string is translated
               run: npm run translations:check
 
+    # The site with each UI kit it can be built with (scripts/lib/ui.mjs), not only cms.ui.json's.
+    ui-kits:
+        name: UI kit ${{ matrix.kit }}
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                kit: [reka, nuxtui, primevue, vuetify, tailwind, none]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - run: npm ci --no-audit --no-fund
+            - run: npm run ui:set -- ${{ matrix.kit }}
+            - run: npm run build:ssr
+            - run: npm run check
+            - run: npm run types:check
+
     # The real app in a real browser: built assets, server rendering and the production CSP, with a
     # fresh demo database (scripts/e2e-server.mjs). Fails on any browser console error.
     e2e:

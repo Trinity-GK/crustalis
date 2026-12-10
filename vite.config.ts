@@ -9,7 +9,9 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 import vueDevTools from 'vite-plugin-vue-devtools';
 import icons from './resources/js/vite/icons';
 import modules from './resources/js/vite/modules';
+import uiKit from './resources/js/vite/ui-kit';
 import { available, listed } from './scripts/lib/modules.mjs';
+import { KITS, currentKit, kitDir } from './scripts/lib/ui.mjs';
 
 // Modules in modules/ that aren't installed: their pages name routes that don't exist, so skip them.
 const installedModules = listed(process.cwd());
@@ -18,6 +20,11 @@ const contentIcons = JSON.parse(readFileSync('src/support/content_icons.json', '
 const removedModules = available(process.cwd())
     .filter((name) => !installedModules.includes(name))
     .map((name) => `modules/${name}/**`);
+// The site's other UI kits: their packages may not be installed (scripts/lib/ui.mjs).
+const siteKit = currentKit(process.cwd());
+const otherKits = Object.keys(KITS)
+    .filter((kit) => kit !== siteKit)
+    .map((kit) => `${kitDir(kit)}/**`);
 
 export default defineConfig({
     lint: {
@@ -32,6 +39,7 @@ export default defineConfig({
             // Typed by the `railway` package, installed only when deploying there.
             'deploy/railway/**',
             ...removedModules,
+            ...otherKits,
         ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
@@ -76,7 +84,7 @@ export default defineConfig({
                 transformAssetUrls: { base: null, includeAbsolute: false },
             },
         }),
-        // Nuxt UI powers the admin bundle only; the site bundle uses shadcn-vue...
+        // Nuxt UI powers the admin bundle; the site uses the UI kit in cms.ui.json (shadcn-vue unless changed)...
         ui({
             router: 'inertia',
             colorMode: false,
@@ -102,6 +110,8 @@ export default defineConfig({
         icons({ sets: ['lucide'], scan: ['resources/js', 'modules'], safelist: contentIcons }),
         // Pages and admin sidebar entries from the modules in cms.modules.json (docs/modules.md).
         modules(),
+        // The site's UI kit (cms.ui.json): `@/site/components/ui/*` resolves to its components.
+        uiKit(),
         // Vue DevTools while developing (like Nuxt DevTools): Alt+Shift+D opens it in the page. The
         // pages come from Rust, not Vite's index.html, so it attaches to each app's entry instead.
         vueDevTools({ appendTo: /resources\/js\/(site|admin)\/app\.ts$/ }),

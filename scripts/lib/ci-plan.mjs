@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 /**
  * @typedef {{
- *   jobs: Set<'rust' | 'frontend' | 'audit' | 'e2e'>,
+ *   jobs: Set<'rust' | 'frontend' | 'audit' | 'e2e' | 'ui-kits'>,
  *   rustTests: 'all' | { targets: Set<string>, modules: Set<string>, crates: Set<string> },
  *   reasons: string[],
  * }} Plan
@@ -43,6 +43,11 @@ export function planFor(files, root = '.') {
 
     for (const file of files) {
         let match;
+        // The UI kits the site isn't built with are only checked by their own job.
+        if (/^(resources\/js\/site\/ui\/|resources\/js\/vite\/ui-kit|scripts\/lib\/ui\.|cms\.ui\.json$)/.test(file)) {
+            plan.jobs.add('ui-kits');
+            plan.reasons.push(`${file}: the site's UI kits`);
+        }
         if (file.endsWith('.md') || /^(docs|\.github|\.githooks)\//.test(file) || file === 'LICENSE') {
             continue;
         } else if (file === 'Cargo.lock' || file === 'deny.toml') {
@@ -74,7 +79,7 @@ export function planFor(files, root = '.') {
         } else if (/^(e2e\/|playwright\.config|scripts\/e2e)/.test(file)) {
             plan.jobs.add('e2e');
             plan.reasons.push(`${file}: browser tests`);
-        } else if (['cms.modules.json', '.env.example', 'modules.registry.json'].includes(file)) {
+        } else if (['cms.modules.json', 'cms.ui.json', '.env.example', 'modules.registry.json'].includes(file)) {
             all(`${file}: the installed modules or settings`);
         } else {
             all(`${file}: no rule for it, so everything runs`);

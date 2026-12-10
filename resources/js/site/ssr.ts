@@ -4,7 +4,9 @@
 import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePage } from '@/shared/modules';
 import { pages as modulePages } from 'virtual:cms-modules/site';
+import setupUi from '@/site/ui-kit';
 
 void createInertiaApp({
     resolve: resolvePage(import.meta.glob('./pages/**/*.vue'), modulePages),
+    withApp: (app) => setupUi(app),
 });

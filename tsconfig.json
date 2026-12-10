@@ -11,6 +11,8 @@
         "forceConsistentCasingInFileNames": true,
         "types": ["vite/client", "node"],
         "paths": {
+            "@/site/components/ui/*": ["./resources/js/site/ui/shadcn/*"],
+            "@/site/ui-kit": ["./resources/js/site/ui/shadcn/setup.ts"],
             "@/*": ["./resources/js/*"]
         }
     },
@@ -64,5 +66,13 @@
         "e2e/**/*.ts",
         "auto-imports.d.ts",
         "components.d.ts"
+    ],
+    "exclude": [
+        "resources/js/site/ui/reka/**",
+        "resources/js/site/ui/nuxtui/**",
+        "resources/js/site/ui/primevue/**",
+        "resources/js/site/ui/vuetify/**",
+        "resources/js/site/ui/tailwind/**",
+        "resources/js/site/ui/none/**"
     ]
 }

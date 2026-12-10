@@ -6,7 +6,7 @@ Inertia v3 + Vue 3 + TypeScript, built by Vite (vite-plus). The server picks the
 
 | | Site (`resources/js/site`) | Admin (`resources/js/admin`) |
 | --- | --- | --- |
-| UI | shadcn-vue + Tailwind (`npm run shadcn -- add <component>`) | Nuxt UI (auto-imported components) |
+| UI | Tailwind and the [UI kit](features/ui-kits.md) in `cms.ui.json`: shadcn-vue unless changed (`npm run ui:set <kit>`) | Nuxt UI (auto-imported components) |
 | Rendering | Server-rendered (`INERTIA_SSR=true`), then hydrated | Browser only |
 | Layouts | Per page (`<SiteLayout title description>`), so SEO tags render on the server | Persistent, chosen by page name in `admin/app.ts` |
 | Links | `<Link prefetch>` | Prefetch on hover for every link |

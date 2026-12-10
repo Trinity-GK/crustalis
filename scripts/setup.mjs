@@ -1,7 +1,7 @@
 // Sets up a site: `npm run setup` asks for a preset (scripts/lib/presets.mjs), then shows every
-// module with the preset's ticked, to tick or untick with space. For scripts and CI:
-// `npm run setup -- --preset blog --with forms,newsletter`, or `--modules forms,analytics` for an
-// exact list. It makes a .env with a fresh APP_KEY if there is none, installs the modules (and what
+// module with the preset's ticked, to tick or untick with space, then the UI kit for the public site
+// (scripts/lib/ui.mjs). For scripts and CI: `npm run setup -- --preset blog --with forms,newsletter
+// --ui primevue`, or `--modules forms,analytics` for an exact list. It makes a .env with a fresh APP_KEY if there is none, installs the modules (and what
 // they require), and runs the migrations unless `--no-migrate`. Safe to run again: it never
 // overwrites an existing .env, and modules can be changed later with `npm run module:add`/`remove`.
 
@@ -10,6 +10,7 @@ import { copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { available, manifest } from './lib/modules.mjs';
 import { PRESETS } from './lib/presets.mjs';
+import { KITS, currentKit } from './lib/ui.mjs';
 import * as p from '@clack/prompts';
 
 const root = process.cwd();
@@ -27,7 +28,8 @@ function run(command, commandArgs) {
 }
 
 const list = (value) => (value ?? '').split(',').filter(Boolean);
-const scripted = Boolean(option('preset') || option('modules') || option('with')) || !process.stdin.isTTY;
+const scripted =
+    Boolean(option('preset') || option('modules') || option('with') || option('ui')) || !process.stdin.isTTY;
 
 /** The prompt's answer, or a clean exit when it was cancelled with Ctrl-C. */
 function answer(value) {
@@ -73,8 +75,26 @@ if (!scripted) {
             }),
         }),
     );
-    p.outro('Installing them and setting up the database.');
 }
+
+const kit = scripted
+    ? (option('ui') ?? currentKit(root))
+    : answer(
+          await p.select({
+              message: 'Which UI kit should the public site use? The admin always uses Nuxt UI.',
+              initialValue: currentKit(root),
+              options: Object.entries(KITS).map(([name, { label, description }]) => ({
+                  value: name,
+                  label,
+                  hint: description,
+              })),
+          }),
+      );
+if (!KITS[kit]) {
+    console.error(`There's no UI kit "${kit}". Choose one of: ${Object.keys(KITS).join(', ')}.`);
+    process.exit(1);
+}
+if (!scripted) p.outro('Installing them and setting up the database.');
 
 if (!existsSync(join(root, '.env'))) {
     copyFileSync(join(root, '.env.example'), join(root, '.env'));
@@ -91,6 +111,10 @@ if (modules) {
     }
 }
 
+if (kit !== currentKit(root)) {
+    run(process.execPath, [join('scripts', 'ui.mjs'), 'set', kit]);
+}
+
 if (!args.includes('--no-migrate')) {
     run('cargo', ['run', '--quiet', '--', 'migrate']);
 }
@@ -99,4 +123,5 @@ console.log(`
 Ready${modules ? '' : `, with the "${preset}" preset`}. Next:
   cargo run -- user:create-admin    # your first admin account
   npm run dev                       # site at http://127.0.0.1:8000, admin at http://localhost:8001
-Change modules any time with npm run module:list, module:add <name> and module:remove <name>.`);
+Change modules any time with npm run module:list, module:add <name> and module:remove <name>,
+and the site's UI kit with npm run ui:list and ui:set <kit>.`);

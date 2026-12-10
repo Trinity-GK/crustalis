@@ -1,0 +1,25 @@
+// Reka UI kit: Reka's unstyled primitives with plain CSS classes (kit.css). Restyle the site by editing
+// kit.css; the class names here are what the shared menu, sheet, card and alert parts use.
+export const styles = {
+    cardHeader: 'ui-card-header',
+    cardTitle: 'ui-card-title',
+    cardDescription: 'ui-card-description',
+    cardContent: 'ui-card-content',
+    cardFooter: 'ui-card-footer',
+    cardAction: 'ui-card-action',
+    alertTitle: 'ui-alert-title',
+    alertDescription: 'ui-alert-description',
+    label: 'ui-label',
+    menuContent: 'ui-menu',
+    menuItem: 'ui-menu-item',
+    menuLabel: 'ui-menu-label',
+    menuSeparator: 'ui-menu-separator',
+    sheetOverlay: 'ui-sheet-overlay',
+    sheetContent: 'ui-sheet',
+    sheetSide: { top: 'ui-sheet-top', right: 'ui-sheet-right', bottom: 'ui-sheet-bottom', left: 'ui-sheet-left' },
+    sheetHeader: 'ui-sheet-header',
+    sheetTitle: 'ui-sheet-title',
+    sheetDescription: 'ui-sheet-description',
+    sheetFooter: 'ui-sheet-footer',
+    sheetClose: 'ui-sheet-close',
+};

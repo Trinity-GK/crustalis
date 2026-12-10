@@ -1,6 +1,6 @@
 ---
 name: cms-site-page
-description: Recipe for adding or changing a public page on the site service of this CMS (shadcn-vue + Tailwind, server-rendered), including SEO tags, caching, prefetching and SSR-safe code. Use for anything public-facing outside /admin.
+description: Recipe for adding or changing a public page on the site service of this CMS (Tailwind + the site's UI kit, server-rendered), including SEO tags, caching, prefetching and SSR-safe code. Use for anything public-facing outside /admin.
 ---
 
 # Adding a public site page
@@ -54,7 +54,7 @@ const { t } = useI18n();
 ```
 
 - Wrap in `<SiteLayout title description>` (canonical, Open Graph, Twitter tags). Add `noindex` for private pages.
-- shadcn-vue components: `npm run shadcn -- add <component>` (into `resources/js/site/components/ui`).
+- UI components: import `@/site/components/ui/<component>`, which resolves to the kit in `cms.ui.json` (`resources/js/site/ui/<kit>`). Use only the shared components (alert, avatar, badge, button, card, checkbox, dropdown-menu, input, label, separator, sheet) and their shared props so pages work with every kit; see docs/features/ui-kits.md. With shadcn-vue, `npm run shadcn -- add <component>` adds more.
 - `<Link prefetch>` for internal links.
 - **SSR:** no `window`/`document`/`localStorage` during setup or render; use `onMounted` or `<ClientOnly>` with a `#fallback`. Times: `<LocalTime :value>`; dates: `formatDate(value, locale)`.
 - No inline `style` attributes (CSP); use Tailwind classes.

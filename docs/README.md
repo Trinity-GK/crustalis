@@ -1,6 +1,6 @@
 # Rust CMS documentation
 
-A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one image that runs as two services: the public **site** (shadcn-vue + Tailwind) and the **admin** panel (Nuxt UI).
+A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one image that runs as two services: the public **site** (Tailwind and a [UI kit](features/ui-kits.md), shadcn-vue by default) and the **admin** panel (Nuxt UI).
 
 | Guide | What's in it |
 | --- | --- |

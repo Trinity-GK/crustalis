@@ -39,3 +39,4 @@ pub mod sites;
 pub mod tags;
 pub mod turnstile;
 pub mod two_factor;
+pub mod ui_kit;
