@@ -53,7 +53,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 ## Provisional
 
 These are still in the kernel and may become modules in 1.x. A minor release may move or change them, and the CHANGELOG then says how to update. When a feature becomes a module, it's installed by default, so a site keeps it:
-- **Features:** SEO and the sitemap, search, Open Graph images, third-party scripts and consent, social login, magic links, passkeys, fonts and icons, image providers, and the core's own content checks.
+- **Features:** SEO and the sitemap, Open Graph images, third-party scripts and consent, social login, magic links, passkeys, fonts and icons, image providers, and the core's own content checks.
 - **Their models and helpers:** `Passkey`, `SocialAccount`, `ThirdPartyScript`, `support::{seo, og_images, consent, fonts, content_icons, image_providers}` and the core's checks in `support::content_checks` (its `Content` and `Problem` types are stable, above).
 - **Other models:** the page models besides `Page` (revisions, locks, translations, changes, redirects: `PageRedirect`), and the media folders.
 - **Content helpers the importer uses:** `support::{images, responsive_images, page_paths, tags}` and `content_checks::Draft`.

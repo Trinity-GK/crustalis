@@ -507,27 +507,6 @@ async fn site_15_tags_and_the_audit_log_belong_to_their_site(app: Application) -
 }
 
 #[laravel::test]
-async fn site_16_search_finds_only_this_sites_pages(app: Application) -> laravel::Result<()> {
-    let shop = shop().await?;
-    create!(Page::factory().published() { title: "Shop plans", slug: "shop-plans", body: "Our plans", site_id: shop.id }).await?;
-    create!(Page::factory().published() { title: "Main plans", slug: "main-plans", body: "Our plans" }).await?;
-
-    app.get("/search?q=plans")
-        .header("host", SHOP)
-        .await
-        .assert_inertia()
-        .has_count("results", 1)
-        .equals("results.0.title", "Shop plans");
-    app.get("/search?q=plans")
-        .await
-        .assert_inertia()
-        .has_count("results", 1)
-        .equals("results.0.title", "Main plans");
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn site_17_scheduled_tasks_run_on_every_site(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
     let long_ago = laravel::now().minus(40.days()).timestamp();

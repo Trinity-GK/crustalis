@@ -1461,6 +1461,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-search"
+version = "1.3.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-web_app"
 version = "1.3.0"
 dependencies = [
@@ -3472,6 +3485,7 @@ dependencies = [
  "cms-module-notifications",
  "cms-module-previews",
  "cms-module-redirects",
+ "cms-module-search",
  "cms-module-web_app",
  "cms-module-webhooks",
  "constant_time_eq 0.6.2",

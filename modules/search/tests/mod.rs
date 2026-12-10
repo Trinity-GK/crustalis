@@ -1,6 +1,7 @@
 //! Site search: live pages only, in the visitor's language, with plain-text snippets.
 
-use app::models::{Page, User};
+use app::models::{Page, Site, User};
+use app::testing::with_module;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -109,4 +110,57 @@ async fn search_4_result_pages_stay_out_of_search_engines(app: Application) {
         .assert_head()
         .title(&format!("Search · {}", laravel::config().app.name))
         .has("robots");
+}
+
+#[laravel::test]
+async fn search_5_finds_only_this_sites_pages(app: Application) -> laravel::Result<()> {
+    let shop = create!(Site {
+        key: "shop",
+        name: "Shop",
+        hosts: r#"["shop.test"]"#
+    })
+    .await?;
+    create!(Page::factory().published() { title: "Shop plans", slug: "shop-plans", body: "Our plans", site_id: shop.id }).await?;
+    create!(Page::factory().published() { title: "Main plans", slug: "main-plans", body: "Our plans" }).await?;
+
+    app.get("/search?q=plans")
+        .header("host", "shop.test")
+        .await
+        .assert_inertia()
+        .has_count("results", 1)
+        .equals("results.0.title", "Shop plans");
+    app.get("/search?q=plans")
+        .await
+        .assert_inertia()
+        .has_count("results", 1)
+        .equals("results.0.title", "Main plans");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn search_6_live_posts_are_found_at_their_address(app: Application) -> laravel::Result<()> {
+    create!(Page::factory().post().published() { slug: "launch", title: "Launch day", body: "We launched." }).await?;
+    create!(Page::factory().post() { slug: "secret", title: "Secret launch", body: "Not yet." }).await?;
+
+    app.get("/search?q=launch")
+        .await
+        .assert_inertia()
+        .has_count("results", 1)
+        .equals("results.0.url", "/blog/launch");
+
+    Ok(())
+}
+
+#[laravel::test(app = search_off)]
+async fn search_7_switched_off_there_is_no_search_page(app: Application) {
+    app.get("/search?q=plans").await.assert_not_found();
+    app.get("/")
+        .await
+        .assert_inertia()
+        .satisfies("modules", |modules: serde_json::Value| modules.get("search").is_none());
+}
+
+fn search_off() -> Application {
+    with_module("search", false).create()
 }

@@ -5,11 +5,12 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 - Menus are the **menus** module, installed by default and in the `blog` and `site` presets: Admin → Menus, the site's header and footer links and the `menus_get` tool work as before, and `MENUS_ENABLED=false` switches them off (the header then shows a Home link). The site layout reads them from the shared prop `modules.menus` instead of `menus`.
+- Site search is the **search** module, installed by default and in the `blog` and `site` presets: `/search` and the header's magnifier work as before, `SEARCH_ENABLED=false` switches them off. Pages stay searchable in the kernel, so the index is kept either way. The route is now named `search.site.index`.
 - Modules can share props that read the database or depend on the visitor's language with the new `Module::shared_props` hook.
 
 ### Upgrade notes
 
-- Keep `menus` in `cms.modules.json` (new installs and `npm run module:preset blog` or `site` have it) to keep your menus. The `menu_items` table and the `menus.manage` permission are unchanged.
+- Keep `menus` and `search` in `cms.modules.json` (new installs and `npm run module:preset blog` or `site` have it) to keep your menus. The `menu_items` table and the `menus.manage` permission are unchanged.
 - Code that read the `menus` shared prop reads `modules.menus`; `Permission::MenusManage` is deprecated in favour of `cms_module_menus::MANAGE` (the same key); `MenuItem` and `support::menus::for_site` moved to `cms_module_menus::{models::MenuItem, site::for_site}`. `Can.manage_menus` is gone; check `auth.permissions.includes('menus.manage')`.
 
 ## [1.3.0] - 2026-12-10

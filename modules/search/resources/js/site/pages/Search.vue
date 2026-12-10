@@ -15,7 +15,7 @@ const { t } = useI18n();
 const terms = ref(props.q);
 
 function search(): void {
-    router.get(route('search.index'), { q: terms.value.trim() }, { preserveState: true });
+    router.get(route('search.site.index'), { q: terms.value.trim() }, { preserveState: true });
 }
 
 // The snippet split around each match, so matches are highlighted without v-html.

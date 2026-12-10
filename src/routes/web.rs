@@ -8,8 +8,8 @@ use crate::http::handlers::{
     account_exports, accounts, admin, browser_sessions, consent_records, content_lists, dashboard, email_verifications,
     health, home, image_variants, impersonations, locales, magic_link_logins, magic_links, og_images,
     page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations, passkeys, password,
-    password_confirmations, password_reset_links, password_resets, posts, profile, recovery_codes, registrations,
-    search, seo, sessions, social_logins, tags, two_factor, two_factor_challenges, two_factor_confirmations,
+    password_confirmations, password_reset_links, password_resets, posts, profile, recovery_codes, registrations, seo,
+    sessions, social_logins, tags, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -69,9 +69,6 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
             );
         }
     }
-    route
-        .get("/search", search::index)
-        .middleware(Throttle::per_minute(60).bucket("search"));
     route.get("/tags/{slug}", tags::show);
     route.get("/sitemap.xml", seo::sitemap);
     route
