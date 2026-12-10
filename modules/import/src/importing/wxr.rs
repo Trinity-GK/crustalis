@@ -70,19 +70,13 @@ pub fn parse(bytes: &[u8]) -> Result<Plan, ImportError> {
                 path.push(name);
                 text.clear();
             }
-            Event::Text(content) => text.push_str(
-                &content
-                    .decode()
-                    .map_err(|error| ImportError::Invalid(error.to_string()))?,
-            ),
-            Event::CData(content) => text.push_str(&String::from_utf8_lossy(&content)),
+            Event::Text(content) => text.push_str(&content.xml10_content()),
+            Event::CData(content) => text.push_str(&content),
             Event::GeneralRef(reference) => {
                 if let Ok(Some(character)) = reference.resolve_char_ref() {
                     text.push(character);
                 } else {
-                    let name = reference
-                        .decode()
-                        .map_err(|error| ImportError::Invalid(error.to_string()))?;
+                    let name = reference.xml10_content();
                     match name.as_ref() {
                         "amp" => text.push('&'),
                         "lt" => text.push('<'),
@@ -196,7 +190,7 @@ pub fn parse(bytes: &[u8]) -> Result<Plan, ImportError> {
 }
 
 fn name_of(element: &BytesStart<'_>) -> String {
-    String::from_utf8_lossy(element.name().as_ref()).into_owned()
+    element.name().as_ref().to_owned()
 }
 
 fn attribute(element: &BytesStart<'_>, name: &str) -> Option<String> {
