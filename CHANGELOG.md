@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
+Notifications and faster images.
+
 - Every `git push` runs the quick CI checks first (formatting, lint, translations, and stale generated types or routes). `npm install` turns the hook on; `git push --no-verify` skips it.
 - `npm run cms:update` brings a site made with create-cms up to a newer release: it shows the CHANGELOG since your version, merges, installs packages and runs the migrations.
 - `npm run images:push` builds the site's Docker images on your machine and pushes them to a registry, so a server pulls them instead of compiling Rust. Docker Compose takes them through `APP_IMAGE` and `SSR_IMAGE`.
@@ -159,5 +163,6 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.0.0...main
+[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.1.0...main
+[1.1.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/michael-trinity/laravel-rust-cms/releases/tag/v1.0.0
