@@ -43,6 +43,8 @@ getrandom = "0.3"
 hex = "0.4.3"
 hmac = "0.13"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "avif"] }
+# Lossy WebP (libwebp, built from source): the `image` crate only writes lossless WebP.
+webp = { version = "0.3.1", default-features = false }
 inertia_core = { version = "=0.1.2", package = "inertia-laravel-rust", default-features = false, features = ["ssr"] }
 laravel-rust = { version = "0.2", features = [
     "database-sqlite",
@@ -163,4 +165,7 @@ debug = false
 opt-level = 3
 
 [profile.dev.package.ravif]
+opt-level = 3
+
+[profile.dev.package.libwebp-sys]
 opt-level = 3

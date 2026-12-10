@@ -51,7 +51,7 @@ Uploads ([media.rs](../src/http/handlers/admin/media.rs)) are checked to be real
 
 - Drop several files on the upload area (or choose them): each is uploaded and checked on its own, and the ones that fail are listed with the reason. Alt text for a batch is added per item afterwards.
 - Stored on `MEDIA_DISK` (`public` locally, or `s3` for any S3-compatible store), served from `/storage` or `MEDIA_URL`.
-- In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../src/support/responsive_images.rs)), with AVIF for browsers that take it.
+- In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../src/support/responsive_images.rs)), with WebP or AVIF copies (see **Formats** below).
 - In Vue pages, `<Image :sources="item.sources" alt="…">` ([Image.vue](../resources/js/shared/components/Image.vue)) does the same. A handler sends `media.sources(max)`, where `max` is the widest copy the layout needs.
 - The editor's image picker inserts them.
 - **Documents:** PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text and ZIP files can be uploaded too ([documents.rs](../src/support/documents.rs)). The content must match the extension (a `.pdf` has to start like a PDF), and nothing a browser would run (HTML, SVG, scripts) is accepted. They're stored once, as `media/{dir}/{name}.{ext}`, and the editor inserts them as download links.
@@ -72,7 +72,16 @@ Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/i
 - The provider's origin is added to the content security policy's `img-src`.
 - Page bodies are cached with their image URLs, so run `cache:clear` after changing the provider.
 
-**Formats.** `<Image>` and Markdown images are a `<picture>` with AVIF first, then WebP for browsers without AVIF, then the upload's own format. imgproxy gets a `.webp` extension and Cloudflare `format=webp`. `/img` makes WebP losslessly (the encoder here has no lossy mode), so it's larger than a lossy WebP, but only browsers without AVIF fetch it. GIFs keep their own format only.
+**Formats.** `<Image>` and Markdown images are a `<picture>`: a `<source>` for each format `IMAGE_FORMATS` offers, then the upload's own format for browsers that take neither. GIFs keep their own format only.
+
+| `IMAGE_FORMATS` | Offered | Good for |
+| --- | --- | --- |
+| `webp` (default) | Lossy WebP (quality 80) | Most sites: quick to make, quick to decode, and every current browser takes it |
+| `avif,webp` | AVIF, then WebP for browsers without AVIF | Saving bytes on large photos, at the cost of slower encoding (seconds for a large copy) and decoding (noticeable on slow phones) |
+| `avif` | AVIF only; other browsers get the upload's format | Rarely: WebP is the better fallback |
+| `none` | Only the upload's own format | Sites that serve images through something that converts them itself |
+
+`/img` only makes the formats offered and answers 404 for the others, as for unlisted widths. imgproxy gets a `.webp` or `.avif` extension and Cloudflare `format=webp` or `format=avif`. Run `cache:clear` after changing it, since cached page bodies hold the old `<picture>`; copies already made in the other format stay on the disk until the image is deleted.
 
 **Placeholders.** Each upload stores a tiny blurred stand-in: the image at 16 px, as a JPEG `data:` URI of a few hundred bytes. `<Image>` shows it behind the image until the image loads. It's an `<img>` rather than a CSS background, so it's in the server-rendered HTML and needs no inline style (the site's CSP allows none, and `img-src` already allows `data:`). Saving a crop remakes it from the cropped image. For images uploaded before placeholders, run `media:placeholders` once; it only fills in missing ones and skips files it can't read.
 

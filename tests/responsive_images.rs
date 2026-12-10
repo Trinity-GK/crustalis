@@ -5,7 +5,14 @@ use laravel::model::create;
 use laravel::storage;
 use laravel::testing::prelude::*;
 
-#[laravel::test]
+/// AVIF and WebP both, so these tests cover the fuller `<picture>`; the default is WebP alone.
+fn both() -> Application {
+    app::testing::configure()
+        .with_env("IMAGE_FORMATS", "avif,webp")
+        .create()
+}
+
+#[laravel::test(app = both)]
 async fn media_4_page_images_from_the_library_are_responsive(app: Application) -> laravel::Result<()> {
     let media = create!(Media {
         disk: "public",
@@ -63,7 +70,7 @@ fn jpeg(width: u32, height: u32) -> Vec<u8> {
     bytes
 }
 
-#[laravel::test]
+#[laravel::test(app = both)]
 async fn image_2_sized_copies_are_made_on_demand_and_kept(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("public")?;
     disk.put("media/01photo/original.jpg", jpeg(1000, 500).as_slice())
@@ -95,7 +102,7 @@ async fn image_2_sized_copies_are_made_on_demand_and_kept(app: Application) -> l
     let small = image::load_from_memory(&disk.get("media/01photo/w320.jpg").await?).unwrap();
     assert_eq!((small.width(), small.height()), (320, 160));
 
-    // Only listed widths, and only AVIF or the image's own format.
+    // Only listed widths, and only the offered formats or the image's own.
     for variant in ["w500.jpg", "w640.png", "w640.bmp", "640.jpg", "w640", "w99999.avif"] {
         app.get(format!("/img/{}/{variant}", media.id)).await.assert_not_found();
     }
@@ -129,6 +136,7 @@ fn imgproxy() -> Application {
         .with_envs([
             // The CSP is sent outside debug mode.
             ("APP_DEBUG", "false"),
+            ("IMAGE_FORMATS", "avif,webp"),
             ("IMAGE_PROVIDER", "imgproxy"),
             ("IMGPROXY_URL", "https://images.example.com/"),
             ("IMGPROXY_KEY", "736563726574"),
@@ -184,7 +192,7 @@ async fn image_3_imgproxy_serves_signed_sizes(app: Application) -> laravel::Resu
 
 fn cloudflare() -> Application {
     app::testing::configure()
-        .with_env("IMAGE_PROVIDER", "cloudflare")
+        .with_envs([("IMAGE_PROVIDER", "cloudflare"), ("IMAGE_FORMATS", "avif,webp")])
         .create()
 }
 
@@ -209,6 +217,7 @@ fn unsigned_imgproxy() -> Application {
         .with_envs([
             ("IMAGE_PROVIDER", "imgproxy"),
             ("IMGPROXY_URL", "https://images.example.com"),
+            ("IMAGE_FORMATS", "avif,webp"),
         ])
         .create()
 }

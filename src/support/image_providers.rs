@@ -35,6 +35,12 @@ pub struct ImageConfig {
     /// own zone does (`/cdn-cgi/image/…` on the same host).
     #[env("CLOUDFLARE_IMAGES_URL")]
     pub cloudflare_url: Option<String>,
+
+    /// The formats offered ahead of the upload's own: `webp`, `avif`, both (`avif,webp`: AVIF for
+    /// browsers that take it, WebP for the rest) or `none`. AVIF is smaller but slower to make and to
+    /// decode; WebP decodes quickly and every current browser takes it.
+    #[env("IMAGE_FORMATS", default = "webp")]
+    pub formats: String,
 }
 
 pub enum Provider {
@@ -81,6 +87,24 @@ impl ImageConfig {
                 "IMAGE_PROVIDER={other} isn't a provider: use local, imgproxy or cloudflare"
             )),
         }
+    }
+
+    /// The formats from `IMAGE_FORMATS`, AVIF first: a browser takes the first `<source>` it supports,
+    /// so the smaller AVIF must come before WebP to be used at all.
+    pub fn formats(&self) -> Result<Vec<VariantFormat>, String> {
+        let mut formats = Vec::new();
+        for name in self.formats.split(',').map(str::trim).filter(|name| !name.is_empty()) {
+            match name.to_ascii_lowercase().as_str() {
+                "avif" => formats.push(VariantFormat::Avif),
+                "webp" => formats.push(VariantFormat::Webp),
+                "none" => {}
+                _ => return Err(format!("IMAGE_FORMATS={} isn't a list of avif and webp", self.formats)),
+            }
+        }
+        formats.sort_by_key(|format| *format != VariantFormat::Avif);
+        formats.dedup();
+
+        Ok(formats)
     }
 
     /// The provider's origin when images come from another host, for the content security policy.
@@ -201,12 +225,27 @@ fn sign(key: &[u8], salt: &[u8], path: &str) -> String {
     URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes())
 }
 
-/// The startup warning for a provider that can't be used, if any.
-pub fn warning(config: &ImageConfig) -> Option<String> {
-    config
+/// The formats offered for every converted image (see `ImageConfig::formats`), WebP alone if the
+/// setting can't be read.
+pub fn formats() -> Vec<VariantFormat> {
+    laravel::config()
+        .section::<ImageConfig>()
+        .formats()
+        .unwrap_or_else(|_| vec![VariantFormat::Webp])
+}
+
+/// The startup warnings for image settings that can't be used.
+pub fn warnings(config: &ImageConfig) -> Vec<String> {
+    let provider = config
         .resolve()
         .err()
-        .map(|error| format!("{error}. Images are resized on this server until it's fixed."))
+        .map(|error| format!("{error}. Images are resized on this server until it's fixed."));
+    let formats = config
+        .formats()
+        .err()
+        .map(|error| format!("{error}. Images are offered as WebP until it's fixed."));
+
+    provider.into_iter().chain(formats).collect()
 }
 
 #[cfg(test)]
@@ -220,6 +259,7 @@ mod tests {
             imgproxy_key: Some("736563726574".to_owned()),
             imgproxy_salt: Some("68656C6C6F".to_owned()),
             cloudflare_url: None,
+            formats: "webp".to_owned(),
         }
     }
 
@@ -241,14 +281,42 @@ mod tests {
         unsigned.imgproxy_key = None;
 
         assert!(unsigned.resolve().is_err());
-        assert!(warning(&unsigned).unwrap().contains("IMGPROXY_KEY"));
+        assert!(warnings(&unsigned)[0].contains("IMGPROXY_KEY"));
         assert!(config("imgix").resolve().is_err());
         assert!(matches!(config("").resolve(), Ok(Provider::Local)));
-        assert!(warning(&config("local")).is_none());
+        assert!(warnings(&config("local")).is_empty());
         assert_eq!(
             config("imgproxy").origin().as_deref(),
             Some("https://images.example.com")
         );
         assert_eq!(config("cloudflare").origin(), None);
+    }
+
+    #[test]
+    fn image_8_formats_come_from_image_formats_avif_first() {
+        let formats = |value: &str| {
+            ImageConfig {
+                formats: value.to_owned(),
+                ..config("local")
+            }
+            .formats()
+        };
+
+        assert_eq!(formats("webp"), Ok(vec![VariantFormat::Webp]));
+        assert_eq!(
+            formats(" WebP, avif ,webp"),
+            Ok(vec![VariantFormat::Avif, VariantFormat::Webp])
+        );
+        assert_eq!(formats("avif"), Ok(vec![VariantFormat::Avif]));
+        assert_eq!(formats("none"), Ok(vec![]));
+        assert_eq!(formats(""), Ok(vec![]));
+        assert!(formats("jpegxl").is_err());
+        assert!(
+            warnings(&ImageConfig {
+                formats: "png".to_owned(),
+                ..config("local")
+            })[0]
+                .contains("IMAGE_FORMATS")
+        );
     }
 }

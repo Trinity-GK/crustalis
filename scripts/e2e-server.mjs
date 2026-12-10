@@ -10,7 +10,9 @@ import { existsSync, rmSync } from 'node:fs';
 
 export const SITE_URL = 'http://127.0.0.1:8040';
 export const ADMIN_URL = 'http://localhost:8041';
-const SSR_URL = 'http://127.0.0.1:13714';
+// Not the usual 13714, which a developer's SSR server (maybe another project's) may hold.
+const SSR_PORT = '13740';
+const SSR_URL = `http://127.0.0.1:${SSR_PORT}`;
 const DATABASE = 'storage/app/e2e.sqlite';
 const children = [];
 
@@ -58,7 +60,8 @@ for (const file of [DATABASE, `${DATABASE}-wal`, `${DATABASE}-shm`]) rmSync(file
 run(binary, ['migrate', '--force'], env);
 run(binary, ['db:seed', 'demo'], env);
 
-start('ssr', 'node', ['bootstrap/ssr/ssr.js'], env);
+start('ssr', 'node', ['--import', './scripts/lib/ssr-port.mjs', 'bootstrap/ssr/ssr.js'], { ...env, SSR_PORT });
+await ready(`${SSR_URL}/health`);
 start('admin', binary, [], {
     ...env,
     APP_ROLE: 'admin',
@@ -82,8 +85,7 @@ process.on('exit', stop);
 function start(name, command, args, environment) {
     const child = spawn(command, args, { env: environment, stdio: ['ignore', 'inherit', 'inherit'] });
     child.on('exit', (code) => {
-        // The SSR port may already be taken by a developer's own SSR server, which serves just as well.
-        if (name !== 'ssr' && code !== null) fail(`${name} exited with code ${code}`);
+        if (code !== null) fail(`${name} exited with code ${code}`);
     });
     children.push(child);
 }

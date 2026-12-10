@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// A media-library image for either bundle, like @nuxt/image's <NuxtPicture>: AVIF for browsers that
-// take it, then WebP, then the original format, each at the widths the image provider makes. The
+// A media-library image for either bundle, like @nuxt/image's <NuxtPicture>: the formats the server's
+// IMAGE_FORMATS offers (AVIF first), then the original format, each at the widths the image provider makes. The
 // server builds the URLs (`Media::sources`), since a provider's may be signed. `sizes` tells the
 // browser how wide it's shown so it fetches no more than it needs; width/height keep the page from
 // jumping. A `preset` (image-presets.json, shared with the server) supplies `sizes` and its shape.

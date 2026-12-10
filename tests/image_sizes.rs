@@ -74,17 +74,19 @@ async fn image_5_every_size_a_srcset_can_ask_for_is_made_ahead(app: Application)
 
     // 320, 640 and 960 are below its own 1,000 px, and 1,280 covers it; nothing wider is made.
     for width in [320, 640, 960, 1280] {
-        for extension in ["jpg", "avif"] {
+        for extension in ["jpg", "lossy.webp"] {
             assert!(disk.exists(&format!("media/01wide/w{width}.{extension}")).await?);
         }
+        // Only the formats IMAGE_FORMATS offers: WebP by default.
+        assert!(!disk.exists(&format!("media/01wide/w{width}.avif")).await?);
     }
     assert!(!disk.exists("media/01wide/w1600.jpg").await?);
 
     // `/img` then serves the stored copy.
-    app.get(format!("/img/{}/w640.avif", media.id))
+    app.get(format!("/img/{}/w640.webp", media.id))
         .await
         .assert_ok()
-        .assert_header("content-type", "image/avif");
+        .assert_header("content-type", "image/webp");
 
     Ok(())
 }
