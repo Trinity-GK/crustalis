@@ -230,10 +230,19 @@ function git(gitArgs, cwd = '.', quiet = false) {
 
 function run(command, commandArgs, cwd = '.') {
     console.log(`\n$ ${command} ${commandArgs.join(' ')}${cwd === '.' ? '' : `   (in ${cwd})`}`);
-    const result = spawnSync(command, commandArgs, { cwd, stdio: 'inherit', shell: process.platform === 'win32' });
+    // Windows needs a shell to find npm.cmd and npx.cmd. Node warns (DEP0190) about passing an
+    // argument list with a shell, so there it gets one quoted command line instead.
+    const result =
+        process.platform === 'win32'
+            ? spawnSync([command, ...commandArgs].map(quoted).join(' '), { cwd, stdio: 'inherit', shell: true })
+            : spawnSync(command, commandArgs, { cwd, stdio: 'inherit' });
     if (result.status !== 0) {
         fail(`${command} ${commandArgs.join(' ')} failed.`);
     }
+}
+
+function quoted(arg) {
+    return /^[\w@%+=:,./-]+$/.test(arg) ? arg : `"${arg.replaceAll('"', '\\"')}"`;
 }
 
 function heading(title) {
