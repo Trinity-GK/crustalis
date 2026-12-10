@@ -131,5 +131,6 @@ Use `broadcast::fake()` to assert broadcasts and `queue::fake()` to assert jobs 
 
 ## See also
 
+- [Notifications](../notifications.md): to tell people about something, send a notice (`cms_kernel::notices::send`) rather than emailing from a listener; each person then chooses where they get it.
 - [Live updates](live-updates.md), [Webhooks](webhooks.md), [Audit log](audit-log.md), [Realtime](../realtime.md), [The module API](../module-api.md)
 - [src/events/mod.rs](../../src/events/mod.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [modules/webhooks/src/listeners.rs](../../modules/webhooks/src/listeners.rs)

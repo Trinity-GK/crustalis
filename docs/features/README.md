@@ -76,8 +76,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Redirects and the 404 log](redirects.md) | Hand-made redirects, and the addresses that weren't found |
 | [Installable web app](web-app.md) | Manifest, icons and an offline page |
 | [Webhooks](webhooks.md) | Signed JSON to other services when content changes |
-
-Notifications — see notifications.md (coming with the notifications module)
+| [Notifications](../notifications.md) | The bell in the admin, emails, each person's choices, and sending notices from a module |
 
 ## Developer tools
 
