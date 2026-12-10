@@ -12,6 +12,8 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.3](#13-editorial-workflow) | Editorial workflow | Released (`v1.3.0`) |
 | [1.4](#14-provisional-features-become-modules) | Provisional features become modules | Released (`v1.4.0`) |
 | [1.5](#15-ecosystem) | Ecosystem | Next |
+| [1.6](#16-content-modelling-and-declarative-plugins) | Content modelling and declarative plugins | Planned |
+| [1.7](#17-webassembly-plugins) | WebAssembly plugins | Planned |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Later |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with
@@ -100,6 +102,53 @@ moves.
 - **Compatibility checks:** each listed module is built and tested against every CMS release.
 - **Docs per module**, generated from its manifest and config section.
 - **GitHub Actions:** CI runs on every pull request again (today it runs locally with `npm run ci`).
+
+## 1.6: content modelling and declarative plugins
+
+Every CMS this one is compared with lets editors shape their content (custom fields, ACF, blueprints,
+the content-type builder), and that's also most of what WordPress sites install plugins for.
+
+- **Field types:** long text, rich text, number, yes/no, choice, media (one or many), a reference to
+  another page, post or type, link, colour, and repeatable groups, alongside today's text and date.
+  Fields are kept in revisions, approvals and translations.
+- **Types and globals defined in the admin** (Admin → Content model), per site, with a single-item
+  type for things like the footer text or company details.
+- **Declarative plugins** ([design](plugins.md)): a signed package that adds settings, permissions,
+  page fields, template blocks, sidebar links, translations and CSP origins, installed from
+  Admin → Plugins without a rebuild and loaded by every server.
+
+**Done when:** an editor can add a type with fields and a global in the admin, and a plugin uploaded
+in the admin adds a setting and a block on every server without a restart.
+
+## 1.7: WebAssembly plugins
+
+Plugins with code, sandboxed in WebAssembly ([design](plugins.md)): a versioned interface
+(`cms:plugin@1.0.0`), a Rust SDK and template, blocks, content checks, page sections, events,
+schedules, routes under `/plugins/{id}/`, MCP tools, admin screens described as JSON, and data kept in
+records the CMS can export and delete. Each plugin gets only the access the admin approved, a time and
+memory budget per call, and fails without breaking the page.
+
+**Done when:** a third-party plugin built from the template is installed from a file, asks for and
+gets its capabilities, and its block, admin screen and scheduled job work on every server.
+
+## Ideas, by value
+
+Not scheduled yet, highest value first. Each is a module unless noted:
+
+1. **A visual block editor** over the same Markdown: Nuxt UI's TipTap editor, with a form per block
+   from a schema the block declares (kernel).
+2. **Video and embeds:** oEmbed resolved when saved, shown as a click-to-load thumbnail, with
+   `frame-src` only for the providers the admin turns on, and the consent module's say.
+3. **A write API for headless sites:** token scopes, create, update and publish through the same
+   editing rules as the admin, filtering, uploads, and preview for an external frontend.
+4. **AI help in the editor**, with your own provider: alt text, search titles and descriptions,
+   translation drafts, summaries, all as suggestions.
+5. **Content releases:** group changes to many pages and menus, preview them together, and publish
+   them at once or at a time.
+6. **Side-by-side live preview** with click-to-edit (kernel).
+7. **Memberships:** members-only and paid pages with Stripe Checkout, and member-only newsletters.
+8. **Review stages** beyond approve or reject, for every content type.
+9. **Media:** video and audio with poster frames, and sanitized SVG.
 
 ## 2.0: everything is a module
 
