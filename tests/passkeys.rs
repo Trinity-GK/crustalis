@@ -170,7 +170,10 @@ async fn passkey_7_signing_in_with_one_counts_as_two_factor_for_staff(app: Appli
         .await
         .assert_ok();
     // ...but signing in with only the password still owes the second factor.
-    app.get("/admin").acting_as(&editor).await.assert_redirect_to("/settings/two-factor");
+    app.get("/admin")
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to("/settings/two-factor");
 
     Ok(())
 }

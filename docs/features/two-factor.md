@@ -27,7 +27,7 @@ Turning it on signs out every other session and ends every "remember me" cookie.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `REQUIRE_STAFF_2FA` | `true` | People with `admin.access` set up authenticator-app 2FA before the admin panel opens. Set `false` only for quick local testing |
+| `REQUIRE_STAFF_2FA` | `true` | People with `admin.access` set up authenticator-app 2FA, or sign in with a passkey, before the admin panel opens. Set `false` only for quick local testing |
 | `APP_KEY` | | Encrypts 2FA secrets and recovery codes; changing it makes them unreadable |
 
 ## For developers
@@ -74,7 +74,7 @@ Every 2FA event (turned on or off, reset by an admin, recovery codes made or use
 - Codes from the current 30-second window, or one either side, are accepted. Each code works once, even inside its window.
 - A challenge expires after 5 minutes. 5 wrong codes lock it for a minute; 30 wrong codes in a day block the account's tries for the day and email the owner.
 - [Magic links](magic-links.md) and [social sign-in](social-sign-in.md) still ask for the code afterwards. A passkey sign-in doesn't.
-- With `REQUIRE_STAFF_2FA` on, staff still need authenticator-app 2FA set up to open the admin (`owes_two_factor` checks only that). A passkey replaces the code at sign-in, not the setup.
+- With `REQUIRE_STAFF_2FA` on, staff open the admin with authenticator-app 2FA set up, or when this session signed in with a passkey (`owes_two_factor`; the session remembers it under `auth.passkey_user`). Signing in to a passkey account with only the password still owes the app.
 - TOTP only: there is no SMS or email code.
 
 ## See also
