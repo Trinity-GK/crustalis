@@ -7,8 +7,8 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 
 | Version | Theme | Status |
 | --- | --- | --- |
-| [1.1](#11-notifications-and-faster-images) | Notifications and faster images | Done, waiting to be released |
-| [1.2](#12-multi-site-finished) | Multi-site, finished | Done, waiting to be released |
+| [1.1](#11-notifications-and-faster-images) | Notifications and faster images | Released (`v1.1.0`) |
+| [1.2](#12-multi-site-finished) | Multi-site, finished | Released (`v1.2.0`) |
 | [1.3](#13-editorial-workflow) | Editorial workflow | Next |
 | [1.4](#14-provisional-features-become-modules) | Provisional features become modules | Planned |
 | [1.5](#15-ecosystem) | Ecosystem | Planned |
