@@ -62,7 +62,7 @@ this order:
 
 Small features that make working together smoother, most of them building on notifications:
 
-- **More notices:** proposers hear when their change is approved or turned down; authors hear about
+- **More notices** (done): proposers hear when their change is approved or turned down; authors hear about
   comments on their own posts; a daily digest email for people who'd rather not get one email each.
 - **More channels:** Slack, Microsoft Teams or any webhook as a notification channel, chosen per
   kind like email.

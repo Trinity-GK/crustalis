@@ -402,7 +402,9 @@
         "Another site already answers on one of these host names.": "これらのホスト名のいずれかは、すでに別のサイトが使用しています。",
         "Choose from the app's languages.": "アプリの言語から選んでください。",
         "The main language must be one the site offers.": "メイン言語はサイトが提供する言語から選んでください。",
-        "Another site already has this key.": "このキーはすでに別のサイトが使用しています。"
+        "Another site already has this key.": "このキーはすでに別のサイトが使用しています。",
+        "Your change to “:title” was approved and published": "「:title」への変更が承認され、公開されました",
+        "Your change to “:title” was turned down": "「:title」への変更は却下されました"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

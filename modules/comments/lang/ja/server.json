@@ -35,6 +35,7 @@
         "That comment can't be answered anymore.": "このコメントには返信できません。",
         "We couldn't send your message. Please reload the page and try again.": "送信できませんでした。ページを再読み込みしてもう一度お試しください。",
         "Who may comment": "コメントできる人",
-        "New comment on “:title” waits for approval": "「:title」に承認待ちの新しいコメントがあります"
+        "New comment on “:title” waits for approval": "「:title」に承認待ちの新しいコメントがあります",
+        ":name commented on “:title”": ":nameさんが「:title」にコメントしました"
     }
 }

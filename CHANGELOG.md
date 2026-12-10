@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Notifications: proposers hear when a publisher approves or turns down their change (`pages.change_reviewed`), and authors hear when a comment shows on their post (`comments.on_mine`, in the admin by default). Anyone can switch on **One email a day** under Admin → Notifications to get their notification emails as one daily digest (`notifications:digest`, at `NOTIFICATIONS_DIGEST_AT`, 08:00 by default); security notices still email straight away.
+
 ## [1.2.0] - 2026-12-10
 
 Multi-site, finished.

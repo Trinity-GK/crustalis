@@ -353,7 +353,7 @@ pub async fn notice_two_factor_disabled(event: Event<TwoFactorDisabled>) {
 }
 
 /// Where staff edit `page` in the admin.
-fn edit_url(page: &Page) -> String {
+pub(crate) fn edit_url(page: &Page) -> String {
     match content_types::of(page).key {
         "page" => format!("/admin/pages/{}/edit", page.id),
         key => format!("/admin/content/{key}/{}/edit", page.id),

@@ -7,6 +7,7 @@ use serde_json::json;
 
 use crate::http::handlers::admin::pages;
 use crate::models::{Conflict, Page as CmsPage, PageChange, PagePolicy, User};
+use crate::notices::{self, Audience, Notice};
 use crate::support::audit::Entry;
 
 pub async fn store(Authenticated(user): Authenticated<User>, change: PageChange) -> laravel::Result<Redirect> {
@@ -27,6 +28,20 @@ pub async fn store(Authenticated(user): Authenticated<User>, change: PageChange)
         .with(json!({ "locale": locale, "author": author }))
         .record()
         .await;
+
+    if let Some(author) = author {
+        notices::send(
+            Notice::new(
+                notices::CHANGE_REVIEWED,
+                Audience::User(author),
+                "Your change to “:title” was approved and published",
+            )
+            .with("title", &page.title)
+            .link(crate::listeners::edit_url(&page))
+            .by(Some(user.id)),
+        )
+        .await;
+    }
 
     inertia::flash("toast", "Changes approved and published.")?;
 

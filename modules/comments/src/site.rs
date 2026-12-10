@@ -10,7 +10,7 @@ use laravel::validation::{InvalidInput, invalid};
 
 use crate::mail::NewCommentEmail;
 use crate::models::{Comment, CommentView, Status};
-use crate::{CommentPublished, MODERATE, NEW_COMMENT, guests_allowed, open};
+use crate::{CommentPublished, MODERATE, NEW_COMMENT, ON_MINE, guests_allowed, open};
 use cms_kernel::models::{Page, User};
 use cms_kernel::modules::settings;
 use cms_kernel::notices::{self, Audience, Channel, Notice};
@@ -133,6 +133,23 @@ pub async fn publish(comment: &Comment) {
         page_id: comment.page_id,
         comment: comment.view(),
     });
+
+    // The author hears about it once it shows, not about comments still waiting or marked spam.
+    let page = match Page::on_site().find(comment.page_id).await {
+        Ok(Some(page)) => page,
+        Ok(None) => return,
+        Err(error) => return laravel::report(error),
+    };
+    if let Some(author) = page.author_id {
+        notices::send(
+            Notice::new(ON_MINE, Audience::User(author), ":name commented on “:title”")
+                .with("name", &comment.name)
+                .with("title", &page.title)
+                .link("/admin/comments?status=approved")
+                .by(comment.user_id),
+        )
+        .await;
+    }
 }
 
 fn guest(input: &NewComment) -> laravel::Result<(String, String)> {
