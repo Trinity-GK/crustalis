@@ -48,6 +48,12 @@ pub enum Kind {
     Choice {
         options: &'static [(&'static str, &'static str)],
     },
+    /// One of the `(value, label)` pairs `options` returns when asked, for lists that depend on the
+    /// build or the database. Labels are shown as they are, so translate them in `options`. The
+    /// default is always accepted, so the form saves before the list has anything in it.
+    ChoiceFrom {
+        options: fn() -> Vec<(String, String)>,
+    },
 }
 
 impl Setting {
@@ -94,6 +100,16 @@ impl Setting {
         Self::new(key, label, Kind::Choice { options }, default)
     }
 
+    /// One of what `options` returns when the form is drawn or saved; `default` until someone chooses.
+    pub const fn choice_from(
+        key: &'static str,
+        label: &'static str,
+        options: fn() -> Vec<(String, String)>,
+        default: &'static str,
+    ) -> Self {
+        Self::new(key, label, Kind::ChoiceFrom { options }, default)
+    }
+
     pub const fn default(self, value: &'static str) -> Self {
         Self { default: value, ..self }
     }
@@ -132,6 +148,12 @@ impl Setting {
                 Some(chosen) if options.iter().any(|(option, _)| *option == chosen) => Ok(chosen.to_owned()),
                 _ => Err("Choose one of the options."),
             },
+            Kind::ChoiceFrom { options } => match value.as_str() {
+                Some(chosen) if chosen == self.default || options().iter().any(|(option, _)| option == chosen) => {
+                    Ok(chosen.to_owned())
+                }
+                _ => Err("Choose one of the options."),
+            },
         }
     }
 
@@ -151,7 +173,7 @@ impl Setting {
             Kind::LongText { max } => ("longText", None, Some(max as i64)),
             Kind::Toggle => ("toggle", None, None),
             Kind::Number { min, max } => ("number", Some(min), Some(max)),
-            Kind::Choice { .. } => ("choice", None, None),
+            Kind::Choice { .. } | Kind::ChoiceFrom { .. } => ("choice", None, None),
         };
         let options = match self.kind {
             Kind::Choice { options } => options
@@ -160,6 +182,10 @@ impl Setting {
                     value: (*value).to_owned(),
                     label: i18n::trans(label),
                 })
+                .collect(),
+            Kind::ChoiceFrom { options } => options()
+                .into_iter()
+                .map(|(value, label)| SettingOption { value, label })
                 .collect(),
             _ => Vec::new(),
         };
@@ -313,5 +339,17 @@ mod tests {
         assert_eq!(size.default, "s");
         assert_eq!(size.accept(&json!("l")), Ok("l".to_owned()));
         assert!(size.accept(&json!("xl")).is_err());
+
+        fn colours() -> Vec<(String, String)> {
+            vec![("red".to_owned(), "Red".to_owned())]
+        }
+        let colour = Setting::choice_from("colour", "Colour", colours, "blue");
+        assert_eq!(colour.accept(&json!("red")), Ok("red".to_owned()));
+        assert_eq!(
+            colour.accept(&json!("blue")),
+            Ok("blue".to_owned()),
+            "the default, though not listed"
+        );
+        assert!(colour.accept(&json!("green")).is_err());
     }
 }

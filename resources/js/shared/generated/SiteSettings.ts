@@ -2,10 +2,6 @@
 
 export type SiteSettings = { siteName: string, tagline: string, contactEmail: string, footerText: string, 
 /**
- * The font for body text and headings: an alias from `vite.config.ts`'s `fonts`, or `system`.
- */
-bodyFont: string, headingFont: string, 
-/**
  * Refuse to publish while the content checks find errors, rather than asking (see
  * `support::content_checks`).
  */

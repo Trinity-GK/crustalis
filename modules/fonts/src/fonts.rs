@@ -3,16 +3,22 @@
 //! `public/build/fonts-manifest.json` after a build, `public/fonts-manifest.dev.json` while Vite
 //! runs. This reads it, the way Laravel PHP's `@fonts` directive does: the root views link the font
 //! CSS, preload only the fonts in use, and point `--font-body` / `--font-heading` at the families
-//! chosen in Settings. Without a manifest (fonts not built yet), pages use system fonts.
+//! chosen under Admin → Settings → Fonts. Without a manifest (fonts not built yet), pages use system
+//! fonts.
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use laravel::config::Section;
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
-use crate::config::cms::Cms;
+use cms_kernel::config::cms::Cms;
+use cms_kernel::modules::settings;
+use laravel::http::{Next, middleware};
+use laravel::prelude::*;
+use laravel::view;
+
+use crate::FontsEnabled;
 
 /// The settings value meaning "the visitor's system font".
 pub const SYSTEM: &str = "system";
@@ -54,8 +60,7 @@ struct Family {
 }
 
 /// A font admins can choose.
-#[derive(Clone, Serialize, TS)]
-#[ts(export)]
+#[derive(Clone)]
 pub struct FontChoice {
     pub alias: String,
     pub family: String,
@@ -142,6 +147,19 @@ pub fn head(body: &str, heading: &str) -> Option<FontsHead> {
         preloads,
         variables,
     })
+}
+
+/// Shares the font tags the root views put in `<head>`, for the fonts chosen in Settings.
+#[middleware]
+pub async fn share_fonts(request: Request, next: Next) -> laravel::Result<Response> {
+    if laravel::config().section::<FontsEnabled>().enabled {
+        let chosen = settings::of("fonts".to_owned()).await?;
+        if let Some(head) = head(chosen.text("body"), chosen.text("heading")) {
+            view::share("fonts", head);
+        }
+    }
+
+    Ok(next.run(request).await)
 }
 
 /// Aliases end up inside a `<style>` tag, so only plain slugs are accepted.

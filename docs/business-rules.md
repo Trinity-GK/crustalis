@@ -262,7 +262,8 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 ## Fonts
 
 - **FONT-1** Fonts are served from this site (or `ASSET_URL`), never from Google or another font service at runtime, and pages preload only the fonts in use. The font variables are set in a `<style>` trusted by the CSP's nonce, so the policy isn't loosened.
-- **FONT-2** Admins choose the body font from the built families or the system font, and the heading font from the built families or the body font. Other values are refused; leaving the fonts out of a settings save keeps the current choice, and a stored font that's no longer built doesn't block saving other settings.
+- **FONT-2** Admins choose the body font from the built families or the system font, and the heading font from the built families or the body font, under Settings → Fonts (the fonts module). Other values are refused, except the defaults (Inter and Lora), which are always accepted; a stored font that's no longer built reads as the default.
+- **FONT-3** Without the fonts module, or with `FONTS_ENABLED=false`, pages link no fonts and use the visitor's system fonts. Upgrading keeps each site's chosen fonts.
 
 ## Menus
 

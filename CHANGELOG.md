@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Self-hosted fonts are the **fonts** module, installed by default and in the `blog` and `site` presets: the body and heading fonts move from Admin → Settings to Admin → Settings → Fonts, and each site keeps its choice. `FONTS_ENABLED=false`, or removing the module, gives pages the visitor's system fonts.
+- Module settings can offer choices that depend on the build or the database: `Setting::choice_from(key, label, options, default)`.
 - The public site can use one of seven UI kits: shadcn-vue (still the default), Reka UI, Nuxt UI, PrimeVue, Vuetify, plain Tailwind, or none. `npm run setup` asks; `npm run ui:list` and `npm run ui:set <kit>` switch later. Every kit has the same components, so pages and modules work with any of them. The admin keeps Nuxt UI (docs/features/ui-kits.md).
 - Email delivery in the admin: Admin → Settings → Email delivery picks Resend, Postmark, Mailgun, SendGrid, Brevo or an SMTP server, stores its key encrypted, and sends a test email, without editing `.env` or redeploying. Until one is saved, email goes out as `MAIL_MAILER` says, as before (docs/features/email-delivery.md).
 - Menus are the **menus** module, installed by default and in the `blog` and `site` presets: Admin → Menus, the site's header and footer links and the `menus_get` tool work as before, and `MENUS_ENABLED=false` switches them off (the header then shows a Home link). The site layout reads them from the shared prop `modules.menus` instead of `menus`.
@@ -14,6 +16,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ### Upgrade notes
 
+- Keep `fonts` in `cms.modules.json` (new installs and the `blog` and `site` presets have it) to keep your fonts; its migration moves the stored choice. `SiteSettings` loses `body_font` and `heading_font` (read `cms_kernel::modules::settings::of("fonts")`, keys `body` and `heading`), `support::fonts` moved to `cms_module_fonts::fonts`, and the `share_fonts` middleware is the module's.
 - The site's UI components moved from `resources/js/site/components/ui/` to `resources/js/site/ui/shadcn/`. Imports of `@/site/components/ui/…` keep working; move any shadcn-vue components you added there too, and keep `cms.ui.json` (it says `shadcn`). The Dockerfile copies `cms.ui.json`: add it if yours is customised.
 - Keep `menus`, `search` and `consent` in `cms.modules.json` (new installs and `npm run module:preset blog` or `site` have it) to keep your menus. The `menu_items` table and the `menus.manage` permission are unchanged.
 - Code that read the `menus` shared prop reads `modules.menus`; `Permission::MenusManage` is deprecated in favour of `cms_module_menus::MANAGE` (the same key); `MenuItem` and `support::menus::for_site` moved to `cms_module_menus::{models::MenuItem, site::for_site}`. `Can.manage_menus` is gone; check `auth.permissions.includes('menus.manage')`.

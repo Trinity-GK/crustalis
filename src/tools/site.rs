@@ -62,7 +62,7 @@ pub const TOOLS: &[Tool] = &[
     Tool {
         name: "settings_get",
         title: "Read the site settings",
-        description: "The site's settings from Admin → Settings: name, tagline, contact address, footer, fonts and publishing rules.",
+        description: "The site's settings from Admin → Settings: name, tagline, contact address, footer and publishing rules.",
         input: r#"{"type":"object","properties":{}}"#,
         effect: Effect::Read,
         permission: Some(Permission::SettingsManage),

@@ -1,0 +1,10 @@
+{
+    "messages": {
+        "Fonts": "フォント",
+        "Body font": "本文のフォント",
+        "Heading font": "見出しのフォント",
+        "System font": "システムフォント",
+        "Same as body text": "本文と同じ",
+        "The families in vite.config.ts, downloaded when the site is built (npm run build).": "vite.config.ts に書かれたフォントで、サイトのビルド時 (npm run build) にダウンロードされます。"
+    }
+}

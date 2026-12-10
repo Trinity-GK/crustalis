@@ -1,15 +1,25 @@
 //! Self-hosted fonts: the root views link the built font CSS, preload only the fonts in use, and
-//! point the CSS variables at the fonts chosen in Settings. Tests read tests/fixtures/fonts-manifest.json.
+//! point the CSS variables at the fonts chosen under Admin → Settings → Fonts. Tests read
+//! tests/fixtures/fonts-manifest.json.
 
 use app::models::User;
+use laravel::db::{self, values};
+
+#[allow(dead_code)]
+#[path = "../database/migrations/2026_12_24_000001_move_font_settings.rs"]
+mod migration;
 use laravel::testing::prelude::*;
 
 async fn admin() -> laravel::Result<User> {
     User::factory().admin().with_two_factor().create().await
 }
 
-fn settings(body_font: &str, heading_font: &str) -> serde_json::Value {
-    json!({ "site_name": "Acme", "body_font": body_font, "heading_font": heading_font })
+fn fonts(body: &str, heading: &str) -> serde_json::Value {
+    json!({ "values": { "body": body, "heading": heading } })
+}
+
+fn switched_off() -> Application {
+    app::testing::configure().with_env("FONTS_ENABLED", "false").create()
 }
 
 fn behind_a_cdn() -> Application {
@@ -39,9 +49,9 @@ async fn font_1_pages_load_the_chosen_fonts_from_this_site(app: Application) {
 async fn font_2_admins_choose_the_fonts_and_only_those_are_preloaded(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
 
-    app.put("/admin/settings")
+    app.put("/admin/settings/modules/fonts")
         .acting_as(&admin)
-        .json(settings("lora", "system"))
+        .json(fonts("lora", "system"))
         .await
         .assert_redirect();
 
@@ -50,13 +60,13 @@ async fn font_2_admins_choose_the_fonts_and_only_those_are_preloaded(app: Applic
     assert!(!html.contains("--font-heading"), "headings follow the body font");
     assert!(html.contains("lora-TEST.woff2") && !html.contains("inter-TEST.woff2"));
 
-    app.get("/admin/settings")
+    app.get("/admin/settings/modules/fonts")
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .has_count("fonts", 2)
-        .equals("fonts.0", json!({ "alias": "inter", "family": "Inter" }))
-        .equals("settings.bodyFont", "lora");
+        .has_count("fields.0.options", 3)
+        .equals("fields.0.options.1", json!({ "value": "inter", "label": "Inter" }))
+        .equals("values.body", "lora");
 
     Ok(())
 }
@@ -65,29 +75,43 @@ async fn font_2_admins_choose_the_fonts_and_only_those_are_preloaded(app: Applic
 async fn font_3_only_configured_fonts_are_accepted(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
 
-    app.put("/admin/settings")
+    app.put("/admin/settings/modules/fonts")
         .acting_as(&admin)
-        .json(settings("comic-sans", "inter"))
+        .json(fonts("comic-sans", "inter"))
         .await
-        .assert_invalid(&["body_font"]);
-    app.put("/admin/settings")
+        .assert_invalid(&["values.body"]);
+    app.put("/admin/settings/modules/fonts")
         .acting_as(&admin)
-        .json(settings("inter", "</style><script>"))
+        .json(fonts("inter", "</style><script>"))
         .await
-        .assert_invalid(&["heading_font"]);
+        .assert_invalid(&["values.heading"]);
 
-    // Leaving the fonts out keeps the current choice.
-    app.put("/admin/settings")
-        .acting_as(&admin)
-        .json(json!({ "site_name": "Acme" }))
-        .await
-        .assert_redirect();
-    app.get("/admin/settings")
-        .acting_as(&admin)
-        .await
-        .assert_inertia()
-        .equals("settings.bodyFont", "inter")
-        .equals("settings.headingFont", "lora");
+    Ok(())
+}
+
+#[laravel::test(app = switched_off)]
+async fn font_5_switched_off_pages_use_system_fonts(app: Application) {
+    let html = app.get("/login").await.assert_ok().text();
+
+    assert!(!html.contains("fonts-TEST.css") && !html.contains("--font-body"), "{html}");
+}
+
+#[laravel::test]
+async fn font_6_a_site_keeps_the_fonts_it_chose_in_the_core_settings(app: Application) -> laravel::Result<()> {
+    // What 1.3 stored, before the fonts were a module: moved by the module's migration.
+    db::table("settings")
+        .filter(db::col("key").like("fonts.%"))
+        .delete()
+        .await?;
+    db::table("settings")
+        .insert(values! { site_id: 1, key: "body_font", value: "lora", updated_at: 0 })
+        .await?;
+    migration::move_core_settings().await?;
+
+    let html = app.get("/login").await.assert_ok().text();
+    assert!(html.contains("--font-body: var(--font-lora);"));
+    app.assert_database_missing("settings", json!({ "key": "body_font" }))
+        .await;
 
     Ok(())
 }

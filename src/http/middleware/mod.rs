@@ -11,7 +11,6 @@ use crate::http::precognition::{self, is_precognitive};
 use crate::models::{Permission, User};
 use crate::support::i18n::Bundle;
 use crate::support::image_providers::ImageConfig;
-use crate::support::{fonts, settings};
 use crate::support::{realtime, turnstile};
 
 pub use handle_inertia_requests::HandleInertiaRequests;
@@ -170,18 +169,6 @@ pub async fn ensure_account_is_active(
         return Ok(Redirect::to("/login")
             .with("status", "Your session viewing the site as a customer has ended.")
             .into_response());
-    }
-
-    Ok(next.run(request).await)
-}
-
-/// The font tags the root views put in `<head>` (see `support::fonts`), for the fonts chosen in
-/// Settings.
-#[middleware]
-pub async fn share_fonts(request: Request, next: Next) -> laravel::Result<Response> {
-    let site = settings::current().await?;
-    if let Some(head) = fonts::head(&site.body_font, &site.heading_font) {
-        view::share("fonts", head);
     }
 
     Ok(next.run(request).await)

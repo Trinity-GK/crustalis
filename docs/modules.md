@@ -1,6 +1,6 @@
 # Modules
 
-A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (SEO and others as modules; menus, search and consent moved in 1.4) is in the [roadmap](roadmap.md#14-provisional-features-become-modules).
+A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (SEO and others as modules; menus, search, consent and fonts moved in 1.4) is in the [roadmap](roadmap.md#14-provisional-features-become-modules).
 
 ```shell
 npm run module:list              # what's in modules/, and what's installed
@@ -61,6 +61,7 @@ npm run module:search gallery                       # modules listed in modules.
 | `menus` | The site's main and footer menus, edited under Admin → Menus | [Menus](features/menus.md) |
 | `search` | Site search at `/search` and the header's magnifier | [Search](features/search.md) |
 | `consent` | Third-party scripts behind a consent banner, under Admin → Settings → Scripts | [Third-party scripts](features/third-party-scripts.md) |
+| `fonts` | Self-hosted web fonts, chosen under Admin → Settings → Fonts | [Frontend: fonts](frontend.md#fonts) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
 ## What's in a module
@@ -168,7 +169,7 @@ let settings = cms_kernel::modules::settings::of("reviews".to_owned()).await?;
 let per_page = settings.number("per_page");
 ```
 
-The core draws the form from these declarations ([src/modules/settings.rs](../src/modules/settings.rs)) and checks every value against them when it's saved: text and long text up to 255 and 5,000 characters, numbers in their range, choices from their list. Values are stored in the `settings` table as `<module>.<key>`; until someone saves one, and when a saved value no longer fits (a narrowed range), the default applies. Labels, help and option names are translated like the permission labels.
+The core draws the form from these declarations ([src/modules/settings.rs](../src/modules/settings.rs)) and checks every value against them when it's saved: text and long text up to 255 and 5,000 characters, numbers in their range, choices from their list. For a list that depends on the build or the database, `Setting::choice_from("body", "Body font", fonts_on_offer, "inter")` asks `fonts_on_offer` (a `fn() -> Vec<(String, String)>`) each time, and always accepts the default (the fonts module does this). Values are stored in the `settings` table as `<module>.<key>`; until someone saves one, and when a saved value no longer fits (a narrowed range), the default applies. Labels, help and option names are translated like the permission labels.
 
 ### Checks
 

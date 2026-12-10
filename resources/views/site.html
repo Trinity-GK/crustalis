@@ -18,7 +18,7 @@
         {#- Tags from switched-on modules (`Module::head`), such as the web app manifest. -#}
         {{ module_head.site | safe }}
 
-        {#- Self-hosted fonts (src/support/fonts.rs): only the ones in use are preloaded. -#}
+        {#- Self-hosted fonts (modules/fonts): only the ones in use are preloaded. -#}
         {% if fonts is defined %}
         {% for preload in fonts.preloads %}
         <link rel="preload" href="{{ preload.url }}" as="font" type="{{ preload.type }}" crossorigin>

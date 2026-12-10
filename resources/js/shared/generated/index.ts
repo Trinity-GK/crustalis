@@ -27,7 +27,6 @@ export type * from './ContentType';
 export type * from './CspReport';
 export type * from './EditableMenuItem';
 export type * from './FailedJob';
-export type * from './FontChoice';
 export type * from './Form';
 export type * from './FormField';
 export type * from './FormFieldKind';

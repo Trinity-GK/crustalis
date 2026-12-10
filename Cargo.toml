@@ -28,6 +28,7 @@ default-members = [
     "modules/menus",
     "modules/search",
     "modules/consent",
+    "modules/fonts",
 ]
 
 [workspace.package]
@@ -133,6 +134,7 @@ cms-module-notifications = { path = "modules/notifications" }
 cms-module-menus = { path = "modules/menus" }
 cms-module-search = { path = "modules/search" }
 cms-module-consent = { path = "modules/consent" }
+cms-module-fonts = { path = "modules/fonts" }
 # modules-end
 
 [dev-dependencies]

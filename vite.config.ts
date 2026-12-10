@@ -67,7 +67,7 @@ export default defineConfig({
             detectTls: false,
             // Fonts are downloaded at build time and served from /build like any asset: no requests
             // to Google at runtime, and the CSP stays 'self'. Admins pick the site's body and heading
-            // fonts from these in Settings (src/support/fonts.rs). Add families with google(),
+            // fonts from these under Settings → Fonts (modules/fonts). Add families with google(),
             // bunny(), fontsource() or local() from 'laravel-vite-plugin/fonts'.
             fonts: [
                 google('Inter', { weights: [400, 500, 600, 700], preload: [{ weight: 400 }, { weight: 600 }] }),

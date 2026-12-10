@@ -63,9 +63,9 @@ Handlers call `inertia::flash("toast", "Page saved.")`; the admin shows it as a 
 
 Fonts are self-hosted, like `@nuxt/fonts`: the families in `vite.config.ts` (`fonts: [google('Inter', …), google('Lora', …)]`, from `laravel-vite-plugin/fonts`; also `bunny()`, `fontsource()` and `local()`) are downloaded during the build and served from `/build` with the other assets. Browsers never contact Google, and the CSP stays `font-src 'self'`. The plugin also generates metric-matched fallback faces, so text doesn't jump when the font arrives.
 
-Admins choose the body and heading fonts in Settings (or "System font"). [fonts.rs](../src/support/fonts.rs) reads the plugin's manifest and puts in `<head>` the font CSS, preloads for only the fonts in use, and `--font-body` / `--font-heading` in a nonce'd `<style>`. The site's `--font-sans` and headings use those variables; the admin uses the body font. Without built fonts, pages use system fonts.
+The **fonts** module (installed by default) uses them: admins choose the body and heading fonts under Admin → Settings → Fonts (or "System font"). Its [fonts.rs](../modules/fonts/src/fonts.rs) reads the plugin's manifest and puts in `<head>` the font CSS, preloads for only the fonts in use, and `--font-body` / `--font-heading` in a nonce'd `<style>`. The site's `--font-sans` and headings use those variables; the admin uses the body font. Without built fonts, with `FONTS_ENABLED=false` or without the module (`npm run module:remove fonts`), pages use system fonts; remove the families from `vite.config.ts` too, so the build stops downloading them.
 
-To add a family: add it to `fonts` in `vite.config.ts` and rebuild; it appears in Settings. Large scripts like Japanese (`google('Noto Sans JP', { subsets: ['japanese'] })`) download many files; Japanese text otherwise falls back to the visitor's system fonts.
+To add a family: add it to `fonts` in `vite.config.ts` and rebuild; it appears under Settings → Fonts. Large scripts like Japanese (`google('Noto Sans JP', { subsets: ['japanese'] })`) download many files; Japanese text otherwise falls back to the visitor's system fonts.
 
 ## Icons
 
