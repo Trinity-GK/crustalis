@@ -157,3 +157,18 @@ function png(width: number, height: number): Buffer {
         chunk('IEND', Buffer.alloc(0)),
     ]);
 }
+
+test('modules with several screens get one sidebar entry with a submenu', async ({ page }) => {
+    await page.goto(`${ADMIN_URL}/admin/not-found`);
+    const sidebar = page.getByRole('navigation').first();
+
+    // Open on the page shown: the redirects module's two screens sit under one entry.
+    await expect(sidebar.getByRole('link', { name: '404 log', exact: true })).toBeVisible();
+    await sidebar.getByRole('link', { name: 'Redirects', exact: true }).click();
+    await expect(page).toHaveURL(`${ADMIN_URL}/admin/redirects`);
+
+    // Modules can also file an entry under the core's groups, such as System.
+    await sidebar.getByRole('button', { name: 'System' }).click();
+    await sidebar.getByRole('link', { name: 'Audit log', exact: true }).click();
+    await expect(page).toHaveURL(`${ADMIN_URL}/admin/audit`);
+});
