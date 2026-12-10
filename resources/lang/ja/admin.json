@@ -478,5 +478,9 @@
     "Off, the editor asks before publishing a page whose checks found errors.": "オフの場合、チェックでエラーが見つかったページを公開する前に確認します。",
     "Publish anyway": "このまま公開する",
     "Publish with errors?": "エラーがあるまま公開しますか？",
-    "The checks found :count errors. Visitors will see the page as it is.": "チェックで :count 件のエラーが見つかりました。訪問者には今のままのページが表示されます。"
+    "The checks found :count errors. Visitors will see the page as it is.": "チェックで :count 件のエラーが見つかりました。訪問者には今のままのページが表示されます。",
+    "A change waits for review": "レビュー待ちの変更がある",
+    "A scheduled page of mine went live": "自分が予約したページが公開された",
+    "My password was changed": "自分のパスワードが変更された",
+    "Two-factor sign-in was turned off for my account": "自分のアカウントの二要素認証がオフになった"
 }

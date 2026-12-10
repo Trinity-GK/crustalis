@@ -1,0 +1,371 @@
+//! The notifications module: who gets a notice, where, in which language, and each person's choices.
+
+use app::events::{PageWentLive, PasswordChanged};
+use app::models::{Page, PageChange, Permission, User};
+use app::modules::Module;
+use app::modules::comments::mail::NewCommentEmail;
+use app::modules::notifications::MODULE;
+use app::modules::notifications::delivery::{NoticeEmail, NotificationsChanged};
+use app::modules::notifications::models::{Notification, NotificationChoice};
+use app::notices::{self, Audience, Notice};
+use app::testing::{staff_with, with_module};
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
+use laravel::{broadcast, mail};
+
+fn change(title: &str) -> Notice {
+    Notice::new(
+        notices::CHANGE_PROPOSED,
+        Audience::Permission(Permission::PagesPublish),
+        "A change to “:title” waits for review",
+    )
+    .with("title", title)
+    .link("/admin/pages/1/edit")
+}
+
+async fn new_publisher() -> laravel::Result<User> {
+    staff_with(&["admin.access", "pages.view", "pages.publish"]).await
+}
+
+async fn notifications_of(user: &User) -> laravel::Result<Vec<Notification>> {
+    Notification::query()
+        .filter(Notification::user_id.eq(user.id))
+        .get()
+        .await
+}
+
+#[laravel::test]
+async fn notifications_1_staff_who_may_act_get_it_in_the_app_and_by_email(_app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let broadcasts = broadcast::fake();
+    let publisher = new_publisher().await?;
+    let author = new_publisher().await?;
+    let viewer = staff_with(&["admin.access", "pages.view"]).await?;
+
+    notices::send(change("About").by(Some(author.id))).await;
+
+    let mine = notifications_of(&publisher).await?;
+    assert_eq!(mine.len(), 1);
+    assert_eq!(mine[0].view("en").text, "A change to “About” waits for review");
+    // Whoever proposed it, and staff who can't publish, hear nothing.
+    assert!(notifications_of(&author).await?.is_empty());
+    assert!(notifications_of(&viewer).await?.is_empty());
+
+    mail.assert_queued_times::<NoticeEmail>(1);
+    mail.assert_queued_where::<NoticeEmail>(|queued| {
+        queued.has_to(&publisher.email)
+            && queued.mailable().text == "A change to “About” waits for review"
+            && queued.mailable().url.as_deref().is_some_and(|url| url.ends_with("/admin/pages/1/edit"))
+    });
+    broadcasts
+        .assert_broadcasted_where::<NotificationsChanged>(|event| {
+            event.channels == [format!("private-notifications.{}", publisher.id)] && event.payload["unread"] == 1
+        });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_2_the_bell_shows_them_in_the_readers_language(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let mut publisher = new_publisher().await?;
+    update!(publisher { locale: Some("ja".to_owned()) }).await?;
+
+    notices::send(change("About")).await;
+
+    app.get("/admin/notifications/summary")
+        .acting_as(&publisher)
+        .await
+        .assert_ok()
+        .assert_json_path("unread", 1)
+        .assert_json_path("latest.0.text", "「About」の変更がレビューを待っています")
+        .assert_json_path("latest.0.read", false);
+    app.get("/admin/notifications")
+        .acting_as(&publisher)
+        .await
+        .assert_inertia()
+        .component("admin/notifications/Index")
+        .equals("unread", 1)
+        .equals("notifications.data.0.text", "「About」の変更がレビューを待っています");
+
+    // Customers never open the admin.
+    let customer = User::factory().create().await?;
+    app.get("/admin/notifications/summary")
+        .acting_as(&customer)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_3_opening_one_marks_it_read_and_goes_where_it_points(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let publisher = new_publisher().await?;
+    let other = new_publisher().await?;
+    notices::send(change("About")).await;
+    let notification = &notifications_of(&publisher).await?[0];
+
+    app.get(format!("/admin/notifications/{}", notification.id))
+        .acting_as(&publisher)
+        .await
+        .assert_redirect_to("/admin/pages/1/edit");
+    assert!(notification.fresh().await?.unwrap().read_at.is_some());
+
+    // Someone else's is a 404.
+    let theirs = &notifications_of(&other).await?[0];
+    app.get(format!("/admin/notifications/{}", theirs.id))
+        .acting_as(&publisher)
+        .await
+        .assert_not_found();
+
+    // A stored address elsewhere is never followed.
+    let elsewhere = create!(Notification::factory() { user_id: publisher.id, url: Some("https://evil.example/x".to_owned()) })
+        .await?;
+    app.get(format!("/admin/notifications/{}", elsewhere.id))
+        .acting_as(&publisher)
+        .await
+        .assert_redirect_to("/admin/notifications");
+
+    // "Mark all as read" covers the rest.
+    create!(Notification::factory() { user_id: publisher.id }).await?;
+    app.post("/admin/notifications/read")
+        .acting_as(&publisher)
+        .await
+        .assert_redirect();
+    assert!(notifications_of(&publisher).await?.iter().all(|row| row.read_at.is_some()));
+    assert!(notifications_of(&other).await?.iter().all(|row| row.read_at.is_none()));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_4_each_person_chooses_per_kind_and_channel(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let publisher = new_publisher().await?;
+
+    app.put("/admin/notifications/choices")
+        .acting_as(&publisher)
+        .json(json!({ "choices": {
+            "pages.change_proposed": { "in_app": false, "mail": false },
+            "account.password_changed": { "in_app": false, "mail": false },
+            "nobody.declared_this": { "in_app": true },
+        } }))
+        .await
+        .assert_redirect();
+
+    notices::send(change("About")).await;
+    assert!(notifications_of(&publisher).await?.is_empty());
+    mail.assert_not_sent::<NoticeEmail>();
+    assert_eq!(mail.queued::<NoticeEmail>().len(), 0);
+
+    // Security notices email whatever was chosen.
+    app::emit!(PasswordChanged { user_id: publisher.id });
+    mail.assert_queued_where::<NoticeEmail>(|queued| queued.has_to(&publisher.email));
+    assert!(notifications_of(&publisher).await?.is_empty());
+
+    // Only declared kinds and switchable channels are stored.
+    let stored: Vec<(String, String)> = NotificationChoice::query()
+        .filter(NotificationChoice::user_id.eq(publisher.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|choice| (choice.kind, choice.channel))
+        .collect();
+    assert_eq!(stored.len(), 3, "{stored:?}");
+    assert!(!stored.iter().any(|(kind, channel)| kind == "nobody.declared_this"
+        || (kind == "account.password_changed" && channel == "mail")));
+
+    app.get("/admin/notifications")
+        .acting_as(&publisher)
+        .await
+        .assert_inertia()
+        .satisfies("choices", |choices: Vec<serde_json::Value>| {
+            choices.iter().any(|choice| {
+                choice["key"] == "pages.change_proposed" && choice["in_app"] == false && choice["mail"] == false
+            }) && choices
+                .iter()
+                .any(|choice| choice["key"] == "account.password_changed" && choice["mail"] == true)
+        });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_5_account_notices_reach_customers_by_email_only(_app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let customer = User::factory().create().await?;
+
+    app::emit!(PasswordChanged { user_id: customer.id });
+
+    mail.assert_queued_where::<NoticeEmail>(|queued| {
+        queued.has_to(&customer.email) && !queued.mailable().staff && queued.mailable().text.starts_with("Your password was changed")
+    });
+    assert!(notifications_of(&customer).await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_6_the_kernel_sends_notices_for_changes_and_scheduled_pages(_app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let publisher = new_publisher().await?;
+    let author = User::factory().editor().with_two_factor().create().await?;
+    let page = create!(Page::factory() { title: "Prices", author_id: Some(author.id) }).await?;
+
+    create!(PageChange {
+        page_id: page.id,
+        locale: "en",
+        user_id: Some(author.id),
+        title: "Prices 2027",
+        slug: "prices",
+        body: "New prices",
+    })
+    .await?;
+    let mine = notifications_of(&publisher).await?;
+    assert_eq!(mine.len(), 1);
+    assert_eq!(mine[0].view("en").text, "A change to “Prices 2027” waits for review");
+    assert_eq!(mine[0].url.as_deref(), Some(format!("/admin/pages/{}/edit", page.id).as_str()));
+
+    app::emit!(PageWentLive { page: page.clone() });
+    let theirs = notifications_of(&author).await?;
+    assert!(theirs.iter().any(|row| row.view("en").text == "“Prices” went live as scheduled"));
+
+    Ok(())
+}
+
+async fn commented_post() -> laravel::Result<Page> {
+    Page::factory().published().post().create().await
+}
+
+fn guest_comment(page: &Page) -> serde_json::Value {
+    let issued = laravel::now().timestamp().as_second() - 10;
+    json!({
+        "page_id": page.id,
+        "name": "Ada",
+        "email": "ada@example.com",
+        "body": "Nice post",
+        "form_token": laravel::crypt::encrypt_string(&issued.to_string()).unwrap(),
+    })
+}
+
+#[laravel::test]
+async fn notifications_7_modules_that_email_themselves_send_one_email_as_chosen(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let moderator = staff_with(&["admin.access", "comments.moderate"]).await?;
+    let post = commented_post().await?;
+
+    app.post("/comments").json(guest_comment(&post)).await.assert_redirect();
+
+    assert_eq!(notifications_of(&moderator).await?.len(), 1);
+    mail.assert_queued_times::<NewCommentEmail>(1);
+    mail.assert_not_sent::<NoticeEmail>();
+    assert_eq!(mail.queued::<NoticeEmail>().len(), 0);
+
+    // Switched off, the module's own email stops too.
+    create!(NotificationChoice {
+        user_id: moderator.id,
+        kind: "comments.new",
+        channel: "mail",
+        enabled: false,
+    })
+    .await?;
+    app.post("/comments").json(guest_comment(&post)).await.assert_redirect();
+    mail.assert_queued_times::<NewCommentEmail>(1);
+    assert_eq!(notifications_of(&moderator).await?.len(), 2);
+
+    Ok(())
+}
+
+fn with_reverb() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("BROADCAST_CONNECTION", "reverb"),
+            ("REVERB_APP_ID", "cms"),
+            ("REVERB_APP_KEY", "public-key"),
+            ("REVERB_APP_SECRET", "server-secret"),
+            ("REVERB_HOST", "reverb"),
+            ("REVERB_PORT", "8080"),
+            ("REVERB_PUBLIC_URL", "wss://ws.example.com"),
+        ])
+        .create()
+}
+
+#[laravel::test(app = with_reverb)]
+async fn notifications_8_only_the_owner_hears_their_bell(app: Application) -> laravel::Result<()> {
+    let owner = new_publisher().await?;
+    let other = new_publisher().await?;
+    let channel = format!("private-notifications.{}", owner.id);
+
+    app.post("/broadcasting/auth")
+        .form([("socket_id", "3.97"), ("channel_name", channel.as_str())])
+        .acting_as(&owner)
+        .await
+        .assert_ok();
+    app.post("/broadcasting/auth")
+        .form([("socket_id", "3.97"), ("channel_name", channel.as_str())])
+        .acting_as(&other)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_9_they_are_in_the_data_export_and_go_with_the_account(_app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let publisher = new_publisher().await?;
+    notices::send(change("About")).await;
+
+    let data = MODULE.personal_data(&publisher).await?.expect("there is some");
+    assert_eq!(data["notifications"][0]["text"], "A change to “About” waits for review");
+
+    MODULE.forget(&publisher).await?;
+    assert!(notifications_of(&publisher).await?.is_empty());
+    assert!(MODULE.personal_data(&publisher).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_10_old_read_ones_are_pruned(app: Application) -> laravel::Result<()> {
+    let publisher = new_publisher().await?;
+    let long_ago = laravel::now().minus(100_i64.days()).timestamp();
+    let old_read = create!(Notification::factory() {
+        user_id: publisher.id,
+        read_at: Some(long_ago),
+        created_at: long_ago,
+    })
+    .await?;
+    let old_unread = create!(Notification::factory() { user_id: publisher.id, created_at: long_ago }).await?;
+    let fresh = create!(Notification::factory() { user_id: publisher.id, read_at: Some(laravel::now().timestamp()) })
+        .await?;
+
+    app.command("notifications:prune").await.assert_exit_code(0);
+
+    assert!(old_read.fresh().await?.is_none());
+    assert!(old_unread.fresh().await?.is_some());
+    assert!(fresh.fresh().await?.is_some());
+
+    Ok(())
+}
+
+fn notifications_off() -> Application {
+    with_module("notifications", false).create()
+}
+
+#[laravel::test(app = notifications_off)]
+async fn notifications_11_the_module_can_be_switched_off(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let publisher = new_publisher().await?;
+
+    notices::send(change("About")).await;
+
+    assert!(notifications_of(&publisher).await?.is_empty());
+    app.get("/admin/notifications")
+        .acting_as(&publisher)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}

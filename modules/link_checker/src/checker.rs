@@ -98,6 +98,7 @@ pub struct Outcome {
 }
 
 pub async fn check_all() -> laravel::Result<Outcome> {
+    let broken_before = Link::broken().count().await?;
     let found = collect().await?;
     store(&found).await?;
 
@@ -146,9 +147,14 @@ pub async fn check_all() -> laravel::Result<Outcome> {
         result?;
     }
 
+    let broken = Link::broken().count().await?;
+    if broken > broken_before {
+        crate::notify_broken(broken).await;
+    }
+
     Ok(Outcome {
         links: links.len(),
-        broken: Link::broken().count().await? as usize,
+        broken: broken as usize,
     })
 }
 

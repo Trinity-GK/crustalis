@@ -1399,6 +1399,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-notifications"
+version = "1.0.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-previews"
 version = "1.0.0"
 dependencies = [
@@ -3420,6 +3433,7 @@ dependencies = [
  "cms-module-link_checker",
  "cms-module-mcp",
  "cms-module-newsletter",
+ "cms-module-notifications",
  "cms-module-previews",
  "cms-module-redirects",
  "cms-module-web_app",

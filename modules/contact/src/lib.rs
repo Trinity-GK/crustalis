@@ -32,6 +32,28 @@ pub struct Contact;
 /// in every role, so grants carry over.
 pub const READ: Permission = Permission::Module("contact.read");
 
+/// A message arrived in the inbox, from the contact form or a form builder form. The addresses in
+/// the site's settings (or the form's) are emailed anyway, so staff get it in the app by default.
+pub const NEW_MESSAGE: &str = "contact.message";
+
+const NOTICES: &[cms_kernel::notices::Kind] =
+    &[
+        cms_kernel::notices::Kind::new(NEW_MESSAGE, "A new message in the inbox")
+            .defaults(&[cms_kernel::notices::Channel::InApp]),
+    ];
+
+/// Tells staff who read the inbox about `message`.
+pub async fn notify(message: &ContactMessage) {
+    use cms_kernel::notices::{self, Audience, Notice};
+
+    notices::send(
+        Notice::new(NEW_MESSAGE, Audience::Permission(READ), "New message from :name")
+            .with("name", &message.name)
+            .link(format!("/admin/messages/{}", message.id)),
+    )
+    .await;
+}
+
 #[derive(Debug, Clone, Section)]
 pub struct ContactConfig {
     /// Whether `/contact` and Admin → Messages are served.
@@ -46,6 +68,10 @@ pub fn enabled() -> bool {
 impl Module for Contact {
     fn name(&self) -> &'static str {
         "contact"
+    }
+
+    fn notices(&self) -> &'static [cms_kernel::notices::Kind] {
+        NOTICES
     }
 
     fn enabled(&self, config: &Config) -> bool {

@@ -11,6 +11,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 - The Atom feeds (`/feed.xml` and each tag's) are now the `feeds` module, installed by default and in the `blog` and `site` presets. Switch them off with `FEEDS_ENABLED=false`.
 - `IMAGE_FORMATS` picks the formats resized images are offered in: `webp` (the new default), `avif,webp` (the 1.0 behaviour), `avif` or `none`. AVIF is smaller, but slow to encode and noticeably slower to decode on phones; WebP is quick and every current browser takes it.
 - Uploads and crop changes no longer make every resized copy straight away, which kept the server busy and slowed responses after each upload. `/img` makes each copy the first time a page asks for it; **Prepare sizes** on the Media page still makes them all ahead.
+- Notifications: the `notifications` module (installed by default) shows staff a bell in the admin's top bar that updates live, and Admin → Notifications lists them and lets each person choose, per kind, whether they get it in the admin, by email, both or neither. The kernel sends notices when a change waits for review, a scheduled page goes live, and a password or two-factor sign-in changes (those always email); comments, the contact inbox and the link checker send their own. Modules send theirs with `cms_kernel::notices::send` and declare kinds with the `notices` hook: see [docs/notifications.md](docs/notifications.md).
+- Modules can put an item in the admin's top bar with `resources/js/admin/HeaderItem.vue`.
 - WebP copies made on this server are now lossy (quality 80, through libwebp) instead of lossless, so several times smaller.
 
 ### Upgrade notes

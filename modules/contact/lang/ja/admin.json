@@ -9,5 +9,6 @@
     "Messages": "メッセージ",
     "No messages yet. They arrive from the contact form at /contact.": "メッセージはまだありません。/contact のお問い合わせフォームから届きます。",
     "Reply by email": "メールで返信",
-    "Unread": "未読"
+    "Unread": "未読",
+    "A new message in the inbox": "受信箱に新しいメッセージが届いた"
 }

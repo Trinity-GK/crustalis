@@ -36,6 +36,12 @@ pub struct Comments;
 /// The moderation queue, and the email about each new comment.
 pub const MODERATE: Permission = Permission::Module("comments.moderate");
 
+/// A new comment, for the moderators. The module emails it itself, with the comment in it.
+pub const NEW_COMMENT: &str = "comments.new";
+
+const NOTICES: &[cms_kernel::notices::Kind] =
+    &[cms_kernel::notices::Kind::new(NEW_COMMENT, "A new comment to moderate").own_mail()];
+
 /// `post` and `page` are content type keys: whether that type's items take comments.
 const SETTINGS: &[Setting] = &[
     Setting::toggle("post", "Comments on posts").default("1"),
@@ -111,6 +117,10 @@ impl Module for Comments {
 
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
+    }
+
+    fn notices(&self) -> &'static [cms_kernel::notices::Kind] {
+        NOTICES
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

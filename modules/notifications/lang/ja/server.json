@@ -1,0 +1,8 @@
+{
+    "messages": {
+        "Notification settings saved.": "通知の設定を保存しました。",
+        "Notifications": "通知",
+        "Open": "開く",
+        "You choose which notifications you get by email under Notifications in the admin.": "メールで受け取る通知は、管理画面の「通知」で選べます。"
+    }
+}
