@@ -72,10 +72,13 @@ impl User {
             return Ok(self.role.clone());
         }
 
-        let own = SiteRole::query()
-            .filter(SiteRole::site_id.eq(site) & SiteRole::user_id.eq(self.id))
-            .first()
-            .await?;
+        // Boxed: permission checks run inside deep request futures, which mustn't grow on the stack.
+        let own = Box::pin(
+            SiteRole::query()
+                .filter(SiteRole::site_id.eq(site) & SiteRole::user_id.eq(self.id))
+                .first(),
+        )
+        .await?;
 
         Ok(own.map_or_else(|| self.role.clone(), |own| own.role))
     }

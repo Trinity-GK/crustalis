@@ -99,7 +99,8 @@ pub async fn resolve_site(
     next: Next,
 ) -> laravel::Result<Response> {
     let site = match is_admin_path(request.path()) {
-        true => chosen_in(&session, &auth).await?,
+        // Boxed: this runs around every admin request, and its state would otherwise sit on the stack.
+        true => Box::pin(chosen_in(&session, &auth)).await?,
         false => for_host(&request.host()).await?,
     };
 
