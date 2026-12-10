@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Notifications in chat: staff paste an incoming-webhook address under Admin → Notifications (Slack, Microsoft Teams, Discord or any address that takes JSON) and tick, per kind, which notices go there. The address is stored encrypted, must be public `https://`, and is posted to from the queue.
 - Notifications: proposers hear when a publisher approves or turns down their change (`pages.change_reviewed`), and authors hear when a comment shows on their post (`comments.on_mine`, in the admin by default). Anyone can switch on **One email a day** under Admin → Notifications to get their notification emails as one daily digest (`notifications:digest`, at `NOTIFICATIONS_DIGEST_AT`, 08:00 by default); security notices still email straight away.
 
 ## [1.2.0] - 2026-12-10

@@ -28,15 +28,19 @@ pub enum Channel {
     /// The bell in the admin, and Admin → Notifications.
     InApp,
     Mail,
+    /// A chat or webhook address of the reader's own: Slack, Microsoft Teams, Discord or any
+    /// other that takes JSON. Off for every kind until they set one and choose it.
+    Chat,
 }
 
 impl Channel {
-    pub const ALL: [Channel; 2] = [Channel::InApp, Channel::Mail];
+    pub const ALL: [Channel; 3] = [Channel::InApp, Channel::Mail, Channel::Chat];
 
     pub fn key(self) -> &'static str {
         match self {
             Channel::InApp => "in_app",
             Channel::Mail => "mail",
+            Channel::Chat => "chat",
         }
     }
 

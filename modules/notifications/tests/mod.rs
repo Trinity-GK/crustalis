@@ -12,6 +12,7 @@ use app::notices::{self, Audience, Notice};
 use app::testing::{staff_with, with_module};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use laravel::http::client;
 use laravel::{broadcast, mail};
 
 fn change(title: &str) -> Notice {
@@ -483,6 +484,60 @@ async fn notifications_14_a_daily_digest_collects_the_emails(app: Application) -
     // Nothing new, no email.
     app.command("notifications:digest").await.assert_exit_code(0);
     assert_eq!(mail.queued::<DigestEmail>().len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_15_chosen_notices_are_posted_to_your_chat(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let http = client::fake().with("hooks.slack.com/*", 200);
+    let publisher = new_publisher().await?;
+    let address = "https://hooks.slack.com/services/T000/B000/secret";
+
+    for refused in ["http://hooks.slack.com/services/x", "https://localhost/hook", "https://10.0.0.1/hook"] {
+        app.put("/admin/notifications/hook")
+            .acting_as(&publisher)
+            .json(json!({ "address": refused }))
+            .await
+            .assert_invalid(&["address"]);
+    }
+    app.put("/admin/notifications/hook")
+        .acting_as(&publisher)
+        .json(json!({ "address": address }))
+        .await
+        .assert_redirect();
+
+    // Stored encrypted, and the page shows only the host.
+    let stored: String = laravel::db::table("notification_hooks").value("url").await?.unwrap();
+    assert_ne!(stored, address);
+    app.get("/admin/notifications")
+        .acting_as(&publisher)
+        .await
+        .assert_inertia()
+        .equals("hook.host", "hooks.slack.com")
+        .satisfies("hook", |hook: serde_json::Value| !hook.to_string().contains("secret"));
+
+    // Nothing goes to chat until a kind is ticked there.
+    notices::send(change("Prices")).await;
+    http.assert_nothing_sent();
+
+    app.put("/admin/notifications/choices")
+        .acting_as(&publisher)
+        .json(json!({ "choices": { "pages.change_proposed": { "chat": true } } }))
+        .await
+        .assert_redirect();
+    notices::send(change("Opening hours")).await;
+    http.assert_sent(|request| {
+        request.url() == address
+            && request.data()["text"]
+                .as_str()
+                .is_some_and(|text| text.starts_with("A change to “Opening hours” waits for review <http"))
+    });
+
+    // Removing the address stops it.
+    app.delete("/admin/notifications/hook").acting_as(&publisher).await.assert_redirect();
+    assert_eq!(laravel::db::table("notification_hooks").count().await?, 0);
 
     Ok(())
 }

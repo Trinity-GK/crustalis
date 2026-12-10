@@ -64,7 +64,7 @@ Small features that make working together smoother, most of them building on not
 
 - **More notices** (done): proposers hear when their change is approved or turned down; authors hear about
   comments on their own posts; a daily digest email for people who'd rather not get one email each.
-- **More channels:** Slack, Microsoft Teams or any webhook as a notification channel, chosen per
+- **More channels** (done): Slack, Microsoft Teams or any webhook as a notification channel, chosen per
   kind like email.
 - **Translations:** revisions of their own (today only the original page keeps them), and catching
   two people creating the *first* translation in a language at the same moment.

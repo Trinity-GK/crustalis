@@ -13,7 +13,8 @@ use cms_kernel::notices::{self, Channel, Notice};
 use cms_kernel::support::i18n::{self};
 
 use crate::DIGEST;
-use crate::models::{DigestItem, Notification};
+use crate::chat::PostToChat;
+use crate::models::{DigestItem, Notification, NotificationHook};
 
 /// Someone's unread count changed: their bell reloads. Only the count, on their own channel.
 #[derive(Event)]
@@ -52,6 +53,21 @@ pub async fn deliver(notice: &Notice) -> laravel::Result<()> {
             })
             .await?;
             changed(user.id).await?;
+        }
+
+        if notices::wants(&user, kind.key, Channel::Chat).await?
+            && let Some(hook) = NotificationHook::of(user.id).await?
+        {
+            let locale = locale_of(&user);
+            PostToChat {
+                hook_id: hook.id,
+                kind: kind.key.to_owned(),
+                text: notice.text(&locale),
+                url: notice.url.as_deref().map(absolute),
+                open: i18n::translate(&locale, "Open"),
+            }
+            .dispatch()
+            .await?;
         }
 
         if !kind.own_mail && notices::wants(&user, kind.key, Channel::Mail).await? {

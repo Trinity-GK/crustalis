@@ -8,5 +8,11 @@
     "Your notifications": "あなたへの通知",
     "One email a day": "1日1通のメール",
     "Collect your emails into a daily digest instead of one email per notice.": "お知らせごとにメールを送る代わりに、1日分をまとめて送ります。",
-    "Security notices about your account are always emailed, straight away.": "アカウントのセキュリティに関するお知らせは、常にすぐメールで届きます。"
+    "Security notices about your account are always emailed, straight away.": "アカウントのセキュリティに関するお知らせは、常にすぐメールで届きます。",
+    "Chat": "チャット",
+    "Get the notices you tick under Chat in Slack, Microsoft Teams, Discord or any address that takes JSON: paste an incoming webhook address.": "チャット列でチェックしたお知らせを Slack、Microsoft Teams、Discord、または JSON を受け取る任意のアドレスに送ります。受信 Webhook のアドレスを貼り付けてください。",
+    "Last answer: :status": "最後の応答: :status",
+    "Webhook address": "Webhook のアドレス",
+    "Replace": "置き換える",
+    "Add": "追加"
 }

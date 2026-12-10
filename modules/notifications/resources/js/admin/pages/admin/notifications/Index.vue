@@ -3,7 +3,7 @@ import { router, useForm } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
-import type { NotificationKindChoice, NotificationView, Paginated } from '@/shared/types';
+import type { NotificationHookView, NotificationKindChoice, NotificationView, Paginated } from '@/shared/types';
 
 // Someone's own notifications and which kinds they get where
 // (modules/notifications/src/admin/notifications.rs).
@@ -12,19 +12,35 @@ const props = defineProps<{
     unread: number;
     choices: NotificationKindChoice[];
     digest: boolean;
+    hook: NotificationHookView | null;
 }>();
 
 const { t, locale } = useI18n();
 
 const form = useForm({
     choices: Object.fromEntries(
-        props.choices.map((choice) => [choice.key, { in_app: choice.in_app, mail: choice.mail }]),
+        props.choices.map((choice) => [choice.key, { in_app: choice.in_app, mail: choice.mail, chat: choice.chat }]),
     ),
     digest: props.digest,
 });
 
 function save(): void {
     form.put(route('notifications.admin.notification_choices.update'), { preserveScroll: true });
+}
+
+// Kept out of the template: a `//` in a template attribute trips up vue-tsc.
+const hookPlaceholder = 'https://hooks.slack.com/services/…';
+const hookForm = useForm({ address: '' });
+
+function saveHook(): void {
+    hookForm.put(route('notifications.admin.notification_hooks.update'), {
+        preserveScroll: true,
+        onSuccess: () => hookForm.reset(),
+    });
+}
+
+function removeHook(): void {
+    router.delete(route('notifications.admin.notification_hooks.destroy'), { preserveScroll: true });
 }
 
 function readAll(): void {
@@ -40,7 +56,7 @@ function open(notification: NotificationView): void {
     <PageMeta :title="t('Notifications')" />
 
     <div class="grid max-w-5xl gap-6 lg:grid-cols-[3fr_2fr]">
-        <UCard>
+        <UCard class="self-start lg:row-span-2">
             <template #header>
                 <div class="flex items-center justify-between">
                     <h2 class="font-semibold">{{ t('Your notifications') }}</h2>
@@ -101,6 +117,7 @@ function open(notification: NotificationView): void {
                             <th class="pb-2 text-start font-normal" />
                             <th class="pb-2 font-normal">{{ t('In the admin') }}</th>
                             <th class="pb-2 font-normal">{{ t('Email') }}</th>
+                            <th v-if="hook" class="pb-2 font-normal">{{ t('Chat') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -122,6 +139,13 @@ function open(notification: NotificationView): void {
                                     class="inline-flex"
                                 />
                             </td>
+                            <td v-if="hook" class="py-2 text-center">
+                                <UCheckbox
+                                    v-model="form.choices[choice.key].chat"
+                                    :aria-label="`${t(choice.label)}: ${t('Chat')}`"
+                                    class="inline-flex"
+                                />
+                            </td>
                         </tr>
                     </tbody>
                 </table>
@@ -135,6 +159,49 @@ function open(notification: NotificationView): void {
                 </p>
                 <UButton type="submit" :label="t('Save')" :loading="form.processing" />
             </form>
+        </UCard>
+
+        <UCard class="lg:col-start-2">
+            <template #header>
+                <h2 class="font-semibold">{{ t('Chat') }}</h2>
+            </template>
+
+            <div class="space-y-3 text-sm">
+                <p class="text-muted">
+                    {{
+                        t(
+                            'Get the notices you tick under Chat in Slack, Microsoft Teams, Discord or any address that takes JSON: paste an incoming webhook address.',
+                        )
+                    }}
+                </p>
+                <div v-if="hook" class="flex items-center justify-between gap-2">
+                    <p>
+                        <span class="font-mono">{{ hook.host }}</span>
+                        <span v-if="hook.last_status" class="text-muted">
+                            · {{ t('Last answer: :status', { status: hook.last_status }) }}
+                        </span>
+                    </p>
+                    <UButton :label="t('Remove')" size="sm" color="neutral" variant="outline" @click="removeHook" />
+                </div>
+                <form class="flex items-start gap-2" @submit.prevent="saveHook">
+                    <UFormField name="address" :error="hookForm.errors.address" class="flex-1">
+                        <UInput
+                            v-model="hookForm.address"
+                            type="url"
+                            class="w-full font-mono"
+                            maxlength="2048"
+                            :placeholder="hookPlaceholder"
+                            :aria-label="t('Webhook address')"
+                        />
+                    </UFormField>
+                    <UButton
+                        type="submit"
+                        :label="hook ? t('Replace') : t('Add')"
+                        :loading="hookForm.processing"
+                        :disabled="!hookForm.address"
+                    />
+                </form>
+            </div>
         </UCard>
     </div>
 </template>

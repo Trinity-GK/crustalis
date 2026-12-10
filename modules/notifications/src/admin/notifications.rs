@@ -8,7 +8,7 @@ use cms_kernel::models::User;
 use cms_kernel::notices::{self, Channel};
 
 use crate::delivery;
-use crate::models::Notification;
+use crate::models::{Notification, NotificationHook};
 
 /// One kind of notice in the choices table: whether it comes in the app and by email.
 #[derive(Serialize, TS)]
@@ -18,10 +18,19 @@ pub struct KindChoice {
     pub label: &'static str,
     pub in_app: bool,
     pub mail: bool,
+    pub chat: bool,
     /// Channels that can't be switched off (security notices email always).
     pub required: Vec<&'static str>,
     /// The sending module emails this kind itself, still as chosen here.
     pub own_mail: bool,
+}
+
+/// Someone's chat address as their page shows it: the host, never the secret address.
+#[derive(Serialize, TS)]
+#[ts(export, rename = "NotificationHookView")]
+pub struct HookView {
+    pub host: String,
+    pub last_status: Option<String>,
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -36,10 +45,14 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     let unread = delivery::unread(user.id).await?;
     let choices = choices(&user).await?;
     let digest = delivery::wants_digest(&user).await?;
+    let hook = NotificationHook::of(user.id).await?.map(|hook| HookView {
+        host: hook.host,
+        last_status: hook.last_status,
+    });
 
     Ok(inertia::render(
         "admin/notifications/Index",
-        props! { notifications, unread, choices, digest },
+        props! { notifications, unread, choices, digest, hook },
     ))
 }
 
@@ -80,6 +93,7 @@ pub async fn choices(user: &User) -> laravel::Result<Vec<KindChoice>> {
             label: kind.label,
             in_app: notices::wants(user, kind.key, Channel::InApp).await?,
             mail: notices::wants(user, kind.key, Channel::Mail).await?,
+            chat: notices::wants(user, kind.key, Channel::Chat).await?,
             required: kind.required.iter().map(|channel| channel.key()).collect(),
             own_mail: kind.own_mail,
         });
