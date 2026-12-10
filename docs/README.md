@@ -4,6 +4,7 @@ A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one
 
 | Guide | What's in it |
 | --- | --- |
+| [Feature guide](features/README.md) | Every feature, one page each: what it's for, how to use it in the admin, its settings and code examples |
 | [Getting started](getting-started.md) | Install, run locally, first admin, demo data, common errors |
 | [Architecture](architecture.md) | Two services from one image, project layout, how a request flows |
 | [Content](content.md) | Pages, revisions, approvals, translations, trash, Markdown, media, page cache |

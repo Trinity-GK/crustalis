@@ -1,0 +1,86 @@
+# Examples
+
+The `examples` module is one small, working demo per feature, meant to be read next to its source and copied from: a public page at `/examples` and staff-only demos under **Admin → Examples**. It is also the reference for most module hooks. It's off unless `EXAMPLES_ENABLED=true`, so production has no such routes.
+
+## In the admin
+
+1. Set `EXAMPLES_ENABLED=true` in `.env` and restart. For the live demos, run the WebSocket server too ([Live updates](live-updates.md)).
+2. Open **Admin → Examples**. Each demo lists the files it's made of:
+
+| Demo | Shows |
+| --- | --- |
+| Live props | A counter every open copy reloads, with no WebSocket code in Vue |
+| Events and connection status | `useRealtime`, `to_others()`, a public broadcast, `useConnectionStatus` |
+| Chat | History, live messages, who's online, typing indicators through whispers |
+| Presence | A `usePresence` member list |
+| Forms with live validation | Precognition against one set of Rust rules |
+| Typed requests | `useHttp` with a response type generated from Rust, and typed routes |
+| Interface building blocks | `PageMeta`, `PageActions`, `ClientOnly`, `LocalTime`, `t()`, `route()` |
+
+**Module settings.** **Admin → Settings → Examples** has **Introduction** (shown at the top of `/examples`) and **Recent pages to list** (1–10, default 3).
+
+**Page fields.** Every page form gets an **Examples** section with **Feature on the examples page**, **Subtitle** and **Tone**. `/examples` shows the subtitle and the featured flag of its recent pages.
+
+**Permission.** **Send example announcements to the public site** (`examples.announce`) lets staff send announcements from the Events demo to everyone on `/examples`.
+
+## Settings
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `EXAMPLES_ENABLED` | `false` (`true` in `.env.example`) | Serve `/examples` and Admin → Examples. Leave it off in production |
+| **Introduction**, **Recent pages to list** (Admin → Settings → Examples) | empty, `3` | What `/examples` shows |
+
+Remove it with `npm run module:remove examples`. It stores nothing outside the cache and its settings. CI removes it and checks that the site still builds and passes its tests.
+
+## For developers
+
+What to read for each hook, all in [modules/examples/src/lib.rs](../../modules/examples/src/lib.rs):
+
+| Hook | Example |
+| --- | --- |
+| `settings` | `SETTINGS`: a long text and a number |
+| `page_fields` | `PAGE_FIELDS`: a toggle, a text and a choice |
+| `blocks` | A `testimonial` block |
+| `content_checks` | `examples-placeholder`: a warning for "lorem ipsum" left in a body |
+| `checks` | A warning when `EXAMPLES_ENABLED` is on without `APP_DEBUG` |
+| `channels` | A private `examples` channel and two presence channels for staff |
+| `permissions` | `examples.announce` |
+
+The block, written in a page body:
+
+````markdown
+```testimonial
+quote: It just works.
+author: A happy reader
+```
+````
+
+renders as `<figure class="examples-testimonial">` with the quote and author escaped. The site page reads the module's settings and page fields like this ([site.rs](../../modules/examples/src/site.rs)):
+
+```rust
+let settings = cms_kernel::modules::settings::of("examples".to_owned()).await?;
+let pages = CmsPage::live()
+    .order_by(CmsPage::published_at.desc())
+    .limit(settings.number("recent_pages").clamp(1, 10) as u64)
+    .get()
+    .await?;
+
+for page in pages {
+    let fields = cms_kernel::modules::page_fields::of(page.id, "examples").await?;
+    let subtitle = fields.text("subtitle");
+    let featured = fields.toggle("featured");
+}
+```
+
+The site demo also shows `seo::describe` for a server-rendered title, and Markdown rendered with `markdown::to_safe_html` and `responsive_images::enhance`.
+
+## Limits and gotchas
+
+- With `EXAMPLES_ENABLED` off, `/examples` and `/admin/examples/*` are `404` and the sidebar has no Examples entry. The `checks` warning shows on Admin → System and in `doctor` when it's on without `APP_DEBUG`.
+- The block and page fields work whenever the module is installed, on or off, so pages using them don't change shape.
+- The click counter and the chat's last 50 messages live in the cache; the form demo validates but saves nothing.
+
+## See also
+
+- [Examples](../examples.md), [Modules](../modules.md), [Realtime](../realtime.md) and EX rules in [Business rules](../business-rules.md#examples)
+- [modules/examples/src/lib.rs](../../modules/examples/src/lib.rs), [modules/examples/src/site.rs](../../modules/examples/src/site.rs), [modules/examples/src/admin](../../modules/examples/src/admin)

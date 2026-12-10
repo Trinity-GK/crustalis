@@ -1,0 +1,97 @@
+# Feature guide
+
+One page per feature, each with what it's for, how staff use it in the admin, the settings involved, examples for developers, and its limits. The reference pages in [docs/](../README.md) have the full detail: every environment setting is in [configuration.md](../configuration.md), and every rule the app enforces, with the test that proves it, is in [business-rules.md](../business-rules.md).
+
+Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …** under your name is your own account, on whichever service you're signed in to. Commands are shown as `cargo run -- <command>`; with the `laravel` CLI installed, `laravel <command>` does the same.
+
+## Content
+
+| Page | What it covers |
+| --- | --- |
+| [Pages](pages.md) | Writing, nesting, scheduling, tagging and duplicating pages |
+| [Revisions](revisions.md) | The saved versions of a page, and restoring one |
+| [Approvals and checks](approvals.md) | Changes waiting for a publisher, and the Checks panel |
+| [Translations](translations.md) | A page in each of the site's languages |
+| [Trash](trash.md) | Deleting, restoring and purging pages |
+| [Markdown and blocks](markdown-and-blocks.md) | What a body may contain, and the hero, call to action and gallery blocks |
+| [Content types and fields](content-types.md) | Posts and other types, their fields, and module page fields |
+| [Page locks](page-locks.md) | Who is editing, taking over, and saves that would overwrite someone |
+
+## Media
+
+| Page | What it covers |
+| --- | --- |
+| [Media library](media-library.md) | Uploads, documents, folders, search and where a file is used |
+| [Focal points and crops](image-framing.md) | Framing an image without changing the file |
+| [Responsive images](responsive-images.md) | `<Image>`, presets, `IMAGE_FORMATS`, image providers, placeholders and Prepare sizes |
+
+## Users and security
+
+| Page | What it covers |
+| --- | --- |
+| [Users](users.md) | Accounts, sign-up, email confirmation, suspending, and signing in as a customer |
+| [Roles and permissions](roles-and-permissions.md) | Built-in roles, custom roles and checking a permission in code |
+| [Two-factor authentication](two-factor.md) | Authenticator apps, recovery codes and the staff requirement |
+| [Passkeys](passkeys.md) | Signing in with a fingerprint, face or device PIN |
+| [Magic links](magic-links.md) | One-time sign-in links by email |
+| [Social sign-in](social-sign-in.md) | Google, GitHub and Microsoft accounts |
+| [Sudo mode](sudo-mode.md) | Confirming the password before sensitive actions |
+| [Sessions and devices](sessions.md) | Where you're signed in, and signing out other devices |
+| [Audit log](audit-log.md) | Who did what, and recording your own entries |
+| [Your data](your-data.md) | Downloading what the CMS keeps about you, and deleting an account |
+| [Content security policy](csp.md) | The policy, nonces, and adding an origin |
+
+## Site features
+
+| Page | What it covers |
+| --- | --- |
+| [Menus](menus.md) | The main and footer menus, submenus and icons |
+| [Site settings](site-settings.md) | Name, tagline, fonts, publishing checks and module settings |
+| [Third-party scripts](third-party-scripts.md) | Analytics or marketing scripts behind a consent banner |
+| [SEO and sitemaps](seo.md) | Titles, descriptions, share images, structured data, the sitemap and old addresses |
+| [Search](search.md) | Site search, and switching to Meilisearch or Typesense |
+| [Page cache](page-cache.md) | What the site caches and when it refreshes |
+| [Multi-site](multi-site.md) | Several sites on one installation (partly built) |
+| [Live updates](live-updates.md) | WebSockets, live props, presence and whispers |
+
+## Modules
+
+| Page | What it covers |
+| --- | --- |
+| [The module system](module-system.md) | Adding, removing and writing modules; presets; modules from other repositories |
+| [Analytics](analytics.md) | Page views without cookies, on the overview |
+| [API](api.md) | Personal access tokens and the read-only JSON API |
+| [Calendar](calendar.md) | Scheduled and published content by day; drag to reschedule |
+| [Comments](comments.md) | Comments under posts and pages, with moderation |
+| [Contact form](contact.md) | `/contact` and the Messages inbox |
+| [CSP reports](csp-reports.md) | Policy violations browsers report |
+| [Examples](examples.md) | One working demo per feature |
+| [Feeds](feeds.md) | Atom feeds for the site and each tag |
+| [Forms](forms.md) | Forms built in the admin, on pages with a block |
+| [Import](import.md) | WordPress exports and Markdown files |
+| [Broken links](link-checker.md) | Links in published pages that lead nowhere |
+| [AI assistants (MCP)](mcp.md) | Claude and other MCP clients working as you |
+| [Newsletter](newsletter.md) | Double opt-in sign-up and campaigns |
+| [Preview links](previews.md) | Sharing a draft with someone without an account |
+| [Redirects and the 404 log](redirects.md) | Hand-made redirects, and the addresses that weren't found |
+| [Installable web app](web-app.md) | Manifest, icons and an offline page |
+| [Webhooks](webhooks.md) | Signed JSON to other services when content changes |
+| [Notifications](../notifications.md) | The bell in the admin, emails, each person's choices, and sending notices from a module |
+
+## Developer tools
+
+| Page | What it covers |
+| --- | --- |
+| [Generators](generators.md) | `npm run make:*` for modules, pages, resources, models and migrations |
+| [Events and listeners](events-and-listeners.md) | The core's events, and reacting to them with `#[listener]` |
+| [Writing tests](writing-tests.md) | Feature tests, factories and fakes |
+| [Local CI and the pre-push hook](local-ci.md) | `npm run ci` and the checks before every push |
+
+## Operations
+
+| Page | What it covers |
+| --- | --- |
+| [Updating the CMS](cms-update.md) | `npm run cms:update` |
+| [Prebuilt images](prebuilt-images.md) | `npm run images:push` |
+| [Backups](backups.md) | Scheduled, off-site and encrypted backups, and restoring one |
+| [Deployment checks](deployment-checks.md) | `doctor`, startup warnings, `/up` and `/health` |
