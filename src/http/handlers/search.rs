@@ -11,7 +11,7 @@ use ts_rs::TS;
 
 use crate::models::{LocalizedPage, Page as CmsPage, PageTranslation};
 use crate::support::i18n::{self, LocaleConfig};
-use crate::support::seo;
+use crate::support::{seo, sites};
 
 const LIMIT: u64 = 20;
 const MIN_LENGTH: usize = 2;
@@ -54,6 +54,7 @@ async fn search(q: &str, locale: &str) -> laravel::Result<Vec<SearchResult>> {
     // Matches in the visitor's language come first...
     if locale != original_locale {
         let translations = PageTranslation::search(q)
+            .filter(PageTranslation::site_id.eq(sites::current_id()))
             .filter(PageTranslation::locale.eq(locale))
             .limit(LIMIT)
             .get()
@@ -71,7 +72,13 @@ async fn search(q: &str, locale: &str) -> laravel::Result<Vec<SearchResult>> {
 
     // ...then pages matching in their original language, shown in the visitor's language if they
     // have a translation.
-    let originals = CmsPage::search(q).limit(LIMIT).get().await?;
+    // The index covers every site and doesn't know about schedules: only this site's live pages.
+    let originals = CmsPage::search(q)
+        .filter(CmsPage::site_id.eq(sites::current_id()))
+        .filter(CmsPage::published_at.le(laravel::now().timestamp()))
+        .limit(LIMIT)
+        .get()
+        .await?;
     let ids: Vec<u64> = originals.iter().map(|page| page.id).collect();
     let translations = PageTranslation::query()
         .filter(PageTranslation::locale.eq(locale) & PageTranslation::page_id.is_in(ids))

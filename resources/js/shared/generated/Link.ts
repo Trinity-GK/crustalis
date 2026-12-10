@@ -4,7 +4,7 @@
  * A link found in published pages, with how it answered when last checked. See
  * `checker`.
  */
-export type Link = { id: number, url: string, external: boolean, 
+export type Link = { id: number, site_id: number, url: string, external: boolean, 
 /**
  * `unchecked`, `ok`, `redirected`, `broken` or `skipped`.
  */

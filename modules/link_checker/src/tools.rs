@@ -21,8 +21,8 @@ fn list(_user: &User, _input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
         Ok(json!({
             "links": reports().await?,
-            "checked": Link::query().count().await?,
-            "last_checked": Link::query().max::<laravel::time::Timestamp>("checked_at").await?,
+            "checked": Link::on_site().count().await?,
+            "last_checked": Link::on_site().max::<laravel::time::Timestamp>("checked_at").await?,
         }))
     })
 }

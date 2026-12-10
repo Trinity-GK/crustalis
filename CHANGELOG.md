@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Multi-site: scheduled tasks cover every site. `cms:prune` empties each site's trash (it used to empty only the default site's), `pages:publish-scheduled` refreshes the caches of each site whose scheduled pages went live, and the link checker checks each site's links against its own pages. Site search only finds the current site's pages, and no longer shows a scheduled page before its time.
 - Admin sidebar submenus. Settings (with Scripts and Webhooks) and System (with Modules, the audit log and CSP reports) are now groups, and the redirects (Redirects, 404 log) and newsletter (Subscribers, Campaigns) modules each show one entry with a submenu. A module's `nav.ts` gives an entry `children` for a submenu, or `under` to file it under a core group (`'settings'`, `'system'`) or another entry (`'/admin/pages'`). Calendar and Broken links sit under Pages, Forms under Messages, Import and Examples under System.
 - Every `git push` runs the quick CI checks first (formatting, lint, translations, and stale generated types or routes). `npm install` turns the hook on; `git push --no-verify` skips it.
 - `npm run cms:update` brings a site made with create-cms up to a newer release: it shows the CHANGELOG since your version, merges, installs packages and runs the migrations.
@@ -30,6 +31,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ### Upgrade notes
 
+- With `SEARCH_ENGINE` set to Meilisearch, Typesense or Turbopuffer, pages and translations now filter on `site_id` (and pages on `published_at`): re-index them after upgrading so search keeps working.
 - If your `cms.modules.json` lists modules other than the CMS's own list (a site set up from a preset, or edited by hand), run `npm run module:add feeds` to keep the feeds. Without it, `/feed.xml` answers 404 and pages no longer link a feed.
 - Images are now offered as WebP instead of AVIF with a WebP fallback. Set `IMAGE_FORMATS=avif,webp` to keep 1.0's behaviour. Either way, run `cache:clear` after upgrading so cached pages pick up the new `<picture>`. The old lossless WebP copies stay on the media disk, unused, until their image is deleted.
 

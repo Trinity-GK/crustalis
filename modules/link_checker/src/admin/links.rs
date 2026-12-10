@@ -28,8 +28,8 @@ pub(crate) struct LinkedPage {
 
 pub async fn index() -> laravel::Result<Page> {
     let reports = reports().await?;
-    let checked = Link::query().count().await?;
-    let last_checked = Link::query().max::<laravel::time::Timestamp>("checked_at").await?;
+    let checked = Link::on_site().count().await?;
+    let last_checked = Link::on_site().max::<laravel::time::Timestamp>("checked_at").await?;
 
     Ok(inertia::render(
         "admin/links/Index",
@@ -45,7 +45,7 @@ pub async fn index() -> laravel::Result<Page> {
 pub(crate) async fn reports() -> laravel::Result<Vec<LinkReport>> {
     let mut reports = Vec::new();
 
-    for link in Link::query()
+    for link in Link::on_site()
         .filter(Link::status.is_in(["broken", "redirected"]))
         .order_by(Link::status)
         .order_by(Link::url)

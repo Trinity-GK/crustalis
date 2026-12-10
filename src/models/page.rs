@@ -27,6 +27,7 @@ pub struct Page {
     pub id: u64,
     /// The site it belongs to (docs/multi-site.md); set from the current site when created.
     #[default]
+    #[search(filterable)]
     pub site_id: u64,
     pub author_id: Option<u64>,
     /// The key of its type in `support::content_types`, like `page` or `post`.
@@ -57,6 +58,7 @@ pub struct Page {
     #[default]
     pub noindex: bool,
     #[ts(type = "string | null")]
+    #[search(filterable)]
     pub published_at: Option<Timestamp>,
     /// Set when the page is in the trash; trashed pages are hidden everywhere but the trash.
     #[ts(type = "string | null")]

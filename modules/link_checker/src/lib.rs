@@ -111,12 +111,12 @@ pub async fn notify_broken(broken: u64) {
     .await;
 }
 
-/// Checks every link in published pages (see `checker`).
+/// Checks every link in published pages, site by site (see `checker`).
 #[command("links:check")]
 pub async fn check(console: &mut Console) -> laravel::Result<()> {
-    let outcome = checker::check_all().await?;
+    let (links, broken) = checker::check_every_site().await?;
 
-    console.info(format!("Checked {} link(s); {} broken.", outcome.links, outcome.broken));
+    console.info(format!("Checked {links} link(s) on every site; {broken} broken."));
 
     Ok(())
 }

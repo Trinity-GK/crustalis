@@ -49,8 +49,8 @@ this order:
 4. **`site_id` on everything else** (done): third-party scripts, redirects and the 404 log, forms,
    contact messages, tags, the audit log, CSP reports, webhooks, analytics and the newsletter, and
    revisions and changes named by ID.
-5. **Scheduled tasks per site:** publishing, `cms:prune` (which today empties only the default site's
-   trash) and the link checker loop over sites; the search index and OG images are keyed by site.
+5. **Scheduled tasks per site** (done): publishing, `cms:prune` and the link checker loop over the
+   sites; site search filters by site. OG images and the content cache were already keyed by site.
 6. **Languages per site.**
 7. **Sites in the admin:** create and edit sites and their host names, instead of SQL.
 
