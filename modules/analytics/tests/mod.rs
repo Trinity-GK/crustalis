@@ -371,3 +371,27 @@ async fn analytics_tools_summarize_any_number_of_days(_app: Application) -> lara
 
     Ok(())
 }
+
+#[laravel::test(app = counted)]
+async fn analytics_9_each_site_counts_its_own_views(app: Application) -> laravel::Result<()> {
+    let shop = create!(app::models::Site { key: "shop", name: "Shop", hosts: r#"["shop.test"]"# }).await?;
+    published_page().await?;
+    create!(Page::factory().published() { title: "Shop", slug: "shop-hello", site_id: shop.id }).await?;
+
+    app.get("/pages/shop-hello")
+        .header("user-agent", BROWSER)
+        .header("host", "shop.test")
+        .await
+        .assert_ok();
+    app.get("/pages/hello").header("user-agent", BROWSER).await.assert_ok();
+    analytics::aggregate().await?;
+
+    let sites: Vec<i64> = db::table("page_view_totals").order_by("site_id").pluck("site_id").await?;
+    assert_eq!(sites, [1, shop.id as i64]);
+    // Outside a request: the default site's numbers only.
+    let top = analytics::top_pages(30, 10).await?;
+    assert_eq!(top.len(), 1);
+    assert_eq!(top[0].path, "/pages/hello");
+
+    Ok(())
+}

@@ -78,6 +78,30 @@ pub async fn for_host(host: &str) -> laravel::Result<u64> {
         .map_or(DEFAULT_SITE, |site| site.id))
 }
 
+/// Where a site's links in emails and other messages point: `SITE_URL` for the default site, and
+/// another site's first host name on the same scheme.
+pub async fn url_of(site_id: u64) -> laravel::Result<String> {
+    let base = laravel::config()
+        .section::<crate::config::cms::Cms>()
+        .site_url
+        .clone()
+        .unwrap_or_default()
+        .trim_end_matches('/')
+        .to_owned();
+    if site_id == DEFAULT_SITE {
+        return Ok(base);
+    }
+    let host = Site::find(site_id)
+        .await?
+        .and_then(|site| site.host_names().into_iter().next());
+
+    Ok(match host {
+        Some(host) if base.starts_with("http://") => format!("http://{host}"),
+        Some(host) => format!("https://{host}"),
+        None => base,
+    })
+}
+
 /// The sites `user` may open the admin on, in order.
 pub async fn staff_sites(user: &User) -> laravel::Result<Vec<Site>> {
     let mut theirs = Vec::new();

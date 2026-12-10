@@ -81,6 +81,14 @@ fn render_block(source: &str) -> String {
 }
 
 impl Module for Newsletter {
+    fn site_scoped(&self) -> &'static [cms_kernel::support::sites::Scoped] {
+        use cms_kernel::support::sites::Scoped;
+        &[
+            Scoped::Site("subscriber", "newsletter_subscribers"),
+            Scoped::Site("campaign", "newsletter_campaigns"),
+        ]
+    }
+
     fn name(&self) -> &'static str {
         "newsletter"
     }
@@ -164,28 +172,42 @@ impl Module for Newsletter {
     }
 
     /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    /// Their subscription, if their address is on the list.
+    /// Their subscription, if their address is on the list; with several sites, one per site, as
+    /// `sites` (the first is also the section itself, as before there were several).
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
-            Ok(subscription(user).await?.map(|subscriber| {
-                json!({
+            let subscriptions: Vec<_> = subscriptions(user)
+                .await?
+                .into_iter()
+                .map(|subscriber| {
+                    json!({
+                        "site_id": subscriber.site_id,
                     "email": subscriber.email,
                     "status": subscriber.status,
                     "source": subscriber.source,
                     "locale": subscriber.locale,
                     "consented_at": subscriber.consented_at,
                     "confirmed_at": subscriber.confirmed_at,
-                    "unsubscribed_at": subscriber.unsubscribed_at,
+                        "unsubscribed_at": subscriber.unsubscribed_at,
+                    })
                 })
+                .collect();
+
+            Ok(subscriptions.first().cloned().map(|mut first| {
+                first["sites"] = json!(subscriptions);
+                first
             }))
         })
     }
 
-    /// Takes their address off the list.
+    /// Takes their address off every site's list.
     fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
         Box::pin(async move {
-            if let Some(subscriber) = subscription(user).await? {
-                subscriber.delete().await?;
+            if let Some(email) = user.verified_email() {
+                models::Subscriber::query()
+                    .filter(models::Subscriber::email.eq(email))
+                    .delete()
+                    .await?;
             }
             Ok(())
         })
@@ -213,10 +235,17 @@ pub fn is_email(address: &str) -> bool {
         && address.len() <= 255
 }
 
-/// The subscription of the account's address, once it's confirmed (see `User::verified_email`).
-async fn subscription(user: &User) -> laravel::Result<Option<models::Subscriber>> {
+/// The account address's subscriptions on every site, once it's confirmed (see
+/// `User::verified_email`): accounts are shared by the sites.
+async fn subscriptions(user: &User) -> laravel::Result<Vec<models::Subscriber>> {
     match user.verified_email() {
-        Some(email) => models::Subscriber::first_where(models::Subscriber::email.eq(email)).await,
-        None => Ok(None),
+        Some(email) => {
+            models::Subscriber::query()
+                .filter(models::Subscriber::email.eq(email))
+                .order_by(models::Subscriber::site_id.asc())
+                .get()
+                .await
+        }
+        None => Ok(Vec::new()),
     }
 }

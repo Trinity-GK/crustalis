@@ -44,17 +44,18 @@ fn overview(_user: &User, input: Value) -> ToolFuture<'_> {
         let Campaigns { limit: wanted } = args(input)?;
 
         let locales: Vec<String> = db::table("newsletter_subscribers")
+            .filter(db::col("site_id").eq(cms_kernel::support::sites::current_id()))
             .select(["locale"])
             .distinct()
             .pluck("locale")
             .await?;
         let mut by_language = Map::new();
         for locale in locales {
-            let in_language = Subscriber::query().filter(Subscriber::locale.eq(locale.as_str()));
+            let in_language = Subscriber::on_site().filter(Subscriber::locale.eq(locale.as_str()));
             by_language.insert(locale, Value::Object(counts(in_language).await?));
         }
 
-        let campaigns: Vec<Value> = Campaign::query()
+        let campaigns: Vec<Value> = Campaign::on_site()
             .order_by(Campaign::id.desc())
             .limit(limit(wanted))
             .get()
@@ -78,7 +79,7 @@ fn overview(_user: &User, input: Value) -> ToolFuture<'_> {
             .collect();
 
         Ok(json!({
-            "subscribers": counts(Subscriber::query()).await?,
+            "subscribers": counts(Subscriber::on_site()).await?,
             "subscribers_by_language": by_language,
             "campaigns": campaigns,
         }))

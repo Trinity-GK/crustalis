@@ -5,11 +5,13 @@ use ts_rs::TS;
 /// A newsletter issue: written in Markdown, sent once to every confirmed subscriber in its language
 /// (or all of them), in batches by the queue. The counts are all it tracks: no pixels, no rewritten
 /// links.
-#[model(table = "newsletter_campaigns")]
+#[model(table = "newsletter_campaigns", hooks)]
 #[derive(TS)]
 #[ts(export, rename = "NewsletterCampaign")]
 pub struct Campaign {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub subject: String,
     pub body: String,
     /// Only subscribers in this language get it; `None` sends to everyone.
@@ -53,6 +55,8 @@ impl Campaign {
         self.status == "draft"
     }
 }
+
+cms_kernel::site_owned!(Campaign);
 
 #[factory(Campaign)]
 pub struct CampaignFactory;

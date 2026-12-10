@@ -18,7 +18,7 @@ pub async fn test(Authenticated(user): Authenticated<User>, campaign: Campaign) 
         .queue(CampaignEmail {
             subject: format!("[{}] {}", i18n::trans("Test"), campaign.subject),
             body: campaign.body.clone(),
-            unsubscribe_url: unsubscribe_url("test", None),
+            unsubscribe_url: unsubscribe_url(campaign.site_id, "test", None).await?,
             locale: campaign.locale.clone().unwrap_or_else(i18n::current),
         })
         .await?;

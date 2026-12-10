@@ -10,6 +10,7 @@ use laravel::queue::{Queueable, job};
 use crate::NewsletterConfig;
 use crate::mail::CampaignEmail;
 use crate::models::{Campaign, Status, Subscriber};
+use cms_kernel::support::sites;
 
 #[derive(Queueable)]
 pub struct SendCampaignBatch {
@@ -34,7 +35,7 @@ impl SendCampaignBatch {
         let mut last = campaign.last_subscriber_id;
         for subscriber in &batch {
             match mail::to(subscriber.email.as_str())
-                .send(email(&campaign, subscriber)?)
+                .send(email(&campaign, subscriber).await?)
                 .await
             {
                 Ok(_) => sent += 1,
@@ -67,6 +68,7 @@ impl SendCampaignBatch {
 /// The confirmed subscribers a campaign goes to, after the last one a batch reached.
 pub fn recipients(campaign: &Campaign) -> laravel::db::Builder<Subscriber> {
     let mut query = Subscriber::query()
+        .filter(Subscriber::site_id.eq(campaign.site_id))
         .filter(Subscriber::status.eq(Status::Confirmed.as_str()))
         .filter(Subscriber::id.gt(campaign.last_subscriber_id))
         .order_by(Subscriber::id.asc());
@@ -77,30 +79,24 @@ pub fn recipients(campaign: &Campaign) -> laravel::db::Builder<Subscriber> {
 }
 
 /// The campaign as `subscriber` gets it, with their own unsubscribe link.
-pub fn email(campaign: &Campaign, subscriber: &Subscriber) -> laravel::Result<CampaignEmail> {
+pub async fn email(campaign: &Campaign, subscriber: &Subscriber) -> laravel::Result<CampaignEmail> {
     Ok(CampaignEmail {
         subject: campaign.subject.clone(),
         body: campaign.body.clone(),
-        unsubscribe_url: unsubscribe_url(&subscriber.token, Some(campaign.id)),
+        unsubscribe_url: unsubscribe_url(subscriber.site_id, &subscriber.token, Some(campaign.id)).await?,
         locale: subscriber.locale.clone(),
     })
 }
 
-pub fn unsubscribe_url(token: &str, campaign: Option<u64>) -> String {
+/// Links go to the subscriber's own site, where their token is looked up.
+pub async fn unsubscribe_url(site_id: u64, token: &str, campaign: Option<u64>) -> laravel::Result<String> {
     let query = campaign.map(|id| format!("?campaign={id}")).unwrap_or_default();
-    format!("{}/newsletter/unsubscribe/{token}{query}", site_url())
+    Ok(format!(
+        "{}/newsletter/unsubscribe/{token}{query}",
+        sites::url_of(site_id).await?
+    ))
 }
 
-pub fn confirm_url(token: &str) -> String {
-    format!("{}/newsletter/confirm/{token}", site_url())
-}
-
-fn site_url() -> String {
-    laravel::config()
-        .section::<cms_kernel::config::cms::Cms>()
-        .site_url
-        .clone()
-        .unwrap_or_default()
-        .trim_end_matches('/')
-        .to_owned()
+pub async fn confirm_url(site_id: u64, token: &str) -> laravel::Result<String> {
+    Ok(format!("{}/newsletter/confirm/{token}", sites::url_of(site_id).await?))
 }

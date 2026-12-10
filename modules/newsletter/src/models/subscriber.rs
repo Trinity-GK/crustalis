@@ -6,11 +6,13 @@ use ts_rs::TS;
 /// Someone who signed up for the newsletter. They get campaigns once they confirm (double opt-in),
 /// in their language, until they unsubscribe. The consent record (when, and where they signed up)
 /// is kept with them.
-#[model(table = "newsletter_subscribers")]
+#[model(table = "newsletter_subscribers", hooks)]
 #[derive(TS)]
 #[ts(export, rename = "NewsletterSubscriber")]
 pub struct Subscriber {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub email: String,
     pub locale: String,
     #[default]
@@ -59,6 +61,8 @@ impl Subscriber {
         laravel::str::random(48)
     }
 }
+
+cms_kernel::site_owned!(Subscriber);
 
 #[factory(Subscriber)]
 pub struct SubscriberFactory;

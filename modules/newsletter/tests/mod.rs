@@ -502,3 +502,41 @@ async fn newsletter_tools_count_and_draft_but_never_send(app: Application) -> la
 
     Ok(())
 }
+
+#[laravel::test]
+async fn newsletter_11_each_site_has_its_own_list(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let shop = create!(app::models::Site { key: "shop", name: "Shop", hosts: r#"["shop.test"]"# }).await?;
+    create!(Subscriber::factory() { email: "ada@example.com", status: "confirmed" }).await?;
+
+    // The same address signs up on the shop as a new subscriber, with links to the shop.
+    app.post("/newsletter/subscriptions")
+        .header("host", "shop.test")
+        .json(json!({ "email": "ada@example.com", "form_token": form_token() }))
+        .await
+        .assert_redirect();
+    let mut on_shop = Subscriber::query()
+        .filter(Subscriber::site_id.eq(shop.id))
+        .first()
+        .await?
+        .expect("a subscriber on the shop");
+    assert_eq!(on_shop.status, "pending");
+    mail.assert_queued_where::<ConfirmSubscriptionEmail>(|queued| {
+        queued.mailable().url.ends_with(&format!("://shop.test/newsletter/confirm/{}", on_shop.token))
+    });
+
+    // A shop campaign goes to the shop's list only.
+    let campaign = create!(Campaign::factory() { status: "sending", site_id: shop.id }).await?;
+    laravel::model::update!(on_shop { status: "confirmed" }).await?;
+    app.job(SendCampaignBatch { campaign }).await.assert_succeeded();
+    mail.assert_sent_times::<CampaignEmail>(1);
+    mail.assert_sent_where::<CampaignEmail>(|sent| sent.mailable().unsubscribe_url.contains("://shop.test/newsletter/unsubscribe/"));
+
+    // The main site's admin doesn't reach the shop's subscriber.
+    app.delete(format!("/admin/newsletter/subscribers/{}", on_shop.id))
+        .acting_as(&manager().await?)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
