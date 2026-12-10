@@ -17,7 +17,7 @@ TOTP (any authenticator app) with 8 single-use recovery codes. Codes can't be re
 
 ## Passkeys
 
-Settings → Passkeys adds a passkey (Face ID, Touch ID, Windows Hello, an Android phone or a security key) after a password confirmation; "Sign in with a passkey" on the login page then signs in without a password. Only the public key is stored, the browser only offers it on this site's own domain, and user verification (fingerprint, face or PIN) is required, so a passkey sign-in counts as two factors and skips the authenticator-app code; staff may use one instead of TOTP.
+Settings → Passkeys adds a passkey (Face ID, Touch ID, Windows Hello, an Android phone or a security key) after a password confirmation; "Sign in with a passkey" on the login page then signs in without a password. Only the public key is stored, the browser only offers it on this site's own domain, and user verification (fingerprint, face or PIN) is required, so a passkey sign-in counts as two factors and skips the authenticator-app code. Staff still need an authenticator app set up before the admin opens (`REQUIRE_STAFF_2FA`); a passkey only spares them the code at sign-in.
 
 The relying party is the service's own `APP_URL`, never the request's `Host` header (a phishing proxy could set that). Browsers refuse IP addresses, so passkeys are hidden when `APP_URL` is like `http://127.0.0.1:8000`; use `http://localhost:8000` locally. Site and admin are separate relying parties: a passkey made on one isn't offered on the other.
 

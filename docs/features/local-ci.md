@@ -1,0 +1,55 @@
+# Local CI and the pre-push hook
+
+CI runs on your own machine. `npm run ci` runs the same jobs as the GitHub workflow, in order, and stops at the first failure. Before every `git push`, a hook runs the quick part of it, so formatting slips and stale generated files never reach the remote. GitHub Actions only runs when someone starts it by hand.
+
+## Settings
+
+| Setting | Effect |
+| --- | --- |
+| `CARGO_TARGET_DIR` | Where Cargo builds. On Windows, set `target/test` so a running dev server's locked exe doesn't block the build |
+| `core.hooksPath` (git config) | `.githooks`, set by `npm install` (the `prepare` script), which turns the pre-push hook on |
+
+## For developers
+
+```sh
+npm run ci                    # rust, frontend, audit and e2e
+npm run ci -- rust frontend   # only the jobs you name
+npm run ci -- --full          # also scaffold and presets (much longer)
+npm run ci -- quick           # what the pre-push hook runs
+```
+
+| Job | Runs |
+| --- | --- |
+| `rust` | `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, then checks the generated types and routes are current |
+| `frontend` | `npm run build:ssr`, `npm run check`, `npm run types:check`, `npm run translations:check` |
+| `audit` | `cargo deny check advisories` and `npm run audit` |
+| `e2e` | The Playwright browser tests on the production build. Stop `npm run dev` first |
+| `scaffold` | In a throwaway worktree of `HEAD`: `make:resource` for a sample resource, then clippy, its tests and the frontend checks |
+| `presets` | In throwaway worktrees: `npm run setup -- --preset` for `minimal`, `blog` and `site`, each built and tested; for `minimal`, adding every module back must restore the committed files |
+| `quick` | `cargo fmt --check`, `npm run check`, `npm run translations:check` and the generated types and routes |
+
+The generated-files check runs `types:generate` and `routes:generate`. If they change anything under `resources/js/shared`, it shows the diff and fails with "The generated types or routes were out of date: they are updated now, so review and commit them." The files are already fixed: review and commit them.
+
+**The pre-push hook** ([.githooks/pre-push](../../.githooks/pre-push)) runs `node scripts/ci.mjs quick` before each push and takes a minute or two. When it fails, fix the cause and push again:
+
+| Failure | Fix |
+| --- | --- |
+| `cargo fmt --check` | `cargo fmt` |
+| `npm run check` | `npm run check:fix`, then fix what's left by hand |
+| `translations:check` | Add the missing Japanese entries to `resources/lang/ja/*.json` or the module's `lang/ja/` |
+| Generated types or routes | Commit the files the check just regenerated |
+
+If the hook doesn't run at all, `npm install` hasn't set the hooks path yet: run it, or `git config core.hooksPath .githooks`.
+
+## Limits and gotchas
+
+- `npm run ci` is what a change must pass before it's merged. The hook is only the quick part: tests, clippy and the browser tests aren't in it.
+- `git push --no-verify` skips the hook. Don't use it to get past a failure; the next full CI run fails on the same thing.
+- `e2e` needs the production build and the ports the dev servers use, so stop `npm run dev` first.
+- `scaffold` and `presets` make temporary git worktrees and run `npm ci` in each, so they take a long time and need network access.
+- On a branch from before the hook existed, the hook does nothing (it looks for the `quick` job in `scripts/ci.mjs`).
+
+## See also
+
+- [Testing](../testing.md#ci), [Writing tests](writing-tests.md), [Generators](generators.md)
+- [scripts/ci.mjs](../../scripts/ci.mjs), [.githooks/pre-push](../../.githooks/pre-push), [.github/workflows/ci.yml](../../.github/workflows/ci.yml)

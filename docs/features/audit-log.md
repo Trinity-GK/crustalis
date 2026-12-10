@@ -1,0 +1,77 @@
+# Audit log
+
+The audit log records who did what, to what, and from where: sign-ins and failures, lockouts, 2FA changes, and every change staff make in the admin. Entries are kept for a year.
+
+## In the admin
+
+Open **Admin → Audit log** (permission `audit.view`). The newest entries come first, 50 to a page, with **When**, **Who**, **What** and **IP**.
+
+**Filter by kind** with the menu at the top:
+
+| Choice | Shows events starting with |
+| --- | --- |
+| **All events** | everything |
+| **Sign-ins and security** | `auth.` (sign-ins, failures, lockouts, 2FA, sessions) |
+| **Pages** | `page.` |
+| **Users**, **Roles**, **Media** | `user.`, `role.`, `media.` |
+| **Impersonation** | `impersonation.` (signing in as a customer, and stopping) |
+| **System** | `system.` (backups, failed jobs) |
+
+**Filter by person.** The address takes `?actor=<user id>`, for example `/admin/audit?actor=3`, to list only what one person did. `?event=redirect.` works for any prefix, including modules' events.
+
+**Recent activity** on **Admin → Overview** shows the latest entries too.
+
+Entries are stored in English and shown in your language. An action an AI assistant took shows as its person's, with `"via": "AI assistant (<name>)"` in its details.
+
+## Settings
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `SCHEDULE_PRUNE` | `0 3 * * *` | When `cms:prune` deletes entries older than a year (with the 30-day trash) |
+| `TRUSTED_PROXIES` | | Whose `X-Forwarded-For` is believed; without it, behind a load balancer, every entry shows the balancer's IP |
+
+## For developers
+
+Record an entry with `support::audit::Entry` ([src/support/audit.rs](../../src/support/audit.rs)). The redirects module does it like this:
+
+```rust
+use cms_kernel::support::audit::Entry;
+
+Entry::new("redirect.created", format!("Added a redirect from {from_path}"))
+    .by(user.id)                 // who did it
+    .on("redirect", redirect.id) // what it was done to
+    .record()
+    .await;
+```
+
+`.with(json!({ … }))` adds details. `record()` never fails the request: if the write fails, the error is reported instead. The client IP and browser are added for you.
+
+Name events `<thing>.<what happened>`, so the prefix filter finds them. Write the description in English. **Every description needs a Japanese pattern**, with the variable parts as `:name` placeholders, in `resources/lang/ja/server.json` (`messages`), or in a module's own `lang/ja/server.json`:
+
+```json
+{
+    "messages": {
+        "Added a redirect from :path": ":path からのリダイレクトを追加しました"
+    }
+}
+```
+
+For the core's entries, also add one example to `DESCRIPTIONS` in [tests/audit_translations.rs](../../tests/audit_translations.rs), which fails when a description has no translation.
+
+Prune by hand:
+
+```sh
+cargo run -- cms:prune
+```
+
+## Limits and gotchas
+
+- The log isn't per site yet on a [multi-site](multi-site.md) installation.
+- Failed sign-ins record the email that was tried, even when no account has it.
+- Entries name the actor by id. When a user is deleted, their entries stay without naming them.
+- The page filters by kind and person only; there is no date range or free-text search.
+
+## See also
+
+- [Users and security](../users-and-security.md#audit-log), and the AUDIT and I18N-8 rules in [Business rules](../business-rules.md#audit-log)
+- [src/http/handlers/admin/audit_logs.rs](../../src/http/handlers/admin/audit_logs.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [src/models/audit_log.rs](../../src/models/audit_log.rs)

@@ -45,12 +45,14 @@ Each installed module has a switch that turns it off without removing it; `npm r
 | `CONTACT_ENABLED` | `true` | Serve `/contact` and Admin → Messages |
 | `CSP_REPORTS_ENABLED` | `true` | Ask browsers to report policy violations to `/csp-reports`, and list them under Admin → CSP reports |
 | `EXAMPLES_ENABLED` | `false` (`true` in `.env.example`) | Serve `/examples` and `/admin/examples`. Leave it off in production |
+| `FEEDS_ENABLED` | `true` | Serve `/feed.xml` and each tag's feed, and link the site feed from every page |
 | `FORMS_ENABLED` | `true` | Serve the forms on the site (`/forms/<slug>`) and Admin → Forms |
 | `IMPORT_ENABLED` | `true` | Serve Admin → Import and redirect imported content's old addresses |
 | `LINK_CHECKER_ENABLED` | `true` | Check the links in published pages and serve Admin → Broken links |
 | `SCHEDULE_LINKS` | `0 4 * * *` | When `links:check` runs (cron, UTC, or `off`) |
 | `LINK_CHECK_CONCURRENCY` / `LINK_CHECK_HOST_DELAY_MS` / `LINK_CHECK_TIMEOUT_SECONDS` | `4` / `1000` / `10` | The link checker: hosts checked at once, the pause between requests to one host, and each request's time limit |
 | `LINK_CHECK_IGNORE` | | Path prefixes on the site the link checker skips (a module's own routes, say), comma-separated |
+| `MCP_ENABLED` | `true` | Serve the MCP server at `/api/mcp`, its OAuth endpoints and Settings → AI assistants (see [AI assistants](ai-assistants.md)) |
 | `NEWSLETTER_ENABLED` | `true` | Serve sign-up on the site (`/newsletter`) and Admin → Newsletter |
 | `NEWSLETTER_PER_MINUTE` | `60` | Campaign emails sent per minute |
 | `PREVIEWS_ENABLED` | `true` | Let staff make preview links, and serve them |
