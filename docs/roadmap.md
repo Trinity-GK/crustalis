@@ -66,7 +66,7 @@ Small features that make working together smoother, most of them building on not
   comments on their own posts; a daily digest email for people who'd rather not get one email each.
 - **More channels** (done): Slack, Microsoft Teams or any webhook as a notification channel, chosen per
   kind like email.
-- **Translations:** revisions of their own (today only the original page keeps them), and catching
+- **Translations** (done): revisions of their own (today only the original page keeps them), and catching
   two people creating the *first* translation in a language at the same moment.
 - **Passkeys count as two-factor** for staff when `REQUIRE_STAFF_2FA` is on, so an authenticator app
   becomes optional for people with a passkey.

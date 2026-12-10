@@ -31,6 +31,8 @@ import type {
 const props = defineProps<{
     page: CmsPage | null;
     revisions: PageRevision[];
+    /** Each translation's own revisions, newest first; `locale` says whose. */
+    translationRevisions?: PageRevision[];
     translations: PageTranslation[];
     changes?: PendingChange[];
     languages: { original: string; translations: string[] };
@@ -172,6 +174,13 @@ function onTitleBlur(): void {
 function translationFor(code: string): PageTranslation | null {
     return props.translations.find((translation) => translation.locale === code) ?? null;
 }
+
+// The open tab's history: the original's, or that translation's.
+const shownRevisions = computed(() =>
+    activeTab.value === 'original'
+        ? props.revisions
+        : (props.translationRevisions ?? []).filter((revision) => revision.locale === activeTab.value),
+);
 
 function restore(revision: PageRevision): void {
     if (!props.page) return;
@@ -410,37 +419,37 @@ useUnsavedChanges(form);
         </form>
 
         <ModulePanels v-if="page" :page-id="page.id" :panels="panels ?? {}" />
-
-        <UCard v-if="page && revisions.length" class="mt-8 max-w-3xl">
-            <template #header>
-                <p class="font-medium text-highlighted">{{ t('Revisions') }}</p>
-                <p class="text-sm text-muted">
-                    {{ t('Each save keeps the previous version. Restoring saves the current one first.') }}
-                </p>
-            </template>
-            <ul class="divide-y divide-default">
-                <li
-                    v-for="revision in revisions"
-                    :key="revision.id"
-                    class="flex items-center justify-between gap-4 py-2 text-sm"
-                >
-                    <div class="min-w-0">
-                        <p class="truncate text-highlighted">{{ revision.title }}</p>
-                        <p class="text-xs text-muted">
-                            {{ new Date(revision.created_at).toLocaleString(locale) }} ·
-                            {{ revision.status === 'published' ? t('Published') : t('Draft') }}
-                        </p>
-                    </div>
-                    <UButton
-                        :label="t('Restore')"
-                        icon="i-lucide-history"
-                        size="xs"
-                        color="neutral"
-                        variant="outline"
-                        @click="restore(revision)"
-                    />
-                </li>
-            </ul>
-        </UCard>
     </template>
+
+    <UCard v-if="page && shownRevisions.length" class="mt-8 max-w-3xl">
+        <template #header>
+            <p class="font-medium text-highlighted">{{ t('Revisions') }}</p>
+            <p class="text-sm text-muted">
+                {{ t('Each save keeps the previous version. Restoring saves the current one first.') }}
+            </p>
+        </template>
+        <ul class="divide-y divide-default">
+            <li
+                v-for="revision in shownRevisions"
+                :key="revision.id"
+                class="flex items-center justify-between gap-4 py-2 text-sm"
+            >
+                <div class="min-w-0">
+                    <p class="truncate text-highlighted">{{ revision.title }}</p>
+                    <p class="text-xs text-muted">
+                        {{ new Date(revision.created_at).toLocaleString(locale) }} ·
+                        {{ revision.status === 'published' ? t('Published') : t('Draft') }}
+                    </p>
+                </div>
+                <UButton
+                    :label="t('Restore')"
+                    icon="i-lucide-history"
+                    size="xs"
+                    color="neutral"
+                    variant="outline"
+                    @click="restore(revision)"
+                />
+            </li>
+        </ul>
+    </UCard>
 </template>

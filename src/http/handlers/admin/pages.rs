@@ -195,10 +195,11 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
     only_pages(&page)?;
     user.authorize(PagePolicy::update, &page).await?;
 
-    let revisions = PageRevision::query()
-        .filter(PageRevision::page_id.eq(page.id))
+    let revisions = PageRevision::latest(page.id, "", 20).await?;
+    let translation_revisions = PageRevision::query()
+        .filter(PageRevision::page_id.eq(page.id) & PageRevision::locale.ne(""))
         .order_by(PageRevision::id.desc())
-        .limit(20)
+        .limit(100)
         .get()
         .await?;
 
@@ -216,6 +217,7 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
             "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
             page,
             revisions,
+            "translationRevisions" => translation_revisions,
             "languages" => languages(),
             "parents" => parents().await?,
             "canPublish" => user.can(PagePolicy::publish, ()).await?,

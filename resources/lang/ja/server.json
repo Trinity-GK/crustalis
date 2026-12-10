@@ -404,7 +404,8 @@
         "The main language must be one the site offers.": "メイン言語はサイトが提供する言語から選んでください。",
         "Another site already has this key.": "このキーはすでに別のサイトが使用しています。",
         "Your change to “:title” was approved and published": "「:title」への変更が承認され、公開されました",
-        "Your change to “:title” was turned down": "「:title」への変更は却下されました"
+        "Your change to “:title” was turned down": "「:title」への変更は却下されました",
+        "Someone else added this translation after you opened it. Copy your changes, load the latest version and save again.": "あなたが開いた後に、他の人がこの翻訳を追加しました。変更をコピーし、最新の版を読み込んでから保存し直してください。"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }
