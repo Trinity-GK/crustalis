@@ -25,6 +25,7 @@ use cms_kernel::support::public_urls::{PublicOnly, is_public};
 use cms_kernel::support::{markdown, settings};
 
 use crate::models::Link;
+use cms_kernel::support::sites;
 
 #[derive(Debug, Clone, Section)]
 pub struct LinkCheckConfig {
@@ -97,12 +98,27 @@ pub struct Outcome {
     pub broken: usize,
 }
 
+/// Checks each site's links in turn; returns the links checked and those broken, in all.
+pub async fn check_every_site() -> laravel::Result<(usize, usize)> {
+    let (mut links, mut broken) = (0, 0);
+    for site in sites::ids().await? {
+        sites::enter(site);
+        let outcome = check_all().await?;
+        links += outcome.links;
+        broken += outcome.broken;
+    }
+    sites::leave();
+
+    Ok((links, broken))
+}
+
+/// Checks the current site's links.
 pub async fn check_all() -> laravel::Result<Outcome> {
     let broken_before = Link::broken().count().await?;
     let found = collect().await?;
     store(&found).await?;
 
-    let links = Link::query().get().await?;
+    let links = Link::on_site().get().await?;
     let known = KnownPaths::load().await?;
     let config = laravel::config().section::<LinkCheckConfig>().clone();
 
@@ -160,7 +176,7 @@ pub async fn check_all() -> laravel::Result<Outcome> {
 
 /// Every link in live pages, with the pages that contain it.
 async fn collect() -> laravel::Result<BTreeMap<String, BTreeSet<u64>>> {
-    let site = site_origins();
+    let site = site_origins().await?;
     let mut found: BTreeMap<String, BTreeSet<u64>> = BTreeMap::new();
 
     for page in Page::live().get().await? {
@@ -188,7 +204,7 @@ async fn store(found: &BTreeMap<String, BTreeSet<u64>>) -> laravel::Result<()> {
 
     for (url, pages) in found {
         let hash = hash(url);
-        let link = match Link::first_where(Link::url_hash.eq(&hash)).await? {
+        let link = match Link::on_site().filter(Link::url_hash.eq(&hash)).first().await? {
             Some(link) => link,
             None => {
                 create!(Link {
@@ -214,14 +230,14 @@ async fn store(found: &BTreeMap<String, BTreeSet<u64>>) -> laravel::Result<()> {
     }
 
     // Links no page uses any more go, with their results.
-    let gone = Link::query().filter(Link::id.is_not_in(ids.clone()));
+    let gone = Link::on_site().filter(Link::id.is_not_in(ids.clone()));
     let gone: Vec<u64> = gone.pluck(Link::id).await?;
     if !gone.is_empty() {
         db::table("link_pages")
             .filter(col("link_id").is_in(gone.clone()))
             .delete()
             .await?;
-        Link::query().filter(Link::id.is_in(gone)).delete().await?;
+        Link::on_site().filter(Link::id.is_in(gone)).delete().await?;
     }
 
     Ok(())
@@ -285,15 +301,21 @@ fn local_path(href: &str) -> String {
     }
 }
 
-/// The origins this site is reached on (`APP_URL`, and `SITE_URL` when the site has its own).
-fn site_origins() -> Vec<String> {
+/// The origins this site is reached on: `APP_URL` and `SITE_URL` for the default site, and each
+/// other site's own address.
+async fn site_origins() -> laravel::Result<Vec<String>> {
     let config = laravel::config();
-    [Some(config.app.url.clone()), config.section::<Cms>().site_url.clone()]
-        .into_iter()
-        .flatten()
-        .filter_map(|url| url::Url::parse(&url).ok())
-        .map(|url| url.origin().ascii_serialization())
-        .collect()
+    let own = sites::url_of(sites::current_id()).await?;
+    Ok([
+        Some(config.app.url.clone()),
+        config.section::<Cms>().site_url.clone(),
+        Some(own),
+    ]
+    .into_iter()
+    .flatten()
+    .filter_map(|url| url::Url::parse(&url).ok())
+    .map(|url| url.origin().ascii_serialization())
+    .collect())
 }
 
 fn hash(url: &str) -> String {
@@ -309,7 +331,7 @@ fn host_of(url: &str) -> String {
 
 async fn user_agent() -> laravel::Result<String> {
     let name = settings::current().await?.site_name.clone();
-    let site = site_origins().into_iter().next().unwrap_or_default();
+    let site = site_origins().await?.into_iter().next().unwrap_or_default();
 
     Ok(format!("{name} link checker (+{site})"))
 }
@@ -333,7 +355,7 @@ impl KnownPaths {
                 pages.insert(page.url_in(&translation.locale, translation.address()));
             }
         }
-        for tag in Tag::query().get().await? {
+        for tag in Tag::on_site().get().await? {
             pages.insert(format!("/tags/{}", tag.slug));
             pages.insert(format!("/tags/{}/feed.xml", tag.slug));
         }

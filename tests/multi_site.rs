@@ -554,6 +554,59 @@ async fn site_15_tags_and_the_audit_log_belong_to_their_site(app: Application) -
     Ok(())
 }
 
+#[laravel::test]
+async fn site_16_search_finds_only_this_sites_pages(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    create!(Page::factory().published() { title: "Shop plans", slug: "shop-plans", body: "Our plans", site_id: shop.id }).await?;
+    create!(Page::factory().published() { title: "Main plans", slug: "main-plans", body: "Our plans" }).await?;
+
+    app.get("/search?q=plans")
+        .header("host", SHOP)
+        .await
+        .assert_inertia()
+        .has_count("results", 1)
+        .equals("results.0.title", "Shop plans");
+    app.get("/search?q=plans")
+        .await
+        .assert_inertia()
+        .has_count("results", 1)
+        .equals("results.0.title", "Main plans");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn site_17_scheduled_tasks_run_on_every_site(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    let long_ago = laravel::now().minus(40.days()).timestamp();
+    create!(Page::factory() { slug: "old-shop-trash", site_id: shop.id, deleted_at: Some(long_ago) }).await?;
+    let later = laravel::now().plus(1.hours()).timestamp();
+    create!(Page::factory().published() { title: "Shop launch", slug: "shop-launch", site_id: shop.id, published_at: later })
+        .await?;
+
+    // The shop's trash is emptied too, not only the default site's.
+    app.command("cms:prune").await.assert_successful();
+    let left = Page::query().filter(Page::slug.eq("old-shop-trash")).count().await?;
+    assert_eq!(left, 0);
+
+    // A scheduled page on the shop refreshes the shop's cached home page when it goes live.
+    app.get("/")
+        .header("host", SHOP)
+        .await
+        .assert_inertia()
+        .equals("pages", json!([]));
+    app.command("pages:publish-scheduled").await.assert_successful();
+    app.travel(3.hours());
+    app.command("pages:publish-scheduled").await.assert_successful();
+    app.get("/")
+        .header("host", SHOP)
+        .await
+        .assert_inertia()
+        .equals("pages.0.title", "Shop launch");
+
+    Ok(())
+}
+
 #[test]
 fn site_9_content_is_only_queried_through_on_site() {
     let mut patterns: Vec<String> = ["Page", "MenuItem"]

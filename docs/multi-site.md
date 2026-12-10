@@ -10,7 +10,7 @@ This document is the design. The [status](#status) section says what is built an
 - The migration that adds sites creates the **default site** (id 1, key `default`) and moves every existing page, menu item and setting into it, so upgrading changes nothing visible.
 - A request's site is chosen by its host name (`Host`, lower-cased, port removed) by the `ResolveSite` middleware, before anything else that reads content. A host no site lists falls back to the default site, which is what keeps a single-site installation working with no configuration.
 - The admin service answers on its own host, so it doesn't pick a site by host. It works on the site stored in the session (`admin_site`), which the site switcher changes; without one it uses the default site.
-- Console commands, scheduled tasks and queued jobs run on the default site unless they set one. A queued job starts with the site of the request that dispatched it, because the site lives in the request's context values, which queued jobs inherit.
+- Console commands, scheduled tasks and queued jobs run on the default site unless they set one. The core's scheduled tasks that work on content loop over the sites with `sites::ids()`, `sites::enter(id)` for each, and `sites::leave()` at the end: `cms:prune` empties every site's trash, `pages:publish-scheduled` refreshes each site whose scheduled pages went live, and the link checker (`links:check`) checks each site's links against that site's pages. A queued job starts with the site of the request that dispatched it, because the site lives in the request's context values, which queued jobs inherit.
 
 ## One place that scopes every query
 
@@ -41,7 +41,8 @@ The current site comes from `sites::current_id()`, which reads the context value
 | Third-party scripts | yes | `third_party_scripts.site_id` |
 | Redirects and the 404 log (redirects module) | yes | `redirects.site_id`, `not_found_paths.site_id`; the same path can redirect differently on each site |
 | Forms and their submissions, contact messages | yes | `forms.site_id`, `contact_messages.site_id` (the site a message was sent on) |
-| Content cache, sitemap, feeds, OG images, search | yes | cache keys carry the site id; planned: search index filtered by site |
+| Content cache, sitemap, feeds, OG images, search | yes | cache keys carry the site id; search filters by `site_id` (one index for every site) |
+| Broken links (link checker) | yes | `links.site_id`: `/about` is a different page on each site |
 | Analytics | yes | `site_id` on `page_views` and the daily totals; each site's overview shows its own |
 | Newsletter | yes | `site_id` on subscribers (the same address can subscribe on each site) and campaigns; emails link to the subscriber's own site |
 | Users | shared | one account across sites |
@@ -70,6 +71,5 @@ Built (the foundation):
 
 Remaining, in the order they should land:
 
-1. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
-2. Per-site languages.
-3. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).
+1. Per-site languages.
+2. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).

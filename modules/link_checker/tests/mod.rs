@@ -238,3 +238,23 @@ async fn links_tools_list_broken_links_with_their_pages(_app: Application) -> la
 
     Ok(())
 }
+
+#[laravel::test(app = checker)]
+async fn links_9_each_site_has_its_own_links(_app: Application) -> laravel::Result<()> {
+    let shop = create!(app::models::Site { key: "shop", name: "Shop", hosts: r#"["shop.test"]"# }).await?;
+    create!(Page::factory().published() { slug: "about", title: "About" }).await?;
+    create!(Page::factory().published() { slug: "shop-home", body: "[About](/pages/about)", site_id: shop.id }).await?;
+    create!(Page::factory().published() { slug: "main-home", body: "[About](/pages/about)" }).await?;
+    let _http = fake();
+
+    let (links, broken) = link_checker::check_every_site().await?;
+
+    // `/pages/about` is a page on the main site only, so it's broken on the shop.
+    assert_eq!((links, broken), (2, 1));
+    let shop_link = Link::query().filter(Link::site_id.eq(shop.id)).first().await?.expect("the shop's link");
+    assert_eq!(shop_link.status, "broken");
+    let main_link = Link::query().filter(Link::site_id.eq(1)).first().await?.expect("the main site's link");
+    assert_eq!(main_link.status, "ok");
+
+    Ok(())
+}

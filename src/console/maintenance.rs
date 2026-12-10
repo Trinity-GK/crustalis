@@ -5,13 +5,13 @@ use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::{audit_logs, trashed_pages};
 use crate::models::Page;
-use crate::support::{backups, content_cache, heartbeat};
+use crate::support::{backups, content_cache, heartbeat, sites};
 
-/// Daily housekeeping: purge pages trashed over 30 days ago and audit entries past retention.
-/// Modules schedule their own pruning at the same time (`SCHEDULE_PRUNE`).
+/// Daily housekeeping: purge pages trashed over 30 days ago (on every site) and audit entries past
+/// retention. Modules schedule their own pruning at the same time (`SCHEDULE_PRUNE`).
 #[command("cms:prune")]
 pub async fn prune(console: &mut Console) -> laravel::Result<()> {
-    let pages = trashed_pages::purge().await?;
+    let pages = purge_every_site().await?;
     let logs = audit_logs::prune().await?;
 
     console.info(format!("Purged {pages} trashed page(s) and {logs} old audit entries."));
@@ -28,24 +28,53 @@ pub async fn publish_scheduled(console: &mut Console) -> laravel::Result<()> {
     let now = laravel::now().timestamp();
     let since: Option<Timestamp> = cache::get(CHECKED).await?;
 
-    let went_live = match since {
-        Some(since) => Page::went_live_since(since).await?,
-        None => Vec::new(),
-    };
-
-    for page in &went_live {
-        crate::emit!(crate::events::PageWentLive { page: page.clone() });
-    }
-
-    if since.is_none() || !went_live.is_empty() {
-        content_cache::changed().await?;
-        crate::emit!(crate::events::ContentChanged {});
-        console.info("Scheduled pages went live; the site's caches were refreshed.");
+    let refreshed = publish_on_every_site(since).await?;
+    if refreshed > 0 {
+        console.info(format!(
+            "Scheduled pages went live; the caches of {refreshed} site(s) were refreshed."
+        ));
     }
 
     cache::put(CHECKED, now, 7.days()).await?;
 
     Ok(())
+}
+
+async fn purge_every_site() -> laravel::Result<u64> {
+    let mut pages = 0;
+    for site in sites::ids().await? {
+        sites::enter(site);
+        pages += trashed_pages::purge().await?;
+    }
+    sites::leave();
+
+    Ok(pages)
+}
+
+/// Announces the pages that went live on each site since `since`, and refreshes the caches of the
+/// sites that have any. Returns how many sites' caches were refreshed.
+async fn publish_on_every_site(since: Option<Timestamp>) -> laravel::Result<usize> {
+    let mut refreshed = 0;
+    for site in sites::ids().await? {
+        sites::enter(site);
+        let went_live = match since {
+            Some(since) => Page::went_live_since(since).await?,
+            None => Vec::new(),
+        };
+
+        for page in &went_live {
+            crate::emit!(crate::events::PageWentLive { page: page.clone() });
+        }
+
+        if since.is_none() || !went_live.is_empty() {
+            content_cache::changed().await?;
+            crate::emit!(crate::events::ContentChanged {});
+            refreshed += 1;
+        }
+    }
+    sites::leave();
+
+    Ok(refreshed)
 }
 
 /// Back up the database (pg_dump on PostgreSQL, VACUUM INTO on SQLite) and keep the newest copies.

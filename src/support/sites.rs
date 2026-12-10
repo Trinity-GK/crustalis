@@ -67,6 +67,20 @@ pub fn enter(site: u64) {
     laravel::context::add(CONTEXT_KEY, site);
 }
 
+/// Every site's id, in order. Commands and scheduled tasks start on no site (and so see only the
+/// default site's rows through `on_site()`): what they do per site loops over these, `enter`s each
+/// and `leave`s at the end.
+pub async fn ids() -> laravel::Result<Vec<u64>> {
+    let ids: Vec<u64> = Site::query().order_by(Site::id.asc()).pluck(Site::id).await?;
+
+    Ok(if ids.is_empty() { vec![DEFAULT_SITE] } else { ids })
+}
+
+/// Back to no site, after a command has `enter`ed each one.
+pub fn leave() {
+    laravel::context::forget(CONTEXT_KEY);
+}
+
 /// The site answering on `host`: the one listing it, or the default site.
 pub async fn for_host(host: &str) -> laravel::Result<u64> {
     let host = host.split(':').next().unwrap_or_default();
