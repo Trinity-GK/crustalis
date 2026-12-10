@@ -527,6 +527,8 @@ fn site_9_content_is_only_queried_through_on_site() {
         "src/support/page_paths.rs",
         // A new translation takes its page's site, whichever site that is.
         "src/models/page_translation.rs",
+        // Finds the site a row named in the URL belongs to, which is how other sites' rows are refused.
+        "src/support/sites.rs",
     ];
 
     let mut files = Vec::new();
