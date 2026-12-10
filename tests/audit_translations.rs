@@ -45,6 +45,8 @@ const DESCRIPTIONS: &[&str] = &[
     "Added script “Analytics”",
     "Changed script “Analytics”",
     "Removed script “Analytics”",
+    "Added site “Shop”",
+    "Changed site “Shop”",
     "Removed passkey “Laptop”",
     "Deleted their own account",
     "Signed out",

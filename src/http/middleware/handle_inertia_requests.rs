@@ -108,6 +108,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     manage_settings: has(Permission::SettingsManage),
                     view_audit: has(Permission::AuditView),
                     manage_system: has(Permission::SystemManage),
+                    manage_sites: user.as_ref().is_some_and(User::is_admin),
                 },
                 user,
                 permissions,
@@ -267,6 +268,8 @@ pub struct Can {
     manage_settings: bool,
     view_audit: bool,
     manage_system: bool,
+    /// Admins only: they work across every site.
+    manage_sites: bool,
 }
 
 fn secure_origin(url: &str) -> bool {

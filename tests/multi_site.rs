@@ -608,6 +608,91 @@ async fn site_17_scheduled_tasks_run_on_every_site(app: Application) -> laravel:
 }
 
 #[laravel::test]
+async fn site_19_admins_add_and_change_sites(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let site = json!({
+        "name": "Shop",
+        "key": "shop",
+        "hosts": "Shop.test\nwww.shop.test",
+        "shared_media": false,
+        "locales": ["ja"],
+        "default_locale": "ja",
+    });
+
+    app.post("/admin/sites")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(site.clone())
+        .await
+        .assert_redirect();
+    let shop = Site::query()
+        .filter(Site::key.eq("shop"))
+        .first()
+        .await?
+        .expect("the shop was added");
+    assert_eq!(shop.host_names(), ["shop.test", "www.shop.test"]);
+    assert_eq!(shop.languages(), (vec!["ja".to_owned()], Some("ja".to_owned())));
+    assert!(!shop.shared_media);
+    app.assert_database_has("audit_logs", json!({ "event": "site.created", "subject_id": shop.id }))
+        .await;
+
+    // The new site answers on its host names straight away.
+    app.get("/")
+        .header("host", "www.shop.test")
+        .await
+        .assert_inertia()
+        .equals("locale", "ja");
+
+    // Host names are one site's only, keys are unique, and languages come from the app's.
+    for (field, value) in [
+        ("hosts", json!("shop.test")),
+        ("hosts", json!("https://other.test/")),
+        ("hosts", json!("other.test:8000")),
+        ("key", json!("shop")),
+        ("locales", json!(["xx"])),
+        ("default_locale", json!("en")),
+    ] {
+        let mut other = json!({ "name": "Other", "key": "other", "hosts": "other.test", "locales": ["ja"] });
+        other[field] = value;
+        app.post("/admin/sites")
+            .acting_as(&admin)
+            .with_session(sudo())
+            .json(other)
+            .await
+            .assert_invalid(&[field]);
+    }
+
+    // Saving a site keeps its own host names.
+    app.put(format!("/admin/sites/{}", shop.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(json!({ "name": "Shop JP", "key": "shop", "hosts": "shop.test", "locales": [], "default_locale": null }))
+        .await
+        .assert_redirect();
+    let shop = Site::find_or_fail(shop.id).await?;
+    assert_eq!(shop.name, "Shop JP");
+    assert_eq!(shop.languages(), (vec![], None));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn site_20_only_admins_manage_sites(app: Application) -> laravel::Result<()> {
+    let manager = staff_with(&["admin.access", "settings.manage", "system.manage"]).await?;
+
+    app.get("/admin/sites").acting_as(&manager).await.assert_forbidden();
+    app.post("/admin/sites")
+        .acting_as(&manager)
+        .with_session(sudo())
+        .json(json!({ "name": "Shop", "key": "shop", "hosts": "shop.test" }))
+        .await
+        .assert_forbidden();
+    app.get("/admin/sites").acting_as(&admin().await?).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn site_18_a_site_offers_its_own_languages(app: Application) -> laravel::Result<()> {
     let mut shop = shop().await?;
     laravel::model::update!(shop {
