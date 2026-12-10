@@ -110,11 +110,13 @@ function page(name) {
         .map(([preset]) => code(preset));
     lines.push(`| In the presets | ${presets.length ? presets.join(', ') : 'none (add it yourself)'} |`);
     const requiredBy = names.filter((other) => (manifests[other].requires ?? []).includes(name));
-    for (const [label, list] of [
+    /** @type {[string, string[]][]} */
+    const related = [
         ['Requires', data.requires ?? []],
         ['Required by', requiredBy],
         ['Conflicts with', data.conflicts ?? []],
-    ]) {
+    ];
+    for (const [label, list] of related) {
         if (list.length) lines.push(`| ${label} | ${list.map(link).join(', ')} |`);
     }
     const fetched = join(dir, '.source.json');

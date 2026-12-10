@@ -7,11 +7,11 @@
 //   npm run ci -- --base <ref>      compare with <ref> instead of origin/main
 //   npm run ci -- --all             rust, frontend, audit and e2e, whatever changed
 //   npm run ci -- rust frontend     only the jobs named, in full
-//   npm run ci -- --full            also scaffold, the presets and the other UI kits, in throwaway
-//                                   worktrees of HEAD
+//   npm run ci -- --full            also scaffold, the presets, the other UI kits and the modules in
+//                                   modules.registry.json, in throwaway worktrees of HEAD
 //   npm run ci -- quick             the checks the pre-push hook runs (.githooks/pre-push)
 //
-// Jobs: rust, frontend, audit, e2e, scaffold, presets, ui-kits, quick.
+// Jobs: rust, frontend, audit, e2e, scaffold, presets, ui-kits, registry, quick.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -19,10 +19,11 @@ import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } 
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { planFor } from './lib/ci-plan.mjs';
+import { registry as registered } from './lib/sources.mjs';
 import { KITS, currentKit } from './lib/ui.mjs';
 
 const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
-const FULL = [...DEFAULT, 'scaffold', 'presets', 'ui-kits'];
+const FULL = [...DEFAULT, 'scaffold', 'presets', 'ui-kits', 'registry'];
 const JOBS = [...FULL, 'quick'];
 const PRESETS = ['minimal', 'blog', 'site'];
 
@@ -124,7 +125,7 @@ function unitsOf(list) {
 async function parallel(units) {
     mkdirSync(LOGS, { recursive: true });
     // The slowest first (each throwaway checkout builds the app again), so the slots stay busy.
-    const slow = (name) => /^(preset|scaffold|round-trip|ui-kits)/.test(name);
+    const slow = (name) => /^(preset|scaffold|round-trip|ui-kits|registry)/.test(name);
     const names = units.map((unit) => unit.join('+')).sort((a, b) => Number(slow(b)) - Number(slow(a)));
     console.log(`Running ${names.join(', ')}, ${AT_ONCE} at a time on ${CORES} cores; logs in ${LOGS}.`);
     const children = new Set();
@@ -331,6 +332,25 @@ function uiKits() {
     });
 }
 
+// Every module in modules.registry.json installs, builds and passes its tests with this CMS, so a
+// release (which runs --full) is checked against them all. Not --locked: they add crates.
+function registry() {
+    const entries = registered(ROOT);
+    if (entries.length === 0) {
+        console.log('modules.registry.json lists no modules.');
+        return;
+    }
+    throwaway('registry', (dir) => {
+        for (const { name, source } of entries) {
+            heading(`registry module ${name} (${source})`);
+            run('npm', ['run', 'module:add', '--', name], dir);
+        }
+        run('cargo', ['clippy', '--all-targets', '--', '-D', 'warnings'], dir);
+        run('cargo', ['test', '--test', 'modules', '--', ...entries.map(({ name }) => `${name}::`)], dir);
+        frontend(dir);
+    });
+}
+
 // Every preset sets up, builds and passes its tests; removing every module and adding them back
 // restores the committed files.
 function presets() {
@@ -380,6 +400,7 @@ function stepFunction(step) {
         scaffold,
         presets,
         'ui-kits': uiKits,
+        registry,
         quick,
     }[step];
 }

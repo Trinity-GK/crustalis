@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- CI checks the module registry: `npm run ci -- registry` (part of `--full`) installs every module in `modules.registry.json` into a fresh checkout and runs its clippy, tests and the frontend checks, and `module:search` now rejects a malformed registry entry.
 - Every module has a reference page in `docs/modules/`, generated from its manifest and code: settings, permissions, hooks, tables and where it shows up. `npm run modules:docs` writes them, `module:add` and `module:remove` run it, and CI checks they're current. A manifest can name its guide with `"guide": { "title", "path" }`.
 
 ## [1.4.0] - 2026-12-11

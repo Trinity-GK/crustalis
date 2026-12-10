@@ -35,7 +35,7 @@ npm run module:search gallery                       # modules listed in modules.
 
 `module:add` clones the repository into `modules/<name>/` and installs it like any other module, so it builds with the site, goes into its Docker image, and is committed with the site's code. `modules/<name>/.source.json` records the address and commit it came from. `module:update` replaces the folder with a fresh copy and refuses while the folder has uncommitted changes; check `git diff` before committing. A module runs with the site's full access to its data, so read one from someone else before you deploy it. Private repositories work with your own git sign-in.
 
-[modules.registry.json](../modules.registry.json) lists modules from other repositories by name, description and source, so `module:add <name>` finds them. To list yours, open a pull request adding it.
+[modules.registry.json](../modules.registry.json) lists modules from other repositories by name, description and source, so `module:add <name>` finds them. To list yours, open a pull request adding it. Each entry needs a `name` (the one in its `module.json`), a one-sentence `description` and a `source` (`github:owner/repo`, with `#tag` to pin a release). Before each release, CI installs every listed module into a fresh checkout and runs its clippy, its tests and the frontend checks (`npm run ci -- registry`), so a listed module is known to work with the newest CMS.
 
 ## The modules in this repository
 
