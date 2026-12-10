@@ -12,11 +12,31 @@ CI runs on your own machine. `npm run ci` runs the same jobs as the GitHub workf
 ## For developers
 
 ```sh
-npm run ci                    # rust, frontend, audit and e2e
-npm run ci -- rust frontend   # only the jobs you name
+npm run ci                    # what your changes since main need (see below)
+npm run ci -- --plan          # show what that would run, without running it
+npm run ci -- --all           # rust, frontend, audit and e2e, whatever changed
+npm run ci -- rust frontend   # only the jobs you name, in full
 npm run ci -- --full          # also scaffold and presets (much longer)
 npm run ci -- quick           # what the pre-push hook runs
 ```
+
+**Only what changed.** Without arguments, `npm run ci` compares your branch (committed or not) with
+`origin/main` (`--base <ref>` for another) and runs what those files can break
+([scripts/lib/ci-plan.mjs](../../scripts/lib/ci-plan.mjs)):
+
+| Changed | Runs |
+| --- | --- |
+| Docs and other Markdown | Only the quick checks |
+| One file in `tests/` | That test file |
+| A module's tests | That module's tests |
+| A module's code | Its tests and unit tests, those of modules that depend on it, the kernel test files that name it, and the frontend and browser tests |
+| The kernel (`src/`, `database/`, `Cargo.toml`), or server translations | Every Rust test, plus the frontend and browser tests for `src/` |
+| Frontend files and module pages | The frontend job and the browser tests |
+| `Cargo.lock` or `package-lock.json` | Also the audit |
+| Anything else, such as `scripts/` | Everything |
+
+Formatting and clippy always cover the whole workspace. Before merging something risky, `--all` runs
+the lot.
 
 | Job | Runs |
 | --- | --- |
