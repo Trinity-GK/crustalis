@@ -25,7 +25,7 @@ const PRESETS = ['minimal', 'blog', 'site'];
 const args = process.argv.slice(2);
 const baseIndex = args.indexOf('--base');
 const base = baseIndex >= 0 ? args[baseIndex + 1] : null;
-const named = args.filter((arg, index) => !arg.startsWith('--') && index !== baseIndex + 1);
+const named = args.filter((arg, index) => !arg.startsWith('--') && (baseIndex < 0 || index !== baseIndex + 1));
 const changedOnly = named.length === 0 && !args.includes('--full') && !args.includes('--all');
 /** What `rust` tests: everything, unless the plan for the changes narrowed it. */
 let rustTests = 'all';
