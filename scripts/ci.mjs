@@ -26,6 +26,8 @@ const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
 const FULL = [...DEFAULT, 'scaffold', 'presets', 'ui-kits', 'registry'];
 const JOBS = [...FULL, 'quick'];
 const PRESETS = ['minimal', 'blog', 'site'];
+/** What the code generators write. */
+const GENERATED = ['resources/js/shared', 'docs/modules', 'docs/modules.md'];
 
 const ROOT = resolve('.');
 const LOGS = join(ROOT, 'target', 'ci');
@@ -277,9 +279,6 @@ function generated(cwd = '.', before = snapshot(GENERATED, cwd)) {
         );
     }
 }
-
-/** What the code generators write. */
-const GENERATED = ['resources/js/shared', 'docs/modules', 'docs/modules.md'];
 
 // What git sees in these paths: status plus the diff against HEAD.
 function snapshot(paths, cwd) {
