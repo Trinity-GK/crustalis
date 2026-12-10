@@ -2,12 +2,13 @@
 
 use laravel::inertia;
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::http::handlers::admin::pages;
 use crate::http::precognition::Form;
-use crate::models::{Page as CmsPage, PageChange, PagePolicy, PageTranslation, Proposal, User};
+use crate::models::{Page as CmsPage, PageChange, PageLock, PagePolicy, PageTranslation, Proposal, User};
 use crate::support::audit::Entry;
 use crate::support::content_cache;
 use crate::support::i18n::LocaleConfig;
@@ -24,6 +25,9 @@ pub struct TranslationInput {
     excerpt: Option<String>,
     #[validate(required, max_length(100000))]
     body: String,
+    /// The translation's `updated_at` when the form was loaded; a save over a newer one is refused.
+    #[serde(default)]
+    version: Option<Timestamp>,
 }
 
 pub async fn update(
@@ -33,6 +37,7 @@ pub async fn update(
     Form(input): Form<TranslationInput>,
 ) -> laravel::Result<Redirect> {
     let locale = translatable(&locale)?;
+    check_save(&page, &user, &locale, input.version).await?;
 
     let slug_taken = PageTranslation::query()
         .filter(
@@ -131,6 +136,27 @@ pub async fn destroy(
     inertia::flash("toast", "Translation removed.")?;
 
     Ok(redirect!(pages::edit, &page))
+}
+
+/// Refuses a save that would overwrite someone else's work, as the page's own form does: while
+/// another editor holds the page's lock, or when the translation changed since the form was loaded.
+async fn check_save(page: &CmsPage, user: &User, locale: &str, version: Option<Timestamp>) -> laravel::Result<()> {
+    if PageLock::other_holder(page, user).await?.is_some() {
+        invalid!(lock => "Someone else is editing this page. Take over before saving.");
+    }
+
+    let Some(version) = version else {
+        return Ok(());
+    };
+    let current = PageTranslation::query()
+        .filter(PageTranslation::page_id.eq(page.id) & PageTranslation::locale.eq(locale))
+        .first()
+        .await?;
+    if current.is_some_and(|current| current.updated_at != version) {
+        invalid!(version => "Someone else saved this translation after you opened it. Copy your changes, load the latest version and save again.");
+    }
+
+    Ok(())
 }
 
 /// Only supported languages other than the default (which is the page itself) take translations.

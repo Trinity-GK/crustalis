@@ -50,7 +50,7 @@ The admin's [EditLock.vue](../../resources/js/admin/components/EditLock.vue) lis
 
 - Every save through `support::editing::update` runs `check_save`, so an AI assistant's save is refused too while someone else holds the lock. The `updated_at` check only applies when the caller sends the version it loaded.
 - Only people who may edit the page can claim, renew or take over its lock, or join its presence channel.
-- Translation saves don't check the lock or the version: two people saving the same translation at once can still overwrite each other.
+- Translations share their page's lock, and a translation's save is refused if it changed since its form was loaded. Two people adding the *first* translation in a language at the same moment are not caught: the second save replaces the first.
 
 ## See also
 
