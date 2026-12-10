@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
 use crate::models::ThirdPartyScript;
-use crate::support::content_cache;
+use cms_kernel::support::content_cache;
 
 #[derive(Clone, Serialize, Deserialize, TS)]
 #[ts(export)]

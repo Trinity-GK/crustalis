@@ -10,10 +10,11 @@ export const PRESETS = {
     },
     blog: {
         description:
-            'A blog: menus, search, comments, feeds, scheduling, preview links, analytics, redirects and importing from WordPress.',
+            'A blog: menus, search, consent for third-party scripts, comments, feeds, scheduling, preview links, analytics, redirects and importing from WordPress.',
         modules: [
             'menus',
             'search',
+            'consent',
             'comments',
             'feeds',
             'calendar',
@@ -27,10 +28,11 @@ export const PRESETS = {
     },
     site: {
         description:
-            'A company or marketing site: menus, search, forms, a newsletter, preview links, analytics and redirects.',
+            'A company or marketing site: menus, search, consent for third-party scripts, forms, a newsletter, preview links, analytics and redirects.',
         modules: [
             'menus',
             'search',
+            'consent',
             'forms',
             'newsletter',
             'feeds',

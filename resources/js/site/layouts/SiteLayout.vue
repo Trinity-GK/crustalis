@@ -2,12 +2,12 @@
 import Icon from '@/shared/components/Icon.vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import ConsentBanner from '@/site/components/ConsentBanner.vue';
 import FlashMessage from '@/site/components/FlashMessage.vue';
 import ImpersonationBanner from '@/site/components/ImpersonationBanner.vue';
 import LanguageSwitcher from '@/site/components/LanguageSwitcher.vue';
 import ThemeToggle from '@/site/components/ThemeToggle.vue';
 import MenuLink from '@/site/components/MenuLink.vue';
+import ModuleFooterItems from '@/site/components/ModuleFooterItems.vue';
 import SeoHead from '@/site/components/SeoHead.vue';
 import UserMenu from '@/site/components/UserMenu.vue';
 import { Button } from '@/site/components/ui/button';
@@ -36,10 +36,6 @@ const page = usePage();
 const { t } = useI18n();
 const user = computed(() => page.props.auth.user);
 const menuOpen = ref(false);
-
-function openConsent(): void {
-    window.dispatchEvent(new Event('consent:open'));
-}
 
 // The main menu from the menus module (Admin → Menus), or a Home link without it or until it has items.
 // The search module's page (/search), while it's on.
@@ -206,17 +202,8 @@ router.on('navigate', () => (menuOpen.value = false));
                 >
                     {{ page.props.site.contactEmail }}
                 </a>
-                <button
-                    v-if="page.props.consent"
-                    type="button"
-                    class="text-left hover:text-foreground"
-                    @click="openConsent"
-                >
-                    {{ t('Privacy choices') }}
-                </button>
+                <ModuleFooterItems />
             </div>
         </footer>
-
-        <ConsentBanner />
     </div>
 </template>

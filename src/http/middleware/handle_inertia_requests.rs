@@ -12,7 +12,6 @@ use inertia_core::ssr::HttpGateway;
 use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations::IMPERSONATOR;
 use crate::models::{Permission, SiteChoice, User};
-use crate::support::consent::{self, SiteConsent};
 use crate::support::error_reporting::{self, BrowserReporting};
 use crate::support::i18n::{self, Bundle};
 use crate::support::realtime::{self, RealtimeClient};
@@ -50,10 +49,6 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
         let messages = i18n::messages(&locale, bundle);
         let modules = crate::modules::props(bundle, &locale).await?;
-        let consent = match bundle {
-            Bundle::Site => consent::config().await?.map(SiteConsent::from),
-            Bundle::Admin => None,
-        };
 
         // People who work on several sites get the switcher (docs/multi-site.md).
         let sites = match (bundle, &user) {
@@ -80,7 +75,6 @@ impl inertia::Middleware for HandleInertiaRequests {
             realtime: realtime::client(),
             error_reporting: error_reporting::browser(&config),
             modules,
-            consent,
             sites,
             links: SharedLinks {
                 site: cms.site_url.clone().unwrap_or_default(),
@@ -189,8 +183,6 @@ pub struct SharedProps {
     /// Props from installed modules, each under its name (src/modules/mod.rs).
     #[ts(type = "Record<string, unknown>")]
     modules: Map<String, serde_json::Value>,
-    /// Third-party scripts waiting for the visitor's consent; `null` when there are none (site only).
-    consent: Option<SiteConsent>,
     /// The sites the admin may switch between; `null` with only one (admin pages only).
     sites: Option<SiteSwitcher>,
     links: SharedLinks,

@@ -82,7 +82,7 @@ upgrading site keeps it, and each move keeps its migrations, permission keys and
 - SEO and the sitemap, and OG images
 - Search (done)
 - Menus (done)
-- Third-party scripts and consent
+- Third-party scripts and consent (done)
 - Social login, magic links and passkeys
 - Fonts and icons
 - Image providers, gaining imgix and Bunny Optimizer alongside local, imgproxy and Cloudflare

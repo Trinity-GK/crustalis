@@ -2,7 +2,6 @@ pub mod account_exports;
 pub mod accounts;
 pub mod admin;
 pub mod browser_sessions;
-pub mod consent_records;
 pub mod content_lists;
 pub mod dashboard;
 pub mod email_verifications;

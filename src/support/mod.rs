@@ -3,7 +3,6 @@ pub mod backups;
 pub mod blocks;
 pub mod bots;
 pub mod breached_passwords;
-pub mod consent;
 pub mod content_cache;
 pub mod content_checks;
 pub mod content_icons;

@@ -82,12 +82,7 @@ useUnsavedChanges(form);
 
         <div class="flex gap-2">
             <UButton type="submit" :label="script ? t('Save') : t('Add script')" :loading="form.processing" />
-            <UButton
-                :label="t('Back')"
-                color="neutral"
-                variant="ghost"
-                :to="route('admin.third_party_scripts.index')"
-            />
+            <UButton :label="t('Back')" color="neutral" variant="ghost" :to="route('consent.admin.index')" />
         </div>
     </form>
 </template>

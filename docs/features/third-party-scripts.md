@@ -2,6 +2,8 @@
 
 Third-party scripts are analytics or marketing scripts from other services, added by address. While at least one is active, the site shows a consent banner, and each script loads only for visitors who agree to its category. Nothing loads before they choose. With no active scripts there is no banner and no optional cookie.
 
+They're the **consent** module ([modules/consent](../../modules/consent)), installed by default and in the `blog` and `site` presets. Without it, or with `CONSENT_ENABLED=false`, no third-party script reaches the site and there's no banner; the scripts and recorded choices stay in the database.
+
 For page views counted on the server, without scripts or a banner, see [Analytics](analytics.md).
 
 ## In the admin
@@ -20,18 +22,18 @@ A script that isn't active shows as **Paused** in the list and isn't offered. Th
 
 ## Settings
 
-No environment settings. Permission: **Change site settings** (`settings.manage`), plus a recent password confirmation for changes.
+`CONSENT_ENABLED` (default `true`) switches the module off without removing it. Permission: **Change site settings** (`settings.manage`), plus a recent password confirmation for changes.
 
 ## For developers
 
-The shared `consent` prop carries the active scripts and the list's version, or `null` when there are none. The site's [ConsentBanner.vue](../../resources/js/site/components/ConsentBanner.vue) loads the scripts once a visitor agrees. Each choice is posted to `/consent` and recorded with a random visitor ID, the categories and the list's version, never an account or address.
+The shared `modules.consent` prop carries the active scripts and the list's version, and is left out when there are none. The module's footer item ([FooterItem.vue](../../modules/consent/resources/js/site/FooterItem.vue), shown in the site's footer through the `FooterItem.vue` extension point) has the **Privacy choices** link and the banner, and loads the scripts once a visitor agrees. Each choice is posted to `/consent` and recorded with a random visitor ID, the categories and the list's version, never an account or address.
 
-The content security policy lets in images and requests to the active scripts' origins and the origins they report to ([Content security policy](csp.md)). Scripts themselves are trusted through the nonce and `'strict-dynamic'`.
+The content security policy lets in images and requests to the active scripts' origins and the origins they report to ([Content security policy](csp.md)), through the module's `csp_now` hook, which reads them for each request. Scripts themselves are trusted through the nonce and `'strict-dynamic'`.
 
-A test with a script in place (from [tests/consent.rs](../../tests/consent.rs)):
+A test with a script in place (from [modules/consent/tests/mod.rs](../../modules/consent/tests/mod.rs)):
 
 ```rust
-use app::models::ThirdPartyScript;
+use app::modules::consent::models::ThirdPartyScript;
 use laravel::model::create;
 
 #[laravel::test]
@@ -41,8 +43,8 @@ async fn active_scripts_are_offered_to_visitors(app: Application) -> laravel::Re
     app.get("/")
         .await
         .assert_inertia()
-        .has("consent.version")
-        .equals("consent.scripts.0.category", "analytics");
+        .has("modules.consent.version")
+        .equals("modules.consent.scripts.0.category", "analytics");
 
     Ok(())
 }
@@ -58,4 +60,5 @@ async fn active_scripts_are_offered_to_visitors(app: Application) -> laravel::Re
 ## See also
 
 - [Content → Third-party scripts and consent](../content.md#third-party-scripts-and-consent) and the CONSENT rules in [Business rules](../business-rules.md#third-party-scripts)
-- [src/support/consent.rs](../../src/support/consent.rs), [src/http/handlers/admin/third_party_scripts.rs](../../src/http/handlers/admin/third_party_scripts.rs), [resources/js/admin/pages/admin/scripts/Form.vue](../../resources/js/admin/pages/admin/scripts/Form.vue)
+- [modules/consent/src/consent.rs](../../modules/consent/src/consent.rs), [modules/consent/src/admin.rs](../../modules/consent/src/admin.rs), [modules/consent/resources/js/admin/pages/admin/scripts/Form.vue](../../modules/consent/resources/js/admin/pages/admin/scripts/Form.vue)
+- The `third_party_scripts` and `consent_records` tables are created by the kernel's migrations, so removing the module keeps them.

@@ -168,6 +168,13 @@ pub trait Module: Sync {
         Csp::default()
     }
 
+    /// Origins the content security policy allows for this request on top of [`csp`](Self::csp),
+    /// for ones read from the database, such as the consent module's active third-party scripts.
+    /// Only `https://` origins are kept. Asked on every page while the module is on, so cache.
+    fn csp_now<'a>(&'a self, _bundle: Bundle) -> std::pin::Pin<Box<dyn Future<Output = Csp> + Send + 'a>> {
+        Box::pin(async { Csp::default() })
+    }
+
     /// Permissions the module adds to the roles editor, each with its label (translated like the
     /// core's, so add it to the module's `lang/<locale>/server.json`). Each is a
     /// `Permission::Module` keyed `<module>.<what>`, such as `Permission::Module("reviews.manage")`;
@@ -516,7 +523,7 @@ pub struct Csp {
 }
 
 impl Csp {
-    fn extend(&mut self, other: Csp) {
+    pub fn extend(&mut self, other: Csp) {
         self.img.extend(other.img);
         self.connect.extend(other.connect);
         self.font.extend(other.font);
@@ -661,6 +668,17 @@ pub fn csp(bundle: Bundle) -> Csp {
         merged.extend(csp);
     }
     merged.keep_https_origins("all");
+    merged
+}
+
+/// The switched-on modules' origins read for this request (`Module::csp_now`), checked.
+pub async fn csp_now(bundle: Bundle) -> Csp {
+    let mut merged = Csp::default();
+    for module in enabled(&laravel::config()) {
+        let mut csp = module.csp_now(bundle).await;
+        csp.keep_https_origins(module.name());
+        merged.extend(csp);
+    }
     merged
 }
 

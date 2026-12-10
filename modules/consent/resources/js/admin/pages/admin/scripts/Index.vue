@@ -22,7 +22,7 @@ const columns = computed<TableColumn<ThirdPartyScript>[]>(() => [
 <template>
     <PageMeta :title="t('Scripts')" />
     <PageActions>
-        <UButton :label="t('New script')" icon="i-lucide-plus" :to="route('admin.third_party_scripts.create')" />
+        <UButton :label="t('New script')" icon="i-lucide-plus" :to="route('consent.admin.create')" />
     </PageActions>
 
     <p class="mb-4 max-w-2xl text-sm text-muted">
@@ -64,10 +64,10 @@ const columns = computed<TableColumn<ThirdPartyScript>[]>(() => [
                     variant="ghost"
                     size="sm"
                     :aria-label="t('Edit')"
-                    :to="route('admin.third_party_scripts.edit', { third_party_script: row.original.id })"
+                    :to="route('consent.admin.edit', { third_party_script: row.original.id })"
                 />
                 <ConfirmDelete
-                    :url="route('admin.third_party_scripts.destroy', { third_party_script: row.original.id })"
+                    :url="route('consent.admin.destroy', { third_party_script: row.original.id })"
                     :title="t('Remove the :name script?', { name: row.original.name })"
                     :description="t('This can\'t be undone.')"
                 />

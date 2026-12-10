@@ -1,6 +1,7 @@
 //! Third-party scripts load only after a visitor agrees in the consent banner.
 
-use app::models::{AuditLog, ConsentRecord, ThirdPartyScript, User};
+use app::models::{AuditLog, Site, User};
+use app::modules::consent::models::{ConsentRecord, ThirdPartyScript};
 use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -13,7 +14,8 @@ fn production_mode() -> Application {
 async fn consent_2_without_scripts_there_is_no_banner(app: Application) -> laravel::Result<()> {
     create!(ThirdPartyScript::factory() { active: false }).await?;
 
-    app.get("/").await.assert_inertia().equals("consent", json!(null));
+    app.get("/").await.assert_inertia()
+        .satisfies("modules", |modules: serde_json::Value| modules.get("consent").is_none());
 
     Ok(())
 }
@@ -25,9 +27,9 @@ async fn consent_2_active_scripts_are_offered_to_visitors(app: Application) -> l
     app.get("/")
         .await
         .assert_inertia()
-        .has("consent.version")
-        .equals("consent.scripts.0.url", "https://stats.example.com/script.js")
-        .equals("consent.scripts.0.category", "analytics");
+        .has("modules.consent.version")
+        .equals("modules.consent.scripts.0.url", "https://stats.example.com/script.js")
+        .equals("modules.consent.scripts.0.category", "analytics");
 
     Ok(())
 }
@@ -121,13 +123,62 @@ async fn consent_5_settings_admins_manage_scripts(app: Application) -> laravel::
     );
 
     // The list is cached for the site; changing it shows at once.
-    app.get("/").await.assert_inertia().has("consent.version");
+    app.get("/").await.assert_inertia().has("modules.consent.version");
     app.delete(format!("/admin/scripts/{}", script.id))
         .acting_as(&admin)
         .with_session(sudo())
         .await
         .assert_redirect();
-    app.get("/").await.assert_inertia().equals("consent", json!(null));
+    app.get("/").await.assert_inertia()
+        .satisfies("modules", |modules: serde_json::Value| modules.get("consent").is_none());
 
     Ok(())
+}
+
+#[laravel::test]
+async fn consent_9_scripts_belong_to_their_site(app: Application) -> laravel::Result<()> {
+    let shop = create!(Site {
+        key: "shop",
+        name: "Shop",
+        hosts: r#"["shop.test"]"#
+    })
+    .await?;
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let script = create!(ThirdPartyScript::factory() { site_id: shop.id, name: "Shop stats" }).await?;
+
+    app.get(format!("/admin/scripts/{}/edit", script.id))
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+    app.get(format!("/admin/scripts/{}/edit", script.id))
+        .acting_as(&admin)
+        .with_session(json!({ "admin_site": shop.id }))
+        .await
+        .assert_ok();
+    app.get("/admin/scripts")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("scripts", 0);
+
+    Ok(())
+}
+
+#[laravel::test(app = consent_off)]
+async fn consent_10_switched_off_no_scripts_reach_the_site(app: Application) -> laravel::Result<()> {
+    ThirdPartyScript::factory().create().await?;
+
+    let response = app.get("/").await;
+    let policy = response.header("content-security-policy").unwrap_or_default().to_owned();
+    response
+        .assert_inertia()
+        .satisfies("modules", |modules: serde_json::Value| modules.get("consent").is_none());
+    assert!(!policy.contains("stats.example.com"), "{policy}");
+    app.post("/consent").json(json!({})).await.assert_not_found();
+
+    Ok(())
+}
+
+fn consent_off() -> Application {
+    app::testing::with_module("consent", false).create()
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Asks before third-party scripts load (src/support/consent.rs). Shown only when the admin has
+// The footer's "Privacy choices" link and the banner that asks before third-party scripts load
+// (modules/consent/src/consent.rs). Shown only when the admin has
 // active scripts, and again whenever that list changes. "Reject all" is as easy as "Accept all".
 // The choice lives in a first-party cookie and is recorded anonymously; scripts the visitor agreed
 // to are added by this (nonced) code, which the content security policy trusts. Withdrawing consent
@@ -11,6 +12,7 @@ import { Checkbox } from '@/site/components/ui/checkbox';
 import { Label } from '@/site/components/ui/label';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
+import type { SiteConsent } from '@/shared/types';
 
 type Category = 'analytics' | 'marketing';
 interface Choice {
@@ -25,12 +27,12 @@ const OPEN_EVENT = 'consent:open';
 
 const page = usePage();
 const { t } = useI18n();
-const consent = computed(() => page.props.consent);
+const consent = computed(() => page.props.modules.consent as SiteConsent | undefined);
 const categories = computed(() => [...new Set(consent.value?.scripts.map((script) => script.category))] as Category[]);
 
 const open = ref(false);
 const picked = ref<Record<Category, boolean>>({ analytics: false, marketing: false });
-const record = useHttp<Omit<Choice, never>, { recorded: boolean }>('post', route('consent_records.store'), {
+const record = useHttp<Omit<Choice, never>, { recorded: boolean }>('post', route('consent.site.store'), {
     version: '',
     visitor: '',
     analytics: false,
@@ -117,6 +119,9 @@ onBeforeUnmount(() => window.removeEventListener(OPEN_EVENT, reopen));
 </script>
 
 <template>
+    <button v-if="consent" type="button" class="text-left hover:text-foreground" @click="reopen">
+        {{ t('Privacy choices') }}
+    </button>
     <section
         v-if="consent && open"
         role="dialog"

@@ -1,0 +1,8 @@
+{
+    "messages": {
+        "Enter https origins like https://stats.example.com, one per line.": "https://stats.example.com のような https のオリジンを1行に1つずつ入力してください。",
+        "Script added. Visitors are asked before it loads.": "スクリプトを追加しました。読み込む前に訪問者の同意を求めます。",
+        "Script removed.": "スクリプトを削除しました。",
+        "Script saved.": "スクリプトを保存しました。"
+    }
+}
