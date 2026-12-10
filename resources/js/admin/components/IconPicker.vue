@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Picks one of the icons editors may use in content (`icons`: support/content_icons.json, which the
+// Picks one of the icons editors may use in content (`icons`: a module's content_icons.json, which the
 // build bundles and the server accepts). The model is the icon's name, or null for none.
 import { computed, ref } from 'vue';
 import Icon from '@/shared/components/Icon.vue';

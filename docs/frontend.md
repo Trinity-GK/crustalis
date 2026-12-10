@@ -72,7 +72,7 @@ To add a family: add it to `fonts` in `vite.config.ts` and rebuild; it appears u
 `<Icon name="lucide:house" />` ([Icon.vue](../resources/js/shared/components/Icon.vue)) works in both bundles, like `@nuxt/icon`. The build scans the code for `set:name` strings and bundles only those SVGs ([icons.ts](../resources/js/vite/icons.ts)), so nothing is fetched at runtime and the site's server-rendered HTML already has them. A name that doesn't exist fails the build.
 
 - **Sets:** `lucide`, plus `cms`, the SVG files in `resources/icons` (`cms:logo`). Add an Iconify set by installing `@iconify-json/<set>` and listing it in `vite.config.ts`.
-- **Icons chosen in content:** editors pick from [content_icons.json](../src/support/content_icons.json) with the admin's `<IconPicker>` (menu links use it). The build bundles that list, and the server refuses any other name, so content can't name an icon the site doesn't have. Add a name there to offer it.
+- **Icons chosen in content:** editors pick from a module's `content_icons.json` with the admin's `<IconPicker>` (the menus module's [list](../modules/menus/content_icons.json), for menu links). The build bundles every installed module's list, and the module's server code refuses any other name, so content can't name an icon the site doesn't have. Add a name there to offer it.
 - The admin's Nuxt UI components keep their own `i-lucide-*` icons.
 
 ## Builds

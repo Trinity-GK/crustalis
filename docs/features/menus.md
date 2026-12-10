@@ -51,7 +51,7 @@ let menus = cms_module_menus::site::for_site(&i18n::current()).await?;
 let first = menus.main.first().map(|link| link.url.clone());
 ```
 
-**Icons.** Editors pick from [src/support/content_icons.json](../../src/support/content_icons.json) with the admin's icon picker. The build bundles that list and the server refuses any other name. To offer another icon, add its name to the list and rebuild.
+**Icons.** Editors pick from the module's [content_icons.json](../../modules/menus/content_icons.json) with the admin's icon picker. The build bundles that list and the server refuses any other name. To offer another icon, add its name to the list and rebuild.
 
 ## Limits and gotchas
 

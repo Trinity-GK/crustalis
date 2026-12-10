@@ -84,7 +84,7 @@ upgrading site keeps it, and each move keeps its migrations, permission keys and
 - Menus (done)
 - Third-party scripts and consent (done)
 - Social login, magic links and passkeys
-- Fonts (done) and content icons
+- Fonts (done) and content icons (done: the menus module's)
 - Image providers, gaining imgix and Bunny Optimizer alongside local, imgproxy and Cloudflare
 
 **Done when:** each can be removed with `npm run module:remove` and the kernel still builds and passes

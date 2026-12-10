@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { google } from 'laravel-vite-plugin/fonts';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import vueDevTools from 'vite-plugin-vue-devtools';
 import icons from './resources/js/vite/icons';
@@ -15,8 +15,12 @@ import { KITS, currentKit, kitDir } from './scripts/lib/ui.mjs';
 
 // Modules in modules/ that aren't installed: their pages name routes that don't exist, so skip them.
 const installedModules = listed(process.cwd());
-// Icons editors can choose for content (src/support/content_icons.json, the list the server accepts).
-const contentIcons = JSON.parse(readFileSync('src/support/content_icons.json', 'utf8')) as string[];
+// Icons editors can choose in content: each installed module's content_icons.json (the lists its
+// server code accepts), bundled whether or not the code names them.
+const contentIcons = installedModules
+    .map((name) => `modules/${name}/content_icons.json`)
+    .filter((file) => existsSync(file))
+    .flatMap((file) => JSON.parse(readFileSync(file, 'utf8')) as string[]);
 const removedModules = available(process.cwd())
     .filter((name) => !installedModules.includes(name))
     .map((name) => `modules/${name}/**`);

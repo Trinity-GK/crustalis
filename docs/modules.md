@@ -283,6 +283,8 @@ Migrations in `database/migrations/` run with the core's, in name order, once th
 
 A module can add an item to the site's footer with `resources/js/site/FooterItem.vue` (no props; it reads what it needs from the shared props and decides itself whether to show). The consent module's **Privacy choices** link and banner are one.
 
+A module whose editors pick icons for content lists the names they may pick in `content_icons.json` at the module's root (`["lucide:house", …]`). The build bundles every installed module's list, so the icons exist even though no code names them; the module's own code checks a chosen name against it, and the admin's `<IconPicker :icons>` offers it. The menus module's is the example.
+
 A module can list its own pages in the site's account settings with `resources/js/site/settings-nav.ts`, which default-exports a `ModuleSettingsNav` (see [resources/js/site/modules.ts](../resources/js/site/modules.ts)): given the translator and the shared props, the entries to show. The api module's "API tokens" is one.
 
 ## Testing a module

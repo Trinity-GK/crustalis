@@ -270,7 +270,7 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **MENU-1** Only roles with `menus.manage` (admins, and any role given it) can change the main and footer menus at `/admin/menus`. Every change is in the audit log.
 - **MENU-2** Visitors see each menu in order, with labels in their language. A link to a page points at the page's current address in the visitor's language and disappears while the page is a draft or trashed. With no main-menu items, the header shows a Home link.
 - **MENU-4** A top-level menu item can have a submenu of items from the same menu, one level deep: an item in a submenu can't have one of its own, and an item with a submenu stays at the top. Moving an item to the other menu takes its submenu along; removing it removes the submenu.
-- **MENU-5** A menu link can show an icon before its label. Only icons from `src/support/content_icons.json` are accepted (the list the build bundles and the admin's picker offers); anything else is refused, and an empty choice removes the icon.
+- **MENU-5** A menu link can show an icon before its label. Only icons from the menus module's `content_icons.json` are accepted (the list the build bundles and the admin's picker offers); anything else is refused, and an empty choice removes the icon.
 - **MENU-3** A menu link is a page that exists or a URL that's a path on the site, `http(s)` or `mailto`; `javascript:`, protocol-relative `//` links and anything else are refused. Links that leave the site, or open in a new tab, are plain links with `rel="noopener noreferrer"` for new tabs.
 
 ## Search engines and old links

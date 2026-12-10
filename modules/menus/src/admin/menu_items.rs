@@ -15,7 +15,9 @@ use cms_kernel::events::ContentChanged;
 use cms_kernel::http::precognition::Form;
 use cms_kernel::models::{Page as CmsPage, User};
 use cms_kernel::support::audit::Entry;
-use cms_kernel::support::{content_cache, content_icons};
+use cms_kernel::support::content_cache;
+
+use crate::content_icons;
 
 #[laravel::query]
 pub struct MenuQuery {
@@ -47,7 +49,7 @@ pub struct MenuItemInput {
     #[serde(default)]
     new_tab: bool,
 
-    /// One of `support::content_icons`, or none.
+    /// One of `content_icons`, or none.
     icon: Option<String>,
 }
 

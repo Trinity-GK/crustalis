@@ -4,6 +4,7 @@
 //! with `npm run module:remove menus`. The `menu_items` table is the kernel's, so it stays either way.
 
 pub mod admin;
+pub mod content_icons;
 pub mod models;
 pub mod site;
 pub mod tools;

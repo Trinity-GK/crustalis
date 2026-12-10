@@ -6,7 +6,7 @@ export type MenuLink = { label: string, url: string,
  */
 external: boolean, newTab: boolean, 
 /**
- * An icon shown before the label (`<Icon :name>`), from `support::content_icons`.
+ * An icon shown before the label (`<Icon :name>`), from the menus module's `content_icons.json`.
  */
 icon: string | null, 
 /**

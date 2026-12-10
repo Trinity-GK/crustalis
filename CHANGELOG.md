@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- The icons editors may pick for menu links are the menus module's (`modules/menus/content_icons.json`). Any installed module can list icons for its content in its own `content_icons.json`, and the build bundles them.
 - Self-hosted fonts are the **fonts** module, installed by default and in the `blog` and `site` presets: the body and heading fonts move from Admin → Settings to Admin → Settings → Fonts, and each site keeps its choice. `FONTS_ENABLED=false`, or removing the module, gives pages the visitor's system fonts.
 - Module settings can offer choices that depend on the build or the database: `Setting::choice_from(key, label, options, default)`.
 - The public site can use one of seven UI kits: shadcn-vue (still the default), Reka UI, Nuxt UI, PrimeVue, Vuetify, plain Tailwind, or none. `npm run setup` asks; `npm run ui:list` and `npm run ui:set <kit>` switch later. Every kit has the same components, so pages and modules work with any of them. The admin keeps Nuxt UI (docs/features/ui-kits.md).
@@ -16,6 +17,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ### Upgrade notes
 
+- `src/support/content_icons.json` moved to `modules/menus/content_icons.json`, and `support::content_icons` to `cms_module_menus::content_icons`; move any icons you added. A customised Dockerfile no longer needs to copy the list (it comes with `modules/`).
 - Keep `fonts` in `cms.modules.json` (new installs and the `blog` and `site` presets have it) to keep your fonts; its migration moves the stored choice. `SiteSettings` loses `body_font` and `heading_font` (read `cms_kernel::modules::settings::of("fonts")`, keys `body` and `heading`), `support::fonts` moved to `cms_module_fonts::fonts`, and the `share_fonts` middleware is the module's.
 - The site's UI components moved from `resources/js/site/components/ui/` to `resources/js/site/ui/shadcn/`. Imports of `@/site/components/ui/…` keep working; move any shadcn-vue components you added there too, and keep `cms.ui.json` (it says `shadcn`). The Dockerfile copies `cms.ui.json`: add it if yours is customised.
 - Keep `menus`, `search` and `consent` in `cms.modules.json` (new installs and `npm run module:preset blog` or `site` have it) to keep your menus. The `menu_items` table and the `menus.manage` permission are unchanged.

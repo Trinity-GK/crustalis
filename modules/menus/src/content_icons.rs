@@ -1,11 +1,13 @@
-//! Icons editors may pick for content (menu links). Icons are bundled at build time, so a name typed
-//! into content would render nothing unless the build knew it: content_icons.json is that list, read
-//! by both the icon build (vite.config.ts) and this check, and shown by the admin's icon picker.
+//! Icons editors may pick for menu links. Icons are bundled at build time, so a name typed into
+//! content would render nothing unless the build knew it: the module's content_icons.json is that
+//! list, read by both the icon build (vite.config.ts bundles every installed module's) and this check,
+//! and shown by the admin's icon picker.
 
 use std::sync::LazyLock;
 
-static ICONS: LazyLock<Vec<String>> =
-    LazyLock::new(|| serde_json::from_str(include_str!("content_icons.json")).expect("content_icons.json is a list"));
+static ICONS: LazyLock<Vec<String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../content_icons.json")).expect("content_icons.json is a list")
+});
 
 pub fn all() -> &'static [String] {
     &ICONS

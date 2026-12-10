@@ -30,7 +30,7 @@ pub struct MenuItem {
     pub url: Option<String>,
     #[default]
     pub new_tab: bool,
-    /// An icon shown before the label, from `support::content_icons`.
+    /// An icon shown before the label, from the module's `content_icons`.
     pub icon: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
