@@ -527,5 +527,10 @@
     "Postmark → your server → API Tokens: the Server API token.": "Postmark → サーバー → API Tokens の Server API トークン。",
     "Mailgun → Sending → Domain settings → Sending API keys.": "Mailgun → Sending → Domain settings → Sending API keys。",
     "SendGrid → Settings → API Keys, with \"Mail Send\" access.": "SendGrid → Settings → API Keys（「Mail Send」権限付き）。",
-    "Brevo → SMTP & API → API Keys.": "Brevo → SMTP & API → API Keys。"
+    "Brevo → SMTP & API → API Keys.": "Brevo → SMTP & API → API Keys。",
+    "Choose…": "選択…",
+    "Move earlier": "前へ移動",
+    "Move later": "後ろへ移動",
+    "Choose from the library": "ライブラリから選ぶ",
+    "Search by title…": "タイトルで検索…"
 }

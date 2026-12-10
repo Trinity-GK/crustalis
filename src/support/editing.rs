@@ -3,8 +3,6 @@
 //! it after checking their forms, and so do the AI tools (`crate::tools`), so an edit made either
 //! way is held to the same rules.
 
-use std::collections::BTreeMap;
-
 use laravel::model::{Fill, create, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -50,7 +48,7 @@ pub struct Changes {
     #[validate(max_items(10), each(max_length(40)))]
     pub tags: Vec<String>,
     /// Pages: module page fields, `{ module: { key: value } }`. Other types: their schema's
-    /// fields, `{ key: "value" }`.
+    /// fields, `{ key: value }`.
     #[fill(skip)]
     #[serde(default)]
     pub fields: Map<String, Value>,
@@ -74,21 +72,6 @@ impl Changes {
             has_share_image: self.seo_image_id.is_some(),
             has_generated_card: crate::support::seo::draws_share_cards(),
         }
-    }
-
-    /// The fields as the content type's schema takes them (other types than pages).
-    fn type_fields(&self) -> BTreeMap<String, Option<String>> {
-        self.fields
-            .iter()
-            .map(|(key, value)| {
-                let text = match value {
-                    Value::Null => None,
-                    Value::String(text) => Some(text.clone()),
-                    other => Some(other.to_string()),
-                };
-                (key.clone(), text)
-            })
-            .collect()
     }
 
     /// What every save checks before it writes, for a new item (`page` is `None`) or an existing one.
@@ -135,7 +118,7 @@ pub async fn create(user: &User, kind: &'static ContentType, mut changes: Change
     }
     changes.check(kind, None).await?;
 
-    let (module_fields, type_fields) = fields(kind, &changes)?;
+    let (module_fields, type_fields) = fields(kind, &changes, None).await?;
     let published_at = match changes.status {
         PageStatus::Published => Some(changes.published_at.unwrap_or_else(|| laravel::now().timestamp())),
         PageStatus::Draft => None,
@@ -189,7 +172,7 @@ pub async fn update(
     }
 
     changes.check(kind, Some(page)).await?;
-    let (module_fields, type_fields) = fields(kind, &changes)?;
+    let (module_fields, type_fields) = fields(kind, &changes, Some(page.id)).await?;
     PageLock::check_save(page, user, version).await?;
 
     // Proposed changes cover the title, slug, excerpt and body; module fields wait for a publisher.
@@ -277,10 +260,10 @@ pub async fn trash(user: &User, page: &mut Page) -> laravel::Result<()> {
 /// schema (stored as JSON in `pages.fields`) for the others.
 type CheckedFields = (Option<page_fields::Accepted>, Option<String>);
 
-fn fields(kind: &ContentType, changes: &Changes) -> laravel::Result<CheckedFields> {
+async fn fields(kind: &ContentType, changes: &Changes, own_id: Option<u64>) -> laravel::Result<CheckedFields> {
     Ok(match kind.key == PAGE.key {
         true => (Some(page_fields::accept(&changes.fields)?), None),
-        false => (None, kind.check(&changes.type_fields())?),
+        false => (None, kind.check(&changes.fields, own_id).await?),
     })
 }
 

@@ -62,10 +62,34 @@ lists it in `Module::content_types` (see [A module's own type](#a-modules-own-ty
 | Piece | Where |
 | --- | --- |
 | Type registry, field kinds, field validation | `src/support/content_types.rs` |
+| Field inputs in the admin, fields on the site | `resources/js/admin/components/ContentFields.vue`, `resources/js/site/components/TypeFields.vue` |
 | Storage | `pages.content_type`, `pages.fields` (migration `2026_12_14_000002_add_content_types_to_pages`) |
 | Permissions | `Permission::Posts*` in `src/models/role.rs`; `PagePolicy` asks the item's type |
 | Admin CRUD | `src/http/handlers/admin/entries.rs`, `/admin/content/{type}`, `resources/js/admin/pages/admin/entries/` |
 | Site | `src/http/handlers/posts.rs`: `/blog`, `/blog/{slug}`, `/{locale}/blog/{slug}` |
+
+### Field kinds
+
+A type's fields are a list of `Field::new(key, label, kind)`. Each kind has one validator
+(`content_types::accept`), one input in the admin (`ContentFieldInput.vue`) and one way it's shown on
+the site (`TypeFields.vue`); values are stored as typed JSON in `pages.fields`.
+
+| Kind | Stored as | Rules | In the admin | On the site |
+| --- | --- | --- | --- | --- |
+| `Text { max }` | string | one line, at most `max` characters | text input | under the title |
+| `LongText { max }` | string | at most `max` characters, line breaks kept | text area | a section after the body |
+| `Markdown { max }` | string | at most `max` characters | the Markdown editor | a section, rendered and sanitized like a body |
+| `Number { min, max }` | integer | a whole number in range | number input | under the title |
+| `Toggle` | `true`, or nothing | yes or no | switch | "Yes" under the title when on |
+| `Date` | `YYYY-MM-DD` | a real date | date input | under the title, in the reader's language |
+| `Choice { options }` | the option's value | one of `options` (`(value, label)`) | select | the option's label |
+| `Media { many }` | id, or list of ids | files in the site's media library; up to 50 | library picker, reorderable | images (responsive) or file links |
+| `Reference { types, many }` | id, or list of ids | items of this site of `types` (any when empty), not itself; up to 50 | search by title, reorderable | links to the items that are live |
+| `Link` | string | `https://`, `http://`, `mailto:` or a path on the site | text input | a link under the title |
+| `Colour` | `#rrggbb` | six hex digits, stored lowercase | colour picker | a swatch under the title |
+
+An empty value isn't stored. A value saved before its field changed kind is kept but not shown.
+Files in `Media` fields count as uses of the file under Admin → Media.
 
 ### The Posts type
 
@@ -97,7 +121,13 @@ pub const RECIPE: ContentType = ContentType::new(
         Permission::Module("examples.recipes_delete"),
     ],
 )
-.fields(&[Field { key: "serves", label: "Serves", kind: FieldKind::Text { max: 40 }, required: false }]);
+.fields(&[
+    Field::new("serves", "Serves", FieldKind::Text { max: 40 }),
+    Field::new("minutes", "Minutes", FieldKind::Number { min: 1, max: 1440 }),
+    Field::new("photos", "Photos", FieldKind::Media { many: true }),
+    Field::new("related", "Related recipes", FieldKind::Reference { types: &["recipe"], many: true }),
+    // `.required()` makes a field required.
+]);
 
 impl Module for Examples {
     fn content_types(&self) -> &'static [ContentType] {
@@ -121,7 +151,7 @@ also at their `/pages/…` address) and the admin.
 
 ### Adding a core type
 
-1. Add a `ContentType` constant to `src/support/content_types.rs` and list it in `ALL`.
+1. Add a `ContentType` constant to `src/support/content_types.rs` and list it in `CORE`.
 2. Add its five `Permission` variants.
 3. Add its site routes (list and detail) in `site()`, pointing at `entries::index`/`entries::show`
    with the type.

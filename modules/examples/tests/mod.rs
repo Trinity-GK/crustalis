@@ -1,6 +1,6 @@
 //! The example pages (`EXAMPLES_ENABLED`): off by default, staff-only in the admin, and each demo works.
 
-use app::models::{Page, User};
+use app::models::{Media, Page, User};
 use app::modules::examples::{ExampleAnnouncement, ExampleChatMessage, ExampleClicked, ExampleMessage};
 use app::testing::{set_module_setting, staff_with, sudo, with_module};
 use laravel::broadcast;
@@ -638,6 +638,124 @@ async fn ex_7_a_switched_off_modules_type_leaves_the_site(app: Application) -> l
     app.get("/recipes/miso-soup").await.assert_not_found();
     // Its items keep their type rather than turning into pages.
     app.get("/pages/miso-soup").await.assert_not_found();
+
+    Ok(())
+}
+
+async fn photo(name: &str) -> laravel::Result<Media> {
+    create!(Media {
+        disk: "public",
+        directory: name.replace('.', ""),
+        original_name: name,
+        mime: "image/png",
+        size: 10_i64,
+        width: 800,
+        height: 600,
+        alt: "A bowl",
+    })
+    .await
+}
+
+/// TYPE-7: every field kind is checked, stored as typed JSON and shown on the site.
+#[laravel::test(app = examples_on)]
+async fn ex_16_field_kinds_are_checked_stored_and_shown(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let bowl = photo("bowl.png").await?;
+    let dashi = create!(Page::factory().published() { slug: "dashi", title: "Dashi", content_type: "recipe" }).await?;
+    let page = Page::factory().published().create().await?;
+
+    let mut input = recipe("miso-soup");
+    input["fields"] = json!({
+        "serves": "2",
+        "minutes": "15",
+        "vegetarian": true,
+        "difficulty": "easy",
+        "photos": [bowl.id],
+        "related": [dashi.id],
+        "source": "https://example.com/miso",
+        "colour": "#1E40AF",
+        "tips": "Never **boil** the miso.",
+    });
+    app.post("/admin/content/recipe")
+        .acting_as(&admin)
+        .json(input.clone())
+        .await
+        .assert_redirect_to("/admin/content/recipe");
+
+    let item = Page::first_where(Page::slug.eq("miso-soup")).await?.unwrap();
+    let stored: serde_json::Value = serde_json::from_str(item.fields.as_deref().unwrap())?;
+    assert_eq!(
+        stored,
+        json!({
+            "serves": "2",
+            "minutes": 15,
+            "vegetarian": true,
+            "difficulty": "easy",
+            "photos": [bowl.id],
+            "related": [dashi.id],
+            "source": "https://example.com/miso",
+            "colour": "#1e40af",
+            "tips": "Never **boil** the miso.",
+        })
+    );
+
+    app.get(format!("/admin/content/recipe/{}/edit", item.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("values.minutes", 15)
+        .equals(format!("previews.media.{}.name", bowl.id).as_str(), "bowl.png")
+        .equals(format!("previews.items.{}.title", dashi.id).as_str(), "Dashi");
+
+    app.get("/recipes/miso-soup")
+        .await
+        .assert_inertia()
+        .satisfies("typeFields", |fields: serde_json::Value| {
+            let by_key = |key: &str| {
+                fields
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|field| field["key"] == key)
+                    .cloned()
+                    .unwrap_or_default()
+            };
+            assert_eq!(by_key("difficulty")["value"], "Easy");
+            assert_eq!(by_key("minutes")["value"], 15);
+            assert_eq!(by_key("related")["value"][0]["url"], "/recipes/dashi");
+            assert!(by_key("photos")["value"][0]["sources"]["src"].is_string());
+            by_key("tips")["value"].as_str().unwrap().contains("<strong>boil</strong>")
+        });
+
+    // Each kind refuses what doesn't fit it.
+    for (field, value) in [
+        ("minutes", json!(0)),
+        ("minutes", json!("a lot")),
+        ("vegetarian", json!("maybe")),
+        ("difficulty", json!("extreme")),
+        ("photos", json!([999_999])),
+        ("related", json!([page.id])),
+        ("related", json!([item.id])),
+        ("source", json!("javascript:alert(1)")),
+        ("source", json!("//evil.example")),
+        ("colour", json!("blue")),
+        ("tips", json!("x".repeat(5001))),
+    ] {
+        let mut edit = input.clone();
+        edit["fields"][field] = value;
+        app.put(format!("/admin/content/recipe/{}", item.id))
+            .acting_as(&admin)
+            .json(edit)
+            .await
+            .assert_invalid(&[format!("fields.{field}").as_str()]);
+    }
+
+    // The photo counts as a use of the file in the media library.
+    app.get("/admin/media")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("media.data.0.usages.0.label", "Miso soup");
 
     Ok(())
 }

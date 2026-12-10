@@ -39,15 +39,29 @@ struct Rendered {
     fields: serde_json::Map<String, serde_json::Value>,
 }
 
-/// One of a type's own fields as the site shows it.
+/// One of a type's own fields as the site shows it. `value` depends on `kind`: text for `text`,
+/// `long_text`, `date` (formatted in the reader's language), `link` and `colour`; sanitized HTML
+/// for `markdown`; the option's label for `choice`; a number; `true` for `toggle` (a "no" isn't
+/// shown); a list of `ShownFile` for `media` and of `PageCrumb` (live items only) for `reference`.
 #[derive(Serialize, Deserialize, TS)]
 #[ts(export, rename = "ShownField")]
 pub struct ShownField {
     key: String,
     label: String,
-    /// `text` or `date`; dates are formatted in the reader's language.
     kind: String,
-    value: String,
+    #[ts(type = "unknown")]
+    value: serde_json::Value,
+}
+
+/// A media-library file in a field, as the site shows it.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct ShownFile {
+    name: String,
+    url: String,
+    alt: String,
+    /// `None` for documents, which are linked rather than shown.
+    sources: Option<crate::models::ImageSources>,
 }
 
 /// `/pages/{path}`. Slugs are unique, so the last segment finds the page; any other path to it
@@ -131,7 +145,7 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
         seo::hide_from_search();
     }
 
-    let type_fields = shown_fields(&original);
+    let type_fields = shown_fields(&original).await?;
     // A shared preview link shows the page alone: comments and the like belong to the live page.
     let sections = match preview {
         true => serde_json::Map::new(),
@@ -155,25 +169,81 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
     ))
 }
 
-fn shown_fields(page: &CmsPage) -> Vec<ShownField> {
+async fn shown_fields(page: &CmsPage) -> laravel::Result<Vec<ShownField>> {
     let kind = content_types::of(page);
     let values = kind.values(page);
+    let mut shown = Vec::new();
 
-    kind.fields
-        .iter()
-        .filter_map(|field| {
-            values.get(field.key).map(|value| ShownField {
+    for field in kind.fields {
+        let Some(value) = values.get(field.key) else { continue };
+        let (name, value) = match field.kind {
+            FieldKind::Markdown { .. } => (
+                "markdown",
+                value.as_str().map(|text| markdown::to_safe_html(text).into()),
+            ),
+            FieldKind::Choice { options } => (
+                "choice",
+                options
+                    .iter()
+                    .find(|(option, _)| Some(*option) == value.as_str())
+                    .map(|(_, label)| crate::support::i18n::trans(label).into()),
+            ),
+            FieldKind::Toggle => (
+                "toggle",
+                (value == &serde_json::Value::Bool(true)).then_some(value.clone()),
+            ),
+            FieldKind::Number { .. } => ("number", value.is_i64().then_some(value.clone())),
+            FieldKind::Media { .. } => ("media", shown_files(&content_types::ids(value)).await?),
+            FieldKind::Reference { .. } => ("reference", shown_items(&content_types::ids(value)).await?),
+            FieldKind::Text { .. } => ("text", value.is_string().then_some(value.clone())),
+            FieldKind::LongText { .. } => ("long_text", value.is_string().then_some(value.clone())),
+            FieldKind::Date => ("date", value.is_string().then_some(value.clone())),
+            FieldKind::Link => ("link", value.is_string().then_some(value.clone())),
+            FieldKind::Colour => ("colour", value.is_string().then_some(value.clone())),
+        };
+        if let Some(value) = value {
+            shown.push(ShownField {
                 key: field.key.to_owned(),
                 label: field.label.to_owned(),
-                kind: match field.kind {
-                    FieldKind::Text { .. } => "text",
-                    FieldKind::Date => "date",
-                }
-                .to_owned(),
-                value: value.clone(),
-            })
+                kind: name.to_owned(),
+                value,
+            });
+        }
+    }
+    Ok(shown)
+}
+
+/// The files, in the order the field lists them; `None` when none of them is left.
+async fn shown_files(ids: &[u64]) -> laravel::Result<Option<serde_json::Value>> {
+    let files = crate::models::Media::in_library()
+        .filter(crate::models::Media::id.is_in(ids.to_vec()))
+        .get()
+        .await?;
+    let shown: Vec<ShownFile> = ids
+        .iter()
+        .filter_map(|id| files.iter().find(|file| file.id == *id))
+        .map(|file| ShownFile {
+            name: file.original_name.clone(),
+            url: file.urls().original,
+            alt: file.alt.clone().unwrap_or_default(),
+            sources: file.sources(1200),
         })
-        .collect()
+        .collect();
+    Ok((!shown.is_empty()).then(|| serde_json::to_value(shown)).transpose()?)
+}
+
+/// The live items, in the order the field lists them, as links; `None` when none is live.
+async fn shown_items(ids: &[u64]) -> laravel::Result<Option<serde_json::Value>> {
+    let items = CmsPage::live().filter(CmsPage::id.is_in(ids.to_vec())).get().await?;
+    let shown: Vec<Crumb> = ids
+        .iter()
+        .filter_map(|id| items.iter().find(|item| item.id == *id))
+        .map(|item| Crumb {
+            title: item.title.clone(),
+            url: item.url_in("", item.address()),
+        })
+        .collect();
+    Ok((!shown.is_empty()).then(|| serde_json::to_value(shown)).transpose()?)
 }
 
 /// `original` is the page as stored, in its own language; `page` is what this reader gets.
