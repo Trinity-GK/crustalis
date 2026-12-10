@@ -62,7 +62,7 @@ struct Page {
 
 fn list(_user: &User, _input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
-        let redirects = SiteRedirect::query().order_by(SiteRedirect::from_path).get().await?;
+        let redirects = SiteRedirect::on_site().order_by(SiteRedirect::from_path).get().await?;
         Ok(json!({ "redirects": redirects, "page_moves": page_moves().await? }))
     })
 }
@@ -82,7 +82,11 @@ fn create(user: &User, mut input: Value) -> ToolFuture<'_> {
 fn delete(user: &User, input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
         let Id { id } = args(input)?;
-        let redirect = SiteRedirect::find(id).await?.ok_or_else(|| laravel::abort(404))?;
+        let redirect = SiteRedirect::on_site()
+            .filter(SiteRedirect::id.eq(id))
+            .first()
+            .await?
+            .ok_or_else(|| laravel::abort(404))?;
         let from_path = redirect.from_path.clone();
         remove(user, redirect).await?;
         Ok(json!({ "removed": { "id": id, "from_path": from_path } }))
@@ -92,8 +96,8 @@ fn delete(user: &User, input: Value) -> ToolFuture<'_> {
 fn not_found(_user: &User, input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
         let page: Page = args(input)?;
-        let total = NotFoundPath::query().count().await?;
-        let paths: Vec<Value> = NotFoundPath::query()
+        let total = NotFoundPath::on_site().count().await?;
+        let paths: Vec<Value> = NotFoundPath::on_site()
             .order_by(NotFoundPath::hits.desc())
             .order_by(NotFoundPath::updated_at.desc())
             .offset(page.offset.unwrap_or(0))

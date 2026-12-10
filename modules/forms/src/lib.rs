@@ -78,6 +78,11 @@ pub struct FormsConfig {
 }
 
 impl Module for Forms {
+    fn site_scoped(&self) -> &'static [cms_kernel::support::sites::Scoped] {
+        use cms_kernel::support::sites::Scoped;
+        &[Scoped::Site("form", "forms")]
+    }
+
     fn name(&self) -> &'static str {
         "forms"
     }

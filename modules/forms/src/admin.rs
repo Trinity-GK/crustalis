@@ -40,7 +40,7 @@ struct Accepted {
 }
 
 pub async fn index() -> laravel::Result<Page> {
-    let forms = Form::query()
+    let forms = Form::on_site()
         .order_by(Form::name.asc())
         .paginate(20)
         .await?
@@ -124,7 +124,7 @@ async fn record(user: &User, event: &'static str, description: String, form: &Fo
 async fn accept(input: &FormInput, editing: Option<u64>) -> laravel::Result<Accepted> {
     let mut errors = InvalidInput::new();
 
-    let mut taken = Form::query().filter(Form::slug.eq(input.slug.as_str()));
+    let mut taken = Form::on_site().filter(Form::slug.eq(input.slug.as_str()));
     if let Some(id) = editing {
         taken = taken.filter(Form::id.ne(id));
     }

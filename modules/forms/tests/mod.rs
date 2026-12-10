@@ -360,3 +360,50 @@ async fn forms_tools_list_forms_and_their_submissions(app: Application) -> larav
 
     Ok(())
 }
+
+#[laravel::test]
+async fn forms_9_each_site_has_its_own_forms_and_inbox(app: Application) -> laravel::Result<()> {
+    let shop = create!(app::models::Site { key: "shop", name: "Shop", hosts: r#"["shop.test"]"# }).await?;
+    let staff = manager().await?;
+    let main_form = quote(&app).await?;
+
+    // The same slug on another site is another form.
+    app.post("/admin/forms")
+        .acting_as(&staff)
+        .with_session(json!({ "admin_site": shop.id }))
+        .json(quote_form())
+        .await
+        .assert_redirect_to("/admin/forms");
+    let shop_form = Form::query().filter(Form::site_id.eq(shop.id)).first().await?.expect("the shop's form");
+    assert_ne!(shop_form.id, main_form.id);
+
+    app.post("/forms/quote/submissions")
+        .header("host", "shop.test")
+        .json(json!({
+            "values": { "your_name": "Ada", "email": "ada@example.com" },
+            "website": "",
+            "form_token": form_token(),
+        }))
+        .await
+        .assert_redirect();
+    let message = ContactMessage::query().first().await?.expect("the submission was kept");
+    assert_eq!(message.site_id, shop.id);
+
+    // The main site's admin sees neither the shop's form nor its message.
+    app.get(format!("/admin/forms/{}/edit", shop_form.id))
+        .acting_as(&staff)
+        .await
+        .assert_not_found();
+    let inbox = staff_with(&["admin.access", "contact.read"]).await?;
+    app.get(format!("/admin/messages/{}", message.id))
+        .acting_as(&inbox)
+        .await
+        .assert_not_found();
+    app.get(format!("/admin/messages/{}", message.id))
+        .acting_as(&inbox)
+        .with_session(json!({ "admin_site": shop.id }))
+        .await
+        .assert_ok();
+
+    Ok(())
+}

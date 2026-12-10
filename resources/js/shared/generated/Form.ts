@@ -3,7 +3,7 @@
 /**
  * A form editors build in the admin and put on pages with a ```` ```form ```` block.
  */
-export type Form = { id: number, name: string, 
+export type Form = { id: number, site_id: number, name: string, 
 /**
  * Where it lives on the site: `/forms/<slug>`.
  */

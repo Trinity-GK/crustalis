@@ -239,6 +239,12 @@ pub trait Module: Sync {
     fn serves_home(&self) -> bool {
         false
     }
+
+    /// Route parameters naming rows of this module's per-site tables. A request on one site naming
+    /// another site's row is answered 404 before any handler runs (docs/multi-site.md).
+    fn site_scoped(&self) -> &'static [crate::support::sites::Scoped] {
+        &[]
+    }
 }
 
 /// Work a hook does that yields nothing, such as [`Module::forget`].

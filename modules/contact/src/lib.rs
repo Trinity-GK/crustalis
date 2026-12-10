@@ -66,6 +66,11 @@ pub fn enabled() -> bool {
 }
 
 impl Module for Contact {
+    fn site_scoped(&self) -> &'static [cms_kernel::support::sites::Scoped] {
+        use cms_kernel::support::sites::Scoped;
+        &[Scoped::Site("contact_message", "contact_messages")]
+    }
+
     fn name(&self) -> &'static str {
         "contact"
     }

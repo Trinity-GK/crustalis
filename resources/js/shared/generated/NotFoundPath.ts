@@ -3,7 +3,7 @@
 /**
  * A public path that answered 404, with how often and when it was last asked for.
  */
-export type NotFoundPath = { id: number, path: string, hits: number, 
+export type NotFoundPath = { id: number, site_id: number, path: string, hits: number, 
 /**
  * First seen.
  */

@@ -4,7 +4,7 @@
  * A script from another service (analytics, ads) that the public site loads only for visitors who
  * agreed to its category in the consent banner (see `support::consent`).
  */
-export type ThirdPartyScript = { id: number, name: string, url: string, 
+export type ThirdPartyScript = { id: number, site_id: number, name: string, url: string, 
 /**
  * `analytics` or `marketing`.
  */

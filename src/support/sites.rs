@@ -15,9 +15,23 @@ const CONTEXT_KEY: &str = "site_id";
 /// The session key holding the site the admin works on.
 pub const ADMIN_SITE: &str = "admin_site";
 
-/// Route parameters that name a row of a per-site table. A request naming another site's row is
-/// answered as if the row didn't exist, before any handler sees it.
-const SCOPED_PARAMETERS: [(&str, &str); 2] = [("page", "pages"), ("menu_item", "menu_items")];
+/// A route parameter naming a row of a per-site table: one with its own `site_id`, or one that
+/// belongs to a page (`page_id`) and so to the page's site.
+#[derive(Debug, Clone, Copy)]
+pub enum Scoped {
+    Site(&'static str, &'static str),
+    Page(&'static str, &'static str),
+}
+
+/// The kernel's per-site route parameters; modules add theirs with `Module::site_scoped`. A request
+/// naming another site's row is answered as if the row didn't exist, before any handler sees it.
+const SCOPED_PARAMETERS: [Scoped; 5] = [
+    Scoped::Site("page", "pages"),
+    Scoped::Site("menu_item", "menu_items"),
+    Scoped::Site("third_party_script", "third_party_scripts"),
+    Scoped::Page("page_change", "page_changes"),
+    Scoped::Page("revision", "page_revisions"),
+];
 
 /// The current request's site, or the default site outside a request.
 pub fn current_id() -> u64 {
@@ -130,16 +144,73 @@ pub async fn resolve_api_site(request: Request, next: Next) -> laravel::Result<R
 }
 
 async fn refuse_other_sites_rows(request: &Request) -> laravel::Result<()> {
-    for (parameter, table) in SCOPED_PARAMETERS {
+    let modules = crate::modules::enabled(&laravel::config());
+    let scoped = SCOPED_PARAMETERS
+        .iter()
+        .chain(modules.iter().flat_map(|module| module.site_scoped()));
+
+    for scope in scoped {
+        let (Scoped::Site(parameter, _) | Scoped::Page(parameter, _)) = *scope;
         let Some(id) = request.route(parameter).and_then(|id| id.parse::<i64>().ok()) else {
             continue;
         };
-
-        let owner: Option<i64> = db::table(table).filter(db::col("id").eq(id)).value("site_id").await?;
-        if owner.is_some_and(|owner| owner as u64 != current_id()) {
+        if site_of(*scope, id).await?.is_some_and(|owner| owner != current_id()) {
             return Err(laravel::abort(404));
         }
     }
 
     Ok(())
+}
+
+/// The site the row `id` named through `scope` belongs to, if it exists.
+async fn site_of(scope: Scoped, id: i64) -> laravel::Result<Option<u64>> {
+    let owner: Option<i64> = match scope {
+        Scoped::Site(_, table) => db::table(table).filter(db::col("id").eq(id)).value("site_id").await?,
+        Scoped::Page(_, table) => {
+            let page: Option<i64> = db::table(table).filter(db::col("id").eq(id)).value("page_id").await?;
+            match page {
+                Some(page) => {
+                    db::table("pages")
+                        .filter(db::col("id").eq(page))
+                        .value("site_id")
+                        .await?
+                }
+                None => None,
+            }
+        }
+    };
+
+    Ok(owner.map(|owner| owner as u64))
+}
+
+/// Makes a model with a `#[default] site_id: u64` column belong to a site, as pages do: rows are
+/// stamped with the current site when created, another site's rows can't be changed or deleted, and
+/// `on_site()` starts a query at the current site's rows. The model needs `#[model(hooks)]`.
+#[macro_export]
+macro_rules! site_owned {
+    ($model:ident) => {
+        impl ::laravel::model::Hooks for $model {
+            async fn creating(row: &mut ::laravel::model::Draft<Self>) -> ::laravel::Result<()> {
+                if row.get(Self::site_id).is_none_or(|site| *site == 0) {
+                    row.set(Self::site_id, $crate::support::sites::current_id());
+                }
+                Ok(())
+            }
+
+            async fn updating(&mut self, _changes: &::laravel::model::Changes<Self>) -> ::laravel::Result<()> {
+                $crate::support::sites::ensure_writable(self.site_id)
+            }
+
+            async fn deleting(&self) -> ::laravel::Result<()> {
+                $crate::support::sites::ensure_writable(self.site_id)
+            }
+        }
+
+        impl $model {
+            /// The current site's rows.
+            pub fn on_site() -> ::laravel::db::Builder<Self> {
+                Self::query().filter(Self::site_id.eq($crate::support::sites::current_id()))
+            }
+        }
+    };
 }

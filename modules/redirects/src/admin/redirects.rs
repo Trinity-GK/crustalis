@@ -43,7 +43,7 @@ pub(crate) struct PageMove {
 }
 
 pub async fn index() -> laravel::Result<Page> {
-    let redirects = SiteRedirect::query().order_by(SiteRedirect::from_path).get().await?;
+    let redirects = SiteRedirect::on_site().order_by(SiteRedirect::from_path).get().await?;
 
     Ok(inertia::render(
         "admin/redirects/Index",
@@ -100,7 +100,7 @@ pub(crate) async fn add(user: &User, input: &RedirectInput) -> laravel::Result<S
     })
     .await?;
     // It's handled now.
-    NotFoundPath::query()
+    NotFoundPath::on_site()
         .filter(NotFoundPath::path.eq(&from_path))
         .delete()
         .await?;
@@ -226,7 +226,7 @@ async fn checked(input: &RedirectInput, editing: Option<u64>) -> laravel::Result
         }
     }
 
-    let pointing_here = SiteRedirect::query()
+    let pointing_here = SiteRedirect::on_site()
         .filter(SiteRedirect::to.eq(&from_path) | SiteRedirect::to.starts_with(format!("{from_path}?")))
         .get()
         .await?
