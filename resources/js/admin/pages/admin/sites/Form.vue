@@ -29,7 +29,7 @@ const form = useForm(
 const languageItems = computed(() => props.languages.map((code) => ({ value: code, label: code })));
 // The main language comes from the ones the site offers (all of the app's when none are ticked).
 const mainItems = computed(() => [
-    { value: APP_DEFAULT, label: t('The app\'s default') },
+    { value: APP_DEFAULT, label: t("The app's default") },
     ...(form.locales.length > 0 ? form.locales : props.languages).map((code) => ({ value: code, label: code })),
 ]);
 
