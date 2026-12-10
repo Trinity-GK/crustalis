@@ -19,12 +19,38 @@ use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{Block, Check, Content, Fields, Module, Problem, Setting, escape};
 use cms_kernel::routes::channels::is_staff;
+use cms_kernel::support::content_types::{ContentType, Field as ContentField, FieldKind};
 use cms_kernel::support::i18n::Bundle;
 
 pub static MODULE: Examples = Examples;
 
 /// A module's own permission: sending to the public site, granted in Admin → Roles.
 pub const ANNOUNCE: Permission = Permission::Module("examples.announce");
+
+/// A module's own content type: recipes, at `/recipes` on the site and Admin → Recipes, stored and
+/// edited like pages. Its five permissions are the module's own, granted in Admin → Roles.
+pub const RECIPE: ContentType = ContentType::new(
+    "recipe",
+    "Recipe",
+    "Recipes",
+    "recipes",
+    "i-lucide-chef-hat",
+    [
+        Permission::Module("examples.recipes_view"),
+        Permission::Module("examples.recipes_create"),
+        Permission::Module("examples.recipes_edit"),
+        Permission::Module("examples.recipes_publish"),
+        Permission::Module("examples.recipes_delete"),
+    ],
+)
+.fields(&[ContentField {
+    key: "serves",
+    label: "Serves",
+    kind: FieldKind::Text { max: 40 },
+    required: false,
+}]);
+
+const CONTENT_TYPES: &[ContentType] = &[RECIPE];
 
 /// A module's own settings, under Admin → Settings → Examples.
 const SETTINGS: &[Setting] = &[
@@ -105,7 +131,18 @@ impl Module for Examples {
     }
 
     fn permissions(&self) -> &'static [(Permission, &'static str)] {
-        &[(ANNOUNCE, "Send example announcements to the public site")]
+        &[
+            (ANNOUNCE, "Send example announcements to the public site"),
+            (Permission::Module("examples.recipes_view"), "View recipes"),
+            (Permission::Module("examples.recipes_create"), "Create recipes"),
+            (Permission::Module("examples.recipes_edit"), "Edit recipes"),
+            (Permission::Module("examples.recipes_publish"), "Publish recipes"),
+            (Permission::Module("examples.recipes_delete"), "Delete recipes"),
+        ]
+    }
+
+    fn content_types(&self) -> &'static [ContentType] {
+        CONTENT_TYPES
     }
 
     fn settings(&self) -> &'static [Setting] {

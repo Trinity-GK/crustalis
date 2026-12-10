@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Modules can add content types: list `ContentType::new(…)` constants in the new `Module::content_types` hook and the kernel gives each an admin list and editor, a sidebar entry for people who may view it, and site addresses (`/{prefix}`, `/{prefix}/{slug}`, `/{locale}/{prefix}/{slug}`). The examples module adds recipes to show how. `content_types::ALL` is now `content_types::all()` (the core's own are `CORE`).
 - Passkeys count as two-factor authentication for staff when `REQUIRE_STAFF_2FA` is on: someone who signs in with a passkey opens the admin without setting up an authenticator app. Signing in to the same account with only the password still asks for one.
 - Translations keep revisions of their own: saving one (or approving a change to it) keeps the version it replaces, listed under that language's tab and restorable into it. Two people adding the first translation in a language at once no longer replace each other's: the second save is refused, as a save over a newer version already was.
 - Notifications in chat: staff paste an incoming-webhook address under Admin → Notifications (Slack, Microsoft Teams, Discord or any address that takes JSON) and tick, per kind, which notices go there. The address is stored encrypted, must be public `https://`, and is posted to from the queue.

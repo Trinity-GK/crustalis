@@ -111,7 +111,7 @@ fn overview(user: &User, _input: Value) -> ToolFuture<'_> {
         let site = settings::current().await?;
 
         let mut types = Vec::new();
-        for kind in content_types::ALL {
+        for kind in content_types::all() {
             if !kind.allows(user, Action::View).await? {
                 continue;
             }

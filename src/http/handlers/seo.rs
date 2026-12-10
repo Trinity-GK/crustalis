@@ -69,7 +69,7 @@ async fn build_sitemap() -> laravel::Result<String> {
     }
 
     // Each type with live items has a list page of its own, like `/blog`.
-    for kind in content_types::ALL
+    for kind in content_types::all()
         .into_iter()
         .filter(|kind| kind.key != content_types::PAGE.key)
     {

@@ -53,7 +53,7 @@ pub async fn store(
 }
 
 async fn may_write(user: &User) -> laravel::Result<bool> {
-    for kind in content_types::ALL {
+    for kind in content_types::all() {
         if kind.allows(user, Action::Create).await? || kind.allows(user, Action::Edit).await? {
             return Ok(true);
         }

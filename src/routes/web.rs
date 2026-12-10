@@ -5,11 +5,11 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    account_exports, accounts, admin, browser_sessions, consent_records, dashboard, email_verifications, health, home,
-    image_variants, impersonations, locales, magic_link_logins, magic_links, og_images, page_translations, pages,
-    passkey_challenges, passkey_logins, passkey_registrations, passkeys, password, password_confirmations,
-    password_reset_links, password_resets, posts, profile, recovery_codes, registrations, search, seo, sessions,
-    social_logins, tags, two_factor, two_factor_challenges, two_factor_confirmations,
+    account_exports, accounts, admin, browser_sessions, consent_records, content_lists, dashboard, email_verifications,
+    health, home, image_variants, impersonations, locales, magic_link_logins, magic_links, og_images,
+    page_translations, pages, passkey_challenges, passkey_logins, passkey_registrations, passkeys, password,
+    password_confirmations, password_reset_links, password_resets, posts, profile, recovery_codes, registrations,
+    search, seo, sessions, social_logins, tags, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -58,6 +58,17 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
     route.get("/blog", posts::index);
     route.get("/blog/{*path}", posts::show);
     route.get("/{locale}/blog/{*path}", posts::translated);
+    // The modules' content types (`Module::content_types`).
+    for module in modules {
+        for kind in module.content_types() {
+            route.get(&format!("/{}", kind.prefix), content_lists::index);
+            route.get(&format!("/{}/{{*path}}", kind.prefix), content_lists::show);
+            route.get(
+                &format!("/{{locale}}/{}/{{*path}}", kind.prefix),
+                content_lists::translated,
+            );
+        }
+    }
     route
         .get("/search", search::index)
         .middleware(Throttle::per_minute(60).bucket("search"));

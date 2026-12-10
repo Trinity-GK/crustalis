@@ -580,3 +580,64 @@ async fn examples_content_check_joins_the_editors_checks(app: Application) -> la
 
     Ok(())
 }
+
+fn recipe(slug: &str) -> serde_json::Value {
+    json!({
+        "title": "Miso soup",
+        "slug": slug,
+        "excerpt": "Ten minutes.",
+        "body": "Dissolve the **miso**.",
+        "status": "published",
+        "fields": { "serves": "2" },
+    })
+}
+
+#[laravel::test(app = examples_on)]
+async fn ex_7_a_module_adds_a_content_type(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    // Its admin screens and sidebar entry, for people who may view it.
+    app.post("/admin/content/recipe")
+        .acting_as(&admin)
+        .json(recipe("miso-soup"))
+        .await
+        .assert_redirect_to("/admin/content/recipe");
+    let item = Page::first_where(Page::slug.eq("miso-soup")).await?.unwrap();
+    assert_eq!(item.content_type, "recipe");
+    app.get("/admin/content/recipe")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("auth.content_types.0.key", "recipe");
+    let editor = staff().await?;
+    app.get("/admin")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .has_count("auth.content_types", 0);
+    app.get("/admin/content/recipe").acting_as(&editor).await.assert_forbidden();
+
+    // Its site addresses: the list and the item; its page address leads there.
+    app.get("/recipes")
+        .await
+        .assert_inertia()
+        .component("entries/Index")
+        .equals("title", "Recipes")
+        .equals("items.0.title", "Miso soup");
+    app.get("/recipes/miso-soup").await.assert_ok().assert_see("miso");
+    app.get("/pages/miso-soup").await.assert_redirect_to("/recipes/miso-soup");
+
+    Ok(())
+}
+
+#[laravel::test(app = examples_off)]
+async fn ex_7_a_switched_off_modules_type_leaves_the_site(app: Application) -> laravel::Result<()> {
+    create!(Page::factory().published() { slug: "miso-soup", content_type: "recipe" }).await?;
+
+    app.get("/recipes").await.assert_not_found();
+    app.get("/recipes/miso-soup").await.assert_not_found();
+    // Its items keep their type rather than turning into pages.
+    app.get("/pages/miso-soup").await.assert_not_found();
+
+    Ok(())
+}

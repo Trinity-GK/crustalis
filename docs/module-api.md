@@ -19,7 +19,8 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
   - `csp`, `csp_reports`, `head`;
   - `permissions`, `settings`, `page_fields`, `blocks`;
   - `checks`, `content_checks`, `tools`, `serves_home`;
-  - `notices`, `notice_choice` (see [Notifications](notifications.md)).
+  - `notices`, `notice_choice` (see [Notifications](notifications.md));
+  - `content_types` (see [Content types](content-types.md#a-modules-own-type)).
 - New methods may be added in a minor release, always with a default that does nothing. So a module that implements only what it needs keeps compiling.
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 
@@ -31,7 +32,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - **Route guards:** `http::middleware::{require_permission, require_verified_email, require_staff_two_factor, require_password}`, `http::handlers::impersonations::forbid_while_impersonating` (for account pages), `http::precognition`, and `routes::channels::is_staff` for broadcast channels.
 - **Rendering:** `http::handlers::pages::render_preview`, which renders a page as the site would (the previews module's links).
 - **Configuration:** `config::cms::AppRole`, `config::cms::Cms` for the site and admin addresses (`admin_url`, `site_url`), and the times in `config::schedule::ScheduleConfig`.
-- **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::markdown`, `support::fingerprint`, `support::content_cache`, `support::content_types` (posts and other content types), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
+- **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::markdown`, `support::fingerprint`, `support::content_cache`, `support::content_types` (posts and other content types: `ContentType::new`, `Field`, `FieldKind`, `Action`, `all`, `find`, `of`), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
 - **AI tools:** `tools::{Tool, Effect, ToolFuture, args, explain, limit}` (see [AI tools](#ai-tools)), and `support::editing::{Changes, Saved, create, update, trash}`, the content saving the admin's editors and the content tools share.
 
 **Testing** (the site crate, `app::…`)
