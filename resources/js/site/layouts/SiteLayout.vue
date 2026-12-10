@@ -42,6 +42,8 @@ function openConsent(): void {
 }
 
 // The main menu from the menus module (Admin → Menus), or a Home link without it or until it has items.
+// The search module's page (/search), while it's on.
+const hasSearch = computed(() => Boolean(page.props.modules.search));
 const menus = computed(() => page.props.modules.menus as SiteMenus | undefined);
 const navigation = computed<MenuLinkData[]>(() =>
     menus.value?.main.length
@@ -103,7 +105,7 @@ router.on('navigate', () => (menuOpen.value = false));
                 </nav>
 
                 <div class="ml-auto hidden items-center gap-2 md:flex">
-                    <Button as-child variant="ghost" size="icon" :aria-label="t('Search')">
+                    <Button v-if="hasSearch" as-child variant="ghost" size="icon" :aria-label="t('Search')">
                         <Link prefetch href="/search"><Icon name="lucide:search" class="size-4" /></Link>
                     </Button>
                     <LanguageSwitcher />
@@ -144,7 +146,7 @@ router.on('navigate', () => (menuOpen.value = false));
                                     <MenuLink :link="child" />
                                 </Button>
                             </template>
-                            <Button as-child variant="ghost" class="justify-start">
+                            <Button v-if="hasSearch" as-child variant="ghost" class="justify-start">
                                 <Link prefetch href="/search"
                                     ><Icon name="lucide:search" class="size-4" /> {{ t('Search') }}</Link
                                 >

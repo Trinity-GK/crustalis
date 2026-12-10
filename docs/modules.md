@@ -1,6 +1,6 @@
 # Modules
 
-A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (SEO, search and others as modules; menus moved in 1.4) is in the [roadmap](roadmap.md#14-provisional-features-become-modules).
+A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (SEO and others as modules; menus and search moved in 1.4) is in the [roadmap](roadmap.md#14-provisional-features-become-modules).
 
 ```shell
 npm run module:list              # what's in modules/, and what's installed

@@ -1,0 +1,14 @@
+{
+    "name": "search",
+    "description": "Site search at /search (the magnifier in the header) over live pages and posts, in the visitor's language.",
+    "version": "1.0.0",
+    "cms": ">=1.3.0, <2.0.0",
+    "bundles": ["site"],
+    "env": {
+        "SEARCH_ENABLED": {
+            "default": "true",
+            "description": "Serve /search and show the search link in the site's header."
+        }
+    },
+    "tables": []
+}

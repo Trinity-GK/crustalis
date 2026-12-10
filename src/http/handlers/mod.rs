@@ -28,7 +28,6 @@ pub mod posts;
 pub mod profile;
 pub mod recovery_codes;
 pub mod registrations;
-pub mod search;
 pub mod seo;
 pub mod sessions;
 pub mod social_logins;

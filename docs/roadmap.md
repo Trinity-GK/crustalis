@@ -80,7 +80,7 @@ one pull request each, the way the feeds did in 1.1. Each is **installed by defa
 upgrading site keeps it, and each move keeps its migrations, permission keys and settings:
 
 - SEO and the sitemap, and OG images
-- Search
+- Search (done)
 - Menus (done)
 - Third-party scripts and consent
 - Social login, magic links and passkeys

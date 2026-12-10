@@ -26,6 +26,7 @@ default-members = [
     "modules/feeds",
     "modules/notifications",
     "modules/menus",
+    "modules/search",
 ]
 
 [workspace.package]
@@ -121,6 +122,7 @@ cms-module-mcp = { path = "modules/mcp" }
 cms-module-feeds = { path = "modules/feeds" }
 cms-module-notifications = { path = "modules/notifications" }
 cms-module-menus = { path = "modules/menus" }
+cms-module-search = { path = "modules/search" }
 # modules-end
 
 [dev-dependencies]

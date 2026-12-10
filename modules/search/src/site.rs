@@ -9,9 +9,9 @@ use laravel::prelude::*;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::models::{LocalizedPage, Page as CmsPage, PageTranslation};
-use crate::support::i18n::{self};
-use crate::support::{seo, sites};
+use cms_kernel::models::{LocalizedPage, Page as CmsPage, PageTranslation};
+use cms_kernel::support::i18n::{self};
+use cms_kernel::support::{seo, sites};
 
 const LIMIT: u64 = 20;
 const MIN_LENGTH: usize = 2;
@@ -47,7 +47,7 @@ pub async fn index(Query(query): Query<SearchQuery>) -> laravel::Result<Page> {
 }
 
 async fn search(q: &str, locale: &str) -> laravel::Result<Vec<SearchResult>> {
-    let original_locale = crate::support::i18n::locales().content_default();
+    let original_locale = cms_kernel::support::i18n::locales().content_default();
     let mut found: Vec<LocalizedPage> = Vec::new();
     let mut seen = BTreeSet::new();
 

@@ -1,5 +1,7 @@
 # Search
 
+Search is the **search** module ([modules/search](../../modules/search)), installed by default and in the `blog` and `site` presets. Without it, or with `SEARCH_ENABLED=false`, there's no `/search` page and the header has no magnifier; pages stay indexed either way, so switching it back on needs no reindex.
+
 `/search?q=…` (the magnifier in the site's header) searches live pages and posts: titles first, then excerpts and bodies. Visitors search in their language. Results show a plain-text snippet with the match highlighted. By default it runs on the database and needs no extra service.
 
 ## In the admin
@@ -12,6 +14,7 @@ Staff have a separate search: the admin's command palette (Ctrl+K, or ⌘K on a 
 
 | Setting | Default | Effect |
 | --- | --- | --- |
+| `SEARCH_ENABLED` | `true` | Serve `/search` and the header's search link |
 | `SEARCH_ENGINE` | `database` | `database`, `meilisearch`, `typesense`, `turbopuffer` or `discard` |
 | `SEARCH_QUEUE` | `false` | Sync a dedicated engine's index from the queue |
 | `SEARCH_PREFIX` | | Prefix index names on a shared search service |
