@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Email delivery in the admin: Admin → Settings → Email delivery picks Resend, Postmark, Mailgun, SendGrid, Brevo or an SMTP server, stores its key encrypted, and sends a test email, without editing `.env` or redeploying. Until one is saved, email goes out as `MAIL_MAILER` says, as before (docs/features/email-delivery.md).
 - Menus are the **menus** module, installed by default and in the `blog` and `site` presets: Admin → Menus, the site's header and footer links and the `menus_get` tool work as before, and `MENUS_ENABLED=false` switches them off (the header then shows a Home link). The site layout reads them from the shared prop `modules.menus` instead of `menus`.
 - Site search is the **search** module, installed by default and in the `blog` and `site` presets: `/search` and the header's magnifier work as before, `SEARCH_ENABLED=false` switches them off. Pages stay searchable in the kernel, so the index is kept either way. The route is now named `search.site.index`.
 - Third-party scripts and the consent banner are the **consent** module, installed by default and in the `blog` and `site` presets: Admin → Settings → Scripts, the banner, the footer's Privacy choices link and the policy's script origins work as before; `CONSENT_ENABLED=false` switches them off. The site reads the banner's data from `modules.consent` instead of `consent`.

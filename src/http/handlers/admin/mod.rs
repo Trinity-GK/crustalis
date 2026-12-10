@@ -3,6 +3,8 @@ pub mod content_checks;
 pub mod current_site;
 pub mod dashboard;
 pub mod entries;
+pub mod mail_settings;
+pub mod mail_tests;
 pub mod markdown_previews;
 pub mod media;
 pub mod media_folders;

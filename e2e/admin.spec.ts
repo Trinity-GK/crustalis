@@ -83,3 +83,30 @@ test('a third-party script loads only after the visitor agrees', async ({ page }
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByText('Script removed.', { exact: true })).toBeVisible();
 });
+
+test('an email provider is set up in the admin and handed back to the server', async ({ page }) => {
+    await page.goto(`${ADMIN_URL}/confirm-password`);
+    await page.getByLabel('Password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page).not.toHaveURL(/confirm-password/);
+
+    await page.goto(`${ADMIN_URL}/admin/settings/email`);
+    await expect(page.getByText('Right now emails are only written to the log')).toBeVisible();
+
+    await page.getByRole('combobox', { name: 'Provider' }).click();
+    await page.getByRole('option', { name: 'SMTP server' }).click();
+    await page.getByLabel(/^Server/).fill('smtp.example.com');
+    await page.getByLabel('User name').fill('mailer');
+    await page.getByLabel('Password').fill('not-a-real-password');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(
+        page.getByText('Email settings saved. Send a test email to check them.', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText('Saved. Leave empty to keep it.')).toBeVisible();
+
+    // Back to .env, so later tests send as before.
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: "Use the server's settings" }).click();
+    await expect(page.getByText("Email goes out as the server's settings say again.", { exact: true })).toBeVisible();
+    await expect(page.getByText('Right now emails are only written to the log')).toBeVisible();
+});

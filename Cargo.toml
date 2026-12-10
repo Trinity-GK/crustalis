@@ -43,6 +43,14 @@ ammonia = "4.2.6"
 constant_time_eq = "0.6"
 aes-gcm = "0.11"
 base64 = "0.23"
+lettre = { version = "0.11", default-features = false, features = [
+    "builder",
+    "smtp-transport",
+    "tokio1",
+    "tokio1-rustls",
+    "ring",
+    "webpki-roots",
+] }
 getrandom = "0.4"
 hex = "0.4.3"
 hmac = "0.13"

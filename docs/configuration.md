@@ -147,4 +147,4 @@ Cron expressions in UTC, or `off`. Modules add their own: `SCHEDULE_ANALYTICS` a
 
 ## Mail
 
-`MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `RESEND_API_KEY`. Password reset mail is queued.
+`MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `RESEND_API_KEY`. Password reset mail is queued. A provider chosen under Admin → Settings → Email delivery replaces these without a redeploy ([Email delivery](features/email-delivery.md)).

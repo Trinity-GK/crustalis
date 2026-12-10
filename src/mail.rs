@@ -146,3 +146,28 @@ impl Mailable for MagicLinkEmail {
             )))
     }
 }
+
+/// Sent from Admin → Settings → Email to check that the chosen provider delivers.
+pub struct TestEmail {
+    pub provider: String,
+    pub locale: String,
+}
+
+impl Mailable for TestEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let t = |text: &str| i18n::translate(&self.locale, text);
+
+        Ok(Message::new().subject(t("Test email")).view(view(
+            "mail.test",
+            data! {
+                lang => self.locale,
+                heading => t("Test email"),
+                intro => i18n::translate_with(
+                    &self.locale,
+                    "This email was sent through :provider. If you're reading it, email works.",
+                    &[("provider", &self.provider)],
+                ),
+            },
+        )))
+    }
+}

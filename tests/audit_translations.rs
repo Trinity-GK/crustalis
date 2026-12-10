@@ -91,6 +91,8 @@ const DESCRIPTIONS: &[&str] = &[
     "Deleted role Writer",
     "Updated role Writer",
     "Updated the site settings",
+    "Changed the email provider",
+    "Removed the email provider; email goes out as .env says",
     "Created backup backup-20261207-033000.dump",
     "Downloaded backup backup-20261207-033000.dump",
     "Discarded failed job 9b2e4c1a-0d3f-4e5a-8b6c-7d8e9f0a1b2c",

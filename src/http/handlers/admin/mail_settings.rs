@@ -1,0 +1,175 @@
+//! Admin → Settings → Email: the provider every email goes through (see `support::mail_providers`).
+//! Saving one takes over from `.env`; removing it hands email back to `.env`.
+
+use laravel::inertia::{self, Page, props};
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::validation::invalid;
+use serde_json::json;
+
+use crate::http::precognition::Form;
+use crate::models::{MailSetting, User};
+use crate::support::audit::Entry;
+use crate::support::mail_providers::{self, ENV_MAILER, PROVIDERS};
+use crate::support::public_urls::check_url;
+
+/// Ports an SMTP server may listen on: submission, implicit TLS, the old relay port and Mailgun's.
+const SMTP_PORTS: [i64; 4] = [25, 465, 587, 2525];
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct MailSettingInput {
+    #[validate(required, one_of("resend", "postmark", "mailgun", "sendgrid", "brevo", "smtp"))]
+    provider: String,
+    #[transform(lowercase)]
+    #[validate(email, max_length(255))]
+    from_address: Option<String>,
+    #[validate(max_length(100))]
+    from_name: Option<String>,
+    #[validate(max_length(255))]
+    domain: Option<String>,
+    #[validate(one_of("us", "eu"))]
+    region: Option<String>,
+    #[validate(max_length(255))]
+    host: Option<String>,
+    port: Option<i64>,
+    #[validate(one_of("tls", "starttls"))]
+    encryption: Option<String>,
+    #[validate(max_length(255))]
+    username: Option<String>,
+    /// The API key or password; left empty, the saved one stays.
+    #[validate(max_length(1000))]
+    secret: Option<String>,
+}
+
+pub async fn edit() -> laravel::Result<Page> {
+    let setting = MailSetting::query().first().await?;
+    let has_secret = setting.as_ref().is_some_and(|setting| setting.secret.is_some());
+    let mail = &laravel::config().mail;
+
+    Ok(inertia::render(
+        "admin/EmailSettings",
+        props! {
+            "setting" => setting,
+            "hasSecret" => has_secret,
+            "providers" => PROVIDERS.iter().map(|(value, label)| json!({ "value": value, "label": label })).collect::<Vec<_>>(),
+            "envMailer" => mail.mailers.get(ENV_MAILER).map(|mailer| mailer.driver().to_owned()),
+            "envFrom" => mail.from.to_string(),
+        },
+    ))
+}
+
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    Form(input): Form<MailSettingInput>,
+) -> laravel::Result<Redirect> {
+    let current = MailSetting::query().first().await?;
+    let text = |value: Option<String>| value.map(|value| value.trim().to_owned()).unwrap_or_default();
+    let domain = text(input.domain).to_ascii_lowercase();
+    let host = text(input.host).to_ascii_lowercase();
+    let secret = text(input.secret);
+    let mut port = input.port.unwrap_or(0);
+    let mut encryption = input.encryption.unwrap_or_default();
+
+    // A provider's key belongs to it: switching provider needs the new one's.
+    let keeps_secret = secret.is_empty()
+        && current
+            .as_ref()
+            .is_some_and(|current| current.provider == input.provider && current.secret.is_some());
+    match input.provider.as_str() {
+        "smtp" => {
+            if host.is_empty() {
+                invalid!(host => "Enter the server's host name.");
+            }
+            if !laravel::config().app.env.is_local() && check_url(&format!("https://{host}")).is_err() {
+                invalid!(host => "Enter a mail server on the public internet.");
+            }
+            if !SMTP_PORTS.contains(&port) && !(laravel::config().app.env.is_local() && port > 0 && port < 65536) {
+                invalid!(port => "Use port 587, 465, 2525 or 25.");
+            }
+            if encryption.is_empty() {
+                encryption = if port == 465 { "tls" } else { "starttls" }.to_owned();
+            }
+        }
+        provider => {
+            if secret.is_empty() && !keeps_secret {
+                invalid!(secret => "Enter the API key.");
+            }
+            if provider == "mailgun" && (domain.is_empty() || check_url(&format!("https://{domain}")).is_err()) {
+                invalid!(domain => "Enter the domain you send from in Mailgun, such as mg.example.com.");
+            }
+            port = 0;
+            encryption.clear();
+        }
+    }
+
+    let region = match input.provider.as_str() {
+        "mailgun" => input.region.unwrap_or_else(|| "us".to_owned()),
+        _ => String::new(),
+    };
+    let username = text(input.username);
+    let secret: Option<String> = match (secret.is_empty(), &current) {
+        (true, Some(current)) if keeps_secret => current.secret.clone().map(|secret| secret.into_inner()),
+        (true, _) => None,
+        (false, _) => Some(secret),
+    };
+
+    match current {
+        Some(mut current) => {
+            update!(current {
+                provider: &input.provider,
+                from_address: text(input.from_address),
+                from_name: text(input.from_name),
+                domain,
+                region,
+                host,
+                port,
+                encryption,
+                username,
+                secret,
+            })
+            .await?;
+        }
+        None => {
+            create!(MailSetting {
+                provider: &input.provider,
+                from_address: text(input.from_address),
+                from_name: text(input.from_name),
+                domain,
+                region,
+                host,
+                port,
+                encryption,
+                username,
+                secret,
+            })
+            .await?;
+        }
+    }
+    mail_providers::forget().await?;
+
+    Entry::new("mail_settings.updated", "Changed the email provider")
+        .by(user.id)
+        .record()
+        .await;
+    inertia::flash("toast", "Email settings saved. Send a test email to check them.")?;
+
+    Ok(Redirect::back())
+}
+
+/// Hands email back to `.env`.
+pub async fn destroy(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
+    MailSetting::query().delete().await?;
+    mail_providers::forget().await?;
+
+    Entry::new(
+        "mail_settings.removed",
+        "Removed the email provider; email goes out as .env says",
+    )
+    .by(user.id)
+    .record()
+    .await;
+    inertia::flash("toast", "Email goes out as the server's settings say again.")?;
+
+    Ok(Redirect::back())
+}
