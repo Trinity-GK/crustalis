@@ -13,6 +13,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 - Uploads and crop changes no longer make every resized copy straight away, which kept the server busy and slowed responses after each upload. `/img` makes each copy the first time a page asks for it; **Prepare sizes** on the Media page still makes them all ahead.
 - WebP copies made on this server are now lossy (quality 80, through libwebp) instead of lossless, so several times smaller.
 
+### Security
+
+- The shadcn-vue command-line tool is no longer installed with the site's packages: it pinned `zod` 3 (a high advisory) and `css-what` 6 (three moderate ones). `npm run shadcn -- add <component>` fetches the pinned version when it runs.
+
 ### Upgrade notes
 
 - If your `cms.modules.json` lists modules other than the CMS's own list (a site set up from a preset, or edited by hand), run `npm run module:add feeds` to keep the feeds. Without it, `/feed.xml` answers 404 and pages no longer link a feed.
