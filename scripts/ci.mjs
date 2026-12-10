@@ -1,5 +1,6 @@
-// CI on this machine (`npm run ci`): the jobs of .github/workflows/ci.yml, run in order, stopping at
-// the first failure. GitHub Actions only runs when started by hand.
+// CI on this machine (`npm run ci`): the jobs of .github/workflows/ci.yml. Independent jobs run at
+// the same time, each into its own log under target/ci/, and the first failure stops the rest.
+// GitHub Actions only runs when started by hand.
 //
 //   npm run ci                      what the changes since main need (scripts/lib/ci-plan.mjs)
 //   npm run ci -- --plan            show that plan without running it
@@ -11,16 +12,20 @@
 //
 // Jobs: rust, frontend, audit, e2e, scaffold, presets, quick.
 
-import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { planFor } from './lib/ci-plan.mjs';
 
 const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
 const FULL = [...DEFAULT, 'scaffold', 'presets'];
 const JOBS = [...FULL, 'quick'];
 const PRESETS = ['minimal', 'blog', 'site'];
+
+const ROOT = resolve('.');
+const LOGS = join(ROOT, 'target', 'ci');
 
 const args = process.argv.slice(2);
 const baseIndex = args.indexOf('--base');
@@ -36,12 +41,99 @@ if (unknown.length > 0) {
     fail(`Unknown job: ${unknown.join(', ')}. Jobs: ${JOBS.join(', ')}.`);
 }
 
-const started = Date.now();
-for (const job of jobs) {
-    heading(job);
-    jobFunction(job)();
+// A unit is one or more jobs run one after the other in a process of its own (`--unit`).
+const unitIndex = args.indexOf('--unit');
+if (unitIndex >= 0) {
+    if (process.env.CI_RUST_TESTS) rustTests = fromJson(process.env.CI_RUST_TESTS);
+    for (const step of args[unitIndex + 1].split('+')) {
+        heading(step);
+        stepFunction(step)();
+    }
+    process.exit(0);
 }
-console.log(`\nCI passed: ${jobs.join(', ')} (${Math.round((Date.now() - started) / 1000)}s)`);
+
+const started = Date.now();
+const units = unitsOf(jobs);
+if (units.length === 1) {
+    for (const step of units[0]) {
+        heading(step);
+        stepFunction(step)();
+    }
+} else {
+    await parallel(units);
+}
+console.log(`\nCI passed: ${jobs.join(', ')} (${seconds(started)}s)`);
+
+// The jobs grouped into what can run at the same time: e2e after the frontend build it shares, and
+// each preset on its own, since each has its own checkout.
+function unitsOf(list) {
+    const units = [];
+    for (const job of list) {
+        if (job === 'e2e' && list.includes('frontend')) continue;
+        if (job === 'frontend' && list.includes('e2e')) units.push(['frontend', 'e2e']);
+        else if (job === 'presets') units.push(...PRESETS.map((preset) => [`preset:${preset}`]));
+        else units.push([job]);
+    }
+    return units;
+}
+
+async function parallel(units) {
+    mkdirSync(LOGS, { recursive: true });
+    const names = units.map((unit) => unit.join('+'));
+    console.log(`Running ${names.join(', ')} at the same time; logs in ${LOGS}.`);
+    const children = new Set();
+    const env = { ...process.env, CI_RUST_TESTS: rustTests === 'all' ? '' : toJson(rustTests) };
+    const runs = names.map(
+        (name) =>
+            new Promise((done) => {
+                const log = join(LOGS, `${name.replaceAll(':', '-')}.log`);
+                const out = openSync(log, 'w');
+                const start = Date.now();
+                const child = spawn(process.execPath, [join(ROOT, 'scripts', 'ci.mjs'), '--unit', name], {
+                    stdio: ['ignore', out, out],
+                    env,
+                });
+                children.add(child);
+                child.on('exit', (code) => {
+                    children.delete(child);
+                    done({ name, log, ok: code === 0, time: seconds(start) });
+                });
+            }),
+    );
+    // Reported as each finishes; the first failure stops the others.
+    await Promise.all(
+        runs.map((run) =>
+            run.then((result) => {
+                if (result.ok) {
+                    console.log(`  ok  ${result.name} (${result.time}s)`);
+                    return;
+                }
+                for (const child of children) stop(child);
+                const lines = readFileSync(result.log, 'utf8').trimEnd().split(/\r?\n/);
+                console.log(`\n  failed  ${result.name} (${result.time}s), the end of ${result.log}:\n`);
+                console.log(lines.slice(-60).join('\n'));
+                fail(`${result.name} failed.`);
+            }),
+        ),
+    );
+}
+
+function stop(child) {
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']);
+    else child.kill('SIGTERM');
+}
+
+function toJson(tests) {
+    return JSON.stringify(Object.fromEntries(Object.entries(tests).map(([key, set]) => [key, [...set]])));
+}
+
+function fromJson(json) {
+    return Object.fromEntries(Object.entries(JSON.parse(json)).map(([key, list]) => [key, new Set(list)]));
+}
+
+function seconds(since) {
+    return Math.round((Date.now() - since) / 1000);
+}
 
 function rust(cwd = '.') {
     // Taken first: the tests also write the generated types (ts-rs), which would hide stale ones.
@@ -150,7 +242,7 @@ function e2e() {
 
 // `npm run make:resource` must keep producing code that builds and passes its tests.
 function scaffold() {
-    throwaway((dir) => {
+    throwaway('scaffold', (dir) => {
         run(
             'npm',
             ['run', 'make:resource', '--', 'widgets', 'name:string', 'notes:text?', 'done:bool', 'count:int?'],
@@ -167,48 +259,64 @@ function scaffold() {
 function presets() {
     for (const preset of PRESETS) {
         heading(`preset ${preset}`);
-        throwaway((dir) => {
-            run('npm', ['run', 'setup', '--', '--preset', preset], dir);
-            clippy(dir);
-            run('cargo', ['test', '--locked'], dir);
-            frontend(dir);
-            if (preset === 'minimal') {
-                const committed = git(['show', 'HEAD:cms.modules.json'], dir);
-                for (const module of JSON.parse(committed).modules) {
-                    run('npm', ['run', 'module:add', '--', module], dir);
-                }
-                unchanged(
-                    ['cms.modules.json', '.env.example', 'resources/js/shared'],
-                    "Removing and adding the modules back doesn't restore the committed files.",
-                    dir,
-                );
-            }
-        });
+        runPreset(preset);
     }
 }
 
-function jobFunction(job) {
-    return { rust: () => rust(), frontend: () => frontend(), audit, e2e, scaffold, presets, quick }[job];
+function runPreset(preset) {
+    throwaway(`preset-${preset}`, (dir) => {
+        run('npm', ['run', 'setup', '--', '--preset', preset], dir);
+        clippy(dir);
+        run('cargo', ['test', '--locked'], dir);
+        frontend(dir);
+        if (preset === 'minimal') {
+            // All at once: one regeneration instead of one per module, the same files either way.
+            const committed = JSON.parse(git(['show', 'HEAD:cms.modules.json'], dir)).modules;
+            run('npm', ['run', 'module:set', '--', committed.join(',')], dir);
+            unchanged(
+                ['cms.modules.json', '.env.example', 'resources/js/shared'],
+                "Removing and adding the modules back doesn't restore the committed files.",
+                dir,
+            );
+        }
+    });
+}
+
+function stepFunction(step) {
+    if (step.startsWith('preset:')) return () => runPreset(step.slice('preset:'.length));
+    return { rust: () => rust(), frontend: () => frontend(), audit, e2e, scaffold, presets, quick }[step];
 }
 
 function clippy(cwd) {
     run('cargo', ['clippy', '--all-targets', '--locked', '--', '-D', 'warnings'], cwd);
 }
 
-// A clean checkout of HEAD with its own .env and node_modules, removed afterwards.
-function throwaway(work) {
-    const dir = mkdtempSync(join(tmpdir(), 'cms-ci-'));
-    rmSync(dir, { recursive: true, force: true });
-    git(['worktree', 'add', '--detach', dir, 'HEAD']);
+// A clean checkout of HEAD with its own .env and node_modules, removed afterwards. Its path and its
+// Cargo target folder (target/ci-build/<name>) stay the same from run to run, so the next run
+// compiles only what changed.
+function throwaway(name, work) {
+    const dir = join(tmpdir(), 'cms-ci', name);
+    if (existsSync(dir)) {
+        git(['worktree', 'remove', '--force', dir], ROOT, true);
+        rmSync(dir, { recursive: true, force: true });
+    }
+    git(['worktree', 'prune'], ROOT);
+    git(['worktree', 'add', '--detach', dir, 'HEAD'], ROOT);
+    targets.set(dir, join(ROOT, 'target', 'ci-build', name));
     try {
-        copyFileSync(join(dir, '.env.example'), join(dir, '.env'));
+        const env = readFileSync(join(dir, '.env.example'), 'utf8');
+        // What `key:generate` writes, without building the app to run it.
+        const key = `base64:${randomBytes(32).toString('base64')}`;
+        writeFileSync(join(dir, '.env'), env.replace(/^APP_KEY=.*$/m, `APP_KEY=${key}`));
         run('npm', ['ci', '--no-audit', '--no-fund'], dir);
-        run('cargo', ['run', '--quiet', '--locked', '--', 'key:generate'], dir);
         work(dir);
     } finally {
-        git(['worktree', 'remove', '--force', dir]);
+        git(['worktree', 'remove', '--force', dir], ROOT);
     }
 }
+
+/** Each throwaway checkout's own Cargo target folder, so they build side by side. */
+const targets = new Map();
 
 function unchanged(paths, message, cwd = '.') {
     const changed = git(['status', '--porcelain', '--', ...paths], cwd);
@@ -230,12 +338,13 @@ function git(gitArgs, cwd = '.', quiet = false) {
 
 function run(command, commandArgs, cwd = '.') {
     console.log(`\n$ ${command} ${commandArgs.join(' ')}${cwd === '.' ? '' : `   (in ${cwd})`}`);
+    const env = targets.has(cwd) ? { ...process.env, CARGO_TARGET_DIR: targets.get(cwd) } : process.env;
     // Windows needs a shell to find npm.cmd and npx.cmd. Node warns (DEP0190) about passing an
     // argument list with a shell, so there it gets one quoted command line instead.
     const result =
         process.platform === 'win32'
-            ? spawnSync([command, ...commandArgs].map(quoted).join(' '), { cwd, stdio: 'inherit', shell: true })
-            : spawnSync(command, commandArgs, { cwd, stdio: 'inherit' });
+            ? spawnSync([command, ...commandArgs].map(quoted).join(' '), { cwd, env, stdio: 'inherit', shell: true })
+            : spawnSync(command, commandArgs, { cwd, env, stdio: 'inherit' });
     if (result.status !== 0) {
         fail(`${command} ${commandArgs.join(' ')} failed.`);
     }
