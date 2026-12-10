@@ -4,11 +4,13 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 /// A form editors build in the admin and put on pages with a ```` ```form ```` block.
-#[model]
+#[model(hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct Form {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub name: String,
     /// Where it lives on the site: `/forms/<slug>`.
     pub slug: String,
@@ -72,6 +74,8 @@ pub fn addresses(text: &str) -> Vec<String> {
         .map(str::to_lowercase)
         .collect()
 }
+
+cms_kernel::site_owned!(Form);
 
 #[factory(Form)]
 pub struct FormFactory;

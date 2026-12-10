@@ -4,7 +4,7 @@
  * A redirect staff added: requests for `from_path` that nothing else answers go to `to` (a path on
  * this site, or any http(s) URL). See `not_found` for when it applies.
  */
-export type SiteRedirect = { id: number, from_path: string, to: string, 
+export type SiteRedirect = { id: number, site_id: number, from_path: string, to: string, 
 /**
  * 301 (permanent) or 302 (temporary).
  */

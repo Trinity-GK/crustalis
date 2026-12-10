@@ -8,11 +8,13 @@ use cms_kernel::config::cms::AppRole;
 
 /// A redirect staff added: requests for `from_path` that nothing else answers go to `to` (a path on
 /// this site, or any http(s) URL). See `not_found` for when it applies.
-#[model(table = "redirects")]
+#[model(table = "redirects", hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct SiteRedirect {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub from_path: String,
     pub to: String,
     /// 301 (permanent) or 302 (temporary).
@@ -28,11 +30,13 @@ pub struct SiteRedirect {
 }
 
 /// A public path that answered 404, with how often and when it was last asked for.
-#[model]
+#[model(hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct NotFoundPath {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub path: String,
     pub hits: i64,
     /// First seen.
@@ -42,6 +46,9 @@ pub struct NotFoundPath {
     #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
+
+cms_kernel::site_owned!(SiteRedirect);
+cms_kernel::site_owned!(NotFoundPath);
 
 /// 404s not seen for this long are pruned by `cms:prune`.
 pub const NOT_FOUND_RETENTION_DAYS: i64 = 30;
@@ -83,7 +90,7 @@ const SYSTEM_PREFIXES: [&str; 26] = [
 
 impl SiteRedirect {
     pub async fn for_path(path: &str) -> laravel::Result<Option<Self>> {
-        Self::first_where(Self::from_path.eq(path)).await
+        Self::on_site().filter(Self::from_path.eq(path)).first().await
     }
 
     /// Counts one use.
@@ -130,11 +137,12 @@ impl NotFoundPath {
     /// Counts one more 404 for `path`.
     pub async fn record(path: &str) -> laravel::Result<()> {
         let updated = laravel::db::table("not_found_paths")
+            .filter(col("site_id").eq(cms_kernel::support::sites::current_id()))
             .filter(col("path").eq(path))
             .update(laravel::db::values! { hits: col("hits") + 1, updated_at: laravel::now().timestamp() })
             .await?;
 
-        if updated == 0 && Self::query().count().await? < NOT_FOUND_MAX_PATHS {
+        if updated == 0 && Self::on_site().count().await? < NOT_FOUND_MAX_PATHS {
             // Two requests at once may both get here; the unique index keeps one row.
             let _ = create!(NotFoundPath { path: path, hits: 1i64 }).await;
         }

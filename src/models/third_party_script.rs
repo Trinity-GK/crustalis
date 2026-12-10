@@ -4,11 +4,13 @@ use ts_rs::TS;
 
 /// A script from another service (analytics, ads) that the public site loads only for visitors who
 /// agreed to its category in the consent banner (see `support::consent`).
-#[model]
+#[model(hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct ThirdPartyScript {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub name: String,
     pub url: String,
     /// `analytics` or `marketing`.
@@ -21,6 +23,8 @@ pub struct ThirdPartyScript {
     #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
+
+crate::site_owned!(ThirdPartyScript);
 
 pub const CATEGORIES: [&str; 2] = ["analytics", "marketing"];
 

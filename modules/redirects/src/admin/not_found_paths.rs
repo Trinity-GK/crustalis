@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use crate::models::{NOT_FOUND_RETENTION_DAYS, NotFoundPath};
 
 pub async fn index() -> laravel::Result<Page> {
-    let paths = NotFoundPath::query()
+    let paths = NotFoundPath::on_site()
         .order_by(NotFoundPath::updated_at.desc())
         .paginate(50)
         .await?

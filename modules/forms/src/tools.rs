@@ -48,8 +48,8 @@ struct Which {
 fn list(_user: &User, input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
         let page: Page = args(input)?;
-        let total = Form::query().count().await?;
-        let items: Vec<Value> = Form::query()
+        let total = Form::on_site().count().await?;
+        let items: Vec<Value> = Form::on_site()
             .order_by(Form::name.asc())
             .offset(page.offset.unwrap_or(0))
             .limit(limit(page.limit))
@@ -76,14 +76,14 @@ fn submissions(_user: &User, input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
         let which: Which = args(input)?;
         let form = match (which.id, which.slug) {
-            (Some(id), _) => Form::find(id).await?,
-            (None, Some(slug)) => Form::first_where(Form::slug.eq(slug)).await?,
+            (Some(id), _) => Form::on_site().filter(Form::id.eq(id)).first().await?,
+            (None, Some(slug)) => Form::on_site().filter(Form::slug.eq(slug)).first().await?,
             (None, None) => return Err(laravel::abort_with(422, "Say which form: `id` or `slug`.")),
         }
         .ok_or_else(|| laravel::abort(404))?;
 
         // Submissions name the form they came from (see `site::store`).
-        let query = ContactMessage::query().filter(ContactMessage::form.eq(form.name.clone()));
+        let query = ContactMessage::on_site().filter(ContactMessage::form.eq(form.name.clone()));
         let mut inbox = cms_module_contact::tools::inbox(query, which.limit, which.offset).await?;
         inbox["form"] = json!({ "id": form.id, "name": form.name, "slug": form.slug });
         Ok(inbox)

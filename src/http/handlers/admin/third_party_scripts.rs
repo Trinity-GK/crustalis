@@ -33,7 +33,7 @@ fn enabled() -> bool {
 }
 
 pub async fn index() -> laravel::Result<Page> {
-    let scripts = ThirdPartyScript::query().order_by(ThirdPartyScript::id).get().await?;
+    let scripts = ThirdPartyScript::on_site().order_by(ThirdPartyScript::id).get().await?;
 
     Ok(inertia::render("admin/scripts/Index", props! { scripts }))
 }

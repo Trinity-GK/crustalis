@@ -51,7 +51,7 @@ impl From<ConsentConfig> for SiteConsent {
 /// The active scripts, or `None` when there are none (no banner). Cached until the list changes.
 pub async fn config() -> laravel::Result<Option<ConsentConfig>> {
     content_cache::remember("consent:scripts", async || {
-        let scripts = ThirdPartyScript::query()
+        let scripts = ThirdPartyScript::on_site()
             .filter(ThirdPartyScript::active.eq(true))
             .order_by(ThirdPartyScript::id)
             .get()

@@ -4,7 +4,7 @@
  * A message sent with the site's contact form (`/contact`) or another form (the forms module),
  * read in the admin inbox.
  */
-export type ContactMessage = { id: number, name: string, email: string, message: string, locale: string, 
+export type ContactMessage = { id: number, site_id: number, name: string, email: string, message: string, locale: string, 
 /**
  * The form that sent it, when it isn't the contact form.
  */

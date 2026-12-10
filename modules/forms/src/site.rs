@@ -113,7 +113,7 @@ pub async fn store(Params(slug): Params<String>, Valid(input): Valid<Submission>
 }
 
 async fn find(slug: &str) -> laravel::Result<Form> {
-    match Form::first_where(Form::slug.eq(slug)).await? {
+    match Form::on_site().filter(Form::slug.eq(slug)).first().await? {
         Some(form) => Ok(form),
         None => laravel::abort!(404),
     }
