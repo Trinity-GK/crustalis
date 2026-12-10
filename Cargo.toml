@@ -29,6 +29,7 @@ default-members = [
     "modules/search",
     "modules/consent",
     "modules/fonts",
+    "modules/image_providers",
 ]
 
 [workspace.package]
@@ -55,6 +56,7 @@ lettre = { version = "0.11", default-features = false, features = [
 getrandom = "0.4"
 hex = "0.4.3"
 hmac = "0.13"
+md-5 = "0.11"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "avif"] }
 # Lossy WebP (libwebp, built from source): the `image` crate only writes lossless WebP.
 webp = { version = "0.3.1", default-features = false }
@@ -135,6 +137,7 @@ cms-module-menus = { path = "modules/menus" }
 cms-module-search = { path = "modules/search" }
 cms-module-consent = { path = "modules/consent" }
 cms-module-fonts = { path = "modules/fonts" }
+cms-module-image_providers = { path = "modules/image_providers" }
 # modules-end
 
 [dev-dependencies]
@@ -145,6 +148,7 @@ base64.workspace = true
 getrandom.workspace = true
 hex.workspace = true
 hmac.workspace = true
+md-5.workspace = true
 image.workspace = true
 inertia_core.workspace = true
 laravel-rust.workspace = true

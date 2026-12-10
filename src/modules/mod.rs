@@ -267,6 +267,12 @@ pub trait Module: Sync {
     fn site_scoped(&self) -> &'static [crate::support::sites::Scoped] {
         &[]
     }
+
+    /// Image services the module adds, chosen with `IMAGE_PROVIDER` by name (docs/features/
+    /// responsive-images.md). They work while the module is installed, whatever its own switch says.
+    fn image_providers(&self) -> &'static [&'static dyn crate::support::image_providers::ImageProvider] {
+        &[]
+    }
 }
 
 /// Work a hook does that yields nothing, such as [`Module::forget`].

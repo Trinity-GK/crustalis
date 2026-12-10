@@ -1369,6 +1369,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-image_providers"
+version = "1.3.0"
+dependencies = [
+ "base64 0.23.1",
+ "cms-kernel",
+ "hex",
+ "hmac 0.13.0",
+ "laravel-rust",
+ "md-5",
+ "sha2 0.11.3",
+]
+
+[[package]]
 name = "cms-module-import"
 version = "1.3.0"
 dependencies = [
@@ -3517,6 +3530,7 @@ dependencies = [
  "cms-module-feeds",
  "cms-module-fonts",
  "cms-module-forms",
+ "cms-module-image_providers",
  "cms-module-import",
  "cms-module-link_checker",
  "cms-module-mcp",
@@ -3537,6 +3551,7 @@ dependencies = [
  "image",
  "inertia-laravel-rust",
  "laravel-rust",
+ "md-5",
  "mimalloc",
  "percent-encoding",
  "pulldown-cmark",

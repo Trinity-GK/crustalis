@@ -103,10 +103,12 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `MEDIA_DISK` | `public` | Where uploads go (`s3` for object storage) |
 | `MEDIA_URL` | | Public address of media on a bucket or CDN |
 | `ASSET_URL` | | CDN for `public/build` |
-| `IMAGE_PROVIDER` | `local` | Who resizes media-library images: `local` (`/img` on this server), `imgproxy` or `cloudflare` (see [Content → Image providers](content.md#image-providers)) |
+| `IMAGE_PROVIDER` | `local` | Who resizes media-library images: `local` (`/img` on this server), or with the image_providers module `imgproxy`, `cloudflare`, `imgix` or `bunny` (see [Content → Image providers](content.md#image-providers)) |
 | `IMAGE_FORMATS` | `webp` | Formats offered ahead of the upload's own: `webp`, `avif,webp`, `avif` or `none` (see [Content → Formats](content.md#image-providers)) |
 | `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT` | | The imgproxy server and its signing key and salt (hex, as imgproxy takes them) |
 | `CLOUDFLARE_IMAGES_URL` | | The Cloudflare zone that resizes images, when it isn't the site's own |
+| `IMGIX_URL`, `IMGIX_TOKEN` | | The imgix Web Folder source's domain and its secure URL token |
+| `BUNNY_URL` | | The bunny.net pull zone with Bunny Optimizer on |
 | `BACKUP_DISK` / `BACKUP_KEEP` | `local` / `14` | Where backups go, how many to keep |
 | `BACKUP_KEEP_DAYS` | `0` | Also delete backups older than this (0: by count only); the newest is always kept |
 | `BACKUP_OFFSITE_DISK` | | A second disk every backup is copied to, usually `backups` |

@@ -21,6 +21,7 @@
         "menus",
         "search",
         "consent",
-        "fonts"
+        "fonts",
+        "image_providers"
     ]
 }

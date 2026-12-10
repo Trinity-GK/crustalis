@@ -13,9 +13,11 @@ There's nothing to do for most sites: copies are made the first time a page asks
 | Setting | Default | Effect |
 | --- | --- | --- |
 | `IMAGE_FORMATS` | `webp` | Formats offered ahead of the upload's own: `webp`, `avif,webp`, `avif` or `none` |
-| `IMAGE_PROVIDER` | `local` | Who resizes: `local` (`/img` on this server), `imgproxy` or `cloudflare` |
+| `IMAGE_PROVIDER` | `local` | Who resizes: `local` (`/img` on this server), or with the image_providers module `imgproxy`, `cloudflare`, `imgix` or `bunny` |
 | `IMGPROXY_URL`, `IMGPROXY_KEY`, `IMGPROXY_SALT` | | The imgproxy server, and its signing key and salt (hex, as imgproxy takes them) |
 | `CLOUDFLARE_IMAGES_URL` | | The Cloudflare zone that resizes, when it isn't the site's own |
+| `IMGIX_URL`, `IMGIX_TOKEN` | | The imgix Web Folder source's domain and its secure URL token |
+| `BUNNY_URL` | | The bunny.net pull zone with Bunny Optimizer on |
 
 | `IMAGE_FORMATS` | Good for |
 | --- | --- |
@@ -103,7 +105,8 @@ app.job(PrepareImageSizes { media: media.clone() })
 
 - `/img` makes only the fixed widths and the offered formats, and answers `404` for others.
 - GIFs keep their own format only.
-- imgproxy URLs are signed, so nobody can make the proxy encode sizes the site doesn't offer. Without a key and salt, or with an unknown provider, the site resizes locally and logs a warning at startup.
+- imgproxy and imgix URLs are signed, so nobody can make the service encode sizes the site doesn't offer. Without the key, or with an unknown provider, the site resizes locally and logs a warning at startup. Bunny Optimizer URLs aren't: limit the pull zone to your hostnames in bunny.net's dashboard.
+- Without the image_providers module (`npm run module:remove image_providers`), only `local` is available.
 - For Cloudflare, turn on transformations for the zone and limit them to your own origins in Cloudflare's dashboard.
 - The provider's origin is added to the content security policy's `img-src`.
 - Copies already made in a format you stopped offering stay on the disk until the image is deleted.
@@ -113,4 +116,4 @@ app.job(PrepareImageSizes { media: media.clone() })
 
 - [Content → Image providers](../content.md#image-providers), [Configuration → Storage and CDN](../configuration.md#storage-and-cdn), the IMAGE rules in [Business rules](../business-rules.md#pages-content)
 - [Focal points and crops](image-framing.md), [Media library](media-library.md)
-- [src/models/media.rs](../../src/models/media.rs), [src/support/image_providers.rs](../../src/support/image_providers.rs), [src/support/responsive_images.rs](../../src/support/responsive_images.rs), [resources/js/shared/components/Image.vue](../../resources/js/shared/components/Image.vue)
+- [src/models/media.rs](../../src/models/media.rs), [src/support/image_providers.rs](../../src/support/image_providers.rs), [modules/image_providers](../../modules/image_providers/src/lib.rs), [src/support/responsive_images.rs](../../src/support/responsive_images.rs), [resources/js/shared/components/Image.vue](../../resources/js/shared/components/Image.vue)

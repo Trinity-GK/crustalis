@@ -59,16 +59,20 @@ Uploads ([media.rs](../src/http/handlers/admin/media.rs)) are checked to be real
 
 ### Image providers
 
-Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/image_providers.rs)), like @nuxt/image's providers. Every URL is built on the server, at fixed widths (320 to 2,560 px), never upscaled:
+Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/image_providers.rs)), like @nuxt/image's providers. `local` is built in; the **image_providers** module (installed by default) adds the image services. Every URL is built on the server, at fixed widths (320 to 2,560 px), never upscaled:
 
 | Provider | Where copies come from | Settings |
 | --- | --- | --- |
 | `local` (default) | `/img/{id}/w{width}.{avif\|webp\|ext}` on this server: made on the first request, then kept on `MEDIA_DISK` | none |
 | `imgproxy` | A self-hosted [imgproxy](https://imgproxy.net) | `IMGPROXY_URL`, plus `IMGPROXY_KEY` and `IMGPROXY_SALT` (hex), the same values imgproxy runs with |
 | `cloudflare` | [Cloudflare image transformations](https://developers.cloudflare.com/images/transform-images/) at `/cdn-cgi/image/…` | `CLOUDFLARE_IMAGES_URL` when another zone resizes; unset, the site's own zone does |
+| `imgix` | An [imgix](https://imgix.com) Web Folder source whose base is where media is served (`APP_URL`, or `MEDIA_URL`'s host) | `IMGIX_URL` (the source's domain) and `IMGIX_TOKEN` (its secure URL token) |
+| `bunny` | A [bunny.net](https://bunny.net) pull zone with Bunny Optimizer on, whose origin is where media is served | `BUNNY_URL`, the pull zone's address |
 
 - **When copies are made:** with `local`, each copy is made the first time a page asks for it, then kept, so an upload only stores the original, `large` and `thumb`. **Prepare sizes** on the Media page queues every width and format of every image ahead, for a site that wants no visitor to wait on a first request.
-- **imgproxy URLs are signed:** the key never leaves the server, so nobody can make the proxy encode sizes or images the site doesn't offer. Without a key and salt (or with an unknown provider) the site keeps resizing locally and logs a warning at startup.
+- **imgproxy and imgix URLs are signed:** the key never leaves the server, so nobody can make the service encode sizes or images the site doesn't offer. Without the key (or with an unknown provider) the site keeps resizing locally and logs a warning at startup.
+- **Bunny Optimizer URLs aren't signed:** anyone can ask the pull zone for other sizes of your images. Limit it to your own hostnames in bunny.net's dashboard.
+- **Another provider:** a module can add one by returning it from `Module::image_providers` ([Modules](modules.md)).
 - **Cloudflare:** turn on transformations for the zone and limit them to your own origins in Cloudflare's dashboard.
 - The provider's origin is added to the content security policy's `img-src`.
 - Page bodies are cached with their image URLs, so run `cache:clear` after changing the provider.
@@ -82,7 +86,7 @@ Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/i
 | `avif` | AVIF only; other browsers get the upload's format | Rarely: WebP is the better fallback |
 | `none` | Only the upload's own format | Sites that serve images through something that converts them itself |
 
-`/img` only makes the formats offered and answers 404 for the others, as for unlisted widths. imgproxy gets a `.webp` or `.avif` extension and Cloudflare `format=webp` or `format=avif`. Run `cache:clear` after changing it, since cached page bodies hold the old `<picture>`; copies already made in the other format stay on the disk until the image is deleted.
+`/img` only makes the formats offered and answers 404 for the others, as for unlisted widths. imgproxy gets a `.webp` or `.avif` extension, Cloudflare and Bunny `format=webp` or `format=avif`, and imgix `fm=webp` or `fm=avif`. Run `cache:clear` after changing it, since cached page bodies hold the old `<picture>`; copies already made in the other format stay on the disk until the image is deleted.
 
 **Placeholders.** Each upload stores a tiny blurred stand-in: the image at 16 px, as a JPEG `data:` URI of a few hundred bytes. `<Image>` shows it behind the image until the image loads. It's an `<img>` rather than a CSS background, so it's in the server-rendered HTML and needs no inline style (the site's CSP allows none, and `img-src` already allows `data:`). Saving a crop remakes it from the cropped image. For images uploaded before placeholders, run `media:placeholders` once; it only fills in missing ones and skips files it can't read.
 
@@ -92,7 +96,7 @@ Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/i
 
 Under **Framing** on an image in **Media**, staff click the picture to set a focal point, or switch to **Crop** and drag a rectangle (free, or held to a ratio such as 16:9). Both are stored on the media record as percentages of the original, and the server clamps them to 0–100 and to a rectangle inside the image at least 1 % on each side. The uploaded file is never cut: clear the crop and the whole image is back.
 
-- **Crops** apply wherever the site resizes: `/img` copies are cut before they're scaled, imgproxy gets `c:{w}:{h}:nowe:{x}:{y}` and Cloudflare `trim=top;right;bottom;left` (pixels of the copy they resize from). The `width`/`height` the site sends are the cropped size, so pages don't jump. The stored `large` copy (and so a Markdown image's fallback `src` link) shows the whole image; the site swaps in a cropped copy for it.
+- **Crops** apply wherever the site resizes: `/img` copies are cut before they're scaled, imgproxy gets `c:{w}:{h}:nowe:{x}:{y}`, Cloudflare `trim=top;right;bottom;left`, imgix `rect=x,y,w,h` and Bunny `crop=w,h,x,y` (pixels of the copy they resize from). The `width`/`height` the site sends are the cropped size, so pages don't jump. The stored `large` copy (and so a Markdown image's fallback `src` link) shows the whole image; the site swaps in a cropped copy for it.
 - **The focal point** is `object-position` on `<Image>` wherever CSS crops an image (`object-cover`), set from script because the site's CSP allows no inline styles. It's also imgproxy's gravity (`g:fp:x:y`) and Cloudflare's (`gravity=XxY`), which matter where they fill a box. Inside a crop, it's measured within the crop.
 - **Caching:** an image with either setting has a short fingerprint of both in every resized copy's name and URL (`/img/{id}/w640-{key}.avif`), and `/img` only accepts the current one, so changing them makes new copies rather than serving year-cached old ones. Provider URLs change with the values too, and saving clears the page cache, whose bodies hold the old URLs. Copies made for older framings stay on the disk until the image is deleted.
 - The editor shows the stored large copy, never a `blob:` URL, which the admin CSP forbids.

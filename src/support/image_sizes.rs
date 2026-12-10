@@ -7,7 +7,7 @@ use laravel::queue::{Queueable, job};
 use laravel::storage;
 
 use crate::models::Media;
-use crate::support::image_providers::{ImageConfig, Provider};
+use crate::support::image_providers;
 use crate::support::images::{self, LARGE, VariantFormat, WIDTHS};
 
 /// A copy's file name in the media's directory: `w640.avif`, or `w640-{framing key}.jpg`.
@@ -67,8 +67,8 @@ pub async fn ensure(media: &Media, width: u32, format: VariantFormat) -> laravel
     Ok(bytes)
 }
 
-/// Makes every missing copy of an image. Only the built-in provider serves stored copies; imgproxy
-/// and Cloudflare resize on their own.
+/// Makes every missing copy of an image. Only the built-in provider serves stored copies; image
+/// services resize on their own.
 #[derive(Queueable)]
 pub struct PrepareImageSizes {
     pub media: Media,
@@ -77,8 +77,7 @@ pub struct PrepareImageSizes {
 #[job(tries = 2, timeout = 10.minutes())]
 impl PrepareImageSizes {
     async fn handle(self) -> laravel::Result<()> {
-        let provider = laravel::config().section::<ImageConfig>().resolve();
-        if !matches!(provider.unwrap_or(Provider::Local), Provider::Local) {
+        if !image_providers::is_local() {
             return Ok(());
         }
 

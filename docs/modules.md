@@ -1,6 +1,6 @@
 # Modules
 
-A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (SEO and others as modules; menus, search, consent and fonts moved in 1.4) is in the [roadmap](roadmap.md#14-provisional-features-become-modules).
+A module is an optional feature kept apart from the core. What a module may rely on, and what stays stable through 1.x, is in [module-api.md](module-api.md), with a step-by-step guide to writing one: its Rust code, Vue pages, admin sidebar entries, translations and tests live together in `modules/<name>/`, and one line in `cms.modules.json` switches it on. The examples are the first module. The plan for more (SEO and others as modules; menus, search, consent, fonts and image providers moved in 1.4) is in the [roadmap](roadmap.md#14-provisional-features-become-modules).
 
 ```shell
 npm run module:list              # what's in modules/, and what's installed
@@ -62,6 +62,7 @@ npm run module:search gallery                       # modules listed in modules.
 | `search` | Site search at `/search` and the header's magnifier | [Search](features/search.md) |
 | `consent` | Third-party scripts behind a consent banner, under Admin → Settings → Scripts | [Third-party scripts](features/third-party-scripts.md) |
 | `fonts` | Self-hosted web fonts, chosen under Admin → Settings → Fonts | [Frontend: fonts](frontend.md#fonts) |
+| `image_providers` | imgproxy, Cloudflare, imgix and Bunny Optimizer resize images instead of this server (`IMAGE_PROVIDER`) | [Responsive images](features/responsive-images.md) |
 | `import` | Imports pages, posts and media from a WordPress export or Markdown files, and redirects their old addresses | [Importing](importing.md) |
 
 ## What's in a module
@@ -147,6 +148,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_kernel::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
 | `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
 | `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |
+| `image_providers()` | Image services that resize media-library images, chosen by name with `IMAGE_PROVIDER`. Each implements `ImageProvider`: `name`, `check` (why its settings can't work), `url(&Resize)` (crop, focal point and source come with it) and `origin` (for the CSP). The image_providers module's are the examples. |
 | `checks(config)` | Problems in the module's configuration, as `Check::warning` or `Check::error`: logged at startup, listed by `laravel doctor` (an error fails it) and on Admin → System. Only asked while the module is on. See [Checks](#checks). |
 
 ### Permissions

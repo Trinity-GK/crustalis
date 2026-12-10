@@ -27,6 +27,8 @@ Where they take effect:
 | `local` provider (`/img/{id}/…`) | The copy is cut before it's scaled | — |
 | imgproxy | `c:{w}:{h}:nowe:{x}:{y}` | `g:fp:x:y` |
 | Cloudflare | `trim=top;right;bottom;left` | `gravity=XxY` |
+| imgix | `rect=x,y,w,h` | — (images are only scaled) |
+| Bunny Optimizer | `crop=w,h,x,y` | — |
 | `<Image>` | `width`/`height` are the cropped size | `object-position`, set from script |
 
 The focal point reaches Vue as `sources.position` (CSS `object-position`, such as `30% 70%`). `<Image>` applies it through the CSSOM rather than a `style` attribute, because the site's content security policy allows no inline styles. It only shows where CSS crops the image, so pair it with a preset or class that uses `object-cover`:

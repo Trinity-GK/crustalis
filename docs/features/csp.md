@@ -17,7 +17,7 @@ The policy grows from these settings. Each origin is added only where it's neede
 | --- | --- |
 | `MEDIA_URL` | Its origin to `img-src` |
 | `ASSET_URL` | Its origin to `img-src`, `font-src` and `style-src` |
-| `IMAGE_PROVIDER` (`imgproxy`, `cloudflare`) | The provider's origin to `img-src` ([Responsive images](responsive-images.md)) |
+| `IMAGE_PROVIDER` (`imgproxy`, `cloudflare`, `imgix`, `bunny`) | The provider's origin to `img-src` ([Responsive images](responsive-images.md)) |
 | `BROADCAST_CONNECTION`, `REVERB_*` | The WebSocket origin to `connect-src` ([Live updates](live-updates.md)) |
 | `SENTRY_DSN` with `SENTRY_FRONTEND_SAMPLE_RATE` above `0` | The DSN's origin to `connect-src` |
 | `TURNSTILE_SITE_KEY` | `https://challenges.cloudflare.com` to `frame-src`, on the site only |

@@ -26,7 +26,7 @@ What this base offers compared with [Nuxt](https://nuxt.com) (the frontend side)
 | `@nuxtjs/color-mode` | System / light / dark, no flash | ✅ |
 | `@nuxt/fonts` | Self-hosted at build time, choice in Settings | ✅ |
 | `@nuxt/icon` | One `<Icon>` for both bundles, bundled at build time; custom SVG set; icon picker for content | ✅ |
-| `@nuxt/image` | `<Image>` and Markdown images: on-demand sizes, WebP or AVIF (`IMAGE_FORMATS`); local, imgproxy or Cloudflare provider | ✅ (imgix and Bunny providers: [roadmap](roadmap.md#14-provisional-features-become-modules)) |
+| `@nuxt/image` | `<Image>` and Markdown images: on-demand sizes, WebP or AVIF (`IMAGE_FORMATS`); local, imgproxy, Cloudflare, imgix or Bunny Optimizer provider | ✅ |
 | `@nuxtjs/sitemap`, `robots` | `/sitemap.xml` with `hreflang`, `/robots.txt` | ✅ |
 | `nuxt-schema-org` | JSON-LD: WebSite, Organization, Article, breadcrumbs | ✅ |
 | `nuxt-og-image` | A generated preview image per page (`/og/…`) | ✅ |

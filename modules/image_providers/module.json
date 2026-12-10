@@ -1,0 +1,37 @@
+{
+    "name": "image_providers",
+    "description": "Image services that resize media-library images instead of this server: imgproxy, Cloudflare, imgix and Bunny Optimizer, chosen with IMAGE_PROVIDER.",
+    "version": "1.0.0",
+    "cms": ">=1.3.0, <2.0.0",
+    "bundles": [],
+    "env": {
+        "IMGPROXY_URL": {
+            "default": "",
+            "description": "IMAGE_PROVIDER=imgproxy: the imgproxy server, such as https://images.example.com."
+        },
+        "IMGPROXY_KEY": {
+            "default": "",
+            "description": "imgproxy's signing key, hex as in imgproxy's own IMGPROXY_KEY. Required: unsigned URLs would let anyone make the proxy encode any size."
+        },
+        "IMGPROXY_SALT": {
+            "default": "",
+            "description": "imgproxy's signing salt, hex as in imgproxy's own IMGPROXY_SALT."
+        },
+        "CLOUDFLARE_IMAGES_URL": {
+            "default": "",
+            "description": "IMAGE_PROVIDER=cloudflare: the zone that resizes (/cdn-cgi/image), such as https://www.example.com. Empty: the site's own zone."
+        },
+        "IMGIX_URL": {
+            "default": "",
+            "description": "IMAGE_PROVIDER=imgix: the imgix source's domain, such as https://example.imgix.net, a Web Folder source whose base is where media is served (APP_URL or MEDIA_URL)."
+        },
+        "IMGIX_TOKEN": {
+            "default": "",
+            "description": "The imgix source's secure URL token. Required: unsigned URLs would let anyone make imgix render any size."
+        },
+        "BUNNY_URL": {
+            "default": "",
+            "description": "IMAGE_PROVIDER=bunny: a bunny.net pull zone with Bunny Optimizer on, whose origin is where media is served, such as https://example.b-cdn.net."
+        }
+    }
+}

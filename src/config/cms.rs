@@ -150,7 +150,7 @@ impl Cms {
 }
 
 /// `https://cdn.example.com` from `https://cdn.example.com/some/path`.
-pub(crate) fn origin(url: &str) -> Option<String> {
+pub fn origin(url: &str) -> Option<String> {
     let url = url.trim();
     let (scheme, rest) = url
         .strip_prefix("https://")
