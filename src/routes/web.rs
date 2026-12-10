@@ -337,18 +337,6 @@ fn admin(route: &mut Router) {
                 });
 
             route
-                .middleware(require_permission(Permission::MenusManage))
-                .group(|route| {
-                    route.get("/menus", admin::menu_items::index);
-                    route.post("/menus", admin::menu_items::store).middleware(precognitive);
-                    route
-                        .put("/menus/{menu_item}", admin::menu_items::update)
-                        .middleware(precognitive);
-                    route.delete("/menus/{menu_item}", admin::menu_items::destroy);
-                    route.put("/menus/{menu_item}/position", admin::menu_item_positions::update);
-                });
-
-            route
                 .middleware(require_permission(Permission::SettingsManage))
                 .group(|route| {
                     route.get("/settings", admin::settings::edit);

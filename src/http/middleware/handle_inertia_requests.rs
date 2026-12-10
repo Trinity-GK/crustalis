@@ -15,7 +15,6 @@ use crate::models::{Permission, SiteChoice, User};
 use crate::support::consent::{self, SiteConsent};
 use crate::support::error_reporting::{self, BrowserReporting};
 use crate::support::i18n::{self, Bundle};
-use crate::support::menus::{self, SiteMenus};
 use crate::support::realtime::{self, RealtimeClient};
 use crate::support::{settings, sites};
 
@@ -50,11 +49,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             false => Bundle::Site,
         };
         let messages = i18n::messages(&locale, bundle);
-        // Only the public site draws the menus.
-        let menus = match bundle {
-            Bundle::Site => Some(menus::for_site(&locale).await?),
-            Bundle::Admin => None,
-        };
+        let modules = crate::modules::props(bundle, &locale).await?;
         let consent = match bundle {
             Bundle::Site => consent::config().await?.map(SiteConsent::from),
             Bundle::Admin => None,
@@ -84,8 +79,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             impersonated_by: impersonator,
             realtime: realtime::client(),
             error_reporting: error_reporting::browser(&config),
-            modules: crate::modules::props(bundle),
-            menus,
+            modules,
             consent,
             sites,
             links: SharedLinks {
@@ -104,7 +98,6 @@ impl inertia::Middleware for HandleInertiaRequests {
                     manage_media: has(Permission::MediaManage),
                     manage_users: has(Permission::UsersManage),
                     manage_roles: has(Permission::RolesManage),
-                    manage_menus: has(Permission::MenusManage),
                     manage_settings: has(Permission::SettingsManage),
                     view_audit: has(Permission::AuditView),
                     manage_system: has(Permission::SystemManage),
@@ -196,8 +189,6 @@ pub struct SharedProps {
     /// Props from installed modules, each under its name (src/modules/mod.rs).
     #[ts(type = "Record<string, unknown>")]
     modules: Map<String, serde_json::Value>,
-    /// The site's main and footer menus, in the visitor's language (site pages only).
-    menus: Option<SiteMenus>,
     /// Third-party scripts waiting for the visitor's consent; `null` when there are none (site only).
     consent: Option<SiteConsent>,
     /// The sites the admin may switch between; `null` with only one (admin pages only).
@@ -270,7 +261,6 @@ pub struct Can {
     manage_media: bool,
     manage_users: bool,
     manage_roles: bool,
-    manage_menus: bool,
     manage_settings: bool,
     view_audit: bool,
     manage_system: bool,

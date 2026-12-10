@@ -81,7 +81,7 @@ upgrading site keeps it, and each move keeps its migrations, permission keys and
 
 - SEO and the sitemap, and OG images
 - Search
-- Menus
+- Menus (done)
 - Third-party scripts and consent
 - Social login, magic links and passkeys
 - Fonts and icons

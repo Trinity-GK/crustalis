@@ -21,7 +21,7 @@ import {
 import { Separator } from '@/site/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/site/components/ui/sheet';
 import { useI18n } from '@/shared/i18n';
-import type { MenuLink as MenuLinkData } from '@/shared/types';
+import type { MenuLink as MenuLinkData, SiteMenus } from '@/shared/types';
 
 defineProps<{
     title?: string;
@@ -41,14 +41,15 @@ function openConsent(): void {
     window.dispatchEvent(new Event('consent:open'));
 }
 
-// The main menu from the admin (Menus), or a Home link until it has items.
+// The main menu from the menus module (Admin → Menus), or a Home link without it or until it has items.
+const menus = computed(() => page.props.modules.menus as SiteMenus | undefined);
 const navigation = computed<MenuLinkData[]>(() =>
-    page.props.menus?.main.length
-        ? page.props.menus.main
+    menus.value?.main.length
+        ? menus.value.main
         : [{ label: t('Home'), url: '/', external: false, newTab: false, icon: null, children: [] }],
 );
 // The footer lists submenus inline, after their parent.
-const footerLinks = computed(() => (page.props.menus?.footer ?? []).flatMap((link) => [link, ...link.children]));
+const footerLinks = computed(() => (menus.value?.footer ?? []).flatMap((link) => [link, ...link.children]));
 
 function isActive(link: MenuLinkData): boolean {
     if (link.external) return false;

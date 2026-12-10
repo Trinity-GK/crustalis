@@ -5,7 +5,7 @@
 use laravel::db::seeder;
 use laravel::model::create;
 
-use crate::models::{MenuItem, Page, PageChange, PageStatus, PageTranslation, Proposal, Role, User};
+use crate::models::{Page, PageChange, PageStatus, PageTranslation, Proposal, Role, User};
 use crate::support::tags;
 
 /// The password of every demo account. Local test data only.
@@ -96,31 +96,29 @@ pub async fn demo() -> laravel::Result<()> {
     })
     .await?;
 
-    // Menus: a page link (it follows the page's slug and language) and plain links.
-    create!(MenuItem {
-        menu: "main",
-        position: 0,
-        label: "Home",
-        labels: r#"{"ja":"ホーム"}"#,
-        url: "/"
-    })
-    .await?;
-    create!(MenuItem {
-        menu: "main",
-        position: 1,
-        label: "About",
-        labels: r#"{"ja":"会社概要"}"#,
-        page_id: about.id,
-    })
-    .await?;
-    create!(MenuItem {
-        menu: "footer",
-        position: 0,
-        label: "Contact",
-        labels: r#"{"ja":"お問い合わせ"}"#,
-        url: "/contact",
-    })
-    .await?;
+    // Menus (the menus module's table, which the kernel creates): a page link, which follows the
+    // page's slug and language, and plain links.
+    let site = crate::support::sites::current_id();
+    let now = laravel::now();
+    for (menu, position, label, labels, url, page_id) in [
+        ("main", 0, "Home", r#"{"ja":"ホーム"}"#, Some("/"), None),
+        ("main", 1, "About", r#"{"ja":"会社概要"}"#, None, Some(about.id)),
+        (
+            "footer",
+            0,
+            "Contact",
+            r#"{"ja":"お問い合わせ"}"#,
+            Some("/contact"),
+            None,
+        ),
+    ] {
+        laravel::db::query!(
+            "INSERT INTO menu_items (site_id, menu, position, label, labels, url, page_id, new_tab, created_at, updated_at)
+             VALUES ({site}, {menu}, {position}, {label}, {labels}, {url}, {page_id}, false, {now}, {now})"
+        )
+        .insert()
+        .await?;
+    }
 
     Ok(())
 }

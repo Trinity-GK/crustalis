@@ -14,7 +14,7 @@
             "description": "Delete read notifications after this many days (unread ones after a year)."
         },
         "NOTIFICATIONS_DIGEST_AT": {
-            "default": "0 8 * * *",
+            "default": "\"0 8 * * *\"",
             "description": "When the daily digest goes to people who chose one (cron); off to stop it."
         }
     },

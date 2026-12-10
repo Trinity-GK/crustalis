@@ -1,7 +1,6 @@
 mod audit_log;
 mod media;
 mod media_folder;
-mod menu_item;
 mod page;
 mod page_change;
 mod page_lock;
@@ -19,7 +18,6 @@ mod user;
 pub use audit_log::AuditLog;
 pub use media::{ImageSources, Media, MediaUrls};
 pub use media_folder::MediaFolder;
-pub use menu_item::{MENUS, MenuItem, is_safe_url};
 pub use page::{Page, PageFactory, PagePolicy, PageStatus};
 pub use page_change::{Conflict, PageChange, Proposal};
 pub use page_lock::{LOCK_TTL_SECONDS, LockClaim, LockHolder, PageLock};

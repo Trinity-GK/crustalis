@@ -10,8 +10,6 @@ pub mod media_framing;
 pub mod media_library;
 pub mod media_moves;
 pub mod media_sizes;
-pub mod menu_item_positions;
-pub mod menu_items;
 pub mod module_settings;
 pub mod modules;
 pub mod page_change_approvals;

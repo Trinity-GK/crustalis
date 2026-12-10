@@ -1,5 +1,7 @@
 # Menus
 
+Menus are the **menus** module ([modules/menus](../../modules/menus)), installed by default and in the `blog` and `site` presets. Without it, or with `MENUS_ENABLED=false`, the header shows a Home link and the footer none.
+
 The site has two menus: the **Main menu** in the header and the **Footer menu**. Each link points at a page or an address, has a label in each language, an optional icon, and can have a submenu one level deep. Page links follow their page: they use its current address in the visitor's language, and disappear while the page isn't live.
 
 ## In the admin
@@ -21,31 +23,31 @@ Header submenus are dropdowns. In the footer, submenu links are listed inline af
 
 ## Settings
 
-Menus have no environment settings. Permission: **Edit the site's menus** (`menus.manage`).
+`MENUS_ENABLED` (default `true`) switches the module off without removing it. Permission: **Edit the site's menus** (`menus.manage`, the module's; roles that held it keep it).
 
 ## For developers
 
-Every site page gets the menus in the shared `menus` prop, already in the visitor's language and with links to pages that aren't live left out ([src/support/menus.rs](../../src/support/menus.rs)). The site layout reads it like this:
+Every site page gets the menus in the shared `modules.menus` prop, already in the visitor's language and with links to pages that aren't live left out ([modules/menus/src/site.rs](../../modules/menus/src/site.rs), through the module's `shared_props` hook). The shape, `SiteMenus`, is the kernel's ([src/support/menus.rs](../../src/support/menus.rs)), so the layout compiles without the module. It reads it like this:
 
 ```ts
-// The main menu from the admin (Menus), or a Home link until it has items.
+const menus = computed(() => page.props.modules.menus as SiteMenus | undefined);
 const navigation = computed<MenuLinkData[]>(() =>
-    page.props.menus?.main.length
-        ? page.props.menus.main
+    menus.value?.main.length
+        ? menus.value.main
         : [{ label: t('Home'), url: '/', external: false, newTab: false, icon: null, children: [] }],
 );
 // The footer lists submenus inline, after their parent.
-const footerLinks = computed(() => (page.props.menus?.footer ?? []).flatMap((link) => [link, ...link.children]));
+const footerLinks = computed(() => (menus.value?.footer ?? []).flatMap((link) => [link, ...link.children]));
 ```
 
 Each `MenuLink` has `label`, `url`, `external` (it leaves the site, so render a plain `<a>` rather than an Inertia `<Link>`), `newTab`, `icon` and `children`. Icons render with `<Icon :name="link.icon" />`.
 
-In Rust, `menus::for_site(locale)` returns the same `SiteMenus`. It's built through the [page cache](page-cache.md), so a menu edit or any page change refreshes it:
+In Rust, `cms_module_menus::site::for_site(locale)` returns the same `SiteMenus`. It's built through the [page cache](page-cache.md), so a menu edit or any page change refreshes it:
 
 ```rust
-use cms_kernel::support::{i18n, menus};
+use cms_kernel::support::i18n;
 
-let menus = menus::for_site(&i18n::current()).await?;
+let menus = cms_module_menus::site::for_site(&i18n::current()).await?;
 let first = menus.main.first().map(|link| link.url.clone());
 ```
 
@@ -57,6 +59,7 @@ let first = menus.main.first().map(|link| link.url.clone());
 - A link must be an existing page, a path on the site, an `http(s)` address or `mailto:`. `javascript:` and protocol-relative `//` links are refused.
 - Submenus are one level deep. An item with a submenu stays at the top level ("This item has a submenu of its own, so it stays at the top level."). Moving an item to the other menu takes its submenu along.
 - Menus are per site in a [multi-site](multi-site.md) installation.
+- The `menu_items` table is created by the kernel's migrations, so removing the module keeps the links; adding it back brings them back.
 - Every change is in the [audit log](audit-log.md).
 
 ## See also

@@ -27,7 +27,6 @@ pub enum Permission {
     UsersManage,
     UsersImpersonate,
     RolesManage,
-    MenusManage,
     SettingsManage,
     AuditView,
     SystemManage,
@@ -37,8 +36,13 @@ pub enum Permission {
 }
 
 impl Permission {
+    /// Editing the menus, now the menus module's permission (same key, so roles keep it).
+    #[deprecated(since = "1.4.0", note = "use `cms_module_menus::MANAGE`")]
+    #[allow(non_upper_case_globals)]
+    pub const MenusManage: Self = Self::Module("menus.manage");
+
     /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
-    pub const CORE: [Self; 19] = [
+    pub const CORE: [Self; 18] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
@@ -54,7 +58,6 @@ impl Permission {
         Self::UsersManage,
         Self::UsersImpersonate,
         Self::RolesManage,
-        Self::MenusManage,
         Self::SettingsManage,
         Self::AuditView,
         Self::SystemManage,
@@ -77,7 +80,6 @@ impl Permission {
             Self::UsersManage => "users.manage",
             Self::UsersImpersonate => "users.impersonate",
             Self::RolesManage => "roles.manage",
-            Self::MenusManage => "menus.manage",
             Self::SettingsManage => "settings.manage",
             Self::AuditView => "audit.view",
             Self::SystemManage => "system.manage",
@@ -102,7 +104,6 @@ impl Permission {
             Self::UsersManage => "Manage users",
             Self::UsersImpersonate => "View the site as another user",
             Self::RolesManage => "Manage roles and permissions",
-            Self::MenusManage => "Edit the site's menus",
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
             Self::SystemManage => "Jobs, backups and system health",

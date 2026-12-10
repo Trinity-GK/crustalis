@@ -1,4 +1,4 @@
-//! The core's other tools: an overview of the site, media, menus, people, settings, the audit log
+//! The core's other tools: an overview of the site, media, people, settings, the audit log
 //! and system status.
 
 use laravel::model::update;
@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::{Effect, Tool, ToolFuture, args, limit};
 use crate::http::handlers::admin::pages::escape_like;
-use crate::models::{AuditLog, Media, MenuItem, Page, Permission, Role, User, role};
+use crate::models::{AuditLog, Media, Page, Permission, Role, User, role};
 use crate::modules;
 use crate::support::audit::Entry;
 use crate::support::content_types::{self, Action};
@@ -40,15 +40,6 @@ pub const TOOLS: &[Tool] = &[
         effect: Effect::Write,
         permission: Some(Permission::MediaManage),
         run: media_update,
-    },
-    Tool {
-        name: "menus_get",
-        title: "Read the menus",
-        description: "Returns the site's main and footer menus as edited under Admin → Menus: labels, links (to pages or addresses) and submenus.",
-        input: r#"{"type":"object","properties":{}}"#,
-        effect: Effect::Read,
-        permission: Some(Permission::MenusManage),
-        run: menus,
     },
     Tool {
         name: "users_list",
@@ -255,30 +246,6 @@ fn media_update(user: &User, input: Value) -> ToolFuture<'_> {
         .await;
 
         Ok(json!({ "id": media.id, "alt": media.alt, "caption": media.caption }))
-    })
-}
-
-fn menus(_user: &User, _input: Value) -> ToolFuture<'_> {
-    Box::pin(async move {
-        let items = MenuItem::on_site().order_by(MenuItem::position.asc()).get().await?;
-        let mut menus = serde_json::Map::new();
-        for item in &items {
-            let entry = json!({
-                "id": item.id,
-                "label": item.label,
-                "page_id": item.page_id,
-                "url": item.url,
-                "parent_id": item.parent_id,
-                "new_tab": item.new_tab,
-            });
-            menus
-                .entry(item.menu.clone())
-                .or_insert_with(|| json!([]))
-                .as_array_mut()
-                .unwrap()
-                .push(entry);
-        }
-        Ok(Value::Object(menus))
     })
 }
 

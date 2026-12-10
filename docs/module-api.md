@@ -13,7 +13,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 
 **The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
 - Its methods and their signatures:
-  - `name`, `enabled`, `routes`, `api_routes`, `channels`, `props`;
+  - `name`, `enabled`, `routes`, `api_routes`, `channels`, `props`, `shared_props`;
   - `web_middleware`, `dashboard`, `editor_panel`, `page_section`;
   - `personal_data`, `forget`;
   - `csp`, `csp_reports`, `head`;
@@ -32,6 +32,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - **Route guards:** `http::middleware::{require_permission, require_verified_email, require_staff_two_factor, require_password}`, `http::handlers::impersonations::forbid_while_impersonating` (for account pages), `http::precognition`, and `routes::channels::is_staff` for broadcast channels.
 - **Rendering:** `http::handlers::pages::render_preview`, which renders a page as the site would (the previews module's links).
 - **Configuration:** `config::cms::AppRole`, `config::cms::Cms` for the site and admin addresses (`admin_url`, `site_url`), and the times in `config::schedule::ScheduleConfig`.
+- **Site menus:** `support::menus::{SiteMenus, MenuLink}`, the shape the site layout draws from `modules.menus`.
 - **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::markdown`, `support::fingerprint`, `support::content_cache`, `support::content_types` (posts and other content types: `ContentType::new`, `Field`, `FieldKind`, `Action`, `all`, `find`, `of`), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
 - **AI tools:** `tools::{Tool, Effect, ToolFuture, args, explain, limit}` (see [AI tools](#ai-tools)), and `support::editing::{Changes, Saved, create, update, trash}`, the content saving the admin's editors and the content tools share.
 
@@ -52,8 +53,8 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 ## Provisional
 
 These are still in the kernel and may become modules in 1.x. A minor release may move or change them, and the CHANGELOG then says how to update. When a feature becomes a module, it's installed by default, so a site keeps it:
-- **Features:** SEO and the sitemap, search, menus, Open Graph images, third-party scripts and consent, social login, magic links, passkeys, fonts and icons, image providers, and the core's own content checks.
-- **Their models and helpers:** `MenuItem`, `Passkey`, `SocialAccount`, `ThirdPartyScript`, `support::{seo, og_images, menus, consent, fonts, content_icons, image_providers}` and the core's checks in `support::content_checks` (its `Content` and `Problem` types are stable, above).
+- **Features:** SEO and the sitemap, search, Open Graph images, third-party scripts and consent, social login, magic links, passkeys, fonts and icons, image providers, and the core's own content checks.
+- **Their models and helpers:** `Passkey`, `SocialAccount`, `ThirdPartyScript`, `support::{seo, og_images, consent, fonts, content_icons, image_providers}` and the core's checks in `support::content_checks` (its `Content` and `Problem` types are stable, above).
 - **Other models:** the page models besides `Page` (revisions, locks, translations, changes, redirects: `PageRedirect`), and the media folders.
 - **Content helpers the importer uses:** `support::{images, responsive_images, page_paths, tags}` and `content_checks::Draft`.
 

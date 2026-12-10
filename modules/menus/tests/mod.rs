@@ -1,6 +1,8 @@
 //! The site's main and footer menus: who may edit them, what visitors see, and which links are allowed.
 
-use app::models::{MenuItem, Page, User};
+use app::models::{Page, Site, User};
+use app::modules::menus::models::MenuItem;
+use app::testing::with_module;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -88,13 +90,13 @@ async fn menu_2_visitors_see_the_menus_in_their_language(app: Application) -> la
         .await
         .assert_inertia()
         // The draft is left out until it's published.
-        .has_count("menus.main", 1)
+        .has_count("modules.menus.main", 1)
         .equals(
-            "menus.main.0",
+            "modules.menus.main.0",
             json!({ "label": "About us", "url": "/pages/about", "external": false, "newTab": false, "icon": null, "children": [] }),
         )
         .equals(
-            "menus.footer.0",
+            "modules.menus.footer.0",
             json!({ "label": "GitHub", "url": "https://github.com/example", "external": true, "newTab": true, "icon": null, "children": [] }),
         );
 
@@ -102,8 +104,8 @@ async fn menu_2_visitors_see_the_menus_in_their_language(app: Application) -> la
         .header("accept-language", "ja")
         .await
         .assert_inertia()
-        .equals("menus.main.0.label", "会社概要")
-        .equals("menus.main.0.url", "/ja/pages/kaisha");
+        .equals("modules.menus.main.0.label", "会社概要")
+        .equals("modules.menus.main.0.url", "/ja/pages/kaisha");
 
     Ok(())
 }
@@ -127,14 +129,14 @@ async fn menu_2_page_links_follow_renames_and_publishing(app: Application) -> la
     app.get("/")
         .await
         .assert_inertia()
-        .equals("menus.main.0.url", "/pages/plans");
+        .equals("modules.menus.main.0.url", "/pages/plans");
 
     app.put(format!("/admin/pages/{}", page.id))
         .acting_as(&admin)
         .json(json!({ "title": "Plans", "slug": "plans", "excerpt": "", "body": page.body, "status": "draft" }))
         .await
         .assert_redirect();
-    app.get("/").await.assert_inertia().has_count("menus.main", 0);
+    app.get("/").await.assert_inertia().has_count("modules.menus.main", 0);
 
     Ok(())
 }
@@ -164,9 +166,9 @@ async fn menu_2_items_can_be_reordered_and_removed(app: Application) -> laravel:
     app.get("/")
         .await
         .assert_inertia()
-        .has_count("menus.main", 2)
-        .equals("menus.main.0.label", "Three")
-        .equals("menus.main.1.label", "Two");
+        .has_count("modules.menus.main", 2)
+        .equals("modules.menus.main.0.label", "Three")
+        .equals("modules.menus.main.1.label", "Two");
 
     app.assert_database_has("audit_logs", json!({ "event": "menu.reordered", "actor_id": admin.id }))
         .await;
@@ -215,7 +217,7 @@ async fn menu_3_the_admin_panel_gets_no_menus(app: Application) -> laravel::Resu
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("menus", serde_json::Value::Null);
+        .equals("modules.menus", json!({ "enabled": true }));
 
     Ok(())
 }
@@ -243,8 +245,8 @@ async fn menu_4_links_can_open_a_submenu(app: Application) -> laravel::Result<()
     app.get("/")
         .await
         .assert_inertia()
-        .has_count("menus.main", 1)
-        .equals("menus.main.0.children.0.label", "Jobs");
+        .has_count("modules.menus.main", 1)
+        .equals("modules.menus.main.0.children.0.label", "Jobs");
 
     // One level deep: nothing goes under a submenu item, and an item with a submenu stays on top.
     let mut deeper = url_link("main", "Deeper", "/deeper");
@@ -326,7 +328,7 @@ async fn menu_5_links_can_have_an_icon_from_the_list(app: Application) -> larave
     app.get("/")
         .await
         .assert_inertia()
-        .equals("menus.main.0.icon", "lucide:mail");
+        .equals("modules.menus.main.0.icon", "lucide:mail");
 
     // Leaving it empty takes the icon off.
     link["icon"] = json!("");
@@ -339,7 +341,78 @@ async fn menu_5_links_can_have_an_icon_from_the_list(app: Application) -> larave
     app.get("/")
         .await
         .assert_inertia()
-        .equals("menus.main.0.icon", json!(null));
+        .equals("modules.menus.main.0.icon", json!(null));
 
     Ok(())
+}
+
+#[laravel::test]
+async fn menu_6_menus_belong_to_their_site(app: Application) -> laravel::Result<()> {
+    let shop = create!(Site {
+        key: "shop",
+        name: "Shop",
+        hosts: r#"["shop.test"]"#
+    })
+    .await?;
+    let admin = admin().await?;
+    let link = |label: &str| json!({ "menu": "main", "label": label, "labels": {}, "page_id": null, "url": "/blog", "new_tab": false });
+
+    app.post("/admin/menus")
+        .acting_as(&admin)
+        .with_session(json!({ "admin_site": shop.id }))
+        .json(link("Shop link"))
+        .await
+        .assert_redirect();
+    let item = MenuItem::query()
+        .filter(MenuItem::label.eq("Shop link"))
+        .first()
+        .await?
+        .unwrap();
+    assert_eq!(item.site_id, shop.id);
+
+    app.get("/")
+        .header("host", "shop.test")
+        .await
+        .assert_inertia()
+        .satisfies("modules.menus.main", |main: serde_json::Value| {
+            main.to_string().contains("Shop link")
+        });
+    app.get("/")
+        .await
+        .assert_inertia()
+        .satisfies("modules.menus.main", |main: serde_json::Value| {
+            !main.to_string().contains("Shop link")
+        });
+
+    // From the default site, the shop's link can't be changed or deleted by its ID.
+    app.put(format!("/admin/menus/{}", item.id))
+        .acting_as(&admin)
+        .json(link("Hijacked"))
+        .await
+        .assert_not_found();
+    app.delete(format!("/admin/menus/{}", item.id))
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+    assert_eq!(MenuItem::query().find_or_fail(item.id).await?.label, "Shop link");
+
+    Ok(())
+}
+
+#[laravel::test(app = menus_off)]
+async fn menu_7_switched_off_the_site_shows_no_menus(app: Application) -> laravel::Result<()> {
+    create!(MenuItem { menu: "main", label: "Shop", url: "/shop" }).await?;
+    let admin = admin().await?;
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .satisfies("modules", |modules: serde_json::Value| modules.get("menus").is_none());
+    app.get("/admin/menus").acting_as(&admin).await.assert_not_found();
+
+    Ok(())
+}
+
+fn menus_off() -> Application {
+    with_module("menus", false).create()
 }

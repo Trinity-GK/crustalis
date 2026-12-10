@@ -27,7 +27,7 @@ const tabs = computed<TabsItem[]>(() => [
 ]);
 
 function switchMenu(menu: string | number): void {
-    router.get(route('admin.menu_items.index'), { menu: String(menu) }, { preserveScroll: true });
+    router.get(route('menus.admin.menu_items.index'), { menu: String(menu) }, { preserveScroll: true });
 }
 
 function languageName(code: string): string {
@@ -137,15 +137,15 @@ function save(): void {
     const options = { preserveScroll: true, onSuccess: startNew };
 
     if (editing.value) {
-        draft.put(route('admin.menu_items.update', { menu_item: editing.value.id }), options);
+        draft.put(route('menus.admin.menu_items.update', { menu_item: editing.value.id }), options);
     } else {
-        draft.post(route('admin.menu_items.store'), options);
+        draft.post(route('menus.admin.menu_items.store'), options);
     }
 }
 
 function move(entry: EditableMenuItem, direction: 'up' | 'down'): void {
     router.put(
-        route('admin.menu_item_positions.update', { menu_item: entry.id }),
+        route('menus.admin.menu_item_positions.update', { menu_item: entry.id }),
         { direction },
         { preserveScroll: true },
     );
@@ -216,7 +216,7 @@ useUnsavedChanges(draft);
                         @click="startEdit(entry)"
                     />
                     <ConfirmDelete
-                        :url="route('admin.menu_items.destroy', { menu_item: entry.id })"
+                        :url="route('menus.admin.menu_items.destroy', { menu_item: entry.id })"
                         :title="t('Remove “:label” from the menu?', { label: entry.label })"
                         :description="
                             items.some((child) => child.parentId === entry.id)
