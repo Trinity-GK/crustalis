@@ -99,6 +99,7 @@ impl Kind {
 }
 
 pub const CHANGE_PROPOSED: &str = "pages.change_proposed";
+pub const CHANGE_REVIEWED: &str = "pages.change_reviewed";
 pub const WENT_LIVE: &str = "pages.went_live";
 pub const PASSWORD_CHANGED: &str = "account.password_changed";
 pub const TWO_FACTOR_DISABLED: &str = "account.two_factor_disabled";
@@ -107,6 +108,7 @@ pub const TWO_FACTOR_DISABLED: &str = "account.two_factor_disabled";
 /// person got into their account.
 pub const KINDS: &[Kind] = &[
     Kind::new(CHANGE_PROPOSED, "A change waits for review"),
+    Kind::new(CHANGE_REVIEWED, "A change I proposed was approved or turned down"),
     Kind::new(WENT_LIVE, "A scheduled page of mine went live").defaults(&[Channel::InApp]),
     Kind::new(PASSWORD_CHANGED, "My password was changed").required(&[Channel::Mail]),
     Kind::new(TWO_FACTOR_DISABLED, "Two-factor sign-in was turned off for my account").required(&[Channel::Mail]),

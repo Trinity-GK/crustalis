@@ -4,9 +4,10 @@ use app::events::{PageWentLive, PasswordChanged};
 use app::models::{Page, PageChange, Permission, User};
 use app::modules::Module;
 use app::modules::comments::mail::NewCommentEmail;
+use app::modules::comments::models::Comment;
 use app::modules::notifications::MODULE;
-use app::modules::notifications::delivery::{NoticeEmail, NotificationsChanged};
-use app::modules::notifications::models::{Notification, NotificationChoice};
+use app::modules::notifications::delivery::{DigestEmail, NoticeEmail, NotificationsChanged};
+use app::modules::notifications::models::{DigestItem, Notification, NotificationChoice};
 use app::notices::{self, Audience, Notice};
 use app::testing::{staff_with, with_module};
 use laravel::model::{create, update};
@@ -366,6 +367,122 @@ async fn notifications_11_the_module_can_be_switched_off(app: Application) -> la
         .acting_as(&publisher)
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_12_proposers_hear_how_their_change_was_reviewed(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let publisher = User::factory().editor().with_two_factor().create().await?;
+    let author = User::factory().editor().with_two_factor().create().await?;
+    let page = create!(Page::factory().published() { title: "Prices" }).await?;
+    let propose = |title: &'static str| {
+        create!(PageChange {
+            page_id: page.id,
+            locale: "",
+            user_id: Some(author.id),
+            title: title,
+            slug: "prices",
+            body: "New prices",
+        })
+    };
+
+    let change = propose("Prices 2027").await?;
+    app.post(format!("/admin/page-changes/{}/approval", change.id))
+        .acting_as(&publisher)
+        .await
+        .assert_redirect();
+    let change = propose("Prices 2028").await?;
+    app.delete(format!("/admin/page-changes/{}", change.id))
+        .acting_as(&publisher)
+        .await
+        .assert_redirect();
+
+    let theirs: Vec<String> = notifications_of(&author).await?.iter().map(|row| row.view("en").text).collect();
+    assert_eq!(
+        theirs,
+        [
+            "Your change to “Prices 2027” was approved and published",
+            "Your change to “Prices 2028” was turned down",
+        ]
+    );
+
+    // Withdrawing your own change tells nobody.
+    let change = propose("Prices 2029").await?;
+    app.delete(format!("/admin/page-changes/{}", change.id))
+        .acting_as(&author)
+        .await
+        .assert_redirect();
+    assert_eq!(notifications_of(&author).await?.len(), 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_13_authors_hear_about_comments_once_they_show(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let author = User::factory().editor().with_two_factor().create().await?;
+    let moderator = staff_with(&["admin.access", "comments.moderate"]).await?;
+    let post = create!(Page::factory().published().post() { title: "Launch", author_id: Some(author.id) }).await?;
+
+    app.post("/comments").json(guest_comment(&post)).await.assert_redirect();
+    assert!(notifications_of(&author).await?.is_empty(), "a comment waiting for approval isn't shown yet");
+
+    let comment = Comment::query().filter(Comment::page_id.eq(post.id)).first().await?.unwrap();
+    app.put(format!("/admin/comments/{}", comment.id))
+        .acting_as(&moderator)
+        .json(json!({ "status": "approved" }))
+        .await
+        .assert_redirect();
+
+    let theirs = notifications_of(&author).await?;
+    assert_eq!(theirs.len(), 1);
+    assert_eq!(theirs[0].view("en").text, "Ada commented on “Launch”");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn notifications_14_a_daily_digest_collects_the_emails(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let publisher = new_publisher().await?;
+
+    app.put("/admin/notifications/choices")
+        .acting_as(&publisher)
+        .json(json!({ "digest": true }))
+        .await
+        .assert_redirect();
+
+    notices::send(change("Prices")).await;
+    notices::send(change("Opening hours")).await;
+    notices::send(Notice::new(
+        notices::PASSWORD_CHANGED,
+        Audience::User(publisher.id),
+        "Your password was changed.",
+    ))
+    .await;
+
+    // Security notices still go straight away; the rest wait, and all still show in the admin.
+    assert_eq!(mail.queued::<NoticeEmail>().len(), 1);
+    assert_eq!(notifications_of(&publisher).await?.len(), 3);
+
+    app.command("notifications:digest").await.assert_exit_code(0);
+    let digests = mail.queued::<DigestEmail>();
+    assert_eq!(digests.len(), 1);
+    let texts: Vec<&str> = digests[0].mailable().items.iter().map(|(text, _)| text.as_str()).collect();
+    assert_eq!(
+        texts,
+        [
+            "A change to “Prices” waits for review",
+            "A change to “Opening hours” waits for review"
+        ]
+    );
+    assert_eq!(DigestItem::query().count().await?, 0);
+
+    // Nothing new, no email.
+    app.command("notifications:digest").await.assert_exit_code(0);
+    assert_eq!(mail.queued::<DigestEmail>().len(), 1);
 
     Ok(())
 }

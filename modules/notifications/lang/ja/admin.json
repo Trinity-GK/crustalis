@@ -4,7 +4,9 @@
     "Mark all as read": "すべて既読にする",
     "Notifications": "通知",
     "Notifications (:count unread)": "通知(未読 :count 件)",
-    "Security notices about your account are always emailed.": "アカウントのセキュリティに関するお知らせは、常にメールで届きます。",
     "What you hear about": "受け取る通知",
-    "Your notifications": "あなたへの通知"
+    "Your notifications": "あなたへの通知",
+    "One email a day": "1日1通のメール",
+    "Collect your emails into a daily digest instead of one email per notice.": "お知らせごとにメールを送る代わりに、1日分をまとめて送ります。",
+    "Security notices about your account are always emailed, straight away.": "アカウントのセキュリティに関するお知らせは、常にすぐメールで届きます。"
 }

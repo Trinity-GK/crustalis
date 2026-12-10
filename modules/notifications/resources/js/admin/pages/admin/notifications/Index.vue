@@ -11,6 +11,7 @@ const props = defineProps<{
     notifications: Paginated<NotificationView>;
     unread: number;
     choices: NotificationKindChoice[];
+    digest: boolean;
 }>();
 
 const { t, locale } = useI18n();
@@ -19,6 +20,7 @@ const form = useForm({
     choices: Object.fromEntries(
         props.choices.map((choice) => [choice.key, { in_app: choice.in_app, mail: choice.mail }]),
     ),
+    digest: props.digest,
 });
 
 function save(): void {
@@ -123,7 +125,14 @@ function open(notification: NotificationView): void {
                         </tr>
                     </tbody>
                 </table>
-                <p class="text-xs text-muted">{{ t('Security notices about your account are always emailed.') }}</p>
+                <USwitch
+                    v-model="form.digest"
+                    :label="t('One email a day')"
+                    :description="t('Collect your emails into a daily digest instead of one email per notice.')"
+                />
+                <p class="text-xs text-muted">
+                    {{ t('Security notices about your account are always emailed, straight away.') }}
+                </p>
                 <UButton type="submit" :label="t('Save')" :loading="form.processing" />
             </form>
         </UCard>

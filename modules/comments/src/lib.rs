@@ -38,9 +38,13 @@ pub const MODERATE: Permission = Permission::Module("comments.moderate");
 
 /// A new comment, for the moderators. The module emails it itself, with the comment in it.
 pub const NEW_COMMENT: &str = "comments.new";
+pub const ON_MINE: &str = "comments.on_mine";
 
-const NOTICES: &[cms_kernel::notices::Kind] =
-    &[cms_kernel::notices::Kind::new(NEW_COMMENT, "A new comment to moderate").own_mail()];
+const NOTICES: &[cms_kernel::notices::Kind] = &[
+    cms_kernel::notices::Kind::new(NEW_COMMENT, "A new comment to moderate").own_mail(),
+    cms_kernel::notices::Kind::new(ON_MINE, "A comment on something I wrote")
+        .defaults(&[cms_kernel::notices::Channel::InApp]),
+];
 
 /// `post` and `page` are content type keys: whether that type's items take comments.
 const SETTINGS: &[Setting] = &[

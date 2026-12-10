@@ -16,6 +16,8 @@ pub struct Choices {
     /// By kind key, `{ "in_app": bool, "mail": bool }`. Kinds left out keep their current choice.
     #[serde(default)]
     choices: Map<String, Value>,
+    /// One email a day instead of one per notice; left out keeps the current choice.
+    digest: Option<bool>,
 }
 
 pub async fn update(
@@ -36,6 +38,10 @@ pub async fn update(
             }
             save(&user, kind.key, channel, enabled).await?;
         }
+    }
+
+    if let Some(digest) = input.digest {
+        save(&user, crate::DIGEST, Channel::Mail, digest).await?;
     }
 
     inertia::flash("toast", "Notification settings saved.")?;

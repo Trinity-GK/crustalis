@@ -12,6 +12,12 @@ Each person chooses, per kind of notice, whether they get it in the admin, by em
 neither, at the bottom of Admin → Notifications. Security notices about someone's own account
 (password changed, two-factor sign-in turned off) always email; that box can't be cleared.
 
+People who'd rather not get one email per notice switch on **One email a day** there: their emails
+wait in `notification_digest_items` and `notifications:digest` sends them as one email each morning
+(`NOTIFICATIONS_DIGEST_AT`). Security notices still email straight away, notices in the admin still
+arrive at once, and kinds whose module emails for itself (new comments to moderate) aren't
+collected.
+
 Without the module (`NOTIFICATIONS_ENABLED=false`, or `npm run module:remove notifications`), notices
 are sent into the void: nothing breaks, nobody is told. Modules that email for themselves, such as
 comments, keep emailing as before.
@@ -21,9 +27,11 @@ comments, keep emailing as before.
 | Kind | Who gets it | By default | Sent by |
 | --- | --- | --- | --- |
 | `pages.change_proposed` | Staff who may publish that content type | admin and email | the kernel, when someone proposes a change to a live page |
+| `pages.change_reviewed` | Whoever proposed the change | admin and email | the kernel, when a publisher approves or turns down their change (not when they withdraw it themselves) |
 | `pages.went_live` | The page's author | admin | the kernel, when a scheduled page goes live |
 | `account.password_changed` | The account's owner | email (always) | the kernel |
 | `account.two_factor_disabled` | The account's owner | email (always) | the kernel, when they or an administrator turn it off |
+| `comments.on_mine` | The post's author | admin | `comments`, when a comment shows on their post (straight away, or once a moderator approves it) |
 | `comments.new` | Staff who moderate comments | admin and email (the comments module's own email) | `comments` |
 | `contact.message` | Staff who read the inbox | admin | `contact` and `forms` (the site's contact address is still emailed) |
 | `link_checker.broken` | Staff who edit pages | admin and email | `link_checker`, when a check finds more broken links than before |
@@ -37,6 +45,7 @@ accounts get nothing.
 | --- | --- | --- |
 | `NOTIFICATIONS_ENABLED` | `true` | Deliver notices and serve Admin → Notifications. |
 | `NOTIFICATIONS_KEEP_DAYS` | `90` | Read notifications older than this are deleted; unread ones after a year. |
+| `NOTIFICATIONS_DIGEST_AT` | `0 8 * * *` | When the daily digest is sent (cron, in the app's time zone); `off` stops it. |
 
 `notifications:prune` deletes them, on the kernel's `SCHEDULE_PRUNE` schedule. Notifications are in
 a person's data export and are deleted with their account.

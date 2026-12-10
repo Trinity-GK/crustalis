@@ -26,7 +26,7 @@ use cms_kernel::notices::Channel;
 use cms_kernel::routes::channels::is_staff;
 use cms_kernel::support::i18n::Bundle;
 
-use crate::models::{Notification, NotificationChoice};
+use crate::models::{DigestItem, Notification, NotificationChoice};
 
 pub static MODULE: Notifications = Notifications;
 
@@ -41,7 +41,16 @@ pub struct NotificationsConfig {
     /// Read notifications are deleted after this many days (unread ones after a year).
     #[env("NOTIFICATIONS_KEEP_DAYS", default = 90)]
     pub keep_days: u32,
+
+    /// When the daily digest goes to people who chose one (cron, in the app's time zone); `off` to
+    /// stop sending it.
+    #[env("NOTIFICATIONS_DIGEST_AT", default = "0 8 * * *")]
+    pub digest_at: String,
 }
+
+/// Someone's choice of one email a day instead of one per notice, kept as a choice row of this
+/// made-up kind on the mail channel.
+pub const DIGEST: &str = "digest";
 
 pub fn enabled() -> bool {
     laravel::config().section::<NotificationsConfig>().enabled
@@ -127,7 +136,7 @@ impl Module for Notifications {
 
     fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
         Box::pin(async move {
-            for table in ["notifications", "notification_choices"] {
+            for table in ["notifications", "notification_choices", "notification_digest_items"] {
                 db::table(table).filter(db::col("user_id").eq(user.id)).delete().await?;
             }
             Ok(())
@@ -155,13 +164,35 @@ pub async fn prune(console: &mut Console) -> laravel::Result<()> {
         .delete()
         .await?;
 
+    // Left waiting when the digest is switched off (`NOTIFICATIONS_DIGEST_AT=off`).
+    DigestItem::query()
+        .filter(DigestItem::created_at.lt(laravel::now().minus(30_i64.days()).timestamp()))
+        .delete()
+        .await?;
+
     console.info(format!("Deleted {} old notification(s).", read + unread));
+
+    Ok(())
+}
+
+/// Sends each person who chose a daily digest one email with what came in since the last one.
+#[command("notifications:digest")]
+pub async fn digest(console: &mut Console) -> laravel::Result<()> {
+    let sent = delivery::send_digests().await?;
+    console.info(format!("Sent {sent} digest(s)."));
 
     Ok(())
 }
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule, config: &Config) {
+    if let Some(expression) = ScheduleConfig::when(&config.section::<NotificationsConfig>().digest_at) {
+        schedule
+            .command("notifications:digest")
+            .cron(expression)
+            .on_one_runner()
+            .without_overlapping();
+    }
     let times = config.section::<ScheduleConfig>();
     if let Some(expression) = ScheduleConfig::when(&times.prune) {
         schedule

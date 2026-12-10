@@ -35,10 +35,11 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .map(|notification| notification.view(&locale));
     let unread = delivery::unread(user.id).await?;
     let choices = choices(&user).await?;
+    let digest = delivery::wants_digest(&user).await?;
 
     Ok(inertia::render(
         "admin/notifications/Index",
-        props! { notifications, unread, choices },
+        props! { notifications, unread, choices, digest },
     ))
 }
 

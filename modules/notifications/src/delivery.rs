@@ -12,7 +12,8 @@ use cms_kernel::modules::escape;
 use cms_kernel::notices::{self, Channel, Notice};
 use cms_kernel::support::i18n::{self};
 
-use crate::models::Notification;
+use crate::DIGEST;
+use crate::models::{DigestItem, Notification};
 
 /// Someone's unread count changed: their bell reloads. Only the count, on their own channel.
 #[derive(Event)]
@@ -54,6 +55,17 @@ pub async fn deliver(notice: &Notice) -> laravel::Result<()> {
         }
 
         if !kind.own_mail && notices::wants(&user, kind.key, Channel::Mail).await? {
+            // Security notices can't wait for tomorrow.
+            if !kind.required.contains(&Channel::Mail) && wants_digest(&user).await? {
+                create!(DigestItem {
+                    user_id: user.id,
+                    message: notice.message,
+                    params: serde_json::to_string(&notice.params)?,
+                    url: notice.url.clone(),
+                })
+                .await?;
+                continue;
+            }
             let locale = locale_of(&user);
             let staff = user.is_staff().await?;
             mail::to(&user)
@@ -68,6 +80,53 @@ pub async fn deliver(notice: &Notice) -> laravel::Result<()> {
     }
 
     Ok(())
+}
+
+/// Whether `user` gets one email a day instead of one per notice.
+pub async fn wants_digest(user: &User) -> laravel::Result<bool> {
+    Ok(crate::models::NotificationChoice::query()
+        .filter(crate::models::NotificationChoice::user_id.eq(user.id))
+        .filter(crate::models::NotificationChoice::kind.eq(DIGEST))
+        .filter(crate::models::NotificationChoice::channel.eq(Channel::Mail.key()))
+        .first()
+        .await?
+        .is_some_and(|choice| choice.enabled))
+}
+
+/// Emails each person their waiting notices in one message, and forgets them. Returns how many
+/// emails were queued.
+pub async fn send_digests() -> laravel::Result<usize> {
+    let items = DigestItem::query().order_by(DigestItem::id.asc()).get().await?;
+    let mut by_user: std::collections::BTreeMap<u64, Vec<DigestItem>> = std::collections::BTreeMap::new();
+    for item in items {
+        by_user.entry(item.user_id).or_default().push(item);
+    }
+
+    let mut sent = 0;
+    for (user_id, items) in by_user {
+        let last = items.last().map_or(0, |item| item.id);
+        if let Some(user) = User::find(user_id).await? {
+            let locale = locale_of(&user);
+            mail::to(&user)
+                .queue(DigestEmail {
+                    items: items
+                        .iter()
+                        .map(|item| (item.text(&locale), item.url.as_deref().map(absolute)))
+                        .collect(),
+                    locale,
+                })
+                .await?;
+            sent += 1;
+        }
+        // Up to the last one emailed: one that came in meanwhile waits for the next digest.
+        DigestItem::query()
+            .filter(DigestItem::user_id.eq(user_id))
+            .filter(DigestItem::id.le(last))
+            .delete()
+            .await?;
+    }
+
+    Ok(sent)
 }
 
 pub async fn unread(user_id: u64) -> laravel::Result<u64> {
@@ -129,6 +188,42 @@ impl Mailable for NoticeEmail {
                 },
             )
             .with_html("body", Html::raw(body)),
+        ))
+    }
+}
+
+/// A day's notices in one email.
+pub struct DigestEmail {
+    /// Each notice's text and, if it points somewhere, its full URL.
+    pub items: Vec<(String, Option<String>)>,
+    pub locale: String,
+}
+
+impl Mailable for DigestEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let t = |text: &str| i18n::translate(&self.locale, text);
+        let items: String = self
+            .items
+            .iter()
+            .map(|(text, url)| match url {
+                Some(url) => format!("<li><a href=\"{}\">{}</a></li>", escape(url), escape(text)),
+                None => format!("<li>{}</li>", escape(text)),
+            })
+            .collect();
+        let count = self.items.len().to_string();
+        let subject = i18n::translate_with(&self.locale, "Your notifications: :count new", &[("count", &count)]);
+
+        Ok(Message::new().subject(subject).view(
+            view(
+                "mail.markdown",
+                data! {
+                    lang => self.locale,
+                    button => None::<String>,
+                    url => None::<String>,
+                    fine_print => t("You get this once a day because you chose a daily digest under Notifications in the admin."),
+                },
+            )
+            .with_html("body", Html::raw(format!("<ul>{items}</ul>"))),
         ))
     }
 }

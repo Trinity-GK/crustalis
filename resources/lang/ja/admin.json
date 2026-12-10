@@ -505,5 +505,6 @@
     "One per line, like shop.example.com. Point each at this server.": "1行に1つ(例: shop.example.com)。それぞれをこのサーバーに向けてください。",
     "Share the media library": "メディアライブラリを共有",
     "The default site also answers on every host no other site lists.": "デフォルトサイトは、他のサイトが登録していないすべてのホストにも応答します。",
-    "The language its pages are written in first.": "ページを最初に書く言語です。"
+    "The language its pages are written in first.": "ページを最初に書く言語です。",
+    "A change I proposed was approved or turned down": "自分が提案した変更が承認または却下された"
 }

@@ -6,6 +6,7 @@ use serde_json::json;
 
 use crate::http::handlers::admin::pages;
 use crate::models::{Page as CmsPage, PageChange, PagePolicy, User};
+use crate::notices::{self, Audience, Notice};
 use crate::support::audit::Entry;
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, change: PageChange) -> laravel::Result<Redirect> {
@@ -35,6 +36,20 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, change: PageChang
         .with(json!({ "locale": change.locale, "author": change.user_id }))
         .record()
         .await;
+
+    if let (false, Some(author)) = (is_author, change.user_id) {
+        notices::send(
+            Notice::new(
+                notices::CHANGE_REVIEWED,
+                Audience::User(author),
+                "Your change to “:title” was turned down",
+            )
+            .with("title", &change.title)
+            .link(crate::listeners::edit_url(&page))
+            .by(Some(user.id)),
+        )
+        .await;
+    }
 
     inertia::flash("toast", toast)?;
 
