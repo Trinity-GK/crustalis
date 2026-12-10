@@ -18,5 +18,5 @@
             "description": "When the daily digest goes to people who chose one (cron); off to stop it."
         }
     },
-    "tables": ["notifications", "notification_choices", "notification_digest_items"]
+    "tables": ["notifications", "notification_choices", "notification_digest_items", "notification_hooks"]
 }

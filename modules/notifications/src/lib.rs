@@ -5,6 +5,7 @@
 //! `NOTIFICATIONS_ENABLED=false`, removed with `npm run module:remove notifications`.
 
 pub mod admin;
+pub mod chat;
 pub mod delivery;
 pub mod models;
 
@@ -13,6 +14,7 @@ use laravel::broadcast::Channels;
 use laravel::config::{Config, Section};
 use laravel::console::{Console, command};
 use laravel::db;
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use laravel::schedule::{self, Schedule};
 use serde_json::json;
@@ -81,6 +83,10 @@ impl Module for Notifications {
                     route.get("/summary", admin::notification_summary::show);
                     route.post("/read", admin::notification_reads::store);
                     route.put("/choices", admin::notification_choices::update);
+                    route
+                        .put("/hook", admin::notification_hooks::update)
+                        .middleware(Throttle::per_minute(10).bucket("notification-hooks"));
+                    route.delete("/hook", admin::notification_hooks::destroy);
                     route.get("/{notification}", admin::notifications::show);
                 });
         }
@@ -136,7 +142,12 @@ impl Module for Notifications {
 
     fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
         Box::pin(async move {
-            for table in ["notifications", "notification_choices", "notification_digest_items"] {
+            for table in [
+                "notifications",
+                "notification_choices",
+                "notification_digest_items",
+                "notification_hooks",
+            ] {
                 db::table(table).filter(db::col("user_id").eq(user.id)).delete().await?;
             }
             Ok(())

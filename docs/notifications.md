@@ -7,6 +7,8 @@ delivers them:
 - **In the admin**, for staff: a bell in the top bar with the unread count, which updates live, and
   Admin → Notifications with the full list.
 - **By email**, for anyone, staff or customer, in their own language.
+- **In chat**, for staff who add an incoming-webhook address of their own: Slack, Microsoft Teams,
+  Discord, or any other address that takes JSON.
 
 Each person chooses, per kind of notice, whether they get it in the admin, by email, both or
 neither, at the bottom of Admin → Notifications. Security notices about someone's own account
@@ -17,6 +19,23 @@ wait in `notification_digest_items` and `notifications:digest` sends them as one
 (`NOTIFICATIONS_DIGEST_AT`). Security notices still email straight away, notices in the admin still
 arrive at once, and kinds whose module emails for itself (new comments to moderate) aren't
 collected.
+
+### Chat
+
+On Admin → Notifications, under **Chat**, a person pastes an incoming-webhook address; a **Chat**
+column then appears in their choices, with nothing ticked. Ticked kinds are posted from the queue
+(`PostToChat`, four tries), in the reader's language:
+
+| Address | Sent as |
+| --- | --- |
+| `hooks.slack.com` | Slack's `{ "text" }`, with a link to open it |
+| `*.webhook.office.com`, `*.logic.azure.com`, `*.powerplatform.com` (Teams connectors and workflows) | An Adaptive Card with an **Open** button |
+| `discord.com/api/webhooks/…` | Discord's `{ "content" }`, mentions switched off |
+| Anything else | `{ "kind", "text", "url", "sent_at" }` |
+
+The address is a secret (anyone who has it can post to that chat), so it's stored encrypted and the
+page shows only its host and the last answer. Like outgoing webhooks, it must be `https://` and may
+not point at this machine or a private network, and redirects aren't followed.
 
 Without the module (`NOTIFICATIONS_ENABLED=false`, or `npm run module:remove notifications`), notices
 are sent into the void: nothing breaks, nobody is told. Modules that email for themselves, such as
@@ -102,6 +121,7 @@ async fn placed(order: &Order) {
 ```rust
 Kind::new(KEY, "Label")                       // admin and email by default
     .defaults(&[Channel::InApp])              // only in the admin unless someone opts in to email
+                                              // (chat is never on by default)
     .required(&[Channel::Mail])               // always emailed; the box can't be cleared
     .own_mail()                               // your module sends its own email (see below)
 ```

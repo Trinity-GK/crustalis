@@ -57,6 +57,7 @@ export type * from './ModulePermissionRow';
 export type * from './NewsletterCampaign';
 export type * from './NewsletterSubscriber';
 export type * from './NotFoundPath';
+export type * from './NotificationHookView';
 export type * from './NotificationKindChoice';
 export type * from './NotificationSummary';
 export type * from './NotificationView';
