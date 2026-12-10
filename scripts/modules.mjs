@@ -41,7 +41,9 @@ function envBlock(data) {
     if (entries.length === 0) return '';
     const lines = [`# --- module: ${data.name} ---`];
     for (const [key, setting] of entries) {
-        lines.push(`# ${setting.description}`, `${key}=${setting.default}`);
+        // A value with spaces (a cron expression, say) is quoted, or .env would cut it at the first one.
+        const value = /\s/.test(setting.default) ? `"${setting.default}"` : setting.default;
+        lines.push(`# ${setting.description}`, `${key}=${value}`);
     }
     lines.push(`# --- end module: ${data.name} ---`);
     return lines.join('\n');
