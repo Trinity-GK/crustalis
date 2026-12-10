@@ -37,7 +37,7 @@ The current site comes from `sites::current_id()`, which reads the context value
 | Content cache, sitemap, feeds, OG images, search | yes | cache keys carry the site id; planned: search index filtered by site |
 | Analytics | yes | planned: `page_views.site_id` |
 | Users | shared | one account across sites |
-| Roles | per site | planned: `site_user (site_id, user_id, role_id)`; today a user's role applies to every site |
+| Roles | per site | `site_roles`: someone's role on one site, where it differs from their role everywhere (`users.role`); admins are admins on every site |
 
 ## Users and roles
 
@@ -54,15 +54,15 @@ Built (the foundation):
 - `sites` with the default site; existing pages, menu items and settings migrate into it.
 - Host resolution for the site and API, the session's site for the admin, and the checks above for **pages** (and entries of every content type), **menus** and **settings**.
 - Per-site content cache keys, so the home page, sitemap and feeds built through `content_cache` are per site.
-- An admin site switcher (`PUT /admin/current-site`) for admins when there is more than one site.
+- Roles per site: Admin → Users → a person → **Roles on each site** (admins only) sets a role for one site, in place of their role everywhere else. Permission checks use the role on the site the request is for.
+- A site switcher (`PUT /admin/current-site`) listing the sites each person works on, when there are two or more. The admin opens on the site chosen last, or the first one they work on.
 - Tests (`tests/multi_site.rs`): host resolution and the default-site fallback; another site's pages can't be opened, saved, deleted, locked or copied by ID in the admin, and its menu links can't be changed or deleted; settings and menus differ per host; the API lists only its host's pages; only admins switch sites; and no code queries content outside `on_site()`.
 
 Remaining, in the order they should land:
 
-1. `site_user` memberships with a role per site, replacing the global role in permission checks; the switcher then lists the user's sites, not only admins'.
-2. Per-site slugs: the `pages.slug` unique index and the `unique` validation rules become `(site_id, slug)`.
-3. Media per site with the shared-media option.
-4. `site_id` on tags, redirects, translations, revisions, changes, previews, locks, forms, contact messages, analytics, audit log and CSP reports, each added to `SCOPED_PARAMETERS`, with `on_site()` and write hooks like pages. Today these follow their page (a translation of another site's page can't be reached because its page can't), but their own list screens and IDs aren't scoped yet.
-5. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
-6. Per-site languages.
-7. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).
+1. Per-site slugs: the `pages.slug` unique index and the `unique` validation rules become `(site_id, slug)`.
+2. Media per site with the shared-media option.
+3. `site_id` on tags, redirects, translations, revisions, changes, previews, locks, forms, contact messages, analytics, audit log and CSP reports, each added to `SCOPED_PARAMETERS`, with `on_site()` and write hooks like pages. Today these follow their page (a translation of another site's page can't be reached because its page can't), but their own list screens and IDs aren't scoped yet.
+4. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
+5. Per-site languages.
+6. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).

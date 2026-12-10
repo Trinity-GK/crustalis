@@ -482,5 +482,9 @@
     "A change waits for review": "レビュー待ちの変更がある",
     "A scheduled page of mine went live": "自分が予約したページが公開された",
     "My password was changed": "自分のパスワードが変更された",
-    "Two-factor sign-in was turned off for my account": "自分のアカウントの二要素認証がオフになった"
+    "Two-factor sign-in was turned off for my account": "自分のアカウントの二要素認証がオフになった",
+    "Roles on each site": "サイトごとのロール",
+    "Their role above applies on every site unless one is chosen here.": "ここで選ばない限り、上のロールがすべてのサイトに適用されます。",
+    "Same as their role": "上のロールと同じ",
+    "Save roles": "ロールを保存"
 }

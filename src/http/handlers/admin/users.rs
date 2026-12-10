@@ -125,6 +125,7 @@ pub async fn edit(Authenticated(admin): Authenticated<User>, user: User) -> lara
             "isSelf" => is_self,
             "canImpersonate" => can_impersonate,
             "roles" => grantable_roles(&admin).await?,
+            "siteRoles" => super::user_site_roles::choices(&admin, &user).await?,
         },
     ))
 }

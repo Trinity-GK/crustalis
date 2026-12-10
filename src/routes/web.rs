@@ -298,6 +298,9 @@ fn admin(route: &mut Router) {
                         .delete("/users/{user}", admin::users::destroy)
                         .middleware(require_password);
                     route
+                        .put("/users/{user}/site-roles", admin::user_site_roles::update)
+                        .middleware(require_password);
+                    route
                         .delete("/users/{user}/two-factor", admin::two_factor_resets::destroy)
                         .middleware(require_password);
                     route

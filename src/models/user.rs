@@ -7,6 +7,7 @@ use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
+use crate::models::SiteRole;
 use crate::models::role::{Permission, SUPER_ROLE, permissions_for};
 use crate::support::two_factor;
 use ts_rs::TS;
@@ -56,7 +57,38 @@ impl User {
             return Ok(true);
         }
 
-        Ok(permissions_for(self.role.clone()).await?.contains(&permission))
+        Ok(permissions_for(self.role_here().await?).await?.contains(&permission))
+    }
+
+    /// Their role on the site the request is for (see [`role_on`](Self::role_on)).
+    pub async fn role_here(&self) -> laravel::Result<String> {
+        self.role_on(crate::support::sites::current_id()).await
+    }
+
+    /// Their role on `site`: the one set for that site, or else their role everywhere
+    /// (`users.role`). Admins are admins on every site.
+    pub async fn role_on(&self, site: u64) -> laravel::Result<String> {
+        if self.is_admin() {
+            return Ok(self.role.clone());
+        }
+
+        let own = SiteRole::query()
+            .filter(SiteRole::site_id.eq(site) & SiteRole::user_id.eq(self.id))
+            .first()
+            .await?;
+
+        Ok(own.map_or_else(|| self.role.clone(), |own| own.role))
+    }
+
+    /// Whether they may open the admin while it works on `site`.
+    pub async fn is_staff_on(&self, site: u64) -> laravel::Result<bool> {
+        if self.is_admin() {
+            return Ok(true);
+        }
+
+        Ok(permissions_for(self.role_on(site).await?)
+            .await?
+            .contains(&Permission::AdminAccess))
     }
 
     /// Staff are users who may open the admin panel.
@@ -74,7 +106,7 @@ impl User {
             return Ok(false);
         }
 
-        let mine = permissions_for(self.role.clone()).await?;
+        let mine = permissions_for(self.role_here().await?).await?;
         let theirs = permissions_for(role_key.to_owned()).await?;
 
         Ok(theirs.is_subset(&mine))
@@ -102,8 +134,8 @@ impl User {
             return Ok(false);
         }
 
-        let mine = permissions_for(self.role.clone()).await?;
-        let theirs = permissions_for(other.role.clone()).await?;
+        let mine = permissions_for(self.role_here().await?).await?;
+        let theirs = permissions_for(other.role_here().await?).await?;
 
         Ok(theirs.is_subset(&mine) && theirs.len() < mine.len())
     }
@@ -114,7 +146,7 @@ impl User {
             return Ok(true);
         }
 
-        let mine = permissions_for(self.role.clone()).await?;
+        let mine = permissions_for(self.role_here().await?).await?;
 
         Ok(permissions.is_subset(&mine))
     }

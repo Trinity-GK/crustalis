@@ -28,4 +28,5 @@ pub mod system;
 pub mod third_party_scripts;
 pub mod trashed_pages;
 pub mod two_factor_resets;
+pub mod user_site_roles;
 pub mod users;

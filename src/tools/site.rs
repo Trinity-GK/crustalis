@@ -147,7 +147,7 @@ fn overview(user: &User, _input: Value) -> ToolFuture<'_> {
             })
             .collect();
 
-        let held = role::permissions_for(user.role.clone()).await?;
+        let held = role::permissions_for(user.role_here().await?).await?;
         let locales = config.section::<LocaleConfig>();
 
         Ok(json!({
@@ -155,7 +155,7 @@ fn overview(user: &User, _input: Value) -> ToolFuture<'_> {
             "languages": { "default": locales.content_default(), "all": locales.supported() },
             "content_types": types,
             "modules": modules,
-            "you": { "id": user.id, "name": user.name, "role": user.role, "permissions": held.iter().map(|permission| permission.key()).collect::<Vec<_>>() },
+            "you": { "id": user.id, "name": user.name, "role": user.role_here().await?, "permissions": held.iter().map(|permission| permission.key()).collect::<Vec<_>>() },
             "markdown": "Bodies are Markdown. Module blocks are fenced code blocks named after the block, such as ```form.",
         }))
     })

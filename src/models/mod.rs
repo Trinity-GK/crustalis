@@ -28,7 +28,7 @@ pub use page_revision::{KEEP_REVISIONS, PageRevision};
 pub use page_translation::{LocalizedPage, PageTranslation, page_path};
 pub use passkey::Passkey;
 pub use role::{Permission, Role, RolePolicy};
-pub use site::{DEFAULT_SITE, Site, SiteChoice};
+pub use site::{DEFAULT_SITE, Site, SiteChoice, SiteRole};
 pub use social_account::SocialAccount;
 pub use tag::{Tag, TagLink};
 pub use third_party_script::{

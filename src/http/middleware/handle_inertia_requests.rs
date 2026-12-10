@@ -11,7 +11,7 @@ use inertia_core::ssr::HttpGateway;
 
 use crate::config::cms::{AppRole, Cms};
 use crate::http::handlers::impersonations::IMPERSONATOR;
-use crate::models::{Permission, Site, SiteChoice, User};
+use crate::models::{Permission, SiteChoice, User};
 use crate::support::consent::{self, SiteConsent};
 use crate::support::error_reporting::{self, BrowserReporting};
 use crate::support::i18n::{self, Bundle, LocaleConfig};
@@ -60,9 +60,9 @@ impl inertia::Middleware for HandleInertiaRequests {
             Bundle::Admin => None,
         };
 
-        // Admins working on several sites get the switcher (docs/multi-site.md).
+        // People who work on several sites get the switcher (docs/multi-site.md).
         let sites = match (bundle, &user) {
-            (Bundle::Admin, Some(user)) if user.is_admin() => site_switcher().await?,
+            (Bundle::Admin, Some(user)) => site_switcher(user).await?,
             _ => None,
         };
 
@@ -208,15 +208,15 @@ pub struct SiteSwitcher {
     choices: Vec<SiteChoice>,
 }
 
-async fn site_switcher() -> laravel::Result<Option<SiteSwitcher>> {
-    let sites = Site::query().order_by(Site::id.asc()).get().await?;
-    if sites.len() < 2 {
+async fn site_switcher(user: &User) -> laravel::Result<Option<SiteSwitcher>> {
+    let choices = sites::staff_sites(user).await?;
+    if choices.len() < 2 {
         return Ok(None);
     }
 
     Ok(Some(SiteSwitcher {
         current: sites::current_id(),
-        choices: sites
+        choices: choices
             .into_iter()
             .map(|site| SiteChoice {
                 id: site.id,

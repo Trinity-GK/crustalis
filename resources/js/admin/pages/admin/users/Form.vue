@@ -4,10 +4,17 @@ import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
-import type { RoleOption, User } from '@/shared/types';
+import UserSiteRoles from '@/admin/components/UserSiteRoles.vue';
+import type { RoleOption, SiteRoleChoice, User } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 
-const props = defineProps<{ user: User | null; roles: RoleOption[]; isSelf?: boolean; canImpersonate?: boolean }>();
+const props = defineProps<{
+    user: User | null;
+    roles: RoleOption[];
+    isSelf?: boolean;
+    canImpersonate?: boolean;
+    siteRoles?: SiteRoleChoice[];
+}>();
 
 const { t } = useI18n();
 
@@ -171,4 +178,8 @@ useUnsavedChanges(form);
             <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/users" />
         </div>
     </form>
+
+    <div v-if="user && siteRoles?.length" class="mt-8 max-w-xl">
+        <UserSiteRoles :user-id="user.id" :sites="siteRoles" :roles="roles" />
+    </div>
 </template>

@@ -6,7 +6,9 @@ use laravel::db;
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
-use crate::models::{DEFAULT_SITE, Site};
+use laravel::auth::Auth;
+
+use crate::models::{DEFAULT_SITE, Site, User};
 
 const CONTEXT_KEY: &str = "site_id";
 
@@ -52,16 +54,35 @@ pub async fn for_host(host: &str) -> laravel::Result<u64> {
         .map_or(DEFAULT_SITE, |site| site.id))
 }
 
-/// The site an admin chose with the switcher, if it still exists.
-async fn chosen_in(session: &Session) -> laravel::Result<u64> {
-    let Some(id) = session.get::<u64>(ADMIN_SITE) else {
-        return Ok(DEFAULT_SITE);
+/// The sites `user` may open the admin on, in order.
+pub async fn staff_sites(user: &User) -> laravel::Result<Vec<Site>> {
+    let mut theirs = Vec::new();
+    for site in Site::query().order_by(Site::id.asc()).get().await? {
+        if user.is_staff_on(site.id).await? {
+            theirs.push(site);
+        }
+    }
+
+    Ok(theirs)
+}
+
+/// The site the admin works on: the one chosen with the switcher, while it exists and the person
+/// still works on it; otherwise the first site they work on, or the default site.
+async fn chosen_in(session: &Session, auth: &Auth<User>) -> laravel::Result<u64> {
+    let chosen = match session.get::<u64>(ADMIN_SITE) {
+        Some(id) => Site::find(id).await?.map(|site| site.id),
+        None => None,
+    };
+    let Some(user) = auth.user().await? else {
+        return Ok(chosen.unwrap_or(DEFAULT_SITE));
     };
 
-    Ok(match Site::find(id).await? {
-        Some(site) => site.id,
-        None => DEFAULT_SITE,
-    })
+    let site = chosen.unwrap_or(DEFAULT_SITE);
+    if user.is_staff_on(site).await? {
+        return Ok(site);
+    }
+
+    Ok(staff_sites(&user).await?.first().map_or(site, |first| first.id))
 }
 
 /// The admin panel (and its realtime channels) work on the site chosen in the session; everything
@@ -71,9 +92,14 @@ fn is_admin_path(path: &str) -> bool {
 }
 
 #[middleware]
-pub async fn resolve_site(session: Session, request: Request, next: Next) -> laravel::Result<Response> {
+pub async fn resolve_site(
+    session: Session,
+    auth: Auth<User>,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
     let site = match is_admin_path(request.path()) {
-        true => chosen_in(&session).await?,
+        true => chosen_in(&session, &auth).await?,
         false => for_host(&request.host()).await?,
     };
 

@@ -19,6 +19,13 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<D
             "email": user.email,
             "email_verified_at": user.email_verified_at,
             "role": user.role,
+            "site_roles": crate::models::SiteRole::query()
+                .filter(crate::models::SiteRole::user_id.eq(user.id))
+                .get()
+                .await?
+                .into_iter()
+                .map(|row| json!({ "site_id": row.site_id, "role": row.role }))
+                .collect::<Vec<_>>(),
             "locale": user.locale,
             "two_factor_enabled": user.two_factor_confirmed_at.is_some(),
             "suspended_at": user.suspended_at,
