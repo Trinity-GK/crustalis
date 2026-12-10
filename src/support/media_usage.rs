@@ -21,7 +21,7 @@ pub struct Usage {
 
 /// Every use of every file, keyed by media id.
 pub async fn all() -> laravel::Result<BTreeMap<u64, Vec<Usage>>> {
-    let media: Vec<(u64, String)> = Media::query()
+    let media: Vec<(u64, String)> = Media::in_library()
         .get()
         .await?
         .into_iter()

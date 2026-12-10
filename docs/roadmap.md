@@ -45,7 +45,7 @@ this order:
    needs no data migration.
 2. **Per-site slugs** (done): `/about` can exist on every site, and so can a translation's slug or an
    old address.
-3. **Media per site**, with a shared library option.
+3. **Media per site** (done), with a shared library option.
 4. **`site_id` on everything else** that pages own today (tags, redirects, translations, revisions,
    forms, contact messages, analytics, the audit log and others), so their own screens and IDs are
    scoped too.

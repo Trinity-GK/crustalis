@@ -20,14 +20,14 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
     laravel::abort_unless(user.can_do(Permission::MediaManage).await?, 403)?;
 
     let folder = match input.folder_id {
-        Some(id) => match MediaFolder::find(id).await? {
+        Some(id) => match MediaFolder::in_library().find(id).await? {
             Some(folder) => Some(folder),
             None => invalid!(folder_id => "That folder no longer exists."),
         },
         None => None,
     };
 
-    Media::query()
+    Media::in_library()
         .filter(Media::id.is_in(input.ids.clone()))
         .update()
         .folder_id(input.folder_id)

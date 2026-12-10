@@ -164,7 +164,7 @@ fn overview(user: &User, _input: Value) -> ToolFuture<'_> {
 fn media_list(_user: &User, input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
         let filters: Search = args(input)?;
-        let mut query = Media::query();
+        let mut query = Media::in_library();
         if let Some(pattern) = search_pattern(filters.search.as_deref()) {
             query = query.filter(Media::original_name.like(pattern.clone()) | Media::alt.like(pattern));
         }
@@ -232,7 +232,10 @@ fn media_update(user: &User, input: Value) -> ToolFuture<'_> {
             return Err(laravel::abort_with(422, "The caption may be at most 1000 characters."));
         }
 
-        let mut media = Media::find(text.id).await?.ok_or_else(|| laravel::abort(404))?;
+        let mut media = Media::in_library()
+            .find(text.id)
+            .await?
+            .ok_or_else(|| laravel::abort(404))?;
         let alt = text
             .alt
             .unwrap_or_else(|| media.alt.clone())

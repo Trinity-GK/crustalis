@@ -158,7 +158,10 @@ pub async fn page_seo(page: &LocalizedPage) -> laravel::Result<PageSeo> {
 /// A share image must be an image in the media library.
 pub async fn check_share_image(id: Option<u64>) -> laravel::Result<()> {
     if let Some(id) = id
-        && !Media::find(id).await?.is_some_and(|media| media.is_image())
+        && !Media::in_library()
+            .find(id)
+            .await?
+            .is_some_and(|media| media.is_image())
     {
         laravel::validation::invalid!(seo_image_id => "Choose an image from the media library.");
     }

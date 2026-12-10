@@ -38,6 +38,16 @@ pub fn ensure_writable(site_id: u64) -> laravel::Result<()> {
     }
 }
 
+/// Whether new uploads on the current site are shared with every site (`sites.shared_media`).
+pub async fn shares_media() -> laravel::Result<bool> {
+    Ok(Site::find(current_id()).await?.is_none_or(|site| site.shared_media))
+}
+
+/// Refuses a write to a file or folder another site owns; shared ones (`None`) any site may change.
+pub fn ensure_library_writable(site_id: Option<u64>) -> laravel::Result<()> {
+    site_id.map_or(Ok(()), ensure_writable)
+}
+
 /// Runs the rest of the request on `site`.
 pub fn enter(site: u64) {
     laravel::context::add(CONTEXT_KEY, site);

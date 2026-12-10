@@ -42,7 +42,7 @@ impl MediaFilters {
     }
 
     pub async fn query(&self, folders: &[MediaFolder]) -> laravel::Result<Builder<Media>> {
-        let mut query = Media::query();
+        let mut query = Media::in_library();
 
         query = match (self.folder, self.is_filtering()) {
             (Some(folder), true) => {

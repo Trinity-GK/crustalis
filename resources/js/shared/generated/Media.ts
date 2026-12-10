@@ -6,7 +6,11 @@
  * re-encoded so no upload metadata survives. Documents (PDFs and the like, see `documents`) are
  * stored once, as they were uploaded, under a URL-safe version of their name.
  */
-export type Media = { id: number, uploaded_by: number | null, disk: string, directory: string, original_name: string, mime: string, size: number, width: number, height: number, alt: string | null, 
+export type Media = { id: number, 
+/**
+ * The site whose library it's in, or `None` when every site shares it.
+ */
+site_id: number | null, uploaded_by: number | null, disk: string, directory: string, original_name: string, mime: string, size: number, width: number, height: number, alt: string | null, 
 /**
  * A line shown under the image; searched along with the name and alt text.
  */

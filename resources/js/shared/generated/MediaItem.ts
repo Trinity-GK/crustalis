@@ -7,7 +7,11 @@ export type MediaItem = { urls: MediaUrls, sources: ImageSources | null,
 /**
  * Pages, entries and settings that show or link to it.
  */
-usages: Array<MediaUsage>, id: number, uploaded_by: number | null, disk: string, directory: string, original_name: string, mime: string, size: number, width: number, height: number, alt: string | null, 
+usages: Array<MediaUsage>, id: number, 
+/**
+ * The site whose library it's in, or `None` when every site shares it.
+ */
+site_id: number | null, uploaded_by: number | null, disk: string, directory: string, original_name: string, mime: string, size: number, width: number, height: number, alt: string | null, 
 /**
  * A line shown under the image; searched along with the name and alt text.
  */
