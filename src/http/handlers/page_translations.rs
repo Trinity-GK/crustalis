@@ -15,7 +15,11 @@ pub async fn show(auth: Auth<User>, Params((locale, path)): Params<(String, Stri
 pub async fn serve(auth: Auth<User>, kind: &ContentType, locale: &str, path: &str) -> laravel::Result<Response> {
     let slug = pages::last_segment(path);
     let translation = PageTranslation::query()
-        .filter(PageTranslation::locale.eq(locale) & PageTranslation::slug.eq(slug))
+        .filter(
+            PageTranslation::site_id.eq(crate::support::sites::current_id())
+                & PageTranslation::locale.eq(locale)
+                & PageTranslation::slug.eq(slug),
+        )
         .first()
         .await?;
     let Some(translation) = translation else {

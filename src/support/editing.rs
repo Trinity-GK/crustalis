@@ -96,7 +96,7 @@ impl Changes {
         self.slug = self.slug.trim().to_lowercase();
         self.validate().await?;
 
-        let taken = Page::query()
+        let taken = Page::on_site()
             .filter(Page::slug.eq(self.slug.as_str()))
             .filter(Page::id.ne(page.map_or(0, |page| page.id)))
             .exists()

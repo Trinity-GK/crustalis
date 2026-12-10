@@ -24,7 +24,7 @@ const BODY: &str = "\
 
 async fn pages() -> laravel::Result<(Page, Page)> {
     let about = create!(Page::factory().published() { title: "About", slug: "about" }).await?;
-    PageRedirect::remember(about.id, "", "old-about", "about").await?;
+    PageRedirect::remember(about.site_id, about.id, "", "old-about", "about").await?;
     let home = create!(Page::factory().published() { title: "Links", slug: "links", body: BODY }).await?;
     // Drafts aren't checked.
     create!(Page::factory() { title: "Draft", slug: "draft", body: "[Draft link](https://draft.example/)" }).await?;

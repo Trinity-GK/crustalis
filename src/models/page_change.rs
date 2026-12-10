@@ -99,7 +99,8 @@ impl PageChange {
             } else {
                 let taken = PageTranslation::query()
                     .filter(
-                        PageTranslation::locale.eq(&self.locale)
+                        PageTranslation::site_id.eq(page.site_id)
+                            & PageTranslation::locale.eq(&self.locale)
                             & PageTranslation::slug.eq(&self.slug)
                             & PageTranslation::page_id.ne(page.id),
                     )

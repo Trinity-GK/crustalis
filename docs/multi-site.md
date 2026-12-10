@@ -54,15 +54,15 @@ Built (the foundation):
 - `sites` with the default site; existing pages, menu items and settings migrate into it.
 - Host resolution for the site and API, the session's site for the admin, and the checks above for **pages** (and entries of every content type), **menus** and **settings**.
 - Per-site content cache keys, so the home page, sitemap and feeds built through `content_cache` are per site.
+- Slugs per site: `/about` can exist on every site. Pages are unique by `(site_id, slug)`, translations and old addresses by `(site_id, locale, slug)`; both take their page's site.
 - Roles per site: Admin → Users → a person → **Roles on each site** (admins only) sets a role for one site, in place of their role everywhere else. Permission checks use the role on the site the request is for.
 - A site switcher (`PUT /admin/current-site`) listing the sites each person works on, when there are two or more. The admin opens on the site chosen last, or the first one they work on.
 - Tests (`tests/multi_site.rs`): host resolution and the default-site fallback; another site's pages can't be opened, saved, deleted, locked or copied by ID in the admin, and its menu links can't be changed or deleted; settings and menus differ per host; the API lists only its host's pages; only admins switch sites; and no code queries content outside `on_site()`.
 
 Remaining, in the order they should land:
 
-1. Per-site slugs: the `pages.slug` unique index and the `unique` validation rules become `(site_id, slug)`.
-2. Media per site with the shared-media option.
-3. `site_id` on tags, redirects, translations, revisions, changes, previews, locks, forms, contact messages, analytics, audit log and CSP reports, each added to `SCOPED_PARAMETERS`, with `on_site()` and write hooks like pages. Today these follow their page (a translation of another site's page can't be reached because its page can't), but their own list screens and IDs aren't scoped yet.
-4. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
-5. Per-site languages.
-6. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).
+1. Media per site with the shared-media option.
+2. `site_id` on tags, redirects (the module's), revisions, changes, previews, locks, forms, contact messages, analytics, audit log and CSP reports, each added to `SCOPED_PARAMETERS`, with `on_site()` and write hooks like pages. Today these follow their page (a translation of another site's page can't be reached because its page can't), but their own list screens and IDs aren't scoped yet.
+3. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
+4. Per-site languages.
+5. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).

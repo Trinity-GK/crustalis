@@ -119,7 +119,7 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **SVC-8** *(design)* Admin layouts stay mounted while pages change; navigating never rebuilds the sidebar or loses toasts.
 - **SVC-6** *(design)* Only the public site is rendered on the server; the admin panel always renders in the browser. If the SSR server is unavailable, pages still work, rendered in the browser.
 - **PAGE-10** A page is written in the default language (`APP_LOCALE`) at `/pages/{path}` and can have one translation per other language at `/{locale}/pages/{path}`. A translation is visible exactly when its page is: drafts and trashed pages return `404` in every language. Each version links to the others and carries `hreflang` tags, the sitemap lists every version, and the home page shows each page in the visitor's language when it has that translation.
-- **PAGE-11** A translation's slug is unique within its language. Only staff who can edit the page can translate it, and only into supported languages other than the default.
+- **PAGE-11** A translation's slug is unique within its language and site. Only staff who can edit the page can translate it, and only into supported languages other than the default.
 
 - **TAG-1** Tag names are trimmed and their inner spaces collapsed; names with the same address (`Release notes`, `release  NOTES`) are one tag, and an existing tag keeps its name. A page has at most 10 tags, each up to 40 characters.
 - **TAG-2** Saving a page with a list of tags sets exactly those tags; tags left out are removed from the page.

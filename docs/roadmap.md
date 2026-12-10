@@ -43,7 +43,8 @@ this order:
 1. **Roles per site** (done): a role for one site replaces someone's role everywhere else, and the
    switcher lists each person's own sites. Existing roles keep applying everywhere, so upgrading
    needs no data migration.
-2. **Per-site slugs:** `/about` can exist on two sites (`pages.slug` becomes unique per site).
+2. **Per-site slugs** (done): `/about` can exist on every site, and so can a translation's slug or an
+   old address.
 3. **Media per site**, with a shared library option.
 4. **`site_id` on everything else** that pages own today (tags, redirects, translations, revisions,
    forms, contact messages, analytics, the audit log and others), so their own screens and IDs are

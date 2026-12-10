@@ -349,6 +349,82 @@ async fn site_11_admins_set_each_persons_role_per_site(app: Application) -> lara
     Ok(())
 }
 
+#[laravel::test]
+async fn site_12_each_site_has_its_own_slugs(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    let admin = admin().await?;
+    let about =
+        |body: &str| json!({ "title": "About", "slug": "about", "excerpt": "", "body": body, "status": "published" });
+
+    app.post("/admin/pages")
+        .acting_as(&admin)
+        .json(about("Main"))
+        .await
+        .assert_redirect();
+    app.post("/admin/pages")
+        .acting_as(&admin)
+        .with_session(json!({ "admin_site": shop.id }))
+        .json(about("Shop"))
+        .await
+        .assert_valid(&["slug"])
+        .assert_redirect();
+    // Still taken on its own site.
+    app.post("/admin/pages")
+        .acting_as(&admin)
+        .json(about("Again"))
+        .await
+        .assert_invalid(&["slug"]);
+
+    app.get("/pages/about").await.assert_ok().assert_see("Main");
+    app.get("/pages/about")
+        .header("host", SHOP)
+        .await
+        .assert_ok()
+        .assert_see("Shop");
+
+    // Translations and old addresses are per site too.
+    let main_page = Page::query()
+        .filter(Page::slug.eq("about") & Page::site_id.eq(1))
+        .first()
+        .await?
+        .unwrap();
+    let shop_page = Page::query()
+        .filter(Page::slug.eq("about") & Page::site_id.eq(shop.id))
+        .first()
+        .await?
+        .unwrap();
+    for (page, session, text) in [(&main_page, 1, "Uber main"), (&shop_page, shop.id, "Uber shop")] {
+        app.put(format!("/admin/pages/{}/translations/ja", page.id))
+            .acting_as(&admin)
+            .with_session(json!({ "admin_site": session }))
+            .json(json!({ "title": text, "slug": "uber", "excerpt": "", "body": text }))
+            .await
+            .assert_valid(&["slug"])
+            .assert_redirect();
+    }
+    app.get("/ja/pages/uber").await.assert_ok().assert_see("Uber main");
+    app.get("/ja/pages/uber")
+        .header("host", SHOP)
+        .await
+        .assert_ok()
+        .assert_see("Uber shop");
+
+    app.put(format!("/admin/pages/{}", shop_page.id))
+        .acting_as(&admin)
+        .with_session(json!({ "admin_site": shop.id }))
+        .json(json!({ "title": "About", "slug": "about-us", "excerpt": "", "body": "Shop", "status": "published" }))
+        .await
+        .assert_redirect();
+    app.get("/pages/about")
+        .header("host", SHOP)
+        .await
+        .assert_redirect_to("/pages/about-us");
+    // The main site's page still answers at its own address.
+    app.get("/pages/about").await.assert_ok().assert_see("Main");
+
+    Ok(())
+}
+
 /// Isolation relies on every content query starting from `on_site()`. A query built any other way
 /// outside the models would skip it.
 #[test]
@@ -365,8 +441,8 @@ fn site_9_content_is_only_queried_through_on_site() {
         "src/models/menu_item.rs",
         "src/support/settings.rs",
         "src/support/page_paths.rs",
-        // Slugs are unique across every site (as the column's index is), so the check sees them all.
-        "src/support/editing.rs",
+        // A new translation takes its page's site, whichever site that is.
+        "src/models/page_translation.rs",
     ];
 
     let mut files = Vec::new();
