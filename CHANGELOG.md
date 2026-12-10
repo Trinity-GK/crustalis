@@ -4,10 +4,30 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-10
+
+Multi-site, finished.
+
 - Multi-site: admins manage sites under System › Sites: name, key, host names (each belongs to one site), languages, main language and whether new uploads go to the shared media library. No more SQL to add a site.
 - Multi-site: languages per site. A site can offer some of the app's languages (`sites.locales`, comma-separated) and write its pages in its own default language (`sites.default_locale`); left empty, it has all of them, as before. Code reads the current site's languages with `i18n::locales()` instead of `LocaleConfig`.
 - Multi-site: scheduled tasks cover every site. `cms:prune` empties each site's trash (it used to empty only the default site's), `pages:publish-scheduled` refreshes the caches of each site whose scheduled pages went live, and the link checker checks each site's links against its own pages. Site search only finds the current site's pages, and no longer shows a scheduled page before its time.
 - Admin sidebar submenus. Settings (with Scripts and Webhooks) and System (with Modules, the audit log and CSP reports) are now groups, and the redirects (Redirects, 404 log) and newsletter (Subscribers, Campaigns) modules each show one entry with a submenu. A module's `nav.ts` gives an entry `children` for a submenu, or `under` to file it under a core group (`'settings'`, `'system'`) or another entry (`'/admin/pages'`). Calendar and Broken links sit under Pages, Forms under Messages, Import and Examples under System.
+- `npm run ci` now runs only what your changes since main need: one test file for a change to it, a module's tests (and the tests that name it) for a module change, nothing heavy for docs. `npm run ci -- --all` runs every job as before, and `--plan` shows what would run.
+- Multi-site: roles per site. Admins set someone's role on one site under Admin → Users → **Roles on each site**, in place of their role everywhere else, so an editor of one site can be a plain user on another. The site switcher now lists the sites each person works on, not only for admins, and the admin opens on a site they work on.
+- Multi-site: analytics and the newsletter are per site. Each site's overview counts its own views; each site has its own subscribers and campaigns (the same address can subscribe on two sites), and newsletter emails link to the subscriber's own site. The data export lists a person's subscriptions on every site, and deleting the account removes them all.
+- Multi-site: tags, the audit log, webhooks and CSP reports belong to a site too. A webhook hears only its own site's pages, and a tag of the same name on two sites is two tags.
+- Multi-site: third-party scripts, redirects, the 404 log, forms and contact messages belong to a site, so each site's admin lists only its own and the same redirect path or form slug can exist on every site. Existing rows belong to the default site. Modules declare their per-site route parameters with `Module::site_scoped`, and models get the per-site hooks with `cms_kernel::site_owned!`.
+- Multi-site: media per site. A site can keep its own files and folders (`sites.shared_media` off) or add them to the library every site shares (the default, and where every existing file stays). Each site's library shows its own files and the shared ones.
+- Multi-site: slugs are unique per site, so `/about` can exist on every site. Translations and old addresses (the redirects kept when a slug changes) belong to their page's site too.
+
+### Upgrade notes
+
+- With `SEARCH_ENGINE` set to Meilisearch, Typesense or Turbopuffer, pages and translations now filter on `site_id` (and pages on `published_at`): re-index them after upgrading so search keeps working.
+
+## [1.1.0] - 2026-12-10
+
+Notifications and faster images.
+
 - Every `git push` runs the quick CI checks first (formatting, lint, translations, and stale generated types or routes). `npm install` turns the hook on; `git push --no-verify` skips it.
 - `npm run cms:update` brings a site made with create-cms up to a newer release: it shows the CHANGELOG since your version, merges, installs packages and runs the migrations.
 - `npm run images:push` builds the site's Docker images on your machine and pushes them to a registry, so a server pulls them instead of compiling Rust. Docker Compose takes them through `APP_IMAGE` and `SSR_IMAGE`.
@@ -16,13 +36,6 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 - `IMAGE_FORMATS` picks the formats resized images are offered in: `webp` (the new default), `avif,webp` (the 1.0 behaviour), `avif` or `none`. AVIF is smaller, but slow to encode and noticeably slower to decode on phones; WebP is quick and every current browser takes it.
 - Uploads and crop changes no longer make every resized copy straight away, which kept the server busy and slowed responses after each upload. `/img` makes each copy the first time a page asks for it; **Prepare sizes** on the Media page still makes them all ahead.
 - Notifications: the `notifications` module (installed by default) shows staff a bell in the admin's top bar that updates live, and Admin → Notifications lists them and lets each person choose, per kind, whether they get it in the admin, by email, both or neither. The kernel sends notices when a change waits for review, a scheduled page goes live, and a password or two-factor sign-in changes (those always email); comments, the contact inbox and the link checker send their own. Modules send theirs with `cms_kernel::notices::send` and declare kinds with the `notices` hook: see [docs/notifications.md](docs/notifications.md).
-- `npm run ci` now runs only what your changes since main need: one test file for a change to it, a module's tests (and the tests that name it) for a module change, nothing heavy for docs. `npm run ci -- --all` runs every job as before, and `--plan` shows what would run.
-- Multi-site: roles per site. Admins set someone's role on one site under Admin → Users → **Roles on each site**, in place of their role everywhere else, so an editor of one site can be a plain user on another. The site switcher now lists the sites each person works on, not only for admins, and the admin opens on a site they work on.
-- Multi-site: analytics and the newsletter are per site. Each site's overview counts its own views; each site has its own subscribers and campaigns (the same address can subscribe on two sites), and newsletter emails link to the subscriber's own site. The data export lists a person's subscriptions on every site, and deleting the account removes them all.
-- Multi-site: tags, the audit log, webhooks and CSP reports belong to a site too. A webhook hears only its own site's pages, and a tag of the same name on two sites is two tags.
-- Multi-site: third-party scripts, redirects, the 404 log, forms and contact messages belong to a site, so each site's admin lists only its own and the same redirect path or form slug can exist on every site. Existing rows belong to the default site. Modules declare their per-site route parameters with `Module::site_scoped`, and models get the per-site hooks with `cms_kernel::site_owned!`.
-- Multi-site: media per site. A site can keep its own files and folders (`sites.shared_media` off) or add them to the library every site shares (the default, and where every existing file stays). Each site's library shows its own files and the shared ones.
-- Multi-site: slugs are unique per site, so `/about` can exist on every site. Translations and old addresses (the redirects kept when a slug changes) belong to their page's site too.
 - Saving a translation now follows the same rules as saving its page: it's refused while someone else holds the page's editing lock, or when the translation changed since you opened it, so two people no longer overwrite each other's work.
 - Modules can put an item in the admin's top bar with `resources/js/admin/HeaderItem.vue`.
 - WebP copies made on this server are now lossy (quality 80, through libwebp) instead of lossless, so several times smaller.
@@ -33,7 +46,6 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ### Upgrade notes
 
-- With `SEARCH_ENGINE` set to Meilisearch, Typesense or Turbopuffer, pages and translations now filter on `site_id` (and pages on `published_at`): re-index them after upgrading so search keeps working.
 - If your `cms.modules.json` lists modules other than the CMS's own list (a site set up from a preset, or edited by hand), run `npm run module:add feeds` to keep the feeds. Without it, `/feed.xml` answers 404 and pages no longer link a feed.
 - Images are now offered as WebP instead of AVIF with a WebP fallback. Set `IMAGE_FORMATS=avif,webp` to keep 1.0's behaviour. Either way, run `cache:clear` after upgrading so cached pages pick up the new `<picture>`. The old lossless WebP copies stay on the media disk, unused, until their image is deleted.
 
@@ -171,5 +183,7 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.0.0...main
+[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.2.0...main
+[1.2.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/michael-trinity/laravel-rust-cms/releases/tag/v1.0.0
