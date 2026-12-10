@@ -43,7 +43,19 @@ export function fetchModule(root, source, { replace = false } = {}) {
     const { url, ref } = parseSource(source);
     const temp = mkdtempSync(join(tmpdir(), 'cms-module-'));
     try {
-        git(['clone', '--quiet', '--depth', '1', ...(ref ? ['--branch', ref] : []), url, temp]);
+        // Byte for byte, whatever the machine's core.autocrlf says: the formatter wants the LF endings
+        // modules are written with.
+        git([
+            '-c',
+            'core.autocrlf=false',
+            'clone',
+            '--quiet',
+            '--depth',
+            '1',
+            ...(ref ? ['--branch', ref] : []),
+            url,
+            temp,
+        ]);
         const commit = git(['-C', temp, 'rev-parse', 'HEAD']).trim();
         if (!existsSync(join(temp, 'module.json'))) {
             throw new Error(`${source} has no module.json at its root, so it isn't a CMS module.`);
