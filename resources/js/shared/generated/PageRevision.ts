@@ -5,4 +5,8 @@ import type { PageStatus } from "./PageStatus";
  * A snapshot of a page as it was before an edit. Restoring one snapshots the current version first,
  * so nothing is ever lost by restoring.
  */
-export type PageRevision = { id: number, page_id: number, user_id: number | null, title: string, slug: string, excerpt: string | null, body: string, status: PageStatus, created_at: string, };
+export type PageRevision = { id: number, page_id: number, 
+/**
+ * Empty for the original page, otherwise the translation's language.
+ */
+locale: string, user_id: number | null, title: string, slug: string, excerpt: string | null, body: string, status: PageStatus, created_at: string, };
