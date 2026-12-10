@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-11
+
+A smaller kernel: menus, search, consent, fonts, image services, magic links, social sign-in and Open Graph images are modules, each installed by default. Plus UI kits for the site and email delivery in the admin.
+
 - Open Graph images are the **og_images** module, installed by default and in the `blog` and `site` presets: `/og/site.png` and the page cards work as before, and the web_app module requires it for its icons. Without it, the server no longer links resvg and pages without their own share image have none. A new module hook, `Module::share_image`, offers the fallback image.
 - Magic links are the **magic_links** module, installed by default and in the `blog` and `site` presets: `/login/link` and the login pages' **Email me a sign-in link instead** work as before, and `MAGIC_LINKS_ENABLED=false` still switches them off. Modules can add sign-in options under the login forms (`resources/js/{site,admin}/LoginOption.vue`).
 - Social sign-in is the **social_login** module, installed by default and in the `blog` and `site` presets, with the same `SOCIAL_PROVIDERS` and OAuth settings. A new module hook, `Module::reclaim`, removes a module's ways in when the owner of an unconfirmed address takes the account back.
@@ -226,7 +230,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.3.0...main
+[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.4.0...main
+[1.4.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.0.0...v1.1.0
