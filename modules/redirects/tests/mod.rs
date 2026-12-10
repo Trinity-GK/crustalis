@@ -349,3 +349,49 @@ async fn redirects_tools_add_remove_and_read_404s(app: Application) -> laravel::
 
     Ok(())
 }
+
+#[laravel::test]
+async fn redirects_11_each_site_has_its_own_redirects_and_404s(app: Application) -> laravel::Result<()> {
+    let shop = create!(app::models::Site { key: "shop", name: "Shop", hosts: r#"["shop.test"]"# }).await?;
+    let staff = manager().await?;
+    let in_shop = json!({ "admin_site": shop.id });
+
+    app.post("/admin/redirects")
+        .acting_as(&staff)
+        .with_session(in_shop.clone())
+        .json(redirect("/old-shop", "/pages/new"))
+        .await
+        .assert_redirect();
+    // The same path may redirect elsewhere on the main site.
+    app.post("/admin/redirects")
+        .acting_as(&staff)
+        .json(redirect("/old-shop", "/pages/elsewhere"))
+        .await
+        .assert_redirect();
+
+    app.get("/old-shop")
+        .header("host", "shop.test")
+        .await
+        .assert_redirect_to("/pages/new");
+    app.get("/old-shop").await.assert_redirect_to("/pages/elsewhere");
+
+    app.get("/gone").header("host", "shop.test").header("user-agent", BROWSER).await.assert_not_found();
+    let missing = NotFoundPath::first_where(NotFoundPath::path.eq("/gone")).await?.expect("the 404 was counted");
+    assert_eq!(missing.site_id, shop.id);
+
+    let shop_redirect = SiteRedirect::query()
+        .filter(SiteRedirect::site_id.eq(shop.id))
+        .first()
+        .await?
+        .expect("the shop's redirect");
+    app.get(format!("/admin/redirects/{}/edit", shop_redirect.id))
+        .acting_as(&staff)
+        .await
+        .assert_not_found();
+    app.delete(format!("/admin/not-found/{}", missing.id))
+        .acting_as(&staff)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}

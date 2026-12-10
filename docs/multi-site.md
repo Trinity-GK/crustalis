@@ -16,9 +16,9 @@ This document is the design. The [status](#status) section says what is built an
 
 Isolation is a security property, so it must not depend on every handler remembering a filter. Laravel for Rust has no global query scopes, so the app keeps a few choke points, all in `src/support/sites.rs` and the models, and nothing else:
 
-1. **Rows named in the URL**: the `resolve_site` middleware (web and API groups, after routing) looks up every route parameter that names a per-site row (`{page}`, `{menu_item}`; the list is `SCOPED_PARAMETERS`) and answers `404` if the row belongs to another site, before any handler or route model binding runs. `404`, never `403`, so IDs don't reveal what other sites hold.
+1. **Rows named in the URL**: the `resolve_site` middleware (web and API groups, after routing) looks up every route parameter that names a per-site row (`{page}`, `{menu_item}`, `{third_party_script}`, and `{revision}` and `{page_change}` through their page; the list is `SCOPED_PARAMETERS`, and modules add theirs with `Module::site_scoped`) and answers `404` if the row belongs to another site, before any handler or route model binding runs. `404`, never `403`, so IDs don't reveal what other sites hold.
 2. **Queries**: every per-site model has `on_site()`, a query already filtered to the current site, and the model's helpers (`Page::live()`, `settings::current`, `settings::put`) start from it. Code never calls `Page::query()`, `Page::find()` or `db::table("pages")` for content: the test `site_9` fails if any file outside the models does.
-3. **Writes**: the model's hooks stamp `site_id` with the current site on create, and refuse (`404`) an update or delete of another site's row during a request, so even a handler that forgot the checks above can't change another site's data.
+3. **Writes**: the model's hooks (for most models, `cms_kernel::site_owned!(Model)`) stamp `site_id` with the current site on create, and refuse (`404`) an update or delete of another site's row during a request, so even a handler that forgot the checks above can't change another site's data.
 4. **Policies**: `PagePolicy::view` and `update` also refuse other sites' pages, as a second line for code that loads a page some other way.
 
 The current site comes from `sites::current_id()`, which reads the context value the middleware set, and falls back to the default site. Console commands and scheduled tasks have no site: they read the default site, and the write hooks don't restrict them, so maintenance (pruning, path rebuilds) can touch every site.
@@ -33,7 +33,12 @@ The current site comes from `sites::current_id()`, which reads the context value
 | Theme settings | yes | stored in settings |
 | Languages | yes | planned: a `locales` setting per site, defaulting to the app's |
 | Media | per site, or shared | `media.site_id` and `media_folders.site_id`, null meaning shared with every site; `sites.shared_media` chooses which new uploads get |
-| Tags, redirects, revisions, translations, changes | yes | follow their page; planned: their own `site_id` for direct queries |
+| Translations and old addresses | yes | `page_translations.site_id`, `page_redirects.site_id` |
+| Revisions and changes | yes | follow their page, also when named by ID |
+| Tags | yes | follow their page; planned: their own `site_id` for direct queries |
+| Third-party scripts | yes | `third_party_scripts.site_id` |
+| Redirects and the 404 log (redirects module) | yes | `redirects.site_id`, `not_found_paths.site_id`; the same path can redirect differently on each site |
+| Forms and their submissions, contact messages | yes | `forms.site_id`, `contact_messages.site_id` (the site a message was sent on) |
 | Content cache, sitemap, feeds, OG images, search | yes | cache keys carry the site id; planned: search index filtered by site |
 | Analytics | yes | planned: `page_views.site_id` |
 | Users | shared | one account across sites |
@@ -62,7 +67,7 @@ Built (the foundation):
 
 Remaining, in the order they should land:
 
-1. `site_id` on tags, redirects (the module's), revisions, changes, previews, locks, forms, contact messages, analytics, audit log and CSP reports, each added to `SCOPED_PARAMETERS`, with `on_site()` and write hooks like pages. Today these follow their page (a translation of another site's page can't be reached because its page can't), but their own list screens and IDs aren't scoped yet.
+1. `site_id` on tags, analytics, the audit log, CSP reports, newsletter subscribers and campaigns, and webhooks, with `on_site()` and write hooks like the others. Today these follow their page where they have one, but their own list screens aren't scoped yet.
 2. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
 3. Per-site languages.
 4. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).

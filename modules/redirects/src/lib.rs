@@ -48,6 +48,14 @@ pub fn enabled() -> bool {
 }
 
 impl Module for Redirects {
+    fn site_scoped(&self) -> &'static [cms_kernel::support::sites::Scoped] {
+        use cms_kernel::support::sites::Scoped;
+        &[
+            Scoped::Site("site_redirect", "redirects"),
+            Scoped::Site("not_found_path", "not_found_paths"),
+        ]
+    }
+
     fn name(&self) -> &'static str {
         "redirects"
     }

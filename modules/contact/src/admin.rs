@@ -7,12 +7,12 @@ use laravel::prelude::*;
 use crate::models::ContactMessage;
 
 pub async fn index() -> laravel::Result<Page> {
-    let messages = ContactMessage::query()
+    let messages = ContactMessage::on_site()
         .order_by(ContactMessage::id.desc())
         .paginate(25)
         .await?
         .with_query_string();
-    let unread = ContactMessage::query()
+    let unread = ContactMessage::on_site()
         .filter(ContactMessage::read_at.is_null())
         .count()
         .await?;

@@ -30,7 +30,7 @@ struct Filters {
 fn list(_user: &User, input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
         let filters: Filters = args(input)?;
-        let mut query = ContactMessage::query();
+        let mut query = ContactMessage::on_site();
         if filters.unread {
             query = query.filter(ContactMessage::read_at.is_null());
         }

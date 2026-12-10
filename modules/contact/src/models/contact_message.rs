@@ -4,11 +4,13 @@ use ts_rs::TS;
 
 /// A message sent with the site's contact form (`/contact`) or another form (the forms module),
 /// read in the admin inbox.
-#[model]
+#[model(hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct ContactMessage {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub name: String,
     pub email: String,
     pub message: String,
@@ -24,6 +26,8 @@ pub struct ContactMessage {
     #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
+
+cms_kernel::site_owned!(ContactMessage);
 
 #[factory(ContactMessage)]
 pub struct ContactMessageFactory;
