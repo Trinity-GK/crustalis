@@ -309,8 +309,10 @@ fn encode(image: &DynamicImage, format: ImageFormat) -> Result<Vec<u8>, ImageErr
     Ok(bytes)
 }
 
-/// Saves a processed image to the media disk (original, large and thumbnail) and the library, and
-/// queues its resized copies so the first visitors don't wait.
+/// Saves a processed image to the media disk (original, large and thumbnail) and the library. The
+/// resized copies are left to `/img`, which makes each the first time a page asks for it: making
+/// every width in every format here kept the server busy for seconds after each upload, mostly on
+/// copies no page ever shows.
 pub async fn store(
     processed: Processed,
     original_name: &str,
@@ -351,10 +353,6 @@ pub async fn store(
         placeholder: Some(processed.placeholder.clone()),
     })
     .await?;
-
-    crate::support::image_sizes::PrepareImageSizes { media: media.clone() }
-        .dispatch()
-        .await?;
 
     Ok(media)
 }

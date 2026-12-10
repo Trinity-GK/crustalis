@@ -67,6 +67,7 @@ Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/i
 | `imgproxy` | A self-hosted [imgproxy](https://imgproxy.net) | `IMGPROXY_URL`, plus `IMGPROXY_KEY` and `IMGPROXY_SALT` (hex), the same values imgproxy runs with |
 | `cloudflare` | [Cloudflare image transformations](https://developers.cloudflare.com/images/transform-images/) at `/cdn-cgi/image/…` | `CLOUDFLARE_IMAGES_URL` when another zone resizes; unset, the site's own zone does |
 
+- **When copies are made:** with `local`, each copy is made the first time a page asks for it, then kept, so an upload only stores the original, `large` and `thumb`. **Prepare sizes** on the Media page queues every width and format of every image ahead, for a site that wants no visitor to wait on a first request.
 - **imgproxy URLs are signed:** the key never leaves the server, so nobody can make the proxy encode sizes or images the site doesn't offer. Without a key and salt (or with an unknown provider) the site keeps resizing locally and logs a warning at startup.
 - **Cloudflare:** turn on transformations for the zone and limit them to your own origins in Cloudflare's dashboard.
 - The provider's origin is added to the content security policy's `img-src`.

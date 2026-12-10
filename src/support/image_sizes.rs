@@ -1,6 +1,7 @@
-//! The resized copies `/img` serves (see `handlers::image_variants`), made ahead of time. A copy
-//! is otherwise encoded on the first request for it, which can take seconds for a large AVIF, so
-//! uploads and the Media page's "Prepare sizes" queue `PrepareImageSizes` to make them all at once.
+//! The resized copies `/img` serves (see `handlers::image_variants`). Each is made on the first
+//! request for it and kept; the Media page's "Prepare sizes" queues `PrepareImageSizes` to make them
+//! all at once for a site that wants none of its visitors to wait. Uploads don't: that encoded every
+//! width in every format straight away, most of them never asked for.
 
 use laravel::queue::{Queueable, job};
 use laravel::storage;
