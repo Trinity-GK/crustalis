@@ -17,7 +17,7 @@ pub struct SubscriberFilters {
 }
 
 pub async fn index(Query(filters): Query<SubscriberFilters>) -> laravel::Result<Page> {
-    let mut query = Subscriber::query();
+    let mut query = Subscriber::on_site();
     let search = filters.search.trim().replace('%', "");
     if !search.is_empty() {
         query = query.filter(Subscriber::email.like(format!("%{}%", search.to_lowercase())));
@@ -38,7 +38,7 @@ pub async fn index(Query(filters): Query<SubscriberFilters>) -> laravel::Result<
         "admin/newsletter/Subscribers",
         props! {
             subscribers,
-            "counts" => counts(Subscriber::query()).await?,
+            "counts" => counts(Subscriber::on_site()).await?,
             "filters" => json!({ "search": filters.search, "status": filters.status }),
         },
     ))

@@ -22,6 +22,7 @@ use ts_rs::TS;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::models::{Permission, User};
 use cms_kernel::support::bots::is_bot;
+use cms_kernel::support::sites;
 
 #[derive(Debug, Clone, Section)]
 pub struct AnalyticsConfig {
@@ -43,6 +44,7 @@ pub struct AnalyticsConfig {
 /// One buffered view.
 #[derive(Clone, Debug)]
 struct View {
+    site_id: u64,
     day: String,
     path: String,
     referrer: Option<String>,
@@ -71,6 +73,7 @@ pub async fn count_page_views(auth: Auth<User>, request: Request, next: Next) ->
     }
 
     let view = View {
+        site_id: sites::for_host(&view.host).await?,
         visitor: visitor_hash(&view.day, &view.ip, &view.agent, &view.host).await?,
         day: view.day,
         path: view.path,
@@ -272,6 +275,7 @@ async fn write(views: Vec<View>) -> laravel::Result<()> {
         .iter()
         .map(|view| {
             values! {
+                site_id: view.site_id,
                 day: view.day.as_str(),
                 path: view.path.as_str(),
                 referrer: view.referrer.as_deref(),
@@ -298,16 +302,17 @@ pub async fn aggregate() -> laravel::Result<u64> {
                 .await?;
             db::table("page_view_totals")
                 .insert_using(
-                    ["day", "path", "views", "visitors"],
+                    ["site_id", "day", "path", "views", "visitors"],
                     db::table("page_views")
                         .select((
+                            "site_id",
                             "day",
                             "path",
                             col("*").count().alias("views"),
                             col("visitor").count_distinct().alias("visitors"),
                         ))
                         .filter(col("day").eq(day.as_str()))
-                        .group_by(["day", "path"]),
+                        .group_by(["site_id", "day", "path"]),
                 )
                 .await?;
 
@@ -317,11 +322,11 @@ pub async fn aggregate() -> laravel::Result<u64> {
                 .await?;
             db::table("page_view_referrers")
                 .insert_using(
-                    ["day", "host", "views"],
+                    ["site_id", "day", "host", "views"],
                     db::table("page_views")
-                        .select(("day", "referrer", col("*").count().alias("views")))
+                        .select(("site_id", "day", "referrer", col("*").count().alias("views")))
                         .filter(col("day").eq(day.as_str()) & col("referrer").is_not_null())
-                        .group_by(["day", "referrer"]),
+                        .group_by(["site_id", "day", "referrer"]),
                 )
                 .await?;
 
@@ -389,11 +394,11 @@ fn since(days: i64) -> String {
 /// Views and visitors over the last `days` days.
 pub async fn totals(days: i64) -> laravel::Result<AnalyticsTotals> {
     let views: Option<i64> = db::table("page_view_totals")
-        .filter(col("day").ge(since(days)))
+        .filter(col("site_id").eq(sites::current_id()) & col("day").ge(since(days)))
         .sum("views")
         .await?;
     let visitors: Option<i64> = db::table("page_view_totals")
-        .filter(col("day").ge(since(days)))
+        .filter(col("site_id").eq(sites::current_id()) & col("day").ge(since(days)))
         .sum("visitors")
         .await?;
 
@@ -411,7 +416,7 @@ pub async fn top_pages(days: i64, count: u64) -> laravel::Result<Vec<TopPage>> {
             col("views").sum().alias("views"),
             col("visitors").sum().alias("visitors"),
         ))
-        .filter(col("day").ge(since(days)))
+        .filter(col("site_id").eq(sites::current_id()) & col("day").ge(since(days)))
         .group_by(["path"])
         .order_by(col("views").sum().desc())
         .order_by("path")
@@ -424,7 +429,7 @@ pub async fn top_pages(days: i64, count: u64) -> laravel::Result<Vec<TopPage>> {
 pub async fn top_referrers(days: i64, count: u64) -> laravel::Result<Vec<TopReferrer>> {
     db::table("page_view_referrers")
         .select(("host", col("views").sum().alias("views")))
-        .filter(col("day").ge(since(days)))
+        .filter(col("site_id").eq(sites::current_id()) & col("day").ge(since(days)))
         .group_by(["host"])
         .order_by(col("views").sum().desc())
         .order_by("host")

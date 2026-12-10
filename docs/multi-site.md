@@ -42,7 +42,8 @@ The current site comes from `sites::current_id()`, which reads the context value
 | Redirects and the 404 log (redirects module) | yes | `redirects.site_id`, `not_found_paths.site_id`; the same path can redirect differently on each site |
 | Forms and their submissions, contact messages | yes | `forms.site_id`, `contact_messages.site_id` (the site a message was sent on) |
 | Content cache, sitemap, feeds, OG images, search | yes | cache keys carry the site id; planned: search index filtered by site |
-| Analytics | yes | planned: `page_views.site_id` |
+| Analytics | yes | `site_id` on `page_views` and the daily totals; each site's overview shows its own |
+| Newsletter | yes | `site_id` on subscribers (the same address can subscribe on each site) and campaigns; emails link to the subscriber's own site |
 | Users | shared | one account across sites |
 | Roles | per site | `site_roles`: someone's role on one site, where it differs from their role everywhere (`users.role`); admins are admins on every site |
 
@@ -69,7 +70,6 @@ Built (the foundation):
 
 Remaining, in the order they should land:
 
-1. `site_id` on analytics and the newsletter's subscribers and campaigns, with `on_site()` and write hooks like the others.
-2. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
-3. Per-site languages.
-4. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).
+1. Search index, OG images and anything cached outside `content_cache` keyed by site; scheduled tasks (publishing, pruning) looping over sites.
+2. Per-site languages.
+3. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).

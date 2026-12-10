@@ -89,7 +89,9 @@ pub async fn import(
         };
         let email = cell(Some(email_column)).to_lowercase();
         if !crate::is_email(&email)
-            || Subscriber::first_where(Subscriber::email.eq(email.as_str()))
+            || Subscriber::on_site()
+                .filter(Subscriber::email.eq(email.as_str()))
+                .first()
                 .await?
                 .is_some()
         {

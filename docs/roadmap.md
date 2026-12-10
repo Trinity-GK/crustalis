@@ -46,10 +46,9 @@ this order:
 2. **Per-site slugs** (done): `/about` can exist on every site, and so can a translation's slug or an
    old address.
 3. **Media per site** (done), with a shared library option.
-4. **`site_id` on everything else** that pages own today, so their own screens and IDs are scoped
-   too. Done for third-party scripts, redirects and the 404 log, forms, contact messages, tags, the
-   audit log, CSP reports, webhooks, and revisions and changes named by ID; left: analytics and the
-   newsletter.
+4. **`site_id` on everything else** (done): third-party scripts, redirects and the 404 log, forms,
+   contact messages, tags, the audit log, CSP reports, webhooks, analytics and the newsletter, and
+   revisions and changes named by ID.
 5. **Scheduled tasks per site:** publishing, `cms:prune` (which today empties only the default site's
    trash) and the link checker loop over sites; the search index and OG images are keyed by site.
 6. **Languages per site.**

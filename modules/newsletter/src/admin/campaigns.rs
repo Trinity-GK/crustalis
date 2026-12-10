@@ -27,7 +27,7 @@ pub struct CampaignInput {
 }
 
 pub async fn index() -> laravel::Result<Page> {
-    let campaigns = Campaign::query()
+    let campaigns = Campaign::on_site()
         .order_by(Campaign::id.desc())
         .paginate(20)
         .await?

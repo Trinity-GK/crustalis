@@ -68,7 +68,11 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
     let locale = i18n::current();
     let source = source(input.source.as_deref());
 
-    let subscriber = match Subscriber::first_where(Subscriber::email.eq(input.email.as_str())).await? {
+    let subscriber = match Subscriber::on_site()
+        .filter(Subscriber::email.eq(input.email.as_str()))
+        .first()
+        .await?
+    {
         Some(subscriber) if subscriber.has_status(Status::Confirmed) => None,
         // Asking again (or again after unsubscribing) renews the consent record and sends a new link.
         Some(mut subscriber) => {
@@ -100,7 +104,7 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
         let site = settings::current().await?;
         mail::to(subscriber.email.as_str())
             .queue(ConfirmSubscriptionEmail {
-                url: confirm_url(&subscriber.token),
+                url: confirm_url(subscriber.site_id, &subscriber.token).await?,
                 site_name: site.site_name.clone(),
                 locale: subscriber.locale.clone(),
             })
@@ -136,7 +140,7 @@ pub async fn confirm(Params(token): Params<String>) -> laravel::Result<Redirect>
         .await?;
     }
 
-    Ok(Redirect::to(confirm_url(&token)))
+    Ok(Redirect::to(format!("/newsletter/confirm/{token}")))
 }
 
 /// The page a footer link opens: unsubscribing takes a click, so link scanners can't do it.
@@ -172,7 +176,7 @@ pub async fn unsubscribe(
 
         // The id comes from the link, so it only counts for a campaign that reached this subscriber.
         if let Some(id) = query.campaign
-            && let Some(mut campaign) = Campaign::find(id).await?
+            && let Some(mut campaign) = Campaign::on_site().filter(Campaign::id.eq(id)).first().await?
             && campaign.reached(&subscriber)
         {
             update!(campaign {
@@ -191,7 +195,7 @@ async fn find(token: &str) -> laravel::Result<Option<Subscriber>> {
     if token.len() > 64 {
         return Ok(None);
     }
-    Subscriber::first_where(Subscriber::token.eq(token)).await
+    Subscriber::on_site().filter(Subscriber::token.eq(token)).first().await
 }
 
 async fn status_page(message: &str) -> laravel::Result<Page> {
