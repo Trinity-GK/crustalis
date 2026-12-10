@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-11
+
+The module ecosystem: a reference page for every module, the first modules in the registry, and CI that tests them against each release.
+
 - The module registry lists its first two modules, each in its own repository: **readability** (editor checks for overlong sentences and paragraphs, and long bodies without subheadings) and **share_links** (share links under posts and pages, with no third-party scripts). `npm run module:search` finds them and `npm run module:add readability` installs one. Their repositories are private for now.
 - `module:add` and `module:update` fetch a module's files exactly as its repository has them, so Windows' line-ending conversion no longer fails the formatting check.
 - CI checks the module registry: `npm run ci -- registry` (part of `--full`) installs every module in `modules.registry.json` into a fresh checkout and runs its clippy, tests and the frontend checks, and `module:search` now rejects a malformed registry entry.
@@ -235,7 +239,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.4.0...main
+[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.5.0...main
+[1.5.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.1.0...v1.2.0
