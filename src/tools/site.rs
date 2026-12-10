@@ -333,7 +333,7 @@ struct AuditFilters {
 fn audit(_user: &User, input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
         let filters: AuditFilters = args(input)?;
-        let mut query = AuditLog::query();
+        let mut query = AuditLog::on_site();
         if let Some(event) = filters.event {
             query = query.filter(AuditLog::event.eq(event));
         }

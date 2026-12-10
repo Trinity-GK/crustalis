@@ -29,7 +29,7 @@ struct Row {
 pub async fn index(user: Authenticated<User>, Query(filters): Query<AuditFilters>) -> laravel::Result<Page> {
     laravel::abort_unless(user.can_do(Permission::AuditView).await?, 403)?;
 
-    let mut query = AuditLog::query();
+    let mut query = AuditLog::on_site();
 
     let event = filters.event.trim().to_owned();
     if !event.is_empty() {

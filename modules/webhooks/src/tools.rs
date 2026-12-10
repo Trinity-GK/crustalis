@@ -21,7 +21,7 @@ const EVENTS: [&str; 4] = ["page.created", "page.updated", "page.deleted", "page
 
 fn list(_user: &User, _input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
-        let webhooks: Vec<Value> = Webhook::query()
+        let webhooks: Vec<Value> = Webhook::on_site()
             .order_by(Webhook::id)
             .get()
             .await?

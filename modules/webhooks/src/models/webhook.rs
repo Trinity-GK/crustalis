@@ -5,11 +5,13 @@ use ts_rs::TS;
 
 /// An address told about content changes: each page created, updated, deleted or going live is
 /// POSTed there as signed JSON (see `crate::delivery`).
-#[model]
+#[model(hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct Webhook {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub name: String,
     pub url: String,
     #[serde(skip)]
@@ -31,6 +33,8 @@ impl Webhook {
         format!("whsec_{}", laravel::str::random(40))
     }
 }
+
+cms_kernel::site_owned!(Webhook);
 
 #[factory(Webhook)]
 pub struct WebhookFactory;
