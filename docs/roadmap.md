@@ -8,8 +8,8 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | Version | Theme | Status |
 | --- | --- | --- |
 | [1.1](#11-notifications-and-faster-images) | Notifications and faster images | Done, waiting to be released |
-| [1.2](#12-multi-site-finished) | Multi-site, finished | Next |
-| [1.3](#13-editorial-workflow) | Editorial workflow | Planned |
+| [1.2](#12-multi-site-finished) | Multi-site, finished | Done, waiting to be released |
+| [1.3](#13-editorial-workflow) | Editorial workflow | Next |
 | [1.4](#14-provisional-features-become-modules) | Provisional features become modules | Planned |
 | [1.5](#15-ecosystem) | Ecosystem | Planned |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Later |
@@ -52,7 +52,8 @@ this order:
 5. **Scheduled tasks per site** (done): publishing, `cms:prune` and the link checker loop over the
    sites; site search filters by site. OG images and the content cache were already keyed by site.
 6. **Languages per site** (done): each site offers some of the app's languages, with its own default.
-7. **Sites in the admin:** create and edit sites and their host names, instead of SQL.
+7. **Sites in the admin** (done): admins create and edit sites, their host names, languages and media
+   sharing under System › Sites.
 
 **Done when:** two sites on one installation have their own editors, slugs, media and languages, and
 `tests/multi_site.rs` proves no screen or ID reaches across.

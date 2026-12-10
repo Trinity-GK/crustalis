@@ -69,6 +69,6 @@ Built (the foundation):
 - A site switcher (`PUT /admin/current-site`) listing the sites each person works on, when there are two or more. The admin opens on the site chosen last, or the first one they work on.
 - Tests (`tests/multi_site.rs`): host resolution and the default-site fallback; another site's pages can't be opened, saved, deleted, locked or copied by ID in the admin, and its menu links can't be changed or deleted; settings and menus differ per host; the API lists only its host's pages; only admins switch sites; and no code queries content outside `on_site()`.
 
-Remaining, in the order they should land:
+- Admin › System › Sites (admins only): add sites and change their name, key, host names, languages and whether they share the media library. Each host name belongs to one site; the default site also answers on every host no other site lists. Sites can't be deleted from the admin.
 
-1. Creating and editing sites in the admin (today: add a `sites` row with SQL or a seeder, with its host names as a JSON list).
+Nothing from the 1.2 plan remains.

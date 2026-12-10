@@ -362,6 +362,17 @@ fn admin(route: &mut Router) {
                 .get("/audit", admin::audit_logs::index)
                 .middleware(require_permission(Permission::AuditView));
 
+            // Admins only; the handlers check.
+            route.get("/sites", admin::sites::index);
+            route.get("/sites/create", admin::sites::create);
+            route
+                .post("/sites", admin::sites::store)
+                .middleware((require_password, precognitive));
+            route.get("/sites/{site}/edit", admin::sites::edit);
+            route
+                .put("/sites/{site}", admin::sites::update)
+                .middleware((require_password, precognitive));
+
             route
                 .middleware(require_permission(Permission::SystemManage))
                 .group(|route| {

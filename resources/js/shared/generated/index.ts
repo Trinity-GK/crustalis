@@ -96,6 +96,7 @@ export type * from './ShownField';
 export type * from './Site';
 export type * from './SiteChoice';
 export type * from './SiteConsent';
+export type * from './SiteDetails';
 export type * from './SiteMenus';
 export type * from './SiteRedirect';
 export type * from './SiteRole';
