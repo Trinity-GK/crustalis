@@ -1,3 +1,11 @@
 {
-    "Examples": "サンプル"
+    "Examples": "サンプル",
+    "Recipe": "レシピ",
+    "Recipes": "レシピ",
+    "Serves": "人数",
+    "View recipes": "レシピを閲覧",
+    "Create recipes": "レシピを作成",
+    "Edit recipes": "レシピを編集",
+    "Publish recipes": "レシピを公開",
+    "Delete recipes": "レシピを削除"
 }

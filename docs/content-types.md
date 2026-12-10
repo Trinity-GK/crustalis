@@ -44,8 +44,8 @@ goes through it, so posts appear in all of them at their own address.
 are cached in the content cache under the same keys; titles and descriptions are set on the server
 with `seo::describe`; the list page is cached per locale and page number.
 
-**Modules.** A module can declare a type the same way the core does, as a `ContentType` constant;
-wiring a `Module::content_types` hook is a small follow-up and needs no schema change.
+**Modules.** A module declares a type the same way the core does, as a `ContentType` constant, and
+lists it in `Module::content_types` (see [A module's own type](#a-modules-own-type)).
 
 ### What we gave up
 
@@ -77,7 +77,49 @@ wiring a `Module::content_types` hook is a small follow-up and needs no schema c
 
 The publish time is the post's date: the list is ordered by it and the detail page shows it.
 
-### Adding a type
+### A module's own type
+
+A module lists its types in the `content_types` hook. The examples module's recipes
+([modules/examples/src/lib.rs](../modules/examples/src/lib.rs)) are the model to copy:
+
+```rust
+pub const RECIPE: ContentType = ContentType::new(
+    "recipe",            // key: /admin/content/recipe, `pages.content_type`
+    "Recipe",            // singular and plural labels, translated through the module's catalogs
+    "Recipes",
+    "recipes",           // site prefix: /recipes, /recipes/{slug}, /{locale}/recipes/{slug}
+    "i-lucide-chef-hat", // sidebar icon, bundled at build time (the build scans modules' Rust for it)
+    [
+        Permission::Module("examples.recipes_view"),
+        Permission::Module("examples.recipes_create"),
+        Permission::Module("examples.recipes_edit"),
+        Permission::Module("examples.recipes_publish"),
+        Permission::Module("examples.recipes_delete"),
+    ],
+)
+.fields(&[Field { key: "serves", label: "Serves", kind: FieldKind::Text { max: 40 }, required: false }]);
+
+impl Module for Examples {
+    fn content_types(&self) -> &'static [ContentType] {
+        &[RECIPE]
+    }
+    // List the five permissions in `permissions` too, so the roles editor offers them.
+}
+```
+
+With the module switched on, the kernel does the rest:
+
+- **Admin:** the list and editor at `/admin/content/{key}`, and a sidebar entry for people who hold
+  the type's view permission (the shared prop `auth.content_types`).
+- **Site:** `/{prefix}` lists the newest 50 live items (`entries/Index`), `/{prefix}/{slug}` and
+  `/{locale}/{prefix}/{slug}` show one ([content_lists.rs](../src/http/handlers/content_lists.rs)).
+- Everything items share with pages: revisions, translations, tags, search, the sitemap, the calendar
+  and the content checks.
+
+Switched off, the module's items stay in the database with their type but leave the site (`404`,
+also at their `/pages/…` address) and the admin.
+
+### Adding a core type
 
 1. Add a `ContentType` constant to `src/support/content_types.rs` and list it in `ALL`.
 2. Add its five `Permission` variants.

@@ -68,6 +68,9 @@ pub async fn serve(auth: Auth<User>, kind: &ContentType, path: &str) -> laravel:
     if !auth.can(PagePolicy::view, &page).await? {
         return moved("", slug).await;
     }
+    if !content_types::is_served(content_types::of(&page)) {
+        laravel::abort!(404);
+    }
 
     if path != page.address() || content_types::of(&page).key != kind.key {
         return Ok(Redirect::to(page.url_in("", page.address()))

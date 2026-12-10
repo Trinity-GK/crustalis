@@ -432,7 +432,7 @@ fn internal_target(href: &str) -> Option<(&'static ContentType, String)> {
         return None;
     }
 
-    content_types::ALL
+    content_types::all()
         .into_iter()
         .find(|kind| kind.prefix == prefix)
         .map(|kind| (kind, address.to_owned()))

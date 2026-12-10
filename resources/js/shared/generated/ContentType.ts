@@ -5,4 +5,8 @@ export type ContentType = { key: string, singular: string, plural: string,
 /**
  * The first segment of an item's address: `/blog/{slug}`.
  */
-prefix: string, fields: Array<ContentField>, };
+prefix: string, 
+/**
+ * The admin sidebar's icon, such as `i-lucide-calendar`.
+ */
+icon: string, fields: Array<ContentField>, };

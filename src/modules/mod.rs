@@ -222,6 +222,14 @@ pub trait Module: Sync {
         &[]
     }
 
+    /// Content types the module adds (docs/content-types.md). Each is stored as pages are, gets an
+    /// admin list and editor at `/admin/content/{key}` and a sidebar entry for people who may view
+    /// it, and is served on the site at `/{prefix}`, `/{prefix}/{slug}` and
+    /// `/{locale}/{prefix}/{slug}`.
+    fn content_types(&self) -> &'static [crate::support::content_types::ContentType] {
+        &[]
+    }
+
     /// `user`'s own choice of whether to get notices of `kind` by `channel`, for the module that
     /// stores people's choices (the notifications module). `None` when it has none, and the kind's
     /// default applies. Only asked while the module is on.

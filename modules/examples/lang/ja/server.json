@@ -13,6 +13,14 @@
         "Tone": "トーン",
         "You may not send announcements to the public site.": "公開サイトにお知らせを送信する権限がありません。",
         "Replace it with the real text before publishing.": "公開する前に実際の文章に置き換えてください。",
-        "The body still has placeholder text (lorem ipsum).": "本文にダミーテキスト（lorem ipsum）が残っています。"
+        "The body still has placeholder text (lorem ipsum).": "本文にダミーテキスト（lorem ipsum）が残っています。",
+        "Recipe": "レシピ",
+        "Recipes": "レシピ",
+        "Serves": "人数",
+        "View recipes": "レシピを閲覧",
+        "Create recipes": "レシピを作成",
+        "Edit recipes": "レシピを編集",
+        "Publish recipes": "レシピを公開",
+        "Delete recipes": "レシピを削除"
     }
 }

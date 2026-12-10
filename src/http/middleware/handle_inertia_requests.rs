@@ -110,6 +110,10 @@ impl inertia::Middleware for HandleInertiaRequests {
                     manage_system: has(Permission::SystemManage),
                     manage_sites: user.as_ref().is_some_and(User::is_admin),
                 },
+                content_types: crate::support::content_types::from_modules()
+                    .into_iter()
+                    .filter(|kind| has(kind.permission(crate::support::content_types::Action::View)))
+                    .collect(),
                 user,
                 permissions,
             },
@@ -250,6 +254,8 @@ pub struct SharedAuth {
     user: Option<User>,
     permissions: Vec<&'static str>,
     can: Can,
+    /// The modules' content types this user may view, for the admin sidebar.
+    content_types: Vec<&'static crate::support::content_types::ContentType>,
 }
 
 /// What the signed-in user may do, for showing and hiding parts of the interface. The server

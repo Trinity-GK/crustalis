@@ -147,7 +147,7 @@ pub async fn calendar(
 
 async fn visible_types(user: &User) -> laravel::Result<Vec<&'static ContentType>> {
     let mut types = Vec::new();
-    for kind in content_types::ALL {
+    for kind in content_types::all() {
         if kind.allows(user, Action::View).await? {
             types.push(kind);
         }

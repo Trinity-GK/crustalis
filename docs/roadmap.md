@@ -70,7 +70,7 @@ Small features that make working together smoother, most of them building on not
   two people creating the *first* translation in a language at the same moment.
 - **Passkeys count as two-factor** (done) for staff when `REQUIRE_STAFF_2FA` is on, so an authenticator app
   becomes optional for people with a passkey.
-- **Content types from modules:** a hook to add a content type and its sidebar entry, instead of
+- **Content types from modules** (done): a hook to add a content type and its sidebar entry, instead of
   editing `AdminLayout.vue`.
 
 ## 1.4: provisional features become modules

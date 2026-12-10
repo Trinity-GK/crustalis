@@ -49,6 +49,8 @@ pub struct ContentType {
     pub plural: &'static str,
     /// The first segment of an item's address: `/blog/{slug}`.
     pub prefix: &'static str,
+    /// The admin sidebar's icon, such as `i-lucide-calendar`.
+    pub icon: &'static str,
     #[serde(skip)]
     #[ts(skip)]
     permissions: [Permission; 5],
@@ -60,6 +62,7 @@ pub const PAGE: ContentType = ContentType {
     singular: "Page",
     plural: "Pages",
     prefix: "pages",
+    icon: "i-lucide-file-text",
     permissions: [
         Permission::PagesView,
         Permission::PagesCreate,
@@ -75,6 +78,7 @@ pub const POST: ContentType = ContentType {
     singular: "Post",
     plural: "Posts",
     prefix: "blog",
+    icon: "i-lucide-newspaper",
     permissions: [
         Permission::PostsView,
         Permission::PostsCreate,
@@ -98,18 +102,77 @@ pub const POST: ContentType = ContentType {
     ],
 };
 
-pub const ALL: [&ContentType; 2] = [&PAGE, &POST];
+/// The core's own types. Modules add theirs with `Module::content_types`.
+pub const CORE: [&ContentType; 2] = [&PAGE, &POST];
 
-pub fn find(key: &str) -> Option<&'static ContentType> {
-    ALL.into_iter().find(|kind| kind.key == key)
+/// Every type the site serves: the core's, then each switched-on module's.
+pub fn all() -> Vec<&'static ContentType> {
+    CORE.into_iter().chain(from_modules()).collect()
 }
 
-/// The type of a stored item; rows from before types existed are pages.
+/// The switched-on modules' types, which the kernel gives their site addresses and sidebar entries.
+pub fn from_modules() -> Vec<&'static ContentType> {
+    crate::modules::enabled(&laravel::config())
+        .into_iter()
+        .flat_map(|module| module.content_types().iter())
+        .collect()
+}
+
+pub fn find(key: &str) -> Option<&'static ContentType> {
+    all().into_iter().find(|kind| kind.key == key)
+}
+
+/// Whether the site serves items of `kind`: not when it's a switched-off module's.
+pub fn is_served(kind: &ContentType) -> bool {
+    all().into_iter().any(|served| served.key == kind.key)
+}
+
+/// The type whose site addresses start with `/{prefix}`.
+pub fn by_prefix(prefix: &str) -> Option<&'static ContentType> {
+    all().into_iter().find(|kind| kind.prefix == prefix)
+}
+
+/// The type of a stored item; rows from before types existed are pages. A switched-off module's
+/// items keep their type (and so stay off the site) rather than turning into pages.
 pub fn of(page: &Page) -> &'static ContentType {
-    find(&page.content_type).unwrap_or(&PAGE)
+    CORE.into_iter()
+        .chain(
+            crate::modules::installed()
+                .iter()
+                .flat_map(|module| module.content_types().iter()),
+        )
+        .find(|kind| kind.key == page.content_type)
+        .unwrap_or(&PAGE)
 }
 
 impl ContentType {
+    /// A type, as modules declare theirs: each of the five permissions (view, create, edit,
+    /// publish, delete) is usually a `Permission::Module` the module also lists in
+    /// `Module::permissions`.
+    pub const fn new(
+        key: &'static str,
+        singular: &'static str,
+        plural: &'static str,
+        prefix: &'static str,
+        icon: &'static str,
+        permissions: [Permission; 5],
+    ) -> Self {
+        Self {
+            key,
+            singular,
+            plural,
+            prefix,
+            icon,
+            permissions,
+            fields: &[],
+        }
+    }
+
+    pub const fn fields(mut self, fields: &'static [Field]) -> Self {
+        self.fields = fields;
+        self
+    }
+
     pub fn permission(&self, action: Action) -> Permission {
         self.permissions[action as usize]
     }
