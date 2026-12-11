@@ -186,6 +186,18 @@ impl Module for Plugins {
         }))
     }
 
+    /// The page fields of the plugins on for this site, each under the plugin's id.
+    fn page_fields_now(&self) -> Vec<cms_kernel::modules::page_fields::Group> {
+        registry::here()
+            .iter()
+            .map(|active| cms_kernel::modules::page_fields::Group {
+                name: registry::intern(&active.plugin.manifest.id),
+                title: registry::translate(&active.plugin, &active.plugin.manifest.name),
+                fields: active.plugin.page_fields,
+            })
+            .collect()
+    }
+
     /// The sections of the plugins on for this site that show one under `page`, sanitized.
     fn page_section<'a>(&'a self, page: &'a cms_kernel::models::Page) -> SectionFuture<'a> {
         Box::pin(async move {

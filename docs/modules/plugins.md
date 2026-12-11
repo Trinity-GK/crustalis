@@ -44,7 +44,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `configure`, `routes`, `dashboard`, `page_section`, `personal_data`, `forget`, `permissions`, `tools`, `booted`, `permissions_now`, `block_now`, `is_block_now`, `content_checks`, `translations_now`, `translate_now`, `csp_now`, `props`, `shared_props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `configure`, `routes`, `dashboard`, `page_fields_now`, `page_section`, `personal_data`, `forget`, `permissions`, `tools`, `booted`, `permissions_now`, `block_now`, `is_block_now`, `content_checks`, `translations_now`, `translate_now`, `csp_now`, `props`, `shared_props`.
 
 ## Data
 

@@ -263,6 +263,13 @@ pub trait Module: Sync {
         &[]
     }
 
+    /// Groups of page fields added while the application runs, such as each plugin's: a name that
+    /// is stored and read like a module's (it mustn't be one), the form section's title, and the
+    /// fields. Asked whenever the page form, a save or the site needs them.
+    fn page_fields_now(&self) -> Vec<page_fields::Group> {
+        Vec::new()
+    }
+
     /// The data for the module's section under `page` on the site, which the module's
     /// `resources/js/site/PageSection.vue` gets as its `data` prop (comments, for example). `None`
     /// leaves it off that page. Asked on every view of a live page and never cached; the section

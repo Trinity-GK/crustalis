@@ -7,8 +7,8 @@
 //! let show_stars = fields.toggle("show_stars");
 //! ```
 //!
-//! Values of a module that's no longer installed, or of a field it no longer declares, stay in the
-//! table but are never read.
+//! Values of a module that's no longer installed, of a plugin that's off, or of a field no longer
+//! declared stay in the table but are never read, and restoring a revision leaves them alone.
 
 use std::collections::BTreeMap;
 
@@ -18,8 +18,8 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use super::settings::{ModuleSettings, SettingField};
-use super::{Module, installed, title};
+use super::settings::{ModuleSettings, Setting, SettingField};
+use super::{installed, title};
 
 /// One module's section of the page form.
 #[derive(Debug, Serialize, TS)]
@@ -33,20 +33,43 @@ pub struct PageFieldSection {
 /// What a module stores for a page: its name, the field's key and the accepted value.
 pub type Accepted = Vec<(&'static str, &'static str, String)>;
 
-fn with_fields() -> impl Iterator<Item = &'static dyn Module> {
-    installed()
-        .iter()
-        .copied()
-        .filter(|module| !module.page_fields().is_empty())
+/// One section of page fields: an installed module's, or a group a module adds while running.
+pub struct Group {
+    pub name: &'static str,
+    pub title: String,
+    pub fields: &'static [Setting],
 }
 
-/// The form's sections, one per installed module with page fields.
-pub fn sections() -> Vec<PageFieldSection> {
-    with_fields()
-        .map(|module| PageFieldSection {
-            module: module.name().to_owned(),
+/// Every group of page fields: the installed modules', then those added while running.
+fn groups() -> Vec<Group> {
+    let mut groups: Vec<Group> = installed()
+        .iter()
+        .filter(|module| !module.page_fields().is_empty())
+        .map(|module| Group {
+            name: module.name(),
             title: title(module.name()),
-            fields: module.page_fields().iter().map(|field| field.field()).collect(),
+            fields: module.page_fields(),
+        })
+        .collect();
+    for module in installed() {
+        groups.extend(
+            module
+                .page_fields_now()
+                .into_iter()
+                .filter(|group| !group.fields.is_empty()),
+        );
+    }
+    groups
+}
+
+/// The form's sections, one per group of page fields.
+pub fn sections() -> Vec<PageFieldSection> {
+    groups()
+        .into_iter()
+        .map(|group| PageFieldSection {
+            module: group.name.to_owned(),
+            title: group.title,
+            fields: group.fields.iter().map(|field| field.field()).collect(),
         })
         .collect()
 }
@@ -59,22 +82,22 @@ pub fn accept(sent: &Map<String, Value>) -> Result<Accepted, InvalidInput> {
     let mut accepted = Vec::new();
     let mut errors = InvalidInput::new();
 
-    for module in with_fields() {
-        let Some(values) = sent.get(module.name()) else {
+    for group in groups() {
+        let Some(values) = sent.get(group.name) else {
             continue;
         };
         let Some(values) = values.as_object() else {
-            errors.add(format!("fields.{}", module.name()), "This must be a group of fields.");
+            errors.add(format!("fields.{}", group.name), "This must be a group of fields.");
             continue;
         };
-        for field in module.page_fields() {
+        for field in group.fields {
             let Some(value) = values.get(field.key) else {
                 continue;
             };
             match field.accept(value) {
-                Ok(value) => accepted.push((module.name(), field.key, value)),
+                Ok(value) => accepted.push((group.name, field.key, value)),
                 Err(message) => {
-                    errors.add(format!("fields.{}.{}", module.name(), field.key), message);
+                    errors.add(format!("fields.{}.{}", group.name, field.key), message);
                 }
             }
         }
@@ -115,13 +138,14 @@ pub async fn all(page_id: u64) -> laravel::Result<BTreeMap<&'static str, ModuleS
         .get()
         .await?;
 
-    Ok(with_fields()
-        .map(|module| {
+    Ok(groups()
+        .into_iter()
+        .map(|group| {
             let stored = rows
                 .iter()
-                .filter(|row| row.module == module.name())
+                .filter(|row| row.module == group.name)
                 .map(|row| (row.key.as_str(), row.value.clone()));
-            (module.name(), ModuleSettings::new(module.page_fields(), stored))
+            (group.name, ModuleSettings::new(group.fields, stored))
         })
         .collect())
 }
@@ -181,21 +205,24 @@ pub fn encode(accepted: &Accepted) -> String {
 pub async fn restore(page_id: u64, json: &str, replace: bool) -> laravel::Result<()> {
     let kept: Map<String, Value> = serde_json::from_str(json).unwrap_or_default();
     let mut accepted = Vec::new();
-    for module in with_fields() {
-        let Some(Value::Object(values)) = kept.get(module.name()) else {
+    let groups = groups();
+    for group in &groups {
+        let Some(Value::Object(values)) = kept.get(group.name) else {
             continue;
         };
-        for field in module.page_fields() {
+        for field in group.fields {
             if let Some(Value::String(value)) = values.get(field.key)
                 && let Ok(value) = field.accept(&field.json(value))
             {
-                accepted.push((module.name(), field.key, value));
+                accepted.push((group.name, field.key, value));
             }
         }
     }
-    if replace {
+    // Only the groups declared now: a plugin switched off here, or a module removed, keeps its values.
+    if replace && !groups.is_empty() {
+        let names: Vec<&str> = groups.iter().map(|group| group.name).collect();
         db::table("page_fields")
-            .filter(db::col("page_id").eq(page_id))
+            .filter(db::col("page_id").eq(page_id) & db::col("module").is_in(names))
             .delete()
             .await?;
     }
