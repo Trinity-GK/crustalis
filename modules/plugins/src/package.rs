@@ -80,6 +80,39 @@ pub struct CodeDef {
     /// AI tools it offers through `plugins_call`.
     #[serde(default)]
     pub tools: Vec<ToolDef>,
+    /// Its admin screens, each a sidebar link to `/admin/plugins/{id}/screens{path}`.
+    #[serde(default)]
+    pub screens: Vec<ScreenDef>,
+    /// Whether it shows a card on the admin's overview, and to whom.
+    #[serde(default)]
+    pub dashboard: Option<CardDef>,
+}
+
+/// One of a plugin's admin screens: everything under its path, unless a longer one claims it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenDef {
+    /// Empty for `/admin/plugins/{id}/screens`, or `/events` and the like.
+    #[serde(default)]
+    pub path: String,
+    pub label: String,
+    #[serde(default)]
+    pub icon: Option<String>,
+    /// `settings` or `system` to file its sidebar link under that group.
+    #[serde(default)]
+    pub under: Option<String>,
+    /// Only staff with it may open the screen; without one, anyone who can open the admin.
+    #[serde(default)]
+    pub permission: Option<String>,
+}
+
+/// A plugin's overview card.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CardDef {
+    /// Only staff with it see the card.
+    #[serde(default)]
+    pub permission: Option<String>,
 }
 
 /// One AI tool a plugin's code answers.
@@ -541,14 +574,7 @@ pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>, has_code: bo
         let url_ok = (link.url.starts_with('/') && !link.url.starts_with("//") || link.url.starts_with("https://"))
             && link.url.len() <= 500
             && !link.url.chars().any(char::is_whitespace);
-        let icon_ok = link.icon.as_ref().is_none_or(|icon| {
-            icon.strip_prefix("i-lucide-").is_some_and(|name| {
-                !name.is_empty()
-                    && name
-                        .chars()
-                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-            })
-        });
+        let icon_ok = link.icon.as_deref().is_none_or(is_icon);
         let under_ok = link
             .under
             .as_deref()
@@ -558,7 +584,7 @@ pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>, has_code: bo
         });
         if !is_name(&link.label, 40) || !url_ok || !icon_ok || !under_ok || !permission_ok {
             return Err(format!(
-                "Sidebar link \"{}\" needs a label, a /path or https:// address, an i-lucide-… icon, \"settings\" or \"system\" to go under, and a permission that exists.",
+                "Sidebar link \"{}\" needs a label, a /path or https:// address, an icon from the content type icons, \"settings\" or \"system\" to go under, and a permission that exists.",
                 link.label
             ));
         }
@@ -661,9 +687,45 @@ fn check_code(manifest: &Manifest, code: &CodeDef) -> Result<(), String> {
             ));
         }
     }
+
+    let permission_ok = |key: &Option<String>| {
+        key.as_ref().is_none_or(|key| {
+            manifest.permissions.iter().any(|own| own.key == *key) || Permission::from_key(key).is_some()
+        })
+    };
+    if code.screens.len() > 10 {
+        return Err("A plugin can add at most 10 admin screens.".into());
+    }
+    for (index, screen) in code.screens.iter().enumerate() {
+        let path_ok = !screen.path.contains('?')
+            && crate::screen::path(&screen.path).is_ok()
+            && !code.screens[..index].iter().any(|other| other.path == screen.path);
+        let icon_ok = screen.icon.as_deref().is_none_or(is_icon);
+        let under_ok = screen
+            .under
+            .as_deref()
+            .is_none_or(|under| matches!(under, "settings" | "system"));
+        if !path_ok || !is_name(&screen.label, 40) || !icon_ok || !under_ok || !permission_ok(&screen.permission) {
+            return Err(format!(
+                "Admin screen \"{}\" needs a unique path such as /events (or empty), a label, an icon from the content type icons, \"settings\" or \"system\" to go under, and a permission that exists.",
+                screen.label
+            ));
+        }
+    }
+    if let Some(card) = &code.dashboard
+        && !permission_ok(&card.permission)
+    {
+        return Err("The dashboard card's permission doesn't exist.".into());
+    }
     Ok(())
 }
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// One of the icons every admin build bundles, the same as content types may use, since an icon
+/// the build didn't see would be fetched at runtime and blocked by the admin's CSP.
+fn is_icon(icon: &str) -> bool {
+    cms_kernel::support::content_model::ICONS.contains(&icon)
 }

@@ -32,5 +32,9 @@
     "Answers requests to": "リクエストに応答するアドレス",
     "Runs every hour": "毎時実行する",
     "Runs every day": "毎日実行する",
-    "AI tools": "AI ツール"
+    "AI tools": "AI ツール",
+    "Shows a card on the overview": "概要にカードを表示する",
+    "Admin screens": "管理画面",
+    "Open": "開く",
+    "Check the form and try again.": "フォームを確認して、もう一度お試しください。"
 }

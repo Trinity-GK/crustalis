@@ -167,6 +167,14 @@ function remove(): void {
                     <dd v-for="name in plugin.code.schedule" :key="name">
                         {{ name === 'hourly' ? t('Runs every hour') : t('Runs every day') }}
                     </dd>
+                    <dd v-if="plugin.code.dashboard">{{ t('Shows a card on the overview') }}</dd>
+                </div>
+                <div>
+                    <dt class="font-medium">{{ t('Admin screens') }}</dt>
+                    <dd v-if="plugin.code.screens.length === 0" class="text-muted">{{ t('None') }}</dd>
+                    <dd v-for="screen in plugin.code.screens" :key="screen.key">
+                        {{ screen.label }} <code class="text-xs">{{ screen.key }}</code>
+                    </dd>
                 </div>
                 <div>
                     <dt class="font-medium">{{ t('AI tools') }}</dt>

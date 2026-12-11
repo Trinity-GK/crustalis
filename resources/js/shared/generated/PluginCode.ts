@@ -12,4 +12,12 @@ capabilities: Array<string>, hosts: Array<string>,
 /**
  * Where its pages answer, such as `/plugins/reading-time/`, when it has any.
  */
-routes: string | null, checks: boolean, schedule: Array<string>, tools: Array<PluginLabelled>, };
+routes: string | null, checks: boolean, schedule: Array<string>, tools: Array<PluginLabelled>, 
+/**
+ * Its admin screens: the address of each, and its label.
+ */
+screens: Array<PluginLabelled>, 
+/**
+ * Whether it shows a card on the overview.
+ */
+dashboard: boolean, };

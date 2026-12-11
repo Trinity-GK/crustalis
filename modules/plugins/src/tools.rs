@@ -137,7 +137,10 @@ fn call(user: &User, input: Value) -> ToolFuture<'_> {
             .ok_or_else(|| laravel::abort_with(404, "The plugin has no code."))?;
 
         let arguments = input.arguments.unwrap_or_else(|| json!({})).to_string();
-        match code.call_tool(&active.caller, &tool.name, &arguments).await {
+        match code
+            .call_tool(&active.caller, crate::runtime::user(user), &tool.name, &arguments)
+            .await
+        {
             Some(Ok(answer)) => Ok(serde_json::from_str(&answer).unwrap_or(Value::String(answer))),
             Some(Err(message)) => Err(laravel::abort_with(422, message)),
             None => Err(laravel::abort_with(503, "The plugin couldn't answer.")),

@@ -93,7 +93,7 @@ PLUGINS_SIGNING_KEY=<secret> cargo run -- plugins:pack modules/plugins/examples/
 | `permissions` | Up to 20 of `{ "key": "<id>.<what>", "label": "…" }` |
 | `settings` | Up to 30 of `{ "key", "label", "help"?, "kind", "default"? }`. Kinds: `text` and `long_text` (with `max`), `toggle`, `number` (with `min` and `max`), `choice` (with `options`: `{ "value", "label" }`) |
 | `blocks` | Up to 20 of `{ "kind", "label", "example"? }`. The kind is the id or `<id>-<what>`, and its template is `blocks/<kind>.html` |
-| `nav` | Up to 10 sidebar links: `{ "label", "url", "icon"?, "permission"?, "under"? }`. The url is a path (`/…`) or an `https://` address, the icon an `i-lucide-…` name, and `under` is `settings` or `system` |
+| `nav` | Up to 10 sidebar links: `{ "label", "url", "icon"?, "permission"?, "under"? }`. The url is a path (`/…`) or an `https://` address, the icon one of the [content type icons](../../src/support/content_model.rs) (bundled with the admin, so nothing is fetched while it runs), and `under` is `settings` or `system` |
 | `csp` | `{ "img": [], "frame": [], "font": [], "connect": [] }`, up to 20 origins in all, each `https://host`, `https://host:port` or `https://*.domain.tld` |
 
 | `code` | What its `plugin.wasm` does and may use; see [Plugins with code](#plugins-with-code) |
@@ -160,21 +160,54 @@ Each part runs only if `plugin.json`'s `code` says so:
 | `"routes": true` | `handle-request` answers `GET /plugins/<id>`, `GET /plugins/<id>/…` and `POST /plugins/<id>/…` (with the site's CSRF check) with JSON, plain text or CSV |
 | `"tools": [...]` | `call-tool` answers the AI tools it lists: `{ "name", "description", "input"?, "permission"? }`, called through `plugins_call` |
 | `"schedule": ["hourly", "daily"]` | `on-schedule` runs at those times for each site it's on, on one server (`plugins:schedule hourly`) |
+| `"screens": [...]` | `admin-screen` draws its [admin screens](#admin-screens): `{ "path", "label", "icon"?, "under"?, "permission"? }`, each a sidebar link |
+| `"dashboard": { "permission"? }` | `dashboard-card` returns a card for the admin's overview, or none |
 
 And what it may use, each a `capabilities` entry the admin approves:
 
 | Capability | Gives |
 | --- | --- |
-| (always) | Logging, the current site, the time and its own settings |
+| (always) | Logging, the current site, the time, its own settings, and on admin screens, cards and AI tools the staff member using them |
 | `records` | Its own data on each site: text values by collection and key, up to 64 KB each. Removing the plugin deletes them |
 | `content` | Reading the site's published pages, posts and entries |
 | `http` | HTTPS requests to the `hosts` it lists, such as `api.example.com`, never to this server or a private network; responses up to 1 MB |
 
 While a block renders or a check runs, only the first row is available, so pages never wait on a plugin's requests.
 
+### Admin screens
+
+A plugin's screens live at `/admin/plugins/<id>/screens…`, behind the admin's sign-in and the screen's `permission`. Its code never sends HTML or script to the admin: it describes the screen as JSON and the admin draws it with its own components, showing everything as text. With the SDK:
+
+```rust
+use cms_plugin::ui::{Button, Field, Screen};
+use cms_plugin::{AdminAnswer, Request};
+
+fn admin_screen(request: Request) -> AdminAnswer {
+    match (request.method.as_str(), request.path.as_str()) {
+        ("POST", "/add") => AdminAnswer::redirect("", Some("Date added.")),
+        _ => AdminAnswer::screen(
+            &Screen::new("Countdowns")
+                .table(&["Title", "Date"], vec![vec!["Launch".into(), "2027-03-01".into()]], "No dates yet.")
+                .form("/add", "Add date", vec![Field::text("title", "Title").required(), Field::date("date", "Date")])
+                .buttons(vec![Button::post("Remove all", "/clear").confirm("Remove every date?").color("error")]),
+        ),
+    }
+}
+```
+
+| Section | Shows |
+| --- | --- |
+| `{ "type": "text", "text" }` | A paragraph |
+| `{ "type": "stats", "items": [{ "label", "value" }] }` | Figures side by side, up to 12 |
+| `{ "type": "table", "columns", "rows", "empty"? }` | Rows of text, up to 12 columns and 500 rows |
+| `{ "type": "form", "action", "submit", "fields" }` | Fields of kind `text`, `long_text`, `number`, `toggle`, `choice` (with `options`) or `date` |
+| `{ "type": "actions", "items": [{ "label", "action", "method"?, "confirm"?, "color"? }] }` | Buttons that post, or open another screen with `"method": "get"` |
+
+A form posts its values as a JSON object to its `action`, a path within the plugin's screens such as `/add`; a button posts with an empty body. The plugin answers a post with `redirect` (another screen and an optional message) or `invalid` (a message under each field it didn't accept). Anything else, or a screen the admin can't draw, shows an error instead. A card is a screen without forms; it links to the plugin's first screen when the person may open it.
+
 ### Limits on code
 
-- Each call runs in a fresh instance with up to 64 MB of memory and a fuel budget: a block or check about 50 million instructions (and 1 second), a page or AI tool 2 billion (5 seconds), a scheduled run 10 billion (60 seconds).
+- Each call runs in a fresh instance with up to 64 MB of memory and a fuel budget: a block or check about 50 million instructions (and 1 second), an overview card 200 million (2 seconds), a page, admin screen or AI tool 2 billion (5 seconds), a scheduled run 10 billion (60 seconds).
 - A call that fails, traps or runs out is logged; a block renders nothing, a check finds nothing, a page answers `503` and the page around it still renders.
 - A plugin's pages get the method, path, query, body and the `accept`, `accept-language`, `content-type`, `if-none-match` and `user-agent` headers: never cookies, sessions or credentials. HTML responses are refused (`502`), so a plugin's page can't run script on the site's origin.
 - Blocks are part of the cached page, so a block that shows the time (like the countdown) is as fresh as the page cache.

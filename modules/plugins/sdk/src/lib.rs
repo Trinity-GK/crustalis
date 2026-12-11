@@ -35,8 +35,8 @@ pub mod bindings {
     });
 }
 
-pub use bindings::cms::plugin::host::{HttpRequest, HttpResponse, Page, Site};
-pub use bindings::cms::plugin::types::{Draft, Problem, Request, Response, Severity};
+pub use bindings::cms::plugin::host::{HttpRequest, HttpResponse, Page, Site, User};
+pub use bindings::cms::plugin::types::{AdminAnswer, Draft, Problem, Request, Response, Severity};
 pub use serde_json;
 
 use bindings::cms::plugin::host;
@@ -62,6 +62,19 @@ pub trait Plugin {
     fn handle_request(request: Request) -> Response {
         let _ = request;
         Response::text(404, "Not found")
+    }
+
+    /// Answers its admin screens: a `GET` to `request.path` (after `/screens`, `/` for the first)
+    /// draws a screen, a `POST` from a form (its values as JSON, see [`Request::json`]) or a
+    /// button redirects or says which fields aren't valid.
+    fn admin_screen(request: Request) -> AdminAnswer {
+        let _ = request;
+        AdminAnswer::screen(&ui::Screen::new("Not found").text("This screen doesn't exist."))
+    }
+
+    /// Its card on the admin's overview, if it shows one now.
+    fn dashboard_card() -> Option<ui::Screen> {
+        None
     }
 
     /// Runs one of its AI tools with the arguments the assistant sent.
@@ -92,6 +105,14 @@ macro_rules! export {
 
                 fn handle_request(request: $crate::Request) -> $crate::Response {
                     <$plugin as $crate::Plugin>::handle_request(request)
+                }
+
+                fn admin_screen(request: $crate::Request) -> $crate::AdminAnswer {
+                    <$plugin as $crate::Plugin>::admin_screen(request)
+                }
+
+                fn dashboard_card() -> Option<String> {
+                    <$plugin as $crate::Plugin>::dashboard_card().map(|card| card.to_json())
                 }
 
                 fn call_tool(name: String, arguments: String) -> Result<String, String> {
@@ -143,6 +164,31 @@ impl Request {
     }
 }
 
+impl AdminAnswer {
+    /// Draws `screen`.
+    pub fn screen(screen: &ui::Screen) -> Self {
+        Self::Screen(screen.to_json())
+    }
+
+    /// Goes to another of its screens (`/events`, or `""` for the first), showing `message`.
+    pub fn redirect(path: &str, message: Option<&str>) -> Self {
+        Self::Redirect(bindings::cms::plugin::types::Redirect {
+            path: path.to_owned(),
+            message: message.map(str::to_owned),
+        })
+    }
+
+    /// Sends the form back with a message for each field that isn't valid, by its key.
+    pub fn invalid(fields: &[(&str, &str)]) -> Self {
+        Self::Invalid(
+            fields
+                .iter()
+                .map(|(key, message)| ((*key).to_owned(), (*message).to_owned()))
+                .collect(),
+        )
+    }
+}
+
 impl Problem {
     pub fn warning(rule: &str, message: &str, hint: &str) -> Self {
         Self {
@@ -190,6 +236,11 @@ pub fn site() -> Site {
 /// The time, in seconds since 1970 (UTC).
 pub fn now() -> u64 {
     host::now()
+}
+
+/// The staff member using its admin screens, its card or an AI tool; `None` elsewhere.
+pub fn current_user() -> Option<User> {
+    host::current_user()
 }
 
 /// One of the plugin's settings on this site, as `plugin.json` declares it: text as `String`, a
@@ -282,4 +333,176 @@ fn decode(text: &str) -> String {
         }
     }
     String::from_utf8_lossy(&decoded).into_owned()
+}
+
+/// Admin screens and overview cards, drawn by the admin with its own components. Text is always
+/// shown as text, never HTML.
+pub mod ui {
+    use serde_json::{Map, Value, json};
+
+    /// A screen (or card): a title and sections drawn in order.
+    #[derive(Debug, Clone)]
+    pub struct Screen {
+        title: String,
+        description: Option<String>,
+        sections: Vec<Value>,
+    }
+
+    impl Screen {
+        pub fn new(title: &str) -> Self {
+            Self {
+                title: title.to_owned(),
+                description: None,
+                sections: Vec::new(),
+            }
+        }
+
+        /// A line under the title.
+        pub fn description(mut self, text: &str) -> Self {
+            self.description = Some(text.to_owned());
+            self
+        }
+
+        /// A paragraph.
+        pub fn text(mut self, text: &str) -> Self {
+            self.sections.push(json!({ "type": "text", "text": text }));
+            self
+        }
+
+        /// Figures side by side, as label and value.
+        pub fn stats(mut self, items: &[(&str, String)]) -> Self {
+            let items: Vec<Value> = items
+                .iter()
+                .map(|(label, value)| json!({ "label": label, "value": value }))
+                .collect();
+            self.sections.push(json!({ "type": "stats", "items": items }));
+            self
+        }
+
+        /// Rows under column headings; `empty` shows instead of a table without rows.
+        pub fn table(mut self, columns: &[&str], rows: Vec<Vec<String>>, empty: &str) -> Self {
+            self.sections
+                .push(json!({ "type": "table", "columns": columns, "rows": rows, "empty": empty }));
+            self
+        }
+
+        /// A form posting its values, as a JSON object by key, to `action` (a path after
+        /// `/screens`, such as `/events`). Not on cards.
+        pub fn form(mut self, action: &str, submit: &str, fields: Vec<Field>) -> Self {
+            let fields: Vec<Value> = fields.into_iter().map(|field| Value::Object(field.0)).collect();
+            self.sections
+                .push(json!({ "type": "form", "action": action, "submit": submit, "fields": fields }));
+            self
+        }
+
+        /// A row of buttons.
+        pub fn buttons(mut self, buttons: Vec<Button>) -> Self {
+            let items: Vec<Value> = buttons.into_iter().map(|button| Value::Object(button.0)).collect();
+            self.sections.push(json!({ "type": "actions", "items": items }));
+            self
+        }
+
+        pub fn to_json(&self) -> String {
+            let mut screen = json!({ "title": self.title, "sections": self.sections });
+            if let Some(description) = &self.description {
+                screen["description"] = json!(description);
+            }
+            screen.to_string()
+        }
+    }
+
+    /// A form field.
+    #[derive(Debug, Clone)]
+    pub struct Field(Map<String, Value>);
+
+    impl Field {
+        fn new(kind: &str, key: &str, label: &str) -> Self {
+            let mut field = Map::new();
+            field.insert("kind".into(), json!(kind));
+            field.insert("key".into(), json!(key));
+            field.insert("label".into(), json!(label));
+            Self(field)
+        }
+
+        pub fn text(key: &str, label: &str) -> Self {
+            Self::new("text", key, label)
+        }
+
+        pub fn long_text(key: &str, label: &str) -> Self {
+            Self::new("long_text", key, label)
+        }
+
+        pub fn number(key: &str, label: &str) -> Self {
+            Self::new("number", key, label)
+        }
+
+        pub fn toggle(key: &str, label: &str) -> Self {
+            Self::new("toggle", key, label)
+        }
+
+        /// A date, sent as `YYYY-MM-DD`.
+        pub fn date(key: &str, label: &str) -> Self {
+            Self::new("date", key, label)
+        }
+
+        /// One of `options`, each a value and its label.
+        pub fn choice(key: &str, label: &str, options: &[(&str, &str)]) -> Self {
+            let mut field = Self::new("choice", key, label);
+            let options: Vec<Value> = options
+                .iter()
+                .map(|(value, label)| json!({ "value": value, "label": label }))
+                .collect();
+            field.0.insert("options".into(), Value::Array(options));
+            field
+        }
+
+        /// What the field holds when the form opens.
+        pub fn value(mut self, value: impl Into<Value>) -> Self {
+            self.0.insert("value".into(), value.into());
+            self
+        }
+
+        pub fn help(mut self, text: &str) -> Self {
+            self.0.insert("help".into(), json!(text));
+            self
+        }
+
+        pub fn required(mut self) -> Self {
+            self.0.insert("required".into(), json!(true));
+            self
+        }
+    }
+
+    /// A button: it posts to a path after `/screens`, or opens it.
+    #[derive(Debug, Clone)]
+    pub struct Button(Map<String, Value>);
+
+    impl Button {
+        /// Posts to `action`, whose answer redirects.
+        pub fn post(label: &str, action: &str) -> Self {
+            let mut button = Map::new();
+            button.insert("label".into(), json!(label));
+            button.insert("action".into(), json!(action));
+            Self(button)
+        }
+
+        /// Opens another of its screens.
+        pub fn link(label: &str, action: &str) -> Self {
+            let mut button = Self::post(label, action);
+            button.0.insert("method".into(), json!("get"));
+            button
+        }
+
+        /// Asks this before posting.
+        pub fn confirm(mut self, question: &str) -> Self {
+            self.0.insert("confirm".into(), json!(question));
+            self
+        }
+
+        /// `primary`, `neutral` or `error`.
+        pub fn color(mut self, color: &str) -> Self {
+            self.0.insert("color".into(), json!(color));
+            self
+        }
+    }
 }

@@ -12,6 +12,7 @@ pub mod models;
 pub mod package;
 pub mod registry;
 pub mod runtime;
+pub mod screen;
 pub mod site;
 pub mod template;
 pub mod tools;
@@ -25,8 +26,8 @@ use serde_json::{Value, json};
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
-use cms_kernel::models::Permission;
-use cms_kernel::modules::{Csp, Module, SectionFuture};
+use cms_kernel::models::{Permission, User};
+use cms_kernel::modules::{Card, Csp, Module, SectionFuture};
 use cms_kernel::support::blocks::Fields;
 use cms_kernel::support::content_checks::{Content, Problem};
 use cms_kernel::support::i18n::Bundle;
@@ -99,6 +100,20 @@ impl Module for Plugins {
             route.post("/plugins/{plugin}/{*path}", site::store);
         }
         if role.serves_admin() {
+            // A plugin's own screens: each checks its own permission (admin::plugin_screens).
+            route
+                .prefix("/admin/plugins/{plugin}/screens")
+                .middleware((
+                    Authenticate,
+                    require_permission(Permission::AdminAccess),
+                    require_verified_email,
+                    require_staff_two_factor,
+                ))
+                .group(|route| {
+                    route.get("/", admin::plugin_screens::index);
+                    route.get("/{*path}", admin::plugin_screens::show);
+                    route.post("/{*path}", admin::plugin_screens::store);
+                });
             route
                 .prefix("/admin/plugins")
                 .middleware((
@@ -124,6 +139,50 @@ impl Module for Plugins {
                         .middleware(precognitive);
                 });
         }
+    }
+
+    /// The overview cards of the plugins on for this site that show one to this person.
+    fn dashboard(&self, user: &User) -> Option<Card> {
+        let user = user.clone();
+        Some(Box::pin(async move {
+            let mut cards = Vec::new();
+            for active in registry::here() {
+                let (Some(code), Some(declared)) = (
+                    &active.plugin.code,
+                    active
+                        .plugin
+                        .manifest
+                        .code
+                        .as_ref()
+                        .and_then(|code| code.dashboard.as_ref()),
+                ) else {
+                    continue;
+                };
+                if !holds(&user, declared.permission.as_deref()).await? {
+                    continue;
+                }
+                let Some(json) = code.dashboard_card(&active.caller, runtime::user(&user)).await else {
+                    continue;
+                };
+                match screen::read(&json, false) {
+                    Ok(card) => {
+                        let manifest = &active.plugin.manifest;
+                        let first = manifest.code.as_ref().and_then(|code| code.screens.first());
+                        let link = match first {
+                            Some(first) if holds(&user, first.permission.as_deref()).await? => {
+                                Some(format!("/admin/plugins/{}/screens{}", manifest.id, first.path))
+                            }
+                            _ => None,
+                        };
+                        cards.push(json!({ "key": manifest.id, "link": link, "card": card }));
+                    }
+                    Err(error) => {
+                        tracing::warn!(plugin = active.plugin.manifest.id, %error, "plugin sent a card the admin can't draw")
+                    }
+                }
+            }
+            Ok((!cards.is_empty()).then(|| json!({ "cards": cards })))
+        }))
     }
 
     fn permissions(&self) -> &'static [(Permission, &'static str)] {
@@ -235,22 +294,46 @@ impl Module for Plugins {
             if bundle != Bundle::Admin {
                 return Ok(None);
             }
-            let links: Vec<Value> = registry::here()
-                .iter()
-                .flat_map(|active| {
-                    active.plugin.manifest.nav.iter().map(|link| {
-                        json!({
-                            "label": registry::translate(&active.plugin, &link.label),
-                            "to": link.url,
-                            "icon": link.icon.as_deref().unwrap_or("i-lucide-puzzle"),
-                            "permission": link.permission,
-                            "under": link.under,
-                        })
-                    })
-                })
-                .collect();
+            let mut links: Vec<Value> = Vec::new();
+            for active in registry::here() {
+                let manifest = &active.plugin.manifest;
+                for link in &manifest.nav {
+                    links.push(json!({
+                        "label": registry::translate(&active.plugin, &link.label),
+                        "to": link.url,
+                        "icon": link.icon.as_deref().unwrap_or("i-lucide-puzzle"),
+                        "permission": link.permission,
+                        "under": link.under,
+                    }));
+                }
+                let screens = manifest
+                    .code
+                    .as_ref()
+                    .map(|code| code.screens.as_slice())
+                    .unwrap_or_default();
+                for screen in screens.iter().filter(|_| active.plugin.code.is_some()) {
+                    links.push(json!({
+                        "label": registry::translate(&active.plugin, &screen.label),
+                        "to": format!("/admin/plugins/{}/screens{}", manifest.id, screen.path),
+                        "icon": screen.icon.as_deref().unwrap_or("i-lucide-puzzle"),
+                        "permission": screen.permission,
+                        "under": screen.under,
+                    }));
+                }
+            }
             Ok(Some(json!({ "links": links })))
         })
+    }
+}
+
+/// Whether `user` holds the permission a plugin names, if it names one.
+async fn holds(user: &User, key: Option<&str>) -> laravel::Result<bool> {
+    match key {
+        None => Ok(true),
+        Some(key) => match Permission::from_key(key) {
+            Some(permission) => user.can_do(permission).await,
+            None => Ok(false),
+        },
     }
 }
 

@@ -38,6 +38,8 @@ pub enum Budget {
     Request,
     /// A scheduled run on the worker.
     Background,
+    /// An overview card, one of several on a page.
+    Card,
 }
 
 impl Budget {
@@ -46,6 +48,7 @@ impl Budget {
             Self::Quick => 50_000_000,
             Self::Request => 2_000_000_000,
             Self::Background => 10_000_000_000,
+            Self::Card => 200_000_000,
         }
     }
 
@@ -54,6 +57,7 @@ impl Budget {
             Self::Quick => Duration::from_secs(1),
             Self::Request => Duration::from_secs(5),
             Self::Background => Duration::from_secs(60),
+            Self::Card => Duration::from_secs(2),
         }
     }
 }
@@ -112,6 +116,8 @@ pub struct Caller {
 pub struct State {
     caller: Arc<Caller>,
     site: u64,
+    /// The staff member, on admin screens, cards and AI tools.
+    user: Option<host::User>,
     /// While a block renders or a check runs, only the host functions that need no I/O answer.
     quick: bool,
     limits: StoreLimits,
@@ -133,11 +139,20 @@ impl State {
     }
 }
 
+/// Who's using the plugin, on its admin screens, its card and AI tools.
+pub fn user(user: &cms_kernel::models::User) -> host::User {
+    host::User {
+        id: user.id,
+        name: user.name.clone(),
+    }
+}
+
 impl Code {
-    fn store(&self, caller: &Arc<Caller>, budget: Budget) -> Option<Store<State>> {
+    fn store(&self, caller: &Arc<Caller>, budget: Budget, user: Option<host::User>) -> Option<Store<State>> {
         let state = State {
             caller: caller.clone(),
             site: sites::current_id(),
+            user,
             quick: budget == Budget::Quick,
             limits: StoreLimitsBuilder::new()
                 .memory_size(MEMORY_BYTES)
@@ -163,10 +178,11 @@ impl Code {
         &self,
         caller: &Arc<Caller>,
         budget: Budget,
+        user: Option<host::User>,
         what: &str,
         call: impl AsyncFnOnce(&Plugin, &mut Store<State>) -> wasmtime::Result<T>,
     ) -> Option<T> {
-        let mut store = self.store(caller, budget)?;
+        let mut store = self.store(caller, budget, user)?;
         let outcome = tokio::time::timeout(budget.time(), async {
             let plugin = self.0.instantiate_async(&mut store).await?;
             call(&plugin, &mut store).await
@@ -193,7 +209,7 @@ impl Code {
         what: &str,
         call: impl AsyncFnOnce(&Plugin, &mut Store<State>) -> wasmtime::Result<T>,
     ) -> Option<T> {
-        let mut store = self.store(caller, Budget::Quick)?;
+        let mut store = self.store(caller, Budget::Quick, None)?;
         let future = async {
             let plugin = self.0.instantiate_async(&mut store).await?;
             call(&plugin, &mut store).await
@@ -256,24 +272,54 @@ impl Code {
     }
 
     pub async fn handle_request(&self, caller: &Arc<Caller>, request: types::Request) -> Option<types::Response> {
-        self.run(caller, Budget::Request, "request", async |plugin, store| {
+        self.run(caller, Budget::Request, None, "request", async |plugin, store| {
             plugin.call_handle_request(store, &request).await
         })
         .await
     }
 
-    pub async fn call_tool(&self, caller: &Arc<Caller>, name: &str, arguments: &str) -> Option<Result<String, String>> {
-        self.run(caller, Budget::Request, "tool", async |plugin, store| {
+    pub async fn call_tool(
+        &self,
+        caller: &Arc<Caller>,
+        user: host::User,
+        name: &str,
+        arguments: &str,
+    ) -> Option<Result<String, String>> {
+        self.run(caller, Budget::Request, Some(user), "tool", async |plugin, store| {
             plugin.call_call_tool(store, name, arguments).await
         })
         .await
     }
 
     pub async fn on_schedule(&self, caller: &Arc<Caller>, name: &str) {
-        self.run(caller, Budget::Background, "schedule", async |plugin, store| {
+        self.run(caller, Budget::Background, None, "schedule", async |plugin, store| {
             plugin.call_on_schedule(store, name).await
         })
         .await;
+    }
+
+    pub async fn admin_screen(
+        &self,
+        caller: &Arc<Caller>,
+        user: host::User,
+        request: types::Request,
+    ) -> Option<types::AdminAnswer> {
+        self.run(
+            caller,
+            Budget::Request,
+            Some(user),
+            "admin screen",
+            async |plugin, store| plugin.call_admin_screen(store, &request).await,
+        )
+        .await
+    }
+
+    pub async fn dashboard_card(&self, caller: &Arc<Caller>, user: host::User) -> Option<String> {
+        self.run(caller, Budget::Card, Some(user), "card", async |plugin, store| {
+            plugin.call_dashboard_card(store).await
+        })
+        .await
+        .flatten()
     }
 }
 
@@ -317,6 +363,10 @@ impl host::Host for State {
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_secs())
+    }
+
+    async fn current_user(&mut self) -> Option<host::User> {
+        self.user.clone()
     }
 
     async fn setting(&mut self, key: String) -> Option<String> {
