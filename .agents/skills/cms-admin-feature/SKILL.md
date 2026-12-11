@@ -73,4 +73,8 @@ Add an `entry(t('Reports'), 'i-lucide-chart-bar', '/admin/reports', can.value.vi
 
 Cover: allowed role succeeds, missing permission gets 403, validation errors (`assert_invalid`), the audit entry, and the rule in `docs/business-rules.md` (add a rule ID and name the test after it). Staff users in tests: `User::factory().editor().with_two_factor().create().await?`.
 
+## 7. AI tools
+
+Whatever an editor can do on the new screen, an AI assistant connected through the mcp module should be able to do too, unless it handles credentials or sign-in. Put the work in one function with no HTTP types (`support::translating::save`, `menu_items::add`), which the handler and the tool both call. Then add a `Tool` (core: `src/tools/`; module: its `tools.rs`, listed in `Module::tools`) as [module-api.md](../../../docs/module-api.md#ai-tools) describes, list it in `docs/ai-assistants.md`, and test it with `app::tools::call`. A module that deliberately offers no tools goes under "Modules without tools" in that doc, with its reason; `mcp_19` checks.
+
 Then run `cms-verify`.

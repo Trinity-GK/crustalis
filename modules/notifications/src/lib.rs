@@ -8,6 +8,7 @@ pub mod admin;
 pub mod chat;
 pub mod delivery;
 pub mod models;
+pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::broadcast::Channels;
@@ -61,6 +62,10 @@ pub fn enabled() -> bool {
 impl Module for Notifications {
     fn name(&self) -> &'static str {
         "notifications"
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        tools::TOOLS
     }
 
     fn enabled(&self, config: &Config) -> bool {

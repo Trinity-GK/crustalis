@@ -25,14 +25,54 @@ The tools are listed in `tools/list`. Each assistant only gets the tools its per
 | `site_overview` | The site, content types, installed modules and what you may do | staff |
 | `content_list`, `content_get` | Find pages, posts and other types; read one with its fields, translations, pending changes and content checks | staff |
 | `content_create`, `content_update`, `content_trash` | Write and save content. A draft is the default; publishing follows the same rules and approvals as the editor | write, and the type's permissions |
+| `content_translate` | Add or replace a translation, with the type's text fields in that language | write, and the type's edit permission |
+| `content_revisions`, `content_restore` | An item's earlier versions (of the original or a translation), and putting one back | the type's view and edit permissions |
+| `changes_list`, `changes_get`, `changes_review` | Edits to live pages waiting for approval: publishers see and approve or reject everyone's, others see and withdraw their own | publishing, to approve |
+| `trash_list`, `trash_restore` | The trash, and taking an item out of it | the type's delete permission, to restore |
+| `tags_list` | The site's tags, most used first | staff |
 | `media_list`, `media_update` | The media library (for example images missing alt text), and alt text and captions | `media.manage` |
-| `menus_get` | The site's menus | `menus.manage` |
 | `users_list` | People and their roles | `users.manage` |
 | `audit_log` | Recent audit entries | `audit.view` |
 | `settings_get` | The site's settings | `settings.manage` |
 | `system_status` | Jobs, backups and module checks | `system.manage` |
 
-Modules add their own tools, such as comment moderation, form submissions, redirects, analytics, broken links, the content calendar, preview links and webhooks. Each module's tools are offered only while the module is switched on.
+Modules add their own, offered only while the module is switched on:
+
+| Module | Tools |
+| --- | --- |
+| analytics | `analytics_summary` |
+| calendar | `calendar_upcoming` |
+| comments | `comments_list`, `comments_moderate` |
+| consent | `consent_scripts_list` (read only: a person adds scripts that run for visitors) |
+| contact | `contact_messages_list` |
+| csp_reports | `csp_reports_list` |
+| forms | `forms_list`, `forms_submissions` |
+| link_checker | `broken_links_list` |
+| menus | `menus_get`, `menus_add_item`, `menus_remove_item` |
+| newsletter | `newsletter_overview`, `newsletter_campaign_draft` |
+| notifications | `notifications_list`, `notifications_mark_read` (your own) |
+| previews | `preview_link_create` |
+| redirects | `redirects_list`, `redirects_create`, `redirects_delete`, `redirects_not_found` |
+| webhooks | `webhooks_list` |
+
+### Modules without tools
+
+These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests`) holds every module in this repository to either offering tools or being listed here.
+
+| Module | Why |
+| --- | --- |
+| `api` | Its personal access tokens are credentials; an assistant never makes or sees them. |
+| `examples` | Demos for developers, off in production. |
+| `feeds` | Serves feeds of content the content tools already reach. |
+| `fonts` | One choice of fonts under Settings, which `settings_get` shows. |
+| `image_providers` | Configured in the environment, not the admin. |
+| `import` | Reads uploaded export files; `content_create` brings in content one item at a time. |
+| `magic_links` | Signing in. |
+| `mcp` | The connection itself. Its tokens are credentials. |
+| `og_images` | Drawn from each page automatically. |
+| `search` | The visitors' search; `content_list` searches for the assistant. |
+| `social_login` | Signing in. |
+| `web_app` | No content or settings of its own. |
 
 Everything an assistant changes is in the audit log as its person's action, marked `"via": "AI assistant (<name>)"`.
 

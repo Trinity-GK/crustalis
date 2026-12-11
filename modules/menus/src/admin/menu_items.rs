@@ -126,9 +126,18 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Form(input): Form<MenuItemInput>,
 ) -> laravel::Result<Redirect> {
-    let target = link(&input).await?;
-    let parent_id = parent(&input, None).await?;
-    let icon = icon(&input)?;
+    let item = add(&user, &input).await?;
+    inertia::flash("toast", "Menu item added.")?;
+
+    Ok(Redirect::to(format!("/admin/menus?menu={}", item.menu)))
+}
+
+/// Adds the item `input` describes at the end of its menu (or submenu), as `user`. The admin
+/// form and the AI tools both come through here.
+pub async fn add(user: &User, input: &MenuItemInput) -> laravel::Result<MenuItem> {
+    let target = link(input).await?;
+    let parent_id = parent(input, None).await?;
+    let icon = icon(input)?;
     let position = MenuItem::of(&input.menu)
         .await?
         .iter()
@@ -151,14 +160,13 @@ pub async fn store(
     .await?;
 
     changed(
-        &user,
+        user,
         "menu.item_added",
         format!("Added “{}” to the {}", item.label, menu_name(&item.menu)),
     )
     .await;
-    inertia::flash("toast", "Menu item added.")?;
 
-    Ok(Redirect::to(format!("/admin/menus?menu={}", item.menu)))
+    Ok(item)
 }
 
 pub async fn update(
@@ -218,18 +226,25 @@ pub async fn update(
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, item: MenuItem) -> laravel::Result<Redirect> {
+    let menu = remove(&user, item).await?;
+    inertia::flash("toast", "Menu item removed.")?;
+
+    Ok(Redirect::to(format!("/admin/menus?menu={menu}")))
+}
+
+/// Removes `item` (and its submenu) as `user`. Returns the menu it was in.
+pub async fn remove(user: &User, item: MenuItem) -> laravel::Result<String> {
     let (label, menu) = (item.label.clone(), item.menu.clone());
     item.delete().await?;
 
     changed(
-        &user,
+        user,
         "menu.item_removed",
         format!("Removed “{label}” from the {}", menu_name(&menu)),
     )
     .await;
-    inertia::flash("toast", "Menu item removed.")?;
 
-    Ok(Redirect::to(format!("/admin/menus?menu={menu}")))
+    Ok(menu)
 }
 
 /// Where the item links: a page that exists, or a safe URL.

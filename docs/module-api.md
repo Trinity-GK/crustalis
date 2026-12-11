@@ -127,3 +127,7 @@ Inside `run`:
 Errors reach the assistant as text (`tools::explain`). Validation errors name their fields, and a 403 or 404 says the thing isn't there or isn't allowed.
 
 Test tools by calling `cms_kernel::tools::call(&user, &laravel::config(), true, "reviews_list", json!({}))` in the module's `tests/mod.rs`.
+
+A tool does what an admin screen does, so they share the code: put the work in a function with no HTTP types, which the handler and the tool both call (the menus module's `menu_items::add` is an example), rather than repeating its checks in the tool.
+
+Every module in this repository offers tools, or is listed with its reason under "Modules without tools" in [ai-assistants.md](ai-assistants.md#modules-without-tools); a test checks. Modules fetched from elsewhere aren't held to it, but an assistant can only reach what their tools offer.

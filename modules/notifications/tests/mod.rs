@@ -541,3 +541,37 @@ async fn notifications_15_chosen_notices_are_posted_to_your_chat(app: Applicatio
 
     Ok(())
 }
+
+/// The assistant reads its person's notifications, never anyone else's, and marks them read.
+#[laravel::test]
+async fn notifications_tools_read_and_mark_your_own(_app: Application) -> laravel::Result<()> {
+    let me = staff_with(&["admin.access"]).await?;
+    let other = staff_with(&["admin.access"]).await?;
+    let first = create!(Notification::factory() { user_id: me.id }).await?;
+    create!(Notification::factory() { user_id: me.id }).await?;
+    create!(Notification::factory() { user_id: other.id }).await?;
+    let config = laravel::config();
+
+    let listed = app::tools::call(&me, &config, false, "notifications_list", json!({})).await.unwrap();
+    assert_eq!(listed["unread"], 2);
+    assert_eq!(listed["notifications"].as_array().unwrap().len(), 2);
+    assert_eq!(listed["notifications"][0]["text"], "A change to “About us” waits for review");
+
+    let marked = app::tools::call(&me, &config, true, "notifications_mark_read", json!({ "ids": [first.id] }))
+        .await
+        .unwrap();
+    assert_eq!(marked["marked_read"], 1);
+    let unread = app::tools::call(&me, &config, false, "notifications_list", json!({ "unread_only": true }))
+        .await
+        .unwrap();
+    assert_eq!(unread["notifications"].as_array().unwrap().len(), 1);
+
+    app::tools::call(&me, &config, true, "notifications_mark_read", json!({})).await.unwrap();
+    assert_eq!(
+        Notification::query().filter(Notification::read_at.is_null()).count().await?,
+        1,
+        "the other person's stays unread"
+    );
+
+    Ok(())
+}

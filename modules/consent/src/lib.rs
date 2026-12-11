@@ -8,6 +8,7 @@ pub mod admin;
 pub mod consent;
 pub mod models;
 pub mod site;
+pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
@@ -37,6 +38,10 @@ pub struct ConsentConfig {
 impl Module for Consent {
     fn name(&self) -> &'static str {
         "consent"
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        tools::TOOLS
     }
 
     fn enabled(&self, config: &Config) -> bool {

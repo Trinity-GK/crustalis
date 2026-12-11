@@ -4,6 +4,14 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- AI assistants (the mcp module) reach the editorial workflow and more modules. New core tools:
+  - `content_translate`;
+  - `content_revisions` and `content_restore`;
+  - `changes_list`, `changes_get` and `changes_review` (approve or reject waiting changes);
+  - `trash_list` and `trash_restore`;
+  - `tags_list`.
+  New module tools: `menus_add_item` and `menus_remove_item`, `csp_reports_list`, `notifications_list` and `notifications_mark_read`, and the read-only `consent_scripts_list`. Each goes through the same code as the admin screen. A test holds every module in this repository to offering tools or being listed, with its reason, in docs/ai-assistants.md.
+- **Upgrade notes:** saving translations, restoring revisions and from the trash, and approving or rejecting changes moved out of their handlers into `support::translating`, `editing::restore_revision`, `editing::untrash` and `support::reviewing`, for the admin and the tools to share.
 - Fields are kept in an item's history. Revisions keep a type's fields and a page's module fields, and restoring one brings them back. A writer's changes to module fields wait for approval with the rest of the page. Translations have their own text, long-text and Markdown fields. Items of other types now have language tabs in their editor, as pages do. Before this, their Translations button opened a page screen that refused them; restoring a revision did the same.
 - **Upgrade notes:** a migration adds `fields` and `module_fields` to `page_revisions` and `page_changes`, and `fields` to `page_translations`. `PageTranslation::save` takes the translation's fields (`Option<String>`) before `by`, and `Proposal` has `fields` and `module_fields`.
 - Content types have nine new field kinds next to text and date: long text, Markdown, number, yes/no, choice, media (one or many files from the library), a reference to other items (of chosen types), link and colour. Each has its input in the admin and its place on the item's page; media fields count as uses of the file (docs/content-types.md#field-kinds). The examples module's recipes use them all.

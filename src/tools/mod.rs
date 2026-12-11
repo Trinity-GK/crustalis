@@ -1,6 +1,7 @@
 //! Tools an AI assistant can call to work with the CMS, as the person who connected it. The mcp
-//! module serves them over the Model Context Protocol; the kernel adds the core's (content, media,
-//! menus, people, settings, the audit log, system status) and each switched-on module its own
+//! module serves them over the Model Context Protocol; the kernel adds the core's (content and its
+//! translations, revisions, approvals and trash; tags, media, people, settings, the audit log,
+//! system status) and each switched-on module its own
 //! (`Module::tools`).
 //!
 //! A tool does what the admin screens do, through the same code: the same permissions and
@@ -8,6 +9,7 @@
 //! Tools that change things are only offered to connections allowed to write.
 
 mod content;
+mod editorial;
 mod site;
 
 use std::future::Future;
@@ -73,7 +75,10 @@ impl Tool {
 
 /// The core's tools and every switched-on module's.
 pub fn all(config: &Config) -> Vec<&'static Tool> {
-    let core = content::TOOLS.iter().chain(site::TOOLS.iter());
+    let core = content::TOOLS
+        .iter()
+        .chain(editorial::TOOLS.iter())
+        .chain(site::TOOLS.iter());
     let from_modules = modules::enabled(config)
         .into_iter()
         .flat_map(|module| module.tools().iter());

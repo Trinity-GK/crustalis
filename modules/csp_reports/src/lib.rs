@@ -7,6 +7,7 @@
 pub mod admin;
 pub mod models;
 pub mod reports;
+pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
@@ -75,6 +76,10 @@ impl Module for CspReports {
 
     fn permissions(&self) -> &'static [(Permission, &'static str)] {
         &[(VIEW, "View Content-Security-Policy violation reports")]
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        tools::TOOLS
     }
 
     fn csp_reports(&self) -> Option<&'static str> {
