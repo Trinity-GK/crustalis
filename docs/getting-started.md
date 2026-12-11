@@ -19,7 +19,7 @@ npx github:michael-trinity/create-cms my-site
 By hand, that is:
 
 ```sh
-git clone https://github.com/michael-trinity/crustalis.git my-site
+git clone https://github.com/Trinity-GK/crustalis.git my-site
 cd my-site
 git remote rename origin upstream
 git remote set-url --push upstream DISABLED
