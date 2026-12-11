@@ -283,6 +283,29 @@ pub mod records {
     }
 }
 
+/// Records about one person, by user id (capability `records`). Keep anything about a person here,
+/// not in [`records`]: these go into their data export and are deleted with their account.
+pub mod user_records {
+    use super::host;
+
+    pub fn get(user: u64, collection: &str, key: &str) -> Result<Option<String>, String> {
+        host::user_record_get(user, collection, key)
+    }
+
+    pub fn put(user: u64, collection: &str, key: &str, value: &str) -> Result<(), String> {
+        host::user_record_put(user, collection, key, value)
+    }
+
+    pub fn delete(user: u64, collection: &str, key: &str) -> Result<(), String> {
+        host::user_record_delete(user, collection, key)
+    }
+
+    /// Up to `limit` (at most 100) records by key, those after `after` if given.
+    pub fn list(user: u64, collection: &str, after: Option<&str>, limit: u32) -> Result<Vec<(String, String)>, String> {
+        host::user_record_list(user, collection, after, limit)
+    }
+}
+
 /// Published pages, posts and entries of this site (capability `content`).
 pub mod content {
     use super::{Page, host};

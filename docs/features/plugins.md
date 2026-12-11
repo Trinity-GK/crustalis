@@ -169,7 +169,7 @@ And what it may use, each a `capabilities` entry the admin approves:
 | Capability | Gives |
 | --- | --- |
 | (always) | Logging, the current site, the time, its own settings, and on admin screens, cards and AI tools the staff member using them |
-| `records` | Its own data on each site: text values by collection and key, up to 64 KB each. Removing the plugin deletes them |
+| `records` | Its own data on each site: text values by collection and key, up to 64 KB each, site-wide or [about one person](#records-about-people). Removing the plugin deletes them |
 | `content` | Reading the site's published pages, posts and entries |
 | `http` | HTTPS requests to the `hosts` it lists, such as `api.example.com`, never to this server or a private network; responses up to 1 MB |
 
@@ -184,6 +184,22 @@ A plugin hears the events it lists, one queued call each, after the change is sa
 ```
 
 `page.went_live` comes when a page is published now or its scheduled time arrives; `page.updated` on every save, drafts included. An event isn't retried: a failure is logged like any other call. Read the page itself with `content::find` when it's live.
+
+### Records about people
+
+Anything a plugin keeps about a person goes in `user_records`, by their user id, rather than `records`: the CMS lists those records in the person's data export (Settings → Your data, under `plugins`) and deletes them with their account, so a plugin never has to handle either. The user must exist. The countdown example notes who added each date:
+
+```rust
+use cms_plugin::{current_user, records, user_records};
+
+records::put("dates", "launch", r#"{"title":"Launch","date":"2027-03-01"}"#)?;
+if let Some(user) = current_user() {
+    user_records::put(user.id, "added", "launch", "Launch")?;
+    let yours = user_records::list(user.id, "added", None, 100)?.len();
+}
+```
+
+They take the same collections, keys, sizes and listing as `records`, and live apart from them: `records::get("added", "launch")` doesn't see the one above.
 
 ### Admin screens
 
@@ -229,7 +245,7 @@ The module plugs into kernel hooks that answer while the application runs, rathe
 
 ## Limits
 
-- No page fields, admin screens, page sections, events, or writing content yet; they're planned for the rest of 1.7 ([roadmap](../roadmap.md)).
+- No page fields, page sections or writing content yet; they're planned for the rest of 1.7 ([roadmap](../roadmap.md)).
 - No `<head>` tags, top-level routes, middleware, SQL or migrations, by design ([design](../plugins.md)).
 - Templates can't use the core block's classes for other elements than theirs, or add classes of their own.
 - Each site that wants a plugin switches it on separately.

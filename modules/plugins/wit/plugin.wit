@@ -52,6 +52,14 @@ interface host {
     /// Up to `limit` (at most 100) records of a collection by key, those after `after` if given.
     record-list: func(collection: string, after: option<string>, limit: u32) -> result<list<tuple<string, string>>, string>;
 
+    /// Records about one person, by their user id, apart from the plugin's other records. They go
+    /// into that person's data export and are deleted with their account, so keep anything about a
+    /// person here. Needs `records`; the user must exist.
+    user-record-get: func(user: u64, collection: string, key: string) -> result<option<string>, string>;
+    user-record-put: func(user: u64, collection: string, key: string, value: string) -> result<_, string>;
+    user-record-delete: func(user: u64, collection: string, key: string) -> result<_, string>;
+    user-record-list: func(user: u64, collection: string, after: option<string>, limit: u32) -> result<list<tuple<string, string>>, string>;
+
     record http-request {
         method: string,
         url: string,

@@ -624,6 +624,14 @@ async fn plugins_10_plugin_code_stays_inside_its_limits(app: Application) -> lar
         .assert_redirect();
     app.get("/plugins/greedy/").await.assert_not_found();
 
+    // With `records`, it keeps notes only about people who have an account.
+    switch_on(&app, &admin, &plugin).await;
+    app.get("/plugins/greedy/about/0").await.assert_status(403).assert_see("no user 0");
+    app.get("/plugins/greedy/about/999999").await.assert_status(403).assert_see("no user 999999");
+    app.get(format!("/plugins/greedy/about/{}", admin.id)).await.assert_ok();
+    let note = app::modules::plugins::models::PluginRecord::query().first().await?.unwrap();
+    assert_eq!(note.user_id, admin.id);
+
     Ok(())
 }
 
@@ -711,7 +719,23 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
         .await
         .assert_inertia()
         .equals("screen.sections.1.rows.0.0", "Launch")
-        .equals("screen.sections.3.items.0.action", "/delete/launch");
+        .equals("screen.sections.3.items.0.action", "/delete/launch")
+        .equals("screen.sections.0.items.1.value", "1");
+
+    // Who added the date is a user record: it's in their data export and goes with their account.
+    let export = app
+        .get("/settings/account/export")
+        .acting_as(&admin)
+        .with_session(app::testing::sudo())
+        .await;
+    let data: serde_json::Value = serde_json::from_str(&export.text())?;
+    let added = &data["modules"]["plugins"][0];
+    assert_eq!((added["plugin"].as_str(), added["collection"].as_str()), (Some("countdown"), Some("added")));
+    assert_eq!((added["key"].as_str(), added["value"].as_str()), (Some("launch"), Some("Launch")));
+    app::modules::forget(&admin).await?;
+    let records = app::modules::plugins::models::PluginRecord::query().get().await?;
+    assert!(records.iter().all(|record| record.user_id == 0), "{records:?}");
+    assert!(records.iter().any(|record| record.key == "launch"));
     app.get("/admin")
         .acting_as(&admin)
         .await
