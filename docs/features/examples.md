@@ -15,11 +15,16 @@ The `examples` module is one small, working demo per feature, meant to be read n
 | Presence | A `usePresence` member list |
 | Forms with live validation | Precognition against one set of Rust rules |
 | Typed requests | `useHttp` with a response type generated from Rust, and typed routes |
+| Content modelling | Where the module's content features show up and how to try them: recipes, page fields, a content check, a block and an AI tool |
 | Interface building blocks | `PageMeta`, `PageActions`, `ClientOnly`, `LocalTime`, `t()`, `route()` |
 
 **Module settings.** **Admin → Settings → Examples** has **Introduction** (shown at the top of `/examples`) and **Recent pages to list** (1–10, default 3).
 
 **Page fields.** Every page form gets an **Examples** section with **Feature on the examples page**, **Subtitle** and **Tone**. `/examples` shows the subtitle and the featured flag of its recent pages.
+
+**Recipes.** A content type of the module's own, under **Admin → Recipes** and at `/recipes` on the site. Its fields use each kind once: serves (text), minutes (number), vegetarian (yes/no), difficulty (choice), photos (media), related recipes (references), source (link), card colour and tips (Markdown). Recipes can be translated in their editor's language tabs and keep revisions like pages. Five permissions (`examples.recipes_view` … `_delete`) decide who sees and edits them.
+
+**AI tool.** With the mcp module on, an assistant gets `examples_recipes_find`: recipes by cooking time and whether they're vegetarian.
 
 **Permission.** **Send example announcements to the public site** (`examples.announce`) lets staff send announcements from the Events demo to everyone on `/examples`.
 
@@ -38,13 +43,15 @@ What to read for each hook, all in [modules/examples/src/lib.rs](../../modules/e
 
 | Hook | Example |
 | --- | --- |
+| `content_types` | `RECIPE`: a type with one field of each kind ([Content types](../content-types.md#field-kinds)) |
+| `tools` | `examples_recipes_find` in [tools.rs](../../modules/examples/src/tools.rs): a read-only AI tool to copy from |
 | `settings` | `SETTINGS`: a long text and a number |
 | `page_fields` | `PAGE_FIELDS`: a toggle, a text and a choice |
 | `blocks` | A `testimonial` block |
 | `content_checks` | `examples-placeholder`: a warning for "lorem ipsum" left in a body |
 | `checks` | A warning when `EXAMPLES_ENABLED` is on without `APP_DEBUG` |
 | `channels` | A private `examples` channel and two presence channels for staff |
-| `permissions` | `examples.announce` |
+| `permissions` | `examples.announce` and the five recipe permissions |
 
 The block, written in a page body:
 
