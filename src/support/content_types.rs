@@ -50,9 +50,16 @@ pub enum FieldKind {
     Link,
     /// A colour, `#rrggbb`.
     Colour,
+    /// A list of up to `max` entries, each with its own values for `fields`, such as a recipe's
+    /// ingredients. Its fields can be of any kind but another group: groups don't nest.
+    Group {
+        #[ts(as = "Vec<Field>")]
+        fields: &'static [Field],
+        max: usize,
+    },
 }
 
-#[derive(Clone, Copy, Debug, Serialize, TS)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(export, rename = "ContentField")]
 pub struct Field {
     pub key: &'static str,
@@ -255,23 +262,10 @@ impl ContentType {
         }
 
         for field in self.fields {
+            let value = input.get(field.key).unwrap_or(&Value::Null);
             let name = format!("fields.{}", field.key);
-            match accept(field, input.get(field.key).unwrap_or(&Value::Null)) {
-                Ok(None) if field.required => {
-                    errors.add(name, message(field, "Fill in the :field.", &[]));
-                }
-                Ok(None) => {}
-                Ok(Some(value)) => match exists(field, &value, own_id).await? {
-                    Ok(()) => {
-                        values.insert(field.key.to_owned(), value);
-                    }
-                    Err(problem) => {
-                        errors.add(name, problem);
-                    }
-                },
-                Err(problem) => {
-                    errors.add(name, problem);
-                }
+            if let Some(value) = check_field(field, value, own_id, field.required, &name, &mut errors).await? {
+                values.insert(field.key.to_owned(), value);
             }
         }
 
@@ -297,20 +291,22 @@ impl ContentType {
             .collect()
     }
 
-    /// The fields a translation has its own copy of: text, long text and Markdown. The others
+    /// The fields a translation has its own copy of: text, long text and Markdown, and groups
+    /// with any of those (a translation has the whole group, so its entries can differ). The others
     /// (numbers, dates, files, references…) are the same in every language.
     pub fn translatable(&self) -> impl Iterator<Item = &'static Field> {
         self.fields.iter().filter(|field| {
-            matches!(
-                field.kind,
-                FieldKind::Text { .. } | FieldKind::LongText { .. } | FieldKind::Markdown { .. }
-            )
+            is_text(field.kind)
+                || match field.kind {
+                    FieldKind::Group { fields, .. } => fields.iter().any(|field| is_text(field.kind)),
+                    _ => false,
+                }
         })
     }
 
     /// Checks a translation's fields like `check`, but only the translatable ones, and none is
     /// required (a missing translation falls back to the original's value).
-    pub fn check_translation(&self, input: &Map<String, Value>) -> laravel::Result<Option<String>> {
+    pub async fn check_translation(&self, input: &Map<String, Value>, own_id: u64) -> laravel::Result<Option<String>> {
         let mut errors = InvalidInput::new();
         let mut values = Map::new();
 
@@ -320,14 +316,10 @@ impl ContentType {
             }
         }
         for field in self.translatable() {
-            match accept(field, input.get(field.key).unwrap_or(&Value::Null)) {
-                Ok(Some(value)) => {
-                    values.insert(field.key.to_owned(), value);
-                }
-                Ok(None) => {}
-                Err(problem) => {
-                    errors.add(format!("fields.{}", field.key), problem);
-                }
+            let value = input.get(field.key).unwrap_or(&Value::Null);
+            let name = format!("fields.{}", field.key);
+            if let Some(value) = check_field(field, value, Some(own_id), false, &name, &mut errors).await? {
+                values.insert(field.key.to_owned(), value);
             }
         }
 
@@ -357,12 +349,146 @@ impl ContentType {
     /// The media-library files the item's fields use, for "where is this file used".
     pub fn media_ids(&self, page: &Page) -> Vec<u64> {
         let values = self.values(page);
-        self.fields
-            .iter()
-            .filter(|field| matches!(field.kind, FieldKind::Media { .. }))
-            .filter_map(|field| values.get(field.key))
-            .flat_map(ids)
+        leaves(self.fields, &values)
+            .into_iter()
+            .filter(|(field, _)| matches!(field.kind, FieldKind::Media { .. }))
+            .flat_map(|(_, value)| ids(value))
             .collect()
+    }
+}
+
+fn is_text(kind: FieldKind) -> bool {
+    matches!(
+        kind,
+        FieldKind::Text { .. } | FieldKind::LongText { .. } | FieldKind::Markdown { .. }
+    )
+}
+
+/// Every stored value with the field it belongs to, a group's entries' values included.
+fn leaves<'a>(fields: &'static [Field], values: &'a BTreeMap<String, Value>) -> Vec<(&'static Field, &'a Value)> {
+    let mut found = Vec::new();
+    for field in fields {
+        let Some(value) = values.get(field.key) else { continue };
+        match field.kind {
+            FieldKind::Group { fields: inner, .. } => {
+                for row in value.as_array().into_iter().flatten().filter_map(Value::as_object) {
+                    for sub in inner {
+                        if let Some(value) = row.get(sub.key) {
+                            found.push((sub, value));
+                        }
+                    }
+                }
+            }
+            _ => found.push((field, value)),
+        }
+    }
+    found
+}
+
+/// Checks one submitted value against its field, adding what's wrong to `errors` under `name`:
+/// the value to store, or `None` when it's empty or wrong. A group's entries are checked field by
+/// field, each error under `name.<entry>.<field>`; entries left blank are dropped.
+async fn check_field(
+    field: &Field,
+    value: &Value,
+    own_id: Option<u64>,
+    required: bool,
+    name: &str,
+    errors: &mut InvalidInput,
+) -> laravel::Result<Option<Value>> {
+    let FieldKind::Group { fields, max } = field.kind else {
+        return check_leaf(field, value, own_id, required, name, errors).await;
+    };
+
+    let rows = match value {
+        Value::Null => Vec::new(),
+        Value::Array(rows) => rows.clone(),
+        _ => {
+            errors.add(name, message(field, "The :field must be a list of entries.", &[]));
+            return Ok(None);
+        }
+    };
+    if rows.len() > max {
+        errors.add(
+            name,
+            message(field, "The :field takes at most :max.", &[("max", &max.to_string())]),
+        );
+        return Ok(None);
+    }
+
+    let mut kept = Vec::new();
+    for (index, row) in rows.iter().enumerate() {
+        let entry = format!("{name}.{index}");
+        let Some(row) = row.as_object() else {
+            errors.add(
+                entry,
+                message(field, "Each entry of the :field must be a group of fields.", &[]),
+            );
+            continue;
+        };
+        for key in row.keys() {
+            if !fields.iter().any(|sub| sub.key == key) {
+                errors.add(format!("{entry}.{key}"), "This field is not part of this content type.");
+            }
+        }
+        // A blank entry (an empty row left in the form) is dropped rather than refused.
+        let blank = fields
+            .iter()
+            .all(|sub| accept(sub, row.get(sub.key).unwrap_or(&Value::Null)) == Ok(None));
+        if blank {
+            continue;
+        }
+        let mut values = Map::new();
+        for sub in fields {
+            if matches!(sub.kind, FieldKind::Group { .. }) {
+                errors.add(format!("{entry}.{}", sub.key), "Groups can't hold other groups.");
+                continue;
+            }
+            let value = row.get(sub.key).unwrap_or(&Value::Null);
+            let sub_name = format!("{entry}.{}", sub.key);
+            if let Some(value) = check_leaf(sub, value, own_id, sub.required, &sub_name, errors).await? {
+                values.insert(sub.key.to_owned(), value);
+            }
+        }
+        kept.push(Value::Object(values));
+    }
+
+    if kept.is_empty() {
+        if required {
+            errors.add(name, message(field, "Fill in the :field.", &[]));
+        }
+        return Ok(None);
+    }
+    Ok(Some(Value::Array(kept)))
+}
+
+/// `check_field` for a field that isn't a group.
+async fn check_leaf(
+    field: &Field,
+    value: &Value,
+    own_id: Option<u64>,
+    required: bool,
+    name: &str,
+    errors: &mut InvalidInput,
+) -> laravel::Result<Option<Value>> {
+    match accept(field, value) {
+        Ok(None) => {
+            if required {
+                errors.add(name, message(field, "Fill in the :field.", &[]));
+            }
+            Ok(None)
+        }
+        Ok(Some(value)) => match exists(field, &value, own_id).await? {
+            Ok(()) => Ok(Some(value)),
+            Err(problem) => {
+                errors.add(name, problem);
+                Ok(None)
+            }
+        },
+        Err(problem) => {
+            errors.add(name, problem);
+            Ok(None)
+        }
     }
 }
 
@@ -498,6 +624,8 @@ fn accept(field: &Field, value: &Value) -> Result<Option<Value>, String> {
             }
             _ => wrong("The :field must be a colour like #1e40af."),
         },
+        // Checked entry by entry in `check_field`.
+        FieldKind::Group { .. } => wrong("The :field must be a list of entries."),
     }
 }
 
@@ -581,8 +709,7 @@ pub struct ItemPreview {
 impl ContentType {
     pub async fn previews(&self, values: &BTreeMap<String, Value>) -> laravel::Result<Previews> {
         let (mut media, mut items) = (Vec::new(), Vec::new());
-        for field in self.fields {
-            let Some(value) = values.get(field.key) else { continue };
+        for (field, value) in leaves(self.fields, values) {
             match field.kind {
                 FieldKind::Media { .. } => media.extend(ids(value)),
                 FieldKind::Reference { .. } => items.extend(ids(value)),

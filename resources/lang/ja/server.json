@@ -426,6 +426,9 @@
         "The :field names a file that isn't in the media library.": ":fieldにメディアライブラリにないファイルが含まれています。",
         "The :field can't name the item itself.": ":fieldにこの項目自身は指定できません。",
         "The :field names something that can't be chosen here.": ":fieldにここでは選べない項目が含まれています。",
+        "The :field must be a list of entries.": ":fieldは項目のリストで指定してください。",
+        "Each entry of the :field must be a group of fields.": ":fieldの各項目はフィールドのまとまりで指定してください。",
+        "Groups can't hold other groups.": "グループの中にグループは入れられません。",
         "Byline": "執筆者",
         "Last reviewed": "最終確認日"
     },

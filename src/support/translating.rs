@@ -60,7 +60,9 @@ pub async fn save(
     if slug_taken {
         invalid!(slug => "The slug has already been taken.");
     }
-    let fields = content_types::of(page).check_translation(&translation.fields)?;
+    let fields = content_types::of(page)
+        .check_translation(&translation.fields, page.id)
+        .await?;
 
     if user.can(PagePolicy::edits_need_approval, page).await? {
         PageChange::propose(

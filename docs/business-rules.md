@@ -252,6 +252,8 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **TYPE-4** Live posts appear in the sitemap (with `/blog`), site search and the feed, at their own address.
 - **TYPE-5** Creating, saving and trashing an item is recorded in the audit log. Someone who can't publish a type can save drafts of it but can't change a live item.
 - **TYPE-6** Items of other types only go through their own screens (`/admin/content/<type>`): the pages screens answer `404` for them, so a role's page permissions can't edit, publish, copy or delete a post.
+- **TYPE-7** Every field kind is checked, stored as typed JSON and shown on the site. Fields are kept in revisions and restored with them; text fields have their own copy in each translation, and the other kinds are shared.
+- **TYPE-8** A group field holds at most its `max` entries, each checked field by field with errors under `fields.<group>.<entry>.<field>`. Blank entries are dropped, groups don't nest, and a translation replaces the whole list.
 
 ## Search
 

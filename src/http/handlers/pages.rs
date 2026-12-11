@@ -177,32 +177,11 @@ async fn shown_fields(page: &CmsPage) -> laravel::Result<Vec<ShownField>> {
 
     for field in kind.fields {
         let Some(value) = values.get(field.key) else { continue };
-        let (name, value) = match field.kind {
-            FieldKind::Markdown { .. } => (
-                "markdown",
-                value.as_str().map(|text| markdown::to_safe_html(text).into()),
-            ),
-            FieldKind::Choice { options } => (
-                "choice",
-                options
-                    .iter()
-                    .find(|(option, _)| Some(*option) == value.as_str())
-                    .map(|(_, label)| crate::support::i18n::trans(label).into()),
-            ),
-            FieldKind::Toggle => (
-                "toggle",
-                (value == &serde_json::Value::Bool(true)).then_some(value.clone()),
-            ),
-            FieldKind::Number { .. } => ("number", value.is_i64().then_some(value.clone())),
-            FieldKind::Media { .. } => ("media", shown_files(&content_types::ids(value)).await?),
-            FieldKind::Reference { .. } => ("reference", shown_items(&content_types::ids(value)).await?),
-            FieldKind::Text { .. } => ("text", value.is_string().then_some(value.clone())),
-            FieldKind::LongText { .. } => ("long_text", value.is_string().then_some(value.clone())),
-            FieldKind::Date => ("date", value.is_string().then_some(value.clone())),
-            FieldKind::Link => ("link", value.is_string().then_some(value.clone())),
-            FieldKind::Colour => ("colour", value.is_string().then_some(value.clone())),
+        let shown_value = match field.kind {
+            FieldKind::Group { fields, .. } => shown_group(fields, value).await?,
+            _ => shown_value(field, value).await?,
         };
-        if let Some(value) = value {
+        if let Some((name, value)) = shown_value {
             shown.push(ShownField {
                 key: field.key.to_owned(),
                 label: field.label.to_owned(),
@@ -212,6 +191,71 @@ async fn shown_fields(page: &CmsPage) -> laravel::Result<Vec<ShownField>> {
         }
     }
     Ok(shown)
+}
+
+/// A group's entries, each as the list of its fields that have something to show; `None` when no
+/// entry has.
+async fn shown_group(
+    fields: &'static [content_types::Field],
+    value: &serde_json::Value,
+) -> laravel::Result<Option<(&'static str, serde_json::Value)>> {
+    let mut rows = Vec::new();
+    for row in value.as_array().into_iter().flatten().filter_map(|row| row.as_object()) {
+        let mut shown = Vec::new();
+        for field in fields {
+            let Some(value) = row.get(field.key) else { continue };
+            if let Some((name, value)) = shown_value(field, value).await? {
+                shown.push(ShownField {
+                    key: field.key.to_owned(),
+                    label: field.label.to_owned(),
+                    kind: name.to_owned(),
+                    value,
+                });
+            }
+        }
+        if !shown.is_empty() {
+            rows.push(shown);
+        }
+    }
+    Ok((!rows.is_empty())
+        .then(|| serde_json::to_value(rows))
+        .transpose()?
+        .map(|rows| ("group", rows)))
+}
+
+/// One value as the site shows it, by its field's kind; `None` when there's nothing to show.
+async fn shown_value(
+    field: &content_types::Field,
+    value: &serde_json::Value,
+) -> laravel::Result<Option<(&'static str, serde_json::Value)>> {
+    let (name, value) = match field.kind {
+        FieldKind::Markdown { .. } => (
+            "markdown",
+            value.as_str().map(|text| markdown::to_safe_html(text).into()),
+        ),
+        FieldKind::Choice { options } => (
+            "choice",
+            options
+                .iter()
+                .find(|(option, _)| Some(*option) == value.as_str())
+                .map(|(_, label)| crate::support::i18n::trans(label).into()),
+        ),
+        FieldKind::Toggle => (
+            "toggle",
+            (value == &serde_json::Value::Bool(true)).then_some(value.clone()),
+        ),
+        FieldKind::Number { .. } => ("number", value.is_i64().then_some(value.clone())),
+        FieldKind::Media { .. } => ("media", shown_files(&content_types::ids(value)).await?),
+        FieldKind::Reference { .. } => ("reference", shown_items(&content_types::ids(value)).await?),
+        FieldKind::Text { .. } => ("text", value.is_string().then_some(value.clone())),
+        FieldKind::LongText { .. } => ("long_text", value.is_string().then_some(value.clone())),
+        FieldKind::Date => ("date", value.is_string().then_some(value.clone())),
+        FieldKind::Link => ("link", value.is_string().then_some(value.clone())),
+        FieldKind::Colour => ("colour", value.is_string().then_some(value.clone())),
+        // Groups don't nest; a group is shown by `shown_group`.
+        FieldKind::Group { .. } => ("group", None),
+    };
+    Ok(value.map(|value| (name, value)))
 }
 
 /// The files, in the order the field lists them; `None` when none of them is left.

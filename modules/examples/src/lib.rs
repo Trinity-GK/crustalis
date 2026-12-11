@@ -67,6 +67,18 @@ pub const RECIPE: ContentType = ContentType::new(
     ContentField::new("source", "Source", FieldKind::Link),
     ContentField::new("colour", "Card colour", FieldKind::Colour),
     ContentField::new("tips", "Tips", FieldKind::Markdown { max: 5000 }),
+    ContentField::new(
+        "ingredients",
+        "Ingredients",
+        FieldKind::Group {
+            fields: &[
+                ContentField::new("amount", "Amount", FieldKind::Text { max: 40 }),
+                ContentField::new("ingredient", "Ingredient", FieldKind::Text { max: 120 }).required(),
+                ContentField::new("optional", "Can be left out", FieldKind::Toggle),
+            ],
+            max: 50,
+        },
+    ),
 ]);
 
 const CONTENT_TYPES: &[ContentType] = &[RECIPE];

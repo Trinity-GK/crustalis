@@ -20,6 +20,7 @@ const kinds = [
     ['Link', 'Source'],
     ['Colour', 'Card colour'],
     ['Markdown', 'Tips'],
+    ['Group', 'Ingredients'],
 ];
 </script>
 

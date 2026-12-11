@@ -22,7 +22,7 @@ The `examples` module is one small, working demo per feature, meant to be read n
 
 **Page fields.** Every page form gets an **Examples** section with **Feature on the examples page**, **Subtitle** and **Tone**. `/examples` shows the subtitle and the featured flag of its recent pages.
 
-**Recipes.** A content type of the module's own, under **Admin → Recipes** and at `/recipes` on the site. Its fields use each kind once: serves (text), minutes (number), vegetarian (yes/no), difficulty (choice), photos (media), related recipes (references), source (link), card colour and tips (Markdown). Recipes can be translated in their editor's language tabs and keep revisions like pages. Five permissions (`examples.recipes_view` … `_delete`) decide who sees and edits them.
+**Recipes.** A content type of the module's own, under **Admin → Recipes** and at `/recipes` on the site. Its fields use each kind once: serves (text), minutes (number), vegetarian (yes/no), difficulty (choice), photos (media), related recipes (references), source (link), card colour and tips (Markdown), and ingredients, a group whose entries each have an amount, an ingredient and whether it can be left out. Recipes can be translated in their editor's language tabs and keep revisions like pages. Five permissions (`examples.recipes_view` … `_delete`) decide who sees and edits them.
 
 **AI tool.** With the mcp module on, an assistant gets `examples_recipes_find`: recipes by cooking time and whether they're vegetarian.
 
