@@ -118,7 +118,7 @@ fn environment(config: &Config, settings: &ErrorReportingConfig) -> String {
 }
 
 pub fn release() -> String {
-    format!("laravel-rust-cms@{}", env!("CARGO_PKG_VERSION"))
+    format!("crustalis@{}", env!("CARGO_PKG_VERSION"))
 }
 
 pub fn browser(config: &Config) -> Option<BrowserReporting> {

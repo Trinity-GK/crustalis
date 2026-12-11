@@ -23,7 +23,7 @@ x-app: &app
         context: .
         target: runtime
     # APP_IMAGE in compose.env: a prebuilt image (npm run images:push) to pull instead of building.
-    image: ${APP_IMAGE:-laravel-rust-cms:latest}
+    image: ${APP_IMAGE:-crustalis:latest}
     restart: unless-stopped
     # Everything in compose.env reaches the app (module switches, backups, Sentry, schedules...);
     # the values below are derived for the containers and win over it.
@@ -213,7 +213,7 @@ services:
         build:
             context: .
             dockerfile: docker/ssr.Dockerfile
-        image: ${SSR_IMAGE:-laravel-rust-cms-ssr:latest}
+        image: ${SSR_IMAGE:-crustalis-ssr:latest}
         restart: unless-stopped
 
     admin:

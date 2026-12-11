@@ -30,7 +30,7 @@ const exe = process.platform === 'win32' ? '.exe' : '';
 let binary = process.env.E2E_BINARY;
 if (!binary) {
     run('cargo', ['build', '--quiet', '--target-dir', 'target/e2e']);
-    binary = `target/e2e/debug/laravel-rust-cms${exe}`;
+    binary = `target/e2e/debug/crustalis${exe}`;
 }
 
 // Everything the two services share goes through the one database (cache and sessions too), the

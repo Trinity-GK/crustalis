@@ -97,7 +97,7 @@ scraper = "0.29.0"
 
 # The site: the kernel plus the modules listed in cms.modules.json (build.rs wires them up).
 [package]
-name = "laravel-rust-cms"
+name = "crustalis"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -110,7 +110,7 @@ name = "app"
 path = "app/lib.rs"
 
 [[bin]]
-name = "laravel-rust-cms"
+name = "crustalis"
 path = "app/main.rs"
 
 [dependencies]
