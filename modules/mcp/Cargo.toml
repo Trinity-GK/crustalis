@@ -1,6 +1,6 @@
 [package]
 name = "cms-module-mcp"
-description = "Lets AI assistants (Claude and other MCP clients) work with the CMS as you: an MCP server with OAuth sign-in and personal tokens."
+description = "Lets AI assistants (MCP clients) work with the CMS as you: an MCP server with OAuth sign-in and personal tokens."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

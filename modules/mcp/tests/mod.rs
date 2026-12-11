@@ -13,7 +13,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 const VERIFIER: &str = "a-long-enough-verifier-of-at-least-forty-three-characters";
-const REDIRECT: &str = "https://claude.ai/api/mcp/auth_callback";
+const REDIRECT: &str = "https://assistant.example/api/mcp/auth_callback";
 const PASSWORD: &str = "Correct-Horse-42";
 
 async fn admin() -> laravel::Result<User> {
@@ -25,7 +25,7 @@ async fn token(user: &User, write: bool) -> laravel::Result<String> {
     let connection = create!(McpConnection {
         user_id: user.id,
         site_id: 1,
-        name: "Claude Code",
+        name: "Desk Assistant",
         scopes: tokens::normalize(if write { tokens::WRITE } else { tokens::READ }),
     })
     .await?;
@@ -56,7 +56,7 @@ fn challenge(verifier: &str) -> String {
 
 async fn register(app: &Application) -> String {
     app.post("/api/oauth/register")
-        .json(json!({ "client_name": "Claude", "redirect_uris": [REDIRECT] }))
+        .json(json!({ "client_name": "Assistant", "redirect_uris": [REDIRECT] }))
         .await
         .assert_status(201)
         .json()["client_id"]
@@ -83,7 +83,7 @@ async fn approve(app: &Application, user: &User, client_id: &str, write: bool) -
     decision["approve"] = json!(true);
     decision["write"] = json!(write);
     let response = app.post("/oauth/authorize").acting_as(user).json(decision).await;
-    response.assert_redirect_contains("https://claude.ai/api/mcp/auth_callback?code=");
+    response.assert_redirect_contains("https://assistant.example/api/mcp/auth_callback?code=");
     let location = url::Url::parse(response.header("location").unwrap()).unwrap();
     let query: std::collections::HashMap<_, _> = location.query_pairs().into_owned().collect();
     assert_eq!(query["state"], "xyz");
@@ -133,11 +133,11 @@ async fn mcp_2_an_assistant_works_with_the_cms_as_its_person(app: Application) -
         &app,
         &token,
         "tools/call",
-        json!({ "name": "content_create", "arguments": { "type": "page", "title": "From Claude", "body": "Hello" } }),
+        json!({ "name": "content_create", "arguments": { "type": "page", "title": "From an assistant", "body": "Hello" } }),
     )
     .await;
     assert_eq!(created["result"]["isError"], false, "{created}");
-    let page = Page::first_where(Page::title.eq("From Claude")).await?.expect("the page was created");
+    let page = Page::first_where(Page::title.eq("From an assistant")).await?.expect("the page was created");
     assert_eq!(page.status, app::models::PageStatus::Draft);
 
     let entry = AuditLog::query()
@@ -146,7 +146,7 @@ async fn mcp_2_an_assistant_works_with_the_cms_as_its_person(app: Application) -
         .first()
         .await?
         .expect("the change was audited");
-    assert_eq!(entry.properties.unwrap()["via"], "AI assistant (Claude Code)");
+    assert_eq!(entry.properties.unwrap()["via"], "AI assistant (Desk Assistant)");
 
     Ok(())
 }
@@ -196,7 +196,7 @@ async fn mcp_5_staff_create_and_revoke_personal_tokens(app: Application) -> lara
     app.post("/settings/ai-assistants")
         .acting_as(&admin)
         .with_session(sudo())
-        .json(json!({ "name": "Claude Code", "write": true, "expires_in_days": 30 }))
+        .json(json!({ "name": "Desk Assistant", "write": true, "expires_in_days": 30 }))
         .await
         .assert_redirect();
     let connection = McpConnection::first_where(McpConnection::user_id.eq(admin.id))
@@ -239,8 +239,8 @@ async fn mcp_6_apps_sign_in_with_oauth_and_pkce(app: Application) -> laravel::Re
         .await
         .assert_inertia()
         .component("mcp/Authorize")
-        .equals("app", "Claude")
-        .equals("returnsTo", "claude.ai")
+        .equals("app", "Assistant")
+        .equals("returnsTo", "assistant.example")
         .equals("wantsWrite", true);
 
     let code = approve(&app, &admin, &client_id, false).await;

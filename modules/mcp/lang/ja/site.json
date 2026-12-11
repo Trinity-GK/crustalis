@@ -11,11 +11,8 @@
     "Connect": "接続",
     "Disconnect “:name”? It stops working immediately.": "「:name」の接続を解除しますか？すぐに使えなくなります。",
     "AI assistants": "AI アシスタント",
-    "Let Claude and other AI assistants (MCP clients) work in the CMS as you.": "Claude などの AI アシスタント（MCP クライアント）が、あなたとして CMS で作業できるようにします。",
     "Only staff can connect AI assistants.": "AI アシスタントを接続できるのはスタッフだけです。",
     "Connect an assistant": "アシスタントを接続",
-    "Add this address as a custom connector (in Claude: Settings → Connectors). You sign in here and choose whether it may make changes.": "このアドレスをカスタムコネクタとして追加してください（Claude では 設定 → コネクタ）。ここでサインインし、変更を許可するかどうかを選びます。",
-    "For Claude Code:": "Claude Code の場合:",
     "Create a token": "トークンを作成",
     "For assistants that can't sign in themselves.": "自分でサインインできないアシスタント向けです。",
     "App": "アプリ",
@@ -23,5 +20,8 @@
     "Reads and makes changes": "閲覧と変更",
     "Reads only": "閲覧のみ",
     "Disconnect": "接続を解除",
-    "No assistants connected.": "接続されているアシスタントはありません。"
+    "No assistants connected.": "接続されているアシスタントはありません。",
+    "Let AI assistants (MCP clients) work in the CMS as you.": "AI アシスタント（MCP クライアント）が、あなたとして CMS で作業できるようにします。",
+    "Add this address as a custom connector (or MCP server) in your assistant. You sign in here and choose whether it may make changes.": "このアドレスをアシスタントのカスタムコネクタ（または MCP サーバー）として追加してください。ここでサインインし、変更を許可するかどうかを選びます。",
+    "Send it as this header:": "次のヘッダーとして送信してください:"
 }

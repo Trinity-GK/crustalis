@@ -10,7 +10,7 @@ use crate::support::request_info;
 const VIA: &str = "audit.via";
 
 /// Marks everything recorded for the rest of the request as done through `channel`, such as
-/// "AI assistant (Claude)": each entry gets `"via": channel` in its properties.
+/// "AI assistant (Desk Assistant)": each entry gets `"via": channel` in its properties.
 pub fn via(channel: impl Into<String>) {
     laravel::context::add(VIA, channel.into());
 }

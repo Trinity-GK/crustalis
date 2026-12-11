@@ -1,23 +1,23 @@
 # AI assistants (MCP)
 
-The `mcp` module lets Claude and other AI assistants work in the CMS as the person who connected them. It is a [Model Context Protocol](https://modelcontextprotocol.io) server at `/api/mcp` on the site's address. An assistant can find and draft content, fix alt text, read the audit log, moderate comments and more, through the same permission checks, publishing rules and approvals as the admin.
+The `mcp` module lets AI assistants (MCP clients) work in the CMS as the person who connected them. It is a [Model Context Protocol](https://modelcontextprotocol.io) server at `/api/mcp` on the site's address. An assistant can find and draft content, fix alt text, read the audit log, moderate comments and more, through the same permission checks, publishing rules and approvals as the admin.
 
 ## In the admin
 
 Connections are made on the public site, in your account: **Settings → AI assistants** (`/settings/ai-assistants`). Only staff (people with `admin.access`) can connect an assistant.
 
-**Connect Claude (claude.ai, Desktop, mobile)**
+**Connect an assistant that signs in**
 
 1. Under **Connect an assistant**, press **Copy** next to the server's address, such as `https://example.com/api/mcp`.
-2. In Claude, add it as a custom connector (Settings → Connectors).
-3. Claude opens the CMS's sign-in. Sign in as usual, with your two-factor code.
+2. In the assistant, add it as a custom connector (or MCP server).
+3. The assistant opens the CMS's sign-in. Sign in as usual, with your two-factor code.
 4. The consent screen asks **Connect <app>?** and says where you'll return to. Tick **Allow changes (otherwise it may only read)** if the assistant may write, then press **Connect**.
 
 **Make a personal token** (for clients that can't sign in themselves)
 
 1. Under **Create a token**, give it a **Name**, tick **Allow changes** if it may write, and set **Expires after (days)** (1 to 365).
 2. Press **Create token** and confirm your password if asked.
-3. Copy the token from **Copy your new token now**: it isn't shown again. The **For Claude Code:** line has the command with the token filled in.
+3. Copy the token from **Copy your new token now**: it isn't shown again. The **Send it as this header:** line has the `Authorization` header with the token filled in.
 
 Each connection is listed as **App** or **Token**, with **Reads only** or **Reads and makes changes**, when it was last used and when it expires. **Disconnect** ends it at once.
 
@@ -35,10 +35,10 @@ The module adds no permission: an assistant gets the tools its person's permissi
 
 ## For developers
 
-**Claude Code with a personal token:**
+**A client with a personal token:** most MCP clients take a server entry like this:
 
-```sh
-claude mcp add --transport http cms https://example.com/api/mcp --header "Authorization: Bearer cms_mcp_p_…"
+```json
+{ "mcpServers": { "cms": { "type": "http", "url": "https://example.com/api/mcp", "headers": { "Authorization": "Bearer cms_mcp_p_…" } } } }
 ```
 
 **Any client, by hand.** The endpoint takes one JSON-RPC message per `POST`:
@@ -52,7 +52,7 @@ curl https://example.com/api/mcp \
 curl https://example.com/api/mcp \
   -H "Authorization: Bearer cms_mcp_p_…" \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"content_create","arguments":{"type":"page","title":"From Claude","body":"Hello"}}}'
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"content_create","arguments":{"type":"page","title":"From an assistant","body":"Hello"}}}'
 ```
 
 A tool's failure comes back as a result with `"isError": true`, its message saying what went wrong. Batches (a JSON array) are refused; notifications get `202`. The server speaks protocol versions `2025-06-18`, `2025-03-26` and `2024-11-05`.

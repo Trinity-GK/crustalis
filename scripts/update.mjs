@@ -27,7 +27,7 @@ if (git('status', '--porcelain').trim() !== '') {
 if (!git('remote').split('\n').includes('upstream')) {
     stop(
         'There is no `upstream` remote. Add the CMS as one:\n' +
-            'git remote add upstream https://github.com/michael-trinity/laravel-rust-cms.git\n' +
+            'git remote add upstream https://github.com/Trinity-GK/crustalis.git\n' +
             'git remote set-url --push upstream DISABLED',
     );
 }

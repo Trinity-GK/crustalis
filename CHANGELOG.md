@@ -196,7 +196,7 @@ The first release. The module API is stable from this release: see [docs/module-
 
 - Deploy setups in `deploy/`: one server with automatic HTTPS (Compose plus Caddy, for EC2, Lightsail, Hetzner and the like), Railway, a Render Blueprint, and Fly.io. [docs/deployment.md](docs/deployment.md#choosing-a-host) compares them, with an ECS recipe for managed AWS.
 
-- The `mcp` module: Claude and other AI assistants can work in the CMS as the person who connected them, through an MCP server at `/api/mcp`. Apps sign in with OAuth 2.1 (dynamic registration, PKCE, a consent screen), or with a personal token from Settings → AI assistants, and either may be read-only. The kernel offers tools for content, media, menus, people, settings, the audit log and system status, and modules add their own through the new `Module::tools` hook ([docs/ai-assistants.md](docs/ai-assistants.md), [docs/module-api.md](docs/module-api.md#ai-tools)).
+- The `mcp` module: AI assistants (MCP clients) can work in the CMS as the person who connected them, through an MCP server at `/api/mcp`. Apps sign in with OAuth 2.1 (dynamic registration, PKCE, a consent screen), or with a personal token from Settings → AI assistants, and either may be read-only. The kernel offers tools for content, media, menus, people, settings, the audit log and system status, and modules add their own through the new `Module::tools` hook ([docs/ai-assistants.md](docs/ai-assistants.md), [docs/module-api.md](docs/module-api.md#ai-tools)).
 - Saving content is one service (`support::editing`) shared by the page and entry editors and the AI tools.
 - Audit entries recorded while an assistant works carry `"via"` in their properties.
 - Content types: posts are kept with pages but have their own permissions (`posts.*`), screens under Admin → Content and a blog at `/blog` with a feed (see docs/content-types.md).
@@ -273,11 +273,11 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/michael-trinity/crustalis/compare/v1.6.0...main
-[1.6.0]: https://github.com/michael-trinity/crustalis/compare/v1.5.0...v1.6.0
-[1.5.0]: https://github.com/michael-trinity/crustalis/compare/v1.4.0...v1.5.0
-[1.4.0]: https://github.com/michael-trinity/crustalis/compare/v1.3.0...v1.4.0
-[1.3.0]: https://github.com/michael-trinity/crustalis/compare/v1.2.0...v1.3.0
-[1.2.0]: https://github.com/michael-trinity/crustalis/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/michael-trinity/crustalis/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/michael-trinity/crustalis/releases/tag/v1.0.0
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v1.6.0...main
+[1.6.0]: https://github.com/Trinity-GK/crustalis/compare/v1.5.0...v1.6.0
+[1.5.0]: https://github.com/Trinity-GK/crustalis/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/Trinity-GK/crustalis/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/Trinity-GK/crustalis/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/Trinity-GK/crustalis/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/Trinity-GK/crustalis/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/Trinity-GK/crustalis/releases/tag/v1.0.0

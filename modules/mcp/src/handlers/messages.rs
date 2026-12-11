@@ -14,7 +14,7 @@ use cms_kernel::tools;
 /// The protocol versions this server speaks, newest first.
 const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
-/// Per connection, after the route's per-address limit: apps such as claude.ai call from shared
+/// Per connection, after the route's per-address limit: hosted assistants call from shared
 /// addresses, so each person's assistant gets its own allowance.
 const PER_CONNECTION: Limit = Limit::per_minute(120);
 

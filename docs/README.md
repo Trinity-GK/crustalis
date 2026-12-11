@@ -10,7 +10,7 @@ Crustalis is a CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, s
 | [Content](content.md) | Pages, revisions, approvals, translations, trash, Markdown, media, page cache |
 | [Content types](content-types.md) | Posts and other types besides pages: the design, and adding a type |
 | [Users and security](users-and-security.md) | Sign-in, 2FA, roles and permissions, sudo mode, audit log, API tokens, headers |
-| [AI assistants](ai-assistants.md) | Connecting Claude and other MCP clients, the tools they get, OAuth and tokens |
+| [AI assistants](ai-assistants.md) | Connecting AI assistants (MCP clients), the tools they get, OAuth and tokens |
 | [Frontend](frontend.md) | The two bundles, layouts, typed props and routes, forms, Nuxt-style helpers |
 | [Languages](languages.md) | Interface translations, server messages, translated pages |
 | [Realtime](realtime.md) | WebSockets with Reverb and Echo, live props, presence, whispers |
@@ -30,6 +30,6 @@ Crustalis is a CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, s
 | [Plugins (design)](plugins.md) | Plugins admins install at runtime: declarative ones now ([guide](features/plugins.md)), sandboxed WebAssembly ones planned for 1.7 |
 | [The module plan](module-plan.md) | The design behind the module system that took the CMS to 1.0 |
 
-AI coding assistants: `AGENTS.md` (read by Claude Code via `CLAUDE.md`, and by other agents) points to skills in `.agents/skills/`. The `cms-*` skills teach this app's conventions and recipes; the others cover the framework.
+AI coding assistants: `AGENTS.md` (read by coding agents) points to skills in `.agents/skills/`. The `cms-*` skills teach this app's conventions and recipes; the others cover the framework.
 
 Framework docs for the installed version live in `~/.cargo/registry/src/*/laravel-rust-0.2.0/docs`.

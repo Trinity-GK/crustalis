@@ -59,7 +59,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`import`](modules/import.md) | Imports pages, posts and media from a WordPress export or Markdown files. | [Import](features/import.md) |
 | [`link_checker`](modules/link_checker.md) | Finds broken links in published pages, daily or on demand, under Admin → Broken links. | [Broken links](features/link-checker.md) |
 | [`magic_links`](modules/magic_links.md) | Signing in with a one-time link by email, offered on the site's and the admin's login pages. | [Magic links](features/magic-links.md) |
-| [`mcp`](modules/mcp.md) | Lets AI assistants (Claude and other MCP clients) work with the CMS as you: an MCP server with OAuth sign-in and personal tokens. | [AI assistants (MCP)](features/mcp.md) |
+| [`mcp`](modules/mcp.md) | Lets AI assistants (MCP clients) work with the CMS as you: an MCP server with OAuth sign-in and personal tokens. | [AI assistants (MCP)](features/mcp.md) |
 | [`menus`](modules/menus.md) | The site's main and footer menus, with a label per language and submenus, edited under Admin → Menus. | [Menus](features/menus.md) |
 | [`newsletter`](modules/newsletter.md) | A newsletter: double opt-in sign-up, campaigns written in Markdown and sent in batches, and CSV import and export. | [Newsletter](features/newsletter.md) |
 | [`notifications`](modules/notifications.md) | Notifications for staff and members: in the admin under a live bell, by email, and each person's choice per kind. | [Notifications](notifications.md) |

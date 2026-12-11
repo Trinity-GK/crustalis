@@ -1,6 +1,6 @@
 # Crustalis
 
-Crustalis is a CMS built on Laravel for Rust, Inertia and Vue 3 ([github.com/michael-trinity/crustalis](https://github.com/michael-trinity/crustalis)), deployed as **two services from one image**:
+Crustalis is a CMS built on Laravel for Rust, Inertia and Vue 3 ([github.com/Trinity-GK/crustalis](https://github.com/Trinity-GK/crustalis)), deployed as **two services from one image**:
 
 | Service | `APP_ROLE` | Serves | Frontend |
 | --- | --- | --- | --- |
@@ -196,7 +196,7 @@ Crustalis runs on [Laravel for Rust](https://laravel.com/rust/docs): routing, In
 
 ## Security vulnerabilities
 
-Please report vulnerabilities privately through [a security advisory](https://github.com/michael-trinity/crustalis/security/advisories/new) rather than a public issue. [Users and security](docs/users-and-security.md) describes how the CMS protects sites.
+Please report vulnerabilities privately through [a security advisory](https://github.com/Trinity-GK/crustalis/security/advisories/new) rather than a public issue. [Users and security](docs/users-and-security.md) describes how the CMS protects sites.
 
 ## License
 
