@@ -1,12 +1,11 @@
 //! The installed plugins as this application last loaded them, and what the ones switched on for
-//! the current site add. Each application keeps its own copy (`Module::configure`); the module's
-//! middleware reloads it when it's older than [`POLL_SECONDS`], so a plugin switched on in the
-//! admin reaches every site process within seconds.
+//! the current site add. Each application keeps its own copy (`Module::configure`); it's loaded at
+//! boot and reloaded every [`POLL_SECONDS`], so a plugin switched on in the admin reaches every
+//! site process within seconds.
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, RwLock};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde_json::Value;
 
@@ -85,8 +84,6 @@ struct State {
 #[derive(Default)]
 pub struct Registry {
     state: RwLock<Arc<State>>,
-    loaded_at: Mutex<Option<Instant>>,
-    loading: AtomicBool,
 }
 
 fn with_registry<T>(read: impl FnOnce(&Registry) -> T) -> Option<T> {
@@ -142,38 +139,20 @@ pub async fn load() -> laravel::Result<()> {
         if let Ok(mut held) = registry.state.write() {
             *held = Arc::new(state);
         }
-        if let Ok(mut at) = registry.loaded_at.lock() {
-            *at = Some(Instant::now());
-        }
     });
     Ok(())
 }
 
-/// Reloads when the copy is older than [`POLL_SECONDS`]; one request does it while the others
-/// carry on with what's held.
-pub async fn refresh() {
-    let due = with_registry(|registry| {
-        let stale = registry
-            .loaded_at
-            .lock()
-            .map(|at| at.is_none_or(|at| at.elapsed() >= Duration::from_secs(POLL_SECONDS)))
-            .unwrap_or(false);
-        stale && !registry.loading.swap(true, Ordering::AcqRel)
-    })
-    .unwrap_or(false);
-    if !due {
-        return;
-    }
-    if let Err(error) = load().await {
-        tracing::debug!(%error, "plugins couldn't be loaded");
-        // Before `migrate` there's no table; try again later rather than on every request.
-        with_registry(|registry| {
-            if let Ok(mut at) = registry.loaded_at.lock() {
-                *at = Some(Instant::now());
+/// Reloads every [`POLL_SECONDS`], for as long as the application runs.
+pub fn keep_loaded() {
+    laravel::task::spawn(async {
+        loop {
+            tokio::time::sleep(Duration::from_secs(POLL_SECONDS)).await;
+            if let Err(error) = load().await {
+                tracing::warn!(%error, "plugins couldn't be reloaded");
             }
-        });
-    }
-    with_registry(|registry| registry.loading.store(false, Ordering::Release));
+        }
+    });
 }
 
 /// Built once per package (by digest): the strings are leaked so settings and permissions are

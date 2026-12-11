@@ -197,8 +197,8 @@ pub async fn security_headers(mut request: Request, next: Next) -> Response {
     let resolved = crate::support::sites::ResolvedSite::default();
     request.extensions_mut().insert(resolved.clone());
 
-    let response = next
-        .run(request)
+    // Boxed: this wraps every request, and the rest of the stack would otherwise sit on this one's.
+    let response = Box::pin(next.run(request))
         .await
         .with_header("x-frame-options", "DENY")
         .with_header("referrer-policy", "strict-origin-when-cross-origin")
@@ -268,7 +268,7 @@ pub async fn security_headers(mut request: Request, next: Next) -> Response {
     if let Some(site) = resolved.get() {
         crate::support::sites::enter(site);
     }
-    modules.extend(crate::modules::csp_now(bundle).await);
+    modules.extend(Box::pin(crate::modules::csp_now(bundle)).await);
     let joined = |origins: &[String]| origins.iter().map(|origin| format!(" {origin}")).collect::<String>();
     let img_src = format!("'self' data:{media_origin}{asset_origin}{}", joined(&modules.img));
     let font_src = format!("'self'{asset_origin}{}", joined(&modules.font));

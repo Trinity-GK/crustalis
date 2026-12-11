@@ -114,7 +114,7 @@ There are no loops, no raw output and no includes. The page sanitizer then clean
 
 ## For developers
 
-The module plugs into kernel hooks that answer while the application runs, rather than from `'static` lists: `permissions_now`, `block_now`, `translations_now`, `translate_now` and `csp_now`. Each application keeps its own copy of the plugins (`Module::configure`). The module's web middleware reloads it every 5 seconds, so a change made on the admin service reaches the site service ([registry.rs](../../modules/plugins/src/registry.rs)). Packages are read and checked in [package.rs](../../modules/plugins/src/package.rs), and templates filled in by [template.rs](../../modules/plugins/src/template.rs).
+The module plugs into kernel hooks that answer while the application runs, rather than from `'static` lists: `permissions_now`, `block_now`, `translations_now`, `translate_now` and `csp_now`. Each application keeps its own copy of the plugins (`Module::configure`), loads it when it boots (`Module::booted`) and reloads it every 5 seconds, so a change made on the admin service reaches the site service ([registry.rs](../../modules/plugins/src/registry.rs)). Packages are read and checked in [package.rs](../../modules/plugins/src/package.rs), and templates filled in by [template.rs](../../modules/plugins/src/template.rs).
 
 ## Limits
 

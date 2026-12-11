@@ -87,6 +87,13 @@ pub trait Module: Sync {
     /// kept here stays apart where a `static` would be shared.
     fn configure(&self, _config: &mut Config) {}
 
+    /// Runs once the application has booted, while the module is on: load what it keeps in
+    /// memory, or start a task that keeps it current (`laravel::task::spawn`). Before `migrate`
+    /// its tables may not exist yet, so an error here should be logged, not returned.
+    fn booted<'a>(&'a self) -> std::pin::Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        Box::pin(async {})
+    }
+
     /// Whether the module is switched on in this configuration (an installed module can still be
     /// off, such as the examples without `EXAMPLES_ENABLED`). A module that's off adds no routes
     /// or channels.

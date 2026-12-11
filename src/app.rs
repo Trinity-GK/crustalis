@@ -120,6 +120,9 @@ pub fn configure() -> ApplicationBuilder {
             if laravel::config().app.env != laravel::config::app::Environment::Testing {
                 crate::support::content_model::keep_loaded();
             }
+            for module in crate::modules::enabled(&laravel::config()) {
+                module.booted().await;
+            }
             deployment_checks::log(&laravel::config()).await
         })
 }

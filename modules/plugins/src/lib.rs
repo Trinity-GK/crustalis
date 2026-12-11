@@ -14,7 +14,6 @@ pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
-use laravel::http::{MiddlewareGroup, Next, middleware};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
@@ -57,15 +56,6 @@ impl PluginsConfig {
             .map(str::to_owned)
             .collect()
     }
-}
-
-/// Keeps this process's copy of the plugins current before the request goes on.
-#[middleware]
-pub async fn refresh_plugins(request: Request, next: Next) -> laravel::Result<Response> {
-    if laravel::config().section::<PluginsConfig>().enabled {
-        registry::refresh().await;
-    }
-    Ok(next.run(request).await)
 }
 
 /// The values a block's template reads: the fence's lines and the plugin's settings.
@@ -136,8 +126,17 @@ impl Module for Plugins {
         tools::TOOLS
     }
 
-    fn web_middleware(&self) -> MiddlewareGroup {
-        MiddlewareGroup::new().with(refresh_plugins)
+    /// Loads the plugins, then keeps them current: a change made by another process (the admin,
+    /// when the site runs separately) shows up within `registry::POLL_SECONDS`.
+    fn booted<'a>(&'a self) -> std::pin::Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        Box::pin(async {
+            if let Err(error) = registry::load().await {
+                tracing::debug!(%error, "no plugins loaded");
+            }
+            if laravel::config().app.env != laravel::config::app::Environment::Testing {
+                registry::keep_loaded();
+            }
+        })
     }
 
     fn permissions_now(&self) -> Vec<(Permission, &'static str)> {

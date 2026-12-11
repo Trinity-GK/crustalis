@@ -136,6 +136,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | --- | --- |
 | `name()` | The module's name. |
 | `configure(config)` | Adds to each application's configuration as it's built, on or off: state the module keeps per application, with `config.set(…)`, read back with `laravel::config().get::<T>()`. Tests build many applications in one process, so per-application state belongs here rather than in a `static`. The plugins module keeps its copy of the installed plugins this way. |
+| `booted()` | A future run once the application has booted, while the module is on: load what the module keeps in memory, or start a task that keeps it current. Its tables may not exist before `migrate`, so log errors rather than return them. |
 | `enabled(config)` | Whether it's switched on in this configuration. Off adds no routes or channels. Default: on. |
 | `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. A site with [its own admin](custom-admin.md) has `serves_admin()` false, so your screens are left out and the rest of the module still works. |
 | `channels(channels)` | Who may listen to its private and presence broadcast channels. |
