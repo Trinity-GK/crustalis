@@ -80,6 +80,9 @@ pub struct CodeDef {
     /// AI tools it offers through `plugins_call`.
     #[serde(default)]
     pub tools: Vec<ToolDef>,
+    /// The events it hears, from [`EVENTS`].
+    #[serde(default)]
+    pub events: Vec<String>,
     /// Its admin screens, each a sidebar link to `/admin/plugins/{id}/screens{path}`.
     #[serde(default)]
     pub screens: Vec<ScreenDef>,
@@ -131,6 +134,10 @@ pub struct ToolDef {
 }
 
 /// The capabilities a plugin's code may ask for.
+/// The events a plugin's code can hear: a page was created, saved, deleted, or went live
+/// (published now, or its scheduled time came).
+pub const EVENTS: &[&str] = &["page.created", "page.updated", "page.deleted", "page.went_live"];
+
 pub const CAPABILITIES: &[&str] = &["records", "content", "http"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -686,6 +693,18 @@ fn check_code(manifest: &Manifest, code: &CodeDef) -> Result<(), String> {
                 tool.name
             ));
         }
+    }
+
+    for (index, event) in code.events.iter().enumerate() {
+        if !EVENTS.contains(&event.as_str()) || code.events[..index].contains(event) {
+            return Err(format!(
+                "\"{event}\" isn't an event a plugin can hear: {}.",
+                EVENTS.join(", ")
+            ));
+        }
+    }
+    if !code.events.is_empty() && !code.capabilities.iter().any(|capability| capability == "content") {
+        return Err("Hearing page events needs the content capability.".into());
     }
 
     let permission_ok = |key: &Option<String>| {

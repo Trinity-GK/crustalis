@@ -14,6 +14,10 @@ capabilities: Array<string>, hosts: Array<string>,
  */
 routes: string | null, checks: boolean, schedule: Array<string>, tools: Array<PluginLabelled>, 
 /**
+ * The events it hears.
+ */
+events: Array<string>, 
+/**
  * Its admin screens: the address of each, and its label.
  */
 screens: Array<PluginLabelled>, 

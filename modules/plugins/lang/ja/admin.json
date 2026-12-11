@@ -36,5 +36,9 @@
     "Shows a card on the overview": "概要にカードを表示する",
     "Admin screens": "管理画面",
     "Open": "開く",
-    "Check the form and try again.": "フォームを確認して、もう一度お試しください。"
+    "Check the form and try again.": "フォームを確認して、もう一度お試しください。",
+    "When a page is created": "ページが作成されたとき",
+    "When a page is saved": "ページが保存されたとき",
+    "When a page is deleted": "ページが削除されたとき",
+    "When a page goes live": "ページが公開されたとき"
 }

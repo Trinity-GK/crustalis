@@ -342,6 +342,7 @@ These come from the `plugins` module ([guide](features/plugins.md)); without it 
 - **PLUGIN-8** Every call runs in a fresh instance with a memory cap and a fuel and time budget; one that fails or runs out is logged and gives no answer (an empty block, no problems, a `503`), and the page around it still renders. Blocks and checks get no I/O.
 - **PLUGIN-9** A plugin's pages never see cookies or credentials and may answer only JSON, plain text or CSV. Its AI tools need the permission each names. Removing a plugin deletes its code and records.
 - **PLUGIN-10** A plugin's admin screens and cards are JSON the admin draws as text with its own components; no plugin HTML or script runs in the admin. A screen needs its permission, and its forms and buttons only reach the plugin's own screens.
+- **PLUGIN-11** A plugin hears page events only with the `content` capability, from the queue after the change is saved, and never more than once per event.
 
 ## Examples
 

@@ -8,6 +8,7 @@
 
 pub mod admin;
 pub mod console;
+pub mod events;
 pub mod models;
 pub mod package;
 pub mod registry;

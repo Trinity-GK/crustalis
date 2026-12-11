@@ -25,7 +25,7 @@ Server rendering and hydration, a server-set title and description (`head::merge
 
 [modules/plugins/examples/opening-notice](../modules/plugins/examples/opening-notice) is a complete [plugin](features/plugins.md): a block with a template, two settings, a permission, a sidebar link and Japanese labels. `cargo run -- plugins:pack modules/plugins/examples/opening-notice` packs it; the plugins module's tests pack, install and render it.
 
-[modules/plugins/examples/countdown](../modules/plugins/examples/countdown) is a plugin with code, in Rust with the `cms-plugin` SDK: a block that counts the days to a date, a check for countdowns whose date has passed, `/plugins/countdown/days?date=…`, a `days_until` AI tool, a daily run that keeps a record, and an admin screen of dates (a table, a form and remove buttons) whose next date shows as a card on the overview. The tests build it to WebAssembly, pack, install and run every part ([how to build it](features/plugins.md#plugins-with-code)).
+[modules/plugins/examples/countdown](../modules/plugins/examples/countdown) is a plugin with code, in Rust with the `cms-plugin` SDK: a block that counts the days to a date, a check for countdowns whose date has passed, `/plugins/countdown/days?date=…`, a `days_until` AI tool, a daily run that keeps a record, and an admin screen of dates (a table, a form and remove buttons) whose next date shows as a card on the overview, and it counts the pages that went live through the `page.went_live` event. The tests build it to WebAssembly, pack, install and run every part ([how to build it](features/plugins.md#plugins-with-code)).
 
 ## Removing them
 

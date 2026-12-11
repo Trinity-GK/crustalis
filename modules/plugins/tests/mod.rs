@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use app::models::{Page, Permission, Site, User};
 use app::modules::plugins::models::Plugin;
+use app::modules::plugins::events::PluginEvent;
 use app::modules::plugins::package;
 use app::testing::{staff_with, with_module};
 use laravel::http::client::Attachment;
@@ -454,7 +455,8 @@ async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("plugin.code.capabilities", json!(["records"]))
+        .equals("plugin.code.capabilities", json!(["records", "content"]))
+        .equals("plugin.code.events", json!(["page.went_live"]))
         .equals("plugin.code.routes", "/plugins/countdown/")
         .equals("plugin.code.schedule", json!(["daily"]))
         .equals("plugin.code.tools.0.key", "days_until");
@@ -504,12 +506,37 @@ async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule
     .unwrap();
     assert!(answer["days"].as_i64().unwrap() > 300_000);
 
+    // Page events are queued for the plugins that hear them, and run on the page's site.
+    let queue = laravel::queue::fake();
+    let launch = Page::on_site().filter(Page::slug.eq("launch")).first().await?.unwrap();
+    app::events::PageWentLive { page: launch.clone() }.dispatch().await?;
+    create!(Page::factory() { title: "Draft", slug: "draft" }).await?;
+    queue.assert_pushed_times::<PluginEvent>(1);
+    let pushed = queue.pushed::<PluginEvent>();
+    let event = pushed[0].job();
+    assert_eq!(event.event, "page.went_live");
+    assert!(event.data.contains(r#""slug":"launch""#), "{}", event.data);
+    app.job(PluginEvent {
+        plugin: event.plugin.clone(),
+        site: event.site,
+        event: event.event.clone(),
+        data: event.data.clone(),
+    })
+    .await
+    .assert_succeeded();
+    drop(queue);
+    app.get("/admin/plugins/countdown/screens")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("screen.sections.0.items.0.value", "1");
+
     app.command("plugins:schedule daily").await.assert_successful();
     let records = app::modules::plugins::models::PluginRecord::query()
         .filter(app::modules::plugins::models::PluginRecord::plugin_id.eq(plugin.id))
         .count()
         .await?;
-    assert_eq!(records, 1);
+    assert_eq!(records, 2);
 
     // Removing it takes its code and data with it.
     app.delete(format!("/admin/plugins/{}", plugin.id))
@@ -628,7 +655,13 @@ async fn plugins_11_code_is_checked_before_its_installed(app: Application) -> la
     assert!(refused(no_hosts, Some(wasm.clone())).contains("needs the hosts"));
     let mut bad_tool = greedy_manifest(&[]);
     bad_tool["code"]["tools"] = json!([{ "name": "Run!", "description": "x" }]);
-    assert!(refused(bad_tool, Some(wasm)).contains("Tool"));
+    assert!(refused(bad_tool, Some(wasm.clone())).contains("Tool"));
+    let mut unknown_event = greedy_manifest(&["content"]);
+    unknown_event["code"]["events"] = json!(["user.deleted"]);
+    assert!(refused(unknown_event, Some(wasm.clone())).contains("isn't an event"));
+    let mut blind_event = greedy_manifest(&[]);
+    blind_event["code"]["events"] = json!(["page.created"]);
+    assert!(refused(blind_event, Some(wasm)).contains("content capability"));
 
     let _ = app;
     Ok(())
@@ -657,9 +690,9 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
         .assert_inertia()
         .component("admin/plugins/Screen")
         .equals("screen.title", "Countdowns")
-        .equals("screen.sections.0.type", "table")
-        .equals("screen.sections.0.empty", "No dates yet.")
-        .equals("screen.sections.1.fields.1.kind", "date");
+        .equals("screen.sections.1.type", "table")
+        .equals("screen.sections.1.empty", "No dates yet.")
+        .equals("screen.sections.2.fields.1.kind", "date");
     app.get("/admin").acting_as(&admin).await.assert_inertia().missing("cards.plugins");
 
     app.post("/admin/plugins/countdown/screens/add")
@@ -677,8 +710,8 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("screen.sections.0.rows.0.0", "Launch")
-        .equals("screen.sections.2.items.0.action", "/delete/launch");
+        .equals("screen.sections.1.rows.0.0", "Launch")
+        .equals("screen.sections.3.items.0.action", "/delete/launch");
     app.get("/admin")
         .acting_as(&admin)
         .await

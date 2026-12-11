@@ -298,6 +298,13 @@ impl Code {
         .await;
     }
 
+    pub async fn on_event(&self, caller: &Arc<Caller>, name: &str, data: &str) {
+        self.run(caller, Budget::Request, None, "event", async |plugin, store| {
+            plugin.call_on_event(store, name, data).await
+        })
+        .await;
+    }
+
     pub async fn admin_screen(
         &self,
         caller: &Arc<Caller>,

@@ -60,6 +60,8 @@ pub struct CodeSummary {
     pub checks: bool,
     pub schedule: Vec<String>,
     pub tools: Vec<Labelled>,
+    /// The events it hears.
+    pub events: Vec<String>,
     /// Its admin screens: the address of each, and its label.
     pub screens: Vec<Labelled>,
     /// Whether it shows a card on the overview.
@@ -144,6 +146,7 @@ pub fn summary(row: &Plugin, plugin: &Loaded) -> PluginSummary {
                     label: registry::translate(plugin, &tool.description),
                 })
                 .collect(),
+            events: code.events.clone(),
             screens: code
                 .screens
                 .iter()
@@ -326,6 +329,7 @@ fn asks_more(before: &crate::package::Manifest, after: &crate::package::Manifest
                     .iter()
                     .any(|old| old.name == tool.name && old.permission == tool.permission)
             })
+            || code.events.iter().any(|event| !old_code.events.contains(event))
             || code.screens.iter().any(|screen| {
                 !old_code
                     .screens
