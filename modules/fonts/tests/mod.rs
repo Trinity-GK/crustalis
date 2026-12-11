@@ -120,6 +120,7 @@ async fn font_6_a_site_keeps_the_fonts_it_chose_in_the_core_settings(app: Applic
 async fn font_4_fonts_come_from_the_asset_cdn_when_there_is_one(app: Application) {
     let html = app.get("/login").await.assert_ok().text();
 
-    assert!(html.contains(r#"href="https://assets.example.com/build/assets/fonts-TEST.css""#));
+    // The inlined font CSS points at the CDN too.
+    assert!(html.contains("src: url('https://assets.example.com/build/assets/inter-TEST.woff2')"), "{html}");
     assert!(html.contains(r#"href="https://assets.example.com/build/assets/inter-TEST.woff2""#));
 }
