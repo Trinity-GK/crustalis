@@ -409,7 +409,7 @@
         "Use port 587, 465, 2525 or 25.": "ポート587、465、2525、25のいずれかを使ってください。",
         "Enter the API key.": "APIキーを入力してください。",
         "Enter the domain you send from in Mailgun, such as mg.example.com.": "Mailgunで送信に使うドメインを入力してください（例: mg.example.com）。",
-        "The :field field is required.": ":fieldは必須です。",
+        "Fill in the :field.": ":fieldを入力してください。",
         "The :field must be text.": ":fieldはテキストで入力してください。",
         "The :field may not be longer than :max characters.": ":fieldは:max文字以内で入力してください。",
         "The :field must be a single line of text.": ":fieldは1行で入力してください。",
