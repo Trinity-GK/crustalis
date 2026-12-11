@@ -116,7 +116,15 @@ impl AppRole {
         matches!(self, Self::Site | Self::All)
     }
 
+    /// Whether this process serves the built-in admin screens: it answers `/admin` and the admin
+    /// hasn't been replaced (`crate::admin::replace`). Modules register their admin screens only
+    /// then, so a custom admin leaves them out.
     pub fn serves_admin(self) -> bool {
+        self.answers_admin() && !crate::admin::is_replaced()
+    }
+
+    /// Whether this process answers `/admin`, with the built-in admin or a custom one.
+    pub fn answers_admin(self) -> bool {
         matches!(self, Self::Admin | Self::All)
     }
 

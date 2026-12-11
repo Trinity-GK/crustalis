@@ -40,6 +40,8 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
 
     if role.serves_admin() {
         admin(route);
+    } else if role.answers_admin() {
+        crate::admin::routes(route);
     }
 
     crate::modules::routes(route, role, modules);
