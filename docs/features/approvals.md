@@ -41,7 +41,7 @@ if user.can(PagePolicy::edits_need_approval, &page).await? {
 }
 ```
 
-Most code should go through `support::editing::update` ([editing.rs](../../src/support/editing.rs)), which does this for you and returns whether the save went live or waits.
+Most code should go through `support::editing::update` ([editing.rs](../../src/support/editing.rs)), which does this for you and returns whether the save went live or waits. Changes made on someone's behalf, such as by a [plugin](plugins.md#writing-content), go through `editing::update_for_review` instead: it never publishes, and changes to a live page always wait, even from someone who could publish them.
 
 A module adds its own checks with `content_checks`. This one, from the examples module, warns about placeholder text:
 

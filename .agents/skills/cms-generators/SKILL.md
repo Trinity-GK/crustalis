@@ -17,7 +17,8 @@ Run `npm run make` for the list. Run generators from the repository root. Pass a
 
 | Asked for | Run |
 | --- | --- |
-| An add-on, plugin, optional feature, anything that should switch on and off | `npm run make:module -- <name>` |
+| An add-on, optional feature, anything that should switch on and off, compiled into the site | `npm run make:module -- <name>` |
+| A plugin admins upload in Admin → Plugins, sandboxed, without a rebuild | `npm run make:plugin -- <id>` |
 | A public page at `/x` | `npm run make:page -- x` |
 | A staff page at `/admin/x` (dashboard, report, tool) | `npm run make:page -- admin/x` |
 | A content type staff create, edit and delete | `npm run make:resource -- <plural> field:type …` |
@@ -26,6 +27,14 @@ Run `npm run make` for the list. Run generators from the repository root. Pass a
 | A content type, model or table that belongs to a module | the same command with `--module=<name>` |
 
 Field types: `string` (up to 255 characters), `text`, `bool`, `int`; a trailing `?` makes one optional (not `bool`). The first field is the label shown in lists. Names: lowercase, `_` between words; resource and model names are the plural table name (`blog_posts` → `BlogPost`).
+
+## make:plugin
+
+```
+npm run make:plugin -- shop-notes [--no-code] [--dir=../shop-notes] [--name="Shop notes"] [--description="…"]
+```
+
+Creates `plugins/shop-notes/` (or `--dir`), its own project (docs/features/plugins.md): `plugin.json` with a `greeting` setting and a `shop-notes` block, a README on building, packing and signing, and, unless `--no-code`, a Rust crate on the `cms-plugin` SDK (by path inside this checkout, else from the CMS version's git tag) whose code renders the block, draws an admin screen that keeps notes in records, and runs daily. `--no-code` writes a block template instead. Build with `cargo build --release --target wasm32-unknown-unknown` in its folder, then `cargo run -- plugins:pack plugins/shop-notes --code plugins/shop-notes/target/wasm32-unknown-unknown/release/shop_notes.wasm`. Choose a module when it needs the CMS's own models, tables or Vue pages; a plugin when admins should install it at runtime.
 
 ## make:module
 

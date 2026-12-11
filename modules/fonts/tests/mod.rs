@@ -33,10 +33,9 @@ async fn font_1_pages_load_the_chosen_fonts_from_this_site(app: Application) {
     // Defaults: Inter for text, Lora for headings.
     let html = app.get("/login").await.assert_ok().text();
 
-    assert!(
-        html.contains(r#"<link rel="stylesheet" href="/build/assets/fonts-TEST.css">"#),
-        "{html}"
-    );
+    // The font CSS is inlined rather than linked, so it doesn't hold up the first paint.
+    assert!(!html.contains("fonts-TEST.css"), "{html}");
+    assert!(html.contains("src: url('/build/assets/inter-TEST.woff2')"), "{html}");
     assert!(html.contains(r#"href="/build/assets/inter-TEST.woff2" as="font" type="font/woff2" crossorigin"#));
     assert!(html.contains(r#"href="/build/assets/lora-TEST.woff2" as="font""#));
     assert!(html.contains("--font-body: var(--font-inter); --font-heading: var(--font-lora);"));
@@ -58,7 +57,8 @@ async fn font_2_admins_choose_the_fonts_and_only_those_are_preloaded(app: Applic
     let html = app.get("/").await.assert_ok().text();
     assert!(html.contains("--font-body: var(--font-lora);"));
     assert!(!html.contains("--font-heading"), "headings follow the body font");
-    assert!(html.contains("lora-TEST.woff2") && !html.contains("inter-TEST.woff2"));
+    assert!(html.contains(r#"href="/build/assets/lora-TEST.woff2" as="font""#));
+    assert!(!html.contains(r#"href="/build/assets/inter-TEST.woff2" as="font""#));
 
     app.get("/admin/settings/modules/fonts")
         .acting_as(&admin)

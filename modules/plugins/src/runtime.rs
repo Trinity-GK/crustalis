@@ -15,8 +15,10 @@ use wasmtime::{Engine, Store, StoreLimits, StoreLimitsBuilder};
 
 use cms_kernel::models::{self, Site, User};
 use cms_kernel::modules::page_fields;
+use cms_kernel::support::audit::Entry;
 use cms_kernel::support::public_urls::PublicOnly;
-use cms_kernel::support::{content_checks, i18n, sites};
+use cms_kernel::support::{content_checks, editing, i18n, sites};
+use cms_kernel::tools::explain;
 
 use crate::models::PluginRecord;
 
@@ -113,12 +115,23 @@ pub struct Caller {
     pub settings: Vec<(String, Value)>,
 }
 
+/// Who is behind a call: nobody (the site, the schedule, an event), a staff member looking at the
+/// plugin's screen or card, or one acting through it (sending a form, pressing a button, an AI tool).
+/// Only someone acting lets the plugin write content, as them.
+pub enum Who {
+    Nobody,
+    Viewing(host::User),
+    Acting(host::User),
+}
+
 /// The state of one call.
 pub struct State {
     caller: Arc<Caller>,
     site: u64,
     /// The staff member, on admin screens, cards and AI tools.
     user: Option<host::User>,
+    /// Whether that staff member is acting, so the plugin may write as them.
+    acting: bool,
     /// While a block renders or a check runs, only the host functions that need no I/O answer.
     quick: bool,
     limits: StoreLimits,
@@ -149,11 +162,17 @@ pub fn user(user: &cms_kernel::models::User) -> host::User {
 }
 
 impl Code {
-    fn store(&self, caller: &Arc<Caller>, budget: Budget, user: Option<host::User>) -> Option<Store<State>> {
+    fn store(&self, caller: &Arc<Caller>, budget: Budget, who: Who) -> Option<Store<State>> {
+        let (user, acting) = match who {
+            Who::Nobody => (None, false),
+            Who::Viewing(user) => (Some(user), false),
+            Who::Acting(user) => (Some(user), true),
+        };
         let state = State {
             caller: caller.clone(),
             site: sites::current_id(),
             user,
+            acting,
             quick: budget == Budget::Quick,
             limits: StoreLimitsBuilder::new()
                 .memory_size(MEMORY_BYTES)
@@ -179,11 +198,11 @@ impl Code {
         &self,
         caller: &Arc<Caller>,
         budget: Budget,
-        user: Option<host::User>,
+        who: Who,
         what: &str,
         call: impl AsyncFnOnce(&Plugin, &mut Store<State>) -> wasmtime::Result<T>,
     ) -> Option<T> {
-        let mut store = self.store(caller, budget, user)?;
+        let mut store = self.store(caller, budget, who)?;
         let outcome = tokio::time::timeout(budget.time(), async {
             let plugin = self.0.instantiate_async(&mut store).await?;
             call(&plugin, &mut store).await
@@ -210,7 +229,7 @@ impl Code {
         what: &str,
         call: impl AsyncFnOnce(&Plugin, &mut Store<State>) -> wasmtime::Result<T>,
     ) -> Option<T> {
-        let mut store = self.store(caller, Budget::Quick, None)?;
+        let mut store = self.store(caller, Budget::Quick, Who::Nobody)?;
         let future = async {
             let plugin = self.0.instantiate_async(&mut store).await?;
             call(&plugin, &mut store).await
@@ -273,9 +292,13 @@ impl Code {
     }
 
     pub async fn handle_request(&self, caller: &Arc<Caller>, request: types::Request) -> Option<types::Response> {
-        self.run(caller, Budget::Request, None, "request", async |plugin, store| {
-            plugin.call_handle_request(store, &request).await
-        })
+        self.run(
+            caller,
+            Budget::Request,
+            Who::Nobody,
+            "request",
+            async |plugin, store| plugin.call_handle_request(store, &request).await,
+        )
         .await
     }
 
@@ -286,21 +309,29 @@ impl Code {
         name: &str,
         arguments: &str,
     ) -> Option<Result<String, String>> {
-        self.run(caller, Budget::Request, Some(user), "tool", async |plugin, store| {
-            plugin.call_call_tool(store, name, arguments).await
-        })
+        self.run(
+            caller,
+            Budget::Request,
+            Who::Acting(user),
+            "tool",
+            async |plugin, store| plugin.call_call_tool(store, name, arguments).await,
+        )
         .await
     }
 
     pub async fn on_schedule(&self, caller: &Arc<Caller>, name: &str) {
-        self.run(caller, Budget::Background, None, "schedule", async |plugin, store| {
-            plugin.call_on_schedule(store, name).await
-        })
+        self.run(
+            caller,
+            Budget::Background,
+            Who::Nobody,
+            "schedule",
+            async |plugin, store| plugin.call_on_schedule(store, name).await,
+        )
         .await;
     }
 
     pub async fn on_event(&self, caller: &Arc<Caller>, name: &str, data: &str) {
-        self.run(caller, Budget::Request, None, "event", async |plugin, store| {
+        self.run(caller, Budget::Request, Who::Nobody, "event", async |plugin, store| {
             plugin.call_on_event(store, name, data).await
         })
         .await;
@@ -312,30 +343,39 @@ impl Code {
         user: host::User,
         request: types::Request,
     ) -> Option<types::AdminAnswer> {
-        self.run(
-            caller,
-            Budget::Request,
-            Some(user),
-            "admin screen",
-            async |plugin, store| plugin.call_admin_screen(store, &request).await,
-        )
+        // Showing a screen only reads; sending its form or pressing its button is acting.
+        let who = match request.method.as_str() {
+            "GET" | "HEAD" => Who::Viewing(user),
+            _ => Who::Acting(user),
+        };
+        self.run(caller, Budget::Request, who, "admin screen", async |plugin, store| {
+            plugin.call_admin_screen(store, &request).await
+        })
         .await
     }
 
     /// The plugin's section under `page`, as it sent it.
     pub async fn page_section(&self, caller: &Arc<Caller>, page: models::Page) -> Option<String> {
         let page = describe(sites::current_id(), &caller.key, page).await;
-        self.run(caller, Budget::Card, None, "page section", async |plugin, store| {
-            plugin.call_page_section(store, &page).await
-        })
+        self.run(
+            caller,
+            Budget::Card,
+            Who::Nobody,
+            "page section",
+            async |plugin, store| plugin.call_page_section(store, &page).await,
+        )
         .await
         .flatten()
     }
 
     pub async fn dashboard_card(&self, caller: &Arc<Caller>, user: host::User) -> Option<String> {
-        self.run(caller, Budget::Card, Some(user), "card", async |plugin, store| {
-            plugin.call_dashboard_card(store).await
-        })
+        self.run(
+            caller,
+            Budget::Card,
+            Who::Viewing(user),
+            "card",
+            async |plugin, store| plugin.call_dashboard_card(store).await,
+        )
         .await
         .flatten()
     }
@@ -522,6 +562,124 @@ impl host::Host for State {
         }
         Ok(described)
     }
+    async fn create_draft(&mut self, draft: host::PageDraft) -> Result<u64, String> {
+        let user = self.author().await?;
+        let kind = cms_kernel::support::content_types::find(&draft.kind)
+            .ok_or_else(|| format!("There's no content type `{}`.", draft.kind))?;
+        let mut input = written(&draft)?;
+        input.insert("status".into(), "draft".into());
+        let changes = changes(input)?;
+        let page = editing::create(&user, kind, changes)
+            .await
+            .map_err(|error| explain(&error))?;
+        self.audit(&user, &page, "Created the draft").await;
+        Ok(page.id)
+    }
+
+    async fn update_draft(&mut self, id: u64, draft: host::PageDraft) -> Result<host::Saved, String> {
+        let user = self.author().await?;
+        let mut page = models::Page::on_site()
+            .filter(models::Page::deleted_at.is_null())
+            .find(id)
+            .await
+            .map_err(|error| error.to_string())?
+            .ok_or_else(|| "There's no such item on this site.".to_owned())?;
+
+        // Starts from what's saved, so only what the plugin sends changes.
+        let kind = cms_kernel::support::content_types::of(&page);
+        let mut input = serde_json::json!({
+            "status": page.status,
+            "published_at": page.published_at,
+            "seo_title": page.seo_title,
+            "seo_description": page.seo_description,
+            "seo_image_id": page.seo_image_id,
+            "noindex": page.noindex,
+            "parent_id": page.parent_id,
+            "tags": page.tags().get().await.map_err(|error| error.to_string())?
+                .into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
+        })
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+        if kind.key != cms_kernel::support::content_types::PAGE.key && draft.fields.is_none() {
+            let fields: serde_json::Map<String, Value> = kind.values(&page).into_iter().collect();
+            input.insert("fields".into(), Value::Object(fields));
+        }
+        input.extend(written(&draft)?);
+        let changes = changes(input)?;
+        let saved = editing::update_for_review(&user, &mut page, changes, None)
+            .await
+            .map_err(|error| explain(&error))?;
+        Ok(match saved {
+            editing::Saved::Saved => {
+                self.audit(&user, &page, "Saved the draft").await;
+                host::Saved::Saved
+            }
+            editing::Saved::Proposed => {
+                self.audit(&user, &page, "Sent changes for approval to").await;
+                host::Saved::WaitingForApproval
+            }
+        })
+    }
+}
+
+/// Writing content: as the staff member acting through the plugin, by the editor's rules.
+impl State {
+    async fn author(&self) -> Result<User, String> {
+        self.may("write")?;
+        let user = match (&self.user, self.acting) {
+            (Some(user), true) => user.id,
+            _ => {
+                return Err(
+                    "A plugin can only write while someone uses it: when they send its admin screen's \
+                            form or press its button, or through its AI tools."
+                        .into(),
+                );
+            }
+        };
+        User::find(user)
+            .await
+            .map_err(|error| error.to_string())?
+            .ok_or_else(|| "The person using the plugin no longer exists.".to_owned())
+    }
+
+    /// Says in the audit log that the plugin did it, next to the editor's own entry.
+    async fn audit(&self, user: &User, page: &models::Page, what: &str) {
+        Entry::new(
+            "plugin.wrote",
+            format!("{} (plugin {}): {what} “{}”", user.name, self.caller.key, page.title),
+        )
+        .by(user.id)
+        .on("page", page.id)
+        .with(serde_json::json!({ "plugin": self.caller.key }))
+        .record()
+        .await;
+    }
+}
+
+/// What the plugin sent, as the editor's input.
+fn written(draft: &host::PageDraft) -> Result<serde_json::Map<String, Value>, String> {
+    let mut input = serde_json::Map::new();
+    input.insert("title".into(), draft.title.clone().into());
+    input.insert("slug".into(), draft.slug.clone().into());
+    input.insert("excerpt".into(), draft.excerpt.clone().into());
+    input.insert("body".into(), draft.body.clone().into());
+    if let Some(fields) = &draft.fields {
+        let fields: Value =
+            serde_json::from_str(fields).map_err(|error| format!("`fields` isn't a JSON object: {error}"))?;
+        if !fields.is_object() {
+            return Err("`fields` isn't a JSON object.".into());
+        }
+        input.insert("fields".into(), fields);
+    }
+    if let Some(tags) = &draft.tags {
+        input.insert("tags".into(), tags.clone().into());
+    }
+    Ok(input)
+}
+
+fn changes(input: serde_json::Map<String, Value>) -> Result<editing::Changes, String> {
+    serde_json::from_value(Value::Object(input)).map_err(|error| format!("That doesn't fit: {error}."))
 }
 
 /// The plugin's records on the current site: about `user`, or site-wide with 0.

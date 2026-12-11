@@ -1,0 +1,57 @@
+// Writes docker/railway/app.Dockerfile and ssr.Dockerfile, which Railway builds: its builder
+// refuses BuildKit cache mounts unless each is named after one service, so these are the repository's
+// Dockerfiles without them. CI runs this and fails when the files are out of date.
+//   app.Dockerfile  the Dockerfile
+//   ssr.Dockerfile  docker/ssr.Dockerfile
+// It also checks that docker/ssr.Dockerfile builds its bundle exactly like the Dockerfile's frontend
+// stage, so the two images can't drift apart.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+const header = (source) =>
+    `# Made from ${source} by scripts/railway-dockerfiles.mjs, for Railway, which refuses cache mounts.\n` +
+    `# Don't edit: change ${source} and run \`npm run railway:dockerfiles\`.\n\n`;
+
+function read(file) {
+    return readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+}
+
+function withoutCacheMounts(text) {
+    return text
+        .replace(/^# syntax=[^\n]*\n#?\n?/, '')
+        .replace(/^\s*--mount=type=cache,\S+\s*\\\n/gm, '')
+        .replace(/RUN (--mount=type=cache,\S+\s+)+/g, 'RUN ');
+}
+
+/** The commands of the stage named `assets`, without comments. */
+function assetsStage(text) {
+    const start = text.indexOf('FROM node:');
+    const end = text.indexOf('\nFROM ', start + 1);
+    if (start === -1 || end === -1 || !text.slice(start, end).includes(' AS assets')) {
+        throw new Error('no `FROM node:… AS assets` stage: update scripts/railway-dockerfiles.mjs');
+    }
+    return text
+        .slice(start, end)
+        .split('\n')
+        .filter((line) => line.trim() !== '' && !line.trim().startsWith('#'))
+        .join('\n');
+}
+
+const app = read('Dockerfile');
+const ssr = read('docker/ssr.Dockerfile');
+if (assetsStage(app) !== assetsStage(ssr)) {
+    console.error(
+        "docker/ssr.Dockerfile's `assets` stage differs from the Dockerfile's: copy the Dockerfile's into it.",
+    );
+    process.exit(1);
+}
+
+mkdirSync('docker/railway', { recursive: true });
+for (const [file, source, text] of [
+    ['docker/railway/app.Dockerfile', 'Dockerfile', app],
+    ['docker/railway/ssr.Dockerfile', 'docker/ssr.Dockerfile', ssr],
+]) {
+    const output = header(source) + withoutCacheMounts(text).trimStart();
+    if (output.includes('--mount=type=cache')) throw new Error(`${file}: a cache mount is left`);
+    writeFileSync(file, output);
+}
+console.log('Wrote docker/railway/app.Dockerfile and docker/railway/ssr.Dockerfile');
