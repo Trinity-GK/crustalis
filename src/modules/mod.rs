@@ -81,6 +81,19 @@ pub trait Module: Sync {
     /// The module's folder name, also the key of its shared props.
     fn name(&self) -> &'static str;
 
+    /// Adds to each application's configuration when it's built (whether the module is on or
+    /// not), such as state the module keeps per application with `config.set`, read back with
+    /// `laravel::config().get::<T>()`. Tests build many applications in one process, so state
+    /// kept here stays apart where a `static` would be shared.
+    fn configure(&self, _config: &mut Config) {}
+
+    /// Runs once the application has booted, while the module is on: load what it keeps in
+    /// memory, or start a task that keeps it current (`laravel::task::spawn`). Before `migrate`
+    /// its tables may not exist yet, so an error here should be logged, not returned.
+    fn booted<'a>(&'a self) -> std::pin::Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        Box::pin(async {})
+    }
+
     /// Whether the module is switched on in this configuration (an installed module can still be
     /// off, such as the examples without `EXAMPLES_ENABLED`). A module that's off adds no routes
     /// or channels.
@@ -197,6 +210,26 @@ pub trait Module: Sync {
         &[]
     }
 
+    /// Permissions known only while the application runs, such as those of plugins switched on
+    /// for the current site, each with its label. A key the core or a module already uses is left
+    /// out. Asked whenever permissions are listed or checked, so answer from memory.
+    fn permissions_now(&self) -> Vec<(Permission, &'static str)> {
+        Vec::new()
+    }
+
+    /// Interface strings known only while the application runs, such as a plugin's, translated
+    /// into `locale` for `bundle`'s frontend and the server's own messages. The core's and modules'
+    /// files win. Asked on every page, so answer from memory.
+    fn translations_now(&self, _locale: &str, _bundle: Bundle) -> Vec<(String, String)> {
+        Vec::new()
+    }
+
+    /// One of those strings translated into `locale` for the server's messages, if the module
+    /// knows it. Asked for every string the files don't translate, so look it up in memory.
+    fn translate_now(&self, _locale: &str, _text: &str) -> Option<String> {
+        None
+    }
+
     /// Settings staff with `settings.manage` edit under Admin → Settings, read with
     /// [`settings::of`]. Keys are lowercase letters, digits and `_`.
     fn settings(&self) -> &'static [Setting] {
@@ -208,6 +241,14 @@ pub trait Module: Sync {
     /// The HTML goes through the page sanitizer; see [`Block`].
     fn blocks(&self) -> &'static [Block] {
         &[]
+    }
+
+    /// The HTML of a block known only while the application runs, such as a plugin's, for a fence
+    /// named `kind`; `None` when the module has no such block. Core and [`blocks`](Self::blocks)
+    /// kinds win. Asked for every fence that isn't theirs (with an empty `source` to learn whether
+    /// it's a block), so answer from memory. The HTML goes through the page sanitizer.
+    fn block_now(&self, _kind: &str, _source: &str) -> Option<String> {
+        None
     }
 
     /// Extra fields on every page, edited in a section of the page form under the module's name
@@ -465,6 +506,63 @@ pub fn permissions() -> &'static [ModulePermission] {
 /// The module permission keyed `key`, if an installed module declares it.
 pub fn permission(key: &str) -> Option<&'static ModulePermission> {
     permissions().iter().find(|declared| declared.permission.key() == key)
+}
+
+/// The permissions switched-on modules add while running (`Module::permissions_now`), without
+/// those whose keys the core or a module's declared permissions already use.
+pub fn permissions_now() -> Vec<ModulePermission> {
+    let mut found: Vec<ModulePermission> = Vec::new();
+    for module in running() {
+        for (permission, label) in module.permissions_now() {
+            let key = permission.key();
+            let taken = Permission::CORE.iter().any(|core| core.key() == key)
+                || self::permission(key).is_some()
+                || found.iter().any(|other| other.permission.key() == key);
+            if matches!(permission, Permission::Module(_)) && !taken {
+                found.push(ModulePermission {
+                    module: module.name(),
+                    permission,
+                    label,
+                });
+            }
+        }
+    }
+    found
+}
+
+/// The switched-on modules, or none outside an application (Markdown rendered in a unit test).
+fn running() -> Vec<&'static dyn Module> {
+    match laravel::context::Context::current() {
+        Some(_) => enabled(&laravel::config()),
+        None => Vec::new(),
+    }
+}
+
+/// A permission a switched-on module adds while running, by its key.
+pub fn permission_now(key: &str) -> Option<ModulePermission> {
+    permissions_now()
+        .into_iter()
+        .find(|declared| declared.permission.key() == key)
+}
+
+/// The HTML of a block a switched-on module knows while running (`Module::block_now`).
+pub fn block_now(kind: &str, source: &str) -> Option<String> {
+    running().into_iter().find_map(|module| module.block_now(kind, source))
+}
+
+/// A string a switched-on module translates while running (`Module::translate_now`).
+pub fn translate_now(locale: &str, text: &str) -> Option<String> {
+    running()
+        .into_iter()
+        .find_map(|module| module.translate_now(locale, text))
+}
+
+/// Strings switched-on modules translate while running (`Module::translations_now`).
+pub fn translations_now(locale: &str, bundle: Bundle) -> Vec<(String, String)> {
+    running()
+        .into_iter()
+        .flat_map(|module| module.translations_now(locale, bundle))
+        .collect()
 }
 
 fn declared_permissions(modules: &[&dyn Module]) -> Vec<ModulePermission> {
@@ -744,7 +842,7 @@ pub fn pages() -> Value {
 /// `https://host` or `https://host:port`, where the host may start with one `*.` label for its
 /// subdomains but must name at least a domain under a public suffix (`*.example.com`, never `*`,
 /// `*.com` or `https://*:*`).
-fn is_https_origin(origin: &str) -> bool {
+pub fn is_https_origin(origin: &str) -> bool {
     let Some(rest) = origin.strip_prefix("https://") else {
         return false;
     };

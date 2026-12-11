@@ -64,6 +64,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`newsletter`](modules/newsletter.md) | A newsletter: double opt-in sign-up, campaigns written in Markdown and sent in batches, and CSV import and export. | [Newsletter](features/newsletter.md) |
 | [`notifications`](modules/notifications.md) | Notifications for staff and members: in the admin under a live bell, by email, and each person's choice per kind. | [Notifications](notifications.md) |
 | [`og_images`](modules/og_images.md) | Link-preview images (og:image): a 1200×630 card for the site and every live page, drawn on the server. | [SEO](features/seo.md) |
+| [`plugins`](modules/plugins.md) | Plugins admins install from Admin → Plugins without rebuilding: settings, permissions, page blocks, sidebar links, translations and allowed origins, from a signed package. | [Plugins](features/plugins.md) |
 | [`previews`](modules/previews.md) | Shareable links to a page's draft, lasting 1, 7 or 30 days. | [Preview links](features/previews.md) |
 | [`redirects`](modules/redirects.md) | Redirects staff add by hand, and a log of the 404s they can turn into redirects. | [Redirects and the 404 log](features/redirects.md) |
 | [`search`](modules/search.md) | Site search at /search (the magnifier in the header) over live pages and posts, in the visitor's language. | [Search](features/search.md) |
@@ -134,6 +135,8 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | Method | What the core does with it |
 | --- | --- |
 | `name()` | The module's name. |
+| `configure(config)` | Adds to each application's configuration as it's built, on or off: state the module keeps per application, with `config.set(…)`, read back with `laravel::config().get::<T>()`. Tests build many applications in one process, so per-application state belongs here rather than in a `static`. The plugins module keeps its copy of the installed plugins this way. |
+| `booted()` | A future run once the application has booted, while the module is on: load what the module keeps in memory, or start a task that keeps it current. Its tables may not exist before `migrate`, so log errors rather than return them. |
 | `enabled(config)` | Whether it's switched on in this configuration. Off adds no routes or channels. Default: on. |
 | `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. A site with [its own admin](custom-admin.md) has `serves_admin()` false, so your screens are left out and the rest of the module still works. |
 | `channels(channels)` | Who may listen to its private and presence broadcast channels. |
@@ -154,6 +157,9 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `cms_kernel::modules::settings::of("<module>".to_owned())`, which takes a `String`. |
 | `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
 | `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
+| `block_now(kind, source)` | The HTML of a block known only while running, such as a plugin's, or `None`. Core and `blocks()` kinds win; asked with an empty `source` to learn whether a fence is a block, so answer from memory. |
+| `permissions_now()` | Permissions known only while running, such as those of the plugins switched on for the current site, with their labels. A key the core or a module already uses is left out. |
+| `translations_now(locale, bundle)`, `translate_now(locale, text)` | Interface strings known only while running: all of them for a bundle's frontend, or one for the server's messages. The files' translations win. |
 | `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_kernel::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
 | `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
 | `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |

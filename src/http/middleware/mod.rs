@@ -185,7 +185,7 @@ fn is_public_resource(path: &str) -> bool {
 }
 
 #[middleware]
-pub async fn security_headers(request: Request, next: Next) -> Response {
+pub async fn security_headers(mut request: Request, next: Next) -> Response {
     let app = &laravel::config().app;
     let admin = AppRole::current().is_admin_path(request.path());
 
@@ -194,9 +194,11 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
     view::use_csp_nonce(&nonce);
 
     let path = request.path().to_owned();
+    let resolved = crate::support::sites::ResolvedSite::default();
+    request.extensions_mut().insert(resolved.clone());
 
-    let response = next
-        .run(request)
+    // Boxed: this wraps every request, and the rest of the stack would otherwise sit on this one's.
+    let response = Box::pin(next.run(request))
         .await
         .with_header("x-frame-options", "DENY")
         .with_header("referrer-policy", "strict-origin-when-cross-origin")
@@ -262,7 +264,11 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
         false => Bundle::Site,
     };
     let mut modules = crate::modules::csp(bundle);
-    modules.extend(crate::modules::csp_now(bundle).await);
+    // Origins read per site (a plugin's, the consent module's scripts) are the requested site's.
+    if let Some(site) = resolved.get() {
+        crate::support::sites::enter(site);
+    }
+    modules.extend(Box::pin(crate::modules::csp_now(bundle)).await);
     let joined = |origins: &[String]| origins.iter().map(|origin| format!(" {origin}")).collect::<String>();
     let img_src = format!("'self' data:{media_origin}{asset_origin}{}", joined(&modules.img));
     let font_src = format!("'self'{asset_origin}{}", joined(&modules.font));

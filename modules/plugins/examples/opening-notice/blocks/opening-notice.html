@@ -1,0 +1,12 @@
+<div class="not-prose cms-block cms-cta">
+    <div class="cms-block-body">
+        <h2 class="cms-block-title">{{ title }}</h2>
+        {{#text}}
+        <p class="cms-block-text">{{ text }}</p>
+        {{/text}} {{#link}}
+        <p class="cms-block-text"><a class="cms-button" href="{{ link }}">Contact us</a></p>
+        {{/link}} {{#settings.show_signature}}
+        <p class="cms-block-text">{{ settings.signature }}</p>
+        {{/settings.show_signature}}
+    </div>
+</div>

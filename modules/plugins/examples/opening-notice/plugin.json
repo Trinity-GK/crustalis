@@ -1,0 +1,30 @@
+{
+    "id": "opening-notice",
+    "name": "Opening notice",
+    "version": "1.0.0",
+    "cms": ">=1.5, <2",
+    "description": "A notice block for closures and changed hours, signed with a setting, and a sidebar link to its help.",
+    "author": "CMS examples",
+    "permissions": [{ "key": "opening-notice.edit", "label": "Edit opening notices" }],
+    "settings": [
+        { "key": "signature", "label": "Signed by", "kind": "text", "max": 60, "default": "The team" },
+        { "key": "show_signature", "label": "Show the signature", "kind": "toggle", "default": true }
+    ],
+    "blocks": [
+        {
+            "kind": "opening-notice",
+            "label": "Opening notice",
+            "example": "title: Closed on Monday\ntext: We're back on Tuesday at 9:00.\nlink: /contact"
+        }
+    ],
+    "nav": [
+        {
+            "label": "Notice help",
+            "url": "https://docs.example.com/opening-notice",
+            "icon": "i-lucide-circle-help",
+            "permission": "opening-notice.edit",
+            "under": "settings"
+        }
+    ],
+    "csp": {}
+}

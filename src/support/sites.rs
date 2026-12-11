@@ -12,6 +12,22 @@ use crate::models::{DEFAULT_SITE, Site, User};
 
 const CONTEXT_KEY: &str = "site_id";
 
+/// Tells the security headers, which wrap the web middleware and so don't see the site it enters,
+/// which site the request was for: they put an empty one on the request, [`resolve_site`] fills it.
+#[derive(Clone, Default)]
+pub struct ResolvedSite(std::sync::Arc<std::sync::atomic::AtomicU64>);
+
+impl ResolvedSite {
+    /// The site the request was for, if the web middleware resolved one.
+    pub fn get(&self) -> Option<u64> {
+        Some(self.0.load(std::sync::atomic::Ordering::Acquire)).filter(|site| *site != 0)
+    }
+
+    fn set(&self, site: u64) {
+        self.0.store(site, std::sync::atomic::Ordering::Release);
+    }
+}
+
 /// The session key holding the site the admin works on.
 pub const ADMIN_SITE: &str = "admin_site";
 
@@ -169,7 +185,7 @@ fn is_admin_path(path: &str) -> bool {
 pub async fn resolve_site(
     session: Session,
     auth: Auth<User>,
-    request: Request,
+    mut request: Request,
     next: Next,
 ) -> laravel::Result<Response> {
     let site = match is_admin_path(request.path()) {
@@ -179,6 +195,9 @@ pub async fn resolve_site(
     };
 
     Box::pin(enter_with_languages(site)).await?;
+    if let Some(resolved) = request.extensions_mut().get::<ResolvedSite>() {
+        resolved.set(site);
+    }
     refuse_other_sites_rows(&request).await?;
 
     Ok(next.run(request).await)

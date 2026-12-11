@@ -1,0 +1,33 @@
+{
+    "messages": {
+        "Plugins": "プラグイン",
+        "Switch plugins on and off and change their settings": "プラグインの有効・無効の切り替えと設定の変更",
+        "Install and remove plugins on every site": "全サイトでのプラグインのインストールと削除",
+        "Plugin installed. Review it, then switch it on.": "プラグインをインストールしました。内容を確認してから有効にしてください。",
+        "Plugin updated.": "プラグインを更新しました。",
+        "Plugin updated. It asks for more than before, so it's off on every site until you switch it on again.": "プラグインを更新しました。以前より多くを求めているため、もう一度有効にするまで全サイトで無効になっています。",
+        "Plugin removed.": "プラグインを削除しました。",
+        "Plugin switched on for this site.": "このサイトでプラグインを有効にしました。",
+        "Plugin switched off for this site.": "このサイトでプラグインを無効にしました。",
+        "No installed plugin has this key.": "このキーのプラグインはインストールされていません。",
+        "The package is larger than 2 MB.": "パッケージが 2 MB を超えています。",
+        "This isn't a plugin package.": "プラグインのパッケージではありません。",
+        "The package has too many files.": "パッケージのファイルが多すぎます。",
+        "The package isn't signed. Only signed plugins can be installed.": "パッケージに署名がありません。署名されたプラグインだけをインストールできます。",
+        "The package has no plugin.json.": "パッケージに plugin.json がありません。",
+        "signature.json can't be read.": "signature.json を読み取れません。",
+        "The package is signed with a key this site doesn't trust (PLUGINS_TRUSTED_KEYS).": "このサイトが信頼していない鍵で署名されています(PLUGINS_TRUSTED_KEYS)。",
+        "The package's signature doesn't match its files.": "パッケージの署名がファイルと一致しません。",
+        "The plugin's id must be 2 to 40 lowercase letters, digits and dashes, starting with a letter.": "プラグインの ID は英小文字で始まる 2〜40 文字の英小文字・数字・ハイフンにしてください。",
+        "The plugin needs a name (up to 80 characters), a version, and a description of at most 500.": "プラグインには名前(80 文字まで)、バージョン、500 文字までの説明が必要です。",
+        "The author is longer than 120 characters.": "作者が 120 文字を超えています。",
+        "The homepage must be an https:// address.": "ホームページは https:// のアドレスにしてください。",
+        "The version must be a semantic version, such as 1.0.0.": "バージョンは 1.0.0 のようなセマンティックバージョンにしてください。",
+        "\"cms\" must be a version range, such as \">=1.6, <2\".": "\"cms\" は \">=1.6, <2\" のようなバージョン範囲にしてください。",
+        "A plugin can add at most 20 permissions.": "プラグインが追加できる権限は 20 個までです。",
+        "A plugin can have at most 30 settings.": "プラグインの設定は 30 個までです。",
+        "A plugin can add at most 20 blocks.": "プラグインが追加できるブロックは 20 個までです。",
+        "A plugin can add at most 10 sidebar links.": "プラグインが追加できるサイドバーのリンクは 10 個までです。",
+        "A plugin can allow at most 20 origins.": "プラグインが許可できるオリジンは 20 個までです。"
+    }
+}

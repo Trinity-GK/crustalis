@@ -47,6 +47,8 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | `newsletter.manage` | Newsletter subscribers and campaigns (the `newsletter` module) |
 | `newsletter.export` | Importing and exporting subscribers, on top of `newsletter.manage` (the `newsletter` module) |
 | `redirects.manage` | Redirects and the 404 log (the `redirects` module) |
+| `plugins.manage` | Switching plugins on and off for a site, and their settings (the `plugins` module) |
+| `plugins.install` | Installing and removing plugins on every site (the `plugins` module) |
 | `import.content` | Importing from WordPress and Markdown (the `import` module) |
 | `examples.announce` | Sending example announcements to the public site (the `examples` module) |
 

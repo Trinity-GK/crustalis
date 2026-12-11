@@ -21,6 +21,10 @@ Handlers are in `modules/examples/src/admin/`, pages in `modules/examples/resour
 
 Server rendering and hydration, a server-set title and description (`head::merge`), prefetching links, Markdown with a responsive image, the `company` global (`page.props.globals`), color mode, and live announcements from the admin's Events example on a public channel. Files: [site.rs](../modules/examples/src/site.rs), [Examples.vue](../modules/examples/resources/js/site/pages/Examples.vue).
 
+## Plugins
+
+[modules/plugins/examples/opening-notice](../modules/plugins/examples/opening-notice) is a complete [plugin](features/plugins.md): a block with a template, two settings, a permission, a sidebar link and Japanese labels. `cargo run -- plugins:pack modules/plugins/examples/opening-notice` packs it; the plugins module's tests pack, install and render it.
+
 ## Removing them
 
 `npm run module:remove examples`, then delete `modules/examples` if you won't want it back. They store nothing outside the cache.

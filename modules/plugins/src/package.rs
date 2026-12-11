@@ -1,0 +1,521 @@
+//! A `.cmsplugin` package: a zip holding `plugin.json`, a template per block in
+//! `blocks/<kind>.html`, translations in `lang/<locale>.json` and, unless unsigned packages are
+//! allowed, `signature.json`. Nothing else may be in it. See docs/features/plugins.md.
+
+use std::collections::BTreeMap;
+use std::io::{Read, Write};
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use cms_kernel::models::Permission;
+
+/// The most a package may weigh, and each file in it once unpacked.
+pub const MAX_PACKAGE_BYTES: usize = 2 * 1024 * 1024;
+const MAX_FILE_BYTES: u64 = 256 * 1024;
+const MAX_FILES: usize = 100;
+
+/// Names a plugin may not take: they'd read as the core's or a module's.
+const RESERVED: &[&str] = &[
+    "admin", "api", "cms", "core", "kernel", "plugin", "plugins", "site", "system",
+];
+
+/// What a plugin adds, as its `plugin.json` declares it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Manifest {
+    /// Lowercase letters, digits and `-`, starting with a letter: the prefix of its permissions and blocks.
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    /// The CMS versions it works with, such as `>=1.6, <2`.
+    pub cms: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub author: String,
+    #[serde(default)]
+    pub homepage: Option<String>,
+    #[serde(default)]
+    pub permissions: Vec<PermissionDef>,
+    #[serde(default)]
+    pub settings: Vec<SettingDef>,
+    #[serde(default)]
+    pub blocks: Vec<BlockDef>,
+    #[serde(default)]
+    pub nav: Vec<NavDef>,
+    /// Origins the site's pages may load from while the plugin is on (images, frames, fonts, requests).
+    #[serde(default)]
+    pub csp: CspDef,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PermissionDef {
+    /// `<id>.<what>`.
+    pub key: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SettingDef {
+    pub key: String,
+    pub label: String,
+    #[serde(default)]
+    pub help: Option<String>,
+    /// `text`, `long_text`, `toggle`, `number` or `choice`.
+    pub kind: String,
+    #[serde(default)]
+    pub default: Option<serde_json::Value>,
+    #[serde(default)]
+    pub min: Option<i64>,
+    #[serde(default)]
+    pub max: Option<i64>,
+    #[serde(default)]
+    pub options: Vec<ChoiceDef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChoiceDef {
+    pub value: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlockDef {
+    /// The fence name: the plugin's id, or `<id>-<what>`.
+    pub kind: String,
+    /// What authors see it called.
+    pub label: String,
+    /// An example of the fence's lines, shown to authors.
+    #[serde(default)]
+    pub example: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NavDef {
+    pub label: String,
+    /// A path on this site (`/…`) or an `https://` address.
+    pub url: String,
+    #[serde(default)]
+    pub icon: Option<String>,
+    /// Shown only to staff with this permission.
+    #[serde(default)]
+    pub permission: Option<String>,
+    /// `settings` or `system` to file it under that group.
+    #[serde(default)]
+    pub under: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CspDef {
+    #[serde(default)]
+    pub img: Vec<String>,
+    #[serde(default)]
+    pub frame: Vec<String>,
+    #[serde(default)]
+    pub font: Vec<String>,
+    #[serde(default)]
+    pub connect: Vec<String>,
+}
+
+/// A package that passed every check.
+#[derive(Debug, Clone)]
+pub struct Package {
+    pub manifest: Manifest,
+    /// The block templates and translations, by their path in the package.
+    pub files: BTreeMap<String, String>,
+    /// SHA-256 of the signed file list.
+    pub digest: String,
+    /// The trusted key that signed it, base64, or `None` when unsigned packages are allowed.
+    pub signed_by: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SignatureFile {
+    key: String,
+    signature: String,
+}
+
+/// Reads and checks a package. `trusted` are the keys whose signatures are accepted.
+pub fn read(bytes: &[u8], trusted: &[String], allow_unsigned: bool) -> Result<Package, String> {
+    if bytes.len() > MAX_PACKAGE_BYTES {
+        return Err("The package is larger than 2 MB.".into());
+    }
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|_| "This isn't a plugin package.")?;
+    if archive.len() > MAX_FILES {
+        return Err("The package has too many files.".into());
+    }
+
+    let mut raw: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    for index in 0..archive.len() {
+        let entry = archive.by_index(index).map_err(|_| "This isn't a plugin package.")?;
+        if entry.is_dir() {
+            continue;
+        }
+        let name = entry
+            .name()
+            .map(|name| name.to_string())
+            .map_err(|_| "This isn't a plugin package.")?;
+        if !is_allowed_path(&name) {
+            return Err(format!("The package has a file plugins can't contain: {name}"));
+        }
+        let mut contents = Vec::new();
+        entry
+            .take(MAX_FILE_BYTES + 1)
+            .read_to_end(&mut contents)
+            .map_err(|_| "This isn't a plugin package.")?;
+        if contents.len() as u64 > MAX_FILE_BYTES {
+            return Err(format!("{name} is larger than 256 KB."));
+        }
+        raw.insert(name, contents);
+    }
+
+    let signature = raw.remove("signature.json");
+    let listing = listing(&raw);
+    let signed_by = match signature {
+        Some(file) => Some(verify(&listing, &file, trusted)?),
+        None if allow_unsigned => None,
+        None => return Err("The package isn't signed. Only signed plugins can be installed.".into()),
+    };
+
+    let manifest: Manifest = match raw.get("plugin.json") {
+        Some(json) => serde_json::from_slice(json).map_err(|error| format!("plugin.json can't be read: {error}"))?,
+        None => return Err("The package has no plugin.json.".into()),
+    };
+    let mut files = BTreeMap::new();
+    for (name, contents) in raw {
+        if name == "plugin.json" {
+            continue;
+        }
+        let text = String::from_utf8(contents).map_err(|_| format!("{name} isn't UTF-8 text."))?;
+        files.insert(name, text);
+    }
+    check(&manifest, &files)?;
+
+    Ok(Package {
+        manifest,
+        files,
+        digest: hex(&Sha256::digest(listing.as_bytes())),
+        signed_by,
+    })
+}
+
+/// What's signed: `<sha256>  <path>` for each file but the signature, in path order.
+pub fn listing(files: &BTreeMap<String, Vec<u8>>) -> String {
+    files
+        .iter()
+        .map(|(name, contents)| format!("{}  {name}\n", hex(&Sha256::digest(contents))))
+        .collect()
+}
+
+/// A new signing key pair, base64: the secret to sign packages with, and the public key sites
+/// trust (`PLUGINS_TRUSTED_KEYS`).
+pub fn keygen() -> Result<(String, String), String> {
+    let mut secret = [0u8; 32];
+    getrandom::fill(&mut secret).map_err(|error| error.to_string())?;
+    let key = SigningKey::from_bytes(&secret);
+    Ok((BASE64.encode(secret), BASE64.encode(key.verifying_key().to_bytes())))
+}
+
+/// The public key of a base64 secret key, for `PLUGINS_TRUSTED_KEYS`.
+pub fn public_key(secret: &str) -> Option<String> {
+    let secret: [u8; 32] = BASE64.decode(secret.trim()).ok()?.try_into().ok()?;
+    Some(BASE64.encode(SigningKey::from_bytes(&secret).verifying_key().to_bytes()))
+}
+
+/// A package of `files` (by path, without `signature.json`), signed with `secret` when given.
+pub fn pack(files: &BTreeMap<String, Vec<u8>>, secret: Option<&str>) -> Result<Vec<u8>, String> {
+    let mut archive = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default();
+    let mut add = |name: &str, contents: &[u8]| -> Result<(), String> {
+        archive.start_file(name, options).map_err(|error| error.to_string())?;
+        archive.write_all(contents).map_err(|error| error.to_string())
+    };
+    for (name, contents) in files {
+        add(name, contents)?;
+    }
+    if let Some(secret) = secret {
+        let secret: [u8; 32] = BASE64
+            .decode(secret.trim())
+            .ok()
+            .and_then(|bytes| bytes.try_into().ok())
+            .ok_or("The signing key isn't a base64 ed25519 secret key.")?;
+        let key = SigningKey::from_bytes(&secret);
+        let signature = key.sign(listing(files).as_bytes());
+        let file = serde_json::json!({
+            "key": BASE64.encode(key.verifying_key().to_bytes()),
+            "signature": BASE64.encode(signature.to_bytes()),
+        });
+        add("signature.json", file.to_string().as_bytes())?;
+    }
+    Ok(archive.finish().map_err(|error| error.to_string())?.into_inner())
+}
+
+/// The key a package says it's signed with, unchecked.
+pub fn signer(bytes: &[u8]) -> Option<String> {
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).ok()?;
+    let mut file = archive.by_name("signature.json").ok()?;
+    let mut contents = Vec::new();
+    file.read_to_end(&mut contents).ok()?;
+    let file: SignatureFile = serde_json::from_slice(&contents).ok()?;
+    Some(file.key)
+}
+
+fn verify(listing: &str, file: &[u8], trusted: &[String]) -> Result<String, String> {
+    let file: SignatureFile = serde_json::from_slice(file).map_err(|_| "signature.json can't be read.")?;
+    let key = file.key.trim();
+    if !trusted.iter().any(|trusted| trusted.trim() == key) {
+        return Err("The package is signed with a key this site doesn't trust (PLUGINS_TRUSTED_KEYS).".into());
+    }
+    let invalid = || "The package's signature doesn't match its files.".to_owned();
+    let key_bytes: [u8; 32] = BASE64
+        .decode(key)
+        .ok()
+        .and_then(|bytes| bytes.try_into().ok())
+        .ok_or_else(invalid)?;
+    let signature: [u8; 64] = BASE64
+        .decode(file.signature.trim())
+        .ok()
+        .and_then(|bytes| bytes.try_into().ok())
+        .ok_or_else(invalid)?;
+    VerifyingKey::from_bytes(&key_bytes)
+        .map_err(|_| invalid())?
+        .verify_strict(listing.as_bytes(), &Signature::from_bytes(&signature))
+        .map_err(|_| invalid())?;
+    Ok(key.to_owned())
+}
+
+fn is_allowed_path(name: &str) -> bool {
+    let simple = |part: &str| {
+        !part.is_empty()
+            && part
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+    };
+    match name.split('/').collect::<Vec<_>>().as_slice() {
+        ["plugin.json"] | ["signature.json"] => true,
+        ["blocks", file] => file.strip_suffix(".html").is_some_and(simple),
+        ["lang", file] => file.strip_suffix(".json").is_some_and(is_locale),
+        _ => false,
+    }
+}
+
+fn is_locale(code: &str) -> bool {
+    let mut parts = code.split('-');
+    let language = parts.next().unwrap_or_default();
+    let region = parts.next();
+    (2..=3).contains(&language.len())
+        && language.chars().all(|c| c.is_ascii_lowercase())
+        && region.is_none_or(|region| region.len() == 2 && region.chars().all(|c| c.is_ascii_uppercase()))
+        && parts.next().is_none()
+}
+
+fn is_name(text: &str, most: usize) -> bool {
+    let text = text.trim();
+    !text.is_empty() && text.chars().count() <= most
+}
+
+/// Everything a manifest declares, checked against the core and the installed modules.
+pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>) -> Result<(), String> {
+    let id = manifest.id.as_str();
+    let valid_id = (2..=40).contains(&id.len())
+        && id.starts_with(|c: char| c.is_ascii_lowercase())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && !id.ends_with('-');
+    if !valid_id {
+        return Err(
+            "The plugin's id must be 2 to 40 lowercase letters, digits and dashes, starting with a letter.".into(),
+        );
+    }
+    let prefix = format!("{id}.");
+    let taken = RESERVED.contains(&id)
+        || cms_kernel::modules::installed()
+            .iter()
+            .any(|module| module.name() == id || module.name().replace('_', "-") == id)
+        || Permission::CORE
+            .iter()
+            .any(|permission| permission.key().starts_with(&prefix))
+        || cms_kernel::modules::permissions()
+            .iter()
+            .any(|declared| declared.permission.key().starts_with(&prefix));
+    if taken {
+        return Err(format!("The id \"{id}\" belongs to the CMS or one of its modules."));
+    }
+    if !is_name(&manifest.name, 80) || !is_name(&manifest.version, 40) || manifest.description.chars().count() > 500 {
+        return Err(
+            "The plugin needs a name (up to 80 characters), a version, and a description of at most 500.".into(),
+        );
+    }
+    if manifest.author.chars().count() > 120 {
+        return Err("The author is longer than 120 characters.".into());
+    }
+    if let Some(homepage) = &manifest.homepage
+        && (!homepage.starts_with("https://") || homepage.len() > 500)
+    {
+        return Err("The homepage must be an https:// address.".into());
+    }
+    semver::Version::parse(&manifest.version).map_err(|_| "The version must be a semantic version, such as 1.0.0.")?;
+    let range = semver::VersionReq::parse(&manifest.cms)
+        .map_err(|_| "\"cms\" must be a version range, such as \">=1.6, <2\".")?;
+    let running = semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("the CMS has a semantic version");
+    if !range.matches(&running) {
+        return Err(format!("The plugin needs CMS {}; this is {running}.", manifest.cms));
+    }
+
+    if manifest.permissions.len() > 20 {
+        return Err("A plugin can add at most 20 permissions.".into());
+    }
+    for (index, permission) in manifest.permissions.iter().enumerate() {
+        let what = permission.key.strip_prefix(&prefix).unwrap_or_default();
+        let valid = !what.is_empty()
+            && what.len() <= 40
+            && what
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
+            && !manifest.permissions[..index]
+                .iter()
+                .any(|other| other.key == permission.key);
+        if !valid || !is_name(&permission.label, 80) {
+            return Err(format!(
+                "Permission \"{}\" must be named \"{id}.<what>\", once, with a label.",
+                permission.key
+            ));
+        }
+    }
+
+    if manifest.settings.len() > 30 {
+        return Err("A plugin can have at most 30 settings.".into());
+    }
+    for (index, setting) in manifest.settings.iter().enumerate() {
+        let valid_key = (1..=40).contains(&setting.key.len())
+            && setting.key.starts_with(|c: char| c.is_ascii_lowercase())
+            && setting
+                .key
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+            && !manifest.settings[..index].iter().any(|other| other.key == setting.key);
+        if !valid_key
+            || !is_name(&setting.label, 80)
+            || setting.help.as_ref().is_some_and(|help| help.chars().count() > 300)
+        {
+            return Err(format!(
+                "Setting \"{}\" needs a unique lowercase key, a label and help of at most 300 characters.",
+                setting.key
+            ));
+        }
+        crate::registry::setting(setting).map_err(|message| format!("Setting \"{}\": {message}", setting.key))?;
+    }
+
+    if manifest.blocks.len() > 20 {
+        return Err("A plugin can add at most 20 blocks.".into());
+    }
+    for (index, block) in manifest.blocks.iter().enumerate() {
+        let kind = block.kind.as_str();
+        let named = kind == id
+            || kind
+                .strip_prefix(id)
+                .is_some_and(|rest| rest.starts_with('-') && rest.len() > 1);
+        let taken = cms_kernel::support::blocks::KINDS.contains(&kind)
+            || cms_kernel::modules::block(kind).is_some()
+            || manifest.blocks[..index].iter().any(|other| other.kind == kind);
+        if !named || taken || kind.len() > 60 || !is_name(&block.label, 60) || block.example.len() > 2000 {
+            return Err(format!(
+                "Block \"{kind}\" must be named \"{id}\" or \"{id}-<what>\", once, with a label."
+            ));
+        }
+        match files.get(&format!("blocks/{kind}.html")) {
+            Some(template) => {
+                crate::template::check(template).map_err(|message| format!("blocks/{kind}.html: {message}"))?
+            }
+            None => return Err(format!("Block \"{kind}\" has no template, blocks/{kind}.html.")),
+        }
+    }
+    for name in files.keys().filter(|name| name.starts_with("blocks/")) {
+        if !manifest
+            .blocks
+            .iter()
+            .any(|block| format!("blocks/{}.html", block.kind) == *name)
+        {
+            return Err(format!("{name} isn't a block plugin.json declares."));
+        }
+    }
+
+    if manifest.nav.len() > 10 {
+        return Err("A plugin can add at most 10 sidebar links.".into());
+    }
+    for link in &manifest.nav {
+        let url_ok = (link.url.starts_with('/') && !link.url.starts_with("//") || link.url.starts_with("https://"))
+            && link.url.len() <= 500
+            && !link.url.chars().any(char::is_whitespace);
+        let icon_ok = link.icon.as_ref().is_none_or(|icon| {
+            icon.strip_prefix("i-lucide-").is_some_and(|name| {
+                !name.is_empty()
+                    && name
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            })
+        });
+        let under_ok = link
+            .under
+            .as_deref()
+            .is_none_or(|under| matches!(under, "settings" | "system"));
+        let permission_ok = link.permission.as_ref().is_none_or(|key| {
+            manifest.permissions.iter().any(|own| own.key == *key) || Permission::from_key(key).is_some()
+        });
+        if !is_name(&link.label, 40) || !url_ok || !icon_ok || !under_ok || !permission_ok {
+            return Err(format!(
+                "Sidebar link \"{}\" needs a label, a /path or https:// address, an i-lucide-… icon, \"settings\" or \"system\" to go under, and a permission that exists.",
+                link.label
+            ));
+        }
+    }
+
+    let origins = [
+        &manifest.csp.img,
+        &manifest.csp.frame,
+        &manifest.csp.font,
+        &manifest.csp.connect,
+    ];
+    if origins.iter().map(|list| list.len()).sum::<usize>() > 20 {
+        return Err("A plugin can allow at most 20 origins.".into());
+    }
+    if let Some(origin) = origins
+        .iter()
+        .flat_map(|list| list.iter())
+        .find(|origin| !cms_kernel::modules::is_https_origin(origin))
+    {
+        return Err(format!(
+            "\"{origin}\" isn't an origin the security policy accepts: https://host, https://host:port or https://*.domain.tld."
+        ));
+    }
+
+    for (name, contents) in files.iter().filter(|(name, _)| name.starts_with("lang/")) {
+        let strings: BTreeMap<String, String> =
+            serde_json::from_str(contents).map_err(|_| format!("{name} must be an object of strings."))?;
+        if strings.len() > 500
+            || strings
+                .iter()
+                .any(|(source, target)| source.len() > 500 || target.len() > 1000)
+        {
+            return Err(format!("{name} has more than 500 strings, or one that's too long."));
+        }
+    }
+
+    Ok(())
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}

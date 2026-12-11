@@ -36,6 +36,9 @@ pub fn configure() -> ApplicationBuilder {
             crate::support::mail_providers::configure(&mut config.mail);
             // This app's copy of the content types defined in the admin.
             config.set(crate::support::content_model::Registry::default());
+            for module in crate::modules::installed() {
+                module.configure(config);
+            }
         })
         .with_services(|app| {
             for name in discovered_crates() {
@@ -116,6 +119,9 @@ pub fn configure() -> ApplicationBuilder {
             }
             if laravel::config().app.env != laravel::config::app::Environment::Testing {
                 crate::support::content_model::keep_loaded();
+            }
+            for module in crate::modules::enabled(&laravel::config()) {
+                module.booted().await;
             }
             deployment_checks::log(&laravel::config()).await
         })

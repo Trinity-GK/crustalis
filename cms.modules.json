@@ -25,6 +25,7 @@
         "fonts",
         "image_providers",
         "magic_links",
-        "social_login"
+        "social_login",
+        "plugins"
     ]
 }

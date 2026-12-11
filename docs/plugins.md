@@ -1,6 +1,6 @@
 # Plugins installed at runtime (design)
 
-Status: proposal for 1.6 and 1.7 ([roadmap](roadmap.md)). Nothing here is built yet. [Modules](modules.md) stay the way to extend the CMS with compiled Rust and Vue; this page designs a second, sandboxed tier that admins install from Admin → Plugins without a rebuild, the way WordPress plugins are installed.
+Status: phase 1, declarative plugins, is built in the `plugins` module ([guide](features/plugins.md)); WebAssembly plugins are planned for 1.7 ([roadmap](roadmap.md)). [Modules](modules.md) stay the way to extend the CMS with compiled Rust and Vue; this page designs a second, sandboxed tier that admins install from Admin → Plugins without a rebuild, the way WordPress plugins are installed.
 
 ## Why not WordPress's way
 
@@ -95,6 +95,6 @@ Raw SQL and migrations, `<head>` tags, taking over the home page, arbitrary top-
 
 ## Phases
 
-1. **1.6, declarative plugins:** the manifest, Admin → Plugins (upload, review, enable per site, settings, remove), settings, permissions, page fields, template blocks, nav links, translations, CSP origins, signed packages, multi-server reload.
+1. **1.6, declarative plugins:** *done*, except page fields, which move to 1.7. The manifest, Admin → Plugins (upload, review, switch on per site, settings, remove), settings, permissions, template blocks, sidebar links, translations, CSP origins, ed25519-signed packages, `plugins:keygen` and `plugins:pack`, and every process reloading within seconds. Packages are stored in the database rather than the bucket, and the kernel gained hooks that answer while running (`permissions_now`, `block_now`, `translations_now`, `translate_now`) instead of the dynamic registries sketched above.
 2. **1.7, WebAssembly plugins:** `cms:plugin@1.0.0`, the Rust SDK and a template repository, the exports and host functions above, JSON UI, records with automatic data export and deletion.
 3. **Later:** remote plugins, JavaScript authoring, trusted UI, content types from plugins (after content modelling), a hosted registry that builds plugins from source.

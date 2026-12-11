@@ -27,7 +27,7 @@ A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one
 | [Examples](examples.md) | The example pages (a module) and what each one teaches |
 | [Business rules](business-rules.md) | Every rule the app enforces, each with the test that proves it |
 | [Roadmap](roadmap.md) | What the next versions bring, 1.1 to 2.0 |
-| [Plugins (design)](plugins.md) | Plugins admins install at runtime, sandboxed in WebAssembly: the proposal for 1.6 and 1.7 |
+| [Plugins (design)](plugins.md) | Plugins admins install at runtime: declarative ones now ([guide](features/plugins.md)), sandboxed WebAssembly ones planned for 1.7 |
 | [The module plan](module-plan.md) | The design behind the module system that took the CMS to 1.0 |
 
 AI coding assistants: `AGENTS.md` (read by Claude Code via `CLAUDE.md`, and by other agents) points to skills in `.agents/skills/`. The `cms-*` skills teach this app's conventions and recipes; the others cover the framework.
