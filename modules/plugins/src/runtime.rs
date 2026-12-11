@@ -602,11 +602,7 @@ impl host::Host for State {
         .cloned()
         .unwrap_or_default();
         if kind.key != cms_kernel::support::content_types::PAGE.key && draft.fields.is_none() {
-            let fields: serde_json::Map<String, Value> = kind
-                .values(&page)
-                .into_iter()
-                .map(|(key, value)| (key, value))
-                .collect();
+            let fields: serde_json::Map<String, Value> = kind.values(&page).into_iter().collect();
             input.insert("fields".into(), Value::Object(fields));
         }
         input.extend(written(&draft)?);
