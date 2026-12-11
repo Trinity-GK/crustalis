@@ -27,7 +27,7 @@ const FULL = [...DEFAULT, 'scaffold', 'presets', 'ui-kits', 'registry'];
 const JOBS = [...FULL, 'quick'];
 const PRESETS = ['minimal', 'blog', 'site'];
 /** What the code generators write. */
-const GENERATED = ['resources/js/shared', 'docs/modules', 'docs/modules.md'];
+const GENERATED = ['resources/js/shared', 'docs/modules', 'docs/modules.md', 'docker/railway'];
 
 const ROOT = resolve('.');
 const LOGS = join(ROOT, 'target', 'ci');
@@ -272,10 +272,11 @@ function generated(cwd = '.', before = snapshot(GENERATED, cwd)) {
     run('node', ['scripts/generate-types.mjs'], cwd);
     run('node', ['scripts/generate-routes.mjs'], cwd);
     run('node', ['scripts/generate-module-docs.mjs'], cwd);
+    run('node', ['scripts/railway-dockerfiles.mjs'], cwd);
     if (snapshot(GENERATED, cwd) !== before) {
         spawnSync('git', ['diff', '--', ...GENERATED], { cwd, stdio: 'inherit' });
         fail(
-            'The generated types, routes or module docs were out of date: they are updated now, so review and commit them.',
+            'The generated types, routes, module docs or Railway Dockerfiles were out of date: they are updated now, so review and commit them.',
         );
     }
 }

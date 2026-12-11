@@ -36,3 +36,5 @@
 # Plugin crates build into target/plugin-examples; a build run from their own folder lands here.
 /modules/plugins/**/target/
 /modules/plugins/sdk/Cargo.lock
+# The filled-in copy `npm run railway` applies and deletes; it holds secrets.
+/deploy/railway/.railway.apply.ts
