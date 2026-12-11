@@ -40,10 +40,11 @@ Granted to roles under Admin → Roles; admins hold them all.
 - 4 admin pages
 - Entries in the admin sidebar
 - A card on the admin overview
+- A section under live pages
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `configure`, `routes`, `dashboard`, `personal_data`, `forget`, `permissions`, `tools`, `booted`, `permissions_now`, `block_now`, `is_block_now`, `content_checks`, `translations_now`, `translate_now`, `csp_now`, `props`, `shared_props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `configure`, `routes`, `dashboard`, `page_section`, `personal_data`, `forget`, `permissions`, `tools`, `booted`, `permissions_now`, `block_now`, `is_block_now`, `content_checks`, `translations_now`, `translate_now`, `csp_now`, `props`, `shared_props`.
 
 ## Data
 
