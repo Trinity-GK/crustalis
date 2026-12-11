@@ -36,6 +36,7 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | `menus.manage` | The site's main and footer menus |
 | `contact.read` | The contact form inbox (the `contact` module) |
 | `settings.manage` | Site settings |
+| `content_model.manage` | Define content types in Admin → Content model; each defined type adds `content.{key}.view`, `.create`, `.edit`, `.publish` and `.delete` |
 | `audit.view` | Audit log |
 | `csp_reports.view` | Content-Security-Policy violation reports (the `csp_reports` module) |
 | `system.manage` | Failed jobs and backups |

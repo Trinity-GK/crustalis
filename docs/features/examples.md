@@ -15,7 +15,7 @@ The `examples` module is one small, working demo per feature, meant to be read n
 | Presence | A `usePresence` member list |
 | Forms with live validation | Precognition against one set of Rust rules |
 | Typed requests | `useHttp` with a response type generated from Rust, and typed routes |
-| Content modelling | Where the module's content features show up and how to try them: recipes, page fields, a content check, a block and an AI tool |
+| Content modelling | Where the module's content features show up and how to try them: recipes, types defined in Admin → Content model, page fields, a content check, a block and an AI tool |
 | Interface building blocks | `PageMeta`, `PageActions`, `ClientOnly`, `LocalTime`, `t()`, `route()` |
 
 **Module settings.** **Admin → Settings → Examples** has **Introduction** (shown at the top of `/examples`) and **Recent pages to list** (1–10, default 3).

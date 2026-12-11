@@ -44,8 +44,9 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
 
     crate::modules::routes(route, role, modules);
 
+    // Types defined in the admin have no routes of their own (see `content_lists::defined`).
     route
-        .fallback(async || laravel::abort(404))
+        .fallback(content_lists::defined)
         .without_middleware::<PreventRequestForgery>();
 }
 
@@ -247,6 +248,21 @@ fn admin(route: &mut Router) {
                 .put("/content/{content_type}/{page}", admin::entries::update)
                 .middleware(precognitive);
             route.delete("/content/{content_type}/{page}", admin::entries::destroy);
+
+            route
+                .middleware(require_permission(Permission::ContentModelManage))
+                .group(|route| {
+                    route.get("/content-model", admin::content_models::index);
+                    route.get("/content-model/create", admin::content_models::create);
+                    route
+                        .post("/content-model", admin::content_models::store)
+                        .middleware(precognitive);
+                    route.get("/content-model/{content_model}/edit", admin::content_models::edit);
+                    route
+                        .put("/content-model/{content_model}", admin::content_models::update)
+                        .middleware(precognitive);
+                    route.delete("/content-model/{content_model}", admin::content_models::destroy);
+                });
 
             route
                 .middleware(require_permission(Permission::MediaManage))

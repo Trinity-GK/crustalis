@@ -1,4 +1,5 @@
 mod audit_log;
+mod content_model;
 mod mail_setting;
 mod media;
 mod media_folder;
@@ -15,6 +16,7 @@ mod tag;
 mod user;
 
 pub use audit_log::AuditLog;
+pub use content_model::ContentModel;
 pub use mail_setting::MailSetting;
 pub use media::{ImageSources, Media, MediaUrls};
 pub use media_folder::MediaFolder;

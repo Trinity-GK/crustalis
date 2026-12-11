@@ -210,11 +210,16 @@ fn options() -> Vec<PermissionOption> {
         .into_iter()
         .map(|permission| PermissionOption {
             key: permission.key(),
-            label: i18n::trans(permission.label()),
+            label: match crate::support::content_model::permission_template(permission.key()) {
+                Some((template, plural)) => i18n::translate_with(&i18n::current(), template, &[("type", plural)]),
+                None => i18n::trans(permission.label()),
+            },
             module: match permission {
-                Permission::Module(key) => {
-                    crate::modules::permission(key).map(|declared| crate::modules::title(declared.module))
-                }
+                Permission::Module(key) => crate::modules::permission(key)
+                    .map(|declared| crate::modules::title(declared.module))
+                    .or_else(|| {
+                        crate::support::content_model::permission_template(key).map(|_| i18n::trans("Content types"))
+                    }),
                 _ => None,
             },
         })

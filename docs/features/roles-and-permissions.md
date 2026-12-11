@@ -22,6 +22,8 @@ Give the role to people under **Admin → Users** → **Edit** → **Role**.
 | `admin.access` | Open the admin panel |
 | `pages.view`, `.create`, `.edit`, `.publish`, `.delete` | Page work; without `publish`, edits to live pages wait for approval |
 | `posts.view`, `.create`, `.edit`, `.publish`, `.delete` | The same for posts |
+| `content_model.manage` | Define content types in **Admin → Content model** |
+| `content.{key}.view` … `.delete` | The same five for each type defined in the admin, listed under **Content types** |
 | `media.manage` | Upload, move and delete media |
 | `users.manage`, `users.impersonate`, `roles.manage` | Users, signing in as a customer, roles |
 | `menus.manage`, `settings.manage` | Menus; site settings, scripts and webhooks |

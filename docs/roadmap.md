@@ -109,9 +109,9 @@ the content-type builder), and that's also most of what WordPress sites install 
 
 - **Field types:** long text, rich text, number, yes/no, choice, media (one or many), a reference to
   another page, post or type, link, colour, and repeatable groups, alongside today's text and date.
-  Fields are kept in revisions, approvals and translations. *Done, except repeatable groups.*
+  Fields are kept in revisions, approvals and translations. *Done.*
 - **Types and globals defined in the admin** (Admin → Content model), per site, with a single-item
-  type for things like the footer text or company details.
+  type for things like the footer text or company details. *Types done; globals next.*
 - **Declarative plugins** ([design](plugins.md)): a signed package that adds settings, permissions,
   page fields, template blocks, sidebar links, translations and CSP origins, installed from
   Admin → Plugins without a rebuild and loaded by every server.

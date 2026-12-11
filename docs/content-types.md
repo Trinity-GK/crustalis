@@ -49,12 +49,43 @@ lists it in `Module::content_types` (see [A module's own type](#a-modules-own-ty
 
 ### What we gave up
 
-- Adding a type needs a deploy. For a security-focused CMS that's the point: a new type is a code
-  review, not a settings change.
+- Adding a type in code needs a deploy. Since 1.6 a site can also define simple types in the admin,
+  within the limits below.
 - Slugs are unique across all types, since they share a column. Posts and pages can't both use
   `about`.
 - Edits by someone who can't publish a type are refused on a live item, rather than sent for
   approval as page edits are. That covers its translations and restoring its revisions too.
+
+## Types defined in the admin
+
+Since 1.6, people who hold `content_model.manage` can add types under **Admin → Content model**, per
+site, without a deploy. This revisits (a) above only as far as it stays safe. A stored definition
+chooses from what the code already has; it never adds anything the server must trust:
+
+- **Field kinds stay the closed enum.** A definition picks kinds and their limits (`max`, `min`,
+  `options`, `types`, `many`, a group's fields), and `support::content_model::check` refuses anything
+  outside the bounds the code sets: text at most 1,000 characters, Markdown at most 100,000, at most
+  50 fields, 50 options, 20 fields in a group, groups that don't nest. Items are then checked by the
+  same validators as a declared type's, and shown by the same renderers. There are no templates and
+  no HTML in a definition.
+- **Addresses can't hide the site's own.** A prefix is 3–40 lowercase letters, digits and dashes, not
+  one of `RESERVED_PREFIXES` (a test checks that every route's first segment is in it), not shaped
+  like a language code, and not another type's. Stored types are served by the web fallback route,
+  so a real route always wins anyway.
+- **Permissions are named after the key:** `content.{key}.view`, `.create`, `.edit`, `.publish` and
+  `.delete`. Roles store them like any other permission; the roles editor lists them under "Content
+  types", and a role keeps them if the type is removed and comes back.
+- **What can't change:** the key, ever (it's stored on every item and names the permissions), and the
+  prefix while the type has items (old links would break). Fields can change at any time; values that
+  no longer fit stay stored but aren't shown, as with a declared type. A type is removed only once its
+  items are gone, the trash included.
+
+Definitions live in `content_models` (`ContentModel`), one row per type and site. Each server keeps
+them in memory (`content_model::Registry`), reloads them when one is saved, and checks for changes
+every few seconds, so every server serves a new type within moments. Built types are leaked once per
+distinct definition, so memory stays bounded by the number of different definitions ever saved.
+
+AI assistants define and remove them with `content_types_define` and `content_types_remove`.
 
 ## How it works
 

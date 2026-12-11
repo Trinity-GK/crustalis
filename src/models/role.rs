@@ -30,6 +30,8 @@ pub enum Permission {
     SettingsManage,
     AuditView,
     SystemManage,
+    /// Defining content types in the admin (Admin → Content model).
+    ContentModelManage,
     /// A permission an installed module adds, by its key, such as `Permission::Module("reviews.manage")`.
     /// The module lists it in `Module::permissions`; a key no module lists is held by no one but admins.
     Module(&'static str),
@@ -42,7 +44,7 @@ impl Permission {
     pub const MenusManage: Self = Self::Module("menus.manage");
 
     /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
-    pub const CORE: [Self; 18] = [
+    pub const CORE: [Self; 19] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
@@ -61,6 +63,7 @@ impl Permission {
         Self::SettingsManage,
         Self::AuditView,
         Self::SystemManage,
+        Self::ContentModelManage,
     ];
 
     pub fn key(self) -> &'static str {
@@ -83,6 +86,7 @@ impl Permission {
             Self::SettingsManage => "settings.manage",
             Self::AuditView => "audit.view",
             Self::SystemManage => "system.manage",
+            Self::ContentModelManage => "content_model.manage",
             Self::Module(key) => key,
         }
     }
@@ -107,15 +111,21 @@ impl Permission {
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
             Self::SystemManage => "Jobs, backups and system health",
-            Self::Module(key) => crate::modules::permission(key).map_or(key, |declared| declared.label),
+            Self::ContentModelManage => "Define content types",
+            Self::Module(key) => crate::modules::permission(key)
+                .map(|declared| declared.label)
+                .or_else(|| crate::support::content_model::permission_label(key))
+                .unwrap_or(key),
         }
     }
 
-    /// Every permission a role can hold: the core's, then each installed module's.
+    /// Every permission a role can hold: the core's, each installed module's, then those of the
+    /// types the current site defines in the admin.
     pub fn all() -> Vec<Self> {
         Self::CORE
             .into_iter()
             .chain(crate::modules::permissions().iter().map(|declared| declared.permission))
+            .chain(crate::support::content_model::site_permissions())
             .collect()
     }
 
@@ -124,6 +134,7 @@ impl Permission {
             .into_iter()
             .find(|permission| permission.key() == key)
             .or_else(|| crate::modules::permission(key).map(|declared| declared.permission))
+            .or_else(|| crate::support::content_model::permission(key))
     }
 }
 

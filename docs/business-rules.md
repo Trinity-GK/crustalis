@@ -254,6 +254,10 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **TYPE-6** Items of other types only go through their own screens (`/admin/content/<type>`): the pages screens answer `404` for them, so a role's page permissions can't edit, publish, copy or delete a post.
 - **TYPE-7** Every field kind is checked, stored as typed JSON and shown on the site. Fields are kept in revisions and restored with them; text fields have their own copy in each translation, and the other kinds are shared.
 - **TYPE-8** A group field holds at most its `max` entries, each checked field by field with errors under `fields.<group>.<entry>.<field>`. Blank entries are dropped, groups don't nest, and a translation replaces the whole list.
+- **TYPE-9** A type defined in Admin → Content model belongs to the site it was defined on and works like a declared one there: its own list and editor, sidebar entry, address (`/{prefix}`, `/{prefix}/{slug}`, `/{locale}/{prefix}/{slug}`) and field checks. Other sites answer `404` for it and may define their own type with the same key.
+- **TYPE-10** A definition only uses the CMS's field kinds, within fixed limits, and its key and address can't be the core's, a module's (switched on or not), another defined type's, a reserved path or a language code. Errors name the setting, as `fields.2.max` or `fields.4.fields.0.key`.
+- **TYPE-11** A defined type's key never changes, its address only while it has no items, and it can only be removed once it has no items, trashed ones included. Adding, changing and removing one is recorded in the audit log.
+- **TYPE-12** Defining types takes `content_model.manage`. Each defined type has its own view, create, edit, publish and delete permissions, which the roles editor lists; AI assistants define and remove types with the same permission and checks.
 
 ## Search
 

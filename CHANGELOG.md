@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Content types can be defined in the admin, per site: **Admin → Content model** (permission `content_model.manage`) adds a type with its names, address, icon and fields, groups included. It gets its own list and editor, sidebar entry, permissions (`content.{key}.view` and so on) and address on the site, in every language, and every server picks it up within seconds. Definitions are checked against fixed limits and reserved addresses; a type's key never changes, its address only while it has no items. AI assistants get `content_types_define` and `content_types_remove` (docs/content-types.md#types-defined-in-the-admin).
+- **Upgrade notes:** a migration adds the `content_models` table. `content_types::added()` lists module and defined types, `content_types::declared()` the core's and every installed module's. Role permissions now include defined types' keys, so `Permission::from_key` also returns `Permission::Module` for them.
 - Moving or removing a group's entry in the editor carries its validation errors with it, instead of leaving them on whichever entry takes its place.
 - Content types can have repeatable groups (`FieldKind::Group`): a list of entries with their own fields, edited with add, remove and reorder, shown on the site and translated as a whole. Recipes in the examples module have an ingredients group.
 - Admin → Examples has a Content modelling demo covering recipes (every field kind, translations, revisions), page fields, a content check, a block and an AI tool, and the examples docs list them. Browser tests take their ports from `E2E_PORT`, and `npm run ci` picks free ones, so two checkouts or projects can run them at once.

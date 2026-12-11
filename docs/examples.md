@@ -12,7 +12,7 @@ The examples are a [module](modules.md) in [modules/examples](../modules/example
 | Presence | `usePresence` member list | `channels.rs`, `Presence.vue` |
 | Forms with live validation | Precognition against one set of Rust rules | `signups.rs`, `Forms.vue` |
 | Typed requests | `useHttp` with a Rust-generated response type, typed routes | `clock.rs`, `Http.vue` |
-| Content modelling | Recipes, a content type using every field kind (a repeatable ingredients group included), with translations and revisions; page fields, a content check, a block and an AI tool | `lib.rs`, `tools.rs`, `Content.vue` |
+| Content modelling | Recipes, a content type using every field kind (a repeatable ingredients group included), with translations and revisions; page fields, a content check, a block and an AI tool, and where to define a type without code (Admin → Content model) | `lib.rs`, `tools.rs`, `Content.vue` |
 | Interface building blocks | `PageMeta`, `PageActions`, `ClientOnly`, `LocalTime`, `t()`, `route()` | `Interface.vue` |
 
 Handlers are in `modules/examples/src/admin/`, pages in `modules/examples/resources/js/admin/pages/admin/examples/`, and routes, channels and events in [modules/examples/src/lib.rs](../modules/examples/src/lib.rs).

@@ -30,6 +30,7 @@ The tools are listed in `tools/list`. Each assistant only gets the tools its per
 | `changes_list`, `changes_get`, `changes_review` | Edits to live pages waiting for approval: publishers see and approve or reject everyone's, others see and withdraw their own | publishing, to approve |
 | `trash_list`, `trash_restore` | The trash, and taking an item out of it | the type's delete permission, to restore |
 | `tags_list` | The site's tags, most used first | staff |
+| `content_types_define`, `content_types_remove` | Add, change or remove a content type of this site, as Admin → Content model does | `content_model.manage` |
 | `media_list`, `media_update` | The media library (for example images missing alt text), and alt text and captions | `media.manage` |
 | `users_list` | People and their roles | `users.manage` |
 | `audit_log` | Recent audit entries | `audit.view` |
