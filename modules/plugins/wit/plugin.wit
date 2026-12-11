@@ -2,9 +2,9 @@
 /// working in every 1.x CMS: later versions only add to it.
 package cms:plugin@1.0.0;
 
-/// What the CMS gives a plugin. Records, `fetch` and reading content each need a capability the
-/// plugin asks for in `plugin.json` and the admin approves at install; without it they return an
-/// error. While a block renders or a check runs, only `log`, `current-site`, `now`, `current-user`
+/// What the CMS gives a plugin. Records, `fetch`, reading content and writing it each need a
+/// capability the plugin asks for in `plugin.json` and the admin approves at install; without it
+/// they return an error. While a block renders or a check runs, only `log`, `current-site`, `now`, `current-user`
 /// and `setting` answer.
 interface host {
     enum level {
@@ -101,6 +101,41 @@ interface host {
     find-page: func(kind: string, slug: string) -> result<option<page>, string>;
     /// The newest published pages, posts or entries of a kind, up to `limit` (at most 50).
     list-pages: func(kind: string, limit: u32) -> result<list<page>, string>;
+
+    /// What a plugin writes: a new draft, or the new content of an existing item.
+    record page-draft {
+        /// `page`, `post` or a content type's key. Ignored when changing an item.
+        kind: string,
+        title: string,
+        /// Lowercase letters, numbers and single dashes, unique on the site.
+        slug: string,
+        excerpt: option<string>,
+        /// Markdown, with the blocks the site knows.
+        body: string,
+        /// Field values as a JSON object: a content type's fields, or for pages the modules' page
+        /// fields as `{ "module": { "key": value } }`. None keeps an item's values (an empty object for
+        /// a new one).
+        fields: option<string>,
+        /// None keeps an item's tags.
+        tags: option<list<string>>,
+    }
+
+    enum saved {
+        /// The draft is saved.
+        saved,
+        /// The changes to a live page wait for a publisher's approval.
+        waiting-for-approval,
+    }
+
+    /// Creates a draft as the staff member using the plugin (capability `write`), with their role's
+    /// permissions and the editor's checks. A plugin never publishes: a person does, in the editor.
+    /// Writing works only while someone uses the plugin: when they send one of its admin screen's
+    /// forms or press a button, and in its AI tools. Returns the new item's id.
+    create-draft: func(draft: page-draft) -> result<u64, string>;
+    /// Changes an item of the current site by id, the same way. A draft is saved; changes to a live
+    /// page wait for a publisher's approval, even when the person could publish them; live posts
+    /// and entries can't be changed. Refused while someone else is editing it.
+    update-draft: func(id: u64, draft: page-draft) -> result<saved, string>;
 }
 
 interface types {

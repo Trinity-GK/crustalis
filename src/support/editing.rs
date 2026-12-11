@@ -156,13 +156,43 @@ pub async fn create(user: &User, kind: &'static ContentType, mut changes: Change
 pub async fn update(
     user: &User,
     page: &mut Page,
+    changes: Changes,
+    version: Option<Timestamp>,
+) -> laravel::Result<Saved> {
+    save(user, page, changes, version, false).await
+}
+
+/// Like [`update`], for changes made on `user`'s behalf by something else (a plugin): it never
+/// publishes or unpublishes, and changes to a live page always wait for a publisher, even when
+/// `user` could publish them. Live items of other types, which have no approvals, can't be changed.
+pub async fn update_for_review(
+    user: &User,
+    page: &mut Page,
+    changes: Changes,
+    version: Option<Timestamp>,
+) -> laravel::Result<Saved> {
+    save(user, page, changes, version, true).await
+}
+
+async fn save(
+    user: &User,
+    page: &mut Page,
     mut changes: Changes,
     version: Option<Timestamp>,
+    review: bool,
 ) -> laravel::Result<Saved> {
     user.authorize(PagePolicy::update, &*page).await?;
     let kind = content_types::of(page);
     let can_publish = kind.allows(user, Action::Publish).await?;
 
+    if review {
+        if changes.status != page.status {
+            invalid!(status => "This can't publish or unpublish: do that in the editor.");
+        }
+        if kind.key != PAGE.key && page.is_published() {
+            invalid!(status => "Live posts and entries can only be changed in the editor.");
+        }
+    }
     if kind.key == PAGE.key {
         if changes.status != page.status && !can_publish {
             invalid!(status => "Your role can't publish or unpublish pages.");
@@ -178,7 +208,9 @@ pub async fn update(
     PageLock::check_save(page, user, version).await?;
 
     // Proposed changes, module fields included, wait for a publisher.
-    if kind.key == PAGE.key && user.can(PagePolicy::edits_need_approval, &*page).await? {
+    if kind.key == PAGE.key
+        && ((review && page.is_published()) || user.can(PagePolicy::edits_need_approval, &*page).await?)
+    {
         propose(user, page, &changes, module_fields.as_ref()).await?;
         return Ok(Saved::Proposed);
     }

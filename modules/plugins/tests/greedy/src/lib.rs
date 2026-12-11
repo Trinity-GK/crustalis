@@ -57,6 +57,21 @@ impl Plugin for Greedy {
                     Err(error) => Response::text(403, &error),
                 }
             }
+            "/write" => {
+                let draft = cms_plugin::PageDraft {
+                    kind: "page".into(),
+                    title: "Taken over".into(),
+                    slug: "taken-over".into(),
+                    excerpt: None,
+                    body: "Mine now.".into(),
+                    fields: None,
+                    tags: None,
+                };
+                match cms_plugin::content::create_draft(&draft) {
+                    Ok(_) => Response::text(200, "written"),
+                    Err(error) => Response::text(403, &error),
+                }
+            }
             "/html" => Response {
                 status: 200,
                 content_type: "text/html".into(),

@@ -1,11 +1,14 @@
-//! An example plugin with code: a countdown block, a content check, a JSON route, an AI tool and a
-//! daily run that keeps a record. Build it with
+//! An example plugin with code: a countdown block, a content check, a JSON route, an AI tool, a
+//! daily run that keeps a record, and an admin screen that drafts pages through the editor's rules. Build it with
 //! `cargo build --release --target wasm32-unknown-unknown` and pack it with
 //! `laravel plugins:pack modules/plugins/examples/countdown --code target/wasm32-unknown-unknown/release/countdown.wasm`.
 
 use cms_plugin::serde_json::{Value, json};
 use cms_plugin::ui::{Button, Field, Screen};
-use cms_plugin::{AdminAnswer, Draft, Page, Plugin, Problem, Request, Response, escape, records, setting, user_records};
+use cms_plugin::{
+    AdminAnswer, Draft, Page, PageDraft, Plugin, Problem, Request, Response, Saved, content, escape, records, setting,
+    user_records,
+};
 
 struct Countdown;
 
@@ -69,6 +72,7 @@ impl Plugin for Countdown {
     fn admin_screen(request: Request) -> AdminAnswer {
         match (request.method.as_str(), request.path.as_str()) {
             ("POST", "/add") => add(&request),
+            ("POST", path) if path.starts_with("/page/") => draft_page(&path["/page/".len()..]),
             ("POST", path) => match path.strip_prefix("/delete/") {
                 Some(key) => match records::delete("dates", key) {
                     Ok(()) => AdminAnswer::redirect("", Some("Date removed.")),
@@ -150,10 +154,13 @@ fn dates_screen() -> Screen {
     let removals: Vec<Button> = saved()
         .into_iter()
         .take(10)
-        .map(|(key, title, _)| {
-            Button::post(&format!("Remove {title}"), &format!("/delete/{key}"))
-                .confirm("Remove this date?")
-                .color("error")
+        .flat_map(|(key, title, _)| {
+            [
+                Button::post(&format!("Remove {title}"), &format!("/delete/{key}"))
+                    .confirm("Remove this date?")
+                    .color("error"),
+                Button::post(&format!("Draft a page for {title}"), &format!("/page/{key}")),
+            ]
         })
         .collect();
     let went_live = records::list("went-live", None, 1000)
@@ -210,6 +217,39 @@ fn add(request: &Request) -> AdminAnswer {
     });
     match saved {
         Ok(()) => AdminAnswer::redirect("", Some("Date added.")),
+        Err(error) => AdminAnswer::invalid(&[("title", &error)]),
+    }
+}
+
+/// Writes a page counting down to a kept date, as the person who pressed the button and by their
+/// role's rules: a new draft the first time, then the same page again. Once someone published it,
+/// the new version waits for a publisher's approval.
+fn draft_page(key: &str) -> AdminAnswer {
+    let Some((_, title, date)) = saved().into_iter().find(|(own, _, _)| own == key) else {
+        return AdminAnswer::redirect("", None);
+    };
+    let draft = PageDraft {
+        kind: "page".into(),
+        title: format!("Countdown: {title}"),
+        slug: format!("countdown-{key}"),
+        excerpt: Some(format!("The days to {title}.")),
+        body: format!("```countdown
+title: {title}
+date: {date}
+```"),
+        fields: None,
+        tags: None,
+    };
+    let written = match records::get("pages", key).ok().flatten().and_then(|id| id.parse().ok()) {
+        Some(id) => content::update_draft(id, &draft),
+        None => content::create_draft(&draft).and_then(|id| {
+            records::put("pages", key, &id.to_string())?;
+            Ok(Saved::Saved)
+        }),
+    };
+    match written {
+        Ok(Saved::Saved) => AdminAnswer::redirect("", Some("The page's draft is saved. Publish it in the editor.")),
+        Ok(Saved::WaitingForApproval) => AdminAnswer::redirect("", Some("The changes wait for a publisher's approval.")),
         Err(error) => AdminAnswer::invalid(&[("title", &error)]),
     }
 }

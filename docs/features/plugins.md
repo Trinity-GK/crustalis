@@ -182,6 +182,7 @@ And what it may use, each a `capabilities` entry the admin approves:
 | `records` | Its own data on each site: text values by collection and key, up to 64 KB each, site-wide or [about one person](#records-about-people). Removing the plugin deletes them |
 | `content` | Reading the site's published pages, posts and entries |
 | `http` | HTTPS requests to the `hosts` it lists, such as `api.example.com`, never to this server or a private network; responses up to 1 MB |
+| `write` | [Writing drafts](#writing-content) as the staff member using it, by their role's rules. It never publishes |
 
 While a block renders or a check runs, only the first row is available, so pages never wait on a plugin's requests.
 
@@ -258,6 +259,38 @@ fn admin_screen(request: Request) -> AdminAnswer {
 | `{ "type": "actions", "items": [{ "label", "action", "method"?, "confirm"?, "color"? }] }` | Buttons that post, or open another screen with `"method": "get"` |
 
 A form posts its values as a JSON object to its `action`, a path within the plugin's screens such as `/add`; a button posts with an empty body. The plugin answers a post with `redirect` (another screen and an optional message) or `invalid` (a message under each field it didn't accept). Anything else, or a screen the admin can't draw, shows an error instead. A card is a screen without forms; it links to the plugin's first screen when the person may open it.
+
+### Writing content
+
+With the `write` capability, code can create drafts and change pages, posts and entries, through the same rules as the editor:
+
+```rust
+use cms_plugin::{PageDraft, Saved, content};
+
+let draft = PageDraft {
+    kind: "page".into(),
+    title: "Countdown: Launch".into(),
+    slug: "countdown-launch".into(),
+    excerpt: None,
+    body: "```countdown
+title: Launch
+date: 2027-03-01
+```".into(),
+    fields: None, // or a JSON object of field values
+    tags: None,   // or the tags to set
+};
+let id = content::create_draft(&draft)?;
+match content::update_draft(id, &draft)? {
+    Saved::Saved => {}              // the draft is saved
+    Saved::WaitingForApproval => {} // the page is live: a publisher approves the change
+}
+```
+
+- **Only while someone acts through it**: when they send a form or press a button on its admin screens, or through its AI tools. The plugin writes as that person: their role must allow creating or editing the type, the item is theirs as author, and the editor's checks, slug rules, field rules and editing locks all apply. Showing a screen, a card, a route, an event or the schedule can't write.
+- **It never publishes.** A new item is a draft, and the status of an existing one doesn't change. Changes to a live page wait for a publisher's [approval](approvals.md), even when the person could publish them, so someone always looks before a plugin's words go live. Live posts and entries, which have no approvals, can only be changed in the editor.
+- Every change keeps a revision like the editor's, and the audit log records it twice: the editor's entry, by the person, and a `plugin.wrote` entry naming the plugin.
+
+The countdown example drafts a page for each of its dates from a button on its screen; pressing it again saves the same draft, or sends the change for approval once the page is live.
 
 ### Limits on code
 

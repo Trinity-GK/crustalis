@@ -34,6 +34,8 @@ function capabilityLabel(capability: string): string {
             return t('Keeps its own data on each site');
         case 'content':
             return t('Reads published pages, posts and entries');
+        case 'write':
+            return t('Writes drafts as the person using it, by their role, and never publishes');
         case 'http':
             return t('Sends requests to');
         default:

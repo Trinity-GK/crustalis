@@ -139,12 +139,12 @@ pub struct ToolDef {
     pub permission: Option<String>,
 }
 
-/// The capabilities a plugin's code may ask for.
 /// The events a plugin's code can hear: a page was created, saved, deleted, or went live
 /// (published now, or its scheduled time came).
 pub const EVENTS: &[&str] = &["page.created", "page.updated", "page.deleted", "page.went_live"];
 
-pub const CAPABILITIES: &[&str] = &["records", "content", "http"];
+/// The capabilities a plugin's code may ask for.
+pub const CAPABILITIES: &[&str] = &["records", "content", "http", "write"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

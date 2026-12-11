@@ -35,7 +35,7 @@ pub mod bindings {
     });
 }
 
-pub use bindings::cms::plugin::host::{HttpRequest, HttpResponse, Page, Site, User};
+pub use bindings::cms::plugin::host::{HttpRequest, HttpResponse, Page, PageDraft, Saved, Site, User};
 pub use bindings::cms::plugin::types::{AdminAnswer, Draft, Problem, Request, Response, Severity};
 pub use serde_json;
 
@@ -319,7 +319,7 @@ pub mod user_records {
 
 /// Published pages, posts and entries of this site (capability `content`).
 pub mod content {
-    use super::{Page, host};
+    use super::{Page, PageDraft, Saved, host};
 
     /// `kind` is `page`, `post` or a content type's key.
     pub fn find(kind: &str, slug: &str) -> Result<Option<Page>, String> {
@@ -329,6 +329,17 @@ pub mod content {
     /// The newest, up to `limit` (at most 50).
     pub fn list(kind: &str, limit: u32) -> Result<Vec<Page>, String> {
         host::list_pages(kind, limit)
+    }
+    /// Creates a draft as the person using the plugin (capability `write`), by the editor's rules;
+    /// a person publishes it. Only while someone acts through the plugin: a form or button on its
+    /// admin screen, or an AI tool. Returns the new item's id.
+    pub fn create_draft(draft: &PageDraft) -> Result<u64, String> {
+        host::create_draft(draft)
+    }
+
+    /// Changes an item the same way: a draft is saved, changes to a live page wait for approval.
+    pub fn update_draft(id: u64, draft: &PageDraft) -> Result<Saved, String> {
+        host::update_draft(id, draft)
     }
 }
 
