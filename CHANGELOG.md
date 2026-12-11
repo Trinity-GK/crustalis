@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Dependencies: `resvg` 0.51 (share cards and app icons pass their fonts through a resolver now) and `ed25519-dalek` 3 (plugin signatures, no change needed).
 - The CMS is now **Crustalis**, at [Trinity-GK/crustalis](https://github.com/Trinity-GK/crustalis). The Rust package and binary are `crustalis`, Compose builds `crustalis:latest` and `crustalis-ssr:latest`, the MCP server introduces itself as `crustalis`, and error reports carry the release `crustalis@<version>`. The MCP docs and settings page name AI assistants generically, and a new token comes with the `Authorization` header to send.
 - **Upgrade notes:** anything that runs the binary by path (`target/release/laravel-rust-cms`, `laravel-rust-cms.exe`) now runs `crustalis`; the Docker image still installs it as `/usr/local/bin/app`. Compose's default image names change, so `docker compose build` makes new images (set `APP_IMAGE` and `SSR_IMAGE` to keep your own). Error tracking groups the new release name separately. A site's `upstream` remote can move to `https://github.com/Trinity-GK/crustalis.git` (the old address now redirects to a private repository).
 - Plugins with code can hear page events: `page.created`, `page.updated`, `page.deleted` and `page.went_live`, listed in `code.events` (with the `content` capability) and delivered from the queue after the change is saved, on the page's site. The countdown example counts the pages that went live.

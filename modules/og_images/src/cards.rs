@@ -6,7 +6,7 @@
 //! falling back to whatever covers them (the Docker image installs Inter and IPA Gothic). All text
 //! is XML-escaped into the template, which has no links or images, so a title can't inject markup.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 
 use resvg::{tiny_skia, usvg};
 
@@ -23,30 +23,33 @@ pub struct Card<'a> {
 
 /// The card as PNG bytes. CPU work; call it from a blocking thread.
 pub fn render(card: &Card<'_>) -> Result<Vec<u8>, String> {
-    let mut options = usvg::Options {
-        fontdb: fonts(),
+    let options = usvg::Options {
+        font_family: "sans-serif".to_owned(),
         ..usvg::Options::default()
     };
-    options.font_family = "sans-serif".to_owned();
 
-    let tree = usvg::Tree::from_str(&svg(card), &options).map_err(|error| error.to_string())?;
+    let tree = usvg::Tree::from_str(&svg(card), &options, &resolvers()).map_err(|error| error.to_string())?;
     let mut pixmap = tiny_skia::Pixmap::new(WIDTH, HEIGHT).ok_or("pixmap")?;
     resvg::render(&tree, tiny_skia::Transform::default(), &mut pixmap.as_mut());
 
     pixmap.encode_png().map_err(|error| error.to_string())
 }
 
-fn fonts() -> Arc<usvg::fontdb::Database> {
-    static FONTS: OnceLock<Arc<usvg::fontdb::Database>> = OnceLock::new();
-
-    FONTS
-        .get_or_init(|| {
+/// The system fonts, loaded once, with Inter as the sans-serif family.
+fn resolvers() -> usvg::Resolvers<'static> {
+    static FONTS: OnceLock<usvg::FontdbResolver> = OnceLock::new();
+    let font = FONTS.get_or_init(|| {
+        usvg::FontdbResolver::new(|| {
             let mut database = usvg::fontdb::Database::new();
             database.load_system_fonts();
             database.set_sans_serif_family("Inter");
-            Arc::new(database)
+            database
         })
-        .clone()
+    });
+    usvg::Resolvers {
+        font,
+        ..usvg::Resolvers::default()
+    }
 }
 
 fn svg(card: &Card<'_>) -> String {
@@ -92,11 +95,10 @@ fn svg(card: &Card<'_>) -> String {
 /// The installed-app icon: the site name's first letter on the card's colours, full-bleed so it
 /// works as a maskable icon too (the letter stays inside the safe centre circle). PNG bytes.
 pub fn app_icon(site_name: &str, size: u32) -> Result<Vec<u8>, String> {
-    let mut options = usvg::Options {
-        fontdb: fonts(),
+    let options = usvg::Options {
+        font_family: "sans-serif".to_owned(),
         ..usvg::Options::default()
     };
-    options.font_family = "sans-serif".to_owned();
 
     let letter = site_name
         .chars()
@@ -112,7 +114,7 @@ pub fn app_icon(site_name: &str, size: u32) -> Result<Vec<u8>, String> {
         letter = escape(&letter),
     );
 
-    let tree = usvg::Tree::from_str(&svg, &options).map_err(|error| error.to_string())?;
+    let tree = usvg::Tree::from_str(&svg, &options, &resolvers()).map_err(|error| error.to_string())?;
     let mut pixmap = tiny_skia::Pixmap::new(size, size).ok_or("pixmap")?;
     let scale = size as f32 / tree.size().width();
     resvg::render(
@@ -267,5 +269,19 @@ mod tests {
 
             assert_eq!((image.width(), image.height()), (size, size));
         }
+    }
+
+    #[test]
+    fn og_1_the_title_is_drawn_with_the_system_fonts() {
+        let card = |title| {
+            render(&Card {
+                title,
+                site_name: "Site",
+                detail: None,
+            })
+            .unwrap()
+        };
+
+        assert_ne!(card("Hello"), card("A different title"));
     }
 }
