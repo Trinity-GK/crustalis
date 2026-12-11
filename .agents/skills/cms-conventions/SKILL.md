@@ -1,9 +1,9 @@
 ---
 name: cms-conventions
-description: How this Rust CMS is put together and the rules every change must follow. Load first for any change in this repository (Rust or Vue), before the framework skills: the site/admin split, where code goes, the Vue frontend (not React), generated types and routes, translations, and the pitfalls that broke builds before.
+description: How Crustalis, this CMS, is put together and the rules every change must follow. Load first for any change in this repository (Rust or Vue), before the framework skills: the site/admin split, where code goes, the Vue frontend (not React), generated types and routes, translations, and the pitfalls that broke builds before.
 ---
 
-# Rust CMS conventions
+# Crustalis conventions
 
 This app is Laravel for Rust + Inertia v3 + **Vue 3** (not React: ignore React examples in the framework docs and `inertia-frontend` skill; use the Vue equivalents). Read `docs/README.md` for the full guides.
 

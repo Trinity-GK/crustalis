@@ -34,7 +34,7 @@ What it does, in order ([scripts/update.mjs](../../scripts/update.mjs)):
 Adding the remote by hand, for a site cloned without `create-cms`:
 
 ```sh
-git remote add upstream https://github.com/michael-trinity/laravel-rust-cms.git
+git remote add upstream https://github.com/michael-trinity/crustalis.git
 git remote set-url --push upstream DISABLED
 ```
 
