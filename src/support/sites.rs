@@ -25,7 +25,8 @@ pub enum Scoped {
 
 /// The kernel's per-site route parameters; modules add theirs with `Module::site_scoped`. A request
 /// naming another site's row is answered as if the row didn't exist, before any handler sees it.
-const SCOPED_PARAMETERS: [Scoped; 5] = [
+const SCOPED_PARAMETERS: [Scoped; 6] = [
+    Scoped::Site("content_model", "content_models"),
     Scoped::Site("page", "pages"),
     Scoped::Site("menu_item", "menu_items"),
     Scoped::Site("third_party_script", "third_party_scripts"),

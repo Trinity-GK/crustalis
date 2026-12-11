@@ -34,6 +34,8 @@ pub fn configure() -> ApplicationBuilder {
                 config.discover(&name, env);
             }
             crate::support::mail_providers::configure(&mut config.mail);
+            // This app's copy of the content types defined in the admin.
+            config.set(crate::support::content_model::Registry::default());
         })
         .with_services(|app| {
             for name in discovered_crates() {
@@ -107,7 +109,16 @@ pub fn configure() -> ApplicationBuilder {
             });
         })
         .with_errors(crate::support::error_reporting::register)
-        .booted(async |_| deployment_checks::log(&laravel::config()).await)
+        .booted(async |_| {
+            // Before `migrate` creates its table there's nothing to load, which mustn't stop a boot.
+            if let Err(error) = crate::support::content_model::load().await {
+                tracing::debug!(%error, "no stored content types loaded");
+            }
+            if laravel::config().app.env != laravel::config::app::Environment::Testing {
+                crate::support::content_model::keep_loaded();
+            }
+            deployment_checks::log(&laravel::config()).await
+        })
 }
 
 pub fn create() -> Application {

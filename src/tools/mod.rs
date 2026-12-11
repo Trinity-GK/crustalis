@@ -9,6 +9,7 @@
 //! Tools that change things are only offered to connections allowed to write.
 
 mod content;
+mod content_model;
 mod editorial;
 mod site;
 
@@ -77,6 +78,7 @@ impl Tool {
 pub fn all(config: &Config) -> Vec<&'static Tool> {
     let core = content::TOOLS
         .iter()
+        .chain(content_model::TOOLS.iter())
         .chain(editorial::TOOLS.iter())
         .chain(site::TOOLS.iter());
     let from_modules = modules::enabled(config)

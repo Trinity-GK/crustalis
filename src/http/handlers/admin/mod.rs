@@ -1,5 +1,6 @@
 pub mod audit_logs;
 pub mod content_checks;
+pub mod content_models;
 pub mod current_site;
 pub mod dashboard;
 pub mod entries;

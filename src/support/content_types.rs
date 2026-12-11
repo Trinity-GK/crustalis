@@ -1,6 +1,7 @@
 //! Content types: pages, posts, and whatever else the site publishes. Types are declared here in
-//! code, never by admins, and every item is stored as a `Page` row so it shares revisions,
-//! translations, tags, redirects, search and feeds (see `docs/content-types.md`).
+//! code, by modules, or defined in the admin (`content_model`) from the same closed set of field
+//! kinds, and every item is stored as a `Page` row so it shares revisions, translations, tags,
+//! redirects, search and feeds (see `docs/content-types.md`).
 
 use std::collections::BTreeMap;
 
@@ -158,9 +159,19 @@ pub const CORE: [&ContentType; 2] = [&PAGE, &POST];
 #[deprecated(since = "1.3.0", note = "use `all()`, which includes modules' types, or `CORE`")]
 pub const ALL: [&ContentType; 2] = CORE;
 
-/// Every type the site serves: the core's, then each switched-on module's.
+/// Every type the site serves: the core's, each switched-on module's, then the ones the current
+/// site defines in the admin.
 pub fn all() -> Vec<&'static ContentType> {
-    CORE.into_iter().chain(from_modules()).collect()
+    CORE.into_iter().chain(added()).collect()
+}
+
+/// The types beyond pages and posts: modules' and the current site's defined ones. Each gets a
+/// sidebar entry and its own address on the site.
+pub fn added() -> Vec<&'static ContentType> {
+    from_modules()
+        .into_iter()
+        .chain(crate::support::content_model::here().iter().copied())
+        .collect()
 }
 
 /// The switched-on modules' types, which the kernel gives their site addresses and sidebar entries.
@@ -185,15 +196,23 @@ pub fn by_prefix(prefix: &str) -> Option<&'static ContentType> {
     all().into_iter().find(|kind| kind.prefix == prefix)
 }
 
-/// The type of a stored item; rows from before types existed are pages. A switched-off module's
-/// items keep their type (and so stay off the site) rather than turning into pages.
-pub fn of(page: &Page) -> &'static ContentType {
+/// The types declared in code: the core's and every installed module's, switched on or not.
+pub fn declared() -> Vec<&'static ContentType> {
     CORE.into_iter()
         .chain(
             crate::modules::installed()
                 .iter()
                 .flat_map(|module| module.content_types().iter()),
         )
+        .collect()
+}
+
+/// The type of a stored item; rows from before types existed are pages. A switched-off module's
+/// items keep their type (and so stay off the site) rather than turning into pages.
+pub fn of(page: &Page) -> &'static ContentType {
+    declared()
+        .into_iter()
+        .chain(crate::support::content_model::on(page.site_id).iter().copied())
         .find(|kind| kind.key == page.content_type)
         .unwrap_or(&PAGE)
 }

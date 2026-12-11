@@ -1,6 +1,6 @@
 # Content types and fields
 
-Pages aren't the only content. **Posts** are a second content type: they live at `/blog/{slug}`, `/blog` lists them newest first, and they have two extra fields, a byline and a "last reviewed" date. Every type shares the page machinery (revisions, scheduling, the trash, translations, tags, SEO, search, feeds, webhooks) and has its own permissions. Types are declared in Rust, so adding one is a code change, not an admin setting.
+Pages aren't the only content. **Posts** are a second content type: they live at `/blog/{slug}`, `/blog` lists them newest first, and they have two extra fields, a byline and a "last reviewed" date. Every type shares the page machinery (revisions, scheduling, the trash, translations, tags, SEO, search, feeds, webhooks) and has its own permissions. Types are declared in Rust by the core and modules (the examples module's **Recipes**), or defined per site in **Admin → Content model**.
 
 Modules can also add **page fields**: extra settings on every page and post, such as the comments module's "Comments: on, off or as set for this type".
 
@@ -15,6 +15,15 @@ Modules can also add **page fields**: extra settings on every page and post, suc
 
 The list filters by status and searches the title or slug, like **Admin → Pages**.
 
+### Define a content type
+
+1. Open **Admin → Content model** and press **New content type**.
+2. Type the **Plural name** (such as *Questions*); the **Key** and **Address** follow it until you change them. Fill in the **Singular name** and pick an **Icon** for the sidebar.
+3. Press **Add a field** for each extra field: its **Label**, **Key** and **Kind** (text, long text, Markdown, number, yes or no, date, choice, files from the library, other items, link, colour or a repeating group), its limits, and whether it's **Required**. A **Repeating group** has its own fields; add them under **Fields of each entry**.
+4. Press **Save content type**. The type appears in the sidebar with its own list and editor, its items are at `/{address}/{slug}`, and the roles editor lists its five permissions under **Content types**.
+
+The key can't change once the type exists, and the address can't change while it has items. To remove a type, delete its items, including those in the trash; the bin then appears next to it.
+
 ### Module page fields
 
 Installed modules that add page fields get a section each in the page and post forms, under the module's name. For example, with the [comments](comments.md) module, **Comments** chooses **As set for this content type**, **On** or **Off** for that page alone. Values are checked when you save.
@@ -28,7 +37,10 @@ Installed modules that add page fields get a section each in the page and post f
 | `posts.publish` | Publish, schedule and unpublish posts |
 | `posts.delete` | Move posts to the trash, restore them and delete them for good |
 
-Page permissions grant nothing on posts, and the reverse. The built-in `editor` role has all five.
+| `content_model.manage` | Define, change and remove content types in **Admin → Content model** |
+| `content.{key}.view` … `.delete` | The same five for a type defined in the admin, such as `content.faq.publish` |
+
+Page permissions grant nothing on posts, and the reverse. The built-in `editor` role has all five for posts; give roles a defined type's permissions in **Admin → Roles**.
 
 ## For developers
 
@@ -81,7 +93,9 @@ let kind = content_types::of(&posts[0]); // &POST
 
 The sitemap, search, feeds, menus, webhooks, the Checks panel and redirects all go through `ALL` and `Page::url_in`, so the new type appears in them at its own address.
 
-**Field kinds** are a closed enum: `FieldKind::Text { max }` (one line) and `FieldKind::Date` (`YYYY-MM-DD`). The server checks every value against its type's fields and refuses keys the type doesn't declare.
+**Field kinds** are a closed enum (`FieldKind`): text, long text, Markdown, number, toggle, date, choice, media, reference, link, colour and group; [the design](../content-types.md#field-kinds) lists their rules. The server checks every value against its type's fields and refuses keys the type doesn't declare.
+
+**Types defined in the admin** are rows in `content_models`, built into `ContentType`s by [src/support/content_model.rs](../../src/support/content_model.rs). `content_types::find`, `of` and `all` include the current site's, so code that goes through them needs nothing new.
 
 **Page fields from a module** use the same `Setting` declarations as module settings:
 
@@ -107,10 +121,10 @@ The site's page component gets them as the `fields` prop, `{ module: { key: valu
 ## Limits and gotchas
 
 - Slugs are unique across every type: a post and a page can't both use `about`.
-- A type's extra fields aren't part of [revisions](revisions.md) or [translations](translations.md) yet, and neither are module page fields.
 - [Approvals](approvals.md) are for pages only. Someone who can't publish posts may save drafts, but their edits to a live post are refused.
 - An item asked for under another type's address (`/pages/my-post`) redirects (`301`) to its own.
-- The admin's sidebar and the `Can` props name the posts type directly; there's no `Module::content_types` hook yet, so a module can't add a type on its own.
+- A defined type's address can't be one of the site's own paths (`admin`, `blog`, `search`…), a language code or another type's.
+- Changing a defined type's fields keeps what items already have; values that no longer fit aren't shown until they're edited.
 
 ## See also
 

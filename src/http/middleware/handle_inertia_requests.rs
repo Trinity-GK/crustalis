@@ -94,11 +94,12 @@ impl inertia::Middleware for HandleInertiaRequests {
                     manage_users: has(Permission::UsersManage),
                     manage_roles: has(Permission::RolesManage),
                     manage_settings: has(Permission::SettingsManage),
+                    manage_content_model: has(Permission::ContentModelManage),
                     view_audit: has(Permission::AuditView),
                     manage_system: has(Permission::SystemManage),
                     manage_sites: user.as_ref().is_some_and(User::is_admin),
                 },
-                content_types: crate::support::content_types::from_modules()
+                content_types: crate::support::content_types::added()
                     .into_iter()
                     .filter(|kind| has(kind.permission(crate::support::content_types::Action::View)))
                     .collect(),
@@ -257,6 +258,7 @@ pub struct Can {
     manage_users: bool,
     manage_roles: bool,
     manage_settings: bool,
+    manage_content_model: bool,
     view_audit: bool,
     manage_system: bool,
     /// Admins only: they work across every site.

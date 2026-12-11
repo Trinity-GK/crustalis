@@ -45,6 +45,18 @@ const kinds = [
             </ul>
         </UCard>
 
+        <UCard class="md:col-span-2">
+            <p class="mb-1 font-medium">The same, without code</p>
+            <p class="text-sm text-muted">
+                <Link href="/admin/content-model" class="underline underline-offset-4">Admin → Content model</Link>
+                defines a type for this site from the admin: names, an address, an icon and fields of the same kinds,
+                groups included. Try a "Questions" type with an Answer (Markdown) and a Topic (Choice): it gets the
+                same list, editor, permissions and pages as Recipes, and assistants can define one with
+                <code>content_types_define</code>. Code-declared types like <code>RECIPE</code> suit types a module
+                ships; defined ones suit a single site's needs.
+            </p>
+        </UCard>
+
         <UCard>
             <p class="mb-1 font-medium">Translations and history</p>
             <p class="text-sm text-muted">
@@ -96,6 +108,7 @@ const kinds = [
             'modules/examples/src/lib.rs                 (RECIPE, PAGE_FIELDS, content_checks, BLOCKS)',
             'modules/examples/src/tools.rs               (examples_recipes_find)',
             'src/support/content_types.rs                (field kinds and their checks)',
+            'src/support/content_model.rs                (types defined in the admin)',
             'resources/js/admin/components/ContentFieldInput.vue, ContentFieldGroup.vue, resources/js/site/components/TypeFields.vue',
             'docs/content-types.md, docs/modules.md, docs/ai-assistants.md',
         ]"
