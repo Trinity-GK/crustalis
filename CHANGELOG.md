@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Moving or removing a group's entry in the editor carries its validation errors with it, instead of leaving them on whichever entry takes its place.
 - Content types can have repeatable groups (`FieldKind::Group`): a list of entries with their own fields, edited with add, remove and reorder, shown on the site and translated as a whole. Recipes in the examples module have an ingredients group.
 - Admin → Examples has a Content modelling demo covering recipes (every field kind, translations, revisions), page fields, a content check, a block and an AI tool, and the examples docs list them. Browser tests take their ports from `E2E_PORT`, and `npm run ci` picks free ones, so two checkouts or projects can run them at once.
 - AI assistants (the mcp module) reach the editorial workflow and more modules. New core tools:

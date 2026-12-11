@@ -49,8 +49,8 @@ const kinds = [
             <p class="mb-1 font-medium">Translations and history</p>
             <p class="text-sm text-muted">
                 Open a recipe and pick a language tab: the title, body and the text fields (Serves, Tips) have a copy
-                per language, while numbers, files and links are shared. Every save keeps a revision with its fields;
-                Restore brings them back.
+                per language, and so does the Ingredients list, which starts from the original's entries. Numbers, files
+                and links are shared. Every save keeps a revision with its fields; Restore brings them back.
             </p>
         </UCard>
 
@@ -96,7 +96,7 @@ const kinds = [
             'modules/examples/src/lib.rs                 (RECIPE, PAGE_FIELDS, content_checks, BLOCKS)',
             'modules/examples/src/tools.rs               (examples_recipes_find)',
             'src/support/content_types.rs                (field kinds and their checks)',
-            'resources/js/admin/components/ContentFieldInput.vue, resources/js/site/components/TypeFields.vue',
+            'resources/js/admin/components/ContentFieldInput.vue, ContentFieldGroup.vue, resources/js/site/components/TypeFields.vue',
             'docs/content-types.md, docs/modules.md, docs/ai-assistants.md',
         ]"
     />
