@@ -135,7 +135,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | --- | --- |
 | `name()` | The module's name. |
 | `enabled(config)` | Whether it's switched on in this configuration. Off adds no routes or channels. Default: on. |
-| `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. |
+| `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. A site with [its own admin](custom-admin.md) has `serves_admin()` false, so your screens are left out and the rest of the module still works. |
 | `channels(channels)` | Who may listen to its private and presence broadcast channels. |
 | `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
 | `csp_now(bundle)` | Like `csp`, but a future, for origins read from the database for each request (the consent module's active scripts). Only `https://` origins are kept. |

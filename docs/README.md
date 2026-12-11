@@ -23,6 +23,7 @@ A CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, shipped as one
 | [Testing](testing.md) | Test layout, fakes, checks CI runs |
 | [Importing](importing.md) | Bringing pages and posts over from WordPress or Markdown files |
 | [Modules](modules.md) | Optional features in `modules/`: adding, removing and writing one |
+| [Your own admin](custom-admin.md) | Replacing the built-in admin with your own screens while keeping every module |
 | [Examples](examples.md) | The example pages (a module) and what each one teaches |
 | [Business rules](business-rules.md) | Every rule the app enforces, each with the test that proves it |
 | [Roadmap](roadmap.md) | What the next versions bring, 1.1 to 2.0 |
