@@ -50,8 +50,8 @@ const kinds = [
             <p class="text-sm text-muted">
                 <Link href="/admin/content-model" class="underline underline-offset-4">Admin → Content model</Link>
                 defines a type for this site from the admin: names, an address, an icon and fields of the same kinds,
-                groups included. Try a "Questions" type with an Answer (Markdown) and a Topic (Choice): it gets the
-                same list, editor, permissions and pages as Recipes, and assistants can define one with
+                groups included. Try a "Questions" type with an Answer (Markdown) and a Topic (Choice): it gets the same
+                list, editor, permissions and pages as Recipes, and assistants can define one with
                 <code>content_types_define</code>. Code-declared types like <code>RECIPE</code> suit types a module
                 ships; defined ones suit a single site's needs.
             </p>
