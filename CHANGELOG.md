@@ -273,11 +273,11 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.6.0...main
-[1.6.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.5.0...v1.6.0
-[1.5.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.4.0...v1.5.0
-[1.4.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.3.0...v1.4.0
-[1.3.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.2.0...v1.3.0
-[1.2.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/michael-trinity/laravel-rust-cms/releases/tag/v1.0.0
+[Unreleased]: https://github.com/michael-trinity/crustalis/compare/v1.6.0...main
+[1.6.0]: https://github.com/michael-trinity/crustalis/compare/v1.5.0...v1.6.0
+[1.5.0]: https://github.com/michael-trinity/crustalis/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/michael-trinity/crustalis/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/michael-trinity/crustalis/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/michael-trinity/crustalis/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/michael-trinity/crustalis/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/michael-trinity/crustalis/releases/tag/v1.0.0
