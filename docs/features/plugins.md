@@ -274,10 +274,7 @@ let draft = PageDraft {
     title: "Countdown: Launch".into(),
     slug: "countdown-launch".into(),
     excerpt: None,
-    body: "```countdown
-title: Launch
-date: 2027-03-01
-```".into(),
+    body: "```countdown\ntitle: Launch\ndate: 2027-03-01\n```".into(),
     fields: None, // or a JSON object of field values
     tags: None,   // or the tags to set
 };

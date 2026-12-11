@@ -630,8 +630,11 @@ impl State {
         let user = match (&self.user, self.acting) {
             (Some(user), true) => user.id,
             _ => {
-                return Err("A plugin can only write while someone uses it: when they send its admin screen's                             form or press its button, or through its AI tools."
-                    .into());
+                return Err(
+                    "A plugin can only write while someone uses it: when they send its admin screen's \
+                            form or press its button, or through its AI tools."
+                        .into(),
+                );
             }
         };
         User::find(user)

@@ -455,7 +455,7 @@ async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("plugin.code.capabilities", json!(["records", "content"]))
+        .equals("plugin.code.capabilities", json!(["records", "content", "write"]))
         .equals("plugin.code.events", json!(["page.went_live"]))
         .equals("plugin.code.routes", "/plugins/countdown/")
         .equals("plugin.code.schedule", json!(["daily"]))
@@ -883,5 +883,71 @@ async fn plugins_13_code_writes_drafts_through_the_editing_rules(app: Applicatio
     let waiting = PageChange::of(&live).await?;
     assert_eq!(waiting.len(), 1);
     assert!(waiting[0].body.contains("date: 2999-02-01"), "{}", waiting[0].body);
+    Ok(())
+}
+
+/// What `npm run make:plugin` writes builds, packs, installs and works as it is: its block, its
+/// screen keeping notes, and its daily run.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_14_the_template_installs_and_runs_as_it_is(app: Application) -> laravel::Result<()> {
+    let folder = format!("target/plugin-template-{}", std::process::id());
+    let _ = std::fs::remove_dir_all(format!("{}/{folder}", app::ROOT));
+    let made = std::process::Command::new("node")
+        .args(["scripts/make-plugin.mjs", "tmpl-check", &format!("--dir={folder}")])
+        .current_dir(app::ROOT)
+        .status()
+        .expect("node runs");
+    assert!(made.success());
+
+    let wasm = build_plugin(&folder, "tmpl_check");
+    let output = std::env::temp_dir().join(format!("tmpl-check-{}.cmsplugin", std::process::id()));
+    let output_arg = output.display().to_string().replace('\\', "/");
+    let code_arg = wasm.display().to_string().replace('\\', "/");
+    let root = app::ROOT.replace('\\', "/");
+    app.command(&format!("plugins:pack {root}/{folder} --output={output_arg} --code={code_arg}"))
+        .await
+        .assert_successful();
+    let bytes = std::fs::read(&output)?;
+    let _ = std::fs::remove_file(&output);
+    let _ = std::fs::remove_dir_all(format!("{}/{folder}", app::ROOT));
+
+    let admin = admin().await?;
+    let plugin = install_unsigned(&app, &admin, bytes, "tmpl-check").await?;
+    switch_on(&app, &admin, &plugin).await;
+
+    create!(Page::factory().published() {
+        title: "Hello",
+        slug: "hello",
+        body: "```tmpl-check\nNice to see you.\n```",
+    })
+    .await?;
+    app.get("/pages/hello").await.assert_inertia().satisfies("bodyHtml", |html: String| {
+        html.contains("Hello from Tmpl check") && html.contains("Nice to see you.")
+    });
+
+    app.get("/admin/plugins/tmpl-check/screens")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("screen.title", "Tmpl check")
+        .equals("screen.sections.0.items.0.value", "Not yet");
+    app.post("/admin/plugins/tmpl-check/screens/notes")
+        .acting_as(&admin)
+        .json(json!({ "text": "" }))
+        .await
+        .assert_invalid(&["text"]);
+    app.post("/admin/plugins/tmpl-check/screens/notes")
+        .acting_as(&admin)
+        .json(json!({ "text": "Order more boxes" }))
+        .await
+        .assert_redirect_to("/admin/plugins/tmpl-check/screens");
+
+    app.command("plugins:schedule daily").await.assert_successful();
+    app.get("/admin/plugins/tmpl-check/screens")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("screen.sections.1.rows.0.0", "Order more boxes")
+        .satisfies("screen.sections.0.items.0.value", |value: String| value != "Not yet");
     Ok(())
 }

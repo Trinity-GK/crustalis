@@ -233,10 +233,7 @@ fn draft_page(key: &str) -> AdminAnswer {
         title: format!("Countdown: {title}"),
         slug: format!("countdown-{key}"),
         excerpt: Some(format!("The days to {title}.")),
-        body: format!("```countdown
-title: {title}
-date: {date}
-```"),
+        body: format!("```countdown\ntitle: {title}\ndate: {date}\n```"),
         fields: None,
         tags: None,
     };
