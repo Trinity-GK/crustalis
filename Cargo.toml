@@ -77,7 +77,7 @@ laravel-rust = { version = "0.2", features = [
 mimalloc = "0.1"
 percent-encoding = "2"
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
-resvg = { version = "0.50", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
+resvg = { version = "0.51", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha1 = "0.11"
