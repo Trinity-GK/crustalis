@@ -60,8 +60,9 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY --from=server /usr/local/bin/app /usr/local/bin/app
+# Everything in public/ (icons, robots.txt, images), then the built bundles on top.
+COPY public ./public
 COPY --from=assets /app/public ./public
-COPY public/favicon.ico ./public/favicon.ico
 COPY resources/views ./resources/views
 COPY resources/lang ./resources/lang
 # Installed modules' translations; their code is already in the binary and the built assets.

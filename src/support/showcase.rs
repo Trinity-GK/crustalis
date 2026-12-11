@@ -117,7 +117,8 @@ pub fn prepare() -> Result<(), String> {
             }
         }
         run_self(&["migrate", "--force"])?;
-        run_self(&["db:seed", "showcase"])?;
+        // `--force`: an image runs with APP_ENV=production, where seeding asks for confirmation.
+        run_self(&["db:seed", "showcase", "--force"])?;
         eprintln!(
             "Showcase mode: fake data in {}, and changes are refused.",
             database.display()
