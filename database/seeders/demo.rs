@@ -5,7 +5,7 @@
 use laravel::db::seeder;
 use laravel::model::create;
 
-use crate::models::{Page, PageChange, PageStatus, PageTranslation, Proposal, Role, User};
+use crate::models::{ContentGlobal, Page, PageChange, PageStatus, PageTranslation, Proposal, Role, User};
 use crate::support::tags;
 
 /// The password of every demo account. Local test data only.
@@ -95,6 +95,17 @@ pub async fn demo() -> laravel::Result<()> {
         status: PageStatus::Published,
         published_at: laravel::now(),
         deleted_at: laravel::now(),
+    })
+    .await?;
+
+    // A global every site page gets as `globals.company` (Admin → Globals), with its opening hours
+    // in Japanese too.
+    create!(ContentGlobal {
+        key: "company",
+        name: "Company details",
+        fields: r#"[{"key":"phone","label":"Phone","kind":"text","max":40,"required":true},{"key":"hours","label":"Opening hours","kind":"markdown","max":2000,"required":false}]"#,
+        values: Some(r#"{"phone":"+31 20 123 4567","hours":"Weekdays, **9:00 to 17:00**"}"#.to_owned()),
+        translations: Some(r#"{"ja":{"hours":"平日 **9:00〜17:00**"}}"#.to_owned()),
     })
     .await?;
 

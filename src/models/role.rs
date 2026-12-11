@@ -32,6 +32,8 @@ pub enum Permission {
     SystemManage,
     /// Defining content types in the admin (Admin → Content model).
     ContentModelManage,
+    /// Editing the values of the site's globals (Admin → Globals).
+    GlobalsEdit,
     /// A permission an installed module adds, by its key, such as `Permission::Module("reviews.manage")`.
     /// The module lists it in `Module::permissions`; a key no module lists is held by no one but admins.
     Module(&'static str),
@@ -44,7 +46,7 @@ impl Permission {
     pub const MenusManage: Self = Self::Module("menus.manage");
 
     /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
-    pub const CORE: [Self; 19] = [
+    pub const CORE: [Self; 20] = [
         Self::AdminAccess,
         Self::PagesView,
         Self::PagesCreate,
@@ -64,6 +66,7 @@ impl Permission {
         Self::AuditView,
         Self::SystemManage,
         Self::ContentModelManage,
+        Self::GlobalsEdit,
     ];
 
     pub fn key(self) -> &'static str {
@@ -87,6 +90,7 @@ impl Permission {
             Self::AuditView => "audit.view",
             Self::SystemManage => "system.manage",
             Self::ContentModelManage => "content_model.manage",
+            Self::GlobalsEdit => "globals.edit",
             Self::Module(key) => key,
         }
     }
@@ -111,7 +115,8 @@ impl Permission {
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
             Self::SystemManage => "Jobs, backups and system health",
-            Self::ContentModelManage => "Define content types",
+            Self::ContentModelManage => "Define content types and globals",
+            Self::GlobalsEdit => "Edit globals",
             Self::Module(key) => crate::modules::permission(key)
                 .map(|declared| declared.label)
                 .or_else(|| crate::support::content_model::permission_label(key))

@@ -262,6 +262,34 @@ fn admin(route: &mut Router) {
                         .put("/content-model/{content_model}", admin::content_models::update)
                         .middleware(precognitive);
                     route.delete("/content-model/{content_model}", admin::content_models::destroy);
+                    route.get("/content-model/globals/create", admin::global_definitions::create);
+                    route
+                        .post("/content-model/globals", admin::global_definitions::store)
+                        .middleware(precognitive);
+                    route.get(
+                        "/content-model/globals/{content_global}/edit",
+                        admin::global_definitions::edit,
+                    );
+                    route
+                        .put(
+                            "/content-model/globals/{content_global}",
+                            admin::global_definitions::update,
+                        )
+                        .middleware(precognitive);
+                    route.delete(
+                        "/content-model/globals/{content_global}",
+                        admin::global_definitions::destroy,
+                    );
+                });
+
+            route
+                .middleware(require_permission(Permission::GlobalsEdit))
+                .group(|route| {
+                    route.get("/globals", admin::globals::index);
+                    route.get("/globals/{content_global}/edit", admin::globals::edit);
+                    route
+                        .put("/globals/{content_global}", admin::globals::update)
+                        .middleware(precognitive);
                 });
 
             route

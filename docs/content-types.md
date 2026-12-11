@@ -87,6 +87,28 @@ distinct definition, so memory stays bounded by the number of different definiti
 
 AI assistants define and remove them with `content_types_define` and `content_types_remove`.
 
+### Globals
+
+A **global** is a single set of fields per site with no page of its own: the company's address and
+phone number, opening hours, the footer text, a promotion banner. It's defined next to the types
+(Admin → Content model, `content_model.manage`) with the same field kinds and limits, and filled in
+under **Admin → Globals** by people who hold `globals.edit`. Values are checked by the same
+validators as an item's fields.
+
+Every site page gets them as the shared `globals` prop, `{key: {field: value}}`, each value shown as
+an item's field is: Markdown as sanitized HTML, a choice by its label, files and items looked up, a
+group as a list of `{field: value}` entries. A template reads `page.props.globals.company?.phone`.
+
+Text, long-text and Markdown fields have a copy per language; a field left empty shows the
+original's. Visitors get the language the site speaks to them in (their choice, account or
+browser), as the rest of the site's chrome does. The prop is cached with the content and refreshed
+when a global or its values change.
+
+Globals live in `content_globals` (`ContentGlobal`); `support::globals` holds the rules. A global's
+key never changes; removing it removes its values. They have no revisions or approvals: a change is
+live at once and recorded in the audit log. AI assistants use `globals_list`, `globals_update`,
+`globals_define` and `globals_remove`.
+
 ## How it works
 
 | Piece | Where |

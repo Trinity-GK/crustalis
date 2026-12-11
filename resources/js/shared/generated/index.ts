@@ -36,6 +36,8 @@ export type * from './FieldKindDefinition';
 export type * from './Form';
 export type * from './FormField';
 export type * from './FormFieldKind';
+export type * from './GlobalDefinition';
+export type * from './GlobalSummary';
 export type * from './Honeypot';
 export type * from './ImageSources';
 export type * from './ImportSummary';

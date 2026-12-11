@@ -46,11 +46,11 @@ struct Rendered {
 #[derive(Serialize, Deserialize, TS)]
 #[ts(export, rename = "ShownField")]
 pub struct ShownField {
-    key: String,
-    label: String,
-    kind: String,
+    pub key: String,
+    pub label: String,
+    pub kind: String,
     #[ts(type = "unknown")]
-    value: serde_json::Value,
+    pub value: serde_json::Value,
 }
 
 /// A media-library file in a field, as the site shows it.
@@ -172,10 +172,18 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
 
 async fn shown_fields(page: &CmsPage) -> laravel::Result<Vec<ShownField>> {
     let kind = content_types::of(page);
-    let values = kind.values(page);
+    shown(kind.fields, &kind.values(page)).await
+}
+
+/// `values` as the site shows them, field by field in `fields`' order: Markdown as safe HTML,
+/// choices by their label, files and items looked up. Fields with nothing to show are left out.
+pub async fn shown(
+    fields: &'static [content_types::Field],
+    values: &std::collections::BTreeMap<String, serde_json::Value>,
+) -> laravel::Result<Vec<ShownField>> {
     let mut shown = Vec::new();
 
-    for field in kind.fields {
+    for field in fields {
         let Some(value) = values.get(field.key) else { continue };
         let shown_value = match field.kind {
             FieldKind::Group { fields, .. } => shown_group(fields, value).await?,

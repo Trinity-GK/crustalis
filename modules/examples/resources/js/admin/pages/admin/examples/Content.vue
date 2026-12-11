@@ -53,7 +53,10 @@ const kinds = [
                 groups included. Try a "Questions" type with an Answer (Markdown) and a Topic (Choice): it gets the same
                 list, editor, permissions and pages as Recipes, and assistants can define one with
                 <code>content_types_define</code>. Code-declared types like <code>RECIPE</code> suit types a module
-                ships; defined ones suit a single site's needs.
+                ships; defined ones suit a single site's needs. Globals are defined there too: one set of fields for the
+                whole site, such as the demo's <code>company</code>, filled in under
+                <Link href="/admin/globals" class="underline underline-offset-4">Admin → Globals</Link> and shown on
+                <a :href="siteUrl('/examples')" target="_blank" class="underline underline-offset-4">/examples</a>.
             </p>
         </UCard>
 
@@ -109,6 +112,7 @@ const kinds = [
             'modules/examples/src/tools.rs               (examples_recipes_find)',
             'src/support/content_types.rs                (field kinds and their checks)',
             'src/support/content_model.rs                (types defined in the admin)',
+            'src/support/globals.rs                      (globals and the site's globals prop)',
             'resources/js/admin/components/ContentFieldInput.vue, ContentFieldGroup.vue, resources/js/site/components/TypeFields.vue',
             'docs/content-types.md, docs/modules.md, docs/ai-assistants.md',
         ]"

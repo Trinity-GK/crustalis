@@ -35,6 +35,11 @@ errorReporting: BrowserReporting | null,
  */
 modules: Record<string, unknown>, 
 /**
+ * The site's globals, `{key: {field: value}}` with values as an item's fields are shown
+ * (`support::globals::shown`); empty on admin pages.
+ */
+globals: Record<string, Record<string, unknown>>, 
+/**
  * The sites the admin may switch between; `null` with only one (admin pages only).
  */
 sites: SiteSwitcher | null, links: SharedLinks, auth: SharedAuth, };

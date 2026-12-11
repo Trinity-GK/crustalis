@@ -8,7 +8,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::http::precognition::Form;
-use crate::models::{ContentModel, User};
+use crate::models::{ContentGlobal, ContentModel, User};
 use crate::support::content_model::{self, Definition, FieldDef, ICONS};
 use crate::support::content_types;
 
@@ -86,9 +86,20 @@ pub async fn index() -> laravel::Result<Page> {
         });
     }
 
+    let globals: Vec<serde_json::Value> = ContentGlobal::on_site()
+        .order_by(ContentGlobal::name)
+        .get()
+        .await?
+        .into_iter()
+        .map(|row| {
+            let fields = crate::support::globals::definition(&row).fields.len();
+            serde_json::json!({ "id": row.id, "key": row.key, "name": row.name, "fields": fields })
+        })
+        .collect();
+
     Ok(inertia::render(
         "admin/content-model/Index",
-        props! { "types" => listed },
+        props! { "types" => listed, "globals" => globals },
     ))
 }
 

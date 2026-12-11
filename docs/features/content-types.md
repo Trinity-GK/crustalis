@@ -24,6 +24,10 @@ The list filters by status and searches the title or slug, like **Admin → Page
 
 The key can't change once the type exists, and the address can't change while it has items. To remove a type, delete its items, including those in the trash; the bin then appears next to it.
 
+### Globals
+
+A global is one set of fields for the whole site, such as **Company details** with a phone number and opening hours. Define it in **Admin → Content model** with **New global**: a **Name**, a **Key** and fields, as for a type. Then fill it in under **Admin → Globals**; with more than one language, each language's tab has its own text fields, and those left empty show the original's. Every page of the site can show it: a template reads `page.props.globals.company?.phone`, and Markdown fields arrive as sanitized HTML.
+
 ### Module page fields
 
 Installed modules that add page fields get a section each in the page and post forms, under the module's name. For example, with the [comments](comments.md) module, **Comments** chooses **As set for this content type**, **On** or **Off** for that page alone. Values are checked when you save.
@@ -37,7 +41,8 @@ Installed modules that add page fields get a section each in the page and post f
 | `posts.publish` | Publish, schedule and unpublish posts |
 | `posts.delete` | Move posts to the trash, restore them and delete them for good |
 
-| `content_model.manage` | Define, change and remove content types in **Admin → Content model** |
+| `content_model.manage` | Define, change and remove content types and globals in **Admin → Content model** |
+| `globals.edit` | Fill in the site's globals in **Admin → Globals** |
 | `content.{key}.view` … `.delete` | The same five for a type defined in the admin, such as `content.faq.publish` |
 
 Page permissions grant nothing on posts, and the reverse. The built-in `editor` role has all five for posts; give roles a defined type's permissions in **Admin → Roles**.
