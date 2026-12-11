@@ -121,6 +121,14 @@ async fn type_14_globals_are_translated(app: Application) -> laravel::Result<()>
         .await
         .assert_redirect_to(format!("/admin/globals/{}/edit?locale=ja", global.id));
 
+    // The form's language is its own prop: the shared `locale` stays the interface language.
+    app.get(format!("/admin/globals/{}/edit?locale=ja", global.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("language", json!("ja"))
+        .equals("locale", json!("en"));
+
     // They follow the visitor's interface language, as the rest of the site's chrome does.
     app.get("/")
         .header("accept-language", "ja")

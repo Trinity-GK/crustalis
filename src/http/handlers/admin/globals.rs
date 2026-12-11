@@ -69,7 +69,7 @@ pub async fn edit(content_global: ContentGlobal, Query(query): Query<LanguageQue
             "values" => values,
             "original" => globals::values(&content_global, None),
             "previews" => previews,
-            "locale" => locale,
+            "language" => locale,
             "languages" => super::pages::languages(),
         },
     ))

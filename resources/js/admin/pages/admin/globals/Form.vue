@@ -18,7 +18,9 @@ const props = defineProps<{
     values: Record<string, unknown>;
     original: Record<string, unknown>;
     previews: ContentFieldPreviews;
-    locale: string | null;
+    /** Another of the site's languages being edited; `null` for the original. (Not `locale`, which
+     * is the shared prop holding the interface language.) */
+    language: string | null;
     languages: { original: string; translations: string[] };
 }>();
 
@@ -26,7 +28,7 @@ const { t } = useI18n();
 
 // A translation only has the text fields, none of them required.
 const shown = computed(() =>
-    props.locale
+    props.language
         ? props.fields
               .filter((field) => props.translatable.includes(field.key))
               .map((field) => ({ ...field, required: false }))
@@ -34,7 +36,7 @@ const shown = computed(() =>
 );
 
 const form = useForm('put', `/admin/globals/${props.global.id}`, {
-    locale: props.locale ?? '',
+    locale: props.language ?? '',
     fields: Object.fromEntries(
         shown.value.map((field) => [
             field.key,
@@ -63,7 +65,7 @@ useUnsavedChanges(form);
 
     <UTabs
         v-if="languages.translations.length > 0 && translatable.length > 0"
-        :model-value="locale ?? 'original'"
+        :model-value="language ?? 'original'"
         :items="tabs"
         variant="link"
         :content="false"
@@ -72,7 +74,7 @@ useUnsavedChanges(form);
     />
 
     <form class="max-w-3xl space-y-5" @submit.prevent="form.submit({ preserveScroll: true })">
-        <p v-if="locale" class="text-sm text-muted">
+        <p v-if="language" class="text-sm text-muted">
             {{ t("The text in this language. Fields left empty show the original's; the rest is shared.") }}
         </p>
         <p v-if="errors.locale" class="text-sm text-error">{{ errors.locale }}</p>
