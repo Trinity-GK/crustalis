@@ -9,7 +9,7 @@ Building the Docker image compiles Rust, which takes minutes and more memory tha
 | `APP_IMAGE` | `docker/compose.env` | The app image Compose pulls instead of building (site, admin, worker, scheduler, migrations) |
 | `SSR_IMAGE` | `docker/compose.env` | The server-rendering image |
 
-Both are commented out in [docker/compose.env.example](../../docker/compose.env.example); unset, Compose builds `laravel-rust-cms:latest` locally.
+Both are commented out in [docker/compose.env.example](../../docker/compose.env.example); unset, Compose builds `crustalis:latest` locally.
 
 ## For developers
 

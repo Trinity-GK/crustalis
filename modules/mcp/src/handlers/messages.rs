@@ -91,7 +91,7 @@ async fn initialize(access: &Access, params: &Value) -> laravel::Result<Value> {
     Ok(json!({
         "protocolVersion": version,
         "capabilities": { "tools": { "listChanged": false } },
-        "serverInfo": { "name": "laravel-rust-cms", "title": site.site_name, "version": env!("CARGO_PKG_VERSION") },
+        "serverInfo": { "name": "crustalis", "title": site.site_name, "version": env!("CARGO_PKG_VERSION") },
         "instructions": format!(
             "You're working in the content management system of {site}, as {name}. Start with site_overview: it lists the content types, modules and what {name} may do. Everything you change is recorded in the audit log as done by {name} through you, and goes through the same permission checks, publishing rules and approvals as the admin panel. {mode} Write page and post bodies in Markdown.",
             site = site.site_name,

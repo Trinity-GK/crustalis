@@ -111,7 +111,7 @@ then run `npm run dev:reverb` in a second terminal next to `npm run dev`.
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `failed to remove file ... laravel-rust-cms.exe: Access is denied` (Windows) | A running server holds the exe. Use another build folder: `cargo run --target-dir target/test -- <command>` |
+| `failed to remove file ... crustalis.exe: Access is denied` (Windows) | A running server holds the exe. Use another build folder: `cargo run --target-dir target/test -- <command>` |
 | `400 Bad Request` on `localhost:8001` | Another server (often the Docker stack) owns the port. Stop it: `docker compose --env-file docker/compose.env stop` |
 | `/admin/examples` is 404 | `EXAMPLES_ENABLED=true` missing from `.env` |
 | Browser: `WebSocket connection to ws://localhost:8080 failed` | Reverb isn't running: `npm run dev:reverb` |
