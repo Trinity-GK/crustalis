@@ -55,6 +55,9 @@ Each installed module has a switch that turns it off without removing it; `npm r
 | `MCP_ENABLED` | `true` | Serve the MCP server at `/api/mcp`, its OAuth endpoints and Settings → AI assistants (see [AI assistants](ai-assistants.md)) |
 | `NEWSLETTER_ENABLED` | `true` | Serve sign-up on the site (`/newsletter`) and Admin → Newsletter |
 | `NEWSLETTER_PER_MINUTE` | `60` | Campaign emails sent per minute |
+| `PLUGINS_ENABLED` | `true` | Serve Admin → Plugins and use the plugins switched on for each site (see [Plugins](features/plugins.md)) |
+| `PLUGINS_TRUSTED_KEYS` | | Base64 ed25519 public keys, comma-separated, whose signatures make a plugin package installable |
+| `PLUGINS_ALLOW_UNSIGNED` | `false` | Accept unsigned plugin packages, for writing plugins locally |
 | `PREVIEWS_ENABLED` | `true` | Let staff make preview links, and serve them |
 | `REDIRECTS_ENABLED` | `true` | Apply redirects, count 404s, and serve Admin → Redirects and Admin → 404 log |
 | `WEB_APP_ENABLED` | `true` | Offer the site as an installable app, with an offline page |

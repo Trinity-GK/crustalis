@@ -328,6 +328,17 @@ These come from the `redirects` module; without it (or with `REDIRECTS_ENABLED=f
 - **REDIR-4** Public `GET`s answering 404 are counted by path (no query string), with the first and last time seen; no address, browser or referrer is stored, bots and the admin aren't logged, at most 5,000 paths are kept, and paths not seen for 30 days are pruned by `redirects:prune`, scheduled with `cms:prune`. Each can be turned into a redirect, which clears it from the log, or dismissed.
 - **REDIR-5** Renamed pages' old addresses (SEO-2) are listed beside the redirects, read-only.
 
+## Plugins
+
+These come from the `plugins` module ([guide](features/plugins.md)); without it (or with `PLUGINS_ENABLED=false`) Admin → Plugins is a `404` and no plugin applies.
+
+- **PLUGIN-1** A package installs only if it's signed by a key in `PLUGINS_TRUSTED_KEYS` and its files match the signature, or `PLUGINS_ALLOW_UNSIGNED` is on and it has no signature. It holds only `plugin.json`, block templates and translations, and every part of `plugin.json` is checked: its id, permission keys and block kinds can't be the core's or a module's, links go to a path or an `https://` address, origins are `https://`, and unknown keys are refused.
+- **PLUGIN-2** Staff with `plugins.install` upload, update and remove plugins, for every site; staff with `plugins.manage` see them, switch them on or off for the current site and change their settings there. All of it is in the audit log.
+- **PLUGIN-3** An installed plugin is off on every site. While it's on for a site, its blocks render in that site's pages, its permissions can be granted, its sidebar links show to those holding their permission, and its origins are added to that site's security policy. Switching it or saving its settings refreshes the site's cached pages.
+- **PLUGIN-4** A block template fills in the fence's lines and the plugin's settings, always escaped, and keeps or drops sections by whether a value is set; it can't loop, output raw HTML or include anything, and the result is sanitized like the rest of the page.
+- **PLUGIN-5** Settings are checked like a module's when saved, by the form or an AI tool. An update that adds a permission, sidebar link or origin is switched off on every site until it's switched on again; removing a plugin removes its settings everywhere.
+- **PLUGIN-6** Every process picks up a plugin switched on, off, changed or removed elsewhere within 5 seconds.
+
 ## Examples
 
 - **EX-0** *(design)* The examples are a module (`modules/examples`): with it removed (`npm run module:remove examples`), the app builds and its tests pass without them. CI checks this.

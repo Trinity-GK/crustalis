@@ -1,0 +1,26 @@
+{
+    "name": "plugins",
+    "description": "Plugins admins install from Admin → Plugins without rebuilding: settings, permissions, page blocks, sidebar links, translations and allowed origins, from a signed package.",
+    "version": "1.0.0",
+    "cms": ">=1.5.0, <2.0.0",
+    "bundles": ["admin"],
+    "env": {
+        "PLUGINS_ENABLED": {
+            "default": "true",
+            "description": "Serve Admin → Plugins and use the plugins switched on for each site."
+        },
+        "PLUGINS_TRUSTED_KEYS": {
+            "default": "",
+            "description": "Public keys (base64 ed25519, comma-separated) whose signatures make a plugin package installable."
+        },
+        "PLUGINS_ALLOW_UNSIGNED": {
+            "default": "false",
+            "description": "Accept unsigned packages, for writing plugins locally. Never in production."
+        }
+    },
+    "tables": ["plugins", "plugin_sites"],
+    "guide": {
+        "title": "Plugins",
+        "path": "features/plugins.md"
+    }
+}

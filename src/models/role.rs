@@ -119,6 +119,7 @@ impl Permission {
             Self::GlobalsEdit => "Edit globals",
             Self::Module(key) => crate::modules::permission(key)
                 .map(|declared| declared.label)
+                .or_else(|| crate::modules::permission_now(key).map(|declared| declared.label))
                 .or_else(|| crate::support::content_model::permission_label(key))
                 .unwrap_or(key),
         }
@@ -131,6 +132,11 @@ impl Permission {
             .into_iter()
             .chain(crate::modules::permissions().iter().map(|declared| declared.permission))
             .chain(crate::support::content_model::site_permissions())
+            .chain(
+                crate::modules::permissions_now()
+                    .into_iter()
+                    .map(|declared| declared.permission),
+            )
             .collect()
     }
 
@@ -140,6 +146,7 @@ impl Permission {
             .find(|permission| permission.key() == key)
             .or_else(|| crate::modules::permission(key).map(|declared| declared.permission))
             .or_else(|| crate::support::content_model::permission(key))
+            .or_else(|| crate::modules::permission_now(key).map(|declared| declared.permission))
     }
 }
 

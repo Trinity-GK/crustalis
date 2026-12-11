@@ -20,6 +20,7 @@ default-members = [
     "modules/calendar",
     "modules/previews",
     "modules/webhooks",
+    "modules/og_images",
     "modules/web_app",
     "modules/api",
     "modules/mcp",
@@ -32,7 +33,7 @@ default-members = [
     "modules/image_providers",
     "modules/magic_links",
     "modules/social_login",
-    "modules/og_images",
+    "modules/plugins",
 ]
 
 [workspace.package]
@@ -131,6 +132,7 @@ cms-module-import = { path = "modules/import" }
 cms-module-calendar = { path = "modules/calendar" }
 cms-module-previews = { path = "modules/previews" }
 cms-module-webhooks = { path = "modules/webhooks" }
+cms-module-og_images = { path = "modules/og_images" }
 cms-module-web_app = { path = "modules/web_app" }
 cms-module-api = { path = "modules/api" }
 cms-module-mcp = { path = "modules/mcp" }
@@ -143,7 +145,7 @@ cms-module-fonts = { path = "modules/fonts" }
 cms-module-image_providers = { path = "modules/image_providers" }
 cms-module-magic_links = { path = "modules/magic_links" }
 cms-module-social_login = { path = "modules/social_login" }
-cms-module-og_images = { path = "modules/og_images" }
+cms-module-plugins = { path = "modules/plugins" }
 # modules-end
 
 [dev-dependencies]

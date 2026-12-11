@@ -1,0 +1,21 @@
+{
+    "Plugins": "プラグイン",
+    "Plugins add settings, permissions, page blocks, sidebar links and translations without rebuilding the site. They run no code: everything they add is data the CMS checks. Install one for every site, then switch it on where you want it.": "プラグインは、サイトを再ビルドせずに設定・権限・ページブロック・サイドバーのリンク・翻訳を追加します。コードは実行しません。追加されるものはすべて CMS が確認するデータです。全サイトにインストールしてから、使いたいサイトで有効にしてください。",
+    "Drop a plugin package here or click to choose": "プラグインのパッケージをここにドロップするか、クリックして選択",
+    "A .cmsplugin file, up to 2 MB. Uploading a newer version updates the plugin.": ".cmsplugin ファイル(2 MB まで)。新しいバージョンをアップロードするとプラグインが更新されます。",
+    "Unsigned plugins are accepted (PLUGINS_ALLOW_UNSIGNED). Only use this while writing plugins.": "署名のないプラグインを受け付けています(PLUGINS_ALLOW_UNSIGNED)。プラグインの開発中だけ使ってください。",
+    "No signing keys are trusted yet: add the publisher key to PLUGINS_TRUSTED_KEYS to install their plugins.": "信頼する署名鍵がまだありません。発行者の鍵を PLUGINS_TRUSTED_KEYS に追加すると、そのプラグインをインストールできます。",
+    "Install": "インストール",
+    "No plugins are installed.": "インストールされたプラグインはありません。",
+    "On for this site": "このサイトで有効",
+    ":permissions permissions, :settings settings, :blocks blocks, :links links": "権限 :permissions・設定 :settings・ブロック :blocks・リンク :links",
+    "Remove this plugin from every site, with its settings?": "このプラグインを設定ごと全サイトから削除しますか?",
+    "Signed by :key…": ":key… による署名",
+    "Unsigned": "署名なし",
+    "Switch on for this site": "このサイトで有効にする",
+    "Switch off for this site": "このサイトで無効にする",
+    "What it adds": "追加されるもの",
+    "Page blocks": "ページブロック",
+    "Sidebar links": "サイドバーのリンク",
+    "Origins site pages may load from": "サイトのページが読み込めるオリジン"
+}

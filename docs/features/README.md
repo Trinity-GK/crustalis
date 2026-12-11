@@ -74,6 +74,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Broken links](link-checker.md) | Links in published pages that lead nowhere |
 | [AI assistants (MCP)](mcp.md) | Claude and other MCP clients working as you |
 | [Newsletter](newsletter.md) | Double opt-in sign-up and campaigns |
+| [Plugins](plugins.md) | Signed packages admins install and switch on per site: settings, permissions, blocks, links |
 | [Preview links](previews.md) | Sharing a draft with someone without an account |
 | [Redirects and the 404 log](redirects.md) | Hand-made redirects, and the addresses that weren't found |
 | [Installable web app](web-app.md) | Manifest, icons and an offline page |

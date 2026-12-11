@@ -188,17 +188,31 @@ pub fn translate_with(locale: &str, text: &str, params: &[(&str, &str)]) -> Stri
 }
 
 pub fn translate(locale: &str, text: &str) -> String {
-    catalog(locale).translate(text)
+    let translated = catalog(locale).translate(text);
+    if translated != text {
+        return translated;
+    }
+    // Strings modules only know while running, such as a plugin's.
+    crate::modules::translate_now(locale, text).unwrap_or(translated)
 }
 
 /// The interface strings for one frontend bundle in `locale`.
 pub fn messages(locale: &str, bundle: Bundle) -> Arc<Map<String, Value>> {
     let catalog = catalog(locale);
-
-    match bundle {
+    let files = match bundle {
         Bundle::Site => catalog.site.clone(),
         Bundle::Admin => catalog.admin.clone(),
+    };
+
+    let extra = crate::modules::translations_now(locale, bundle);
+    if extra.is_empty() {
+        return files;
     }
+    let mut merged = (*files).clone();
+    for (source, target) in extra {
+        merged.entry(source).or_insert(Value::String(target));
+    }
+    Arc::new(merged)
 }
 
 /// The best supported locale for an `Accept-Language` header, by quality then order.

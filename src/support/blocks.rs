@@ -56,7 +56,7 @@ pub struct Block {
 
 /// Whether a fence named `kind` is a block: a core one or one an installed module adds.
 pub fn is_block(kind: &str) -> bool {
-    KINDS.contains(&kind) || crate::modules::block(kind).is_some()
+    KINDS.contains(&kind) || crate::modules::block(kind).is_some() || crate::modules::block_now(kind, "").is_some()
 }
 
 /// The block's HTML, or `None` for a fence that isn't a block (an ordinary code sample).
@@ -65,7 +65,10 @@ pub fn render(kind: &str, source: &str) -> Option<String> {
         "hero" => Some(hero(&Fields::parse(source))),
         "cta" => Some(call_to_action(&Fields::parse(source))),
         "gallery" => Some(gallery(source)),
-        _ => crate::modules::block(kind).map(|block| (block.render)(source)),
+        _ => match crate::modules::block(kind) {
+            Some(block) => Some((block.render)(source)),
+            None => crate::modules::block_now(kind, source),
+        },
     }
 }
 

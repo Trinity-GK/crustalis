@@ -12,7 +12,7 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.3](#13-editorial-workflow) | Editorial workflow | Released (`v1.3.0`) |
 | [1.4](#14-provisional-features-become-modules) | Provisional features become modules | Released (`v1.4.0`) |
 | [1.5](#15-ecosystem) | Ecosystem | Released (`v1.5.0`) |
-| [1.6](#16-content-modelling-and-declarative-plugins) | Content modelling and declarative plugins | Next |
+| [1.6](#16-content-modelling-and-declarative-plugins) | Content modelling and declarative plugins | Done |
 | [1.7](#17-webassembly-plugins) | WebAssembly plugins | Planned |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Later |
 
@@ -114,7 +114,8 @@ the content-type builder), and that's also most of what WordPress sites install 
   type for things like the footer text or company details. *Done.*
 - **Declarative plugins** ([design](plugins.md)): a signed package that adds settings, permissions,
   page fields, template blocks, sidebar links, translations and CSP origins, installed from
-  Admin → Plugins without a rebuild and loaded by every server.
+  Admin → Plugins without a rebuild and loaded by every server. *Done* ([guide](features/plugins.md)),
+  except page fields, which move to 1.7.
 
 **Done when:** an editor can add a type with fields and a global in the admin, and a plugin uploaded
 in the admin adds a setting and a block on every server without a restart.

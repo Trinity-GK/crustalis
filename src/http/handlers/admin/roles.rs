@@ -216,6 +216,8 @@ fn options() -> Vec<PermissionOption> {
             },
             module: match permission {
                 Permission::Module(key) => crate::modules::permission(key)
+                    .copied()
+                    .or_else(|| crate::modules::permission_now(key))
                     .map(|declared| crate::modules::title(declared.module))
                     .or_else(|| {
                         crate::support::content_model::permission_template(key).map(|_| i18n::trans("Content types"))
