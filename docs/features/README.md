@@ -72,7 +72,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Forms](forms.md) | Forms built in the admin, on pages with a block |
 | [Import](import.md) | WordPress exports and Markdown files |
 | [Broken links](link-checker.md) | Links in published pages that lead nowhere |
-| [AI assistants (MCP)](mcp.md) | Claude and other MCP clients working as you |
+| [AI assistants (MCP)](mcp.md) | AI assistants (MCP clients) working as you |
 | [Newsletter](newsletter.md) | Double opt-in sign-up and campaigns |
 | [Plugins](plugins.md) | Signed packages admins install and switch on per site: settings, permissions, blocks, links |
 | [Preview links](previews.md) | Sharing a draft with someone without an account |

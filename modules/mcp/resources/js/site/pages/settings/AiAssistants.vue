@@ -41,14 +41,13 @@ async function copy(text: string, what: string): Promise<void> {
     copied.value = what;
 }
 
-const claudeCode = (token: string): string =>
-    `claude mcp add --transport http cms ${props.serverUrl} --header "Authorization: Bearer ${token}"`;
+const authorization = (token: string): string => `Authorization: Bearer ${token}`;
 </script>
 
 <template>
     <SettingsLayout
         :title="t(`AI assistants`)"
-        :description="t(`Let Claude and other AI assistants (MCP clients) work in the CMS as you.`)"
+        :description="t(`Let AI assistants (MCP clients) work in the CMS as you.`)"
     >
         <div class="grid gap-6">
             <Alert v-if="!isStaff">
@@ -63,7 +62,7 @@ const claudeCode = (token: string): string =>
                         <CardDescription>
                             {{
                                 t(
-                                    `Add this address as a custom connector (in Claude: Settings → Connectors). You sign in here and choose whether it may make changes.`,
+                                    `Add this address as a custom connector (or MCP server) in your assistant. You sign in here and choose whether it may make changes.`,
                                 )
                             }}
                         </CardDescription>
@@ -93,14 +92,14 @@ const claudeCode = (token: string): string =>
                                 {{ copied === 'token' ? t(`Copied`) : t(`Copy`) }}
                             </Button>
                         </div>
-                        <p class="mt-3">{{ t(`For Claude Code:`) }}</p>
+                        <p class="mt-3">{{ t(`Send it as this header:`) }}</p>
                         <div class="mt-1 flex w-full items-center gap-2">
                             <code class="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-mono text-xs">{{
-                                claudeCode(createdToken)
+                                authorization(createdToken)
                             }}</code>
-                            <Button size="sm" variant="outline" @click="copy(claudeCode(createdToken), 'command')">
+                            <Button size="sm" variant="outline" @click="copy(authorization(createdToken), 'header')">
                                 <Icon name="lucide:copy" />
-                                {{ copied === 'command' ? t(`Copied`) : t(`Copy`) }}
+                                {{ copied === 'header' ? t(`Copied`) : t(`Copy`) }}
                             </Button>
                         </div>
                     </AlertDescription>

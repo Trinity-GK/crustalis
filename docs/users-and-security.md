@@ -72,7 +72,7 @@ The `api` module (installed by default; off with `API_ENABLED=false`) adds the h
 
 ## AI assistants
 
-The `mcp` module lets staff connect Claude and other AI assistants with OAuth or a personal token. An assistant works as its person, with that person's permissions, and can be limited to reading. See [ai-assistants.md](ai-assistants.md).
+The `mcp` module lets staff connect AI assistants (MCP clients) with OAuth or a personal token. An assistant works as its person, with that person's permissions, and can be limited to reading. See [ai-assistants.md](ai-assistants.md).
 
 ## Audit log
 

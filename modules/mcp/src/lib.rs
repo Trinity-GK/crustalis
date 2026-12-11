@@ -1,4 +1,4 @@
-//! Lets AI assistants (Claude and other MCP clients) work with the CMS as the person who connected
+//! Lets AI assistants (MCP clients) work with the CMS as the person who connected
 //! them: an MCP server at `/api/mcp` that runs the kernel's and modules' tools (`cms_kernel::tools`)
 //! with that person's permissions. Apps sign in with OAuth 2.1 (`oauth`); clients without it use a
 //! personal token from Settings → AI assistants (`handlers::connections`). `mcp:prune` clears
@@ -82,7 +82,7 @@ impl Module for Mcp {
     }
 
     /// The MCP server and the OAuth endpoints apps call without cookies. The limits are per
-    /// address and generous, as apps such as claude.ai call from shared addresses: they stop floods
+    /// address and generous, as hosted assistants call from shared addresses: they stop floods
     /// and guessing (each bad token costs a hash and a lookup). The MCP server also limits each
     /// connection (`handlers::messages`).
     fn api_routes(&self, route: &mut Router, role: AppRole) {

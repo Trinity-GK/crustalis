@@ -1,7 +1,5 @@
-.git
-.github
-.claude
-.agents
+.*
+!.cargo
 target
 node_modules
 public/build

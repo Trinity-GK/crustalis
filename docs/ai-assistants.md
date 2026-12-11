@@ -1,17 +1,17 @@
 # AI assistants (MCP)
 
-The `mcp` module (installed by default; off with `MCP_ENABLED=false`) lets Claude and other AI assistants work in the CMS as the person who connected them. It is a [Model Context Protocol](https://modelcontextprotocol.io) server at `/api/mcp` on the site's address. An assistant can find content, write drafts, fix alt text, check the audit log, moderate comments and more. It works through the same services, permission checks, publishing rules and approvals as the admin panel.
+The `mcp` module (installed by default; off with `MCP_ENABLED=false`) lets AI assistants (MCP clients) work in the CMS as the person who connected them. It is a [Model Context Protocol](https://modelcontextprotocol.io) server at `/api/mcp` on the site's address. An assistant can find content, write drafts, fix alt text, check the audit log, moderate comments and more. It works through the same services, permission checks, publishing rules and approvals as the admin panel.
 
 ## Connecting
 
 Only staff (people with `admin.access`) can connect an assistant. Under **Settings → AI assistants** they find the server's address and their connections.
 
-**Claude (claude.ai, Desktop, mobile):** add the address, for example `https://example.com/api/mcp`, as a custom connector under Settings → Connectors. Claude opens the CMS's sign-in. You sign in as usual (with two-factor authentication), and a consent screen shows the app's name and where it returns to. It may only read unless you tick "Allow changes".
+**Assistants that sign in:** add the address, for example `https://example.com/api/mcp`, as a custom connector (or MCP server) in the assistant's settings. It opens the CMS's sign-in. You sign in as usual (with two-factor authentication), and a consent screen shows the app's name and where it returns to. It may only read unless you tick "Allow changes".
 
-**Claude Code and other clients:** these can sign in the same way. Or create a personal token under Settings → AI assistants (name, read or read-and-change, expiry of 1–365 days). The token is shown once, with the command to add it:
+**Other clients:** these can sign in the same way. Or create a personal token under Settings → AI assistants (name, read or read-and-change, expiry of 1–365 days). The token is shown once, with the header to send:
 
 ```
-claude mcp add --transport http cms https://example.com/api/mcp --header "Authorization: Bearer cms_mcp_p_…"
+Authorization: Bearer cms_mcp_p_…
 ```
 
 Each connection is listed with what it may do and when it was last used. **Disconnect** ends it at once.
@@ -92,7 +92,7 @@ Everything an assistant changes is in the audit log as its person's action, mark
 - **Tokens.** Codes work once, for 10 minutes. Access tokens last an hour. Refresh tokens last 30 days and work once: a reused one ends the whole connection. Both are claimed atomically, so two requests at the same moment can't both use one. Only SHA-256 hashes of tokens are stored, and `mcp:prune` (scheduled with `cms:prune`) deletes expired tokens and apps nobody connected.
 - **One site.** A connection, and every token it holds, works only on the site it was made on.
 - **When access ends.** Changing or resetting a password ends every connection, and so does deleting the account. Tokens stop working while their owner is suspended, or is staff who owes two-factor authentication (`REQUIRE_STAFF_2FA`).
-- **Rate limits.** Each connection may make 120 requests a minute to `/api/mcp`. The per-address limits (600 a minute for `/api/mcp`, 120 for the token endpoint, 60 registrations an hour) are generous because apps such as claude.ai call from shared addresses.
+- **Rate limits.** Each connection may make 120 requests a minute to `/api/mcp`. The per-address limits (600 a minute for `/api/mcp`, 120 for the token endpoint, 60 registrations an hour) are generous because hosted assistants call from shared addresses.
 
 ## Writing tools for a module
 
