@@ -92,6 +92,9 @@ interface host {
         body: string,
         /// Its field values as a JSON object.
         fields: string,
+        /// The values of the plugin's own page fields (`page_fields` in `plugin.json`) as a JSON
+        /// object, with defaults for those never saved.
+        plugin-fields: string,
     }
 
     /// A published page, post or entry of the current site by its slug (capability `content`).

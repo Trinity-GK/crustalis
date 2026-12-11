@@ -8,5 +8,6 @@
     "A countdown's date has passed.": "カウントダウンの日付が過ぎています。",
     "Change the date, or remove the countdown.": "日付を変更するか、カウントダウンを削除してください。",
     "Countdowns": "カウントダウン一覧",
-    "Dates you added": "あなたが追加した日付"
+    "Dates you added": "あなたが追加した日付",
+    "Show the next date under this page": "このページの下に次の日付を表示する"
 }

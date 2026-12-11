@@ -67,6 +67,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, plugin: Plugin) -> l
         props! {
             "plugin" => summary(&plugin, &loaded),
             "settingFields" => loaded.settings.iter().map(|setting| setting.field()).collect::<Vec<_>>(),
+            "pageFields" => loaded.page_fields.iter().map(|field| field.field()).collect::<Vec<_>>(),
             "canInstall" => user.can_do(INSTALL).await?,
         },
     ))

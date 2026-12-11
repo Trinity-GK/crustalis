@@ -5,7 +5,12 @@ import { useI18n } from '@/shared/i18n';
 import type { PluginSummary, SettingField } from '@/shared/types';
 
 // What a plugin adds, to review before switching it on. Server side: modules/plugins/src/admin/plugins.rs.
-const props = defineProps<{ plugin: PluginSummary; settingFields: SettingField[]; canInstall: boolean }>();
+const props = defineProps<{
+    plugin: PluginSummary;
+    settingFields: SettingField[];
+    pageFields: SettingField[];
+    canInstall: boolean;
+}>();
 
 const { t } = useI18n();
 
@@ -115,6 +120,11 @@ function remove(): void {
                     <dt class="font-medium">{{ t('Settings') }}</dt>
                     <dd v-if="settingFields.length === 0" class="text-muted">{{ t('None') }}</dd>
                     <dd v-for="field in settingFields" :key="field.key">{{ field.label }}</dd>
+                </div>
+                <div>
+                    <dt class="font-medium">{{ t('Page fields') }}</dt>
+                    <dd v-if="pageFields.length === 0" class="text-muted">{{ t('None') }}</dd>
+                    <dd v-for="field in pageFields" :key="field.key">{{ field.label }}</dd>
                 </div>
                 <div>
                     <dt class="font-medium">{{ t('Page blocks') }}</dt>

@@ -14,6 +14,7 @@ use wasmtime::component::{Component, HasSelf, Linker};
 use wasmtime::{Engine, Store, StoreLimits, StoreLimitsBuilder};
 
 use cms_kernel::models::{self, Site, User};
+use cms_kernel::modules::page_fields;
 use cms_kernel::support::public_urls::PublicOnly;
 use cms_kernel::support::{content_checks, i18n, sites};
 
@@ -323,7 +324,7 @@ impl Code {
 
     /// The plugin's section under `page`, as it sent it.
     pub async fn page_section(&self, caller: &Arc<Caller>, page: models::Page) -> Option<String> {
-        let page = describe(sites::current_id(), page).await;
+        let page = describe(sites::current_id(), &caller.key, page).await;
         self.run(caller, Budget::Card, None, "page section", async |plugin, store| {
             plugin.call_page_section(store, &page).await
         })
@@ -501,7 +502,7 @@ impl host::Host for State {
             .await
             .map_err(|error| error.to_string())?;
         Ok(match page {
-            Some(page) => Some(describe(self.site, page).await),
+            Some(page) => Some(describe(self.site, &self.caller.key, page).await),
             None => None,
         })
     }
@@ -517,7 +518,7 @@ impl host::Host for State {
             .map_err(|error| error.to_string())?;
         let mut described = Vec::with_capacity(pages.len());
         for page in pages {
-            described.push(describe(self.site, page).await);
+            described.push(describe(self.site, &self.caller.key, page).await);
         }
         Ok(described)
     }
@@ -618,9 +619,13 @@ fn check_name(name: &str, most: usize) -> Result<(), String> {
     Ok(())
 }
 
-async fn describe(site: u64, page: models::Page) -> host::Page {
+async fn describe(site: u64, plugin: &str, page: models::Page) -> host::Page {
     let locale = i18n::current();
     let base = sites::url_of(site).await.unwrap_or_default();
+    let plugin_fields = match page_fields::of(page.id, plugin).await {
+        Ok(fields) => serde_json::Value::Object(fields.json()).to_string(),
+        Err(_) => "{}".into(),
+    };
     host::Page {
         id: page.id,
         url: format!("{base}{}", page.url_in(&locale, page.address())),
@@ -631,5 +636,6 @@ async fn describe(site: u64, page: models::Page) -> host::Page {
         published_at: page.published_at.map(|at| at.to_string()).unwrap_or_default(),
         body: page.body.clone(),
         fields: page.fields.clone().unwrap_or_else(|| "{}".into()),
+        plugin_fields,
     }
 }

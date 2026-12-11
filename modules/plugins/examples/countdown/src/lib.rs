@@ -80,9 +80,10 @@ impl Plugin for Countdown {
         }
     }
 
-    /// Under each post, the next date it counts down to.
+    /// The next date it counts down to, under the pages whose editors ticked its page field.
     fn page_section(page: Page) -> Option<String> {
-        if page.kind != "post" {
+        let fields: Value = cms_plugin::serde_json::from_str(&page.plugin_fields).ok()?;
+        if fields["next_date"] != true {
             return None;
         }
         let (title, _, days) = dates().into_iter().find(|(_, _, days)| *days >= 0)?;

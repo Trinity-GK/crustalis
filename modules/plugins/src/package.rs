@@ -45,6 +45,9 @@ pub struct Manifest {
     pub permissions: Vec<PermissionDef>,
     #[serde(default)]
     pub settings: Vec<SettingDef>,
+    /// Fields on every page of the sites it's on, in a section of the page form under its name.
+    #[serde(default)]
+    pub page_fields: Vec<SettingDef>,
     #[serde(default)]
     pub blocks: Vec<BlockDef>,
     #[serde(default)]
@@ -518,28 +521,8 @@ pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>, has_code: bo
         }
     }
 
-    if manifest.settings.len() > 30 {
-        return Err("A plugin can have at most 30 settings.".into());
-    }
-    for (index, setting) in manifest.settings.iter().enumerate() {
-        let valid_key = (1..=40).contains(&setting.key.len())
-            && setting.key.starts_with(|c: char| c.is_ascii_lowercase())
-            && setting
-                .key
-                .chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
-            && !manifest.settings[..index].iter().any(|other| other.key == setting.key);
-        if !valid_key
-            || !is_name(&setting.label, 80)
-            || setting.help.as_ref().is_some_and(|help| help.chars().count() > 300)
-        {
-            return Err(format!(
-                "Setting \"{}\" needs a unique lowercase key, a label and help of at most 300 characters.",
-                setting.key
-            ));
-        }
-        crate::registry::setting(setting).map_err(|message| format!("Setting \"{}\": {message}", setting.key))?;
-    }
+    check_settings(&manifest.settings, "settings", "Setting")?;
+    check_settings(&manifest.page_fields, "page fields", "Page field")?;
 
     if manifest.blocks.len() > 20 {
         return Err("A plugin can add at most 20 blocks.".into());
@@ -750,4 +733,32 @@ fn hex(bytes: &[u8]) -> String {
 /// the build didn't see would be fetched at runtime and blocked by the admin's CSP.
 fn is_icon(icon: &str) -> bool {
     cms_kernel::support::content_model::ICONS.contains(&icon)
+}
+
+/// Settings and page fields: at most 30, each with a unique lowercase key, a label, short help and
+/// a kind the kernel's forms know.
+fn check_settings(settings: &[SettingDef], plural: &str, singular: &str) -> Result<(), String> {
+    if settings.len() > 30 {
+        return Err(format!("A plugin can have at most 30 {plural}."));
+    }
+    for (index, setting) in settings.iter().enumerate() {
+        let valid_key = (1..=40).contains(&setting.key.len())
+            && setting.key.starts_with(|c: char| c.is_ascii_lowercase())
+            && setting
+                .key
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+            && !settings[..index].iter().any(|other| other.key == setting.key);
+        if !valid_key
+            || !is_name(&setting.label, 80)
+            || setting.help.as_ref().is_some_and(|help| help.chars().count() > 300)
+        {
+            return Err(format!(
+                "{singular} \"{}\" needs a unique lowercase key, a label and help of at most 300 characters.",
+                setting.key
+            ));
+        }
+        crate::registry::setting(setting).map_err(|message| format!("{singular} \"{}\": {message}", setting.key))?;
+    }
+    Ok(())
 }

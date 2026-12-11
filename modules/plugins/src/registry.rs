@@ -27,6 +27,7 @@ pub struct Loaded {
     pub id: u64,
     pub manifest: Manifest,
     pub settings: &'static [Setting],
+    pub page_fields: &'static [Setting],
     pub permissions: Vec<(Permission, &'static str)>,
     /// Block templates by kind.
     pub blocks: HashMap<String, String>,
@@ -227,6 +228,12 @@ fn build(row: &Plugin, code: Option<Code>) -> Option<Arc<Loaded>> {
     }
     let files: BTreeMap<String, String> = serde_json::from_str(&row.files).ok()?;
     let settings: Vec<Setting> = manifest.settings.iter().map(setting).collect::<Result<_, _>>().ok()?;
+    let page_fields: Vec<Setting> = manifest
+        .page_fields
+        .iter()
+        .map(setting)
+        .collect::<Result<_, _>>()
+        .ok()?;
     let permissions = manifest
         .permissions
         .iter()
@@ -254,6 +261,7 @@ fn build(row: &Plugin, code: Option<Code>) -> Option<Arc<Loaded>> {
         id: row.id,
         manifest,
         settings: Box::leak(settings.into_boxed_slice()),
+        page_fields: Box::leak(page_fields.into_boxed_slice()),
         permissions,
         blocks,
         translations,
@@ -328,7 +336,7 @@ pub fn setting(def: &SettingDef) -> Result<Setting, String> {
     Ok(setting)
 }
 
-fn intern(text: &str) -> &'static str {
+pub fn intern(text: &str) -> &'static str {
     static STRINGS: LazyLock<Mutex<std::collections::HashSet<&'static str>>> = LazyLock::new(Default::default);
     let mut strings = STRINGS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(existing) = strings.get(text) {

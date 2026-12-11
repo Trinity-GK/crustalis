@@ -692,7 +692,8 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
         .assert_inertia()
         .equals("plugin.code.screens.0.key", "/admin/plugins/countdown/screens")
         .equals("plugin.code.dashboard", true)
-        .equals("plugin.code.section", true);
+        .equals("plugin.code.section", true)
+        .equals("pageFields.0.label", "Show the next date under this page");
 
     // Until it's on, its screens don't exist.
     app.get("/admin/plugins/countdown/screens").acting_as(&admin).await.assert_not_found();
@@ -750,16 +751,42 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
         .equals("cards.plugins.cards.0.link", "/admin/plugins/countdown/screens")
         .equals("cards.plugins.cards.0.card.sections.0.items.0.label", "Launch");
 
-    // Under posts, its section shows the next date; pages don't get one.
-    create!(Page::factory().published() { title: "News", slug: "news", content_type: "post" }).await?;
-    app.get("/blog/news")
+    // Its page field shows in the page form, and where an editor ticks it, the section shows the
+    // next date under the page.
+    let about = create!(Page::factory().published() { title: "About", slug: "about" }).await?;
+    app.get("/pages/about").await.assert_inertia().missing("sections.plugins");
+    app.get(format!("/admin/pages/{}/edit", about.id))
+        .acting_as(&admin)
         .await
         .assert_inertia()
+        .satisfies("fieldSections", |sections: Vec<serde_json::Value>| {
+            sections.iter().any(|section| {
+                section["module"] == "countdown"
+                    && section["title"] == "Countdown"
+                    && section["fields"][0]["label"] == "Show the next date under this page"
+            })
+        })
+        .equals("fieldValues.countdown.next_date", false);
+    let save = |next_date: serde_json::Value| {
+        app.put(format!("/admin/pages/{}", about.id)).acting_as(&admin).json(json!({
+            "title": about.title,
+            "slug": about.slug,
+            "body": about.body,
+            "status": "published",
+            "fields": { "countdown": { "next_date": next_date } },
+        }))
+    };
+    save(json!("soon")).await.assert_invalid(&["fields.countdown.next_date"]);
+    save(json!(true)).await.assert_redirect();
+    app.get("/pages/about")
+        .await
+        .assert_inertia()
+        .equals("fields.countdown.next_date", true)
         .satisfies("sections.plugins.sections.0.html", |html: String| {
             html.starts_with("<p>Coming up: <strong>Launch</strong>, in ") && html.ends_with(" days.</p>")
         });
-    create!(Page::factory().published() { title: "About", slug: "about" }).await?;
-    app.get("/pages/about").await.assert_inertia().missing("sections.plugins");
+    create!(Page::factory().published() { title: "News", slug: "news", content_type: "post" }).await?;
+    app.get("/blog/news").await.assert_inertia().missing("sections.plugins");
 
     let member = staff_with(&[]).await?;
     app.get("/admin/plugins/countdown/screens").acting_as(&member).await.assert_forbidden();

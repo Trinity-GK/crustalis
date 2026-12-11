@@ -92,6 +92,7 @@ PLUGINS_SIGNING_KEY=<secret> cargo run -- plugins:pack modules/plugins/examples/
 | `description`, `author`, `homepage` | Shown in the admin; the homepage is an `https://` address |
 | `permissions` | Up to 20 of `{ "key": "<id>.<what>", "label": "…" }` |
 | `settings` | Up to 30 of `{ "key", "label", "help"?, "kind", "default"? }`. Kinds: `text` and `long_text` (with `max`), `toggle`, `number` (with `min` and `max`), `choice` (with `options`: `{ "value", "label" }`) |
+| `page_fields` | Up to 30 fields on every page of the sites it's on, declared like `settings`. See [Page fields](#page-fields) |
 | `blocks` | Up to 20 of `{ "kind", "label", "example"? }`. The kind is the id or `<id>-<what>`, and its template is `blocks/<kind>.html` |
 | `nav` | Up to 10 sidebar links: `{ "label", "url", "icon"?, "permission"?, "under"? }`. The url is a path (`/…`) or an `https://` address, the icon one of the [content type icons](../../src/support/content_model.rs) (bundled with the admin, so nothing is fetched while it runs), and `under` is `settings` or `system` |
 | `csp` | `{ "img": [], "frame": [], "font": [], "connect": [] }`, up to 20 origins in all, each `https://host`, `https://host:port` or `https://*.domain.tld` |
@@ -99,6 +100,14 @@ PLUGINS_SIGNING_KEY=<secret> cargo run -- plugins:pack modules/plugins/examples/
 | `code` | What its `plugin.wasm` does and may use; see [Plugins with code](#plugins-with-code) |
 
 Unknown keys are refused, so a plugin written for a later CMS doesn't install half-working. A package holds only `plugin.json`, `blocks/*.html`, `lang/<locale>.json`, `plugin.wasm` and `signature.json`, up to 5 MB in all, 256 KB per file and 8 MB for `plugin.wasm` unpacked.
+
+### Page fields
+
+A plugin's page fields show in a section of the page form under the plugin's name, on each site it's switched on, and work like a module's ([page fields](../modules.md#page-fields)): the save checks every value (errors are keyed `fields.<id>.<key>`), the site's page gets them as `fields.<id>`, and approvals and revisions carry them. While a plugin is off, its saved values stay and come back when it's on again. Plugin code gets the values of its own fields, with defaults for those never saved, as JSON in each page's `plugin_fields`. The countdown example adds a toggle, and its page section shows only where an editor ticked it:
+
+```json
+"page_fields": [{ "key": "next_date", "label": "Show the next date under this page", "kind": "toggle" }]
+```
 
 ### Block templates
 
@@ -188,11 +197,12 @@ A plugin hears the events it lists, one queued call each, after the change is sa
 
 ### Page sections
 
-With `"section": true`, the plugin's `page-section` gets each live page (its kind, slug, title, address, body and fields) as it's viewed, and may return HTML to show under the body, as the comments module shows its thread. The CMS cleans it with the page body's allowlist, so scripts, event handlers and styles are dropped, and shows it in a `<section class="cms-plugin-section" data-plugin="<id>">`. The countdown example shows the next date under posts:
+With `"section": true`, the plugin's `page-section` gets each live page (its kind, slug, title, address, body and fields) as it's viewed, and may return HTML to show under the body, as the comments module shows its thread. The CMS cleans it with the page body's allowlist, so scripts, event handlers and styles are dropped, and shows it in a `<section class="cms-plugin-section" data-plugin="<id>">`. The countdown example shows the next date under the pages whose [page field](#page-fields) asks for it:
 
 ```rust
 fn page_section(page: Page) -> Option<String> {
-    if page.kind != "post" {
+    let fields: Value = serde_json::from_str(&page.plugin_fields).ok()?;
+    if fields["next_date"] != true {
         return None;
     }
     let (title, _, days) = dates().into_iter().find(|(_, _, days)| *days >= 0)?;
@@ -262,7 +272,7 @@ The module plugs into kernel hooks that answer while the application runs, rathe
 
 ## Limits
 
-- No page fields or writing content yet; they're planned for the rest of 1.7 ([roadmap](../roadmap.md)).
+- No writing content yet; they're planned for the rest of 1.7 ([roadmap](../roadmap.md)).
 - No `<head>` tags, top-level routes, middleware, SQL or migrations, by design ([design](../plugins.md)).
 - Templates can't use the core block's classes for other elements than theirs, or add classes of their own.
 - Each site that wants a plugin switches it on separately.
