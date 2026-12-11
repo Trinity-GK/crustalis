@@ -257,6 +257,9 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **TYPE-9** A type defined in Admin → Content model belongs to the site it was defined on and works like a declared one there: its own list and editor, sidebar entry, address (`/{prefix}`, `/{prefix}/{slug}`, `/{locale}/{prefix}/{slug}`) and field checks. Other sites answer `404` for it and may define their own type with the same key.
 - **TYPE-10** A definition only uses the CMS's field kinds, within fixed limits, and its key and address can't be the core's, a module's (switched on or not), another defined type's, a reserved path or a language code. Errors name the setting, as `fields.2.max` or `fields.4.fields.0.key`.
 - **TYPE-11** A defined type's key never changes, its address only while it has no items, and it can only be removed once it has no items, trashed ones included. Adding, changing and removing one is recorded in the audit log.
+- **TYPE-13** A global's values are checked like an item's fields, and every site page gets them as `globals.{key}.{field}`, shown as an item's fields are (Markdown as safe HTML, a choice by its label, a group as a list of entries).
+- **TYPE-14** Each other language has its own copy of a global's text, long-text and Markdown fields, all optional; the rest is shared, an empty field shows the original's, and visitors get the language the site speaks to them in.
+- **TYPE-15** Defining globals takes `content_model.manage` and filling them in `globals.edit`, for people and AI assistants alike. A global's key never changes, each site has its own, and adding, changing, filling in and removing one is recorded in the audit log.
 - **TYPE-12** Defining types takes `content_model.manage`. Each defined type has its own view, create, edit, publish and delete permissions, which the roles editor lists; AI assistants define and remove types with the same permission and checks.
 
 ## Search

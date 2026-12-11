@@ -465,7 +465,16 @@
         "Use 1 to 80 characters on one line.": "1行で1〜80文字にしてください。",
         "Use 2 to 40 lowercase letters, digits and underscores, starting with a letter.": "英小文字で始まる2〜40文字の英小文字、数字、アンダースコアを使ってください。",
         "Use 3 to 40 lowercase letters, digits and dashes, starting with a letter or digit.": "英小文字か数字で始まる3〜40文字の英小文字、数字、ハイフンを使ってください。",
-        "Use up to 40 lowercase letters, digits and underscores, starting with a letter.": "英小文字で始まる40文字以内の英小文字、数字、アンダースコアを使ってください。"
+        "Use up to 40 lowercase letters, digits and underscores, starting with a letter.": "英小文字で始まる40文字以内の英小文字、数字、アンダースコアを使ってください。",
+        "Edit globals": "グローバルの編集",
+        "Define content types and globals": "コンテンツタイプとグローバルの定義",
+        "Global added.": "グローバルを追加しました。",
+        "Global saved.": "グローバルを保存しました。",
+        "Global removed.": "グローバルを削除しました。",
+        "A global's key can't change.": "グローバルのキーは変更できません。",
+        "Another global already uses this key.": "このキーは別のグローバルで使われています。",
+        "Give the global at least one field.": "グローバルにフィールドを1つ以上追加してください。",
+        "Choose another of the site's languages.": "サイトの別の言語を選んでください。"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

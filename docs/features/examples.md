@@ -15,7 +15,7 @@ The `examples` module is one small, working demo per feature, meant to be read n
 | Presence | A `usePresence` member list |
 | Forms with live validation | Precognition against one set of Rust rules |
 | Typed requests | `useHttp` with a response type generated from Rust, and typed routes |
-| Content modelling | Where the module's content features show up and how to try them: recipes, types defined in Admin → Content model, page fields, a content check, a block and an AI tool |
+| Content modelling | Where the module's content features show up and how to try them: recipes, types and globals defined in Admin → Content model, page fields, a content check, a block and an AI tool |
 | Interface building blocks | `PageMeta`, `PageActions`, `ClientOnly`, `LocalTime`, `t()`, `route()` |
 
 **Module settings.** **Admin → Settings → Examples** has **Introduction** (shown at the top of `/examples`) and **Recent pages to list** (1–10, default 3).
@@ -25,6 +25,8 @@ The `examples` module is one small, working demo per feature, meant to be read n
 **Recipes.** A content type of the module's own, under **Admin → Recipes** and at `/recipes` on the site. Its fields use each kind once: serves (text), minutes (number), vegetarian (yes/no), difficulty (choice), photos (media), related recipes (references), source (link), card colour and tips (Markdown), and ingredients, a group whose entries each have an amount, an ingredient and whether it can be left out. Recipes can be translated in their editor's language tabs and keep revisions like pages. Five permissions (`examples.recipes_view` … `_delete`) decide who sees and edits them.
 
 **AI tool.** With the mcp module on, an assistant gets `examples_recipes_find`: recipes by cooking time and whether they're vegetarian.
+
+**Globals.** `/examples` shows the `company` global (phone and opening hours) when the site has one; the demo seeder adds it. Edit it under **Admin → Globals**.
 
 **Permission.** **Send example announcements to the public site** (`examples.announce`) lets staff send announcements from the Events demo to everyone on `/examples`.
 

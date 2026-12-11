@@ -31,6 +31,8 @@ The tools are listed in `tools/list`. Each assistant only gets the tools its per
 | `trash_list`, `trash_restore` | The trash, and taking an item out of it | the type's delete permission, to restore |
 | `tags_list` | The site's tags, most used first | staff |
 | `content_types_define`, `content_types_remove` | Add, change or remove a content type of this site, as Admin → Content model does | `content_model.manage` |
+| `globals_list`, `globals_update` | The site's globals (company details, footer text…) with their values per language, and filling them in | staff; `globals.edit` to fill in |
+| `globals_define`, `globals_remove` | Add, change or remove a global | `content_model.manage` |
 | `media_list`, `media_update` | The media library (for example images missing alt text), and alt text and captions | `media.manage` |
 | `users_list` | People and their roles | `users.manage` |
 | `audit_log` | Recent audit entries | `audit.view` |

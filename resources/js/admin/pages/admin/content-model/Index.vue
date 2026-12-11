@@ -8,7 +8,10 @@ import { useSiteUrl } from '@/admin/lib/site';
 import { useI18n } from '@/shared/i18n';
 import type { DefinedType } from '@/shared/types';
 
-defineProps<{ types: DefinedType[] }>();
+defineProps<{
+    types: DefinedType[];
+    definedGlobals: Array<{ id: number; key: string; name: string; fields: number }>;
+}>();
 
 const { t } = useI18n();
 const siteUrl = useSiteUrl();
@@ -25,6 +28,13 @@ const columns = computed<TableColumn<DefinedType>[]>(() => [
 <template>
     <PageMeta :title="t('Content model')" />
     <PageActions>
+        <UButton
+            :label="t('New global')"
+            icon="i-lucide-plus"
+            color="neutral"
+            variant="outline"
+            to="/admin/content-model/globals/create"
+        />
         <UButton :label="t('New content type')" icon="i-lucide-plus" to="/admin/content-model/create" />
     </PageActions>
 
@@ -72,4 +82,38 @@ const columns = computed<TableColumn<DefinedType>[]>(() => [
             <p class="py-6 text-center text-sm text-muted">{{ t('No content types yet.') }}</p>
         </template>
     </UTable>
+
+    <section class="mt-8">
+        <h2 class="mb-1 text-sm font-semibold text-highlighted">{{ t('Globals') }}</h2>
+        <p class="mb-3 max-w-3xl text-sm text-muted">
+            {{
+                t(
+                    "One set of fields for the whole site, such as the company details or the footer text, filled in under Globals and shown by the site's templates.",
+                )
+            }}
+        </p>
+        <ul v-if="definedGlobals.length" class="divide-y divide-default rounded-lg border border-default text-sm">
+            <li v-for="item in definedGlobals" :key="item.id" class="flex items-center gap-3 p-2 ps-3">
+                <span class="font-medium text-highlighted">{{ item.name }}</span>
+                <code class="text-xs text-muted">globals.{{ item.key }}</code>
+                <span class="text-xs text-muted">{{ t(':count fields', { count: String(item.fields) }) }}</span>
+                <span class="ms-auto flex gap-1">
+                    <UButton
+                        icon="i-lucide-pencil"
+                        color="neutral"
+                        variant="ghost"
+                        size="sm"
+                        :aria-label="t('Edit')"
+                        :to="`/admin/content-model/globals/${item.id}/edit`"
+                    />
+                    <ConfirmDelete
+                        :url="`/admin/content-model/globals/${item.id}`"
+                        :title="t('Remove the global :name?', { name: item.name })"
+                        :description="t('Its values go too, and templates that show it show nothing in its place.')"
+                    />
+                </span>
+            </li>
+        </ul>
+        <p v-else class="text-sm text-muted">{{ t('No globals yet.') }}</p>
+    </section>
 </template>

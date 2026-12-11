@@ -12,6 +12,7 @@ pub mod documents;
 pub mod editing;
 pub mod error_reporting;
 pub mod fingerprint;
+pub mod globals;
 pub mod heartbeat;
 pub mod honeypot;
 pub mod i18n;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import ClientOnly from '@/shared/components/ClientOnly.vue';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import { realtimeEnabled, usePublicRealtime } from '@/shared/realtime';
@@ -34,6 +34,9 @@ usePublicRealtime<{ text: string }>('announcements', 'ExampleAnnouncement', ({ t
     announcements.value = [{ id: next++, text }, ...announcements.value].slice(0, 10);
 });
 const live = realtimeEnabled();
+
+// A global (Admin → Globals), shared with every site page; the demo seeder fills in `company`.
+const company = computed(() => page.props.globals.company as Record<string, string | undefined> | undefined);
 </script>
 
 <template>
@@ -123,6 +126,38 @@ const live = realtimeEnabled();
                     </template>
                     <p v-else class="text-muted-foreground">
                         Live updates are off (no WebSocket server configured), so nothing arrives here.
+                    </p>
+                </CardContent>
+            </Card>
+
+            <Card class="md:col-span-2">
+                <CardHeader>
+                    <CardTitle>Globals</CardTitle>
+                    <CardDescription>
+                        Details the whole site shares, read from <code>page.props.globals</code> in any template.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent class="text-sm">
+                    <dl v-if="company" class="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
+                        <template v-if="company.phone">
+                            <dt class="text-muted-foreground">Phone</dt>
+                            <dd>{{ company.phone }}</dd>
+                        </template>
+                        <template v-if="company.hours">
+                            <dt class="text-muted-foreground">Opening hours</dt>
+                            <!-- Markdown fields arrive sanitized by the server. -->
+                            <dd class="prose prose-sm max-w-none dark:prose-invert" v-html="company.hours" />
+                        </template>
+                    </dl>
+                    <p class="mt-2 text-muted-foreground">
+                        <template v-if="company"
+                            >This is <code>globals.company</code>; edit it under Admin → Globals.</template
+                        >
+                        <template v-else>
+                            Define a global named <code>company</code> with a <code>phone</code> and
+                            <code>hours</code> field in Admin → Content model, fill it in under Admin → Globals, and it
+                            shows here.
+                        </template>
                     </p>
                 </CardContent>
             </Card>

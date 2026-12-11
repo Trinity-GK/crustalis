@@ -246,6 +246,24 @@ fn build(row: &ContentModel) -> Option<&'static ContentType> {
     Some(kind)
 }
 
+/// The schema of a global (`support::globals`): a `ContentType` with no address, so its values go
+/// through the same checks and rendering as an item's fields. Built once per distinct definition.
+pub(crate) fn schema(key: &str, name: &str, fields: &[FieldDef]) -> &'static ContentType {
+    static BUILT: LazyLock<Mutex<HashMap<String, &'static ContentType>>> = LazyLock::new(Default::default);
+
+    let identity = serde_json::to_string(&(key, name, fields)).unwrap_or_default();
+    let mut built = BUILT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(kind) = built.get(&identity) {
+        return kind;
+    }
+    let (key, name) = (intern(key), intern(name));
+    let kind: &'static ContentType = Box::leak(Box::new(
+        ContentType::new(key, name, name, "", ICONS[0], [Permission::GlobalsEdit; 5]).fields(leak_fields(fields)),
+    ));
+    built.insert(identity, kind);
+    kind
+}
+
 fn leak_fields(fields: &[FieldDef]) -> &'static [Field] {
     let fields: Vec<Field> = fields
         .iter()
@@ -436,7 +454,7 @@ pub async fn check(definition: &Definition, existing: Option<&ContentModel>) -> 
     }
 }
 
-fn check_fields(
+pub(crate) fn check_fields(
     fields: &[FieldDef],
     name: &str,
     most: usize,
@@ -528,7 +546,7 @@ fn check_fields(
 }
 
 /// `min` to 40 lowercase letters, digits and underscores, starting with a letter.
-fn is_key(text: &str, min: usize) -> bool {
+pub(crate) fn is_key(text: &str, min: usize) -> bool {
     (min..=40).contains(&text.len())
         && text.starts_with(|c: char| c.is_ascii_lowercase())
         && text
@@ -540,7 +558,7 @@ fn is_option(text: &str) -> bool {
     (1..=40).contains(&text.len()) && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
-fn is_label(text: &str, max: usize) -> bool {
+pub(crate) fn is_label(text: &str, max: usize) -> bool {
     let text = text.trim();
     !text.is_empty() && text.chars().count() <= max && !text.chars().any(char::is_control)
 }

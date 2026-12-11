@@ -56,7 +56,14 @@ impl inertia::Middleware for HandleInertiaRequests {
             _ => None,
         };
 
+        // Templates read the site's globals (Admin → Globals) as `globals.{key}.{field}`.
+        let globals = match bundle {
+            Bundle::Site => crate::support::globals::shown(&locale).await?,
+            Bundle::Admin => Default::default(),
+        };
+
         let shared = SharedProps {
+            globals,
             locales: crate::support::i18n::locales().supported(),
             locale,
             messages,
@@ -95,6 +102,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     manage_roles: has(Permission::RolesManage),
                     manage_settings: has(Permission::SettingsManage),
                     manage_content_model: has(Permission::ContentModelManage),
+                    edit_globals: has(Permission::GlobalsEdit),
                     view_audit: has(Permission::AuditView),
                     manage_system: has(Permission::SystemManage),
                     manage_sites: user.as_ref().is_some_and(User::is_admin),
@@ -185,6 +193,10 @@ pub struct SharedProps {
     /// Props from installed modules, each under its name (src/modules/mod.rs).
     #[ts(type = "Record<string, unknown>")]
     modules: Map<String, serde_json::Value>,
+    /// The site's globals, `{key: {field: value}}` with values as an item's fields are shown
+    /// (`support::globals::shown`); empty on admin pages.
+    #[ts(type = "Record<string, Record<string, unknown>>")]
+    globals: std::collections::BTreeMap<String, Map<String, serde_json::Value>>,
     /// The sites the admin may switch between; `null` with only one (admin pages only).
     sites: Option<SiteSwitcher>,
     links: SharedLinks,
@@ -259,6 +271,7 @@ pub struct Can {
     manage_roles: bool,
     manage_settings: bool,
     manage_content_model: bool,
+    edit_globals: bool,
     view_audit: bool,
     manage_system: bool,
     /// Admins only: they work across every site.
