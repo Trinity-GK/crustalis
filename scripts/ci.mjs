@@ -339,6 +339,15 @@ function scaffold() {
         clippy(dir);
         run('cargo', ['test', '--locked', '--test', 'widgets'], dir);
         frontend(dir);
+
+        // A new plugin, with code and without, packs as it is.
+        run('npm', ['run', 'make:plugin', '--', 'ci-notes'], dir);
+        const plugin = join(dir, 'plugins', 'ci-notes');
+        run('cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown', '--target-dir', 'target'], plugin);
+        const wasm = 'plugins/ci-notes/target/wasm32-unknown-unknown/release/ci_notes.wasm';
+        run('cargo', ['run', '--locked', '--', 'plugins:pack', 'plugins/ci-notes', '--code', wasm], dir);
+        run('npm', ['run', 'make:plugin', '--', 'ci-plain', '--no-code'], dir);
+        run('cargo', ['run', '--locked', '--', 'plugins:pack', 'plugins/ci-plain'], dir);
     });
 }
 

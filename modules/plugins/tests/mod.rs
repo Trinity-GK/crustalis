@@ -455,7 +455,7 @@ async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("plugin.code.capabilities", json!(["records", "content"]))
+        .equals("plugin.code.capabilities", json!(["records", "content", "write"]))
         .equals("plugin.code.events", json!(["page.went_live"]))
         .equals("plugin.code.routes", "/plugins/countdown/")
         .equals("plugin.code.schedule", json!(["daily"]))
@@ -610,6 +610,10 @@ async fn plugins_10_plugin_code_stays_inside_its_limits(app: Application) -> lar
         .await
         .assert_status(403)
         .assert_see("isn't a host the plugin may reach");
+    app.get("/plugins/greedy/write")
+        .await
+        .assert_status(403)
+        .assert_see("write capability");
     app.get("/plugins/greedy/html").await.assert_status(502);
     app.get("/plugins/greedy/headers")
         .header("cookie", "secret=1")
@@ -623,7 +627,7 @@ async fn plugins_10_plugin_code_stays_inside_its_limits(app: Application) -> lar
         .acting_as(&admin)
         .attach(
             "file",
-            Attachment::from_data(greedy_package(&greedy_manifest(&["http", "records"])), "greedy.cmsplugin"),
+            Attachment::from_data(greedy_package(&greedy_manifest(&["http", "records", "write"])), "greedy.cmsplugin"),
         )
         .await
         .assert_redirect();
@@ -636,6 +640,13 @@ async fn plugins_10_plugin_code_stays_inside_its_limits(app: Application) -> lar
     app.get(format!("/plugins/greedy/about/{}", admin.id)).await.assert_ok();
     let note = app::modules::plugins::models::PluginRecord::query().first().await?.unwrap();
     assert_eq!(note.user_id, admin.id);
+
+    // With `write`, it still can't write on its own: only while someone acts through it.
+    app.get("/plugins/greedy/write")
+        .await
+        .assert_status(403)
+        .assert_see("only write while someone uses it");
+    assert!(Page::query().filter(Page::slug.eq("taken-over")).first().await?.is_none());
 
     Ok(())
 }
@@ -797,5 +808,146 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
         .await
         .assert_redirect_to("/admin/plugins/countdown/screens");
     app.get("/admin").acting_as(&admin).await.assert_inertia().missing("cards.plugins");
+    Ok(())
+}
+
+/// The example drafts a page for a date as whoever presses its button, by their role's rules: a
+/// draft first, the same page again later, and once it's live, changes that wait for approval.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_13_code_writes_drafts_through_the_editing_rules(app: Application) -> laravel::Result<()> {
+    use app::models::{AuditLog, PageChange, PageStatus};
+
+    let bytes = countdown_package(&app, "13").await?;
+    let admin = admin().await?;
+    let plugin = install_unsigned(&app, &admin, bytes, "countdown").await?;
+    app.get(format!("/admin/plugins/{}", plugin.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("plugin.code.capabilities", json!(["records", "content", "write"]));
+    switch_on(&app, &admin, &plugin).await;
+    app.post("/admin/plugins/countdown/screens/add")
+        .acting_as(&admin)
+        .json(json!({ "title": "Launch", "date": "2999-01-01" }))
+        .await
+        .assert_redirect_to("/admin/plugins/countdown/screens");
+    app.get("/admin/plugins/countdown/screens")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("screen.sections.3.items.1.action", "/page/launch");
+
+    // Someone whose role can't create pages can't have the plugin do it for them.
+    let viewer = staff_with(&["admin.access", "pages.view"]).await?;
+    app.post("/admin/plugins/countdown/screens/page/launch")
+        .acting_as(&viewer)
+        .await
+        .assert_invalid(&["title"]);
+    assert!(!Page::query().filter(Page::slug.eq("countdown-launch")).exists().await?);
+
+    // A writer gets a draft, by them, that they can't publish.
+    let writer = staff_with(&["admin.access", "pages.view", "pages.create", "pages.edit"]).await?;
+    app.post("/admin/plugins/countdown/screens/page/launch")
+        .acting_as(&writer)
+        .await
+        .assert_redirect_to("/admin/plugins/countdown/screens");
+    let page = Page::query().filter(Page::slug.eq("countdown-launch")).first().await?.expect("drafted");
+    assert_eq!((page.status, page.author_id), (PageStatus::Draft, Some(writer.id)));
+    assert_eq!(page.title, "Countdown: Launch");
+    assert!(page.body.contains("date: 2999-01-01"), "{}", page.body);
+    let audit = AuditLog::query().filter(AuditLog::event.eq("plugin.wrote")).get().await?;
+    assert_eq!(audit.len(), 1);
+    assert!(audit[0].description.contains("countdown"), "{}", audit[0].description);
+
+    // Pressing again saves the same draft.
+    app.post("/admin/plugins/countdown/screens/page/launch")
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/admin/plugins/countdown/screens");
+    assert_eq!(Page::query().get().await?.len(), 1);
+
+    // Once it's live, even a publisher's changes through the plugin wait for approval.
+    let mut page = Page::find(page.id).await?.expect("page");
+    laravel::model::update!(page { status: PageStatus::Published, published_at: Some(laravel::now().timestamp()) }).await?;
+    app.post("/admin/plugins/countdown/screens/add")
+        .acting_as(&admin)
+        .json(json!({ "title": "Launch", "date": "2999-02-01" }))
+        .await
+        .assert_redirect();
+    app.post("/admin/plugins/countdown/screens/page/launch")
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/admin/plugins/countdown/screens");
+    let live = Page::find(page.id).await?.expect("page");
+    assert!(live.body.contains("date: 2999-01-01"), "the live page changed: {}", live.body);
+    let waiting = PageChange::of(&live).await?;
+    assert_eq!(waiting.len(), 1);
+    assert!(waiting[0].body.contains("date: 2999-02-01"), "{}", waiting[0].body);
+    Ok(())
+}
+
+/// What `npm run make:plugin` writes builds, packs, installs and works as it is: its block, its
+/// screen keeping notes, and its daily run.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_14_the_template_installs_and_runs_as_it_is(app: Application) -> laravel::Result<()> {
+    let folder = format!("target/plugin-template-{}", std::process::id());
+    let _ = std::fs::remove_dir_all(format!("{}/{folder}", app::ROOT));
+    let made = std::process::Command::new("node")
+        .args(["scripts/make-plugin.mjs", "tmpl-check", &format!("--dir={folder}")])
+        .current_dir(app::ROOT)
+        .status()
+        .expect("node runs");
+    assert!(made.success());
+
+    let wasm = build_plugin(&folder, "tmpl_check");
+    let output = std::env::temp_dir().join(format!("tmpl-check-{}.cmsplugin", std::process::id()));
+    let output_arg = output.display().to_string().replace('\\', "/");
+    let code_arg = wasm.display().to_string().replace('\\', "/");
+    let root = app::ROOT.replace('\\', "/");
+    app.command(&format!("plugins:pack {root}/{folder} --output={output_arg} --code={code_arg}"))
+        .await
+        .assert_successful();
+    let bytes = std::fs::read(&output)?;
+    let _ = std::fs::remove_file(&output);
+    let _ = std::fs::remove_dir_all(format!("{}/{folder}", app::ROOT));
+
+    let admin = admin().await?;
+    let plugin = install_unsigned(&app, &admin, bytes, "tmpl-check").await?;
+    switch_on(&app, &admin, &plugin).await;
+
+    create!(Page::factory().published() {
+        title: "Hello",
+        slug: "hello",
+        body: "```tmpl-check\nNice to see you.\n```",
+    })
+    .await?;
+    app.get("/pages/hello").await.assert_inertia().satisfies("bodyHtml", |html: String| {
+        html.contains("Hello from Tmpl check") && html.contains("Nice to see you.")
+    });
+
+    app.get("/admin/plugins/tmpl-check/screens")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("screen.title", "Tmpl check")
+        .equals("screen.sections.0.items.0.value", "Not yet");
+    app.post("/admin/plugins/tmpl-check/screens/notes")
+        .acting_as(&admin)
+        .json(json!({ "text": "" }))
+        .await
+        .assert_invalid(&["text"]);
+    app.post("/admin/plugins/tmpl-check/screens/notes")
+        .acting_as(&admin)
+        .json(json!({ "text": "Order more boxes" }))
+        .await
+        .assert_redirect_to("/admin/plugins/tmpl-check/screens");
+
+    app.command("plugins:schedule daily").await.assert_successful();
+    app.get("/admin/plugins/tmpl-check/screens")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("screen.sections.1.rows.0.0", "Order more boxes")
+        .satisfies("screen.sections.0.items.0.value", |value: String| value != "Not yet");
     Ok(())
 }

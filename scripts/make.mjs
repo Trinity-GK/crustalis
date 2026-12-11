@@ -15,6 +15,9 @@ console.log(`Generators (each takes --dry-run; details in .agents/skills/cms-gen
   npm run make:module -- reviews [--site] [--admin] [--description="…"] [--no-add]
                                                  an add-on in modules/reviews: manifest, on/off setting,
                                                  site and admin pages, sidebar entry, translations, tests
+  npm run make:plugin -- shop-notes [--no-code] [--dir=../shop-notes]
+                                                 a plugin installed at runtime: plugin.json, a block, and
+                                                 Rust code with an admin screen, records and a daily run
 
   Field types: string, text, bool, int; a trailing ? makes one optional (not bool).
 

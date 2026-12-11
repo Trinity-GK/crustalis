@@ -136,8 +136,9 @@ memory budget per call, and fails without breaking the page.
   queue ([events](features/plugins.md#events)); records about a person, in their data export and
   deleted with their account ([records about people](features/plugins.md#records-about-people));
   sections under live pages ([page sections](features/plugins.md#page-sections)); page fields
-  ([page fields](features/plugins.md#page-fields)).
-- **Next:** writing content through the editing rules, and a template repository.
+  ([page fields](features/plugins.md#page-fields)); writing drafts through the editing rules, never
+  publishing ([writing content](features/plugins.md#writing-content)); a template,
+  `npm run make:plugin`, that packs and installs as it is.
 
 **Done when:** a third-party plugin built from the template is installed from a file, asks for and
 gets its capabilities, and its block, admin screen and scheduled job work on every server.

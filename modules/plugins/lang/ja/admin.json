@@ -26,6 +26,7 @@
     "Nothing beyond its own settings": "自身の設定のみ",
     "Keeps its own data on each site": "サイトごとに独自のデータを保存する",
     "Reads published pages, posts and entries": "公開中のページ・投稿・エントリーを読む",
+    "Writes drafts as the person using it, by their role, and never publishes": "使用中の人の権限で下書きを作成します（公開はしません）",
     "Sends requests to": "リクエストの送信先",
     "Where it runs": "動作する場所",
     "Renders its page blocks": "ページブロックを表示する",
