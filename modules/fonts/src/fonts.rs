@@ -1,8 +1,8 @@
 //! Self-hosted web fonts. `laravel-vite-plugin` downloads the families listed in `vite.config.ts` at
 //! build time (no requests to Google at runtime), writes their `@font-face` CSS and a manifest:
 //! `public/build/fonts-manifest.json` after a build, `public/fonts-manifest.dev.json` while Vite
-//! runs. This reads it, the way Laravel PHP's `@fonts` directive does: the root views link the font
-//! CSS, preload only the fonts in use, and point `--font-body` / `--font-heading` at the families
+//! runs. This reads it, the way Laravel PHP's `@fonts` directive does: the root views inline the
+//! font CSS, preload only the fonts in use, and point `--font-body` / `--font-heading` at the families
 //! chosen under Admin → Settings → Fonts. Without a manifest (fonts not built yet), pages use system
 //! fonts.
 
@@ -37,6 +37,9 @@ struct Manifest {
     preloads: Vec<Preload>,
     #[serde(default)]
     families: BTreeMap<String, Family>,
+    /// The built font CSS (`style.file`), read with the manifest.
+    #[serde(skip)]
+    built_css: Option<String>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -141,9 +144,22 @@ pub fn head(body: &str, heading: &str) -> Option<FontsHead> {
         }
     }
 
+    // The font CSS is a few kilobytes: inlining it spares every page a render-blocking request,
+    // which slow phones feel the most. Its font URLs are root-relative, so they follow ASSET_URL.
+    let inline_css = manifest.style.inline.clone().or_else(|| {
+        let css = manifest.built_css.as_deref()?;
+        Some(["url(\"", "url('", "url("].iter().fold(css.to_owned(), |css, open| {
+            css.replace(&format!("{open}/build/"), &format!("{open}{asset_base}/build/"))
+        }))
+    });
+    let stylesheet = match inline_css {
+        Some(_) => None,
+        None => manifest.style.file.as_deref().map(url),
+    };
+
     Some(FontsHead {
-        stylesheet: manifest.style.file.as_deref().map(url),
-        inline_css: manifest.style.inline.clone(),
+        stylesheet,
+        inline_css,
         preloads,
         variables,
     })
@@ -191,8 +207,17 @@ fn manifest() -> Option<Manifest> {
 fn read(path: &std::path::Path) -> Option<Manifest> {
     let json = std::fs::read_to_string(path).ok()?;
 
-    match serde_json::from_str(&json) {
-        Ok(manifest) => Some(manifest),
+    match serde_json::from_str::<Manifest>(&json) {
+        Ok(mut manifest) => {
+            // `style.file` is relative to the manifest's folder (`public/build`).
+            manifest.built_css = manifest
+                .style
+                .file
+                .as_deref()
+                .zip(path.parent())
+                .and_then(|(file, dir)| std::fs::read_to_string(dir.join(file)).ok());
+            Some(manifest)
+        }
         Err(error) => {
             tracing::warn!("ignoring the font manifest at {}: {error}", path.display());
             None

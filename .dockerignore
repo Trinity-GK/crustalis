@@ -4,6 +4,8 @@ target
 node_modules
 public/build
 public/hot
+public/storage
+public/fonts-manifest.dev.json
 bootstrap/ssr
 storage/app/*
 !storage/app/.gitignore
