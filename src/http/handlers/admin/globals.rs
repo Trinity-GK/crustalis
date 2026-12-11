@@ -48,7 +48,10 @@ pub async fn index() -> laravel::Result<Page> {
         });
     }
 
-    Ok(inertia::render("admin/globals/Index", props! { "definedGlobals" => listed }))
+    Ok(inertia::render(
+        "admin/globals/Index",
+        props! { "definedGlobals" => listed },
+    ))
 }
 
 pub async fn edit(content_global: ContentGlobal, Query(query): Query<LanguageQuery>) -> laravel::Result<Page> {
