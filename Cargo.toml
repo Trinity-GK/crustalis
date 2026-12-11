@@ -34,6 +34,7 @@ default-members = [
     "modules/magic_links",
     "modules/social_login",
     "modules/plugins",
+    "modules/email",
 ]
 
 [workspace.package]
@@ -90,6 +91,8 @@ ts-rs = { version = "12", features = ["serde-json-impl", "no-serde-warnings"] }
 url = "2"
 webauthn_rp = { version = "0.3", default-features = false, features = ["serde_relaxed", "serializable_server_state"] }
 htmd = "0.7.0"
+# MJML compiled on the server, without loading includes (modules/email).
+mrml = { version = "7", default-features = false, features = ["parse", "render"] }
 quick-xml = "0.42"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 futures-util = { version = "0.3.34", default-features = false }
@@ -146,6 +149,7 @@ cms-module-image_providers = { path = "modules/image_providers" }
 cms-module-magic_links = { path = "modules/magic_links" }
 cms-module-social_login = { path = "modules/social_login" }
 cms-module-plugins = { path = "modules/plugins" }
+cms-module-email = { path = "modules/email" }
 # modules-end
 
 [dev-dependencies]

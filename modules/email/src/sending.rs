@@ -1,0 +1,196 @@
+//! The one path every template email takes: render it for the recipient, log it, and send it from
+//! the queue within the site's rate, which everything that sends shares.
+
+use laravel::mail::{self, Mailable, Message};
+use laravel::model::{create, update};
+use laravel::queue::{Queueable, job};
+use laravel::rate_limit::{self, Limit};
+use sha2::{Digest, Sha256};
+
+use crate::EmailConfig;
+use crate::mjml::{self, Problem, Values};
+use crate::models::{Kind, Send, Template, Version};
+use crate::style;
+use cms_kernel::support::i18n;
+
+/// An email, rendered for one recipient.
+#[derive(Debug, Clone)]
+pub struct Rendered {
+    pub subject: String,
+    pub html: String,
+    pub text: String,
+}
+
+/// Renders `version`'s MJML with the site's style and `values`.
+pub async fn render(version: &Version, values: &Values) -> laravel::Result<Result<Rendered, Problem>> {
+    let style = style::current().await?;
+    let source = mjml::apply_style(&mjml::with_preheader(&version.mjml, &version.preheader), &style);
+    let subject = mjml::apply_style(&version.subject, &style);
+    Ok(render_source(&source, &subject, values))
+}
+
+/// Renders MJML that already has the style in it.
+pub fn render_source(source: &str, subject: &str, values: &Values) -> Result<Rendered, Problem> {
+    let compiled = mjml::compile(source)?;
+    let html = mjml::fill_html(&compiled, values);
+    Ok(Rendered {
+        subject: mjml::fill_text(subject, values),
+        text: plain_text(&html),
+        html,
+    })
+}
+
+/// The plain-text part mail apps fall back to, made from the HTML.
+fn plain_text(html: &str) -> String {
+    let body = html.find("<body").map_or(html, |start| &html[start..]);
+    htmd::convert(body).unwrap_or_default().trim().to_owned()
+}
+
+/// What to send, to whom, and what sent it.
+pub struct Outgoing {
+    pub to: String,
+    pub user_id: Option<u64>,
+    /// The template's key on the current site.
+    pub template: String,
+    pub locale: String,
+    pub values: Values,
+    /// `test`, `newsletter`, `core` or `plugin:<id>`.
+    pub source: String,
+}
+
+/// Renders and queues one email, and returns its log entry. Marketing email needs an
+/// `unsubscribe_url` among the values.
+pub async fn send(outgoing: Outgoing) -> laravel::Result<Send> {
+    let template = Template::on_site()
+        .filter(Template::key.eq(outgoing.template.as_str()))
+        .first()
+        .await?
+        .ok_or_else(|| laravel::Error::msg(format!("No email template “{}” on this site", outgoing.template)))?;
+    let version = template
+        .for_locale(&outgoing.locale)
+        .await?
+        .ok_or_else(|| laravel::Error::msg(format!("Email template “{}” has no version", template.key)))?;
+    let kind = template.email_kind();
+    if kind == Kind::Marketing && !outgoing.values.has("unsubscribe_url") {
+        return Err(laravel::Error::msg("Marketing email needs an unsubscribe link"));
+    }
+
+    let values = outgoing
+        .values
+        .text("unsubscribe_label", i18n::translate(&outgoing.locale, "Unsubscribe"));
+    let rendered = render(&version, &values)
+        .await?
+        .map_err(|problem| laravel::Error::msg(format!("Email template “{}”: {}", template.key, problem.message)))?;
+
+    let log = create!(Send {
+        source: outgoing.source.as_str(),
+        template_id: Some(template.id),
+        version_id: Some(version.id),
+        user_id: outgoing.user_id,
+        address_hash: address_hash(&outgoing.to),
+        kind: kind.as_str(),
+        status: "queued",
+        error: None::<String>,
+        sent_at: None::<laravel::time::Timestamp>,
+    })
+    .await?;
+
+    let settings = cms_kernel::modules::settings::of("email".to_owned()).await?;
+    DeliverEmail {
+        send_id: log.id,
+        site_id: log.site_id,
+        to: outgoing.to,
+        from_name: settings.text("from_name").trim().to_owned(),
+        from_address: settings.text("from_address").trim().to_owned(),
+        reply_to: settings.text("reply_to").trim().to_owned(),
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+        unsubscribe_url: match kind {
+            Kind::Marketing => values.get("unsubscribe_url"),
+            Kind::Transactional => None,
+        },
+    }
+    .dispatch()
+    .await?;
+
+    Ok(log)
+}
+
+/// The suppression list and the log keep this instead of the address, so a deleted account leaves
+/// no address behind.
+pub fn address_hash(address: &str) -> String {
+    hex::encode(Sha256::digest(address.trim().to_lowercase().as_bytes()))
+}
+
+#[derive(Clone, Queueable)]
+pub struct DeliverEmail {
+    pub send_id: u64,
+    pub site_id: u64,
+    pub to: String,
+    pub from_name: String,
+    pub from_address: String,
+    pub reply_to: String,
+    pub subject: String,
+    pub html: String,
+    pub text: String,
+    pub unsubscribe_url: Option<String>,
+}
+
+#[job(retry_for = 6.hours(), max_errors = 3, backoff = [1.minutes(), 5.minutes()])]
+impl DeliverEmail {
+    async fn handle(self) -> laravel::Result<()> {
+        let per_minute = laravel::config().section::<EmailConfig>().per_minute.clamp(1, 10_000);
+        rate_limit::attempt(&format!("email:{}", self.site_id), Limit::per_minute(per_minute)).await??;
+
+        let send_id = self.send_id;
+        let to = self.to.clone();
+        let result = mail::to(to.as_str()).send(self).await;
+        let Some(mut log) = Send::find(send_id).await? else {
+            return result.map(|_| ());
+        };
+        match result {
+            Ok(_) => {
+                update!(log {
+                    status: "sent",
+                    sent_at: Some(laravel::now().timestamp()),
+                })
+                .await?;
+                Ok(())
+            }
+            Err(error) => {
+                let message: String = error.to_string().chars().take(250).collect();
+                update!(log {
+                    status: "failed",
+                    error: Some(message),
+                })
+                .await?;
+                Err(error)
+            }
+        }
+    }
+}
+
+impl Mailable for DeliverEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let mut message = Message::new()
+            .subject(&self.subject)
+            .html(self.html.as_str())
+            .text(self.text.as_str());
+        if crate::is_email(&self.from_address) {
+            message = match self.from_name.is_empty() {
+                true => message.from(self.from_address.as_str()),
+                false => message.from((self.from_address.as_str(), self.from_name.as_str())),
+            };
+        }
+        if crate::is_email(&self.reply_to) {
+            message = message.reply_to(self.reply_to.as_str());
+        }
+        if let Some(url) = &self.unsubscribe_url {
+            message = message
+                .header("List-Unsubscribe", format!("<{url}>"))
+                .header("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+        }
+        Ok(message)
+    }
+}

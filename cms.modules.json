@@ -26,6 +26,7 @@
         "image_providers",
         "magic_links",
         "social_login",
-        "plugins"
+        "plugins",
+        "email"
     ]
 }

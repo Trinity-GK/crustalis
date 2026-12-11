@@ -33,7 +33,7 @@ export const PRESETS = {
     },
     site: {
         description:
-            'A company or marketing site: menus, search, consent for third-party scripts, forms, a newsletter, preview links, analytics and redirects.',
+            'A company or marketing site: menus, search, consent for third-party scripts, forms, email templates, a newsletter, preview links, analytics and redirects.',
         modules: [
             'menus',
             'search',
@@ -44,6 +44,7 @@ export const PRESETS = {
             'social_login',
             'og_images',
             'forms',
+            'email',
             'newsletter',
             'feeds',
             'calendar',

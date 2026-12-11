@@ -58,7 +58,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Where it shows up
 
-- 9 admin pages
+- 10 admin pages
 - 1 site page
 - Entries in the admin sidebar
 

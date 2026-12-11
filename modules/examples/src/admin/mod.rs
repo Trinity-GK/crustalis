@@ -21,6 +21,7 @@ pub async fn show(Params(example): Params<String>) -> laravel::Result<Page> {
         "http" => "admin/examples/Http",
         "interface" => "admin/examples/Interface",
         "content" => "admin/examples/Content",
+        "email" => "admin/examples/Email",
         _ => laravel::abort!(404),
     };
 

@@ -48,6 +48,7 @@ Modules add their own, offered only while the module is switched on:
 | comments | `comments_list`, `comments_moderate` |
 | consent | `consent_scripts_list` (read only: a person adds scripts that run for visitors) |
 | contact | `contact_messages_list` |
+| email | `email_templates`, `email_template_check`, `email_template_save` |
 | examples | `examples_recipes_find`, a tool to copy from |
 | csp_reports | `csp_reports_list` |
 | forms | `forms_list`, `forms_submissions` |

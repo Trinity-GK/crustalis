@@ -1,0 +1,97 @@
+<script setup lang="ts">
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import PageMeta from '@/admin/components/PageMeta.vue';
+import ExampleSource from '../../../components/ExampleSource.vue';
+
+// The email module's screens are the demo: this page says where each part is and how a module sends
+// a template email. It needs the email module installed (`npm run module:add email`).
+const page = usePage();
+const installed = computed(() => (page.props.modules.email as { enabled?: boolean } | undefined)?.enabled === true);
+
+// A literal placeholder, kept out of the template so Vue doesn't read its braces.
+const placeholder = '{{ style.button }}';
+
+const sending = `use cms_module_email::mjml::Values;
+use cms_module_email::sending::{self, Outgoing};
+
+sending::send(Outgoing {
+    to: user.email.clone(),
+    user_id: Some(user.id),
+    template: "message".to_owned(),      // the template's key on this site
+    locale: user.locale.clone(),
+    values: Values::new()
+        .text("heading", "Your export is ready")
+        .text("text", "It's waiting in your account.")
+        .text("button", "Download")
+        .text("url", url),
+    source: "reviews".to_owned(),        // shown in the send log
+})
+.await?;`;
+</script>
+
+<template>
+    <PageMeta title="Example: email templates" />
+
+    <UAlert
+        v-if="!installed"
+        class="mb-4 max-w-4xl"
+        color="warning"
+        variant="subtle"
+        title="The email module isn't installed"
+        description="Run npm run module:add email and restart to try this demo."
+    />
+
+    <div class="grid max-w-4xl gap-4 md:grid-cols-2">
+        <UCard class="md:col-span-2">
+            <p class="mb-1 font-medium">Templates in MJML, with a live preview</p>
+            <p class="text-sm text-muted">
+                <Link href="/admin/email" class="underline underline-offset-4">Admin → Email</Link> lists the site's
+                templates; a new site starts with <code>message</code> and <code>newsletter</code>. Open one and change
+                the MJML: the preview on the right is compiled on the server with <code>mrml</code> and redrawn in a
+                sandboxed frame. Switch between Desktop and Mobile, fill in the sample values, and press
+                <strong>Send a test to me</strong>.
+            </p>
+        </UCard>
+
+        <UCard>
+            <p class="mb-1 font-medium">One style for every email</p>
+            <p class="text-sm text-muted">
+                <Link href="/admin/settings/modules/email" class="underline underline-offset-4"
+                    >Admin → Settings → Email</Link
+                >
+                has the logo, colours, font, button shape, width, footer and postal address. Templates use them as
+                <code>{{ placeholder }}</code> and so on, so changing the button colour there restyles every template.
+            </p>
+        </UCard>
+
+        <UCard>
+            <p class="mb-1 font-medium">Versions per language</p>
+            <p class="text-sm text-muted">
+                Every save is a new version in one language, with a note. Pick another language to write its
+                translation, which starts as a copy of the default one, and use <strong>Restore</strong> on an older
+                version to bring it back as the newest.
+            </p>
+        </UCard>
+
+        <UCard class="md:col-span-2">
+            <p class="mb-1 font-medium">Sending one from a module</p>
+            <p class="mb-2 text-sm text-muted">
+                A module that depends on <code>cms-module-email</code> sends by the template's key. The email is
+                rendered for the recipient's language, logged without the address, and sent from the queue within the
+                site's rate. Marketing templates also need an <code>unsubscribe_url</code>.
+            </p>
+            <pre class="overflow-x-auto rounded bg-elevated p-3 text-xs"><code>{{ sending }}</code></pre>
+        </UCard>
+    </div>
+
+    <ExampleSource
+        :files="[
+            'modules/email/src/sending.rs                (send, render, DeliverEmail)',
+            'modules/email/src/mjml.rs                   (compiling, placeholders, the preview line)',
+            'modules/email/src/style.rs, starters.rs     (the email style and the starter templates)',
+            'modules/email/resources/js/admin/pages/admin/email/Template.vue',
+            'docs/features/email.md',
+        ]"
+    />
+</template>

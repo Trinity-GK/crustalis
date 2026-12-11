@@ -73,6 +73,8 @@
         "modules/social_login/resources/js/**/*.vue",
         "modules/plugins/resources/js/**/*.ts",
         "modules/plugins/resources/js/**/*.vue",
+        "modules/email/resources/js/**/*.ts",
+        "modules/email/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",
