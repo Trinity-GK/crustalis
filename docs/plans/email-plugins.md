@@ -81,7 +81,10 @@ settings page then says that template sources are sent to that service when save
   usually a layout plus a Markdown body (the way campaigns are written today).
 - **Checks on save:** MJML errors from `mrml` shown by line; source up to 256 KB; a warning when the
   compiled HTML passes 102 KB (Gmail clips longer messages); a marketing template without
-  `{{ unsubscribe_url }}` gets the host's footer added, with a warning.
+  `{{ unsubscribe_url }}` gets the host's footer added, with a warning; images without `alt` text
+  are flagged.
+- **Preheader:** each version has an optional preheader per language (the preview line mail apps
+  show after the subject), written into `mj-preview`.
 - **Versions:** every save is a new version with who saved it and an optional note. Sends record the
   version they used. Restoring copies an old version to a new one; versions are never edited.
 - **Per site:** templates belong to a site, like everything since 1.2. Starter templates (a layout,
@@ -145,8 +148,8 @@ changed) can follow the site's email too. The admin picks how far, under Setting
 
 | Core mail | Effect |
 | --- | --- |
-| **Built-in** (default) | As today |
-| **Site style** | The built-in wording, in the site's email style (logo, colours, fonts, footer) |
+| **Built-in** | As today |
+| **Site style** (default) | The built-in wording, in the site's email style (logo, colours, fonts, footer) |
 | **Editable** | Seeded templates (`core.reset-password`, `core.verify-email`, …) that staff with `email.templates` may rewrite |
 
 Whatever the choice, if a core email fails to render the built-in view is used and the error is
@@ -184,13 +187,19 @@ HTML preview, and shouldn't hold the subscriber list.
   last subscriber reached, so pausing is safe.
 - **Counts:** per campaign, sent, failed, bounced, complained and unsubscribed, from `email_sends`
   and the unsubscribe page.
-- **Tracking (the admin's choice):** off by default, as today. Under Settings the admin may choose
-  **Counts only** (opens and clicks per campaign and link, with nothing stored about who) or **Per
-  person** (who opened and clicked, kept in `email_events`). Each campaign can then turn tracking
-  down, never up. Opens come from a pixel at `/email/o/{token}`, clicks from links rewritten to
+- **Tracking (the admin's choice):** **Counts only** by default: opens and clicks per campaign and
+  per link, the figures every campaign tool shows, with nothing stored about who. The admin may turn
+  it **Off**, or up to **Per person** (who opened and clicked, kept in `email_events`). Each
+  campaign can then turn tracking down, never up. Opens come from a pixel at `/email/o/{token}`, clicks from links rewritten to
   `/email/c/{token}`, which only redirect to the links in that email (so they can't be used as an
   open redirect). The screens say that opens are estimates, since many mail apps load images for
-  everyone or for no one.
+  everyone or for no one (Apple Mail Privacy Protection), so click rates are the figure to trust.
+- **UTM tags:** an option to add `utm_source=newsletter`, `utm_medium=email` and
+  `utm_campaign=<slug>` to links to the site, so the analytics module can tell campaign visits
+  apart. Off by default.
+- **Safety stops:** a campaign pauses itself when its bounce rate passes 5% or its complaint rate
+  passes 0.3% after the first 500 sends (Gmail's and Yahoo's ceiling for bulk senders), and the
+  campaign's page says why. The admin can change both thresholds or resume anyway.
 
 ### Data
 
@@ -379,9 +388,27 @@ Screens drawn from the plugin's JSON:
   deleted. Suppressions stay as a hash of the address with no other data, so that someone who
   unsubscribed or complained isn't emailed again if the address comes back. This is the usual
   reading of keeping a suppression list under GDPR; the docs will say so.
-- **Tracking** is off unless the admin turns it on. Turning on **Per person** asks the admin to
-  confirm the site's privacy text mentions it, is only for marketing email unless they also tick
-  **Track transactional email**, and never applies to core mail.
+- **Tracking** is counts only by default, which stores nothing about a person. Turning on **Per
+  person** asks the admin to confirm the site's privacy text mentions it. Tracking applies to
+  marketing email only unless they also tick **Track transactional email**, and never to core mail.
+- **Postal address:** marketing email can't be sent while the footer's postal address is empty, as
+  CAN-SPAM requires and the big campaign tools enforce. Transactional email doesn't need it.
+
+## Deliverability
+
+What Gmail's and Yahoo's rules for bulk senders (since 2024) and the providers expect, built in
+rather than left to each site:
+
+- **Domain check:** Settings shows whether the sender's domain has SPF, DKIM and DMARC records (a DNS
+  lookup when the page opens and on **Check again**), with the records to add for the chosen
+  provider. Sending campaigns from a domain without DKIM and DMARC shows a warning on the campaign
+  before sending.
+- **One-click unsubscribe** (RFC 8058) on all marketing mail, honoured at once (the rules allow two
+  days).
+- **Bounce and complaint handling** as above, and the safety stops on campaigns.
+- **Plain-text part** with every email, and a `Message-ID` on the sender's domain.
+- **Sending rate** shared by everything that sends, so a campaign and automations together stay
+  within the provider's limit.
 - Every send is in `email_sends`; changes to templates, suppressions, rules and campaigns are in the
   audit log.
 
@@ -398,7 +425,7 @@ examples module's demos, and ships Japanese for every new string.
    and without `people` it's refused at install.
 2. **The `email` module: templates (1.8).** Tables, MJML through `mrml` (and the MJML API option),
    versions per language, the editor with the sandboxed preview, the email style and starter looks,
-   Settings, test sends, the shared sending path and its rate.
+   preheaders, Settings with the domain check, test sends, the shared sending path and its rate.
    *Done when* an admin writes an MJML template, previews it at mobile and desktop width in two
    languages, sends a test, and restores an older version, and tests cover compile errors and
    escaping of variables.
@@ -408,7 +435,7 @@ examples module's demos, and ships Japanese for every new string.
    logged, and `forget` leaves only the hash.
 4. **Campaigns (1.8).** The newsletter on the sending path: templates, tags, audiences, preview per
    language, scheduling, pause, resume and cancel, the new counts, the member opt-in, and the
-   tracking choices.
+   tracking choices, UTM tags, the safety stops and the postal-address rule.
    *Done when* a campaign scheduled for a tagged audience goes out at its time in batches, skips
    suppressed addresses, can be paused and resumed without sending anyone twice, and shows its
    counts; and with tracking set to **Counts only** no `email_events` rows exist.
@@ -427,8 +454,8 @@ examples module's demos, and ships Japanese for every new string.
    plugin's tests cover conditions, delay, dedupe and suppression.
 7. **Core mail on templates (1.8 or later).** The three core mail choices, with the fallback to the
    built-in views.
-   *Done when* an admin switches to **Site style** and the reset email carries the site's logo, then
-   to **Editable** and rewrites it, and a deliberately broken version still sends the built-in one
+   *Done when* the reset email carries the site's logo out of the box, an admin switches to
+   **Editable** and rewrites it, and a deliberately broken version still sends the built-in one
    and logs why.
 
 Steps 2 to 4 don't depend on plugins, so they can start while 1.7 finishes.
@@ -442,14 +469,16 @@ local law, admins get it as a setting, and the plan's pick is the default.
 | --- | --- |
 | Campaigns as a plugin or in the newsletter? | The newsletter module grows |
 | Marketing to members? | Yes, as an unticked opt-in on the account and at sign-up, offered only when the admin turns it on |
-| Open and click tracking? | Off by default; the admin may choose counts only or per person |
-| Restyling core mail? | The admin chooses built-in (default), site style, or editable templates, always with the built-in fallback |
+| Open and click tracking? | Counts only by default (what campaign tools show, with no personal data); the admin may turn it off or up to per person |
+| Restyling core mail? | Site style by default, so every email looks like the site; the admin may go back to built-in or make them editable, always with the built-in fallback |
 | Interface version for mail? | 1.7 ships `cms:plugin@1.0.0` with the new events; `send-mail` and `defer` come in `cms:plugin@1.1.0` in 1.8 |
 | Plugins mailing any address? | Only with the separate `mail-anyone` capability, marked in red and off unless the admin approves it |
 | Where `auto-email` lives? | `modules/plugins/examples/auto-email` for now, tested with the CMS; its own repository once the template repository exists |
 | Bounces over SMTP? | An optional bounce mailbox the admin sets up |
 | MJML that `mrml` doesn't support? | Refused with a clear error; the admin may switch to the official MJML API instead |
 | Double opt-in? | On by default; the admin may switch to single opt-in after a warning |
+| Postal address? | Required for marketing email, as CAN-SPAM and the big campaign tools require |
+| Deliverability? | SPF, DKIM and DMARC checks, one-click unsubscribe, and campaigns that pause at 5% bounces or 0.3% complaints |
 
 ## Admin options
 
@@ -461,10 +490,12 @@ named. `.env` values, where listed, are the default for a new site.
 | **Sender** | From name and address, reply-to address | The site's name, `MAIL_FROM_ADDRESS` |
 | **Email style** (Admin → Email → Style) | Logo, colours (background, text, links, buttons), fonts, button shape, content width, footer text | From the site's theme |
 | **Starter look** | Plain, Newsletter or Announcement, for the seeded templates | Plain |
-| **Postal address in the footer** | Text; marketing email warns while it's empty (some laws require one) | Empty |
-| **Core mail** | Built-in, Site style, Editable | Built-in |
+| **Postal address in the footer** | Text; marketing email can't be sent while it's empty | Empty |
+| **Core mail** | Built-in, Site style, Editable | Site style |
 | **MJML compiler** | Built-in (`mrml`), or the MJML API with its id and secret | Built-in |
-| **Tracking** | Off, Counts only, Per person; and **Track transactional email** | Off, unticked |
+| **Tracking** | Off, Counts only, Per person; and **Track transactional email** | Counts only, unticked |
+| **UTM tags on links** | On or off | Off |
+| **Safety stops** | Bounce and complaint rates at which a campaign pauses | 5% and 0.3% |
 | **Unsubscribe link offers** | "From this list" and "from all marketing", or only "from all marketing" | Both |
 | **Offer marketing email to members** | On or off | Off |
 | **Double opt-in** (Admin → Newsletter → Settings) | Double or single | Double |
@@ -474,6 +505,12 @@ named. `.env` values, where listed, are the default for a new site.
 | **Keep the log** | Days to keep `email_sends` and `email_events` | 90 |
 
 Some things stay fixed on purpose, because turning them off would break the law or the mail
-providers' rules: marketing email always carries an unsubscribe link and the one-click
-`List-Unsubscribe` headers, every send checks the suppression list, and hard bounces and complaints
-always suppress the address.
+providers' rules: marketing email always carries an unsubscribe link, the one-click
+`List-Unsubscribe` headers and the postal address, every send checks the suppression list, and hard
+bounces and complaints always suppress the address.
+
+## Later
+
+Common in campaign tools but not part of 1.8: subject-line A/B tests, sending at each subscriber's
+local time, a preference centre with topics instead of tags, and removing subscribers who haven't
+opened anything for a long time (which needs per-person tracking).
