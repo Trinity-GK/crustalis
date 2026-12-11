@@ -65,6 +65,8 @@ The first three need `plugins.manage`; `plugins_call` needs the permission the p
 
 ## Writing a plugin
 
+Start one with `npm run make:plugin -- <id>`: it writes `plugins/<id>/` (or `--dir`) with `plugin.json`, a setting, a block, Rust code with an admin screen, records and a daily run, and a README on building, packing and signing. It packs as it is, and it's its own project, so it can move to its own repository; outside this checkout its `Cargo.toml` takes the SDK from this CMS version's tag. `--no-code` writes a block template instead of code.
+
 A plugin is a folder:
 
 ```
