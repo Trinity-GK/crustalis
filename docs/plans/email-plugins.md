@@ -10,7 +10,7 @@ plugin design is in [plugins.md](../plugins.md), what plugins can do today is in
 | Feature | Where it runs | Why |
 | --- | --- | --- |
 | 3. MJML templates | A new compiled module, `email`, which compiles MJML on the server with the `mrml` crate | Editing MJML needs a code editor and an HTML preview, which JSON screens can't draw. Core mail and every plugin need the same compiler and the same templates |
-| 1. Campaigns | The `newsletter` module grows: templates, audiences, scheduling, pausing and stats | It already sends in batches with double opt-in, unsubscribe links and data export. Bulk sending, consent and the address list should stay in compiled code |
+| 1. Campaigns | The `newsletter` module grows (decided): templates, audiences, scheduling, pausing and stats | It already sends in batches with double opt-in, unsubscribe links and data export. Bulk sending, consent and the address list should stay in compiled code |
 | 2. Automated email | A first-party WebAssembly plugin, `auto-email`, on new host capabilities: `mail`, more events, and `defer` | It's rules plus "when X happens, send Y later", which is what plugins are for. It shows the plugin system doing real work, and it never sees the address list |
 
 Everything that touches consent, the address list or the provider sits in the `email` module and
@@ -129,10 +129,10 @@ keeps working without the `email` module. It's the last phase because it touches
 
 ### Where it runs
 
-In the `newsletter` module, which then `requires` `email`. Bulk sending runs on the queue, in the
-batches the module already has. A plugin isn't a good fit here today: it can't send in bulk, can't
-draw an HTML preview, and shouldn't hold the subscriber list. See open question 1 for the
-plugin-based alternative.
+In the `newsletter` module, which then `requires` `email`. **Decided:** campaigns extend the
+newsletter module rather than becoming a separate plugin. Bulk sending runs on the queue, in the
+batches the module already has. A plugin isn't a good fit here: it can't send in bulk, can't draw an
+HTML preview, and shouldn't hold the subscriber list.
 
 ### What it adds
 
@@ -142,14 +142,14 @@ plugin-based alternative.
 - **Audiences:** confirmed subscribers, narrowed by language, by **tag** (new: tags on subscribers,
   set by hand, by CSV import or by the sign-up block's `tag:` line) and by sign-up source or date.
   Saved audiences can be reused. The editor shows the live count. Later, other modules may offer
-  audiences through a hook (for example members who opted in; see open question 2).
+  audiences through a hook (for example members who opted in; see open question 1).
 - **Preview:** each language the audience has, with a real subscriber's values or sample ones, and a
   test send.
 - **Schedule:** send now or at a date and time; a scheduled campaign is picked up by the minute
   schedule. **Pause**, **Resume** and **Cancel** while sending; batches already carry on after the
   last subscriber reached, so pausing is safe.
 - **Tracking:** per campaign, sent, failed, bounced, complained and unsubscribed, from `email_sends`
-  and the unsubscribe page. Still no open pixels or rewritten links (open question 3).
+  and the unsubscribe page. Still no open pixels or rewritten links (open question 2).
 
 ### Data
 
@@ -192,7 +192,7 @@ A **rule** is: a **trigger** (an event, with optional conditions on its data, su
 
 ### New host capabilities
 
-All additive to the WIT interface (see open question 5 on its version).
+All additive to the WIT interface (see open question 4 on its version).
 
 **`mail`: send a template email.** One new host function:
 
@@ -315,7 +315,7 @@ Screens drawn from the plugin's JSON:
   already supports (Resend, Postmark, Mailgun, SendGrid, Brevo) at `/email/webhooks/{provider}`,
   checking each provider's signature. A hard bounce or a spam complaint suppresses the address
   (`all`); three soft bounces in 30 days do too. SMTP has no webhooks, so bounces there aren't seen
-  (open question 8).
+  (open question 7).
 - **Sending limits:** the site-wide `EMAIL_PER_MINUTE`, per-plugin hourly and daily limits, at most 5
   a day per recipient from one plugin, and the 30-day `once` dedupe.
 - **Data export** (`personal_data`): the person's subscription and tags (as today), their sends from
@@ -324,7 +324,7 @@ Screens drawn from the plugin's JSON:
   deleted. Suppressions stay as a hash of the address with no other data, so that someone who
   unsubscribed or complained isn't emailed again if the address comes back. This is the usual
   reading of keeping a suppression list under GDPR; the docs will say so.
-- **No tracking** of opens or clicks, as today (open question 3).
+- **No tracking** of opens or clicks, as today (open question 2).
 - Every send is in `email_sends`; changes to templates, suppressions, rules and campaigns are in the
   audit log.
 
@@ -372,22 +372,19 @@ Steps 2 to 4 don't depend on plugins, so they can start while 1.7 finishes.
 
 ## Open questions
 
-1. **Campaigns as a plugin?** The plan grows the newsletter module. The alternative is a campaigns
-   plugin that sends to an `audience` through `send-mail` and draws its screens as JSON; it would
-   have no HTML preview of its own (only a link to the email module's). Is the module route fine?
-2. **Marketing to members:** should registered users get a marketing opt-in on their account, so
+1. **Marketing to members:** should registered users get a marketing opt-in on their account, so
    "members who opted in" is an audience, or is the newsletter the only marketing list?
-3. **Tracking:** keep no open or click tracking, or allow it per campaign with a notice in the
+2. **Tracking:** keep no open or click tracking, or allow it per campaign with a notice in the
    privacy text?
-4. **Core mail:** should admins be able to restyle password reset and the other core emails at all
+3. **Core mail:** should admins be able to restyle password reset and the other core emails at all
    (step 7), or only the look of their shared layout?
-5. **Interface version:** add the mail functions to `cms:plugin@1.0.0` before 1.7 is tagged, or
+4. **Interface version:** add the mail functions to `cms:plugin@1.0.0` before 1.7 is tagged, or
    release 1.7 as planned and add them in `cms:plugin@1.1.0`?
-6. **Raw addresses:** should a plugin ever be allowed to email any address (a separate capability
+5. **Raw addresses:** should a plugin ever be allowed to email any address (a separate capability
    marked in red), or only users, staff, audiences, settings and person tokens?
-7. **Where `auto-email` lives:** in `modules/plugins/examples/`, or in its own repository as the
+6. **Where `auto-email` lives:** in `modules/plugins/examples/`, or in its own repository as the
    first plugin built from the planned template repository?
-8. **SMTP bounces:** is "no bounce handling over SMTP" acceptable, or should the module read a
+7. **SMTP bounces:** is "no bounce handling over SMTP" acceptable, or should the module read a
    bounce mailbox?
-9. **MJML coverage:** `mrml` covers most of MJML 4 but not every component and option. Is it fine to
+8. **MJML coverage:** `mrml` covers most of MJML 4 but not every component and option. Is it fine to
    refuse what it doesn't support with a clear error, rather than run the JavaScript compiler?
