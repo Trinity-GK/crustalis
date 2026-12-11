@@ -37,6 +37,8 @@
         "module:update": "node scripts/modules.mjs update",
         "module:search": "node scripts/modules.mjs search",
         "modules:docs": "node scripts/generate-module-docs.mjs",
+        "railway": "node scripts/railway.mjs",
+        "railway:dockerfiles": "node scripts/railway-dockerfiles.mjs",
         "setup": "node scripts/setup.mjs",
         "ui:list": "node scripts/ui.mjs list",
         "ui:set": "node scripts/ui.mjs set",

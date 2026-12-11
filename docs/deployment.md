@@ -11,7 +11,7 @@ Commands are whole: `app migrate --force`, `app queue:work`. The image has no en
 | Host | Setup | Good for | You provide |
 | --- | --- | --- | --- |
 | Any server with Docker (AWS EC2 or Lightsail, Hetzner, DigitalOcean, a box at home) | [`deploy/vm/`](#one-server-with-https) | The cheapest and simplest: everything on one machine, HTTPS from Caddy | Three DNS names, off-site backups |
-| [Railway](#railway) | `deploy/railway/railway.ts` | Pushing to GitHub deploys; managed Postgres and Redis | Two buckets (media, backups) |
+| [Railway](#railway) | `npm run railway` | One command sets up everything, buckets and secrets included; pushing to GitHub deploys | A GitHub repository, DNS names if you want your own |
 | [Render](#render) | `deploy/render/render.yaml` | The same, as a Blueprint | Two buckets |
 | [Fly.io](#flyio) | `deploy/fly/*.toml` | Machines near your visitors | Postgres, Redis, two buckets |
 | [AWS, managed](#aws-with-ecs) | ECS Fargate, RDS, ElastiCache, S3 | Large sites, an AWS-only company | An AWS account set up for it |
@@ -42,17 +42,32 @@ Caddy gets and renews the certificates. The overlay derives the app's URLs from 
 
 ### Railway
 
-1. Create a project and link it: `railway login`, then `railway link`.
-2. In *Project → Settings → Shared Variables*, set `APP_KEY`, `SITE_URL`, `ADMIN_URL`, `REVERB_PUBLIC_URL`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, and the buckets' `AWS_*` and `BACKUP_BUCKET`.
-3. Set `REPOSITORY` in `deploy/railway/railway.ts`, then apply it:
+One command puts the CMS on Railway, and brings it up to date after you change anything:
 
 ```sh
-npm install --no-save railway
-railway config plan --file deploy/railway/railway.ts
-railway config apply --file deploy/railway/railway.ts
+railway login
+npm run railway -- --site-domain example.com --admin-domain admin.example.com --media-domain media.example.com
 ```
 
-That makes Postgres, Redis and the seven services. The SSR service builds `docker/ssr.Dockerfile` (through `RAILWAY_DOCKERFILE_PATH`). Admin runs migrations before each deploy. Add domains to site, admin and reverb in the dashboard, then set the URLs to match. Railway Buckets work for media and backups: make two.
+It needs the [Railway CLI](https://docs.railway.com/cli) 5.42.1 or newer. Leave the domains out to use Railway's own `*.up.railway.app` addresses. Here is what it does:
+
+1. Links this folder to a Railway project, creating one (`--name`, default `crustalis`) the first time.
+2. Creates two private buckets, `<name>-media` and `<name>-backups` (`--region`: `sin`, `sjc`, `iad` or `ams`; default `sin`), and reads their keys.
+3. Keeps the secrets the admin service already has and generates the missing ones: `APP_KEY`, `BACKUP_ENCRYPTION_KEY`, `HEALTH_TOKEN` and, for the full preset, the Reverb keys. The first time, it prints `BACKUP_ENCRYPTION_KEY`: keep a copy away from Railway, or backups can't be restored.
+4. Applies [`deploy/railway/railway.ts`](../deploy/railway/railway.ts) with those filled in. It works from a copy that it deletes afterwards, so no secret lands in the repository. Railway compares the file with the live project and changes only what differs.
+5. Gives each service without a custom domain a Railway address, and prints the DNS records for your own domains: a CNAME and a `_railway-verify` TXT record for each. On Cloudflare, keep the CNAMEs DNS-only (grey cloud) until Railway has issued the certificates.
+
+`--plan` shows what would change without changing anything. `--yes` skips Railway's confirmation. `--repository owner/name` and `--branch` pick what Railway builds; they default to `origin` and the current branch.
+
+**The lean preset** (the default) suits most sites. It runs site, admin, the SSR renderer and the scheduler from GitHub, plus Postgres, the two buckets and `media`. That's a small Bun function that serves the media bucket, because Railway buckets are private ([`deploy/railway/media-proxy.ts`](../deploy/railway/media-proxy.ts)). Jobs run inside the request that queues them (`QUEUE_CONNECTION=sync`), sessions and the cache live in Postgres, and there are no live updates. **`--preset full`** adds Redis, a queue worker and the WebSocket server (Reverb) for live updates.
+
+Things to know:
+
+- **GitHub access.** Railway builds from GitHub, so its GitHub app needs access to the repository. If a build says Railway can't see it, install the app at <https://github.com/apps/railway-app/installations/new>, then redeploy. If you can't do that yet, deploy an export of the branch by hand: `git archive --format=tar.gz -o /tmp/site.tgz HEAD`, unpack it in an empty folder, link it, and run `railway up --service <name>` for each service.
+- **Your own settings.** The file owns the variables it declares: a later run sets them back. Set mail (`MAIL_*`), error reporting (`SENTRY_*`), `HEARTBEAT_URL`, Turnstile, `APP_NAME` and `APP_LOCALES` on the services in the dashboard: the command leaves those alone.
+- **The Dockerfiles.** Railway refuses BuildKit cache mounts, so it builds `docker/railway/app.Dockerfile` and `docker/railway/ssr.Dockerfile`. They're the repository's Dockerfiles without the mounts. `npm run railway:dockerfiles` writes them, and CI fails when they're out of date.
+- **Buckets** are path-style with region `auto` (`AWS_USE_PATH_STYLE_ENDPOINT=true`, `BACKUP_S3_PATH_STYLE=true`), and `TRUSTED_PROXIES=100.64.0.0/10` trusts Railway's edge. Both are set for you.
+- **The first admin:** `railway ssh --service admin -- app user:create-admin`.
 
 ### Render
 

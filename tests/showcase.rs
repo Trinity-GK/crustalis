@@ -35,9 +35,12 @@ async fn showcase_2_the_seeder_fills_every_area(_app: Application) -> laravel::R
     let posts = Page::query().filter(Page::content_type.eq("post")).count().await?;
     assert!(posts >= 8, "{posts} posts");
     assert!(PageTranslation::query().count().await? >= 8);
-    let comments = laravel::db::table("comments").count().await?;
-    let messages = laravel::db::table("contact_messages").count().await?;
-    assert!(comments > 0 && messages > 0, "{comments} comments, {messages} messages");
+    // Modules fill their own tables, when a preset installs them.
+    for (module, table) in [("comments", "comments"), ("contact", "contact_messages")] {
+        if app::modules::is_installed(module) {
+            assert!(laravel::db::table(table).count().await? > 0, "{table}");
+        }
+    }
     Ok(())
 }
 
