@@ -167,6 +167,7 @@ interface types {
 world plugin {
     import host;
     use types.{problem, draft, request, response, admin-answer};
+    use host.{page};
 
     /// The HTML of one of the plugin's blocks, from the fence's text; none renders nothing. The CMS
     /// sanitizes it like page bodies.
@@ -182,6 +183,10 @@ world plugin {
     /// shows a screen, a `POST` (a form, with its values as a JSON object, or a button) redirects or
     /// says what's invalid.
     export admin-screen: func(request: request) -> admin-answer;
+
+    /// HTML to show under a live page on the site, after its body; none shows nothing. Runs on
+    /// every view, so answer quickly. The CMS sanitizes it like page bodies.
+    export page-section: func(page: page) -> option<string>;
 
     /// The card it shows on the admin's overview, as JSON like a screen's; none shows nothing.
     export dashboard-card: func() -> option<string>;

@@ -5,7 +5,7 @@
 
 use cms_plugin::serde_json::{Value, json};
 use cms_plugin::ui::{Button, Field, Screen};
-use cms_plugin::{AdminAnswer, Draft, Plugin, Problem, Request, Response, escape, records, setting, user_records};
+use cms_plugin::{AdminAnswer, Draft, Page, Plugin, Problem, Request, Response, escape, records, setting, user_records};
 
 struct Countdown;
 
@@ -78,6 +78,15 @@ impl Plugin for Countdown {
             },
             _ => AdminAnswer::screen(&dates_screen()),
         }
+    }
+
+    /// Under each post, the next date it counts down to.
+    fn page_section(page: Page) -> Option<String> {
+        if page.kind != "post" {
+            return None;
+        }
+        let (title, _, days) = dates().into_iter().find(|(_, _, days)| *days >= 0)?;
+        Some(format!("<p>Coming up: <strong>{}</strong>, in {days} days.</p>", escape(&title)))
     }
 
     fn dashboard_card() -> Option<Screen> {

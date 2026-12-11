@@ -133,10 +133,10 @@ memory budget per call, and fails without breaking the page.
   reading content and HTTPS requests to declared hosts, each approved in the admin
   ([guide](features/plugins.md#plugins-with-code)); admin screens and overview cards described as JSON
   and drawn by the admin ([admin screens](features/plugins.md#admin-screens)); page events from the
-  queue ([events](features/plugins.md#events)).
-- **Next:** page sections, page fields, writing
-  content through the editing rules, a template repository, and records tied to a user for data
-  export and deletion.
+  queue ([events](features/plugins.md#events)); records about a person, in their data export and
+  deleted with their account ([records about people](features/plugins.md#records-about-people));
+  sections under live pages ([page sections](features/plugins.md#page-sections)).
+- **Next:** page fields, writing content through the editing rules, and a template repository.
 
 **Done when:** a third-party plugin built from the template is installed from a file, asks for and
 gets its capabilities, and its block, admin screen and scheduled job work on every server.

@@ -31,6 +31,7 @@
         "events": ["page.went_live"],
         "screens": [{ "path": "", "label": "Countdowns", "icon": "i-lucide-timer" }],
         "dashboard": {},
+        "section": true,
         "routes": true,
         "checks": true,
         "schedule": ["daily"],

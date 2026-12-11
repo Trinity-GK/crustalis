@@ -22,6 +22,11 @@ pub fn to_safe_html(markdown: &str) -> String {
     sanitizer().clean(&unsafe_html).to_string()
 }
 
+/// HTML from elsewhere, such as a plugin's page section, cleaned with the page body's allowlist.
+pub fn clean(html: &str) -> String {
+    sanitizer().clean(html).to_string()
+}
+
 /// Turns ```` ```hero ````, ```` ```cta ```` and ```` ```gallery ```` fences, and those of module
 /// blocks, into their blocks (see `blocks`); other fences stay code samples.
 fn with_blocks<'a>(events: impl Iterator<Item = Event<'a>>) -> impl Iterator<Item = Event<'a>> {
