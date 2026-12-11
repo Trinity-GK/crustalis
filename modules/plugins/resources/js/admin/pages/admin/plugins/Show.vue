@@ -13,6 +13,16 @@ function switchTo(enabled: boolean): void {
     router.put(`/admin/plugins/${props.plugin.id}/site`, { enabled }, { preserveScroll: true });
 }
 
+function eventLabel(event: string): string {
+    const labels: Record<string, string> = {
+        'page.created': t('When a page is created'),
+        'page.updated': t('When a page is saved'),
+        'page.deleted': t('When a page is deleted'),
+        'page.went_live': t('When a page goes live'),
+    };
+    return labels[event] ?? event;
+}
+
 function capabilityLabel(capability: string): string {
     switch (capability) {
         case 'records':
@@ -168,6 +178,7 @@ function remove(): void {
                         {{ name === 'hourly' ? t('Runs every hour') : t('Runs every day') }}
                     </dd>
                     <dd v-if="plugin.code.dashboard">{{ t('Shows a card on the overview') }}</dd>
+                    <dd v-for="event in plugin.code.events" :key="event">{{ eventLabel(event) }}</dd>
                 </div>
                 <div>
                     <dt class="font-medium">{{ t('Admin screens') }}</dt>

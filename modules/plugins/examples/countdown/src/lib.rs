@@ -85,6 +85,18 @@ impl Plugin for Countdown {
         Some(Screen::new("Next date").stats(&[(title.as_str(), format!("{days} days")), ("On", date)]))
     }
 
+    /// Counts the pages that went live while it was on, shown on its screen.
+    fn on_event(name: &str, data: Value) {
+        if name != "page.went_live" {
+            return;
+        }
+        let key = data["id"].to_string();
+        let title = data["title"].as_str().unwrap_or_default();
+        if let Err(error) = records::put("went-live", &key, title) {
+            cms_plugin::log::warning(&error);
+        }
+    }
+
     fn on_schedule(_name: &str) {
         if let Err(error) = records::put("runs", "last", &cms_plugin::now().to_string()) {
             cms_plugin::log::warning(&error);
@@ -134,8 +146,12 @@ fn dates_screen() -> Screen {
                 .color("error")
         })
         .collect();
+    let went_live = records::list("went-live", None, 1000)
+        .map(|pages| pages.len())
+        .unwrap_or_default();
     let screen = Screen::new("Countdowns")
         .description("Dates to count down to. The soonest shows on the overview.")
+        .stats(&[("Pages that went live", went_live.to_string())])
         .table(&["Title", "Date", "Days to go"], rows, "No dates yet.")
         .form(
             "/add",

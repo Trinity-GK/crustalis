@@ -161,6 +161,7 @@ Each part runs only if `plugin.json`'s `code` says so:
 | `"tools": [...]` | `call-tool` answers the AI tools it lists: `{ "name", "description", "input"?, "permission"? }`, called through `plugins_call` |
 | `"schedule": ["hourly", "daily"]` | `on-schedule` runs at those times for each site it's on, on one server (`plugins:schedule hourly`) |
 | `"screens": [...]` | `admin-screen` draws its [admin screens](#admin-screens): `{ "path", "label", "icon"?, "under"?, "permission"? }`, each a sidebar link |
+| `"events": [...]` | `on-event` hears [page events](#events) from the queue: `page.created`, `page.updated`, `page.deleted` and `page.went_live`. Needs the `content` capability |
 | `"dashboard": { "permission"? }` | `dashboard-card` returns a card for the admin's overview, or none |
 
 And what it may use, each a `capabilities` entry the admin approves:
@@ -173,6 +174,16 @@ And what it may use, each a `capabilities` entry the admin approves:
 | `http` | HTTPS requests to the `hosts` it lists, such as `api.example.com`, never to this server or a private network; responses up to 1 MB |
 
 While a block renders or a check runs, only the first row is available, so pages never wait on a plugin's requests.
+
+### Events
+
+A plugin hears the events it lists, one queued call each, after the change is saved and on the page's site, so a slow or failing plugin never holds up an editor. `data` is JSON:
+
+```json
+{ "id": 12, "kind": "post", "slug": "launch", "title": "Launch", "status": "published", "live": true }
+```
+
+`page.went_live` comes when a page is published now or its scheduled time arrives; `page.updated` on every save, drafts included. An event isn't retried: a failure is logged like any other call. Read the page itself with `content::find` when it's live.
 
 ### Admin screens
 
@@ -207,7 +218,7 @@ A form posts its values as a JSON object to its `action`, a path within the plug
 
 ### Limits on code
 
-- Each call runs in a fresh instance with up to 64 MB of memory and a fuel budget: a block or check about 50 million instructions (and 1 second), an overview card 200 million (2 seconds), a page, admin screen or AI tool 2 billion (5 seconds), a scheduled run 10 billion (60 seconds).
+- Each call runs in a fresh instance with up to 64 MB of memory and a fuel budget: a block or check about 50 million instructions (and 1 second), an overview card 200 million (2 seconds), a page, admin screen, event or AI tool 2 billion (5 seconds), a scheduled run 10 billion (60 seconds).
 - A call that fails, traps or runs out is logged; a block renders nothing, a check finds nothing, a page answers `503` and the page around it still renders.
 - A plugin's pages get the method, path, query, body and the `accept`, `accept-language`, `content-type`, `if-none-match` and `user-agent` headers: never cookies, sessions or credentials. HTML responses are refused (`502`), so a plugin's page can't run script on the site's origin.
 - Blocks are part of the cached page, so a block that shows the time (like the countdown) is as fresh as the page cache.

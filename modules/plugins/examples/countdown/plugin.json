@@ -3,7 +3,7 @@
     "name": "Countdown",
     "version": "1.1.0",
     "cms": ">=1.6.0, <2.0.0",
-    "description": "A block that counts the days to a date, a check for countdowns whose date has passed, the days to any date as JSON and as an AI tool, and an admin screen of dates with the next one on the overview.",
+    "description": "A block that counts the days to a date, a check for countdowns whose date has passed, the days to any date as JSON and as an AI tool, an admin screen of dates with the next one on the overview, and a count of pages that went live.",
     "author": "CMS examples",
     "settings": [
         {
@@ -27,7 +27,8 @@
         }
     ],
     "code": {
-        "capabilities": ["records"],
+        "capabilities": ["records", "content"],
+        "events": ["page.went_live"],
         "screens": [{ "path": "", "label": "Countdowns", "icon": "i-lucide-timer" }],
         "dashboard": {},
         "routes": true,

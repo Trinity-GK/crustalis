@@ -77,6 +77,13 @@ pub trait Plugin {
         None
     }
 
+    /// Hears an event it listed in `code.events`, such as `page.went_live`, from the queue after
+    /// the change is saved. For a page, `data` has its `id`, `kind`, `slug`, `title`, `status`
+    /// (`draft` or `published`) and whether it's `live`.
+    fn on_event(name: &str, data: serde_json::Value) {
+        let _ = (name, data);
+    }
+
     /// Runs one of its AI tools with the arguments the assistant sent.
     fn call_tool(name: &str, arguments: serde_json::Value) -> Result<serde_json::Value, String> {
         let _ = arguments;
@@ -113,6 +120,11 @@ macro_rules! export {
 
                 fn dashboard_card() -> Option<String> {
                     <$plugin as $crate::Plugin>::dashboard_card().map(|card| card.to_json())
+                }
+
+                fn on_event(name: String, data: String) {
+                    let data = $crate::serde_json::from_str(&data).unwrap_or_default();
+                    <$plugin as $crate::Plugin>::on_event(&name, data)
                 }
 
                 fn call_tool(name: String, arguments: String) -> Result<String, String> {
