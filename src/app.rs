@@ -97,7 +97,13 @@ pub fn configure() -> ApplicationBuilder {
 
             middleware.append(security_headers).append(capture_request_info);
 
+            // Only in a showcase: one more layer on every request costs stack, and a real site
+            // has nothing to refuse.
+            let showcase = config.section::<Cms>().showcase_mode;
             middleware.web(|web| {
+                if showcase {
+                    web.append(crate::support::showcase::refuse_changes);
+                }
                 web.append(crate::support::sites::resolve_site);
                 for module in crate::modules::installed() {
                     web.append(module.web_middleware());
@@ -108,6 +114,9 @@ pub fn configure() -> ApplicationBuilder {
                     .append(inertia::middleware(HandleInertiaRequests));
             });
             middleware.api(|api| {
+                if showcase {
+                    api.append(crate::support::showcase::refuse_changes);
+                }
                 api.append(crate::support::sites::resolve_api_site);
             });
         })

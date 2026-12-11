@@ -4,6 +4,7 @@ import type { RealtimeClient } from "./RealtimeClient";
 import type { SharedAuth } from "./SharedAuth";
 import type { SharedLinks } from "./SharedLinks";
 import type { SharedSite } from "./SharedSite";
+import type { Showcase } from "./Showcase";
 import type { SiteSwitcher } from "./SiteSwitcher";
 
 /**
@@ -17,7 +18,12 @@ messages: Record<string, string>, appName: string, site: SharedSite,
 /**
  * A one-off notice from the previous request, like "Profile updated."
  */
-status: string | null, canRegister: boolean, 
+status: string | null, 
+/**
+ * The demo logins of a showcase on fake data where nothing is saved (`SHOWCASE_MODE`);
+ * `null` on a real site.
+ */
+showcase: Showcase | null, canRegister: boolean, 
 /**
  * The name of the admin viewing the site as this user, if any.
  */

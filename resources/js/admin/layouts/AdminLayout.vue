@@ -155,6 +155,15 @@ const uiLocale = useUiLocale();
                     <!-- The panel body is a flex column; without this wrapper, cards that clip their
                          overflow shrink to nothing on pages taller than the screen. -->
                     <div class="[view-transition-name:page]">
+                        <UAlert
+                            v-if="page.props.showcase"
+                            icon="i-lucide-eye"
+                            color="info"
+                            variant="subtle"
+                            :title="t(`Showcase: browse freely. Changes aren't saved.`)"
+                            :description="t(`Everything here is made up, and every visitor sees the same data.`)"
+                            class="mb-6"
+                        />
                         <slot />
                     </div>
                 </template>

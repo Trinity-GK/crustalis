@@ -15,6 +15,11 @@ pub struct Cms {
     #[env("ADMIN_URL")]
     pub admin_url: Option<String>,
 
+    /// Whether this is a public showcase on fake data, where anyone may sign in with the demo
+    /// accounts and browse, but no change is saved (`support::showcase`).
+    #[env("SHOWCASE_MODE", default = false)]
+    pub showcase_mode: bool,
+
     /// Whether visitors may create their own accounts. Admins can always create users.
     #[env("REGISTRATION_ENABLED", default = true)]
     pub registration_enabled: bool,

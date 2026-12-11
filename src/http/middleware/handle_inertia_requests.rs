@@ -78,6 +78,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .session()
                 .ok()
                 .and_then(|session| session.get::<String>("status")),
+            showcase: crate::support::showcase::shared(),
             can_register: cms.role().serves_site() && cms.registration_enabled,
             impersonated_by: impersonator,
             realtime: realtime::client(),
@@ -183,6 +184,9 @@ pub struct SharedProps {
     site: SharedSite,
     /// A one-off notice from the previous request, like "Profile updated."
     status: Option<String>,
+    /// The demo logins of a showcase on fake data where nothing is saved (`SHOWCASE_MODE`);
+    /// `null` on a real site.
+    showcase: Option<crate::support::showcase::Showcase>,
     can_register: bool,
     /// The name of the admin viewing the site as this user, if any.
     impersonated_by: Option<String>,

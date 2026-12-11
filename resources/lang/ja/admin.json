@@ -597,5 +597,7 @@
     "Filled in": "入力済み",
     "Details the whole site shares, such as the company's address or the footer text. The site's templates show them wherever they're needed.": "会社の住所やフッターの文章など、サイト全体で共有する情報です。サイトのテンプレートが必要な場所に表示します。",
     ":filled of :fields": ":fields 個中 :filled 個",
-    "No globals yet. They're defined in Admin → Content model.": "グローバルはまだありません。「管理 → コンテンツモデル」で定義します。"
+    "No globals yet. They're defined in Admin → Content model.": "グローバルはまだありません。「管理 → コンテンツモデル」で定義します。",
+    "Showcase: browse freely. Changes aren't saved.": "ショーケース：自由にご覧ください。変更は保存されません。",
+    "Everything here is made up, and every visitor sees the same data.": "ここにあるものはすべて架空のもので、訪問者全員が同じデータを見ています。"
 }

@@ -137,6 +137,35 @@ impl Module for Contact {
         })
     }
 
+    /// A few messages in the inbox, some already read.
+    fn showcase(&self) -> Task<'_> {
+        Box::pin(async move {
+            let messages = [
+                ("Sofia Rossi", "en", "Do you build sites in Italian too?", true),
+                ("山田 花子", "ja", "見積もりをお願いできますか。", false),
+                (
+                    "Ali Hassan",
+                    "en",
+                    "Our launch is in March. Is there time to start now?",
+                    false,
+                ),
+                ("Emma Brown", "en", "Loved the post about approvals.", true),
+            ];
+            for (name, locale, message, read) in messages {
+                let email = format!("{}@example.test", name.to_lowercase().replace(' ', "."));
+                laravel::model::create!(ContactMessage {
+                    name,
+                    email: email.as_str(),
+                    message,
+                    locale,
+                    read_at: read.then(laravel::now),
+                })
+                .await?;
+            }
+            Ok(())
+        })
+    }
+
     fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
         Box::pin(async move {
             if let Some(email) = user.verified_email() {

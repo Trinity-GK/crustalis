@@ -173,5 +173,10 @@
     "Last reviewed": "最終確認日",
     "Preview: this is a draft shared with you. It may change before it's published.": "プレビュー：共有された下書きです。公開前に変更される場合があります。",
     "Nothing here yet.": "まだ何もありません。",
-    "Yes": "はい"
+    "Yes": "はい",
+    "This is a showcase on made-up data. Sign in as one of these to look around:": "架空のデータで動くショーケースです。次のいずれかでサインインしてご覧ください：",
+    "Password:": "パスワード：",
+    "Admin": "管理者",
+    "Editor": "編集者",
+    "Writer": "ライター"
 }
