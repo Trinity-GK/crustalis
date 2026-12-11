@@ -133,8 +133,14 @@ function translationFor(code: string): PageTranslation | null {
 }
 
 // Each language keeps its own text fields; the rest are shared with the original.
+// The same as `ContentType::translatable` on the server: text fields, and groups with any.
+const TEXT = ['text', 'long_text', 'markdown'];
 const translatableFields = computed(() =>
-    props.contentType.fields.filter((field) => ['text', 'long_text', 'markdown'].includes(field.kind)),
+    props.contentType.fields.filter(
+        (field) =>
+            TEXT.includes(field.kind) ||
+            (field.kind === 'group' && field.fields.some((sub) => TEXT.includes(sub.kind))),
+    ),
 );
 
 const shownRevisions = computed(() =>
@@ -215,6 +221,7 @@ useUnsavedChanges(form);
             :locale="activeTab"
             :translation="translationFor(activeTab)"
             :fields="translatableFields"
+            :previews
             :prefix="contentType.prefix"
         />
     </div>

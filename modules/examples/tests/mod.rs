@@ -812,6 +812,85 @@ async fn ex_16_field_kinds_are_checked_stored_and_shown(app: Application) -> lar
     Ok(())
 }
 
+/// TYPE-8: a group field holds a list of entries, each checked field by field, shown on the site
+/// and translated as a whole.
+#[laravel::test(app = examples_on)]
+async fn ex_18_group_fields_hold_checked_entries(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let mut input = recipe("miso-soup");
+    input["fields"]["ingredients"] = json!([
+        { "amount": "2 tbsp", "ingredient": "Miso" },
+        { "amount": "", "ingredient": "", "optional": false },
+        { "ingredient": "Spring onion", "optional": true },
+    ]);
+    app.post("/admin/content/recipe")
+        .acting_as(&admin)
+        .json(input.clone())
+        .await
+        .assert_redirect_to("/admin/content/recipe");
+
+    // The blank entry left in the form is dropped; empty values aren't stored.
+    let item = Page::first_where(Page::slug.eq("miso-soup")).await?.unwrap();
+    let stored: serde_json::Value = serde_json::from_str(item.fields.as_deref().unwrap())?;
+    assert_eq!(
+        stored["ingredients"],
+        json!([
+            { "amount": "2 tbsp", "ingredient": "Miso" },
+            { "ingredient": "Spring onion", "optional": true },
+        ])
+    );
+
+    app.get("/recipes/miso-soup")
+        .await
+        .assert_inertia()
+        .satisfies("typeFields", |fields: Vec<serde_json::Value>| {
+            let group = fields.iter().find(|field| field["key"] == "ingredients").unwrap();
+            group["kind"] == "group"
+                && group["value"][0][0]["value"] == "2 tbsp"
+                && group["value"][1][0]["value"] == "Spring onion"
+                && group["value"][1][1]["kind"] == "toggle"
+        });
+
+    // Errors name the entry and the field; whole-group problems name the group.
+    for (ingredients, key) in [
+        (json!([{ "amount": "1" }]), "fields.ingredients.0.ingredient"),
+        (json!([{ "ingredient": "Salt", "spice": "lots" }]), "fields.ingredients.0.spice"),
+        (json!([{ "ingredient": "x".repeat(121) }]), "fields.ingredients.0.ingredient"),
+        (json!(["Salt"]), "fields.ingredients.0"),
+        (json!("Salt"), "fields.ingredients"),
+        (json!(vec![json!({ "ingredient": "Salt" }); 51]), "fields.ingredients"),
+    ] {
+        let mut edit = input.clone();
+        edit["fields"]["ingredients"] = ingredients;
+        app.put(format!("/admin/content/recipe/{}", item.id))
+            .acting_as(&admin)
+            .json(edit)
+            .await
+            .assert_invalid(&[key]);
+    }
+
+    // A translation has the whole group, with its own text.
+    app.put(format!("/admin/pages/{}/translations/ja", item.id))
+        .acting_as(&admin)
+        .json(json!({
+            "title": "味噌汁",
+            "slug": "misoshiru",
+            "body": "味噌を溶かす。",
+            "fields": { "ingredients": [{ "amount": "大さじ2", "ingredient": "味噌" }] },
+        }))
+        .await
+        .assert_redirect();
+    app.get("/ja/recipes/misoshiru")
+        .await
+        .assert_inertia()
+        .satisfies("typeFields", |fields: Vec<serde_json::Value>| {
+            let group = fields.iter().find(|field| field["key"] == "ingredients").unwrap();
+            group["value"].as_array().unwrap().len() == 1 && group["value"][0][1]["value"] == "味噌"
+        });
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn ex_17_a_module_offers_an_ai_tool(_app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;

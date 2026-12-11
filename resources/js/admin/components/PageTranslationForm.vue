@@ -8,7 +8,7 @@ import type { FieldValue } from '@/admin/lib/content-fields';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
-import type { CmsPage, ContentField, PageTranslation, PendingChange } from '@/shared/types';
+import type { CmsPage, ContentField, ContentFieldPreviews, PageTranslation, PendingChange } from '@/shared/types';
 
 const props = defineProps<{
     page: CmsPage;
@@ -20,12 +20,14 @@ const props = defineProps<{
     fields?: ContentField[];
     /** The type's site prefix, `pages` for pages. */
     prefix?: string;
+    /** Names and thumbnails for the files and items a group's entries name. */
+    previews?: ContentFieldPreviews;
 }>();
 
 const prefix = props.prefix ?? 'pages';
 // None is required: one left empty shows the original's value.
 const fields = (props.fields ?? []).map((field) => ({ ...field, required: false }));
-const noPreviews = { media: {}, items: {} };
+const previews = props.previews ?? { media: {}, items: {} };
 
 const { t } = useI18n();
 const siteUrl = useSiteUrl();
@@ -41,16 +43,28 @@ const form = useForm('put', url, {
     excerpt: startFrom?.excerpt ?? '',
     body: startFrom?.body ?? '',
     fields: Object.fromEntries(
-        fields.map((field) => [field.key, (savedFields()[field.key] as FieldValue | undefined) ?? '']),
+        fields.map((field) => [field.key, (savedFields()[field.key] as FieldValue | undefined) ?? startValue(field)]),
     ) as Record<string, FieldValue>,
 });
 
 function savedFields(): Record<string, unknown> {
+    return parsed(startFrom?.fields);
+}
+
+function parsed(json: string | null | undefined): Record<string, unknown> {
     try {
-        return JSON.parse(startFrom?.fields ?? '{}') as Record<string, unknown>;
+        return JSON.parse(json ?? '{}') as Record<string, unknown>;
     } catch {
         return {};
     }
+}
+
+// A translation has a group's whole list, so a new one starts from the original's entries and
+// the translator rewrites their text; a text field starts empty and falls back to the original.
+function startValue(field: ContentField): FieldValue {
+    if (field.kind !== 'group') return '';
+    const original = parsed(props.page.fields)[field.key];
+    return Array.isArray(original) ? (original as FieldValue) : [];
 }
 
 const language = LANGUAGE_NAMES[props.locale] ?? props.locale;
@@ -139,7 +153,7 @@ useUnsavedChanges(form);
             v-if="fields.length"
             v-model="form.fields"
             :fields="fields"
-            :previews="noPreviews"
+            :previews
             :errors="form.errors as Record<string, string | undefined>"
         />
 

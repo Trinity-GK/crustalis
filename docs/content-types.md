@@ -86,13 +86,23 @@ the site (`TypeFields.vue`); values are stored as typed JSON in `pages.fields`.
 | `Reference { types, many }` | id, or list of ids | items of this site of `types` (any when empty), not itself; up to 50 | search by title, reorderable | links to the items that are live |
 | `Link` | string | `https://`, `http://`, `mailto:` or a path on the site | text input | a link under the title |
 | `Colour` | `#rrggbb` | six hex digits, stored lowercase | colour picker | a swatch under the title |
+| `Group { fields, max }` | list of objects | up to `max` entries, each checked against `fields` (any kind but another group) | a list of entries with add, remove and reorder | a section with one block per entry |
 
 An empty value isn't stored. A value saved before its field changed kind is kept but not shown.
+
+A group is for repeated structured content, such as a recipe's ingredients or a team page's
+people. Its errors name the entry and the field (`fields.ingredients.2.ingredient`), so the form puts
+them next to the input. A required field inside a group is required in each entry; an entry left
+completely blank is dropped rather than refused, so an unused "Add an entry" never blocks a save.
+`.required()` on the group itself asks for at least one entry. Files and items named in a group's
+entries count as uses and get previews like top-level ones.
 
 Fields are part of an item's history: each revision keeps them, and restoring one brings them back.
 Revisions from before 1.6 have none and leave the current values alone. In a translation, text,
 long text and Markdown fields have their own copy, edited in the item's language tab; an empty one
-shows the original's. Every other kind is shared by all languages. Module page fields
+shows the original's. A group with any text field is translated whole: a new translation starts
+from the original's entries, and once saved its list (entries, order and all) replaces the
+original's for readers in that language. Every other kind is shared by all languages. Module page fields
 ([modules.md](modules.md)) are kept in a page's revisions too, and a writer's changes to them wait for
 approval with the rest of the page.
 Files in `Media` fields count as uses of the file under Admin → Media.
@@ -132,6 +142,13 @@ pub const RECIPE: ContentType = ContentType::new(
     Field::new("minutes", "Minutes", FieldKind::Number { min: 1, max: 1440 }),
     Field::new("photos", "Photos", FieldKind::Media { many: true }),
     Field::new("related", "Related recipes", FieldKind::Reference { types: &["recipe"], many: true }),
+    Field::new("ingredients", "Ingredients", FieldKind::Group {
+        fields: &[
+            Field::new("amount", "Amount", FieldKind::Text { max: 40 }),
+            Field::new("ingredient", "Ingredient", FieldKind::Text { max: 120 }).required(),
+        ],
+        max: 50,
+    }),
     // `.required()` makes a field required.
 ]);
 
