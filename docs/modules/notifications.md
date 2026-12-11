@@ -33,7 +33,7 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `channels`, `props`, `notice_choice`, `personal_data`, `forget`.
+What it implements of [`Module`](../modules.md#the-rust-half): `tools`, `enabled`, `routes`, `channels`, `props`, `notice_choice`, `personal_data`, `forget`.
 
 ## Data
 

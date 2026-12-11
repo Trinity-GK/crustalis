@@ -39,7 +39,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `permissions`, `csp_reports`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `permissions`, `tools`, `csp_reports`, `props`.
 
 ## Data
 

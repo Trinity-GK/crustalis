@@ -45,6 +45,7 @@ Modules add their own, offered only while the module is switched on:
 | comments | `comments_list`, `comments_moderate` |
 | consent | `consent_scripts_list` (read only: a person adds scripts that run for visitors) |
 | contact | `contact_messages_list` |
+| examples | `examples_recipes_find`, a tool to copy from |
 | csp_reports | `csp_reports_list` |
 | forms | `forms_list`, `forms_submissions` |
 | link_checker | `broken_links_list` |
@@ -62,7 +63,6 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | Module | Why |
 | --- | --- |
 | `api` | Its personal access tokens are credentials; an assistant never makes or sees them. |
-| `examples` | Demos for developers, off in production. |
 | `feeds` | Serves feeds of content the content tools already reach. |
 | `fonts` | One choice of fonts under Settings, which `settings_get` shows. |
 | `image_providers` | Configured in the environment, not the admin. |

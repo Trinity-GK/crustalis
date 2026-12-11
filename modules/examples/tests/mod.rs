@@ -810,3 +810,30 @@ async fn ex_16_field_kinds_are_checked_stored_and_shown(app: Application) -> lar
 
     Ok(())
 }
+
+#[laravel::test]
+async fn ex_17_a_module_offers_an_ai_tool(_app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    for (slug, fields) in [
+        ("slow-stew", r#"{"minutes":180}"#),
+        ("miso", r#"{"minutes":10,"vegetarian":true}"#),
+        ("toast", r#"{"minutes":5}"#),
+    ] {
+        create!(Page::factory() { content_type: "recipe", slug: slug, fields: Some(fields.to_owned()) }).await?;
+    }
+    let config = laravel::config();
+    let find = |args: serde_json::Value| app::tools::call(&admin, &config, false, "examples_recipes_find", args);
+
+    let quick = find(json!({ "max_minutes": 30 })).await.unwrap();
+    let minutes: Vec<i64> = quick["recipes"].as_array().unwrap().iter().map(|r| r["minutes"].as_i64().unwrap()).collect();
+    assert_eq!(minutes, [5, 10]);
+    let vegetarian = find(json!({ "vegetarian": true })).await.unwrap();
+    assert_eq!(vegetarian["recipes"].as_array().unwrap().len(), 1);
+    let refused = find(json!({ "spicy": true })).await.unwrap_err();
+    assert!(refused.contains("spicy"), "{refused}");
+
+    let editor = staff_with(&["admin.access"]).await?;
+    assert!(app::tools::call(&editor, &config, false, "examples_recipes_find", json!({})).await.is_err());
+
+    Ok(())
+}

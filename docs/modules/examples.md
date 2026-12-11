@@ -64,6 +64,6 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `channels`, `permissions`, `content_types`, `settings`, `checks`, `content_checks`, `blocks`, `page_fields`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `channels`, `permissions`, `content_types`, `tools`, `settings`, `checks`, `content_checks`, `blocks`, `page_fields`, `props`.
 
 Translations: `ja`.
