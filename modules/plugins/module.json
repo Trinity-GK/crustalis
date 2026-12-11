@@ -18,7 +18,7 @@
             "description": "Accept unsigned packages, for writing plugins locally. Never in production."
         }
     },
-    "tables": ["plugins", "plugin_sites"],
+    "tables": ["plugins", "plugin_sites", "plugin_codes", "plugin_records"],
     "guide": {
         "title": "Plugins",
         "path": "features/plugins.md"

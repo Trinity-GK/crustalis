@@ -338,6 +338,9 @@ These come from the `plugins` module ([guide](features/plugins.md)); without it 
 - **PLUGIN-4** A block template fills in the fence's lines and the plugin's settings, always escaped, and keeps or drops sections by whether a value is set; it can't loop, output raw HTML or include anything, and the result is sanitized like the rest of the page.
 - **PLUGIN-5** Settings are checked like a module's when saved, by the form or an AI tool. An update that adds a permission, sidebar link or origin is switched off on every site until it's switched on again; removing a plugin removes its settings everywhere.
 - **PLUGIN-6** Every process picks up a plugin switched on, off, changed or removed elsewhere within 5 seconds.
+- **PLUGIN-7** A plugin's code is a WebAssembly component of `cms:plugin@1.0.0` with no other imports, checked at upload. It runs only where `plugin.json` says (blocks without a template, draft checks, `/plugins/<id>/…`, its AI tools, hourly or daily runs) and uses only the capabilities the admin approved: its own records, published content, HTTPS requests to the hosts it lists. Anything else returns an error to the plugin.
+- **PLUGIN-8** Every call runs in a fresh instance with a memory cap and a fuel and time budget; one that fails or runs out is logged and gives no answer (an empty block, no problems, a `503`), and the page around it still renders. Blocks and checks get no I/O.
+- **PLUGIN-9** A plugin's pages never see cookies or credentials and may answer only JSON, plain text or CSV. Its AI tools need the permission each names. Removing a plugin deletes its code and records.
 
 ## Examples
 

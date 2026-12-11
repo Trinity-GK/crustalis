@@ -1,6 +1,7 @@
 //! A `.cmsplugin` package: a zip holding `plugin.json`, a template per block in
-//! `blocks/<kind>.html`, translations in `lang/<locale>.json` and, unless unsigned packages are
-//! allowed, `signature.json`. Nothing else may be in it. See docs/features/plugins.md.
+//! `blocks/<kind>.html`, translations in `lang/<locale>.json`, optionally its code as a WebAssembly
+//! component in `plugin.wasm` and, unless unsigned packages are allowed, `signature.json`. Nothing
+//! else may be in it. See docs/features/plugins.md.
 
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
@@ -13,9 +14,10 @@ use sha2::{Digest, Sha256};
 
 use cms_kernel::models::Permission;
 
-/// The most a package may weigh, and each file in it once unpacked.
-pub const MAX_PACKAGE_BYTES: usize = 2 * 1024 * 1024;
+/// The most a package may weigh, and each file in it once unpacked (`plugin.wasm` may be larger).
+pub const MAX_PACKAGE_BYTES: usize = 5 * 1024 * 1024;
 const MAX_FILE_BYTES: u64 = 256 * 1024;
+const MAX_CODE_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_FILES: usize = 100;
 
 /// Names a plugin may not take: they'd read as the core's or a module's.
@@ -50,7 +52,53 @@ pub struct Manifest {
     /// Origins the site's pages may load from while the plugin is on (images, frames, fonts, requests).
     #[serde(default)]
     pub csp: CspDef,
+    /// What its `plugin.wasm` does and may use; required with code, refused without.
+    #[serde(default)]
+    pub code: Option<CodeDef>,
 }
+
+/// What a plugin's code does and what it may use, for the admin to review before switching it on.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CodeDef {
+    /// What the host gives it beyond logging, the site and its settings: `records`, `content`
+    /// (reading published pages) and `http` (requests to `hosts`).
+    #[serde(default)]
+    pub capabilities: Vec<String>,
+    /// The hosts `http` may reach, such as `api.example.com`.
+    #[serde(default)]
+    pub hosts: Vec<String>,
+    /// Whether it answers requests to `/plugins/{id}/…`.
+    #[serde(default)]
+    pub routes: bool,
+    /// Whether it checks drafts before they're published.
+    #[serde(default)]
+    pub checks: bool,
+    /// `hourly` and `daily`: when it runs on its own.
+    #[serde(default)]
+    pub schedule: Vec<String>,
+    /// AI tools it offers through `plugins_call`.
+    #[serde(default)]
+    pub tools: Vec<ToolDef>,
+}
+
+/// One AI tool a plugin's code answers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToolDef {
+    /// Lowercase letters, digits and `_`.
+    pub name: String,
+    pub description: String,
+    /// The JSON Schema of its arguments.
+    #[serde(default)]
+    pub input: Option<serde_json::Value>,
+    /// Only people who hold it may call it; one of the plugin's own permissions or a core one.
+    #[serde(default)]
+    pub permission: Option<String>,
+}
+
+/// The capabilities a plugin's code may ask for.
+pub const CAPABILITIES: &[&str] = &["records", "content", "http"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -133,6 +181,8 @@ pub struct Package {
     pub manifest: Manifest,
     /// The block templates and translations, by their path in the package.
     pub files: BTreeMap<String, String>,
+    /// `plugin.wasm`, checked to be a component the CMS can run.
+    pub code: Option<Vec<u8>>,
     /// SHA-256 of the signed file list.
     pub digest: String,
     /// The trusted key that signed it, base64, or `None` when unsigned packages are allowed.
@@ -149,7 +199,7 @@ struct SignatureFile {
 /// Reads and checks a package. `trusted` are the keys whose signatures are accepted.
 pub fn read(bytes: &[u8], trusted: &[String], allow_unsigned: bool) -> Result<Package, String> {
     if bytes.len() > MAX_PACKAGE_BYTES {
-        return Err("The package is larger than 2 MB.".into());
+        return Err("The package is larger than 5 MB.".into());
     }
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|_| "This isn't a plugin package.")?;
     if archive.len() > MAX_FILES {
@@ -169,13 +219,18 @@ pub fn read(bytes: &[u8], trusted: &[String], allow_unsigned: bool) -> Result<Pa
         if !is_allowed_path(&name) {
             return Err(format!("The package has a file plugins can't contain: {name}"));
         }
+        let most = if name == "plugin.wasm" {
+            MAX_CODE_BYTES
+        } else {
+            MAX_FILE_BYTES
+        };
         let mut contents = Vec::new();
         entry
-            .take(MAX_FILE_BYTES + 1)
+            .take(most + 1)
             .read_to_end(&mut contents)
             .map_err(|_| "This isn't a plugin package.")?;
-        if contents.len() as u64 > MAX_FILE_BYTES {
-            return Err(format!("{name} is larger than 256 KB."));
+        if contents.len() as u64 > most {
+            return Err(format!("{name} is larger than {} KB.", most / 1024));
         }
         raw.insert(name, contents);
     }
@@ -192,6 +247,7 @@ pub fn read(bytes: &[u8], trusted: &[String], allow_unsigned: bool) -> Result<Pa
         Some(json) => serde_json::from_slice(json).map_err(|error| format!("plugin.json can't be read: {error}"))?,
         None => return Err("The package has no plugin.json.".into()),
     };
+    let code = raw.remove("plugin.wasm");
     let mut files = BTreeMap::new();
     for (name, contents) in raw {
         if name == "plugin.json" {
@@ -200,11 +256,15 @@ pub fn read(bytes: &[u8], trusted: &[String], allow_unsigned: bool) -> Result<Pa
         let text = String::from_utf8(contents).map_err(|_| format!("{name} isn't UTF-8 text."))?;
         files.insert(name, text);
     }
-    check(&manifest, &files)?;
+    check(&manifest, &files, code.is_some())?;
+    if let Some(code) = &code {
+        crate::runtime::compile(code)?;
+    }
 
     Ok(Package {
         manifest,
         files,
+        code,
         digest: hex(&Sha256::digest(listing.as_bytes())),
         signed_by,
     })
@@ -261,6 +321,19 @@ pub fn pack(files: &BTreeMap<String, Vec<u8>>, secret: Option<&str>) -> Result<V
     Ok(archive.finish().map_err(|error| error.to_string())?.into_inner())
 }
 
+/// A plugin's code as a component: what `cargo build --target wasm32-unknown-unknown` makes with
+/// the SDK is a core module carrying its interface, which this wraps; a component stays as it is.
+pub fn componentize(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
+    const CORE_MODULE: [u8; 8] = [0, b'a', b's', b'm', 1, 0, 0, 0];
+    if !bytes.starts_with(&CORE_MODULE) {
+        return Ok(bytes);
+    }
+    wit_component::ComponentEncoder::default()
+        .module(&bytes)
+        .and_then(|encoder| encoder.validate(true).encode())
+        .map_err(|error| format!("it can't be made into a component: {error:#}"))
+}
+
 /// The key a package says it's signed with, unchecked.
 pub fn signer(bytes: &[u8]) -> Option<String> {
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).ok()?;
@@ -303,7 +376,7 @@ fn is_allowed_path(name: &str) -> bool {
                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
     };
     match name.split('/').collect::<Vec<_>>().as_slice() {
-        ["plugin.json"] | ["signature.json"] => true,
+        ["plugin.json"] | ["signature.json"] | ["plugin.wasm"] => true,
         ["blocks", file] => file.strip_suffix(".html").is_some_and(simple),
         ["lang", file] => file.strip_suffix(".json").is_some_and(is_locale),
         _ => false,
@@ -326,7 +399,7 @@ fn is_name(text: &str, most: usize) -> bool {
 }
 
 /// Everything a manifest declares, checked against the core and the installed modules.
-pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>) -> Result<(), String> {
+pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>, has_code: bool) -> Result<(), String> {
     let id = manifest.id.as_str();
     let valid_id = (2..=40).contains(&id.len())
         && id.starts_with(|c: char| c.is_ascii_lowercase())
@@ -372,6 +445,13 @@ pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>) -> Result<()
     let running = semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("the CMS has a semantic version");
     if !range.matches(&running) {
         return Err(format!("The plugin needs CMS {}; this is {running}.", manifest.cms));
+    }
+
+    match (&manifest.code, has_code) {
+        (Some(code), true) => check_code(manifest, code)?,
+        (None, false) => {}
+        (Some(_), false) => return Err("plugin.json describes code, but the package has no plugin.wasm.".into()),
+        (None, true) => return Err("The package has plugin.wasm, but plugin.json has no \"code\" for it.".into()),
     }
 
     if manifest.permissions.len() > 20 {
@@ -439,6 +519,8 @@ pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>) -> Result<()
             Some(template) => {
                 crate::template::check(template).map_err(|message| format!("blocks/{kind}.html: {message}"))?
             }
+            // Its code renders it.
+            None if has_code => {}
             None => return Err(format!("Block \"{kind}\" has no template, blocks/{kind}.html.")),
         }
     }
@@ -513,6 +595,72 @@ pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>) -> Result<()
         }
     }
 
+    Ok(())
+}
+
+fn check_code(manifest: &Manifest, code: &CodeDef) -> Result<(), String> {
+    if let Some(unknown) = code
+        .capabilities
+        .iter()
+        .find(|capability| !CAPABILITIES.contains(&capability.as_str()))
+    {
+        return Err(format!(
+            "\"{unknown}\" isn't a capability: use {}.",
+            CAPABILITIES.join(", ")
+        ));
+    }
+    let asks_http = code.capabilities.iter().any(|capability| capability == "http");
+    if asks_http == code.hosts.is_empty() {
+        return Err("The http capability needs the hosts it may reach, and hosts need the http capability.".into());
+    }
+    if code.hosts.len() > 10 {
+        return Err("A plugin can reach at most 10 hosts.".into());
+    }
+    for host in &code.hosts {
+        let valid = (1..=253).contains(&host.len())
+            && host.contains('.')
+            && host.split('.').all(|label| {
+                !label.is_empty()
+                    && label
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            })
+            && url::Url::parse(&format!("https://{host}/"))
+                .is_ok_and(|url| cms_kernel::support::public_urls::check_host(&url).is_ok());
+        if !valid {
+            return Err(format!("\"{host}\" isn't a public host name, such as api.example.com."));
+        }
+    }
+    if let Some(name) = code
+        .schedule
+        .iter()
+        .find(|name| !matches!(name.as_str(), "hourly" | "daily"))
+    {
+        return Err(format!("\"{name}\" isn't a schedule: use hourly or daily."));
+    }
+    if code.tools.len() > 10 {
+        return Err("A plugin can offer at most 10 tools.".into());
+    }
+    for (index, tool) in code.tools.iter().enumerate() {
+        let valid = (1..=40).contains(&tool.name.len())
+            && tool.name.starts_with(|c: char| c.is_ascii_lowercase())
+            && tool
+                .name
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+            && !code.tools[..index].iter().any(|other| other.name == tool.name)
+            && is_name(&tool.description, 500)
+            && tool.input.as_ref().is_none_or(serde_json::Value::is_object)
+            && tool.permission.as_ref().is_none_or(|key| {
+                manifest.permissions.iter().any(|own| own.key == *key) || Permission::from_key(key).is_some()
+            });
+        if !valid {
+            return Err(format!(
+                "Tool \"{}\" needs a unique lowercase name, a description, an object schema and a permission that exists.",
+                tool.name
+            ));
+        }
+    }
     Ok(())
 }
 

@@ -25,6 +25,8 @@ Server rendering and hydration, a server-set title and description (`head::merge
 
 [modules/plugins/examples/opening-notice](../modules/plugins/examples/opening-notice) is a complete [plugin](features/plugins.md): a block with a template, two settings, a permission, a sidebar link and Japanese labels. `cargo run -- plugins:pack modules/plugins/examples/opening-notice` packs it; the plugins module's tests pack, install and render it.
 
+[modules/plugins/examples/countdown](../modules/plugins/examples/countdown) is a plugin with code, in Rust with the `cms-plugin` SDK: a block that counts the days to a date, a check for countdowns whose date has passed, `/plugins/countdown/days?date=…`, a `days_until` AI tool and a daily run that keeps a record. The tests build it to WebAssembly, pack, install and run every part ([how to build it](features/plugins.md#plugins-with-code)).
+
 ## Removing them
 
 `npm run module:remove examples`, then delete `modules/examples` if you won't want it back. They store nothing outside the cache.

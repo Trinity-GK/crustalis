@@ -14,7 +14,7 @@ use crate::{INSTALL, PluginsConfig, package};
 #[laravel::input]
 #[validate(authenticated)]
 pub struct NewPackage {
-    #[validate(required, max_kilobytes(2048))]
+    #[validate(required, max_kilobytes(5120))]
     file: UploadedFile,
 }
 

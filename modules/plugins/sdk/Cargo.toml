@@ -1,0 +1,16 @@
+[package]
+name = "cms-plugin"
+description = "Write plugins for the CMS in Rust: blocks, content checks, pages, AI tools and scheduled runs, compiled to WebAssembly and installed from Admin → Plugins."
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+publish = false
+
+[dependencies]
+serde = "1"
+serde_json = "1"
+wit-bindgen = "0.57"
+
+# Its own workspace: plugins are built for wasm32-unknown-unknown, apart from the CMS.
+[workspace]

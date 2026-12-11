@@ -128,6 +128,14 @@ schedules, routes under `/plugins/{id}/`, MCP tools, admin screens described as 
 records the CMS can export and delete. Each plugin gets only the access the admin approved, a time and
 memory budget per call, and fails without breaking the page.
 
+- **Done:** the interface (`cms:plugin@1.0.0`), Wasmtime with a fuel, time and memory budget per call,
+  the Rust SDK and an example, blocks, content checks, routes, AI tools, hourly and daily runs, records,
+  reading content and HTTPS requests to declared hosts, each approved in the admin
+  ([guide](features/plugins.md#plugins-with-code)).
+- **Next:** admin screens and dashboard cards as JSON, page sections, events, page fields, writing
+  content through the editing rules, a template repository, and records tied to a user for data
+  export and deletion.
+
 **Done when:** a third-party plugin built from the template is installed from a file, asks for and
 gets its capabilities, and its block, admin screen and scheduled job work on every server.
 

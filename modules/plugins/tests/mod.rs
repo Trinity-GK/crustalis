@@ -390,3 +390,241 @@ async fn plugins_8_the_example_plugin_packs_installs_and_renders(app: Applicatio
 
     Ok(())
 }
+
+/// Builds a plugin crate in this repository to WebAssembly and returns the file it made. Needs the
+/// target: `rustup target add wasm32-unknown-unknown`.
+fn build_plugin(folder: &str, name: &str) -> std::path::PathBuf {
+    let target = format!("{}/target/plugin-examples", app::ROOT);
+    let status = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+        .args(["build", "--release", "--quiet", "--target", "wasm32-unknown-unknown", "--target-dir", &target])
+        .current_dir(format!("{}/{folder}", app::ROOT))
+        .env_remove("CARGO_TARGET_DIR")
+        .env(
+            "CARGO_BUILD_BUILD_DIR",
+            std::env::var("CARGO_BUILD_BUILD_DIR").unwrap_or_else(|_| format!("{target}/build")),
+        )
+        .status()
+        .expect("cargo runs");
+    assert!(
+        status.success(),
+        "{folder} didn't build; is the target installed (rustup target add wasm32-unknown-unknown)?"
+    );
+    std::path::PathBuf::from(format!("{target}/wasm32-unknown-unknown/release/{name}.wasm"))
+}
+
+async fn install_unsigned(app: &Application, user: &User, bytes: Vec<u8>, key: &str) -> laravel::Result<Plugin> {
+    app.post("/admin/plugins")
+        .acting_as(user)
+        .attach("file", Attachment::from_data(bytes, "plugin.cmsplugin"))
+        .await
+        .assert_redirect();
+    Ok(Plugin::query().filter(Plugin::key.eq(key)).first().await?.expect("installed"))
+}
+
+async fn switch_on(app: &Application, user: &User, plugin: &Plugin) {
+    app.put(format!("/admin/plugins/{}/site", plugin.id))
+        .acting_as(user)
+        .json(json!({ "enabled": true }))
+        .await
+        .assert_redirect();
+}
+
+/// The example with code packs, installs and runs everywhere it hooks in.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule(app: Application) -> laravel::Result<()> {
+    let wasm = build_plugin("modules/plugins/examples/countdown", "countdown");
+    let folder = format!("{}/modules/plugins/examples/countdown", app::ROOT).replace('\\', "/");
+    let output = std::env::temp_dir().join(format!("countdown-{}.cmsplugin", std::process::id()));
+    let output_arg = output.display().to_string().replace('\\', "/");
+    let code_arg = wasm.display().to_string().replace('\\', "/");
+    app.command(&format!("plugins:pack {folder} --output={output_arg} --code={code_arg}"))
+        .await
+        .assert_successful();
+    let bytes = std::fs::read(&output)?;
+    let _ = std::fs::remove_file(&output);
+
+    let admin = admin().await?;
+    let plugin = install_unsigned(&app, &admin, bytes, "countdown").await?;
+    app.get(format!("/admin/plugins/{}", plugin.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("plugin.code.capabilities", json!(["records"]))
+        .equals("plugin.code.routes", "/plugins/countdown/")
+        .equals("plugin.code.schedule", json!(["daily"]))
+        .equals("plugin.code.tools.0.key", "days_until");
+    switch_on(&app, &admin, &plugin).await;
+
+    create!(Page::factory().published() {
+        title: "Launch",
+        slug: "launch",
+        body: "```countdown\ntitle: The launch\ndate: 2999-01-01\n```\n\n```countdown\ntitle: Last year\ndate: 2000-01-01\n```",
+    })
+    .await?;
+    app.get("/pages/launch")
+        .await
+        .assert_inertia()
+        .satisfies("bodyHtml", |html: String| {
+            html.contains(r#"<h2 class="cms-block-title">The launch</h2>"#)
+                && html.contains(" days to go</p>")
+                && html.contains("It's here!</p>")
+        });
+
+    let problems = app::support::content_checks::run(app::support::content_checks::Draft {
+        title: "Sale".into(),
+        body: "```countdown\ntitle: Soon\n```\n\n```countdown\ndate: 2000-01-01\n```".into(),
+        ..Default::default()
+    })
+    .await?;
+    let rules: Vec<&str> = problems.iter().map(|problem| problem.rule.as_str()).collect();
+    assert!(rules.contains(&"countdown.no-date"), "{rules:?}");
+    assert!(rules.contains(&"countdown.past"), "{rules:?}");
+
+    app.get("/plugins/countdown/days?date=2000-01-01")
+        .await
+        .assert_ok()
+        .assert_header("content-type", "application/json; charset=utf-8")
+        .assert_json_path("date", "2000-01-01");
+    app.get("/plugins/countdown/days?date=soon").await.assert_status(422);
+
+    let config = laravel::config();
+    let answer = app::tools::call(
+        &admin,
+        &config,
+        true,
+        "plugins_call",
+        json!({ "key": "countdown", "tool": "days_until", "arguments": { "date": "2999-01-01" } }),
+    )
+    .await
+    .unwrap();
+    assert!(answer["days"].as_i64().unwrap() > 300_000);
+
+    app.command("plugins:schedule daily").await.assert_successful();
+    let records = app::modules::plugins::models::PluginRecord::query()
+        .filter(app::modules::plugins::models::PluginRecord::plugin_id.eq(plugin.id))
+        .count()
+        .await?;
+    assert_eq!(records, 1);
+
+    // Removing it takes its code and data with it.
+    app.delete(format!("/admin/plugins/{}", plugin.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+    assert_eq!(app::modules::plugins::models::PluginRecord::query().count().await?, 0);
+    assert_eq!(app::modules::plugins::models::PluginCode::query().count().await?, 0);
+    app.get("/plugins/countdown/days?date=2000-01-01").await.assert_not_found();
+
+    Ok(())
+}
+
+fn greedy_manifest(capabilities: &[&str]) -> serde_json::Value {
+    json!({
+        "id": "greedy",
+        "name": "Greedy",
+        "version": "1.0.0",
+        "cms": ">=1.5, <2",
+        "blocks": [{ "kind": "greedy", "label": "Greedy" }],
+        "code": {
+            "capabilities": capabilities,
+            "hosts": if capabilities.contains(&"http") { json!(["api.example.com"]) } else { json!([]) },
+            "routes": true
+        }
+    })
+}
+
+fn greedy_package(manifest: &serde_json::Value) -> Vec<u8> {
+    let wasm = std::fs::read(build_plugin("modules/plugins/tests/greedy", "greedy")).unwrap();
+    let files = BTreeMap::from([
+        ("plugin.json".to_owned(), manifest.to_string().into_bytes()),
+        ("plugin.wasm".to_owned(), package::componentize(wasm).unwrap()),
+    ]);
+    package::pack(&files, None).unwrap()
+}
+
+/// A plugin that loops, hoards memory, reaches past its capabilities or answers with HTML is
+/// stopped, and the page around it still renders.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_10_plugin_code_stays_inside_its_limits(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let plugin = install_unsigned(&app, &admin, greedy_package(&greedy_manifest(&["http"])), "greedy").await?;
+    app.get("/plugins/greedy/").await.assert_not_found();
+    switch_on(&app, &admin, &plugin).await;
+
+    create!(Page::factory().published() {
+        title: "Greedy",
+        slug: "greedy",
+        body: "Before.\n\n```greedy\nforever\n```\n\n```greedy\nhello\n```\n\nAfter.",
+    })
+    .await?;
+    app.get("/pages/greedy")
+        .await
+        .assert_inertia()
+        .satisfies("bodyHtml", |html: String| {
+            html.contains("Before.") && html.contains("<p>Fine: hello</p>") && html.contains("After.") && !html.contains("<script")
+        });
+
+    app.get("/plugins/greedy/memory").await.assert_status(503);
+    app.get("/plugins/greedy/records")
+        .await
+        .assert_status(403)
+        .assert_see("records capability");
+    app.get("/plugins/greedy/fetch")
+        .await
+        .assert_status(403)
+        .assert_see("isn't a host the plugin may reach");
+    app.get("/plugins/greedy/html").await.assert_status(502);
+    app.get("/plugins/greedy/headers")
+        .header("cookie", "secret=1")
+        .header("authorization", "Bearer secret")
+        .await
+        .assert_ok()
+        .assert_dont_see("secret");
+
+    // An update asking for more is off until someone switches it on again.
+    app.post("/admin/plugins")
+        .acting_as(&admin)
+        .attach(
+            "file",
+            Attachment::from_data(greedy_package(&greedy_manifest(&["http", "records"])), "greedy.cmsplugin"),
+        )
+        .await
+        .assert_redirect();
+    app.get("/plugins/greedy/").await.assert_not_found();
+
+    Ok(())
+}
+
+/// Code and its description come together, and the code must be a component of the interface.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_11_code_is_checked_before_its_installed(app: Application) -> laravel::Result<()> {
+    let wasm = package::componentize(std::fs::read(build_plugin("modules/plugins/tests/greedy", "greedy"))?).unwrap();
+    let refused = |manifest: serde_json::Value, wasm: Option<Vec<u8>>| {
+        let mut files = BTreeMap::from([("plugin.json".to_owned(), manifest.to_string().into_bytes())]);
+        if let Some(wasm) = wasm {
+            files.insert("plugin.wasm".to_owned(), wasm);
+        }
+        package::read(&package::pack(&files, None).unwrap(), &[], true).unwrap_err()
+    };
+
+    let mut no_code = greedy_manifest(&[]);
+    no_code.as_object_mut().unwrap().remove("code");
+    assert!(refused(no_code, Some(wasm.clone())).contains("no \"code\""));
+    assert!(refused(greedy_manifest(&[]), None).contains("no plugin.wasm"));
+    let garbage = refused(greedy_manifest(&[]), Some(b"\0asm\x0d\0\x01\0nonsense".to_vec()));
+    assert!(garbage.contains("isn't a WebAssembly component"), "{garbage}");
+    assert!(refused(greedy_manifest(&["files"]), Some(wasm.clone())).contains("isn't a capability"));
+
+    let mut private_host = greedy_manifest(&["http"]);
+    private_host["code"]["hosts"] = json!(["db.internal"]);
+    assert!(refused(private_host, Some(wasm.clone())).contains("public host"));
+    let mut no_hosts = greedy_manifest(&["http"]);
+    no_hosts["code"]["hosts"] = json!([]);
+    assert!(refused(no_hosts, Some(wasm.clone())).contains("needs the hosts"));
+    let mut bad_tool = greedy_manifest(&[]);
+    bad_tool["code"]["tools"] = json!([{ "name": "Run!", "description": "x" }]);
+    assert!(refused(bad_tool, Some(wasm)).contains("Tool"));
+
+    let _ = app;
+    Ok(())
+}

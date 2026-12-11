@@ -56,7 +56,7 @@ pub struct Block {
 
 /// Whether a fence named `kind` is a block: a core one or one an installed module adds.
 pub fn is_block(kind: &str) -> bool {
-    KINDS.contains(&kind) || crate::modules::block(kind).is_some() || crate::modules::block_now(kind, "").is_some()
+    KINDS.contains(&kind) || crate::modules::block(kind).is_some() || crate::modules::is_block_now(kind)
 }
 
 /// The block's HTML, or `None` for a fence that isn't a block (an ordinary code sample).

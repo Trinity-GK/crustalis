@@ -17,7 +17,7 @@ use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::{content_cache, sites};
 
-use crate::models::{Plugin, PluginSite};
+use crate::models::{Plugin, PluginCode, PluginRecord, PluginSite};
 use crate::package::Package;
 use crate::registry::{self, Loaded};
 
@@ -43,6 +43,22 @@ pub struct PluginSummary {
     pub links: Vec<Labelled>,
     pub origins: Vec<String>,
     pub languages: Vec<String>,
+    /// What its code does and may use, when it has code.
+    pub code: Option<CodeSummary>,
+}
+
+/// A plugin's code, for staff to review: what it may use and where it runs.
+#[derive(Debug, Serialize, TS)]
+#[ts(export, rename = "PluginCode")]
+pub struct CodeSummary {
+    /// `records`, `content` and `http`.
+    pub capabilities: Vec<String>,
+    pub hosts: Vec<String>,
+    /// Where its pages answer, such as `/plugins/reading-time/`, when it has any.
+    pub routes: Option<String>,
+    pub checks: bool,
+    pub schedule: Vec<String>,
+    pub tools: Vec<Labelled>,
 }
 
 #[derive(Debug, Serialize, TS)]
@@ -109,6 +125,21 @@ pub fn summary(row: &Plugin, plugin: &Loaded) -> PluginSummary {
             .cloned()
             .collect(),
         languages,
+        code: manifest.code.as_ref().map(|code| CodeSummary {
+            capabilities: code.capabilities.clone(),
+            hosts: code.hosts.clone(),
+            routes: code.routes.then(|| format!("/plugins/{}/", manifest.id)),
+            checks: code.checks,
+            schedule: code.schedule.clone(),
+            tools: code
+                .tools
+                .iter()
+                .map(|tool| Labelled {
+                    key: tool.name.clone(),
+                    label: registry::translate(plugin, &tool.description),
+                })
+                .collect(),
+        }),
     }
 }
 
@@ -160,6 +191,7 @@ pub async fn install(user: &User, package: Package) -> laravel::Result<Installed
             signed_by: package.signed_by.clone(),
         })
         .await?;
+        store_code(row.id, &package).await?;
         Entry::new(
             "plugin.installed",
             format!("Installed the plugin {} {}", manifest.name, manifest.version),
@@ -185,6 +217,7 @@ pub async fn install(user: &User, package: Package) -> laravel::Result<Installed
         signed_by: package.signed_by.clone(),
     })
     .await?;
+    store_code(row.id, &package).await?;
     if asks_more {
         PluginSite::query()
             .filter(PluginSite::plugin_id.eq(row.id))
@@ -214,7 +247,36 @@ pub async fn install(user: &User, package: Package) -> laravel::Result<Installed
     })
 }
 
-/// Whether `after` adds a permission, sidebar link or origin `before` didn't have.
+/// Keeps the package's code, replacing what an earlier version had, or drops it.
+async fn store_code(plugin_id: u64, package: &Package) -> laravel::Result<()> {
+    let stored = PluginCode::query()
+        .filter(PluginCode::plugin_id.eq(plugin_id))
+        .first()
+        .await?;
+    match (stored, &package.code) {
+        (Some(mut stored), Some(code)) => {
+            update!(stored {
+                digest: &package.digest,
+                code: code.as_slice(),
+            })
+            .await?;
+        }
+        (None, Some(code)) => {
+            create!(PluginCode {
+                plugin_id,
+                digest: &package.digest,
+                code: code.as_slice(),
+            })
+            .await?;
+        }
+        (Some(stored), None) => stored.delete().await?,
+        (None, None) => {}
+    }
+    Ok(())
+}
+
+/// Whether `after` adds a permission, sidebar link, origin or anything its code may do that
+/// `before` didn't have.
 fn asks_more(before: &crate::package::Manifest, after: &crate::package::Manifest) -> bool {
     let new_permission = after
         .permissions
@@ -233,7 +295,25 @@ fn asks_more(before: &crate::package::Manifest, after: &crate::package::Manifest
             .collect()
     };
     let old_origins = origins(before);
-    new_permission || new_link || origins(after).iter().any(|origin| !old_origins.contains(origin))
+    let old_code = before.code.clone().unwrap_or_default();
+    let code_asks_more = after.code.as_ref().is_some_and(|code| {
+        before.code.is_none()
+            || code
+                .capabilities
+                .iter()
+                .any(|capability| !old_code.capabilities.contains(capability))
+            || code.hosts.iter().any(|host| !old_code.hosts.contains(host))
+            || code.routes && !old_code.routes
+            || code.checks && !old_code.checks
+            || code.schedule.iter().any(|name| !old_code.schedule.contains(name))
+            || code.tools.iter().any(|tool| {
+                !old_code
+                    .tools
+                    .iter()
+                    .any(|old| old.name == tool.name && old.permission == tool.permission)
+            })
+    });
+    new_permission || new_link || code_asks_more || origins(after).iter().any(|origin| !old_origins.contains(origin))
 }
 
 /// Removes a plugin from every site, with its settings.
@@ -242,6 +322,14 @@ pub async fn remove(user: &User, row: Plugin) -> laravel::Result<()> {
     let (id, name) = (row.id, row.name.clone());
     PluginSite::query()
         .filter(PluginSite::plugin_id.eq(id))
+        .delete()
+        .await?;
+    PluginCode::query()
+        .filter(PluginCode::plugin_id.eq(id))
+        .delete()
+        .await?;
+    PluginRecord::query()
+        .filter(PluginRecord::plugin_id.eq(id))
         .delete()
         .await?;
     row.delete().await?;

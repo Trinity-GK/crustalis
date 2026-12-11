@@ -55,7 +55,7 @@ Modules add their own, offered only while the module is switched on:
 | menus | `menus_get`, `menus_add_item`, `menus_remove_item` |
 | newsletter | `newsletter_overview`, `newsletter_campaign_draft` |
 | notifications | `notifications_list`, `notifications_mark_read` (your own) |
-| plugins | `plugins_list`, `plugins_switch`, `plugins_configure` |
+| plugins | `plugins_list`, `plugins_switch`, `plugins_configure`, `plugins_call` (a plugin's own tools) |
 | previews | `preview_link_create` |
 | redirects | `redirects_list`, `redirects_create`, `redirects_delete`, `redirects_not_found` |
 | webhooks | `webhooks_list` |

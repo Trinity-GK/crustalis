@@ -14,8 +14,9 @@ use cms_kernel::modules::Setting;
 use cms_kernel::modules::settings::Kind;
 use cms_kernel::support::{i18n, sites};
 
-use crate::models::{Plugin, PluginSite};
+use crate::models::{Plugin, PluginCode, PluginSite};
 use crate::package::{Manifest, SettingDef};
+use crate::runtime::{Caller, Code};
 
 /// How often a process looks for plugins switched on, off or changed elsewhere.
 pub const POLL_SECONDS: u64 = 5;
@@ -31,6 +32,8 @@ pub struct Loaded {
     pub blocks: HashMap<String, String>,
     /// Translations by locale, then by English text.
     pub translations: HashMap<String, HashMap<String, String>>,
+    /// Its `plugin.wasm`, compiled.
+    pub code: Option<Code>,
 }
 
 impl Loaded {
@@ -55,6 +58,25 @@ impl Loaded {
     pub fn translate(&self, locale: &str, text: &str) -> Option<&str> {
         self.translations.get(locale)?.get(text).map(String::as_str)
     }
+
+    /// Who its code runs as on a site with these settings.
+    fn caller(&self, values: &BTreeMap<&'static str, String>) -> Arc<Caller> {
+        let code = self.manifest.code.clone().unwrap_or_default();
+        Arc::new(Caller {
+            plugin_id: self.id,
+            key: self.manifest.id.clone(),
+            capabilities: code.capabilities,
+            hosts: code.hosts,
+            settings: self
+                .settings
+                .iter()
+                .map(|setting| {
+                    let stored = values.get(setting.key).map_or(setting.default, String::as_str);
+                    (setting.key.to_owned(), as_json(setting, stored))
+                })
+                .collect(),
+        })
+    }
 }
 
 /// A stored setting value as the JSON its form sends.
@@ -71,6 +93,18 @@ pub fn as_json(setting: &Setting, stored: &str) -> Value {
 pub struct Active {
     pub plugin: Arc<Loaded>,
     pub values: Arc<BTreeMap<&'static str, String>>,
+    /// Who its code runs as here.
+    pub caller: Arc<Caller>,
+}
+
+/// The plugins switched on for a site, from any site (the scheduler runs them for each).
+pub fn on(site: u64) -> Vec<Active> {
+    state().active.get(&site).cloned().unwrap_or_default()
+}
+
+/// Every site where a plugin is on.
+pub fn sites() -> Vec<u64> {
+    state().active.keys().copied().collect()
 }
 
 #[derive(Default)]
@@ -117,7 +151,25 @@ pub async fn load() -> laravel::Result<()> {
 
     let mut state = State::default();
     for row in &rows {
-        match build(row) {
+        let plugin = match built(row) {
+            Some(plugin) => Some(plugin),
+            None => {
+                let code = match PluginCode::query()
+                    .filter(PluginCode::plugin_id.eq(row.id) & PluginCode::digest.eq(&row.digest))
+                    .first()
+                    .await?
+                {
+                    // Compiling takes a while; off the request threads.
+                    Some(stored) => tokio::task::spawn_blocking(move || crate::runtime::compile(&stored.code))
+                        .await
+                        .ok()
+                        .and_then(Result::ok),
+                    None => None,
+                };
+                build(row, code)
+            }
+        };
+        match plugin {
             Some(plugin) => state.plugins.push(plugin),
             None => tracing::warn!(plugin = row.key, "an installed plugin couldn't be read; skipped"),
         }
@@ -127,6 +179,7 @@ pub async fn load() -> laravel::Result<()> {
             let values = Arc::new(plugin.values(site.settings.as_deref()));
             state.active.entry(site.site_id).or_default().push(Active {
                 plugin: plugin.clone(),
+                caller: plugin.caller(&values),
                 values,
             });
         }
@@ -155,17 +208,23 @@ pub fn keep_loaded() {
     });
 }
 
+type Built = HashMap<(u64, String), Arc<Loaded>>;
+static BUILT: LazyLock<Mutex<Built>> = LazyLock::new(Default::default);
+
+/// A package built before, by its digest.
+fn built(row: &Plugin) -> Option<Arc<Loaded>> {
+    let built = BUILT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    built.get(&(row.id, row.digest.clone())).cloned()
+}
+
 /// Built once per package (by digest): the strings are leaked so settings and permissions are
 /// `'static` like a module's, and an unchanged package is never built twice.
-fn build(row: &Plugin) -> Option<Arc<Loaded>> {
-    type Built = HashMap<(u64, String), Arc<Loaded>>;
-    static BUILT: LazyLock<Mutex<Built>> = LazyLock::new(Default::default);
-    let mut built = BUILT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some(plugin) = built.get(&(row.id, row.digest.clone())) {
-        return Some(plugin.clone());
-    }
-
+fn build(row: &Plugin, code: Option<Code>) -> Option<Arc<Loaded>> {
     let manifest: Manifest = serde_json::from_str(&row.manifest).ok()?;
+    // A plugin whose code is missing or doesn't compile here isn't loaded at all.
+    if manifest.code.is_some() != code.is_some() {
+        return None;
+    }
     let files: BTreeMap<String, String> = serde_json::from_str(&row.files).ok()?;
     let settings: Vec<Setting> = manifest.settings.iter().map(setting).collect::<Result<_, _>>().ok()?;
     let permissions = manifest
@@ -198,7 +257,9 @@ fn build(row: &Plugin) -> Option<Arc<Loaded>> {
         permissions,
         blocks,
         translations,
+        code,
     });
+    let mut built = BUILT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     built.insert((row.id, row.digest.clone()), plugin.clone());
     Some(plugin)
 }

@@ -40,7 +40,7 @@ function upload(): void {
                     accept=".cmsplugin,.zip"
                     icon="i-lucide-package-plus"
                     :label="t('Drop a plugin package here or click to choose')"
-                    :description="t('A .cmsplugin file, up to 2 MB. Uploading a newer version updates the plugin.')"
+                    :description="t('A .cmsplugin file, up to 5 MB. Uploading a newer version updates the plugin.')"
                     class="w-full"
                 />
             </UFormField>
@@ -80,11 +80,14 @@ function upload(): void {
                     </ULink>
                     <p class="text-xs text-muted">{{ plugin.key }} · {{ plugin.version }}</p>
                 </div>
-                <UBadge
-                    :color="plugin.enabled ? 'success' : 'neutral'"
-                    variant="subtle"
-                    :label="plugin.enabled ? t('On for this site') : t('Off')"
-                />
+                <div class="flex shrink-0 gap-1">
+                    <UBadge v-if="plugin.code" color="info" variant="subtle" icon="i-lucide-cpu" :label="t('Code')" />
+                    <UBadge
+                        :color="plugin.enabled ? 'success' : 'neutral'"
+                        variant="subtle"
+                        :label="plugin.enabled ? t('On for this site') : t('Off')"
+                    />
+                </div>
             </div>
             <p v-if="plugin.description" class="mt-2 text-sm">{{ plugin.description }}</p>
             <p class="mt-2 text-xs text-muted">

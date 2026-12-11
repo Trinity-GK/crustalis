@@ -10,7 +10,7 @@
         "Plugin switched on for this site.": "このサイトでプラグインを有効にしました。",
         "Plugin switched off for this site.": "このサイトでプラグインを無効にしました。",
         "No installed plugin has this key.": "このキーのプラグインはインストールされていません。",
-        "The package is larger than 2 MB.": "パッケージが 2 MB を超えています。",
+        "The package is larger than 5 MB.": "パッケージが 5 MB を超えています。",
         "This isn't a plugin package.": "プラグインのパッケージではありません。",
         "The package has too many files.": "パッケージのファイルが多すぎます。",
         "The package isn't signed. Only signed plugins can be installed.": "パッケージに署名がありません。署名されたプラグインだけをインストールできます。",
@@ -28,6 +28,16 @@
         "A plugin can have at most 30 settings.": "プラグインの設定は 30 個までです。",
         "A plugin can add at most 20 blocks.": "プラグインが追加できるブロックは 20 個までです。",
         "A plugin can add at most 10 sidebar links.": "プラグインが追加できるサイドバーのリンクは 10 個までです。",
-        "A plugin can allow at most 20 origins.": "プラグインが許可できるオリジンは 20 個までです。"
+        "A plugin can allow at most 20 origins.": "プラグインが許可できるオリジンは 20 個までです。",
+        "The http capability needs the hosts it may reach, and hosts need the http capability.": "http の権限には接続先のホストが必要で、ホストには http の権限が必要です。",
+        "A plugin can reach at most 10 hosts.": "プラグインが接続できるホストは 10 個までです。",
+        "A plugin can offer at most 10 tools.": "プラグインが提供できるツールは 10 個までです。",
+        "plugin.json describes code, but the package has no plugin.wasm.": "plugin.json にコードの記述がありますが、パッケージに plugin.wasm がありません。",
+        "The package has plugin.wasm, but plugin.json has no \"code\" for it.": "パッケージに plugin.wasm がありますが、plugin.json に \"code\" がありません。",
+        "plugin.wasm isn't a WebAssembly component.": "plugin.wasm は WebAssembly コンポーネントではありません。",
+        "The plugin couldn't answer.": "プラグインが応答できませんでした。",
+        "No plugin with this key is on for this site.": "このキーのプラグインはこのサイトで有効になっていません。",
+        "The plugin has no tool with this name.": "プラグインにこの名前のツールはありません。",
+        "The plugin has no code.": "プラグインにコードがありません。"
     }
 }

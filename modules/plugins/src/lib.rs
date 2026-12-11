@@ -1,6 +1,8 @@
 //! Plugins admins install from Admin → Plugins without rebuilding the CMS: signed packages that
-//! add permissions, settings, page blocks, sidebar links, translations and allowed origins, all as
-//! data (docs/plugins.md, docs/features/plugins.md). Staff with `plugins.install` upload and
+//! add permissions, settings, page blocks, sidebar links, translations and allowed origins as
+//! data, and optionally code as a sandboxed WebAssembly component (`runtime`) for blocks, content
+//! checks, pages under `/plugins/{id}/`, AI tools and scheduled runs (docs/plugins.md,
+//! docs/features/plugins.md). Staff with `plugins.install` upload and
 //! remove them for every site; staff with `plugins.manage` switch them on for a site and fill in
 //! their settings. Off with `PLUGINS_ENABLED=false`, removed with `npm run module:remove plugins`.
 
@@ -9,12 +11,15 @@ pub mod console;
 pub mod models;
 pub mod package;
 pub mod registry;
+pub mod runtime;
+pub mod site;
 pub mod template;
 pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
 use laravel::prelude::*;
+use laravel::schedule::{self, Schedule};
 use serde_json::{Value, json};
 
 use cms_kernel::config::cms::AppRole;
@@ -23,6 +28,7 @@ use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::Permission;
 use cms_kernel::modules::{Csp, Module, SectionFuture};
 use cms_kernel::support::blocks::Fields;
+use cms_kernel::support::content_checks::{Content, Problem};
 use cms_kernel::support::i18n::Bundle;
 
 pub static MODULE: Plugins = Plugins;
@@ -87,6 +93,11 @@ impl Module for Plugins {
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            route.get("/plugins/{plugin}", site::index);
+            route.get("/plugins/{plugin}/{*path}", site::show);
+            route.post("/plugins/{plugin}/{*path}", site::store);
+        }
         if role.serves_admin() {
             route
                 .prefix("/admin/plugins")
@@ -148,15 +159,34 @@ impl Module for Plugins {
 
     fn block_now(&self, kind: &str, source: &str) -> Option<String> {
         registry::here().iter().find_map(|active| {
-            let template = active.plugin.blocks.get(kind)?;
-            Some(template::render(
-                template,
-                &BlockValues {
-                    fields: Fields::parse(source),
-                    active,
-                },
-            ))
+            if let Some(template) = active.plugin.blocks.get(kind) {
+                return Some(template::render(
+                    template,
+                    &BlockValues {
+                        fields: Fields::parse(source),
+                        active,
+                    },
+                ));
+            }
+            let declared = active.plugin.manifest.blocks.iter().any(|block| block.kind == kind);
+            let code = active.plugin.code.as_ref().filter(|_| declared)?;
+            Some(code.render_block(&active.caller, kind, source).unwrap_or_default())
         })
+    }
+
+    fn is_block_now(&self, kind: &str) -> bool {
+        registry::here()
+            .iter()
+            .any(|active| active.plugin.manifest.blocks.iter().any(|block| block.kind == kind))
+    }
+
+    fn content_checks(&self, content: &Content) -> Vec<Problem> {
+        registry::here()
+            .iter()
+            .filter(|active| active.plugin.manifest.code.as_ref().is_some_and(|code| code.checks))
+            .filter_map(|active| Some(active.plugin.code.as_ref()?.content_checks(&active.caller, content)))
+            .flatten()
+            .collect()
     }
 
     fn translations_now(&self, locale: &str, _bundle: Bundle) -> Vec<(String, String)> {
@@ -221,5 +251,20 @@ impl Module for Plugins {
                 .collect();
             Ok(Some(json!({ "links": links })))
         })
+    }
+}
+
+/// Runs the plugins that asked for `hourly` or `daily` (`plugins:schedule`).
+#[schedule::tasks]
+fn schedule(schedule: &mut Schedule, config: &Config) {
+    if !config.section::<PluginsConfig>().enabled {
+        return;
+    }
+    for (name, expression) in [("hourly", "0 * * * *"), ("daily", "30 3 * * *")] {
+        schedule
+            .command(format!("plugins:schedule {name}"))
+            .cron(expression)
+            .on_one_runner()
+            .without_overlapping();
     }
 }

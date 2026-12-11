@@ -1,0 +1,10 @@
+{
+    "Countdown": "カウントダウン",
+    "After the number of days": "日数の後に表示する文",
+    "Once the date has come": "当日以降に表示する文",
+    "Counts the days from today to a date (YYYY-MM-DD).": "今日から指定の日付（YYYY-MM-DD）までの日数を数えます。",
+    "A countdown has no date.": "日付のないカウントダウンがあります。",
+    "Add a line such as date: 2027-03-01.": "date: 2027-03-01 のような行を追加してください。",
+    "A countdown's date has passed.": "カウントダウンの日付が過ぎています。",
+    "Change the date, or remove the countdown.": "日付を変更するか、カウントダウンを削除してください。"
+}
