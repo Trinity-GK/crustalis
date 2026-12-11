@@ -7,7 +7,7 @@ Email templates written in MJML, with versions, a preview and the site's email s
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.6.0, <2.0.0` |
+| CMS | `>=1.7.0, <2.0.0` |
 | Guide | [Email templates](../features/email.md) |
 | In the presets | `site` |
 
