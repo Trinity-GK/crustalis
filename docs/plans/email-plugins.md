@@ -1,7 +1,8 @@
 # Plan: email campaigns, automated email and MJML templates
 
-Status: **proposal**, nothing built yet. This page plans three email features and decides where each one
-runs: in a WebAssembly plugin, in a compiled module, or in both. It ends with open questions. The
+Status: **agreed plan**, nothing built yet. This page plans three email features and decides where each one
+runs: in a WebAssembly plugin, in a compiled module, or in both. It ends with the
+[decisions](#decisions) on the questions it raised and the [options admins get](#admin-options). The
 plugin design is in [plugins.md](../plugins.md), what plugins can do today is in
 [features/plugins.md](../features/plugins.md), and the release order is in the [roadmap](../roadmap.md).
 
@@ -15,8 +16,13 @@ plugin design is in [plugins.md](../plugins.md), what plugins can do today is in
 
 Everything that touches consent, the address list or the provider sits in the `email` module and
 the `newsletter` module. Plugins send through the host, which checks suppressions, adds unsubscribe
-links, counts sends and enforces limits. A plugin never gets a list of addresses and never sends to
-an address it typed itself.
+links, counts sends and enforces limits. A plugin never gets a list of addresses, and sends to an
+address of its own choosing only if an admin approves the separate `mail-anyone` capability for it.
+
+**Admins choose.** Where there's more than one reasonable way to do something (tracking, member
+opt-in, the look of every email, how much of core mail is editable, bounce handling, the MJML
+compiler), the plan picks a safe default and makes the rest a setting, per site, under
+**Admin → Email → Settings** ([Admin options](#admin-options)). Each change is in the audit log.
 
 ## What exists today
 
@@ -57,6 +63,11 @@ MJML, not in plugin code:
 A plugin that wants to compile MJML itself can still bundle `mrml` (it builds for WebAssembly), but
 nothing in this plan needs that.
 
+`mrml` covers most of MJML 4 but not every component. With it, a component it doesn't support is
+refused on save with a clear error naming the component. An admin who needs full MJML can switch
+the compiler to the official MJML API under Settings, with its application id and secret; the
+settings page then says that template sources are sent to that service when saved.
+
 ### How a template works
 
 - A **template** has a key (`welcome`, `campaign-default`), a name, a **kind** (`marketing` or
@@ -74,7 +85,13 @@ nothing in this plan needs that.
 - **Versions:** every save is a new version with who saved it and an optional note. Sends record the
   version they used. Restoring copies an old version to a new one; versions are never edited.
 - **Per site:** templates belong to a site, like everything since 1.2. Starter templates (a layout,
-  a campaign and a plain transactional one) are seeded for each site.
+  a campaign and a plain transactional one) are seeded for each site, in the starter look the admin
+  picks: **Plain**, **Newsletter** or **Announcement**.
+- **Email style:** every template gets `{{ style.* }}` variables from the site's email style: logo,
+  colours (background, text, links, buttons), fonts, button shape, content width, and the footer
+  (address and text). Changing the style restyles every template that uses it, without touching
+  MJML. The starter templates use it throughout; hand-written MJML may use as much of it as it
+  likes.
 
 ### Data
 
@@ -85,11 +102,13 @@ Real tables, owned by the module:
 | `email_templates` | `site_id`, `key`, `name`, `kind`, `is_layout`, `layout_id`, `current_version_id` |
 | `email_template_versions` | `template_id`, `locale`, `subject`, `mjml`, `html`, `text`, `variables`, `note`, `created_by` |
 | `email_suppressions` | `site_id`, `address_hash` (SHA-256 of the normalized address), `scope` (`marketing` or `all`), `reason` (`unsubscribed`, `bounced`, `complained`, `manual`), `source`, `created_at` |
-| `email_sends` | `site_id`, `source` (`newsletter`, `core`, `plugin:<id>`), `template_id`, `version_id`, `user_id` or `address_hash`, `kind`, `status` (`queued`, `sent`, `failed`, `bounced`, `complained`), `provider_message_id`, `error`, timestamps |
+| `email_sends` | `site_id`, `source` (`newsletter`, `core`, `plugin:<id>`), `template_id`, `version_id`, `user_id` or `address_hash`, `kind`, `status` (`queued`, `sent`, `failed`, `bounced`, `complained`), `provider_message_id`, `error`, `opens`, `clicks`, timestamps |
+| `email_settings` | `site_id` and the [admin options](#admin-options) as JSON; secrets (bounce mailbox password, MJML API secret) encrypted |
+| `email_events` | Only with per-person tracking: `send_id`, `kind` (`open`, `click`), `url`, `created_at` |
 
 No template holds personal data. The suppression list keeps a hash, not the address (see
-[Consent and compliance](#consent-and-compliance)). The send log is pruned after 90 days by
-`cms:prune` (`EMAIL_LOG_DAYS`).
+[Consent and compliance](#consent-and-compliance)). The send log and `email_events` are pruned by
+`cms:prune` after the number of days set under Settings (90 by default).
 
 ### The sending path
 
@@ -116,14 +135,25 @@ log):
   audit log.
 - **Sending log:** filter by source, status and date. An overview card shows sends in the last 7
   days and the bounce rate.
+- **Style:** the email style above, with a live preview of a starter template beside the form.
+- **Settings:** the [admin options](#admin-options).
 
-### Core mail on templates (later, optional)
+### Core mail on templates
 
-The core emails in `src/mail.rs` become seeded templates (`core.reset-password`,
-`core.verify-email`, …) that an admin may restyle. If an edited core template fails to render, the
-built-in view is used and the error is logged, so a broken template never locks anyone out. This
-needs a small kernel hook ("render this core email through a module if one answers") so the kernel
-keeps working without the `email` module. It's the last phase because it touches sign-in.
+The core emails in `src/mail.rs` (password reset, email verification, the two-factor alert, email
+changed) can follow the site's email too. The admin picks how far, under Settings:
+
+| Core mail | Effect |
+| --- | --- |
+| **Built-in** (default) | As today |
+| **Site style** | The built-in wording, in the site's email style (logo, colours, fonts, footer) |
+| **Editable** | Seeded templates (`core.reset-password`, `core.verify-email`, …) that staff with `email.templates` may rewrite |
+
+Whatever the choice, if a core email fails to render the built-in view is used and the error is
+logged, so a broken template never locks anyone out, and the link and the expiry wording can't be
+removed (saving refuses a core template without `{{ url }}`). This needs a small kernel hook
+("render this core email through a module if one answers") so the kernel keeps working without the
+`email` module. It's the last phase because it touches sign-in.
 
 ## Feature 1: campaigns (the `newsletter` module grows)
 
@@ -141,20 +171,32 @@ HTML preview, and shouldn't hold the subscriber list.
   saved as reusable templates.
 - **Audiences:** confirmed subscribers, narrowed by language, by **tag** (new: tags on subscribers,
   set by hand, by CSV import or by the sign-up block's `tag:` line) and by sign-up source or date.
-  Saved audiences can be reused. The editor shows the live count. Later, other modules may offer
-  audiences through a hook (for example members who opted in; see open question 1).
+  Saved audiences can be reused. The editor shows the live count.
+- **Members who opted in:** when the admin turns on **Offer marketing email to members**, the
+  account settings and the sign-up form get an unticked box, "Email me news and offers". Ticking it
+  makes a confirmed subscription tied to the user (their address is already verified), with
+  `source = account`; unticking it unsubscribes. Members are then an audience like any other, and
+  other modules may offer more through an `audiences` hook.
 - **Preview:** each language the audience has, with a real subscriber's values or sample ones, and a
   test send.
 - **Schedule:** send now or at a date and time; a scheduled campaign is picked up by the minute
   schedule. **Pause**, **Resume** and **Cancel** while sending; batches already carry on after the
   last subscriber reached, so pausing is safe.
-- **Tracking:** per campaign, sent, failed, bounced, complained and unsubscribed, from `email_sends`
-  and the unsubscribe page. Still no open pixels or rewritten links (open question 2).
+- **Counts:** per campaign, sent, failed, bounced, complained and unsubscribed, from `email_sends`
+  and the unsubscribe page.
+- **Tracking (the admin's choice):** off by default, as today. Under Settings the admin may choose
+  **Counts only** (opens and clicks per campaign and link, with nothing stored about who) or **Per
+  person** (who opened and clicked, kept in `email_events`). Each campaign can then turn tracking
+  down, never up. Opens come from a pixel at `/email/o/{token}`, clicks from links rewritten to
+  `/email/c/{token}`, which only redirect to the links in that email (so they can't be used as an
+  open redirect). The screens say that opens are estimates, since many mail apps load images for
+  everyone or for no one.
 
 ### Data
 
 Real tables: `newsletter_campaigns` gains `template_id`, `audience` (JSON filter), `scheduled_at`,
-`paused_at`, `bounced_count` and `complained_count`. New `newsletter_tags` and
+`paused_at`, `tracking`, `bounced_count`, `complained_count`, `open_count` and `click_count`.
+Subscribers gain a nullable `user_id` for members who opted in. New `newsletter_tags` and
 `newsletter_subscriber_tags`, and `newsletter_audiences` for saved filters. Subscribers' tags go in
 their data export and are deleted with them.
 
@@ -192,7 +234,9 @@ A **rule** is: a **trigger** (an event, with optional conditions on its data, su
 
 ### New host capabilities
 
-All additive to the WIT interface (see open question 4 on its version).
+All additive to the WIT interface. 1.7 ships `cms:plugin@1.0.0` as planned, with the new events
+(they need no new functions); the functions below go into `cms:plugin@1.1.0` in 1.8. Plugins built
+for 1.0.0 keep working.
 
 **`mail`: send a template email.** One new host function:
 
@@ -227,14 +271,19 @@ list-audiences: func() -> result<list<tuple<string, string, u32>>, string>;   //
 
 What it may not do, and what the host does around each send:
 
-- **No raw addresses.** A plugin sends to users, staff, audiences, an address an admin typed into its
-  settings, or a **person token** from an event. Tokens are opaque, tied to the plugin and the site,
-  and expire after 30 days, so a plugin can answer someone who wrote in without ever being able to
-  mail an address of its choosing. That stops a plugin from becoming a spam relay.
+- **No raw addresses by default.** A plugin sends to users, staff, audiences, an address an admin
+  typed into its settings, or a **person token** from an event. Tokens are opaque, tied to the
+  plugin and the site, and expire after 30 days, so a plugin can answer someone who wrote in without
+  being able to mail an address of its choosing. That stops a plugin from becoming a spam relay.
+- **`mail-anyone`, if the admin allows it.** A plugin that really needs to mail any address (say, a
+  booking plugin mailing the address a visitor typed on its page) asks for the separate
+  `mail-anyone` capability, adding `address(string)` to the recipients. The approval screen marks it
+  in red, it's off unless approved, it sends transactional templates only, and its limits start
+  lower (50 an hour, 200 a day), which the admin can change.
 - **Not everywhere.** Available in events, schedules, admin screens and AI tools; not while a block
   renders or a check runs, and not in public routes (`handle-request`), which anyone can call.
 - **Kind comes from the template.** A marketing template may go only to an audience of people who
-  consented (newsletter subscribers, or a future member opt-in), and the host adds the unsubscribe
+  consented (newsletter subscribers, including members who opted in), and the host adds the unsubscribe
   link and headers. A transactional template may not go to an audience.
 - **Limits:** per plugin and site, 200 emails an hour and 1,000 a day by default; no recipient gets
   more than 5 a day from one plugin; an audience send counts each recipient. The admin can lower or
@@ -272,7 +321,7 @@ modules don't need to know about plugins.
 `people` is a new capability ("hear events about people"), because these events carry names and
 answers that `content` (published pages) doesn't. The approval screen says so in those words.
 
-**JSON screens.** Two small additions: a `link` section (to another admin page, such as a template
+**JSON screens.** Small additions: a `link` section (to another admin page, such as a template
 in the email module), and a `datetime` field kind. Everything else the plugin needs (tables, forms
 with choices filled from `list-templates` and `list-audiences`, buttons) exists today.
 
@@ -305,8 +354,10 @@ Screens drawn from the plugin's JSON:
   headers (RFC 8058), and respects every suppression. Transactional mail answers something the person
   did (wrote in, signed up) and respects `all` suppressions (bounces and complaints), not marketing
   unsubscribes.
-- **Double opt-in** stays the newsletter's: only confirmed subscribers are in any audience. Imported
-  addresses stay unconfirmed unless the CSV says otherwise, as today.
+- **Double opt-in** stays the newsletter's default: only confirmed subscribers are in any audience.
+  Imported addresses stay unconfirmed unless the CSV says otherwise, as today. The admin may switch
+  sign-up to single opt-in under Settings, after a warning that some countries (Germany, for one)
+  expect double opt-in; each subscriber's consent record says which it was.
 - **Unsubscribe.** The newsletter's token page stays and also writes a `marketing` suppression with
   `source = newsletter`. Marketing sent by a plugin gets an unsubscribe link to the `email` module's
   page (`/email/unsubscribe/{token}`), which offers "from this" and "from all marketing email". Both
@@ -314,17 +365,23 @@ Screens drawn from the plugin's JSON:
 - **Bounces and complaints.** The `email` module takes signed webhooks from the providers the site
   already supports (Resend, Postmark, Mailgun, SendGrid, Brevo) at `/email/webhooks/{provider}`,
   checking each provider's signature. A hard bounce or a spam complaint suppresses the address
-  (`all`); three soft bounces in 30 days do too. SMTP has no webhooks, so bounces there aren't seen
-  (open question 7).
+  (`all`); by default three soft bounces in 30 days do too (the admin sets the number). SMTP has no
+  webhooks, so for SMTP the admin may add a **bounce mailbox**: an IMAP mailbox the module checks
+  every 10 minutes for delivery reports, matched to sends by a `Return-Path` such as
+  `bounces+{send}@example.com`. Without one, bounces over SMTP aren't seen, and the settings page
+  says so.
 - **Sending limits:** the site-wide `EMAIL_PER_MINUTE`, per-plugin hourly and daily limits, at most 5
   a day per recipient from one plugin, and the 30-day `once` dedupe.
 - **Data export** (`personal_data`): the person's subscription and tags (as today), their sends from
-  the log (date, template, status), their suppressions, and plugin `user_records` (as today).
-- **Deletion** (`forget`): subscription, tags, sends and deferred plugin calls about them are
+  the log (date, template, status), their opens and clicks if tracked per person, their
+  suppressions, and plugin `user_records` (as today).
+- **Deletion** (`forget`): subscription, tags, sends, opens and clicks, and deferred plugin calls about them are
   deleted. Suppressions stay as a hash of the address with no other data, so that someone who
   unsubscribed or complained isn't emailed again if the address comes back. This is the usual
   reading of keeping a suppression list under GDPR; the docs will say so.
-- **No tracking** of opens or clicks, as today (open question 2).
+- **Tracking** is off unless the admin turns it on. Turning on **Per person** asks the admin to
+  confirm the site's privacy text mentions it, is only for marketing email unless they also tick
+  **Track transactional email**, and never applies to core mail.
 - Every send is in `email_sends`; changes to templates, suppressions, rules and campaigns are in the
   audit log.
 
@@ -339,52 +396,84 @@ examples module's demos, and ships Japanese for every new string.
    in the table above, raised by comments, contact, forms, the kernel and the newsletter.
    *Done when* a test plugin listing `contact.received` hears it with a person token and no address,
    and without `people` it's refused at install.
-2. **The `email` module: templates (1.8).** Tables, MJML through `mrml`, versions per language, the
-   editor with the sandboxed preview, test sends, the shared sending path and `EMAIL_PER_MINUTE`.
+2. **The `email` module: templates (1.8).** Tables, MJML through `mrml` (and the MJML API option),
+   versions per language, the editor with the sandboxed preview, the email style and starter looks,
+   Settings, test sends, the shared sending path and its rate.
    *Done when* an admin writes an MJML template, previews it at mobile and desktop width in two
    languages, sends a test, and restores an older version, and tests cover compile errors and
    escaping of variables.
 3. **Suppressions, the send log and bounces (1.8).** The two tables, the unsubscribe page, provider
-   webhooks with signature checks, data export and deletion, pruning.
+   webhooks with signature checks, the bounce mailbox for SMTP, data export and deletion, pruning.
    *Done when* a signed Postmark bounce suppresses an address, the next send to it is refused and
    logged, and `forget` leaves only the hash.
 4. **Campaigns (1.8).** The newsletter on the sending path: templates, tags, audiences, preview per
-   language, scheduling, pause, resume and cancel, the new counts.
+   language, scheduling, pause, resume and cancel, the new counts, the member opt-in, and the
+   tracking choices.
    *Done when* a campaign scheduled for a tagged audience goes out at its time in batches, skips
    suppressed addresses, can be paused and resumed without sending anyone twice, and shows its
-   counts.
+   counts; and with tracking set to **Counts only** no `email_events` rows exist.
 5. **The `mail` and `defer` host capabilities (1.8).** `send-mail`, `list-templates`,
    `list-audiences`, person tokens, limits, the approval screen, `plugin_deferred`, and the `link` and
-   `datetime` JSON additions. SDK wrappers and the countdown example sending one email.
+   `datetime` JSON additions, and `mail-anyone`. SDK wrappers and the countdown example sending one
+   email.
    *Done when* a plugin sends a template email to staff from an event and to a person token after a
    delay, is refused over its limit and to a raw address, and the admin sees all of it on the
    plugin's page before switching it on.
-6. **The `auto-email` plugin (1.8).** Rules, screens, card, built from the plugin template and signed.
+6. **The `auto-email` plugin (1.8).** Rules, screens, card, signed, in
+   `modules/plugins/examples/auto-email` so the CMS's tests build it on every change; it moves to its
+   own repository once the plugin template repository exists.
    *Done when* an admin installs it from a file and sets up "contact form → thank-you now" and
    "post went live → subscribers in its language after 30 minutes", both arrive once, and the
    plugin's tests cover conditions, delay, dedupe and suppression.
-7. **Core mail on templates (1.8 or later).** Seed the core emails as templates with the fallback to
-   the built-in views.
-   *Done when* an admin restyles the password reset email, and a deliberately broken version still
-   sends the built-in one and logs why.
+7. **Core mail on templates (1.8 or later).** The three core mail choices, with the fallback to the
+   built-in views.
+   *Done when* an admin switches to **Site style** and the reset email carries the site's logo, then
+   to **Editable** and rewrites it, and a deliberately broken version still sends the built-in one
+   and logs why.
 
 Steps 2 to 4 don't depend on plugins, so they can start while 1.7 finishes.
 
-## Open questions
+## Decisions
 
-1. **Marketing to members:** should registered users get a marketing opt-in on their account, so
-   "members who opted in" is an audience, or is the newsletter the only marketing list?
-2. **Tracking:** keep no open or click tracking, or allow it per campaign with a notice in the
-   privacy text?
-3. **Core mail:** should admins be able to restyle password reset and the other core emails at all
-   (step 7), or only the look of their shared layout?
-4. **Interface version:** add the mail functions to `cms:plugin@1.0.0` before 1.7 is tagged, or
-   release 1.7 as planned and add them in `cms:plugin@1.1.0`?
-5. **Raw addresses:** should a plugin ever be allowed to email any address (a separate capability
-   marked in red), or only users, staff, audiences, settings and person tokens?
-6. **Where `auto-email` lives:** in `modules/plugins/examples/`, or in its own repository as the
-   first plugin built from the planned template repository?
-7. **SMTP bounces:** is "no bounce handling over SMTP" acceptable, or should the module read a
-   bounce mailbox?
-8. **MJML coverage:** `mrml` covers most of MJML 4 but not every component and option. Is it fine to
-   refuse what it doesn't support with a clear error, rather than run the JavaScript compiler?
+The questions this plan raised, with what was chosen. Where a choice is a matter of taste or of
+local law, admins get it as a setting, and the plan's pick is the default.
+
+| Question | Decision |
+| --- | --- |
+| Campaigns as a plugin or in the newsletter? | The newsletter module grows |
+| Marketing to members? | Yes, as an unticked opt-in on the account and at sign-up, offered only when the admin turns it on |
+| Open and click tracking? | Off by default; the admin may choose counts only or per person |
+| Restyling core mail? | The admin chooses built-in (default), site style, or editable templates, always with the built-in fallback |
+| Interface version for mail? | 1.7 ships `cms:plugin@1.0.0` with the new events; `send-mail` and `defer` come in `cms:plugin@1.1.0` in 1.8 |
+| Plugins mailing any address? | Only with the separate `mail-anyone` capability, marked in red and off unless the admin approves it |
+| Where `auto-email` lives? | `modules/plugins/examples/auto-email` for now, tested with the CMS; its own repository once the template repository exists |
+| Bounces over SMTP? | An optional bounce mailbox the admin sets up |
+| MJML that `mrml` doesn't support? | Refused with a clear error; the admin may switch to the official MJML API instead |
+| Double opt-in? | On by default; the admin may switch to single opt-in after a warning |
+
+## Admin options
+
+Per site, under **Admin → Email → Settings** (permission `email.manage`) unless another place is
+named. `.env` values, where listed, are the default for a new site.
+
+| Option | Choices | Default |
+| --- | --- | --- |
+| **Sender** | From name and address, reply-to address | The site's name, `MAIL_FROM_ADDRESS` |
+| **Email style** (Admin → Email → Style) | Logo, colours (background, text, links, buttons), fonts, button shape, content width, footer text | From the site's theme |
+| **Starter look** | Plain, Newsletter or Announcement, for the seeded templates | Plain |
+| **Postal address in the footer** | Text; marketing email warns while it's empty (some laws require one) | Empty |
+| **Core mail** | Built-in, Site style, Editable | Built-in |
+| **MJML compiler** | Built-in (`mrml`), or the MJML API with its id and secret | Built-in |
+| **Tracking** | Off, Counts only, Per person; and **Track transactional email** | Off, unticked |
+| **Unsubscribe link offers** | "From this list" and "from all marketing", or only "from all marketing" | Both |
+| **Offer marketing email to members** | On or off | Off |
+| **Double opt-in** (Admin → Newsletter → Settings) | Double or single | Double |
+| **Sending rate** | Emails per minute for the whole site | `EMAIL_PER_MINUTE`, 60 |
+| **Plugin limits** | Default hourly and daily limits for plugins that send mail; each plugin's own limits are set when it's approved | 200 an hour, 1,000 a day |
+| **Bounces** | Soft bounces before an address is suppressed; the bounce mailbox for SMTP (host, user, password, `Return-Path`) | 3 in 30 days; no mailbox |
+| **Keep the log** | Days to keep `email_sends` and `email_events` | 90 |
+
+Some things stay fixed on purpose, because turning them off would break the law or the mail
+providers' rules: marketing email always carries an unsubscribe link and the one-click
+`List-Unsubscribe` headers, every send checks the suppression list, and hard bounces and complaints
+always suppress the address.
