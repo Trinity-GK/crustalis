@@ -54,6 +54,13 @@ const examples = [
             'A content type with every field kind, translations and revisions, page fields, a content check, a block and an AI tool.',
     },
     {
+        title: 'Email templates',
+        icon: 'i-lucide-mail',
+        href: route('examples.admin.show', { example: 'email' }),
+        description:
+            'MJML templates with the site’s email style, a live preview and versions, and how a module sends one.',
+    },
+    {
         title: 'Interface building blocks',
         icon: 'i-lucide-layout-template',
         href: route('examples.admin.show', { example: 'interface' }),

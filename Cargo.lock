@@ -1329,6 +1329,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-email"
+version = "1.6.0"
+dependencies = [
+ "cms-kernel",
+ "hex",
+ "htmd",
+ "laravel-rust",
+ "mrml",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-examples"
 version = "1.6.0"
 dependencies = [
@@ -2038,6 +2055,7 @@ dependencies = [
  "cms-module-consent",
  "cms-module-contact",
  "cms-module-csp_reports",
+ "cms-module-email",
  "cms-module-examples",
  "cms-module-feeds",
  "cms-module-fonts",
@@ -2532,6 +2550,18 @@ dependencies = [
  "rustversion",
  "scopeguard",
  "simdutf8",
+]
+
+[[package]]
+name = "enum-as-inner"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0359ee92f81184d7985519e474bda2a5738476334edd3746c9b1265c067afe70"
+dependencies = [
+ "heck",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -3149,6 +3179,12 @@ dependencies = [
  "markup5ever",
  "memchr",
 ]
+
+[[package]]
+name = "htmlparser"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "48ce8546b993eaf241d69ded33b1be6d205dd9857ec879d9d18bd05d3676e144"
 
 [[package]]
 name = "http"
@@ -4779,6 +4815,19 @@ checksum = "bb85c154ba489f01b25c0d36ae69a87e4a1c73a72631fc6c0eb6dde34a73e44b"
 dependencies = [
  "num-traits",
  "pxfm",
+]
+
+[[package]]
+name = "mrml"
+version = "7.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "047bbe35e5c5b05208318edcb42fae3f56c4890b01cd6318124b63e1b53d996c"
+dependencies = [
+ "enum-as-inner",
+ "htmlparser",
+ "indexmap",
+ "rustc-hash",
+ "thiserror",
 ]
 
 [[package]]

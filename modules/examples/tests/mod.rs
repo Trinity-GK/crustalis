@@ -65,6 +65,7 @@ async fn ex_1_every_example_page_opens_for_staff_only(app: Application) -> larav
         ("/admin/examples/signups/create", "admin/examples/Forms"),
         ("/admin/examples/http", "admin/examples/Http"),
         ("/admin/examples/interface", "admin/examples/Interface"),
+        ("/admin/examples/email", "admin/examples/Email"),
         ("/admin/examples/content", "admin/examples/Content"),
     ] {
         app.get(url)

@@ -1,0 +1,22 @@
+{
+    "name": "email",
+    "description": "Email templates written in MJML, with versions, a preview and the site's email style, and the path every email is sent through.",
+    "version": "1.0.0",
+    "cms": ">=1.6.0, <2.0.0",
+    "bundles": ["admin"],
+    "env": {
+        "EMAIL_ENABLED": {
+            "default": "true",
+            "description": "Serve Admin → Email and send template email."
+        },
+        "EMAIL_PER_MINUTE": {
+            "default": "60",
+            "description": "Emails the queue sends per minute for each site, across everything that sends through the email module."
+        }
+    },
+    "tables": ["email_templates", "email_template_versions", "email_sends"],
+    "guide": {
+        "title": "Email templates",
+        "path": "features/email.md"
+    }
+}

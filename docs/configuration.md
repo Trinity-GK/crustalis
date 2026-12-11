@@ -44,6 +44,8 @@ Each installed module has a switch that turns it off without removing it; `npm r
 | `COMMENTS_ENABLED` | `true` | Show comments under pages, and Admin → Comments |
 | `CONTACT_ENABLED` | `true` | Serve `/contact` and Admin → Messages |
 | `CSP_REPORTS_ENABLED` | `true` | Ask browsers to report policy violations to `/csp-reports`, and list them under Admin → CSP reports |
+| `EMAIL_ENABLED` | `true` | Serve Admin → Email and send template email (see [Email templates](features/email.md)) |
+| `EMAIL_PER_MINUTE` | `60` | Template emails sent per minute for each site, by everything that sends through the email module |
 | `EXAMPLES_ENABLED` | `false` (`true` in `.env.example`) | Serve `/examples` and `/admin/examples`. Leave it off in production |
 | `FEEDS_ENABLED` | `true` | Serve `/feed.xml` and each tag's feed, and link the site feed from every page |
 | `FORMS_ENABLED` | `true` | Serve the forms on the site (`/forms/<slug>`) and Admin → Forms |
