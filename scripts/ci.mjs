@@ -302,7 +302,29 @@ function e2e() {
     if (!jobs.includes('frontend')) {
         run('npm', ['run', 'build:ssr']);
     }
+    process.env.E2E_PORT ??= String(freeE2ePort());
     run('npm', ['run', 'test:e2e']);
+}
+
+/** The first of 8040, 8050, 8060… whose site, admin and SSR ports (+0, +1, +5700) are all free. */
+function freeE2ePort() {
+    const probe = `
+        const net = require('node:net');
+        const freeOn = (port, host) => new Promise((done) => {
+            const server = net.createServer().once('error', () => done(false));
+            server.listen(port, host, () => server.close(() => done(true)));
+        });
+        const free = async (port) => (await freeOn(port, '127.0.0.1')) && (await freeOn(port, '0.0.0.0'));
+        (async () => {
+            for (let base = 8040; base < 8240; base += 10) {
+                if ((await free(base)) && (await free(base + 1)) && (await free(base + 5700))) {
+                    return console.log(base);
+                }
+            }
+            console.log(8040);
+        })();`;
+    const result = spawnSync(process.execPath, ['-e', probe], { encoding: 'utf8' });
+    return Number(result.stdout.trim()) || 8040;
 }
 
 // `npm run make:resource` must keep producing code that builds and passes its tests.

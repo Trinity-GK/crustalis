@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 // Browser tests (`npm run test:e2e`) against the real app: built assets, server rendering and the
 // production CSP, with a fresh demo database each run. See docs/testing.md.
-const SITE_URL = 'http://127.0.0.1:8040';
+const SITE_URL = `http://127.0.0.1:${Number(process.env.E2E_PORT ?? 8040)}`;
 
 export default defineConfig({
     testDir: 'e2e',

@@ -8,10 +8,13 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 
-export const SITE_URL = 'http://127.0.0.1:8040';
-export const ADMIN_URL = 'http://localhost:8041';
+// E2E_PORT moves all three, so two checkouts (or two projects made from this one) can run their
+// browser tests at once; `npm run ci` picks a free one.
+const PORT = Number(process.env.E2E_PORT ?? 8040);
+export const SITE_URL = `http://127.0.0.1:${PORT}`;
+export const ADMIN_URL = `http://localhost:${PORT + 1}`;
 // Not the usual 13714, which a developer's SSR server (maybe another project's) may hold.
-const SSR_PORT = '13740';
+const SSR_PORT = String(PORT + 5700);
 const SSR_URL = `http://127.0.0.1:${SSR_PORT}`;
 const DATABASE = 'storage/app/e2e.sqlite';
 const children = [];
@@ -66,7 +69,7 @@ start('admin', binary, [], {
     ...env,
     APP_ROLE: 'admin',
     APP_URL: ADMIN_URL,
-    SERVER_PORT: '8041',
+    SERVER_PORT: String(PORT + 1),
     SESSION_COOKIE: 'e2e_admin',
 });
 await ready(`${ADMIN_URL}/up`);
@@ -74,7 +77,7 @@ start('site', binary, [], {
     ...env,
     APP_ROLE: 'site',
     APP_URL: SITE_URL,
-    SERVER_PORT: '8040',
+    SERVER_PORT: String(PORT),
     SESSION_COOKIE: 'e2e_site',
     INERTIA_SSR: 'true',
 });

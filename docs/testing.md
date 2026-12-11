@@ -35,7 +35,7 @@ npx playwright install chromium       # once
 npm run test:e2e
 ```
 
-[scripts/e2e-server.mjs](../scripts/e2e-server.mjs) prepares a fresh demo database (`storage/app/e2e.sqlite`), then starts the SSR server and the admin (http://localhost:8041) and site (http://127.0.0.1:8040) services the way production runs them: built assets, server rendering and the strict CSP. It builds the app into `target/e2e`, or uses `E2E_BINARY`. `auth.setup.ts` signs in once as the demo admin and customer; specs reuse those sessions with `test.use({ storageState: AUTH.admin })`.
+[scripts/e2e-server.mjs](../scripts/e2e-server.mjs) prepares a fresh demo database (`storage/app/e2e.sqlite`), then starts the SSR server and the admin (http://localhost:8041) and site (http://127.0.0.1:8040) services the way production runs them: built assets, server rendering and the strict CSP. `E2E_PORT` moves the site (8040 by default), the admin (the next port) and the SSR server (5700 above), so two checkouts can run their browser tests at once; `npm run ci` picks free ones itself. It builds the app into `target/e2e`, or uses `E2E_BINARY`. `auth.setup.ts` signs in once as the demo admin and customer; specs reuse those sessions with `test.use({ storageState: AUTH.admin })`.
 
 Every test fails on a browser console error or uncaught exception (the `consoleErrors` fixture in [fixtures.ts](../e2e/fixtures.ts)), so CSP violations and hydration mismatches can't slip through. Tests run one at a time against one database, in file order. Add a test here for anything that only breaks in the browser: forms, editors, navigation, server rendering.
 
