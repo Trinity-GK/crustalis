@@ -2,7 +2,7 @@
     "name": "plugins",
     "description": "Plugins admins install from Admin → Plugins without rebuilding: settings, permissions, page blocks, sidebar links, translations and allowed origins, from a signed package.",
     "version": "1.0.0",
-    "cms": ">=1.5.0, <2.0.0",
+    "cms": ">=1.6.0, <2.0.0",
     "bundles": ["admin"],
     "env": {
         "PLUGINS_ENABLED": {

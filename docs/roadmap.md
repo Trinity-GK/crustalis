@@ -12,8 +12,8 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.3](#13-editorial-workflow) | Editorial workflow | Released (`v1.3.0`) |
 | [1.4](#14-provisional-features-become-modules) | Provisional features become modules | Released (`v1.4.0`) |
 | [1.5](#15-ecosystem) | Ecosystem | Released (`v1.5.0`) |
-| [1.6](#16-content-modelling-and-declarative-plugins) | Content modelling and declarative plugins | Done |
-| [1.7](#17-webassembly-plugins) | WebAssembly plugins | Planned |
+| [1.6](#16-content-modelling-and-declarative-plugins) | Content modelling and declarative plugins | Released (`v1.6.0`) |
+| [1.7](#17-webassembly-plugins) | WebAssembly plugins | Next |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Later |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with

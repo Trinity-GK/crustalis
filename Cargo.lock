@@ -1185,7 +1185,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
 name = "cms-kernel"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "aes-gcm",
  "ammonia",
@@ -1218,7 +1218,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-analytics"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "getrandom 0.4.4",
@@ -1234,7 +1234,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-api"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1247,7 +1247,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-calendar"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1260,7 +1260,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-comments"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "ammonia",
  "cms-kernel",
@@ -1275,7 +1275,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-consent"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "hex",
@@ -1291,7 +1291,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-contact"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1304,7 +1304,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-csp_reports"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1318,7 +1318,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-examples"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1331,7 +1331,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-feeds"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1344,7 +1344,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-fonts"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1355,7 +1355,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-forms"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "cms-module-contact",
@@ -1369,7 +1369,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-image_providers"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -1382,7 +1382,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-import"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "ammonia",
  "cms-kernel",
@@ -1402,7 +1402,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-link_checker"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "hex",
@@ -1418,7 +1418,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-magic_links"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1428,7 +1428,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-mcp"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -1445,7 +1445,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-menus"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1458,7 +1458,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-newsletter"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1471,7 +1471,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-notifications"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1485,7 +1485,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-og_images"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "image",
@@ -1498,7 +1498,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-plugins"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -1517,7 +1517,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-previews"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1530,7 +1530,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-redirects"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1544,7 +1544,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-search"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1557,7 +1557,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-social_login"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1567,7 +1567,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-web_app"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "cms-module-og_images",
@@ -1581,7 +1581,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-webhooks"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "cms-kernel",
  "hex",
@@ -3569,7 +3569,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-cms"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "aes-gcm",
  "ammonia",

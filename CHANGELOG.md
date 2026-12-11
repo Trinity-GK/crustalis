@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-11
+
+Content modelling and declarative plugins: content types, fields and globals defined in the admin, and signed plugins that add settings, permissions, blocks, links and translations without a rebuild. Sites can also bring their own admin.
+
 - Plugins: the new `plugins` module installs signed packages from **Admin → System → Plugins** without rebuilding. A plugin adds settings, permissions, page blocks (logic-free templates, sanitized like page bodies), sidebar links, translations of its labels and allowed origins, and runs no code. Staff with `plugins.install` upload and remove packages for every site; staff with `plugins.manage` switch them on per site and fill in their settings. An update that asks for more is switched off until it's reviewed again. Every process picks up a change within 5 seconds. Packages are signed with ed25519 (`plugins:keygen`, `plugins:pack`) and checked against `PLUGINS_TRUSTED_KEYS`. AI assistants get `plugins_list`, `plugins_switch` and `plugins_configure`. An example plugin is in `modules/plugins/examples` (docs/features/plugins.md).
 - The security policy of a site page now includes the origins read for that page's site (a plugin's, the consent module's active scripts). Before, a second site's page got the default site's.
 - **Upgrade notes:** a migration adds the `plugins` and `plugin_sites` tables; add `plugins` to `cms.modules.json` to use it (it's in no preset). New `Module` hooks with do-nothing defaults: `configure`, `booted`, `block_now`, `permissions_now`, `translations_now` and `translate_now`. `modules::is_https_origin` is public.
@@ -264,7 +268,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.5.0...main
+[Unreleased]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.6.0...main
+[1.6.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/michael-trinity/laravel-rust-cms/compare/v1.2.0...v1.3.0
