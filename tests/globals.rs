@@ -56,7 +56,7 @@ async fn type_13_globals_reach_every_site_page(app: Application) -> laravel::Res
         .acting_as(&editor)
         .await
         .assert_inertia()
-        .satisfies("globals", |globals: Vec<serde_json::Value>| {
+        .satisfies("definedGlobals", |globals: Vec<serde_json::Value>| {
             globals.len() == 1 && globals[0]["filled"] == 0
         });
     app.put(format!("/admin/globals/{}", global.id))

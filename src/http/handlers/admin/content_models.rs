@@ -99,7 +99,7 @@ pub async fn index() -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "admin/content-model/Index",
-        props! { "types" => listed, "globals" => globals },
+        props! { "types" => listed, "definedGlobals" => globals },
     ))
 }
 

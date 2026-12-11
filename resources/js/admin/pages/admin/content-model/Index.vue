@@ -8,7 +8,10 @@ import { useSiteUrl } from '@/admin/lib/site';
 import { useI18n } from '@/shared/i18n';
 import type { DefinedType } from '@/shared/types';
 
-defineProps<{ types: DefinedType[]; globals: Array<{ id: number; key: string; name: string; fields: number }> }>();
+defineProps<{
+    types: DefinedType[];
+    definedGlobals: Array<{ id: number; key: string; name: string; fields: number }>;
+}>();
 
 const { t } = useI18n();
 const siteUrl = useSiteUrl();
@@ -89,8 +92,8 @@ const columns = computed<TableColumn<DefinedType>[]>(() => [
                 )
             }}
         </p>
-        <ul v-if="globals.length" class="divide-y divide-default rounded-lg border border-default text-sm">
-            <li v-for="item in globals" :key="item.id" class="flex items-center gap-3 p-2 ps-3">
+        <ul v-if="definedGlobals.length" class="divide-y divide-default rounded-lg border border-default text-sm">
+            <li v-for="item in definedGlobals" :key="item.id" class="flex items-center gap-3 p-2 ps-3">
                 <span class="font-medium text-highlighted">{{ item.name }}</span>
                 <code class="text-xs text-muted">globals.{{ item.key }}</code>
                 <span class="text-xs text-muted">{{ t(':count fields', { count: String(item.fields) }) }}</span>

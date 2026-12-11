@@ -5,7 +5,7 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import type { GlobalSummary } from '@/shared/types';
 
-defineProps<{ globals: GlobalSummary[] }>();
+defineProps<{ definedGlobals: GlobalSummary[] }>();
 
 const { t } = useI18n();
 
@@ -27,7 +27,7 @@ const columns = computed<TableColumn<GlobalSummary>[]>(() => [
         }}
     </p>
 
-    <UTable :data="globals" :columns="columns" class="rounded-lg border border-default">
+    <UTable :data="definedGlobals" :columns="columns" class="rounded-lg border border-default">
         <template #name-cell="{ row }">
             <ULink :to="`/admin/globals/${row.original.id}/edit`" class="font-medium text-highlighted">{{
                 row.original.name
