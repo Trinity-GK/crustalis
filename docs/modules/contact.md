@@ -41,7 +41,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `site_scoped`, `notices`, `enabled`, `tools`, `routes`, `permissions`, `personal_data`, `forget`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `site_scoped`, `notices`, `enabled`, `tools`, `routes`, `permissions`, `personal_data`, `showcase`, `forget`, `props`.
 
 ## Data
 

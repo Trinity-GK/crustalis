@@ -17,5 +17,12 @@ fn main() -> ExitCode {
         }
     }
 
+    // A showcase runs on its own fake data with the settings that could reach anything real
+    // overridden (src/support/showcase.rs).
+    if let Err(message) = app::support::showcase::prepare() {
+        eprintln!("{message}");
+        return ExitCode::FAILURE;
+    }
+
     app::configure().run()
 }

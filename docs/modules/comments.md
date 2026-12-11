@@ -59,7 +59,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools`, `notices`, `routes`, `permissions`, `settings`, `page_fields`, `personal_data`, `forget`, `page_section`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools`, `notices`, `routes`, `permissions`, `settings`, `page_fields`, `personal_data`, `forget`, `showcase`, `page_section`, `props`.
 
 ## Data
 

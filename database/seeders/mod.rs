@@ -22,5 +22,7 @@ pub async fn database() -> laravel::Result<()> {
 }
 
 mod demo;
+mod showcase;
 
 pub use demo::{DEMO_PASSWORD, demo};
+pub use showcase::showcase;

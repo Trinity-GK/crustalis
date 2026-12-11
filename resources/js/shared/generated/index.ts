@@ -113,6 +113,8 @@ export type * from './SharedAuth';
 export type * from './SharedLinks';
 export type * from './SharedProps';
 export type * from './SharedSite';
+export type * from './Showcase';
+export type * from './ShowcaseAccount';
 export type * from './ShownField';
 export type * from './ShownFile';
 export type * from './Site';

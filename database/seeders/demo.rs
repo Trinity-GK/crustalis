@@ -25,7 +25,11 @@ pub async fn demo() -> laravel::Result<()> {
     }
 
     super::database().await?;
+    fill().await
+}
 
+/// The demo accounts and content, also the start of the showcase's (`showcase` seeder).
+pub(super) async fn fill() -> laravel::Result<()> {
     create!(Role {
         key: "writer",
         name: "Writer",

@@ -158,6 +158,13 @@ pub trait Module: Sync {
         Box::pin(async { Ok(()) })
     }
 
+    /// Fills the module's own tables with fake data for showcase mode (`SHOWCASE_MODE`), so its
+    /// admin screens look used. Runs once, after the kernel's showcase content (the demo accounts,
+    /// pages and posts) exists. Asked of every installed module.
+    fn showcase(&self) -> Task<'_> {
+        Box::pin(async { Ok(()) })
+    }
+
     /// Removes the ways to sign in that the module keeps for `user` (linked accounts, say), when the
     /// owner of their address takes back an account someone else made with it (`User::reclaim`).
     /// Asked of every installed module, switched on or not.
@@ -740,6 +747,14 @@ pub fn share_image(page: Option<&LocalizedPage>) -> Option<String> {
 pub async fn reclaim(user: &User) -> laravel::Result<()> {
     for module in installed() {
         module.reclaim(user).await?;
+    }
+    Ok(())
+}
+
+/// Has every installed module fill its tables with showcase data.
+pub async fn showcase() -> laravel::Result<()> {
+    for module in installed() {
+        module.showcase().await?;
     }
     Ok(())
 }

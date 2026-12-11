@@ -16,6 +16,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Markdown and blocks](markdown-and-blocks.md) | What a body may contain, and the hero, call to action and gallery blocks |
 | [Content types and fields](content-types.md) | Posts and other types, their fields, and module page fields |
 | [Page locks](page-locks.md) | Who is editing, taking over, and saves that would overwrite someone |
+| [Showcase mode](showcase.md) | A demo on made-up data where people can sign in and nothing is saved |
 
 ## Media
 

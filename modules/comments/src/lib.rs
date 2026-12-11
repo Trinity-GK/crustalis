@@ -199,6 +199,57 @@ impl Module for Comments {
         })
     }
 
+    /// Approved, waiting and spam comments, with a reply, on the showcase's posts.
+    fn showcase(&self) -> Task<'_> {
+        Box::pin(async move {
+            let posts = Page::on_site()
+                .filter(Page::content_type.eq("post"))
+                .order_by(Page::id)
+                .limit(3)
+                .get()
+                .await?;
+            let comments = [
+                ("Mina Sato", "approved", "This is exactly what we needed. *Thank you!*"),
+                ("Tom Okafor", "approved", "How long did the move take?"),
+                (
+                    "Lena Novak",
+                    "pending",
+                    "Could you write about the image cropping next?",
+                ),
+                ("Spam Bot", "spam", "Cheap watches at example.invalid"),
+            ];
+            for (index, post) in posts.iter().enumerate() {
+                for (name, status, body) in comments.iter().skip(index) {
+                    let email = format!("{}@example.test", name.to_lowercase().replace(' ', "."));
+                    let comment = laravel::model::create!(Comment {
+                        page_id: post.id,
+                        name: *name,
+                        email: email.as_str(),
+                        body: *body,
+                        status: *status,
+                        locale: "en",
+                        approved_at: (*status == "approved").then(laravel::now),
+                    })
+                    .await?;
+                    if *status == "approved" && index == 0 {
+                        laravel::model::create!(Comment {
+                            page_id: post.id,
+                            parent_id: comment.id,
+                            name: "Ada Admin",
+                            email: "demo-admin@example.test",
+                            body: "About two weeks, most of it testing.",
+                            status: "approved",
+                            locale: "en",
+                            approved_at: laravel::now(),
+                        })
+                        .await?;
+                    }
+                }
+            }
+            Ok(())
+        })
+    }
+
     fn page_section<'a>(&'a self, page: &'a Page) -> SectionFuture<'a> {
         Box::pin(async move {
             if !open(page).await? {

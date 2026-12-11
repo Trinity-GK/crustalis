@@ -35,6 +35,7 @@ pub mod responsive_images;
 pub mod reviewing;
 pub mod seo;
 pub mod settings;
+pub mod showcase;
 pub mod sites;
 pub mod tags;
 pub mod translating;

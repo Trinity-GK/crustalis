@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Icon from '@/shared/components/Icon.vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import InputError from '@/site/components/InputError.vue';
 import ModuleLoginOptions from '@/site/components/ModuleLoginOptions.vue';
 import AuthLayout from '@/site/layouts/AuthLayout.vue';
@@ -19,6 +19,14 @@ const { t } = useI18n();
 const page = usePage();
 const form = useForm({ email: '', password: '', remember: false });
 
+const roles = computed<Record<string, string>>(() => ({ admin: t(`Admin`), editor: t(`Editor`), writer: t(`Writer`) }));
+
+/** Fills the form with one of the showcase's demo accounts. */
+function useAccount(email: string, password: string): void {
+    form.email = email;
+    form.password = password;
+}
+
 function submit(): void {
     form.post('/login', { onFinish: () => form.reset('password') });
 }
@@ -34,6 +42,22 @@ function signInWithPasskey(): Promise<void> {
 
 <template>
     <AuthLayout :title="t(`Log in`)" :description="t(`Enter your email and password to continue.`)">
+        <div v-if="page.props.showcase" class="mb-6 grid gap-3 rounded-md border p-4 text-sm">
+            <p>{{ t(`This is a showcase on made-up data. Sign in as one of these to look around:`) }}</p>
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    v-for="account in page.props.showcase.accounts"
+                    :key="account.email"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    @click="useAccount(account.email, page.props.showcase.password)"
+                >
+                    {{ roles[account.role] ?? account.role }}
+                </Button>
+            </div>
+            <p class="text-muted-foreground">{{ t(`Password:`) }} <code>{{ page.props.showcase.password }}</code></p>
+        </div>
         <form class="grid gap-4" @submit.prevent="submit">
             <div class="grid gap-2">
                 <Label for="email">{{ t(`Email`) }}</Label>
