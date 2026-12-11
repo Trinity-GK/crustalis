@@ -4,6 +4,7 @@
 
 pub mod admin;
 pub mod site;
+pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::broadcast::{Channels, Member};
@@ -161,6 +162,10 @@ impl Module for Examples {
 
     fn content_types(&self) -> &'static [ContentType] {
         CONTENT_TYPES
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        tools::TOOLS
     }
 
     fn settings(&self) -> &'static [Setting] {

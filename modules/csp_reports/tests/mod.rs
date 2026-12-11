@@ -186,3 +186,23 @@ async fn csp_10_old_reports_are_pruned_on_the_kernels_schedule(app: Application)
         .assert_successful()
         .assert_error_output_contains("Deleted 0 old CSP report(s).");
 }
+
+#[laravel::test]
+async fn csp_11_the_assistant_reads_the_reports(app: Application) -> laravel::Result<()> {
+    report(&app, "application/csp-report", REPORT_URI).await.assert_no_content();
+    report(&app, "application/reports+json", REPORT_TO).await.assert_no_content();
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let config = laravel::config();
+
+    let all = app::tools::call(&admin, &config, false, "csp_reports_list", json!({})).await.unwrap();
+    assert_eq!(all["reports"].as_array().unwrap().len(), 2);
+    let images = app::tools::call(&admin, &config, false, "csp_reports_list", json!({ "directive": "img-src" }))
+        .await
+        .unwrap();
+    assert_eq!(images["reports"][0]["blocked"], "https://cdn.example");
+
+    assert!(app::tools::call(&editor, &config, false, "csp_reports_list", json!({})).await.is_err());
+
+    Ok(())
+}

@@ -416,3 +416,43 @@ async fn menu_7_switched_off_the_site_shows_no_menus(app: Application) -> larave
 fn menus_off() -> Application {
     with_module("menus", false).create()
 }
+
+/// The assistant adds and removes links through the editor's checks.
+#[laravel::test]
+async fn menu_tools_add_and_remove_links(_app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let config = laravel::config();
+    let page = create!(Page::factory().published() { slug: "pricing" }).await?;
+    let call = |name: &'static str, args: serde_json::Value| {
+        let (admin, config) = (admin.clone(), config.clone());
+        async move { app::tools::call(&admin, &config, true, name, args).await }
+    };
+
+    let added = call("menus_add_item", json!({ "menu": "main", "label": "Pricing", "page_id": page.id }))
+        .await
+        .unwrap();
+    let parent = added["added"]["id"].clone();
+    call(
+        "menus_add_item",
+        json!({ "menu": "main", "label": "Docs", "url": "https://docs.example.com", "parent_id": parent }),
+    )
+    .await
+    .unwrap();
+
+    let refused = call("menus_add_item", json!({ "menu": "main", "label": "Bad", "url": "javascript:alert(1)" }))
+        .await
+        .unwrap_err();
+    assert!(refused.starts_with("That wasn't saved. url:"), "{refused}");
+    let refused = call("menus_add_item", json!({ "menu": "sidebar", "label": "Nope", "url": "/x" }))
+        .await
+        .unwrap_err();
+    assert!(refused.contains("menu:"), "{refused}");
+
+    let menus = call("menus_get", json!({})).await.unwrap();
+    assert_eq!(menus["main"][1]["parent_id"], parent);
+
+    call("menus_remove_item", json!({ "id": parent })).await.unwrap();
+    assert_eq!(MenuItem::query().count().await?, 0, "its submenu goes with it");
+
+    Ok(())
+}

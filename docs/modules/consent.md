@@ -32,7 +32,7 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `shared_props`, `csp_now`.
+What it implements of [`Module`](../modules.md#the-rust-half): `tools`, `enabled`, `routes`, `shared_props`, `csp_now`.
 
 ## Data
 

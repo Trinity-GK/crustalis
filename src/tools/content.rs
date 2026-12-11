@@ -27,7 +27,7 @@ pub const TOOLS: &[Tool] = &[
     Tool {
         name: "content_get",
         title: "Read a page or post",
-        description: "Returns one page or post by id: its Markdown body, excerpt, status, SEO fields, tags, custom fields, translations, pending changes and what the content checks find. Its `version` goes with content_update to avoid overwriting someone else's newer edit.",
+        description: "Returns one page or post by id: its Markdown body, excerpt, status, SEO fields, tags, custom fields, translations (each with the `version` content_translate needs), pending changes and what the content checks find. Its `version` goes with content_update to avoid overwriting someone else's newer edit.",
         input: r#"{"type":"object","properties":{"id":{"type":"integer"}},"required":["id"]}"#,
         effect: Effect::Read,
         permission: None,
@@ -54,7 +54,7 @@ pub const TOOLS: &[Tool] = &[
     Tool {
         name: "content_trash",
         title: "Move a page or post to the trash",
-        description: "Moves a page or post to the trash: it leaves the site and can be restored from Admin → Pages → Trash for 30 days.",
+        description: "Moves a page or post to the trash: it leaves the site and can be restored with trash_restore (or from Admin → Pages → Trash) for 30 days.",
         input: r#"{"type":"object","properties":{"id":{"type":"integer"}},"required":["id"]}"#,
         effect: Effect::Remove,
         permission: None,
@@ -159,7 +159,16 @@ fn get(user: &User, input: Value) -> ToolFuture<'_> {
             .get()
             .await?
             .into_iter()
-            .map(|translation| json!({ "locale": translation.locale, "title": translation.title, "slug": translation.slug }))
+            .map(|translation| {
+                json!({
+                    "locale": translation.locale,
+                    "title": translation.title,
+                    "slug": translation.slug,
+                    // Goes with content_translate, like the item's own `version`.
+                    "version": translation.updated_at,
+                    "fields": translation.fields,
+                })
+            })
             .collect();
 
         let mut item = summary(&page);

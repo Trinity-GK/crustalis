@@ -182,3 +182,18 @@ async fn consent_10_switched_off_no_scripts_reach_the_site(app: Application) -> 
 fn consent_off() -> Application {
     app::testing::with_module("consent", false).create()
 }
+
+#[laravel::test]
+async fn consent_tools_list_the_scripts_for_settings_managers(_app: Application) -> laravel::Result<()> {
+    create!(ThirdPartyScript::factory() { connect_origins: "https://collect.example.com" }).await?;
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    let config = laravel::config();
+
+    let listed = app::tools::call(&admin, &config, false, "consent_scripts_list", json!({})).await.unwrap();
+    assert_eq!(listed["scripts"][0]["sends_data_to"], json!(["https://collect.example.com"]));
+
+    assert!(app::tools::call(&editor, &config, false, "consent_scripts_list", json!({})).await.is_err());
+
+    Ok(())
+}

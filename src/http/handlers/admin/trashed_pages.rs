@@ -2,12 +2,11 @@
 //! 30 days by the scheduler.
 
 use laravel::inertia::{self, Page, props};
-use laravel::model::update;
 use laravel::prelude::*;
-use laravel::time::Timestamp;
 
 use crate::models::{Page as CmsPage, PagePolicy, User};
 use crate::support::audit::Entry;
+use crate::support::editing;
 
 pub const TRASH_DAYS: i64 = 30;
 
@@ -27,23 +26,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
 }
 
 pub async fn update(Authenticated(user): Authenticated<User>, mut page: CmsPage) -> laravel::Result<Redirect> {
-    user.authorize(PagePolicy::delete, &page).await?;
-    laravel::abort_unless(page.is_trashed(), 404)?;
-
-    update!(page {
-        deleted_at: None::<Timestamp>
-    })
-    .await?;
-
-    Entry::new(
-        "page.restored",
-        format!("Restored page “{}” from the trash", page.title),
-    )
-    .by(user.id)
-    .on("page", page.id)
-    .record()
-    .await;
-
+    editing::untrash(&user, &mut page).await?;
     inertia::flash("toast", "Page restored.")?;
 
     Ok(Redirect::back())

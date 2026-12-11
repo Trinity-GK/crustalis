@@ -11,7 +11,9 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use crate::events::PageSaved;
-use crate::models::{Page, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, Proposal, User};
+use crate::models::{
+    Page, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, TranslationText, User,
+};
 use crate::modules::page_fields;
 use crate::support::audit::Entry;
 use crate::support::content_checks::{self, Draft};
@@ -233,6 +235,168 @@ pub async fn update(
         announce(page, user, false).await;
     }
     Ok(Saved::Saved)
+}
+
+/// Puts `revision` of `page` (of the original, or of one translation) back as `user`. The current
+/// version is kept as a revision first, so a restore can be undone; publication doesn't change. A
+/// slug taken since stays as it is. Through approval when `user`'s edits to the live page need it.
+pub async fn restore_revision(user: &User, page: &mut Page, revision: &PageRevision) -> laravel::Result<Saved> {
+    user.authorize(PagePolicy::update, &*page).await?;
+    laravel::abort_unless(revision.page_id == page.id, 404)?;
+    crate::http::handlers::admin::pages::refuse_unapprovable(user, page).await?;
+    if !revision.locale.is_empty() {
+        return restore_translation(user, page, revision).await;
+    }
+
+    let slug_taken = Page::on_site()
+        .filter(Page::slug.eq(&revision.slug) & Page::id.ne(page.id))
+        .exists()
+        .await?;
+    let slug = match slug_taken {
+        true => page.slug.clone(),
+        false => revision.slug.clone(),
+    };
+
+    if user.can(PagePolicy::edits_need_approval, &*page).await? {
+        PageChange::propose(
+            page,
+            "",
+            user.id,
+            Proposal {
+                title: &revision.title,
+                slug: &slug,
+                excerpt: revision.excerpt.clone(),
+                body: &revision.body,
+                fields: None,
+                module_fields: revision.module_fields.clone(),
+            },
+        )
+        .await?;
+        return Ok(Saved::Proposed);
+    }
+
+    PageRevision::snapshot(page, Some(user.id)).await?;
+    update!(page {
+        title: &revision.title,
+        slug,
+        excerpt: revision.excerpt.clone(),
+        body: &revision.body,
+    })
+    .await?;
+    // Revisions from before fields were kept have none to bring back.
+    if let Some(fields) = &revision.fields {
+        update!(page {
+            fields: (fields != "{}").then(|| fields.clone()),
+        })
+        .await?;
+    }
+    if let Some(module_fields) = &revision.module_fields {
+        page_fields::restore(page.id, module_fields, true).await?;
+    }
+
+    Entry::new(
+        "page.restored_revision",
+        format!("Restored an earlier version of “{}”", page.title),
+    )
+    .by(user.id)
+    .on("page", page.id)
+    .with(json!({ "revision": revision.id }))
+    .record()
+    .await;
+
+    Ok(Saved::Saved)
+}
+
+async fn restore_translation(user: &User, page: &Page, revision: &PageRevision) -> laravel::Result<Saved> {
+    let locale = revision.locale.clone();
+    let slug_taken = PageTranslation::query()
+        .filter(
+            PageTranslation::site_id.eq(page.site_id)
+                & PageTranslation::locale.eq(&locale)
+                & PageTranslation::slug.eq(&revision.slug)
+                & PageTranslation::page_id.ne(page.id),
+        )
+        .exists()
+        .await?;
+    let current = PageTranslation::query()
+        .filter(PageTranslation::page_id.eq(page.id) & PageTranslation::locale.eq(&locale))
+        .first()
+        .await?;
+    let slug = match (slug_taken, &current) {
+        (true, Some(current)) => current.slug.clone(),
+        (true, None) => page.slug.clone(),
+        (false, _) => revision.slug.clone(),
+    };
+
+    if user.can(PagePolicy::edits_need_approval, page).await? {
+        PageChange::propose(
+            page,
+            &locale,
+            user.id,
+            Proposal {
+                title: &revision.title,
+                slug: &slug,
+                excerpt: revision.excerpt.clone(),
+                body: &revision.body,
+                fields: revision.fields.clone(),
+                module_fields: None,
+            },
+        )
+        .await?;
+        return Ok(Saved::Proposed);
+    }
+
+    let fields = match &revision.fields {
+        Some(fields) => (fields != "{}").then(|| fields.clone()),
+        None => current.and_then(|translation| translation.fields),
+    };
+    PageTranslation::save(
+        page,
+        &locale,
+        TranslationText {
+            title: &revision.title,
+            slug: &slug,
+            excerpt: revision.excerpt.clone(),
+            body: &revision.body,
+            fields,
+        },
+        Some(user.id),
+    )
+    .await?;
+
+    Entry::new(
+        "page.restored_revision",
+        format!("Restored an earlier version of “{}”", page.title),
+    )
+    .by(user.id)
+    .on("page", page.id)
+    .with(json!({ "revision": revision.id, "locale": locale }))
+    .record()
+    .await;
+
+    Ok(Saved::Saved)
+}
+
+/// Takes `page` out of the trash as `user`, who must be allowed to delete its type.
+pub async fn untrash(user: &User, page: &mut Page) -> laravel::Result<()> {
+    user.authorize(PagePolicy::delete, &*page).await?;
+    laravel::abort_unless(page.is_trashed(), 404)?;
+
+    update!(page {
+        deleted_at: None::<Timestamp>
+    })
+    .await?;
+
+    Entry::new(
+        "page.restored",
+        format!("Restored page “{}” from the trash", page.title),
+    )
+    .by(user.id)
+    .on("page", page.id)
+    .record()
+    .await;
+
+    Ok(())
 }
 
 /// Moves `page` to the trash as `user`. It disappears from the site and can be restored for 30 days.

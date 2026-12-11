@@ -522,3 +522,38 @@ async fn mcp_18_one_refresh_token_sent_twice_at_once_is_reuse(app: Application) 
 
     Ok(())
 }
+
+/// Every module in this repository either offers the assistant tools or is listed, with its
+/// reason, under "Modules without tools" in docs/ai-assistants.md. Modules fetched from elsewhere
+/// (with a `.source.json`) decide for themselves.
+#[laravel::test]
+async fn mcp_19_every_module_offers_tools_or_says_why_not(_app: Application) {
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let doc = std::fs::read_to_string(root.join("docs/ai-assistants.md")).unwrap();
+    let section = &doc[doc.find("### Modules without tools").unwrap()..];
+    let without: Vec<&str> = section
+        .lines()
+        .filter_map(|line| line.strip_prefix("| `")?.split('`').next())
+        .collect();
+
+    for module in app::modules::installed() {
+        let name = module.name();
+        if root.join("modules").join(name).join(".source.json").exists() {
+            continue;
+        }
+        let has_tools = !module.tools().is_empty();
+        let listed = without.contains(&name);
+        assert!(
+            has_tools != listed,
+            "the {name} module should either offer tools or be listed under \"Modules without tools\" \
+             in docs/ai-assistants.md, not both or neither"
+        );
+    }
+
+    let names: Vec<&str> = app::tools::all(&laravel::config()).iter().map(|tool| tool.name).collect();
+    let mut unique = names.clone();
+    unique.sort_unstable();
+    unique.dedup();
+    assert_eq!(unique.len(), names.len(), "tool names are unique");
+}
