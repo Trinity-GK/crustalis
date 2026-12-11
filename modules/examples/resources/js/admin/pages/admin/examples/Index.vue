@@ -47,6 +47,13 @@ const examples = [
         description: 'useHttp with request and response types generated from Rust structs, and typed route names.',
     },
     {
+        title: 'Content modelling',
+        icon: 'i-lucide-chef-hat',
+        href: route('examples.admin.show', { example: 'content' }),
+        description:
+            'A content type with every field kind, translations and revisions, page fields, a content check, a block and an AI tool.',
+    },
+    {
         title: 'Interface building blocks',
         icon: 'i-lucide-layout-template',
         href: route('examples.admin.show', { example: 'interface' }),

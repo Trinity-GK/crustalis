@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Admin → Examples has a Content modelling demo covering recipes (every field kind, translations, revisions), page fields, a content check, a block and an AI tool, and the examples docs list them. Browser tests take their ports from `E2E_PORT`, and `npm run ci` picks free ones, so two checkouts or projects can run them at once.
 - AI assistants (the mcp module) reach the editorial workflow and more modules. New core tools:
   - `content_translate`;
   - `content_revisions` and `content_restore`;

@@ -1,8 +1,10 @@
 import { test as base, expect } from '@playwright/test';
 
 export { expect };
-export const SITE_URL = 'http://127.0.0.1:8040';
-export const ADMIN_URL = 'http://localhost:8041';
+// The site on E2E_PORT (8040 unless set), the admin on the next port: see scripts/e2e-server.mjs.
+const PORT = Number(process.env.E2E_PORT ?? 8040);
+export const SITE_URL = `http://127.0.0.1:${PORT}`;
+export const ADMIN_URL = `http://localhost:${PORT + 1}`;
 export const PASSWORD = 'Demo-Password-2026';
 
 /** Signed-in browser states saved by `auth.setup.ts`. */
