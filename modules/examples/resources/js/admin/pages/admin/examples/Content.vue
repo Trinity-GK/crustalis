@@ -112,7 +112,7 @@ const kinds = [
             'modules/examples/src/tools.rs               (examples_recipes_find)',
             'src/support/content_types.rs                (field kinds and their checks)',
             'src/support/content_model.rs                (types defined in the admin)',
-            'src/support/globals.rs                      (globals and the site's globals prop)',
+            'src/support/globals.rs                      (globals, and the globals prop of site pages)',
             'resources/js/admin/components/ContentFieldInput.vue, ContentFieldGroup.vue, resources/js/site/components/TypeFields.vue',
             'docs/content-types.md, docs/modules.md, docs/ai-assistants.md',
         ]"
