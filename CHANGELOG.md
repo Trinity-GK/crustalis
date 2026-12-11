@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-11
+
+WebAssembly plugins: plugins with code, sandboxed in Wasmtime, that add blocks, checks, routes, AI tools, schedules, admin screens, page sections and fields, keep records and write drafts through the editing rules, started with `npm run make:plugin`. Also an email module with MJML templates, showcase mode for a public demo, and Railway in one command.
+
 - New `email` module, the first step of the email plan: email templates written in MJML and compiled to responsive HTML on the server (`mrml`), under **Admin → Email** (permission `email.templates`). The editor shows a live preview at desktop and mobile width with sample values, problems by line and warnings (missing alt text, Gmail's 102 KB clip); every save is a version in one language, and old versions can be restored. Templates use the site's email style (logo, colours, font, buttons, width, footer and postal address, under Admin → Settings → Email) through `{{ style.* }}`, and each site starts with a Message and a Newsletter template in the look it picks. Modules send a template by its key with `sending::send`: rendered in the recipient's language, logged in `email_sends` with a hash of the address rather than the address, and sent from the queue within `EMAIL_PER_MINUTE` per site, with a plain-text part and, for marketing email, one-click unsubscribe headers. AI tools `email_templates`, `email_template_check` and `email_template_save`; an Email templates demo in the examples module (docs/features/email.md).
 - Showcase mode starts in the Docker image: it seeded without `--force`, and with the image's `APP_ENV=production` the seeder asked for a confirmation no one could give.
 - The Docker image includes everything in `public/` (icons, `robots.txt`, images a site adds), not only `favicon.ico`; the built bundles still go on top.
@@ -289,7 +293,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v1.6.0...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v1.7.0...main
+[1.7.0]: https://github.com/Trinity-GK/crustalis/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Trinity-GK/crustalis/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Trinity-GK/crustalis/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Trinity-GK/crustalis/compare/v1.3.0...v1.4.0
