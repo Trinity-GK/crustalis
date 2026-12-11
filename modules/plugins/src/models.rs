@@ -58,6 +58,8 @@ pub struct PluginRecord {
     pub id: u64,
     pub plugin_id: u64,
     pub site_id: u64,
+    /// The person the record is about, or 0.
+    pub user_id: u64,
     pub collection: String,
     pub key: String,
     pub value: String,

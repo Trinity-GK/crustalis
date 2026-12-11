@@ -13,7 +13,7 @@ use serde_json::Value;
 use wasmtime::component::{Component, HasSelf, Linker};
 use wasmtime::{Engine, Store, StoreLimits, StoreLimitsBuilder};
 
-use cms_kernel::models::{Page, Site};
+use cms_kernel::models::{Page, Site, User};
 use cms_kernel::support::public_urls::PublicOnly;
 use cms_kernel::support::{content_checks, i18n, sites};
 
@@ -385,46 +385,15 @@ impl host::Host for State {
     }
 
     async fn record_get(&mut self, collection: String, key: String) -> Result<Option<String>, String> {
-        self.may("records")?;
-        let row = record(self, &collection, &key).await?;
-        Ok(row.map(|row| row.value))
+        self.get(0, &collection, &key).await
     }
 
     async fn record_put(&mut self, collection: String, key: String, value: String) -> Result<(), String> {
-        self.may("records")?;
-        check_name(&collection, 64)?;
-        check_name(&key, 200)?;
-        if value.len() > RECORD_BYTES {
-            return Err("A record's value can be at most 64 KB.".into());
-        }
-        match record(self, &collection, &key).await? {
-            Some(mut row) => update!(row { value: &value }).await.map(|_| ()),
-            None => create!(PluginRecord {
-                plugin_id: self.caller.plugin_id,
-                site_id: self.site,
-                collection: &collection,
-                key: &key,
-                value: &value,
-            })
-            .await
-            .map(|_| ()),
-        }
-        .map_err(|error| error.to_string())
+        self.put(0, &collection, &key, &value).await
     }
 
     async fn record_delete(&mut self, collection: String, key: String) -> Result<(), String> {
-        self.may("records")?;
-        PluginRecord::query()
-            .filter(
-                PluginRecord::plugin_id.eq(self.caller.plugin_id)
-                    & PluginRecord::site_id.eq(self.site)
-                    & PluginRecord::collection.eq(&collection)
-                    & PluginRecord::key.eq(&key),
-            )
-            .delete()
-            .await
-            .map(|_| ())
-            .map_err(|error| error.to_string())
+        self.forget(0, &collection, &key).await
     }
 
     async fn record_list(
@@ -433,22 +402,36 @@ impl host::Host for State {
         after: Option<String>,
         limit: u32,
     ) -> Result<Vec<(String, String)>, String> {
-        self.may("records")?;
-        let mut query = PluginRecord::query().filter(
-            PluginRecord::plugin_id.eq(self.caller.plugin_id)
-                & PluginRecord::site_id.eq(self.site)
-                & PluginRecord::collection.eq(&collection),
-        );
-        if let Some(after) = &after {
-            query = query.filter(PluginRecord::key.gt(after));
-        }
-        let rows = query
-            .order_by(PluginRecord::key)
-            .limit(limit.clamp(1, 100) as u64)
-            .get()
+        self.list(0, &collection, after.as_deref(), limit).await
+    }
+
+    async fn user_record_get(&mut self, user: u64, collection: String, key: String) -> Result<Option<String>, String> {
+        self.get(person(user).await?, &collection, &key).await
+    }
+
+    async fn user_record_put(
+        &mut self,
+        user: u64,
+        collection: String,
+        key: String,
+        value: String,
+    ) -> Result<(), String> {
+        self.put(person(user).await?, &collection, &key, &value).await
+    }
+
+    async fn user_record_delete(&mut self, user: u64, collection: String, key: String) -> Result<(), String> {
+        self.forget(person(user).await?, &collection, &key).await
+    }
+
+    async fn user_record_list(
+        &mut self,
+        user: u64,
+        collection: String,
+        after: Option<String>,
+        limit: u32,
+    ) -> Result<Vec<(String, String)>, String> {
+        self.list(person(user).await?, &collection, after.as_deref(), limit)
             .await
-            .map_err(|error| error.to_string())?;
-        Ok(rows.into_iter().map(|row| (row.key, row.value)).collect())
     }
 
     async fn fetch(&mut self, request: host::HttpRequest) -> Result<host::HttpResponse, String> {
@@ -530,17 +513,92 @@ impl host::Host for State {
     }
 }
 
-async fn record(state: &State, collection: &str, key: &str) -> Result<Option<PluginRecord>, String> {
-    PluginRecord::query()
-        .filter(
-            PluginRecord::plugin_id.eq(state.caller.plugin_id)
-                & PluginRecord::site_id.eq(state.site)
-                & PluginRecord::collection.eq(collection)
-                & PluginRecord::key.eq(key),
+/// The plugin's records on the current site: about `user`, or site-wide with 0.
+impl State {
+    fn records(&self, user: u64, collection: &str) -> laravel::db::Builder<PluginRecord> {
+        PluginRecord::query().filter(
+            PluginRecord::plugin_id.eq(self.caller.plugin_id)
+                & PluginRecord::site_id.eq(self.site)
+                & PluginRecord::user_id.eq(user)
+                & PluginRecord::collection.eq(collection),
         )
-        .first()
-        .await
+    }
+
+    async fn record(&self, user: u64, collection: &str, key: &str) -> Result<Option<PluginRecord>, String> {
+        self.records(user, collection)
+            .filter(PluginRecord::key.eq(key))
+            .first()
+            .await
+            .map_err(|error| error.to_string())
+    }
+
+    async fn get(&self, user: u64, collection: &str, key: &str) -> Result<Option<String>, String> {
+        self.may("records")?;
+        Ok(self.record(user, collection, key).await?.map(|row| row.value))
+    }
+
+    async fn put(&self, user: u64, collection: &str, key: &str, value: &str) -> Result<(), String> {
+        self.may("records")?;
+        check_name(collection, 64)?;
+        check_name(key, 200)?;
+        if value.len() > RECORD_BYTES {
+            return Err("A record's value can be at most 64 KB.".into());
+        }
+        match self.record(user, collection, key).await? {
+            Some(mut row) => update!(row { value: value }).await.map(|_| ()),
+            None => create!(PluginRecord {
+                plugin_id: self.caller.plugin_id,
+                site_id: self.site,
+                user_id: user,
+                collection: collection,
+                key: key,
+                value: value,
+            })
+            .await
+            .map(|_| ()),
+        }
         .map_err(|error| error.to_string())
+    }
+
+    async fn forget(&self, user: u64, collection: &str, key: &str) -> Result<(), String> {
+        self.may("records")?;
+        self.records(user, collection)
+            .filter(PluginRecord::key.eq(key))
+            .delete()
+            .await
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+
+    async fn list(
+        &self,
+        user: u64,
+        collection: &str,
+        after: Option<&str>,
+        limit: u32,
+    ) -> Result<Vec<(String, String)>, String> {
+        self.may("records")?;
+        let mut query = self.records(user, collection);
+        if let Some(after) = after {
+            query = query.filter(PluginRecord::key.gt(after));
+        }
+        let rows = query
+            .order_by(PluginRecord::key)
+            .limit(limit.clamp(1, 100) as u64)
+            .get()
+            .await
+            .map_err(|error| error.to_string())?;
+        Ok(rows.into_iter().map(|row| (row.key, row.value)).collect())
+    }
+}
+
+/// `user` when it is someone with an account, so records never pile up about nobody.
+async fn person(user: u64) -> Result<u64, String> {
+    match User::find(user).await {
+        Ok(Some(_)) if user != 0 => Ok(user),
+        Ok(_) => Err(format!("There is no user {user}.")),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 fn check_name(name: &str, most: usize) -> Result<(), String> {

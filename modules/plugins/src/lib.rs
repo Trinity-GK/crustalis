@@ -186,6 +186,49 @@ impl Module for Plugins {
         }))
     }
 
+    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let records = models::PluginRecord::query()
+                .filter(models::PluginRecord::user_id.eq(user.id))
+                .order_by(models::PluginRecord::id)
+                .get()
+                .await?;
+            if records.is_empty() {
+                return Ok(None);
+            }
+            let plugins = models::Plugin::query().get().await?;
+            let name = |id| {
+                plugins
+                    .iter()
+                    .find(|plugin| plugin.id == id)
+                    .map_or("", |plugin| &plugin.key)
+            };
+            Ok(Some(json!(
+                records
+                    .iter()
+                    .map(|record| json!({
+                        "plugin": name(record.plugin_id),
+                        "site_id": record.site_id,
+                        "collection": record.collection,
+                        "key": record.key,
+                        "value": record.value,
+                        "updated_at": record.updated_at,
+                    }))
+                    .collect::<Vec<_>>()
+            )))
+        })
+    }
+
+    fn forget<'a>(&'a self, user: &'a User) -> cms_kernel::modules::Task<'a> {
+        Box::pin(async move {
+            models::PluginRecord::query()
+                .filter(models::PluginRecord::user_id.eq(user.id))
+                .delete()
+                .await?;
+            Ok(())
+        })
+    }
+
     fn permissions(&self) -> &'static [(Permission, &'static str)] {
         &[
             (MANAGE, "Switch plugins on and off and change their settings"),

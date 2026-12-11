@@ -5,7 +5,7 @@
 
 use cms_plugin::serde_json::{Value, json};
 use cms_plugin::ui::{Button, Field, Screen};
-use cms_plugin::{AdminAnswer, Draft, Plugin, Problem, Request, Response, escape, records, setting};
+use cms_plugin::{AdminAnswer, Draft, Plugin, Problem, Request, Response, escape, records, setting, user_records};
 
 struct Countdown;
 
@@ -149,9 +149,18 @@ fn dates_screen() -> Screen {
     let went_live = records::list("went-live", None, 1000)
         .map(|pages| pages.len())
         .unwrap_or_default();
+    // Who added which date is about a person, so it's a user record: it goes into their data
+    // export and is deleted with their account.
+    let yours = cms_plugin::current_user()
+        .and_then(|user| user_records::list(user.id, "added", None, 100).ok())
+        .map(|added| added.len())
+        .unwrap_or_default();
     let screen = Screen::new("Countdowns")
         .description("Dates to count down to. The soonest shows on the overview.")
-        .stats(&[("Pages that went live", went_live.to_string())])
+        .stats(&[
+            ("Pages that went live", went_live.to_string()),
+            ("Dates you added", yours.to_string()),
+        ])
         .table(&["Title", "Date", "Days to go"], rows, "No dates yet.")
         .form(
             "/add",
@@ -183,7 +192,13 @@ fn add(request: &Request) -> AdminAnswer {
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect();
-    match records::put("dates", &key, &json!({ "title": title, "date": date }).to_string()) {
+    let saved = records::put("dates", &key, &json!({ "title": title, "date": date }).to_string()).and_then(|()| {
+        match cms_plugin::current_user() {
+            Some(user) => user_records::put(user.id, "added", &key, title),
+            None => Ok(()),
+        }
+    });
+    match saved {
         Ok(()) => AdminAnswer::redirect("", Some("Date added.")),
         Err(error) => AdminAnswer::invalid(&[("title", &error)]),
     }

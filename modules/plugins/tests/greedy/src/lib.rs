@@ -31,6 +31,13 @@ impl Plugin for Greedy {
                 Ok(()) => Response::text(200, "stored"),
                 Err(error) => Response::text(403, &error),
             },
+            path if path.starts_with("/about/") => {
+                let user = path["/about/".len()..].parse().unwrap_or_default();
+                match cms_plugin::user_records::put(user, "notes", "a", "b") {
+                    Ok(()) => Response::text(200, "stored"),
+                    Err(error) => Response::text(403, &error),
+                }
+            }
             "/fetch" => {
                 let request = HttpRequest {
                     method: "GET".into(),

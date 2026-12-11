@@ -7,5 +7,6 @@
     "Add a line such as date: 2027-03-01.": "date: 2027-03-01 のような行を追加してください。",
     "A countdown's date has passed.": "カウントダウンの日付が過ぎています。",
     "Change the date, or remove the countdown.": "日付を変更するか、カウントダウンを削除してください。",
-    "Countdowns": "カウントダウン一覧"
+    "Countdowns": "カウントダウン一覧",
+    "Dates you added": "あなたが追加した日付"
 }
