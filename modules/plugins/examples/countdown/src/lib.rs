@@ -4,7 +4,8 @@
 //! `laravel plugins:pack modules/plugins/examples/countdown --code target/wasm32-unknown-unknown/release/countdown.wasm`.
 
 use cms_plugin::serde_json::{Value, json};
-use cms_plugin::{Draft, Plugin, Problem, Request, Response, escape, records, setting};
+use cms_plugin::ui::{Button, Field, Screen};
+use cms_plugin::{AdminAnswer, Draft, Plugin, Problem, Request, Response, escape, records, setting};
 
 struct Countdown;
 
@@ -65,6 +66,25 @@ impl Plugin for Countdown {
         }
     }
 
+    fn admin_screen(request: Request) -> AdminAnswer {
+        match (request.method.as_str(), request.path.as_str()) {
+            ("POST", "/add") => add(&request),
+            ("POST", path) => match path.strip_prefix("/delete/") {
+                Some(key) => match records::delete("dates", key) {
+                    Ok(()) => AdminAnswer::redirect("", Some("Date removed.")),
+                    Err(error) => AdminAnswer::invalid(&[("title", &error)]),
+                },
+                None => AdminAnswer::redirect("", None),
+            },
+            _ => AdminAnswer::screen(&dates_screen()),
+        }
+    }
+
+    fn dashboard_card() -> Option<Screen> {
+        let (title, date, days) = dates().into_iter().find(|(_, _, days)| *days >= 0)?;
+        Some(Screen::new("Next date").stats(&[(title.as_str(), format!("{days} days")), ("On", date)]))
+    }
+
     fn on_schedule(_name: &str) {
         if let Err(error) = records::put("runs", "last", &cms_plugin::now().to_string()) {
             cms_plugin::log::warning(&error);
@@ -74,7 +94,86 @@ impl Plugin for Countdown {
 
 cms_plugin::export!(Countdown);
 
-/// The value of a `name: value` line.
+/// The dates kept on the admin screen, by key: title, date and days to go, soonest first.
+fn dates() -> Vec<(String, String, i64)> {
+    let mut dates: Vec<(String, String, i64)> = saved()
+        .into_iter()
+        .filter_map(|(_, title, date)| Some((title, date.clone(), days_until(&date)?)))
+        .collect();
+    dates.sort_by_key(|(_, _, days)| *days);
+    dates
+}
+
+/// Each kept date's key, title and date.
+fn saved() -> Vec<(String, String, String)> {
+    records::list("dates", None, 50)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(key, value)| {
+            let value: Value = cms_plugin::serde_json::from_str(&value).ok()?;
+            Some((
+                key,
+                value["title"].as_str()?.to_owned(),
+                value["date"].as_str()?.to_owned(),
+            ))
+        })
+        .collect()
+}
+
+fn dates_screen() -> Screen {
+    let rows = dates()
+        .into_iter()
+        .map(|(title, date, days)| vec![title, date, days.to_string()])
+        .collect();
+    let removals: Vec<Button> = saved()
+        .into_iter()
+        .take(10)
+        .map(|(key, title, _)| {
+            Button::post(&format!("Remove {title}"), &format!("/delete/{key}"))
+                .confirm("Remove this date?")
+                .color("error")
+        })
+        .collect();
+    let screen = Screen::new("Countdowns")
+        .description("Dates to count down to. The soonest shows on the overview.")
+        .table(&["Title", "Date", "Days to go"], rows, "No dates yet.")
+        .form(
+            "/add",
+            "Add date",
+            vec![
+                Field::text("title", "Title").required(),
+                Field::date("date", "Date").required().help("The day it happens."),
+            ],
+        );
+    if removals.is_empty() {
+        screen
+    } else {
+        screen.buttons(removals)
+    }
+}
+
+fn add(request: &Request) -> AdminAnswer {
+    let values: Value = request.json().unwrap_or_default();
+    let title = values["title"].as_str().unwrap_or_default().trim();
+    let date = values["date"].as_str().unwrap_or_default();
+    if title.is_empty() {
+        return AdminAnswer::invalid(&[("title", "Give the date a title.")]);
+    }
+    if days_until(date).is_none() {
+        return AdminAnswer::invalid(&[("date", "Choose a date.")]);
+    }
+    let key: String = title
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect();
+    match records::put("dates", &key, &json!({ "title": title, "date": date }).to_string()) {
+        Ok(()) => AdminAnswer::redirect("", Some("Date added.")),
+        Err(error) => AdminAnswer::invalid(&[("title", &error)]),
+    }
+}
+
+/// The value of a `name:` line
 fn field<'a>(source: &'a str, name: &str) -> Option<&'a str> {
     source.lines().find_map(|line| {
         let (key, value) = line.split_once(':')?;

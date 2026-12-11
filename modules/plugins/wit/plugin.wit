@@ -4,8 +4,8 @@ package cms:plugin@1.0.0;
 
 /// What the CMS gives a plugin. Records, `fetch` and reading content each need a capability the
 /// plugin asks for in `plugin.json` and the admin approves at install; without it they return an
-/// error. While a block renders or a check runs, only `log`, `current-site`, `now` and `setting`
-/// answer.
+/// error. While a block renders or a check runs, only `log`, `current-site`, `now`, `current-user`
+/// and `setting` answer.
 interface host {
     enum level {
         debug,
@@ -30,6 +30,15 @@ interface host {
 
     /// The time, in seconds since 1970 (UTC).
     now: func() -> u64;
+
+    record user {
+        id: u64,
+        name: string,
+    }
+
+    /// The staff member using one of the plugin's admin screens, its dashboard card or an AI tool;
+    /// none elsewhere.
+    current-user: func() -> option<user>;
 
     /// One of the plugin's settings on the current site, as JSON (`"text"`, `3`, `true`); none when
     /// it's not set.
@@ -122,6 +131,23 @@ interface types {
         body: list<u8>,
     }
 
+    /// Where to go after a form or button on an admin screen.
+    record redirect {
+        /// Another of the plugin's screens: the path after `/screens`, such as `/events`, or empty.
+        path: string,
+        /// A message to show, such as "Saved.".
+        message: option<string>,
+    }
+
+    /// What the plugin answers on its admin screens.
+    variant admin-answer {
+        /// The screen to show, as JSON (docs/features/plugins.md#admin-screens).
+        screen(string),
+        redirect(redirect),
+        /// The form wasn't accepted: a message for each field that wasn't, by its key.
+        invalid(list<tuple<string, string>>),
+    }
+
     record response {
         status: u16,
         /// `application/json`, `text/plain` or `text/csv`; anything else is refused.
@@ -132,7 +158,7 @@ interface types {
 
 world plugin {
     import host;
-    use types.{problem, draft, request, response};
+    use types.{problem, draft, request, response, admin-answer};
 
     /// The HTML of one of the plugin's blocks, from the fence's text; none renders nothing. The CMS
     /// sanitizes it like page bodies.
@@ -143,6 +169,14 @@ world plugin {
 
     /// Answers a request to `/plugins/{id}/…`.
     export handle-request: func(request: request) -> response;
+
+    /// Answers a request to one of its admin screens, `/admin/plugins/{id}/screens/…`: a `GET`
+    /// shows a screen, a `POST` (a form, with its values as a JSON object, or a button) redirects or
+    /// says what's invalid.
+    export admin-screen: func(request: request) -> admin-answer;
+
+    /// The card it shows on the admin's overview, as JSON like a screen's; none shows nothing.
+    export dashboard-card: func() -> option<string>;
 
     /// Runs one of the plugin's AI tools with its arguments as JSON, returning JSON.
     export call-tool: func(name: string, arguments: string) -> result<string, string>;

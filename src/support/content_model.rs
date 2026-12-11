@@ -48,6 +48,12 @@ pub const ICONS: &[&str] = &[
     "i-lucide-building",
     "i-lucide-heart",
     "i-lucide-lightbulb",
+    "i-lucide-timer",
+    "i-lucide-clock",
+    "i-lucide-chart-column",
+    "i-lucide-puzzle",
+    "i-lucide-mail",
+    "i-lucide-list-checks",
 ];
 
 /// First path segments a defined type's prefix may not take: the site's own addresses. A route

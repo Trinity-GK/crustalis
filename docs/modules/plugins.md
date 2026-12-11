@@ -37,12 +37,13 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Where it shows up
 
-- 3 admin pages
+- 4 admin pages
 - Entries in the admin sidebar
+- A card on the admin overview
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `configure`, `routes`, `permissions`, `tools`, `booted`, `permissions_now`, `block_now`, `is_block_now`, `content_checks`, `translations_now`, `translate_now`, `csp_now`, `props`, `shared_props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `configure`, `routes`, `dashboard`, `permissions`, `tools`, `booted`, `permissions_now`, `block_now`, `is_block_now`, `content_checks`, `translations_now`, `translate_now`, `csp_now`, `props`, `shared_props`.
 
 ## Data
 

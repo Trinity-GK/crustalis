@@ -1,6 +1,7 @@
 //! Admin → Plugins. The operations here are shared with the AI tools (`crate::tools`), so both
 //! go through the same checks and leave the same audit entries.
 
+pub mod plugin_screens;
 pub mod plugin_settings;
 pub mod plugin_sites;
 pub mod plugins;
@@ -59,6 +60,10 @@ pub struct CodeSummary {
     pub checks: bool,
     pub schedule: Vec<String>,
     pub tools: Vec<Labelled>,
+    /// Its admin screens: the address of each, and its label.
+    pub screens: Vec<Labelled>,
+    /// Whether it shows a card on the overview.
+    pub dashboard: bool,
 }
 
 #[derive(Debug, Serialize, TS)]
@@ -139,6 +144,15 @@ pub fn summary(row: &Plugin, plugin: &Loaded) -> PluginSummary {
                     label: registry::translate(plugin, &tool.description),
                 })
                 .collect(),
+            screens: code
+                .screens
+                .iter()
+                .map(|screen| Labelled {
+                    key: format!("/admin/plugins/{}/screens{}", manifest.id, screen.path),
+                    label: registry::translate(plugin, &screen.label),
+                })
+                .collect(),
+            dashboard: code.dashboard.is_some(),
         }),
     }
 }
@@ -312,6 +326,16 @@ fn asks_more(before: &crate::package::Manifest, after: &crate::package::Manifest
                     .iter()
                     .any(|old| old.name == tool.name && old.permission == tool.permission)
             })
+            || code.screens.iter().any(|screen| {
+                !old_code
+                    .screens
+                    .iter()
+                    .any(|old| old.path == screen.path && old.permission == screen.permission)
+            })
+            || code
+                .dashboard
+                .as_ref()
+                .is_some_and(|card| old_code.dashboard.as_ref() != Some(card))
     });
     new_permission || new_link || code_asks_more || origins(after).iter().any(|origin| !old_origins.contains(origin))
 }

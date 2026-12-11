@@ -131,8 +131,9 @@ memory budget per call, and fails without breaking the page.
 - **Done:** the interface (`cms:plugin@1.0.0`), Wasmtime with a fuel, time and memory budget per call,
   the Rust SDK and an example, blocks, content checks, routes, AI tools, hourly and daily runs, records,
   reading content and HTTPS requests to declared hosts, each approved in the admin
-  ([guide](features/plugins.md#plugins-with-code)).
-- **Next:** admin screens and dashboard cards as JSON, page sections, events, page fields, writing
+  ([guide](features/plugins.md#plugins-with-code)); admin screens and overview cards described as JSON
+  and drawn by the admin ([admin screens](features/plugins.md#admin-screens)).
+- **Next:** page sections, events, page fields, writing
   content through the editing rules, a template repository, and records tied to a user for data
   export and deletion.
 

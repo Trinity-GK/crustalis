@@ -1,6 +1,6 @@
 # Plugins installed at runtime (design)
 
-Status: phase 1, declarative plugins, is built in the `plugins` module ([guide](features/plugins.md)). Phase 2, WebAssembly plugins, is partly built: the interface, the runtime, blocks, checks, routes, AI tools, schedules, records, content reads and HTTP ([guide](features/plugins.md#plugins-with-code)); the rest is listed under 1.7 in the [roadmap](roadmap.md). [Modules](modules.md) stay the way to extend the CMS with compiled Rust and Vue; this page designs a second, sandboxed tier that admins install from Admin → Plugins without a rebuild, the way WordPress plugins are installed.
+Status: phase 1, declarative plugins, is built in the `plugins` module ([guide](features/plugins.md)). Phase 2, WebAssembly plugins, is partly built: the interface, the runtime, blocks, checks, routes, AI tools, schedules, records, content reads, HTTP, and admin screens and overview cards as JSON ([guide](features/plugins.md#plugins-with-code)); the rest is listed under 1.7 in the [roadmap](roadmap.md). [Modules](modules.md) stay the way to extend the CMS with compiled Rust and Vue; this page designs a second, sandboxed tier that admins install from Admin → Plugins without a rebuild, the way WordPress plugins are installed.
 
 ## Why not WordPress's way
 

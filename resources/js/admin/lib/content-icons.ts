@@ -22,4 +22,10 @@ export const CONTENT_ICONS = [
     'i-lucide-building',
     'i-lucide-heart',
     'i-lucide-lightbulb',
+    'i-lucide-timer',
+    'i-lucide-clock',
+    'i-lucide-chart-column',
+    'i-lucide-puzzle',
+    'i-lucide-mail',
+    'i-lucide-list-checks',
 ] as const;

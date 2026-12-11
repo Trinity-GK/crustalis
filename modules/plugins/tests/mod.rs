@@ -429,12 +429,11 @@ async fn switch_on(app: &Application, user: &User, plugin: &Plugin) {
         .assert_redirect();
 }
 
-/// The example with code packs, installs and runs everywhere it hooks in.
-#[laravel::test(app = unsigned_allowed)]
-async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule(app: Application) -> laravel::Result<()> {
+/// The countdown example, built and packed by `plugins:pack --code`.
+async fn countdown_package(app: &Application, name: &str) -> laravel::Result<Vec<u8>> {
     let wasm = build_plugin("modules/plugins/examples/countdown", "countdown");
     let folder = format!("{}/modules/plugins/examples/countdown", app::ROOT).replace('\\', "/");
-    let output = std::env::temp_dir().join(format!("countdown-{}.cmsplugin", std::process::id()));
+    let output = std::env::temp_dir().join(format!("countdown-{}-{name}.cmsplugin", std::process::id()));
     let output_arg = output.display().to_string().replace('\\', "/");
     let code_arg = wasm.display().to_string().replace('\\', "/");
     app.command(&format!("plugins:pack {folder} --output={output_arg} --code={code_arg}"))
@@ -442,7 +441,13 @@ async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule
         .assert_successful();
     let bytes = std::fs::read(&output)?;
     let _ = std::fs::remove_file(&output);
+    Ok(bytes)
+}
 
+/// The example with code packs, installs and runs everywhere it hooks in.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule(app: Application) -> laravel::Result<()> {
+    let bytes = countdown_package(&app, "9").await?;
     let admin = admin().await?;
     let plugin = install_unsigned(&app, &admin, bytes, "countdown").await?;
     app.get(format!("/admin/plugins/{}", plugin.id))
@@ -626,5 +631,70 @@ async fn plugins_11_code_is_checked_before_its_installed(app: Application) -> la
     assert!(refused(bad_tool, Some(wasm)).contains("Tool"));
 
     let _ = app;
+    Ok(())
+}
+
+/// The example's screen lists, adds and removes dates, and its card shows the next one.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Application) -> laravel::Result<()> {
+    let bytes = countdown_package(&app, "12").await?;
+    let admin = admin().await?;
+    let plugin = install_unsigned(&app, &admin, bytes, "countdown").await?;
+    app.get(format!("/admin/plugins/{}", plugin.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("plugin.code.screens.0.key", "/admin/plugins/countdown/screens")
+        .equals("plugin.code.dashboard", true);
+
+    // Until it's on, its screens don't exist.
+    app.get("/admin/plugins/countdown/screens").acting_as(&admin).await.assert_not_found();
+    switch_on(&app, &admin, &plugin).await;
+
+    app.get("/admin/plugins/countdown/screens")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("admin/plugins/Screen")
+        .equals("screen.title", "Countdowns")
+        .equals("screen.sections.0.type", "table")
+        .equals("screen.sections.0.empty", "No dates yet.")
+        .equals("screen.sections.1.fields.1.kind", "date");
+    app.get("/admin").acting_as(&admin).await.assert_inertia().missing("cards.plugins");
+
+    app.post("/admin/plugins/countdown/screens/add")
+        .acting_as(&admin)
+        .json(json!({ "title": "", "date": "soon" }))
+        .await
+        .assert_invalid(&["title"]);
+    app.post("/admin/plugins/countdown/screens/add")
+        .acting_as(&admin)
+        .json(json!({ "title": "Launch", "date": "2999-01-01" }))
+        .await
+        .assert_redirect_to("/admin/plugins/countdown/screens");
+
+    app.get("/admin/plugins/countdown/screens")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("screen.sections.0.rows.0.0", "Launch")
+        .equals("screen.sections.2.items.0.action", "/delete/launch");
+    app.get("/admin")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("cards.plugins.cards.0.key", "countdown")
+        .equals("cards.plugins.cards.0.link", "/admin/plugins/countdown/screens")
+        .equals("cards.plugins.cards.0.card.sections.0.items.0.label", "Launch");
+
+    let member = staff_with(&[]).await?;
+    app.get("/admin/plugins/countdown/screens").acting_as(&member).await.assert_forbidden();
+    app.get("/admin/plugins/elsewhere/screens").acting_as(&admin).await.assert_not_found();
+
+    app.post("/admin/plugins/countdown/screens/delete/launch")
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/admin/plugins/countdown/screens");
+    app.get("/admin").acting_as(&admin).await.assert_inertia().missing("cards.plugins");
     Ok(())
 }

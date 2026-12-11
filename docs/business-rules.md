@@ -341,6 +341,7 @@ These come from the `plugins` module ([guide](features/plugins.md)); without it 
 - **PLUGIN-7** A plugin's code is a WebAssembly component of `cms:plugin@1.0.0` with no other imports, checked at upload. It runs only where `plugin.json` says (blocks without a template, draft checks, `/plugins/<id>/…`, its AI tools, hourly or daily runs) and uses only the capabilities the admin approved: its own records, published content, HTTPS requests to the hosts it lists. Anything else returns an error to the plugin.
 - **PLUGIN-8** Every call runs in a fresh instance with a memory cap and a fuel and time budget; one that fails or runs out is logged and gives no answer (an empty block, no problems, a `503`), and the page around it still renders. Blocks and checks get no I/O.
 - **PLUGIN-9** A plugin's pages never see cookies or credentials and may answer only JSON, plain text or CSV. Its AI tools need the permission each names. Removing a plugin deletes its code and records.
+- **PLUGIN-10** A plugin's admin screens and cards are JSON the admin draws as text with its own components; no plugin HTML or script runs in the admin. A screen needs its permission, and its forms and buttons only reach the plugin's own screens.
 
 ## Examples
 
