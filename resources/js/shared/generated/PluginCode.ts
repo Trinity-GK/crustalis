@@ -24,4 +24,8 @@ screens: Array<PluginLabelled>,
 /**
  * Whether it shows a card on the overview.
  */
-dashboard: boolean, };
+dashboard: boolean, 
+/**
+ * Whether it shows a section under pages on the site.
+ */
+section: boolean, };

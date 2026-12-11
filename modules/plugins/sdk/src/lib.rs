@@ -77,6 +77,13 @@ pub trait Plugin {
         None
     }
 
+    /// HTML under a live page on the site, with `"section": true` in `code`; `None` shows nothing.
+    /// It runs on every view, so keep it quick. The CMS sanitizes it like page bodies.
+    fn page_section(page: Page) -> Option<String> {
+        let _ = page;
+        None
+    }
+
     /// Hears an event it listed in `code.events`, such as `page.went_live`, from the queue after
     /// the change is saved. For a page, `data` has its `id`, `kind`, `slug`, `title`, `status`
     /// (`draft` or `published`) and whether it's `live`.
@@ -120,6 +127,10 @@ macro_rules! export {
 
                 fn dashboard_card() -> Option<String> {
                     <$plugin as $crate::Plugin>::dashboard_card().map(|card| card.to_json())
+                }
+
+                fn page_section(page: $crate::Page) -> Option<String> {
+                    <$plugin as $crate::Plugin>::page_section(page)
                 }
 
                 fn on_event(name: String, data: String) {

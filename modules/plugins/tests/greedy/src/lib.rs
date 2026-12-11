@@ -19,6 +19,13 @@ impl Plugin for Greedy {
         ))
     }
 
+    fn page_section(page: cms_plugin::Page) -> Option<String> {
+        Some(format!(
+            "<p>Under {}</p><script>alert(1)</script><img src=x onerror=alert(1)>",
+            cms_plugin::escape(&page.title)
+        ))
+    }
+
     fn handle_request(request: Request) -> Response {
         match request.path.as_str() {
             "/memory" => {

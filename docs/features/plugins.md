@@ -163,6 +163,7 @@ Each part runs only if `plugin.json`'s `code` says so:
 | `"screens": [...]` | `admin-screen` draws its [admin screens](#admin-screens): `{ "path", "label", "icon"?, "under"?, "permission"? }`, each a sidebar link |
 | `"events": [...]` | `on-event` hears [page events](#events) from the queue: `page.created`, `page.updated`, `page.deleted` and `page.went_live`. Needs the `content` capability |
 | `"dashboard": { "permission"? }` | `dashboard-card` returns a card for the admin's overview, or none |
+| `"section": true` | `page-section` returns HTML to show under a live page on the site, or none. See [page sections](#page-sections) |
 
 And what it may use, each a `capabilities` entry the admin approves:
 
@@ -184,6 +185,22 @@ A plugin hears the events it lists, one queued call each, after the change is sa
 ```
 
 `page.went_live` comes when a page is published now or its scheduled time arrives; `page.updated` on every save, drafts included. An event isn't retried: a failure is logged like any other call. Read the page itself with `content::find` when it's live.
+
+### Page sections
+
+With `"section": true`, the plugin's `page-section` gets each live page (its kind, slug, title, address, body and fields) as it's viewed, and may return HTML to show under the body, as the comments module shows its thread. The CMS cleans it with the page body's allowlist, so scripts, event handlers and styles are dropped, and shows it in a `<section class="cms-plugin-section" data-plugin="<id>">`. The countdown example shows the next date under posts:
+
+```rust
+fn page_section(page: Page) -> Option<String> {
+    if page.kind != "post" {
+        return None;
+    }
+    let (title, _, days) = dates().into_iter().find(|(_, _, days)| *days >= 0)?;
+    Some(format!("<p>Coming up: <strong>{}</strong>, in {days} days.</p>", escape(&title)))
+}
+```
+
+It runs on every view, after the page cache, with an overview card's budget (about 200 million instructions and 2 seconds), so it may read records and content but should stay quick. It doesn't know who is looking, and never runs for a shared preview link. A failing or slow section is left off and logged; the page still renders.
 
 ### Records about people
 
@@ -234,7 +251,7 @@ A form posts its values as a JSON object to its `action`, a path within the plug
 
 ### Limits on code
 
-- Each call runs in a fresh instance with up to 64 MB of memory and a fuel budget: a block or check about 50 million instructions (and 1 second), an overview card 200 million (2 seconds), a page, admin screen, event or AI tool 2 billion (5 seconds), a scheduled run 10 billion (60 seconds).
+- Each call runs in a fresh instance with up to 64 MB of memory and a fuel budget: a block or check about 50 million instructions (and 1 second), an overview card or page section 200 million (2 seconds), a page, admin screen, event or AI tool 2 billion (5 seconds), a scheduled run 10 billion (60 seconds).
 - A call that fails, traps or runs out is logged; a block renders nothing, a check finds nothing, a page answers `503` and the page around it still renders.
 - A plugin's pages get the method, path, query, body and the `accept`, `accept-language`, `content-type`, `if-none-match` and `user-agent` headers: never cookies, sessions or credentials. HTML responses are refused (`502`), so a plugin's page can't run script on the site's origin.
 - Blocks are part of the cached page, so a block that shows the time (like the countdown) is as fresh as the page cache.
@@ -245,7 +262,7 @@ The module plugs into kernel hooks that answer while the application runs, rathe
 
 ## Limits
 
-- No page fields, page sections or writing content yet; they're planned for the rest of 1.7 ([roadmap](../roadmap.md)).
+- No page fields or writing content yet; they're planned for the rest of 1.7 ([roadmap](../roadmap.md)).
 - No `<head>` tags, top-level routes, middleware, SQL or migrations, by design ([design](../plugins.md)).
 - Templates can't use the core block's classes for other elements than theirs, or add classes of their own.
 - Each site that wants a plugin switches it on separately.

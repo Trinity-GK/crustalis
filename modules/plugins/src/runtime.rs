@@ -13,7 +13,7 @@ use serde_json::Value;
 use wasmtime::component::{Component, HasSelf, Linker};
 use wasmtime::{Engine, Store, StoreLimits, StoreLimitsBuilder};
 
-use cms_kernel::models::{Page, Site, User};
+use cms_kernel::models::{self, Site, User};
 use cms_kernel::support::public_urls::PublicOnly;
 use cms_kernel::support::{content_checks, i18n, sites};
 
@@ -321,6 +321,16 @@ impl Code {
         .await
     }
 
+    /// The plugin's section under `page`, as it sent it.
+    pub async fn page_section(&self, caller: &Arc<Caller>, page: models::Page) -> Option<String> {
+        let page = describe(sites::current_id(), page).await;
+        self.run(caller, Budget::Card, None, "page section", async |plugin, store| {
+            plugin.call_page_section(store, &page).await
+        })
+        .await
+        .flatten()
+    }
+
     pub async fn dashboard_card(&self, caller: &Arc<Caller>, user: host::User) -> Option<String> {
         self.run(caller, Budget::Card, Some(user), "card", async |plugin, store| {
             plugin.call_dashboard_card(store).await
@@ -485,8 +495,8 @@ impl host::Host for State {
 
     async fn find_page(&mut self, kind: String, slug: String) -> Result<Option<host::Page>, String> {
         self.may("content")?;
-        let page = Page::live()
-            .filter(Page::content_type.eq(&kind) & Page::slug.eq(&slug))
+        let page = models::Page::live()
+            .filter(models::Page::content_type.eq(&kind) & models::Page::slug.eq(&slug))
             .first()
             .await
             .map_err(|error| error.to_string())?;
@@ -498,9 +508,9 @@ impl host::Host for State {
 
     async fn list_pages(&mut self, kind: String, limit: u32) -> Result<Vec<host::Page>, String> {
         self.may("content")?;
-        let pages = Page::live()
-            .filter(Page::content_type.eq(&kind))
-            .order_by(Page::published_at.desc())
+        let pages = models::Page::live()
+            .filter(models::Page::content_type.eq(&kind))
+            .order_by(models::Page::published_at.desc())
             .limit(limit.clamp(1, 50) as u64)
             .get()
             .await
@@ -608,7 +618,7 @@ fn check_name(name: &str, most: usize) -> Result<(), String> {
     Ok(())
 }
 
-async fn describe(site: u64, page: Page) -> host::Page {
+async fn describe(site: u64, page: models::Page) -> host::Page {
     let locale = i18n::current();
     let base = sites::url_of(site).await.unwrap_or_default();
     host::Page {

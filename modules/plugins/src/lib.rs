@@ -186,6 +186,27 @@ impl Module for Plugins {
         }))
     }
 
+    /// The sections of the plugins on for this site that show one under `page`, sanitized.
+    fn page_section<'a>(&'a self, page: &'a cms_kernel::models::Page) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let mut sections = Vec::new();
+            for active in registry::here() {
+                let shows = active.plugin.manifest.code.as_ref().is_some_and(|code| code.section);
+                let Some(code) = active.plugin.code.as_ref().filter(|_| shows) else {
+                    continue;
+                };
+                let Some(html) = code.page_section(&active.caller, page.clone()).await else {
+                    continue;
+                };
+                let html = cms_kernel::support::markdown::clean(&html);
+                if !html.trim().is_empty() {
+                    sections.push(json!({ "key": active.plugin.manifest.id, "html": html }));
+                }
+            }
+            Ok((!sections.is_empty()).then(|| json!({ "sections": sections })))
+        })
+    }
+
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
             let records = models::PluginRecord::query()

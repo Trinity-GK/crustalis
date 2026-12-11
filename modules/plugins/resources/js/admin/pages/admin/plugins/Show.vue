@@ -178,6 +178,7 @@ function remove(): void {
                         {{ name === 'hourly' ? t('Runs every hour') : t('Runs every day') }}
                     </dd>
                     <dd v-if="plugin.code.dashboard">{{ t('Shows a card on the overview') }}</dd>
+                    <dd v-if="plugin.code.section">{{ t('Shows a section under pages on the site') }}</dd>
                     <dd v-for="event in plugin.code.events" :key="event">{{ eventLabel(event) }}</dd>
                 </div>
                 <div>

@@ -560,7 +560,8 @@ fn greedy_manifest(capabilities: &[&str]) -> serde_json::Value {
         "code": {
             "capabilities": capabilities,
             "hosts": if capabilities.contains(&"http") { json!(["api.example.com"]) } else { json!([]) },
-            "routes": true
+            "routes": true,
+            "section": true
         }
     })
 }
@@ -594,6 +595,10 @@ async fn plugins_10_plugin_code_stays_inside_its_limits(app: Application) -> lar
         .assert_inertia()
         .satisfies("bodyHtml", |html: String| {
             html.contains("Before.") && html.contains("<p>Fine: hello</p>") && html.contains("After.") && !html.contains("<script")
+        })
+        .equals("sections.plugins.sections.0.key", "greedy")
+        .satisfies("sections.plugins.sections.0.html", |html: String| {
+            html.contains("<p>Under Greedy</p>") && !html.contains("<script") && !html.contains("onerror")
         });
 
     app.get("/plugins/greedy/memory").await.assert_status(503);
@@ -686,7 +691,8 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
         .await
         .assert_inertia()
         .equals("plugin.code.screens.0.key", "/admin/plugins/countdown/screens")
-        .equals("plugin.code.dashboard", true);
+        .equals("plugin.code.dashboard", true)
+        .equals("plugin.code.section", true);
 
     // Until it's on, its screens don't exist.
     app.get("/admin/plugins/countdown/screens").acting_as(&admin).await.assert_not_found();
@@ -743,6 +749,17 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
         .equals("cards.plugins.cards.0.key", "countdown")
         .equals("cards.plugins.cards.0.link", "/admin/plugins/countdown/screens")
         .equals("cards.plugins.cards.0.card.sections.0.items.0.label", "Launch");
+
+    // Under posts, its section shows the next date; pages don't get one.
+    create!(Page::factory().published() { title: "News", slug: "news", content_type: "post" }).await?;
+    app.get("/blog/news")
+        .await
+        .assert_inertia()
+        .satisfies("sections.plugins.sections.0.html", |html: String| {
+            html.starts_with("<p>Coming up: <strong>Launch</strong>, in ") && html.ends_with(" days.</p>")
+        });
+    create!(Page::factory().published() { title: "About", slug: "about" }).await?;
+    app.get("/pages/about").await.assert_inertia().missing("sections.plugins");
 
     let member = staff_with(&[]).await?;
     app.get("/admin/plugins/countdown/screens").acting_as(&member).await.assert_forbidden();

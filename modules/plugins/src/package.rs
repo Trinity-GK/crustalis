@@ -89,6 +89,9 @@ pub struct CodeDef {
     /// Whether it shows a card on the admin's overview, and to whom.
     #[serde(default)]
     pub dashboard: Option<CardDef>,
+    /// Whether it shows a section under live pages on the site.
+    #[serde(default)]
+    pub section: bool,
 }
 
 /// One of a plugin's admin screens: everything under its path, unless a longer one claims it.

@@ -66,6 +66,8 @@ pub struct CodeSummary {
     pub screens: Vec<Labelled>,
     /// Whether it shows a card on the overview.
     pub dashboard: bool,
+    /// Whether it shows a section under pages on the site.
+    pub section: bool,
 }
 
 #[derive(Debug, Serialize, TS)]
@@ -156,6 +158,7 @@ pub fn summary(row: &Plugin, plugin: &Loaded) -> PluginSummary {
                 })
                 .collect(),
             dashboard: code.dashboard.is_some(),
+            section: code.section,
         }),
     }
 }
@@ -340,6 +343,7 @@ fn asks_more(before: &crate::package::Manifest, after: &crate::package::Manifest
                 .dashboard
                 .as_ref()
                 .is_some_and(|card| old_code.dashboard.as_ref() != Some(card))
+            || (code.section && !old_code.section)
     });
     new_permission || new_link || code_asks_more || origins(after).iter().any(|origin| !old_origins.contains(origin))
 }
