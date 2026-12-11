@@ -157,7 +157,8 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `cms_kernel::modules::settings::of("<module>".to_owned())`, which takes a `String`. |
 | `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
 | `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
-| `block_now(kind, source)` | The HTML of a block known only while running, such as a plugin's, or `None`. Core and `blocks()` kinds win; asked with an empty `source` to learn whether a fence is a block, so answer from memory. |
+| `block_now(kind, source)` | The HTML of a block known only while running, such as a plugin's, or `None`. Core and `blocks()` kinds win. |
+| `is_block_now(kind)` | Whether `kind` is one of those blocks. Asked for every fence that isn't a core or module block, so answer from memory; by default it calls `block_now(kind, "")`. |
 | `permissions_now()` | Permissions known only while running, such as those of the plugins switched on for the current site, with their labels. A key the core or a module already uses is left out. |
 | `translations_now(locale, bundle)`, `translate_now(locale, text)` | Interface strings known only while running: all of them for a bundle's frontend, or one for the server's messages. The files' translations win. |
 | `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_kernel::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |

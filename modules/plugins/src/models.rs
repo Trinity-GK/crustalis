@@ -39,3 +39,28 @@ pub struct PluginSite {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
+
+/// A plugin's WebAssembly component, as uploaded.
+#[model]
+pub struct PluginCode {
+    pub id: u64,
+    pub plugin_id: u64,
+    /// The package digest it came with.
+    pub digest: String,
+    pub code: Vec<u8>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// One value a plugin keeps on a site.
+#[model]
+pub struct PluginRecord {
+    pub id: u64,
+    pub plugin_id: u64,
+    pub site_id: u64,
+    pub collection: String,
+    pub key: String,
+    pub value: String,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}

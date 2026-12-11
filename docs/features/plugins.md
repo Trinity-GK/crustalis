@@ -7,9 +7,10 @@ The `plugins` module lets admins add features from **Admin → Plugins** without
 - page blocks, written in page bodies as fences, like the core's `hero`;
 - sidebar links;
 - translations of its own labels;
-- origins the site's pages may load images, frames, fonts or requests from.
+- origins the site's pages may load images, frames, fonts or requests from;
+- optionally, code: blocks that compute their HTML, checks on drafts before they're published, pages under `/plugins/<id>/`, AI tools and hourly or daily runs.
 
-A plugin runs no code. Everything it adds is data the CMS checks when it's uploaded, and its block templates can only fill in escaped values, so a plugin can't read data, change pages or break the site. Plugins with code, sandboxed in WebAssembly, are planned for 1.7 ([design](../plugins.md)). For anything a plugin can't do, write a [module](../modules.md).
+Without code, everything a plugin adds is data the CMS checks when it's uploaded, and its block templates can only fill in escaped values. A plugin's code is a WebAssembly component that runs in a sandbox: no files, network, database or clock of its own, a time and memory limit on every call, and only what the admin approved on top (see [Plugins with code](#plugins-with-code)). For anything a plugin can't do, write a [module](../modules.md).
 
 ## In the admin
 
@@ -17,9 +18,9 @@ A plugin runs no code. Everything it adds is data the CMS checks when it's uploa
 
 1. Open **Admin → System → Plugins**.
 2. Drop the `.cmsplugin` file on the upload box and press **Install**.
-3. The plugin's page opens. Check **What it adds**: its permissions, settings, page blocks (with an example of each), sidebar links, the origins it lets pages load from, and its languages.
+3. The plugin's page opens. Check **What it adds**: its permissions, settings, page blocks (with an example of each), sidebar links, the origins it lets pages load from, and its languages. A plugin with code also shows **What its code does**: what it may use (its own data, published content, requests to named hosts), and where it runs (blocks, checks, its pages, schedules and AI tools).
 
-An installed plugin is off on every site. Uploading a package with the same id updates it. If the new version adds a permission, a sidebar link or an origin, it's switched off on every site until someone reviews it and switches it on again.
+An installed plugin is off on every site. Uploading a package with the same id updates it. If the new version adds a permission, a sidebar link, an origin, or anything its code may use or do, it's switched off on every site until someone reviews it and switches it on again.
 
 **Switch it on for a site** (permission `plugins.manage`)
 
@@ -58,8 +59,9 @@ A signature shows who published a package and that nothing in it changed since. 
 | `plugins_list` | The installed plugins, whether each is on here, what it adds and its settings here |
 | `plugins_switch` | Switches a plugin on or off for this site |
 | `plugins_configure` | Saves a plugin's settings for this site, checked like the form |
+| `plugins_call` | Runs one of the AI tools a plugin's code offers, on this site |
 
-All three need `plugins.manage`. Installing and removing stay in the admin, so a person reviews every package.
+The first three need `plugins.manage`; `plugins_call` needs the permission the plugin's tool names, if any. Installing and removing stay in the admin, so a person reviews every package.
 
 ## Writing a plugin
 
@@ -94,7 +96,9 @@ PLUGINS_SIGNING_KEY=<secret> cargo run -- plugins:pack modules/plugins/examples/
 | `nav` | Up to 10 sidebar links: `{ "label", "url", "icon"?, "permission"?, "under"? }`. The url is a path (`/…`) or an `https://` address, the icon an `i-lucide-…` name, and `under` is `settings` or `system` |
 | `csp` | `{ "img": [], "frame": [], "font": [], "connect": [] }`, up to 20 origins in all, each `https://host`, `https://host:port` or `https://*.domain.tld` |
 
-Unknown keys are refused, so a plugin written for a later CMS doesn't install half-working. A package holds only `plugin.json`, `blocks/*.html`, `lang/<locale>.json` and `signature.json`, up to 2 MB in all and 256 KB per file.
+| `code` | What its `plugin.wasm` does and may use; see [Plugins with code](#plugins-with-code) |
+
+Unknown keys are refused, so a plugin written for a later CMS doesn't install half-working. A package holds only `plugin.json`, `blocks/*.html`, `lang/<locale>.json`, `plugin.wasm` and `signature.json`, up to 5 MB in all, 256 KB per file and 8 MB for `plugin.wasm` unpacked.
 
 ### Block templates
 
@@ -112,13 +116,76 @@ There are no loops, no raw output and no includes. The page sanitizer then clean
 
 `lang/<locale>.json` maps the plugin's English labels to that language: its permission, setting, block and link labels. Text authors write in a fence is already in the page's language.
 
+## Plugins with code
+
+A plugin's code is written against the interface `cms:plugin@1.0.0` ([plugin.wit](../../modules/plugins/wit/plugin.wit)). The CMS keeps it working in every 1.x release: later versions only add to it. In Rust, the [`cms-plugin` SDK](../../modules/plugins/sdk/src/lib.rs) does the wiring, and the [countdown example](../../modules/plugins/examples/countdown) uses every part of it:
+
+```rust
+use cms_plugin::{Plugin, Request, Response, escape, setting};
+
+struct Countdown;
+
+impl Plugin for Countdown {
+    fn render_block(_kind: &str, source: &str) -> Option<String> {
+        let suffix: String = setting("suffix")?;
+        Some(format!("<p class=\"cms-block-text\">{} {suffix}</p>", escape(source.trim())))
+    }
+
+    fn handle_request(request: Request) -> Response {
+        Response::json(200, &cms_plugin::serde_json::json!({ "path": request.path }))
+    }
+}
+
+cms_plugin::export!(Countdown);
+```
+
+Build and pack it:
+
+```shell
+rustup target add wasm32-unknown-unknown     # once
+cd modules/plugins/examples/countdown && cargo build --release --target wasm32-unknown-unknown
+cargo run -- plugins:pack modules/plugins/examples/countdown --code modules/plugins/examples/countdown/target/wasm32-unknown-unknown/release/countdown.wasm
+```
+
+`plugins:pack` turns the compiled module into a component, checks it fits the interface, and adds it to the package as `plugin.wasm`. Other languages work too, as long as they build a component of `cms:plugin@1.0.0` with no other imports.
+
+### What code can do
+
+Each part runs only if `plugin.json`'s `code` says so:
+
+| `code` key | The plugin's code |
+| --- | --- |
+| (a block with no template) | `render-block` returns the block's HTML. The page sanitizer cleans it like a template's |
+| `"checks": true` | `content-checks` returns problems for the editor's Checks panel; an error stops publishing. Rule names are prefixed with the plugin's id, and messages are translated through its `lang/` files |
+| `"routes": true` | `handle-request` answers `GET /plugins/<id>`, `GET /plugins/<id>/…` and `POST /plugins/<id>/…` (with the site's CSRF check) with JSON, plain text or CSV |
+| `"tools": [...]` | `call-tool` answers the AI tools it lists: `{ "name", "description", "input"?, "permission"? }`, called through `plugins_call` |
+| `"schedule": ["hourly", "daily"]` | `on-schedule` runs at those times for each site it's on, on one server (`plugins:schedule hourly`) |
+
+And what it may use, each a `capabilities` entry the admin approves:
+
+| Capability | Gives |
+| --- | --- |
+| (always) | Logging, the current site, the time and its own settings |
+| `records` | Its own data on each site: text values by collection and key, up to 64 KB each. Removing the plugin deletes them |
+| `content` | Reading the site's published pages, posts and entries |
+| `http` | HTTPS requests to the `hosts` it lists, such as `api.example.com`, never to this server or a private network; responses up to 1 MB |
+
+While a block renders or a check runs, only the first row is available, so pages never wait on a plugin's requests.
+
+### Limits on code
+
+- Each call runs in a fresh instance with up to 64 MB of memory and a fuel budget: a block or check about 50 million instructions (and 1 second), a page or AI tool 2 billion (5 seconds), a scheduled run 10 billion (60 seconds).
+- A call that fails, traps or runs out is logged; a block renders nothing, a check finds nothing, a page answers `503` and the page around it still renders.
+- A plugin's pages get the method, path, query, body and the `accept`, `accept-language`, `content-type`, `if-none-match` and `user-agent` headers: never cookies, sessions or credentials. HTML responses are refused (`502`), so a plugin's page can't run script on the site's origin.
+- Blocks are part of the cached page, so a block that shows the time (like the countdown) is as fresh as the page cache.
+
 ## For developers
 
-The module plugs into kernel hooks that answer while the application runs, rather than from `'static` lists: `permissions_now`, `block_now`, `translations_now`, `translate_now` and `csp_now`. Each application keeps its own copy of the plugins (`Module::configure`), loads it when it boots (`Module::booted`) and reloads it every 5 seconds, so a change made on the admin service reaches the site service ([registry.rs](../../modules/plugins/src/registry.rs)). Packages are read and checked in [package.rs](../../modules/plugins/src/package.rs), and templates filled in by [template.rs](../../modules/plugins/src/template.rs).
+The module plugs into kernel hooks that answer while the application runs, rather than from `'static` lists: `permissions_now`, `block_now`, `is_block_now`, `translations_now`, `translate_now` and `csp_now`, plus `content_checks`, its routes and a schedule. Each application keeps its own copy of the plugins (`Module::configure`), loads it when it boots (`Module::booted`) and reloads it every 5 seconds, so a change made on the admin service reaches the site service ([registry.rs](../../modules/plugins/src/registry.rs)). Packages are read and checked in [package.rs](../../modules/plugins/src/package.rs), templates filled in by [template.rs](../../modules/plugins/src/template.rs), and code run by [runtime.rs](../../modules/plugins/src/runtime.rs) in Wasmtime, compiled once per package and kept apart from the plugin list (table `plugin_codes`) so reloading never reads it. The tests build the example and [a plugin that misbehaves on purpose](../../modules/plugins/tests/greedy/src/lib.rs) to WebAssembly, so they need the `wasm32-unknown-unknown` target.
 
 ## Limits
 
-- No code: no requests, no data, no events or schedules. Those come with WebAssembly plugins in 1.7.
-- No page fields, admin screens, `<head>` tags or routes.
+- No page fields, admin screens, page sections, events, or writing content yet; they're planned for the rest of 1.7 ([roadmap](../roadmap.md)).
+- No `<head>` tags, top-level routes, middleware, SQL or migrations, by design ([design](../plugins.md)).
 - Templates can't use the core block's classes for other elements than theirs, or add classes of their own.
 - Each site that wants a plugin switches it on separately.

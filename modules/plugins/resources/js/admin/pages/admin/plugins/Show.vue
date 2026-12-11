@@ -13,6 +13,19 @@ function switchTo(enabled: boolean): void {
     router.put(`/admin/plugins/${props.plugin.id}/site`, { enabled }, { preserveScroll: true });
 }
 
+function capabilityLabel(capability: string): string {
+    switch (capability) {
+        case 'records':
+            return t('Keeps its own data on each site');
+        case 'content':
+            return t('Reads published pages, posts and entries');
+        case 'http':
+            return t('Sends requests to');
+        default:
+            return capability;
+    }
+}
+
 function remove(): void {
     if (window.confirm(t('Remove this plugin from every site, with its settings?'))) {
         router.delete(`/admin/plugins/${props.plugin.id}`);
@@ -120,6 +133,47 @@ function remove(): void {
                 <div>
                     <dt class="font-medium">{{ t('Translations') }}</dt>
                     <dd class="text-muted">{{ plugin.languages.length ? plugin.languages.join(', ') : t('None') }}</dd>
+                </div>
+            </dl>
+        </UCard>
+
+        <UCard v-if="plugin.code">
+            <template #header>
+                <p class="font-medium text-highlighted">{{ t('What its code does') }}</p>
+                <p class="text-sm text-muted">
+                    {{ t('It runs in a sandbox with a time and memory limit, and can only use what is listed here.') }}
+                </p>
+            </template>
+            <dl class="space-y-4 text-sm">
+                <div>
+                    <dt class="font-medium">{{ t('What it may use') }}</dt>
+                    <dd v-if="plugin.code.capabilities.length === 0" class="text-muted">
+                        {{ t('Nothing beyond its own settings') }}
+                    </dd>
+                    <dd v-for="capability in plugin.code.capabilities" :key="capability">
+                        {{ capabilityLabel(capability) }}
+                        <span v-if="capability === 'http'" class="text-muted">
+                            <code v-for="host in plugin.code.hosts" :key="host" class="me-1 text-xs">{{ host }}</code>
+                        </span>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="font-medium">{{ t('Where it runs') }}</dt>
+                    <dd v-if="plugin.blocks.length">{{ t('Renders its page blocks') }}</dd>
+                    <dd v-if="plugin.code.checks">{{ t('Checks drafts before they are published') }}</dd>
+                    <dd v-if="plugin.code.routes">
+                        {{ t('Answers requests to') }} <code class="text-xs">{{ plugin.code.routes }}</code>
+                    </dd>
+                    <dd v-for="name in plugin.code.schedule" :key="name">
+                        {{ name === 'hourly' ? t('Runs every hour') : t('Runs every day') }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="font-medium">{{ t('AI tools') }}</dt>
+                    <dd v-if="plugin.code.tools.length === 0" class="text-muted">{{ t('None') }}</dd>
+                    <dd v-for="tool in plugin.code.tools" :key="tool.key">
+                        <code class="text-xs">{{ tool.key }}</code> {{ tool.label }}
+                    </dd>
                 </div>
             </dl>
         </UCard>

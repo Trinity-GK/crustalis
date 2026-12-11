@@ -23,3 +23,16 @@ serde_json.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 ts-rs.workspace = true
+url.workspace = true
+# Plugin code: WebAssembly components compiled with Cranelift, run with async host functions.
+wasmtime = { version = "51", default-features = false, features = [
+    "runtime",
+    "std",
+    "cranelift",
+    "component-model",
+    "async",
+    "anyhow",
+    "parallel-compilation",
+] }
+# Turns the core module a plugin compiles to into a component when it's packed.
+wit-component = "0.264"

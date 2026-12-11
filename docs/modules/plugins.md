@@ -42,10 +42,10 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `configure`, `routes`, `permissions`, `tools`, `booted`, `permissions_now`, `block_now`, `translations_now`, `translate_now`, `csp_now`, `props`, `shared_props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `configure`, `routes`, `permissions`, `tools`, `booted`, `permissions_now`, `block_now`, `is_block_now`, `content_checks`, `translations_now`, `translate_now`, `csp_now`, `props`, `shared_props`.
 
 ## Data
 
-Tables: `plugins`, `plugin_sites`. They stay when the module is removed, since migrations only go forward.
+Tables: `plugins`, `plugin_sites`, `plugin_codes`, `plugin_records`. They stay when the module is removed, since migrations only go forward.
 
 Translations: `ja`.

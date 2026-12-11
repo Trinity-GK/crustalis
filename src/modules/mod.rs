@@ -245,10 +245,16 @@ pub trait Module: Sync {
 
     /// The HTML of a block known only while the application runs, such as a plugin's, for a fence
     /// named `kind`; `None` when the module has no such block. Core and [`blocks`](Self::blocks)
-    /// kinds win. Asked for every fence that isn't theirs (with an empty `source` to learn whether
-    /// it's a block), so answer from memory. The HTML goes through the page sanitizer.
+    /// kinds win. The HTML goes through the page sanitizer.
     fn block_now(&self, _kind: &str, _source: &str) -> Option<String> {
         None
+    }
+
+    /// Whether `kind` is one of the module's [`block_now`](Self::block_now) blocks. Asked for every
+    /// fence that isn't a core or module block, so answer from memory; by default it renders the
+    /// block with no lines to find out.
+    fn is_block_now(&self, kind: &str) -> bool {
+        self.block_now(kind, "").is_some()
     }
 
     /// Extra fields on every page, edited in a section of the page form under the module's name
@@ -548,6 +554,11 @@ pub fn permission_now(key: &str) -> Option<ModulePermission> {
 /// The HTML of a block a switched-on module knows while running (`Module::block_now`).
 pub fn block_now(kind: &str, source: &str) -> Option<String> {
     running().into_iter().find_map(|module| module.block_now(kind, source))
+}
+
+/// Whether a switched-on module has a block named `kind` while running (`Module::is_block_now`).
+pub fn is_block_now(kind: &str) -> bool {
+    running().into_iter().any(|module| module.is_block_now(kind))
 }
 
 /// A string a switched-on module translates while running (`Module::translate_now`).

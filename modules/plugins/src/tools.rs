@@ -38,12 +38,29 @@ pub const TOOLS: &[Tool] = &[
         permission: Some(MANAGE),
         run: configure_one,
     },
+    Tool {
+        name: "plugins_call",
+        title: "Use a plugin's tool",
+        description: "Runs a tool a plugin's code offers, on this site. plugins_list gives each plugin's tools under code.tools (the key is the tool's name, the label what it does). Arguments are a JSON object; the answer is the plugin's JSON.",
+        input: r#"{"type":"object","properties":{"key":{"type":"string","description":"The plugin's key."},"tool":{"type":"string"},"arguments":{"type":"object"}},"required":["key","tool"]}"#,
+        effect: Effect::Write,
+        permission: None,
+        run: call,
+    },
 ];
 
 #[derive(Deserialize)]
 struct Switch {
     key: String,
     enabled: bool,
+}
+
+#[derive(Deserialize)]
+struct Call {
+    key: String,
+    tool: String,
+    #[serde(default)]
+    arguments: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -88,6 +105,43 @@ fn configure_one(user: &User, input: Value) -> ToolFuture<'_> {
         let (row, plugin) = find(&input.key).await?;
         configure(user, &row, &plugin, &input.values).await?;
         Ok(json!({ "key": row.key, "saved": true }))
+    })
+}
+
+fn call(user: &User, input: Value) -> ToolFuture<'_> {
+    Box::pin(async move {
+        let input: Call = args(input)?;
+        let active = registry::here()
+            .into_iter()
+            .find(|active| active.plugin.manifest.id == input.key)
+            .ok_or_else(|| laravel::abort_with(404, "No plugin with this key is on for this site."))?;
+        let tool = active
+            .plugin
+            .manifest
+            .code
+            .as_ref()
+            .and_then(|code| code.tools.iter().find(|tool| tool.name == input.tool))
+            .ok_or_else(|| laravel::abort_with(404, "The plugin has no tool with this name."))?;
+        let allowed = match &tool.permission {
+            Some(key) => match cms_kernel::models::Permission::from_key(key) {
+                Some(permission) => user.can_do(permission).await?,
+                None => false,
+            },
+            None => true,
+        };
+        laravel::abort_unless(allowed, 403)?;
+        let code = active
+            .plugin
+            .code
+            .as_ref()
+            .ok_or_else(|| laravel::abort_with(404, "The plugin has no code."))?;
+
+        let arguments = input.arguments.unwrap_or_else(|| json!({})).to_string();
+        match code.call_tool(&active.caller, &tool.name, &arguments).await {
+            Some(Ok(answer)) => Ok(serde_json::from_str(&answer).unwrap_or(Value::String(answer))),
+            Some(Err(message)) => Err(laravel::abort_with(422, message)),
+            None => Err(laravel::abort_with(503, "The plugin couldn't answer.")),
+        }
     })
 }
 

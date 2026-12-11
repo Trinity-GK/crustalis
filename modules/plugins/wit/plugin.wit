@@ -1,0 +1,152 @@
+/// The interface between the CMS and a plugin's WebAssembly code. A plugin built for 1.0.0 keeps
+/// working in every 1.x CMS: later versions only add to it.
+package cms:plugin@1.0.0;
+
+/// What the CMS gives a plugin. Records, `fetch` and reading content each need a capability the
+/// plugin asks for in `plugin.json` and the admin approves at install; without it they return an
+/// error. While a block renders or a check runs, only `log`, `current-site`, `now` and `setting`
+/// answer.
+interface host {
+    enum level {
+        debug,
+        info,
+        warning,
+        error,
+    }
+
+    /// Writes to the application's log, tagged with the plugin's id.
+    log: func(level: level, message: string);
+
+    record site {
+        id: u64,
+        name: string,
+        /// The site's address, such as `https://example.com`.
+        url: string,
+        locale: string,
+    }
+
+    /// The site the plugin is running for.
+    current-site: func() -> site;
+
+    /// The time, in seconds since 1970 (UTC).
+    now: func() -> u64;
+
+    /// One of the plugin's settings on the current site, as JSON (`"text"`, `3`, `true`); none when
+    /// it's not set.
+    setting: func(key: string) -> option<string>;
+
+    /// The plugin's own data on the current site (capability `records`): text values under a
+    /// collection and key, each up to 64 KB.
+    record-get: func(collection: string, key: string) -> result<option<string>, string>;
+    record-put: func(collection: string, key: string, value: string) -> result<_, string>;
+    record-delete: func(collection: string, key: string) -> result<_, string>;
+    /// Up to `limit` (at most 100) records of a collection by key, those after `after` if given.
+    record-list: func(collection: string, after: option<string>, limit: u32) -> result<list<tuple<string, string>>, string>;
+
+    record http-request {
+        method: string,
+        url: string,
+        headers: list<tuple<string, string>>,
+        body: list<u8>,
+    }
+
+    record http-response {
+        status: u16,
+        headers: list<tuple<string, string>>,
+        body: list<u8>,
+    }
+
+    /// An HTTPS request to one of the hosts the plugin declares (capability `http`). Addresses on
+    /// this machine or a private network are refused; responses over 1 MB are an error.
+    fetch: func(request: http-request) -> result<http-response, string>;
+
+    record page {
+        id: u64,
+        /// `page`, `post` or a content type's key.
+        kind: string,
+        slug: string,
+        title: string,
+        /// The page's address on the site.
+        url: string,
+        locale: string,
+        /// When it was published, as RFC 3339.
+        published-at: string,
+        /// The body as Markdown.
+        body: string,
+        /// Its field values as a JSON object.
+        fields: string,
+    }
+
+    /// A published page, post or entry of the current site by its slug (capability `content`).
+    find-page: func(kind: string, slug: string) -> result<option<page>, string>;
+    /// The newest published pages, posts or entries of a kind, up to `limit` (at most 50).
+    list-pages: func(kind: string, limit: u32) -> result<list<page>, string>;
+}
+
+interface types {
+    enum severity {
+        warning,
+        error,
+    }
+
+    /// Something wrong with a page before it's published, shown in the editor's Checks panel.
+    record problem {
+        /// Names the rule; problems are told apart by it.
+        rule: string,
+        severity: severity,
+        /// English, translated through the plugin's `lang/<locale>.json`.
+        message: string,
+        hint: string,
+    }
+
+    /// A page, post or entry as it's being edited.
+    record draft {
+        title: string,
+        /// The body as Markdown.
+        body: string,
+        /// The body as the site would render it.
+        html: string,
+        excerpt: option<string>,
+        seo-title: option<string>,
+        seo-description: option<string>,
+    }
+
+    /// A request to one of the plugin's routes, `/plugins/{id}/…`. Cookies and credentials are
+    /// left out.
+    record request {
+        method: string,
+        /// The path after `/plugins/{id}`, starting with `/`.
+        path: string,
+        query: string,
+        headers: list<tuple<string, string>>,
+        body: list<u8>,
+    }
+
+    record response {
+        status: u16,
+        /// `application/json`, `text/plain` or `text/csv`; anything else is refused.
+        content-type: string,
+        body: list<u8>,
+    }
+}
+
+world plugin {
+    import host;
+    use types.{problem, draft, request, response};
+
+    /// The HTML of one of the plugin's blocks, from the fence's text; none renders nothing. The CMS
+    /// sanitizes it like page bodies.
+    export render-block: func(kind: string, source: string) -> option<string>;
+
+    /// Problems in a draft. Asked while editing, so answer quickly.
+    export content-checks: func(draft: draft) -> list<problem>;
+
+    /// Answers a request to `/plugins/{id}/…`.
+    export handle-request: func(request: request) -> response;
+
+    /// Runs one of the plugin's AI tools with its arguments as JSON, returning JSON.
+    export call-tool: func(name: string, arguments: string) -> result<string, string>;
+
+    /// Runs on the schedule the plugin declares: `hourly` or `daily`.
+    export on-schedule: func(name: string);
+}

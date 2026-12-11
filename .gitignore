@@ -32,3 +32,7 @@
 
 # File sessions from local runs
 /storage/framework/sessions/*
+
+# Plugin crates build into target/plugin-examples; a build run from their own folder lands here.
+/modules/plugins/**/target/
+/modules/plugins/sdk/Cargo.lock

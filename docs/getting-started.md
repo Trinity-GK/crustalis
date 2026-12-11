@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Rust (stable, edition 2024)
+- Rust (stable, edition 2024), with the `wasm32-unknown-unknown` target for the plugin tests (`rustup target add wasm32-unknown-unknown`)
 - Node 22.18+ or 24.11+
 - For Postgres backups: `pg_dump` matching your server's major version (the Docker image includes it)
 

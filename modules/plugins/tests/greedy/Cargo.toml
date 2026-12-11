@@ -1,0 +1,18 @@
+[package]
+name = "greedy"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+cms-plugin = { path = "../../sdk" }
+
+[profile.release]
+opt-level = "s"
+strip = true
+
+# A plugin that misbehaves on purpose, for the tests: its own project, built for wasm32-unknown-unknown.
+[workspace]
