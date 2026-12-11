@@ -74,12 +74,17 @@ async fn built_in_screens_go_and_modules_stay(app: Application) -> laravel::Resu
     // The public site, modules' site pages and their permissions are all still there.
     create!(Page::factory().published() { title: "Hello", slug: "hello" }).await?;
     app.get("/pages/hello").await.assert_ok();
-    app.get("/contact").await.assert_ok();
-    assert!(
-        app::models::Permission::all()
+    // (Presets leave some modules out.)
+    if app::modules::is_installed("contact") {
+        app.get("/contact").await.assert_ok();
+    }
+    if app::modules::is_installed("redirects") {
+        let keys: Vec<&str> = app::models::Permission::all()
             .iter()
-            .any(|permission| permission.key() == "redirects.manage")
-    );
+            .map(|permission| permission.key())
+            .collect();
+        assert!(keys.contains(&"redirects.manage"));
+    }
 
     // Modules' features are reachable from Rust, as the AI tools reach them.
     let listed = app::tools::call(&admin, &laravel::config(), true, "content_list", json!({}))
