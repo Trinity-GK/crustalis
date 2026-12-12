@@ -74,14 +74,14 @@ impl Link {
     }
 }
 
-fn key() -> laravel::Result<Vec<u8>> {
+pub(crate) fn key() -> laravel::Result<Vec<u8>> {
     keys()
         .into_iter()
         .next()
         .ok_or_else(|| laravel::Error::msg("APP_KEY is empty, so unsubscribe links can't be signed"))
 }
 
-fn mac(key: &[u8], parts: &[String]) -> Hmac<Sha256> {
+pub(crate) fn mac(key: &[u8], parts: &[String]) -> Hmac<Sha256> {
     let mut mac = Hmac::<Sha256>::new_from_slice(key).expect("HMAC accepts keys of any length");
     for part in parts {
         mac.update(part.as_bytes());
@@ -89,7 +89,7 @@ fn mac(key: &[u8], parts: &[String]) -> Hmac<Sha256> {
     mac
 }
 
-fn keys() -> Vec<Vec<u8>> {
+pub(crate) fn keys() -> Vec<Vec<u8>> {
     let config = laravel::config();
     let app = config.section::<App>();
     app.key

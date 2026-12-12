@@ -1,35 +1,81 @@
 # Newsletter
 
-The `newsletter` module keeps a mailing list and sends campaigns to it. Visitors sign up at `/newsletter` or from a `newsletter` block on a page, and confirm by email (double opt-in). Campaigns are written in Markdown, sent in batches from the queue, and tracked only by how many were sent, failed or unsubscribed.
+The `newsletter` module keeps a mailing list and sends campaigns to it. Visitors sign up at `/newsletter` or from a `newsletter` block on a page, and confirm by email (double opt-in). Subscribers can have tags.
+
+Campaigns are written in Markdown into one of the [email module](email.md)'s marketing templates, so they look like the rest of the site's email. Each one goes to an audience: a language, tags, where people signed up and when they confirmed. It's sent in batches from the queue, now or at a set time, and can be paused, resumed and cancelled. Its counts (sent, bounced, marked as spam, unsubscribed) come from the email module's sending log. Opens and clicks are tracked as the site and the campaign choose: counts only by default, off, or per person.
+
+The module needs the `email` module, which `npm run module:add newsletter` adds with it.
 
 ## In the admin
 
-**Subscribers.** **Admin → Newsletter** lists them with their **Status** (**Confirmed**, **Waiting for confirmation**, **Unsubscribed**), **Language** and **Consent** (when they agreed, and where: `/newsletter`, `block` or `import`). Filter by status (**Everyone** for all) and **Search by email**. Deleting a subscriber erases them and their consent record.
+**Subscribers.** **Admin → Newsletter** lists them with their **Status** (**Confirmed**, **Waiting for confirmation**, **Unsubscribed**), **Language**, **Tags** and **Consent** (when they agreed, and where: `/newsletter`, `block` or `import`). Filter by status (**Everyone** for all), by tag, and **Search by email**. The tag button on a row sets that subscriber's tags: type one and press Enter. A tag nobody has anymore is deleted. Deleting a subscriber erases them, their tags and their consent record.
 
 **Write and send a campaign**
 
 1. Open **Campaigns** and press **New campaign**.
-2. Fill in **Subject**, pick a **Language** or **All languages**, and write the **Body** in Markdown. Links stay as written: nothing is tracked.
-3. Press **Save and preview**. The preview shows the email and the **Recipients** it would go to (only confirmed subscribers in that language).
-4. Press **Send a test to me** and check your inbox.
-5. Press **Send**, and confirm **Send this campaign?**.
+2. Fill in **Subject**, pick a **Template** (the site's marketing templates; the `newsletter` starter by default), and write the **Body** in Markdown. It goes where the template has `{{ content }}`.
+3. Under **Audience**, narrow down who gets it. The count at the top updates as you choose.
+   - **Language**: one language, or **All languages**.
+   - **Tags**: subscribers with any of the chosen tags. None chosen sends to everyone.
+   - **Signed up on**: the sign-up page, a block on a page, or imported.
+   - **Confirmed from** and **Confirmed until**.
+4. Under **Tracking**, choose **Opens and clicks** (no more than the site allows; see below), and whether to **Add UTM tags to links to the site**.
+5. Press **Save and preview**. The preview shows the email in its template, in each language the audience has (a tab per language), and the **Recipients** it would go to.
+6. Press **Send a test to me** and check your inbox. The test uses the language of the tab you're on and isn't tracked.
+7. Press **Send**. In **Send this campaign?**, choose **Now** or **At a set time**, and confirm.
 
-The campaigns list shows each one's **Status** (**Draft**, **Sending**, **Sent**) and **Sent / failed / unsubscribed** counts. Once sent, a campaign can't be edited, deleted or sent again.
+The **Send** button is off until the site has a postal address (Admin → Settings → Email): marketing email has to show one (CAN-SPAM).
 
-**Import and export.** **Export CSV** downloads every subscriber with their consent record. **Import CSV** reads a file with an `email` column and optional `locale` and `status` columns. Both need `newsletter.export` on top of `newsletter.manage`.
+**While it sends.** A scheduled campaign shows when it goes out, and **Unschedule** makes it a draft again. A campaign that's sending has **Pause** and **Cancel sending**. A paused one has **Resume**, which carries on where it stopped and never emails anyone twice. **Cancel sending** stops it for good. Once sending has started, a campaign can't be edited or deleted.
 
-Creating, saving, deleting and sending campaigns, deleting subscribers, and imports and exports are in the audit log.
+**Counts.** A campaign's page shows:
+
+- **Recipients**, **Sent**, **Waiting to send**, and **Not sent: on the suppression list**;
+- **Bounced** and **Marked as spam**, with their share of what was sent, and **Unsubscribed**;
+- **Opens**, **Clicks**, and **Clicks per link**, when the campaign is tracked.
+
+The campaigns list shows each one's **Status** (**Draft**, **Scheduled**, **Sending**, **Paused**, **Sent**, **Cancelled**) and **Sent / bounced / unsubscribed**. The counts come from the email module's sending log, and the campaign keeps them for after the log is pruned.
+
+**Safety stops.** Mail providers act against senders whose email bounces or is marked as spam too often. After its first 500 emails, a campaign pauses itself when more than 5 in 100 have bounced or more than 30 in 10,000 (0.3%, Gmail's and Yahoo's ceiling for bulk senders) were marked as spam. Its page says which. Check the list, then **Resume** to carry on anyway; it doesn't stop again for that campaign. The two limits are settings under Admin → Settings → Email.
+
+**Tracking.** **Open and click tracking** under Admin → Settings → Email sets the most any campaign may track:
+
+| Choice | What's kept |
+| --- | --- |
+| **Counts only** (the default) | How many opens per campaign, and how many clicks per link. Nothing about who |
+| **Per person** | Also who opened and clicked: an entry for each open and click of each email, kept as long as the sending log, in the person's data export and deleted with their account. Mention it in the site's privacy policy before turning it on |
+| **Off** | Nothing; links stay as written |
+
+Opens come from a 1×1 image in the email, at `/email/o/<token>`. Clicks go through `/email/c/<token>`, which counts the click and goes on to the link. The token is signed and holds the link, so the address can't send anyone anywhere else. Opens are an estimate: many mail apps load images for everyone (Apple Mail Privacy Protection) or for no one, so clicks are the figure to trust. Turning tracking down later stops counting for emails already sent, too.
+
+**UTM tags.** With **Add UTM tags to links to the site**, links to the site get `utm_source=newsletter`, `utm_medium=email` and `utm_campaign=<the subject>`, so the [analytics](analytics.md) module can tell campaign visits apart. Links to other sites, and links that already have UTM tags, are left alone. **Add UTM tags to links to the site in new campaigns** (Admin → Settings → Email) sets the default.
+
+**Import and export.** **Export CSV** downloads the site's subscribers with their consent record and tags. **Import CSV** reads a file with an `email` column and optional `locale`, `status` and `tags` columns. Both need `newsletter.export` on top of `newsletter.manage`.
+
+These are in the audit log:
+
+- creating, saving and deleting campaigns;
+- sending, scheduling, unscheduling, pausing, resuming and cancelling them;
+- deleting subscribers;
+- imports and exports.
+
+## Unsubscribing and the suppression list
+
+Every campaign email has the subscriber's own unsubscribe link, and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribing in mail apps (RFC 8058). Unsubscribing also puts the address on the email module's suppression list for the newsletter, as a hash (`source:newsletter`). Signing up and confirming again is new consent, so it takes that entry off, and an "all marketing email" one made by unsubscribing elsewhere too. Suppressions from bounces and spam complaints stay.
+
+Campaign sends check the suppression list, so an address that bounced or complained isn't emailed. The campaign counts it under **Not sent: on the suppression list**.
 
 ## Settings
 
 | Setting | Default | Effect |
 | --- | --- | --- |
 | `NEWSLETTER_ENABLED` | `true` | Serve sign-up on the site and **Admin → Newsletter**. `false` turns the module off |
-| `NEWSLETTER_PER_MINUTE` | `60` | Campaign emails sent per minute: each batch sends this many, then waits a minute |
-| `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | | Where the emails go out from ([configuration.md](../configuration.md#mail)) |
+| `NEWSLETTER_PER_MINUTE` | `60` | Campaign emails queued per batch; batches go a minute apart. The email module's `EMAIL_PER_MINUTE` caps what goes out across everything that sends |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | unset | With both set, sign-up also needs a Cloudflare Turnstile check |
 
-Permissions: `newsletter.manage` ("Manage the newsletter") and `newsletter.export` ("Import and export newsletter subscribers"). Remove the module with `npm run module:remove newsletter`; its tables (`newsletter_subscribers`, `newsletter_campaigns`) stay.
+The sender, the email style, the postal address, tracking, UTM tags and the safety stops are the email module's settings, under **Admin → Settings → Email** ([Email templates](email.md#settings)).
+
+Permissions: `newsletter.manage` ("Manage the newsletter") and `newsletter.export` ("Import and export newsletter subscribers"). Remove the module with `npm run module:remove newsletter`; its tables (`newsletter_subscribers`, `newsletter_campaigns`, `newsletter_tags`, `newsletter_subscriber_tags`) stay.
 
 ## For developers
 
@@ -39,37 +85,47 @@ The sign-up block, in a page body:
 ```newsletter
 text: One email a month with what's new.
 button: Subscribe
+tag: monthly
 ```
 ````
 
-It renders a link to `/newsletter?source=block`, so it works without JavaScript and the page stays cacheable. `button` defaults to "Subscribe to the newsletter".
+It renders a link to `/newsletter?source=block`, so it works without JavaScript and the page stays cacheable. `button` defaults to "Subscribe to the newsletter". `tag` gives people who sign up there that tag, only if the site already has a tag by that name, so visitors can't make tags.
 
 A CSV to import:
 
 ```csv
-email,locale,status
-ada@example.com,en,confirmed
-kenji@example.com,ja,
+email,locale,status,tags
+ada@example.com,en,confirmed,members|beta
+kenji@example.com,ja,,
 ```
 
-A row is confirmed only if its status says `confirmed`; others wait until the person signs up themselves. Addresses already on the list are skipped.
+A row is confirmed only if its status says `confirmed`; others wait until the person signs up themselves. Tags are separated by `|`. Addresses already on the list are skipped.
 
-Campaigns go out from a queue worker. Without one running, a campaign stays at **Sending**.
+**Sending.** `delivery::start` counts the audience and queues `SendCampaignBatch`. Each batch:
 
-**AI assistant tools** ([mcp](mcp.md)): `newsletter_overview` (reads subscriber and campaign counts) and `newsletter_campaign_draft` (writes a draft campaign). Both need `newsletter.manage`. Sending stays a person's job in the admin.
+- sends up to `NEWSLETTER_PER_MINUTE` emails through `cms_module_email::sending::send`, with source `newsletter` and reference `newsletter:<id>`;
+- goes in subscriber id order, carrying on after the last subscriber reached;
+- skips anyone the log already shows the campaign went to, so retries and resumes never email anyone twice;
+- queues the next batch a minute later.
 
-The module implements `personal_data` and `forget`: a person's subscription is in their data export and is deleted with their account, matched by their confirmed email address ([Your data](your-data.md)).
+Each start and resume bumps the campaign's `run`, and a batch of an earlier run stops, so there's only one chain of batches. An email that can't be sent (a template that no longer compiles, say) pauses the campaign with the error.
+
+Scheduled campaigns are started by `newsletter:send-scheduled`, every minute. Campaigns go out from a queue worker; without one running, a campaign stays at **Sending**.
+
+**AI assistant tools** ([mcp](mcp.md)): `newsletter_overview` (reads subscriber and campaign counts) and `newsletter_campaign_draft` (writes a draft campaign in the `newsletter` template, for everyone in a language). Both need `newsletter.manage`. Sending stays a person's job in the admin.
+
+The module implements `personal_data` and `forget`. A person's subscription and its tags are in their data export and are deleted with their account, matched by their confirmed email address ([Your data](your-data.md)). Their campaign emails, and opens and clicks kept per person, are in the email module's part.
 
 ## Limits and gotchas
 
 - Confirming and unsubscribing both open a page with a button, so a mail scanner that opens links can't confirm or unsubscribe anyone.
-- Every campaign email has the subscriber's own unsubscribe link and `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribing in mail apps.
 - Signing up again never says whether an address is already on the list.
-- No tracking pixels, and links aren't rewritten, so there are no open or click counts.
+- Campaigns sent before 1.8 keep their Markdown look and their counts; they have no template.
+- Members of the site can't yet opt in from their account settings, and audiences can't be saved for reuse; both come later in the [email plan](../plans/email-plugins.md).
 - Exported cells that start with `=`, `+`, `-` or `@` get a leading `'`, so a spreadsheet doesn't run them.
 - Sign-up is limited to five a minute per visitor, with the honeypot and timing check of the contact form.
 
 ## See also
 
-- [Content → Newsletter](../content.md#newsletter), [Markdown and blocks](markdown-and-blocks.md)
-- [modules/newsletter/src/delivery.rs](../../modules/newsletter/src/delivery.rs), [modules/newsletter/src/site.rs](../../modules/newsletter/src/site.rs), [modules/newsletter/src/admin](../../modules/newsletter/src/admin)
+- [Email templates](email.md), [Content → Newsletter](../content.md#newsletter), [Markdown and blocks](markdown-and-blocks.md)
+- [modules/newsletter/src/delivery.rs](../../modules/newsletter/src/delivery.rs), [modules/newsletter/src/site.rs](../../modules/newsletter/src/site.rs), [modules/newsletter/src/admin](../../modules/newsletter/src/admin), [modules/email/src/tracking.rs](../../modules/email/src/tracking.rs)

@@ -18,6 +18,15 @@ pub const LOOKS: &[(&str, &str)] = &[
     ("announcement", "Announcement"),
 ];
 
+/// Seeds the starter templates in the site's chosen look, the first time it has none.
+pub async fn ensure_for_site() -> laravel::Result<()> {
+    let look = cms_kernel::modules::settings::of("email".to_owned())
+        .await?
+        .text("look")
+        .to_owned();
+    ensure(&look).await
+}
+
 /// Seeds the starter templates on the current site the first time it has none.
 pub async fn ensure(look: &str) -> laravel::Result<()> {
     if Template::on_site().count().await? > 0 {

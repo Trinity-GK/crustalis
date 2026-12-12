@@ -44,7 +44,7 @@ The current site comes from `sites::current_id()`, which reads the context value
 | Content cache, sitemap, feeds, OG images, search | yes | cache keys carry the site id; search filters by `site_id` (one index for every site) |
 | Broken links (link checker) | yes | `links.site_id`: `/about` is a different page on each site |
 | Analytics | yes | `site_id` on `page_views` and the daily totals; each site's overview shows its own |
-| Newsletter | yes | `site_id` on subscribers (the same address can subscribe on each site) and campaigns; emails link to the subscriber's own site |
+| Newsletter | yes | `site_id` on subscribers (the same address can subscribe on each site), tags and campaigns; emails link to the subscriber's own site and use its email templates |
 | Users | shared | one account across sites |
 | Roles | per site | `site_roles`: someone's role on one site, where it differs from their role everywhere (`users.role`); admins are admins on every site |
 

@@ -134,12 +134,104 @@ pub struct Send {
     pub error: Option<String>,
     /// The mail provider's id for it, which bounce reports name.
     pub provider_message_id: Option<String>,
+    /// What it was part of, such as `newsletter:12` for a campaign; its opens and clicks are counted under it.
+    pub reference: Option<String>,
     pub sent_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
 
 cms_kernel::site_owned!(Send);
+
+/// How much of what people do with an email is recorded. Each step includes the one before.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Tracking {
+    Off,
+    /// Opens and clicks per campaign and per link, with nothing about who.
+    Counts,
+    /// Also who opened and clicked, as [`Event`]s of their send.
+    Person,
+}
+
+impl Tracking {
+    pub const ALL: [Tracking; 3] = [Tracking::Off, Tracking::Counts, Tracking::Person];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Tracking::Off => "off",
+            Tracking::Counts => "counts",
+            Tracking::Person => "person",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|tracking| tracking.as_str() == value)
+    }
+
+    /// The site's setting under Admin → Settings → Email.
+    pub async fn of_site() -> laravel::Result<Tracking> {
+        let settings = cms_kernel::modules::settings::of("email".to_owned()).await?;
+        Ok(Tracking::parse(settings.text("tracking")).unwrap_or(Tracking::Counts))
+    }
+}
+
+/// Opens (`url` empty) or clicks on one link, counted for everything sent under a reference.
+#[model(table = "email_link_counts", hooks)]
+pub struct LinkCount {
+    pub id: u64,
+    #[default]
+    pub site_id: u64,
+    pub reference: String,
+    /// `open` or `click`.
+    pub kind: String,
+    pub url: String,
+    #[serde(skip)]
+    pub url_hash: String,
+    #[default]
+    pub count: i32,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+cms_kernel::site_owned!(LinkCount);
+
+impl LinkCount {
+    /// Opens and clicks under `reference`: `(opens, clicks, clicks per link, most first)`.
+    pub async fn of(reference: &str) -> laravel::Result<(i64, i64, Vec<(String, i64)>)> {
+        let counts = LinkCount::on_site()
+            .filter(LinkCount::reference.eq(reference))
+            .order_by(LinkCount::count.desc())
+            .get()
+            .await?;
+        let opens = counts
+            .iter()
+            .filter(|count| count.kind == "open")
+            .map(|count| i64::from(count.count))
+            .sum();
+        let links: Vec<(String, i64)> = counts
+            .into_iter()
+            .filter(|count| count.kind == "click")
+            .map(|count| (count.url, i64::from(count.count)))
+            .collect();
+        Ok((opens, links.iter().map(|(_, clicks)| clicks).sum(), links))
+    }
+}
+
+/// One open or click of one send, kept only when the site tracks per person.
+#[model(table = "email_events", hooks)]
+pub struct Event {
+    pub id: u64,
+    #[default]
+    pub site_id: u64,
+    pub send_id: u64,
+    /// `open` or `click`.
+    pub kind: String,
+    pub url: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+cms_kernel::site_owned!(Event);
 
 /// An address the site doesn't email, kept as a hash so it outlives the address itself: someone who
 /// unsubscribed or complained isn't emailed again if the address comes back.

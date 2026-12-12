@@ -62,7 +62,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`magic_links`](modules/magic_links.md) | Signing in with a one-time link by email, offered on the site's and the admin's login pages. | [Magic links](features/magic-links.md) |
 | [`mcp`](modules/mcp.md) | Lets AI assistants (MCP clients) work with the CMS as you: an MCP server with OAuth sign-in and personal tokens. | [AI assistants (MCP)](features/mcp.md) |
 | [`menus`](modules/menus.md) | The site's main and footer menus, with a label per language and submenus, edited under Admin → Menus. | [Menus](features/menus.md) |
-| [`newsletter`](modules/newsletter.md) | A newsletter: double opt-in sign-up, campaigns written in Markdown and sent in batches, and CSV import and export. | [Newsletter](features/newsletter.md) |
+| [`newsletter`](modules/newsletter.md) | A newsletter: double opt-in sign-up, tagged subscribers, and campaigns on email templates, sent to an audience in batches, now or later, with counts and optional tracking. | [Newsletter](features/newsletter.md) |
 | [`notifications`](modules/notifications.md) | Notifications for staff and members: in the admin under a live bell, by email, and each person's choice per kind. | [Notifications](notifications.md) |
 | [`og_images`](modules/og_images.md) | Link-preview images (og:image): a 1200×630 card for the site and every live page, drawn on the server. | [SEO](features/seo.md) |
 | [`plugins`](modules/plugins.md) | Plugins admins install from Admin → Plugins without rebuilding: settings, permissions, page blocks, sidebar links, translations and allowed origins, from a signed package. | [Plugins](features/plugins.md) |
@@ -285,7 +285,7 @@ Everything else is found the way the core's own code is: `#[derive(Event)]` even
 
 ### Email
 
-A module's email is a `Mailable` in its own code, written in the recipient's language with `i18n::translate`. Modules have no views of their own, so they use the core's: `mail.verify-email` for a heading, a sentence and a button (the newsletter's confirmation), and `mail.markdown` for a body made from Markdown, passed sanitised with `with_html("body", …)`, with optional fine print and link below it (the newsletter's campaigns and their unsubscribe link). Queue it with `mail::to(…).queue(…)`, and test it with `mail::fake()`.
+A module's email is a `Mailable` in its own code, written in the recipient's language with `i18n::translate`. Modules have no views of their own, so they use the core's: `mail.verify-email` for a heading, a sentence and a button (the newsletter's confirmation), and `mail.markdown` for a body made from Markdown, passed sanitised with `with_html("body", …)`, with optional fine print and link below it. Email that staff should be able to restyle and edit goes through the `email` module's templates instead (`cms_module_email::sending::send`, as the newsletter's campaigns do; see [Email templates](features/email.md#for-developers)). Queue it with `mail::to(…).queue(…)`, and test it with `mail::fake()`.
 
 ## Database tables
 

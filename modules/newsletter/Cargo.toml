@@ -1,6 +1,6 @@
 [package]
 name = "cms-module-newsletter"
-description = "A newsletter: double opt-in sign-up, campaigns written in Markdown and sent in batches, and CSV import and export."
+description = "A newsletter: double opt-in sign-up, tagged subscribers, and campaigns on email templates, sent to an audience in batches, now or later, with counts and optional tracking."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,7 +11,9 @@ autotests = false
 
 [dependencies]
 cms-kernel.workspace = true
+cms-module-email = { path = "../email" }
 laravel-rust.workspace = true
+percent-encoding.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

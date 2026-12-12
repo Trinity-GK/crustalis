@@ -1,6 +1,6 @@
 //! Moving the list in and out as CSV, for staff who also hold `newsletter.export`. An import
 //! needs consent the site can't check, so imported rows are confirmed only where the file says so
-//! and keep `import` as their source.
+//! and keep `import` as their source. Tags go in a `tags` column, separated by `|`.
 
 use laravel::http::{Download, UploadedFile};
 use laravel::inertia;
@@ -8,10 +8,10 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::{Status, Subscriber};
+use crate::models::{Status, Subscriber, Tag};
 use cms_kernel::models::User;
 
-const HEADER: &str = "email,locale,status,source,consented_at,confirmed_at,unsubscribed_at";
+const HEADER: &str = "email,locale,status,source,consented_at,confirmed_at,unsubscribed_at,tags";
 const MAX_ROWS: usize = 50_000;
 
 #[laravel::input]
@@ -22,7 +22,7 @@ pub struct Import {
 }
 
 pub async fn export(Authenticated(user): Authenticated<User>) -> laravel::Result<Download> {
-    let subscribers = Subscriber::query().order_by(Subscriber::id.asc()).get().await?;
+    let subscribers = Subscriber::on_site().order_by(Subscriber::id.asc()).get().await?;
     let mut csv = format!("{HEADER}\n");
     for subscriber in &subscribers {
         let row = [
@@ -33,6 +33,7 @@ pub async fn export(Authenticated(user): Authenticated<User>) -> laravel::Result
             subscriber.consented_at.to_string(),
             subscriber.confirmed_at.map(|at| at.to_string()).unwrap_or_default(),
             subscriber.unsubscribed_at.map(|at| at.to_string()).unwrap_or_default(),
+            Tag::names_of(subscriber).await?.join("|"),
         ];
         csv.push_str(&row.iter().map(|cell| quote(cell)).collect::<Vec<_>>().join(","));
         csv.push('\n');
@@ -74,7 +75,7 @@ pub async fn import(
         invalid!(file => "The first row needs an “email” column.");
     };
     let column = |name: &str| header.iter().position(|cell| cell == name);
-    let (locale_column, status_column) = (column("locale"), column("status"));
+    let (locale_column, status_column, tags_column) = (column("locale"), column("status"), column("tags"));
 
     let config = cms_kernel::support::i18n::locales();
     let now = laravel::now().timestamp();
@@ -106,7 +107,7 @@ pub async fn import(
             "unsubscribed" => Status::Unsubscribed,
             _ => Status::Pending,
         };
-        create!(Subscriber {
+        let subscriber = create!(Subscriber {
             email: &email,
             locale: &locale,
             status: status.as_str(),
@@ -117,6 +118,8 @@ pub async fn import(
             unsubscribed_at: (status == Status::Unsubscribed).then_some(now),
         })
         .await?;
+        let tags: Vec<String> = cell(tags_column).split('|').map(str::to_owned).collect();
+        Tag::add(&subscriber, &tags).await?;
         added += 1;
     }
 

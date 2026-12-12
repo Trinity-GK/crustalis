@@ -1,33 +1,140 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
-import type { NewsletterCampaign } from '@/shared/types';
+import type { NewsletterAudience, NewsletterCampaign } from '@/shared/types';
 
-// `html` is the server's sanitised Markdown, the same the email shows.
-const props = defineProps<{ campaign: NewsletterCampaign; html: string; audience: number }>();
+// Server side: modules/newsletter/src/admin/campaigns.rs (show), deliveries.rs and pauses.rs.
+// Each preview is the email in its template, compiled on the server and drawn in a sandboxed frame.
+const props = defineProps<{
+    campaign: NewsletterCampaign;
+    html: string;
+    audience: number;
+    template: string | null;
+    tags: string[];
+    filter: NewsletterAudience;
+    previews: { locale: string; html: string | null; error: string | null }[];
+    counts: {
+        sent: number;
+        queued: number;
+        failed: number;
+        suppressed: number;
+        bounced: number;
+        complained: number;
+        unsubscribed: number;
+        opens: number;
+        clicks: number;
+        links: [string, number][];
+    };
+    stops: { after: number; bounces: number; complaints: number };
+    postalAddress: boolean;
+}>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const confirming = ref(false);
+const when = ref<'now' | 'later'>('now');
+const sendAt = ref('');
+const language = ref(props.previews[0]?.locale ?? '');
+const preview = computed(() => props.previews.find((preview) => preview.locale === language.value));
+const status = computed(() => props.campaign.status);
+const tracked = computed(() => props.campaign.tracking !== 'off');
+
+const statusLabel = computed(
+    () =>
+        ({
+            draft: t('Draft'),
+            scheduled: t('Scheduled'),
+            sending: t('Sending'),
+            paused: t('Paused'),
+            sent: t('Sent'),
+            cancelled: t('Cancelled'),
+        })[status.value] ?? status.value,
+);
+
+const pauseReason = computed(() => {
+    const reason = props.campaign.pause_reason;
+    if (reason === 'bounces')
+        return t(
+            'It paused itself: more than :count in 100 of its emails bounced. Check the list before you resume; it then carries on without this check.',
+            { count: props.stops.bounces },
+        );
+    if (reason === 'complaints')
+        return t(
+            'It paused itself: more than :count in 10,000 of its emails were marked as spam. Check the list before you resume; it then carries on without this check.',
+            { count: props.stops.complaints },
+        );
+    if (reason) return t('It paused because an email couldn’t be sent: :error', { error: reason });
+    return t('Paused. Resume it to carry on where it stopped.');
+});
+
+const rate = (part: number): string =>
+    props.counts.sent > 0 ? `${((part / props.counts.sent) * 100).toFixed(1)}%` : '—';
+
+// In the browser's time zone, the one the time was chosen in (the admin isn't server-rendered).
+const scheduledAt = computed(() =>
+    props.campaign.scheduled_at
+        ? new Date(props.campaign.scheduled_at).toLocaleString(locale.value, { dateStyle: 'full', timeStyle: 'short' })
+        : '',
+);
+
+const cards = computed(() => {
+    if (status.value === 'draft' || status.value === 'scheduled')
+        return [{ label: t('Recipients'), value: String(props.audience) }];
+    const cards = [
+        { label: t('Recipients'), value: String(props.audience) },
+        { label: t('Sent'), value: String(props.counts.sent) },
+        { label: t('Not sent: on the suppression list'), value: String(props.counts.suppressed) },
+        { label: t('Bounced'), value: `${props.counts.bounced} (${rate(props.counts.bounced)})` },
+        { label: t('Marked as spam'), value: `${props.counts.complained} (${rate(props.counts.complained)})` },
+        { label: t('Unsubscribed'), value: String(props.counts.unsubscribed) },
+    ];
+    if (props.counts.queued > 0)
+        cards.splice(2, 0, { label: t('Waiting to send'), value: String(props.counts.queued) });
+    if (props.counts.failed > 0) cards.push({ label: t('Failed'), value: String(props.counts.failed) });
+    if (tracked.value || props.counts.opens + props.counts.clicks > 0) {
+        cards.push({ label: t('Opens'), value: String(props.counts.opens) });
+        cards.push({ label: t('Clicks'), value: String(props.counts.clicks) });
+    }
+    return cards;
+});
+
+const sourceLabel = (source: string): string =>
+    ({ '/newsletter': t('The sign-up page'), block: t('A sign-up block on a page'), import: t('Imported') })[source] ??
+    source;
+
+const audienceSummary = computed(() => {
+    const parts = [props.campaign.locale ?? t('All languages')];
+    if (props.tags.length) parts.push(t('tagged :tags', { tags: props.tags.join(', ') }));
+    if (props.filter.sources.length)
+        parts.push(t('signed up: :sources', { sources: props.filter.sources.map(sourceLabel).join(', ') }));
+    if (props.filter.confirmedFrom) parts.push(t('confirmed from :date', { date: props.filter.confirmedFrom }));
+    if (props.filter.confirmedUntil) parts.push(t('confirmed until :date', { date: props.filter.confirmedUntil }));
+    return parts.join(' · ');
+});
+
+type CampaignRoute =
+    | 'newsletter.admin.deliveries.test'
+    | 'newsletter.admin.deliveries.store'
+    | 'newsletter.admin.deliveries.destroy'
+    | 'newsletter.admin.pauses.store'
+    | 'newsletter.admin.pauses.destroy';
+
+const post = (name: CampaignRoute, data: Record<string, string | null> = {}, onFinish?: () => void): void =>
+    router.post(route(name, { campaign: props.campaign.id }), data, { preserveScroll: true, onFinish });
+const remove = (name: CampaignRoute): void =>
+    router.delete(route(name, { campaign: props.campaign.id }), { preserveScroll: true });
 
 function test(): void {
-    router.post(
-        route('newsletter.admin.deliveries.test', { campaign: props.campaign.id }),
-        {},
-        { preserveScroll: true },
-    );
+    post('newsletter.admin.deliveries.test', { locale: language.value || null });
 }
 
 function send(): void {
-    router.post(
-        route('newsletter.admin.deliveries.store', { campaign: props.campaign.id }),
-        {},
-        { preserveScroll: true, onFinish: () => (confirming.value = false) },
-    );
+    const at = when.value === 'later' && sendAt.value ? new Date(sendAt.value).toISOString() : null;
+    post('newsletter.admin.deliveries.store', { send_at: at }, () => (confirming.value = false));
 }
 </script>
 
@@ -41,7 +148,7 @@ function send(): void {
             variant="ghost"
             :to="route('newsletter.admin.campaigns.index')"
         />
-        <template v-if="campaign.status === 'draft'">
+        <template v-if="status === 'draft'">
             <UButton
                 :label="t('Edit')"
                 icon="i-lucide-pencil"
@@ -56,55 +163,171 @@ function send(): void {
                 variant="outline"
                 @click="test"
             />
-            <UButton :label="t('Send')" icon="i-lucide-send" @click="confirming = true" />
+            <UButton :label="t('Send')" icon="i-lucide-send" :disabled="!postalAddress" @click="confirming = true" />
             <ConfirmDelete
                 :url="route('newsletter.admin.campaigns.destroy', { campaign: campaign.id })"
                 :title="t('Delete this campaign?')"
                 :description="campaign.subject"
             />
         </template>
+        <UButton
+            v-if="status === 'scheduled'"
+            :label="t('Unschedule')"
+            icon="i-lucide-calendar-x"
+            color="neutral"
+            variant="outline"
+            @click="remove('newsletter.admin.deliveries.destroy')"
+        />
+        <UButton
+            v-if="status === 'sending'"
+            :label="t('Pause')"
+            icon="i-lucide-pause"
+            color="neutral"
+            variant="outline"
+            @click="post('newsletter.admin.pauses.store')"
+        />
+        <UButton
+            v-if="status === 'paused'"
+            :label="t('Resume')"
+            icon="i-lucide-play"
+            @click="remove('newsletter.admin.pauses.destroy')"
+        />
+        <UButton
+            v-if="status === 'sending' || status === 'paused'"
+            :label="t('Cancel sending')"
+            icon="i-lucide-octagon-x"
+            color="error"
+            variant="outline"
+            @click="remove('newsletter.admin.deliveries.destroy')"
+        />
     </PageActions>
 
-    <div class="mb-6 grid max-w-3xl gap-3 sm:grid-cols-4">
-        <UCard>
-            <p class="text-sm text-muted">{{ t('Recipients') }}</p>
-            <p class="text-2xl font-semibold tabular-nums">{{ audience }}</p>
+    <div class="max-w-4xl space-y-4">
+        <UAlert
+            v-if="!postalAddress && status === 'draft'"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-mail-warning"
+            :title="t('Add the postal address under Admin → Settings → Email first: marketing email has to show one.')"
+        />
+        <UAlert
+            v-if="status === 'paused'"
+            :color="campaign.pause_reason ? 'warning' : 'neutral'"
+            variant="subtle"
+            icon="i-lucide-pause"
+            :title="pauseReason"
+        />
+        <UAlert
+            v-if="status === 'scheduled' && campaign.scheduled_at"
+            color="info"
+            variant="subtle"
+            icon="i-lucide-calendar-clock"
+            :title="
+                t('Goes out :when.', {
+                    when: scheduledAt,
+                })
+            "
+        />
+
+        <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
+            <UBadge color="neutral" variant="subtle">{{ statusLabel }}</UBadge>
+            <span>{{ audienceSummary }}</span>
+            <span v-if="template">· {{ t('Template: :name', { name: template }) }}</span>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-4">
+            <UCard v-for="card in cards" :key="card.label">
+                <p class="text-sm text-muted">{{ card.label }}</p>
+                <p class="text-2xl font-semibold tabular-nums">{{ card.value }}</p>
+            </UCard>
+        </div>
+        <p v-if="tracked && counts.sent > 0" class="text-sm text-muted">
+            {{
+                t(
+                    'Opens are an estimate: many mail apps load images for everyone or for no one. Clicks are the figure to trust.',
+                )
+            }}
+            {{
+                t(
+                    'A campaign pauses itself after :after emails if more than :bounces in 100 bounce or :complaints in 10,000 are marked as spam.',
+                    stops,
+                )
+            }}
+        </p>
+
+        <UCard v-if="counts.links.length">
+            <template #header>
+                <p class="font-medium">{{ t('Clicks per link') }}</p>
+            </template>
+            <ul class="space-y-1 text-sm">
+                <li v-for="[url, clicks] in counts.links" :key="url" class="flex justify-between gap-4">
+                    <span class="truncate">{{ url }}</span>
+                    <span class="tabular-nums">{{ clicks }}</span>
+                </li>
+            </ul>
         </UCard>
+
         <UCard>
-            <p class="text-sm text-muted">{{ t('Sent') }}</p>
-            <p class="text-2xl font-semibold tabular-nums">{{ campaign.sent_count }}</p>
-        </UCard>
-        <UCard>
-            <p class="text-sm text-muted">{{ t('Failed') }}</p>
-            <p class="text-2xl font-semibold tabular-nums">{{ campaign.failed_count }}</p>
-        </UCard>
-        <UCard>
-            <p class="text-sm text-muted">{{ t('Unsubscribed') }}</p>
-            <p class="text-2xl font-semibold tabular-nums">{{ campaign.unsubscribed_count }}</p>
+            <template #header>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="text-sm text-muted">{{ t('Subject') }}</p>
+                        <p class="font-semibold">{{ campaign.subject }}</p>
+                    </div>
+                    <UTabs
+                        v-if="previews.length > 1"
+                        v-model="language"
+                        :items="previews.map((preview) => ({ label: preview.locale, value: preview.locale }))"
+                        :content="false"
+                        size="xs"
+                    />
+                </div>
+            </template>
+            <UAlert v-if="preview?.error" color="error" variant="subtle" :title="preview.error" />
+            <iframe
+                v-else-if="preview?.html"
+                :title="t('Preview')"
+                sandbox=""
+                :srcdoc="preview.html"
+                class="h-[640px] w-full rounded bg-white"
+            />
+            <!-- eslint-disable-next-line vue/no-v-html -- sanitised on the server -->
+            <div v-else class="prose max-w-none dark:prose-invert" v-html="html" />
         </UCard>
     </div>
 
-    <UCard class="max-w-3xl">
-        <template #header>
-            <p class="text-sm text-muted">{{ t('Subject') }}</p>
-            <p class="font-semibold">{{ campaign.subject }}</p>
-        </template>
-        <!-- eslint-disable-next-line vue/no-v-html -- sanitised on the server -->
-        <div class="prose max-w-none dark:prose-invert" v-html="html" />
-    </UCard>
-
     <UModal v-model:open="confirming" :title="t('Send this campaign?')">
         <template #body>
-            {{
-                t("It goes to :count confirmed subscribers, in batches. You can't stop or edit it afterwards.", {
-                    count: audience,
-                })
-            }}
+            <div class="space-y-4">
+                <p>
+                    {{
+                        t(
+                            'It goes to :count confirmed subscribers, in batches. You can pause or cancel it while it sends.',
+                            {
+                                count: audience,
+                            },
+                        )
+                    }}
+                </p>
+                <URadioGroup
+                    v-model="when"
+                    :items="[
+                        { label: t('Now'), value: 'now' },
+                        { label: t('At a set time'), value: 'later' },
+                    ]"
+                />
+                <UInput v-if="when === 'later'" v-model="sendAt" type="datetime-local" class="w-64" />
+            </div>
         </template>
         <template #footer>
             <div class="flex w-full justify-end gap-2">
                 <UButton :label="t('Cancel')" color="neutral" variant="ghost" @click="confirming = false" />
-                <UButton :label="t('Send')" icon="i-lucide-send" @click="send" />
+                <UButton
+                    :label="when === 'later' ? t('Schedule') : t('Send')"
+                    :icon="when === 'later' ? 'i-lucide-calendar-clock' : 'i-lucide-send'"
+                    :disabled="when === 'later' && !sendAt"
+                    @click="send"
+                />
             </div>
         </template>
     </UModal>

@@ -1,6 +1,7 @@
 //! Signing up on the site, confirming by email, and unsubscribing. Signing up never says whether
 //! an address is already on the list, and a confirmed subscriber who signs up again just stays
-//! confirmed.
+//! confirmed. Unsubscribing also puts the address on the email module's suppression list for the
+//! newsletter; confirming again (new consent) takes it off.
 
 use laravel::inertia::{self, Page, props};
 use laravel::mail;
@@ -10,10 +11,12 @@ use laravel::validation::invalid;
 
 use crate::delivery::confirm_url;
 use crate::mail::ConfirmSubscriptionEmail;
-use crate::models::{Campaign, Status, Subscriber};
+use crate::models::{Campaign, Status, Subscriber, Tag};
 use cms_kernel::http::precognition::Form;
 use cms_kernel::support::i18n;
 use cms_kernel::support::{honeypot, seo, settings, turnstile};
+use cms_module_email::models::Suppression;
+use cms_module_email::sending::address_hash;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -25,6 +28,10 @@ pub struct NewSubscription {
     #[serde(default)]
     #[validate(max_length(255))]
     source: Option<String>,
+    /// A tag from the sign-up block; applied only if the site has a tag by that name.
+    #[serde(default)]
+    #[validate(max_length(60))]
+    tag: Option<String>,
     #[serde(default)]
     website: Option<String>,
     #[serde(default)]
@@ -36,6 +43,7 @@ pub struct NewSubscription {
 #[laravel::query]
 pub struct Source {
     source: Option<String>,
+    tag: Option<String>,
 }
 
 #[laravel::query]
@@ -50,6 +58,7 @@ pub async fn create(Query(query): Query<Source>) -> laravel::Result<Page> {
         "newsletter/Show",
         props! {
             "source" => source(query.source.as_deref()),
+            "tag" => query.tag.map(|tag| tag.chars().take(60).collect::<String>()),
             "honeypot" => honeypot::issue()?,
             "turnstile" => turnstile::site_key(),
         },
@@ -100,6 +109,16 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
         ),
     };
 
+    if let Some(name) = input.tag.as_deref().map(str::trim).filter(|name| !name.is_empty())
+        && Tag::on_site().filter(Tag::name.eq(name)).count().await? > 0
+        && let Some(tagged) = Subscriber::on_site()
+            .filter(Subscriber::email.eq(input.email.as_str()))
+            .first()
+            .await?
+    {
+        Tag::add(&tagged, &[name.to_owned()]).await?;
+    }
+
     if let Some(subscriber) = subscriber {
         let site = settings::current().await?;
         mail::to(subscriber.email.as_str())
@@ -138,6 +157,14 @@ pub async fn confirm(Params(token): Params<String>) -> laravel::Result<Redirect>
             confirmed_at: Some(laravel::now().timestamp()),
         })
         .await?;
+        // Confirming is consent again, so an earlier unsubscribe no longer stands. Bounces and
+        // spam complaints do.
+        Suppression::on_site()
+            .filter(Suppression::address_hash.eq(address_hash(&subscriber.email)))
+            .filter(Suppression::reason.eq("unsubscribed"))
+            .filter(Suppression::scope.is_in(["source:newsletter", "marketing"]))
+            .delete()
+            .await?;
     }
 
     Ok(Redirect::to(format!("/newsletter/confirm/{token}")))
@@ -172,6 +199,13 @@ pub async fn unsubscribe(
             status: Status::Unsubscribed.as_str(),
             unsubscribed_at: Some(laravel::now().timestamp()),
         })
+        .await?;
+        Suppression::add(
+            &address_hash(&subscriber.email),
+            "source:newsletter",
+            "unsubscribed",
+            "newsletter",
+        )
         .await?;
 
         // The id comes from the link, so it only counts for a campaign that reached this subscriber.

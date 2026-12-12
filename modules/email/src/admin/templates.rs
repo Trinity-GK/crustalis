@@ -91,8 +91,7 @@ pub struct EmailVersionRow {
 }
 
 pub async fn index() -> laravel::Result<Page> {
-    let look = settings::of("email".to_owned()).await?.text("look").to_owned();
-    starters::ensure(&look).await?;
+    starters::ensure_for_site().await?;
 
     let mut rows = Vec::new();
     for template in Template::on_site().order_by(Template::name.asc()).get().await? {

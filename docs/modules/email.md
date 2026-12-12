@@ -10,6 +10,7 @@ Email templates written in MJML, with versions, a preview and the site's email s
 | CMS | `>=1.7.0, <2.0.0` |
 | Guide | [Email templates](../features/email.md) |
 | In the presets | `site` |
+| Required by | [`newsletter`](newsletter.md) |
 
 ```shell
 npm run module:add email
@@ -50,6 +51,11 @@ Edited under Admin → Settings → the module by staff with `settings.manage`:
 | `unsubscribe_offers` | choice | Unsubscribe links offer |
 | `soft_bounces` | number | Soft bounces before an address is suppressed |
 | `keep_days` | number | Days to keep the sending log |
+| `tracking` | choice | Open and click tracking |
+| `track_transactional` | toggle | Track transactional email too |
+| `utm` | toggle | Add UTM tags to links to the site in new campaigns |
+| `stop_bounces` | number | Pause a campaign when this many in 100 emails bounce |
+| `stop_complaints` | number | Pause a campaign when this many in 10,000 emails are marked as spam |
 
 ## Permissions
 

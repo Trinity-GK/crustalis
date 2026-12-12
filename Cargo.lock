@@ -1496,7 +1496,9 @@ name = "cms-module-newsletter"
 version = "1.7.0"
 dependencies = [
  "cms-kernel",
+ "cms-module-email",
  "laravel-rust",
+ "percent-encoding",
  "serde",
  "serde_json",
  "tokio",

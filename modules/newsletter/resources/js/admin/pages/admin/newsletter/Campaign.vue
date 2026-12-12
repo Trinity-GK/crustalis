@@ -1,14 +1,25 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { useForm, useHttp } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
-import type { NewsletterCampaign } from '@/shared/types';
+import type { NewsletterAudience, NewsletterCampaign, NewsletterTag } from '@/shared/types';
 
-const props = defineProps<{ campaign: NewsletterCampaign | null; languages: string[] }>();
+// Server side: modules/newsletter/src/admin/campaigns.rs. `tracking` lists only the levels the
+// site allows (Admin → Settings → Email); a campaign can track less, never more.
+const props = defineProps<{
+    campaign: NewsletterCampaign | null;
+    filter: NewsletterAudience;
+    languages: string[];
+    templates: { key: string; name: string }[];
+    tags: NewsletterTag[];
+    sources: { value: string; label: string }[];
+    tracking: string[];
+    defaults: { tracking: string; utm: boolean };
+}>();
 
 const { t } = useI18n();
 
@@ -22,6 +33,15 @@ const form = useForm(
         subject: props.campaign?.subject ?? '',
         body: props.campaign?.body ?? '',
         locale: props.campaign?.locale ?? 'all',
+        template: props.campaign?.template_key ?? props.templates[0]?.key ?? 'newsletter',
+        audience: {
+            tags: [...props.filter.tags],
+            sources: [...props.filter.sources],
+            confirmedFrom: props.filter.confirmedFrom ?? '',
+            confirmedUntil: props.filter.confirmedUntil ?? '',
+        },
+        tracking: props.campaign?.tracking ?? props.defaults.tracking,
+        utm: props.campaign?.utm ?? props.defaults.utm,
     },
 );
 
@@ -29,11 +49,58 @@ const languages = computed(() => [
     { label: t('All languages'), value: 'all' },
     ...props.languages.map((code) => ({ label: code, value: code })),
 ]);
+const templates = computed(() => props.templates.map((template) => ({ label: template.name, value: template.key })));
+const tags = computed(() => props.tags.map((tag) => ({ label: tag.name, value: tag.id })));
+const trackingLabels: Record<string, string> = {
+    off: 'Off',
+    counts: 'Counts only: opens and clicks, nothing about who',
+    person: 'Per person: also who opened and clicked',
+};
+const tracking = computed(() => props.tracking.map((value) => ({ label: t(trackingLabels[value] ?? value), value })));
+
+type Counted = {
+    locale: string | null;
+    audience: { tags: number[]; sources: string[]; confirmedFrom: string | null; confirmedUntil: string | null };
+};
+
+function counted(): Counted {
+    return {
+        locale: form.locale === 'all' ? null : form.locale,
+        audience: {
+            ...form.audience,
+            confirmedFrom: form.audience.confirmedFrom || null,
+            confirmedUntil: form.audience.confirmedUntil || null,
+        },
+    };
+}
+
+// The live count: how many confirmed subscribers the audience has now.
+const counter = useHttp<Counted, { count: number }>('post', route('newsletter.admin.audience_counts.store'), counted());
+const count = ref<number | null>(null);
+
+async function recount(): Promise<void> {
+    Object.assign(counter, counted());
+    try {
+        count.value = (await counter.submit()).count;
+    } catch {
+        // Offline or throttled: keep the last count; sending counts again.
+    }
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+watch(
+    () => [form.locale, form.audience],
+    () => {
+        clearTimeout(timer);
+        timer = setTimeout(recount, 300);
+    },
+    { deep: true },
+);
+onMounted(recount);
+onBeforeUnmount(() => clearTimeout(timer));
 
 function save(): void {
-    form.transform((data) => ({ ...data, locale: data.locale === 'all' ? null : data.locale })).submit({
-        preserveScroll: true,
-    });
+    form.transform((data) => ({ ...data, ...counted() })).submit({ preserveScroll: true });
 }
 
 useUnsavedChanges(form);
@@ -46,22 +113,103 @@ useUnsavedChanges(form);
             <UInput v-model="form.subject" class="w-full" maxlength="200" @blur="form.validate('subject')" />
         </UFormField>
         <UFormField
-            :label="t('Language')"
-            name="locale"
-            :help="t('Only confirmed subscribers in this language get it.')"
-            :error="form.errors.locale"
+            :label="t('Template')"
+            name="template"
+            :help="t('A marketing template from Admin → Email. The body goes where it has {{ content }}.')"
+            :error="form.errors.template"
         >
-            <USelect v-model="form.locale" :items="languages" class="w-64" />
+            <USelect v-model="form.template" :items="templates" class="w-64" />
         </UFormField>
-        <UFormField
-            :label="t('Body')"
-            name="body"
-            required
-            :help="t('Markdown. Links stay as written: nothing is tracked.')"
-            :error="form.errors.body"
-        >
+        <UFormField :label="t('Body')" name="body" required :help="t('Markdown.')" :error="form.errors.body">
             <MarkdownEditor v-model="form.body" :rows="18" />
         </UFormField>
+
+        <UCard>
+            <template #header>
+                <div class="flex items-center justify-between gap-2">
+                    <p class="font-medium">{{ t('Audience') }}</p>
+                    <UBadge v-if="count !== null" color="neutral" variant="subtle">
+                        {{ t(':count confirmed subscribers', { count }) }}
+                    </UBadge>
+                </div>
+            </template>
+            <div class="space-y-4">
+                <UFormField
+                    :label="t('Language')"
+                    name="locale"
+                    :help="t('Only confirmed subscribers in this language get it.')"
+                    :error="form.errors.locale"
+                >
+                    <USelect v-model="form.locale" :items="languages" class="w-64" />
+                </UFormField>
+                <UFormField
+                    :label="t('Tags')"
+                    name="audience.tags"
+                    :help="t('Subscribers with any of these tags. None chosen sends to everyone.')"
+                >
+                    <USelectMenu
+                        v-model="form.audience.tags"
+                        :items="tags"
+                        value-key="value"
+                        multiple
+                        :placeholder="t('Everyone')"
+                        class="w-full"
+                    />
+                </UFormField>
+                <UFormField
+                    :label="t('Signed up on')"
+                    name="audience.sources"
+                    :help="t('None chosen includes every way of signing up.')"
+                >
+                    <USelectMenu
+                        v-model="form.audience.sources"
+                        :items="sources"
+                        value-key="value"
+                        multiple
+                        :placeholder="t('Anywhere')"
+                        class="w-full"
+                    />
+                </UFormField>
+                <div class="flex flex-wrap gap-4">
+                    <UFormField
+                        :label="t('Confirmed from')"
+                        name="audience.confirmedFrom"
+                        :error="form.errors.audience"
+                    >
+                        <UInput v-model="form.audience.confirmedFrom" type="date" class="w-48" />
+                    </UFormField>
+                    <UFormField :label="t('Confirmed until')" name="audience.confirmedUntil">
+                        <UInput v-model="form.audience.confirmedUntil" type="date" class="w-48" />
+                    </UFormField>
+                </div>
+            </div>
+        </UCard>
+
+        <UCard>
+            <template #header>
+                <p class="font-medium">{{ t('Tracking') }}</p>
+            </template>
+            <div class="space-y-4">
+                <UFormField
+                    :label="t('Opens and clicks')"
+                    name="tracking"
+                    :help="
+                        t(
+                            'Opens are an estimate: many mail apps load images for everyone or for no one. Clicks are the figure to trust.',
+                        )
+                    "
+                    :error="form.errors.tracking"
+                >
+                    <USelect v-model="form.tracking" :items="tracking" class="w-full" />
+                </UFormField>
+                <UCheckbox
+                    v-model="form.utm"
+                    name="utm"
+                    :label="t('Add UTM tags to links to the site')"
+                    :description="t('So the site\'s analytics can tell visits from this campaign apart.')"
+                />
+            </div>
+        </UCard>
 
         <div class="flex gap-2">
             <UButton type="submit" :label="t('Save and preview')" :loading="form.processing" />

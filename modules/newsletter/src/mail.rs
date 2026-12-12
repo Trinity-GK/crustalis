@@ -1,10 +1,10 @@
-//! The newsletter's email: the sign-up confirmation and the campaigns themselves.
+//! The newsletter's own email: the sign-up confirmation. Campaigns go through the email module's
+//! templates (see `delivery`).
 
 use laravel::mail::{Mailable, Message};
-use laravel::view::{Html, data, view};
+use laravel::view::{data, view};
 
 use cms_kernel::support::i18n;
-use cms_kernel::support::markdown;
 
 /// The double opt-in link; nobody gets a campaign until they open it.
 pub struct ConfirmSubscriptionEmail {
@@ -35,36 +35,5 @@ impl Mailable for ConfirmSubscriptionEmail {
                     fallback => t("If the button doesn't work, paste this URL into your browser:"),
                 },
             )))
-    }
-}
-
-/// One campaign for one subscriber, with their own unsubscribe link in the footer and the
-/// `List-Unsubscribe` headers for one-click unsubscribing in mail apps (RFC 8058).
-pub struct CampaignEmail {
-    pub subject: String,
-    pub body: String,
-    pub unsubscribe_url: String,
-    pub locale: String,
-}
-
-impl Mailable for CampaignEmail {
-    fn build(&self) -> laravel::Result<Message> {
-        let html = Html::raw(markdown::to_safe_html(&self.body));
-
-        Ok(Message::new()
-            .subject(&self.subject)
-            .header("List-Unsubscribe", format!("<{}>", self.unsubscribe_url))
-            .header("List-Unsubscribe-Post", "List-Unsubscribe=One-Click")
-            .view(
-                view(
-                    "mail.markdown",
-                    data! {
-                        lang => self.locale,
-                        fine_print => i18n::translate(&self.locale, "Don't want these emails? Unsubscribe:"),
-                        fine_print_url => self.unsubscribe_url,
-                    },
-                )
-                .with_html("body", html),
-            ))
     }
 }

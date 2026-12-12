@@ -1,28 +1,51 @@
-//! Campaigns: written in Markdown, previewed as subscribers will see them, then tested and sent
-//! (see `deliveries`). Only drafts can be edited or deleted.
+//! Campaigns: written in Markdown into one of the email module's marketing templates, for an
+//! audience, previewed in each of its languages, then tested and sent or scheduled (see
+//! `deliveries`). Only drafts can be edited or deleted.
 
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
+use serde_json::json;
 
-use crate::delivery::recipients;
-use crate::models::Campaign;
+use crate::delivery::{self, Counts, STOPS_AFTER, recipients, values};
+use crate::models::{Audience, Campaign, Subscriber, Tag};
 use cms_kernel::http::precognition;
 use cms_kernel::models::User;
-use cms_kernel::support::markdown;
+use cms_kernel::support::{i18n, markdown};
+use cms_module_email::models::{Kind, Template, Tracking};
+use cms_module_email::{sending, starters};
+
+/// Where subscribers can have signed up, for narrowing an audience.
+pub const SOURCES: [(&str, &str); 3] = [
+    ("/newsletter", "The sign-up page"),
+    ("block", "A sign-up block on a page"),
+    ("import", "Imported"),
+];
 
 #[laravel::input]
 #[validate(authenticated)]
 pub struct CampaignInput {
     #[validate(required, max_length(200))]
-    subject: String,
+    pub(crate) subject: String,
     #[validate(required, max_length(100000))]
-    body: String,
+    pub(crate) body: String,
     /// A language code to send only to subscribers in it; empty for everyone.
     #[serde(default)]
     #[validate(max_length(16))]
-    locale: Option<String>,
+    pub(crate) locale: Option<String>,
+    /// The key of a marketing template; empty for the `newsletter` starter template.
+    #[serde(default)]
+    #[validate(max_length(80))]
+    pub(crate) template: Option<String>,
+    #[serde(default)]
+    pub(crate) audience: Option<Audience>,
+    /// `off`, `counts` or `person`; never more than the site allows. Empty for the site's setting.
+    #[serde(default)]
+    #[validate(max_length(10))]
+    pub(crate) tracking: Option<String>,
+    #[serde(default)]
+    pub(crate) utm: Option<bool>,
 }
 
 pub async fn index() -> laravel::Result<Page> {
@@ -35,11 +58,8 @@ pub async fn index() -> laravel::Result<Page> {
     Ok(inertia::render("admin/newsletter/Campaigns", props! { campaigns }))
 }
 
-pub async fn create() -> Page {
-    inertia::render(
-        "admin/newsletter/Campaign",
-        props! { "campaign" => None::<Campaign>, "languages" => locales() },
-    )
+pub async fn create() -> laravel::Result<Page> {
+    form(None).await
 }
 
 pub async fn store(
@@ -54,11 +74,15 @@ pub async fn store(
 
 /// Saves a new draft campaign from `input`, which has passed its rules, and records who wrote it.
 pub(crate) async fn draft(user: &User, input: &CampaignInput) -> laravel::Result<Campaign> {
-    let locale = locale(input)?;
+    let choices = choices(input).await?;
     let campaign = create!(Campaign {
         subject: input.subject.trim(),
         body: input.body.as_str(),
-        locale,
+        locale: choices.locale,
+        template_key: Some(choices.template),
+        audience: choices.audience,
+        tracking: choices.tracking,
+        utm: choices.utm,
         status: "draft",
     })
     .await?;
@@ -74,27 +98,50 @@ pub(crate) async fn draft(user: &User, input: &CampaignInput) -> laravel::Result
     Ok(campaign)
 }
 
-/// The preview, as subscribers will see it, with the send and test buttons or the counts so far.
+/// The preview in each language of the audience, as subscribers will see it, with the send, test
+/// and pause buttons, and the counts so far.
 pub async fn show(campaign: Campaign) -> laravel::Result<Page> {
     let html = markdown::to_safe_html(&campaign.body);
-    let audience = match campaign.is_draft() {
+    let audience = match campaign.is_draft() || campaign.status == "scheduled" {
         true => recipients(&campaign).count().await?,
         false => u64::try_from(campaign.recipients).unwrap_or_default(),
+    };
+    let counts = Counts::of(&campaign).await?;
+    let email = cms_kernel::modules::settings::of("email".to_owned()).await?;
+    let template = match &campaign.template_key {
+        Some(key) => {
+            Template::on_site()
+                .filter(Template::key.eq(key.as_str()))
+                .first()
+                .await?
+        }
+        None => None,
     };
 
     Ok(inertia::render(
         "admin/newsletter/Preview",
-        props! { campaign, html, audience },
+        props! {
+            "previews" => previews(&campaign, &html, template.as_ref()).await?,
+            "template" => template.map(|template| template.name),
+            "tags" => tag_names(&campaign.audience_filter()).await?,
+            "filter" => campaign.audience_filter(),
+            campaign,
+            html,
+            audience,
+            counts,
+            "stops" => json!({
+                "after": STOPS_AFTER,
+                "bounces": email.number("stop_bounces"),
+                "complaints": email.number("stop_complaints"),
+            }),
+            "postalAddress" => !email.text("postal_address").trim().is_empty(),
+        },
     ))
 }
 
 pub async fn edit(campaign: Campaign) -> laravel::Result<Page> {
     laravel::abort_unless(campaign.is_draft(), 404)?;
-
-    Ok(inertia::render(
-        "admin/newsletter/Campaign",
-        props! { "campaign" => Some(campaign), "languages" => locales() },
-    ))
+    form(Some(campaign)).await
 }
 
 pub async fn update(
@@ -103,11 +150,15 @@ pub async fn update(
     precognition::Form(input): precognition::Form<CampaignInput>,
 ) -> laravel::Result<Redirect> {
     laravel::abort_unless(campaign.is_draft(), 404)?;
-    let locale = locale(&input)?;
+    let choices = choices(&input).await?;
     update!(campaign {
         subject: input.subject.trim(),
         body: input.body.as_str(),
-        locale,
+        locale: choices.locale,
+        template_key: Some(choices.template),
+        audience: choices.audience,
+        tracking: choices.tracking,
+        utm: choices.utm,
     })
     .await?;
 
@@ -138,8 +189,172 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, campaign: Campaig
     Ok(redirect!(index))
 }
 
+/// The editor, with what a campaign can be written into and sent to.
+async fn form(campaign: Option<Campaign>) -> laravel::Result<Page> {
+    starters::ensure_for_site().await?;
+    let site = Tracking::of_site().await?;
+    let email = cms_kernel::modules::settings::of("email".to_owned()).await?;
+    let templates: Vec<_> = Template::on_site()
+        .order_by(Template::name.asc())
+        .get()
+        .await?
+        .into_iter()
+        .filter(|template| template.email_kind() == Kind::Marketing)
+        .map(|template| json!({ "key": template.key, "name": template.name }))
+        .collect();
+    let tags = Tag::on_site().order_by(Tag::name.asc()).get().await?;
+    let sources: Vec<_> = SOURCES
+        .iter()
+        .map(|(value, label)| json!({ "value": value, "label": i18n::trans(label) }))
+        .collect();
+    let tracking: Vec<&str> = Tracking::ALL
+        .into_iter()
+        .filter(|level| *level <= site)
+        .map(Tracking::as_str)
+        .collect();
+
+    Ok(inertia::render(
+        "admin/newsletter/Campaign",
+        props! {
+            "filter" => campaign.as_ref().map(Campaign::audience_filter).unwrap_or_default(),
+            campaign,
+            "languages" => locales(),
+            templates,
+            tags,
+            sources,
+            tracking,
+            "defaults" => json!({ "tracking": site.as_str(), "utm": email.toggle("utm") }),
+        },
+    ))
+}
+
+/// What `input` chose, checked against the site.
+struct Choices {
+    locale: Option<String>,
+    template: String,
+    audience: String,
+    tracking: String,
+    utm: bool,
+}
+
+async fn choices(input: &CampaignInput) -> laravel::Result<Choices> {
+    let locale = locale(input)?;
+
+    starters::ensure_for_site().await?;
+    let template = input
+        .template
+        .as_deref()
+        .map(str::trim)
+        .filter(|key| !key.is_empty())
+        .unwrap_or("newsletter");
+    let is_marketing = Template::on_site()
+        .filter(Template::key.eq(template))
+        .first()
+        .await?
+        .is_some_and(|template| template.email_kind() == Kind::Marketing);
+    if !is_marketing {
+        invalid!(template => "Choose one of the site's marketing email templates.");
+    }
+
+    let mut audience = input.audience.clone().unwrap_or_default();
+    let known: Vec<u64> = Tag::on_site().pluck(Tag::id).await?;
+    audience.tags.retain(|tag| known.contains(tag));
+    audience.tags.sort_unstable();
+    audience.tags.dedup();
+    audience
+        .sources
+        .retain(|source| SOURCES.iter().any(|(value, _)| value == source));
+    for date in [&mut audience.confirmed_from, &mut audience.confirmed_until] {
+        *date = date
+            .take()
+            .map(|date| date.trim().to_owned())
+            .filter(|date| !date.is_empty());
+        if date
+            .as_deref()
+            .is_some_and(|date| format!("{date}T00:00:00Z").parse::<laravel::time::Timestamp>().is_err())
+        {
+            invalid!(audience => "Enter dates as YYYY-MM-DD.");
+        }
+    }
+
+    let site = Tracking::of_site().await?;
+    let tracking = match input
+        .tracking
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        None => site,
+        Some(value) => match Tracking::parse(value) {
+            Some(tracking) => tracking.min(site),
+            None => invalid!(tracking => "Choose how much to track."),
+        },
+    };
+    let utm = match input.utm {
+        Some(utm) => utm,
+        None => cms_kernel::modules::settings::of("email".to_owned())
+            .await?
+            .toggle("utm"),
+    };
+
+    Ok(Choices {
+        locale,
+        template: template.to_owned(),
+        audience: serde_json::to_string(&audience)?,
+        tracking: tracking.as_str().to_owned(),
+        utm,
+    })
+}
+
+/// The campaign in its template, in each language its audience has, with sample values.
+async fn previews(
+    campaign: &Campaign,
+    content: &str,
+    template: Option<&Template>,
+) -> laravel::Result<Vec<serde_json::Value>> {
+    let Some(template) = template else {
+        return Ok(Vec::new());
+    };
+    let mut languages: Vec<String> = match &campaign.locale {
+        Some(locale) => vec![locale.clone()],
+        None => {
+            delivery::audience(campaign.site_id, None, &campaign.audience_filter())
+                .pluck(Subscriber::locale)
+                .await?
+        }
+    };
+    languages.sort();
+    languages.dedup();
+    if languages.is_empty() {
+        languages.push(i18n::locales().content_default());
+    }
+
+    let mut previews = Vec::new();
+    for locale in languages {
+        let Some(version) = template.for_locale(&locale).await? else {
+            continue;
+        };
+        let values = values(campaign, content, "#".to_owned())
+            .text("unsubscribe_label", i18n::translate(&locale, "Unsubscribe"));
+        let preview = match sending::render(&version, &values).await? {
+            Ok(rendered) => json!({ "locale": locale, "html": rendered.html, "error": null }),
+            Err(problem) => json!({ "locale": locale, "html": null, "error": problem.message }),
+        };
+        previews.push(preview);
+    }
+    Ok(previews)
+}
+
+async fn tag_names(audience: &Audience) -> laravel::Result<Vec<String>> {
+    Tag::on_site()
+        .filter(Tag::id.is_in(audience.tags.clone()))
+        .order_by(Tag::name.asc())
+        .pluck(Tag::name)
+        .await
+}
+
 fn locales() -> Vec<String> {
-    cms_kernel::support::i18n::locales().supported()
+    i18n::locales().supported()
 }
 
 fn locale(input: &CampaignInput) -> laravel::Result<Option<String>> {

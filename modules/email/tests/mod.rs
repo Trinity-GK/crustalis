@@ -178,9 +178,9 @@ async fn email_5_the_preview_uses_the_style_and_escapes_sample_values(app: Appli
 async fn email_6_a_test_goes_to_the_staff_member_and_is_logged(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
     let editor = editor().await?;
-    let template = template("welcome", "transactional").await?;
+    let welcome = template("welcome", "transactional").await?;
 
-    app.post(format!("/admin/email/templates/{}/tests", template.id))
+    app.post(format!("/admin/email/templates/{}/tests", welcome.id))
         .acting_as(&editor)
         .json(json!({ "locale": "en", "values": { "name": "Ada" } }))
         .await
@@ -194,6 +194,15 @@ async fn email_6_a_test_goes_to_the_staff_member_and_is_logged(app: Application)
         (log.source.as_str(), log.status.as_str(), log.address_hash.as_str()),
         ("test", "queued", address_hash(&editor.email).as_str())
     );
+
+    // Marketing email has to show a postal address (CAN-SPAM), so without one nothing goes out.
+    let news = template("news", "marketing").await?;
+    app.post(format!("/admin/email/templates/{}/tests", news.id))
+        .acting_as(&editor)
+        .json(json!({ "locale": "en" }))
+        .await
+        .assert_redirect();
+    assert_eq!(Send::query().count().await?, 1);
 
     Ok(())
 }
@@ -210,7 +219,10 @@ async fn email_7_marketing_email_carries_an_unsubscribe_link_and_the_headers(app
         locale: "en".to_owned(),
         values,
         source: "newsletter".to_owned(),
+        ..Outgoing::default()
     };
+
+    set_module_setting("email", "postal_address", "1 Main Street").await?;
 
     let log = sending::send(outgoing(
         Values::new().text("name", "Ada").text("unsubscribe_url", "https://example.com/u/1"),
@@ -296,6 +308,7 @@ fn to_ada(template: &str, source: &str) -> Outgoing {
         locale: "en".to_owned(),
         values: Values::new().text("name", "Ada"),
         source: source.to_owned(),
+        ..Outgoing::default()
     }
 }
 
@@ -306,6 +319,7 @@ async fn email_9_the_suppression_list_keeps_email_from_an_address(_app: Applicat
     let queue = queue::fake();
     template("receipt", "transactional").await?;
     template("news", "marketing").await?;
+    set_module_setting("email", "postal_address", "1 Main Street").await?;
     let ada = address_hash("ada@example.com");
 
     Suppression::add(&ada, "source:newsletter", "unsubscribed", "unsubscribe").await?;
@@ -333,6 +347,7 @@ async fn email_9_the_suppression_list_keeps_email_from_an_address(_app: Applicat
 async fn email_10_the_unsubscribe_link_asks_then_suppresses(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
     template("news", "marketing").await?;
+    set_module_setting("email", "postal_address", "1 Main Street").await?;
     sending::send(to_ada("news", "plugin:digest")).await?;
     let job = queue.pushed::<DeliverEmail>().first().expect("queued").job().clone();
     let url = job.unsubscribe_url.expect("the module's own link");
