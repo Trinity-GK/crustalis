@@ -19,8 +19,8 @@ const EXPIRED: &str = "That sign-in link has expired or was already used. Ask fo
 pub async fn show(Params(token): Params<String>) -> laravel::Result<Response> {
     laravel::abort_unless(crate::enabled(), 404)?;
 
-    let user_id: Option<u64> = cache::get(&key(&token)).await?;
-    if user_id.is_none() {
+    let sent_to: Option<(u64, String)> = cache::get(&key(&token)).await?;
+    if sent_to.is_none() {
         return Ok(Redirect::to("/login/link").with("status", EXPIRED).into_response());
     }
 
@@ -30,9 +30,9 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<Response> {
 pub async fn store(auth: Auth<User>, session: Session, Params(token): Params<String>) -> laravel::Result<Redirect> {
     laravel::abort_unless(crate::enabled(), 404)?;
 
-    let user_id: Option<u64> = cache::pull(&key(&token)).await?;
-    let user = match user_id {
-        Some(id) => User::find(id).await?,
+    let sent_to: Option<(u64, String)> = cache::pull(&key(&token)).await?;
+    let user = match sent_to {
+        Some((id, email)) => User::find(id).await?.filter(|user| user.email == email),
         None => None,
     };
     let Some(mut user) = user.filter(|user| !user.is_suspended()) else {

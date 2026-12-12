@@ -38,6 +38,35 @@ async fn gdpr_1_people_can_download_their_data(app: Application) -> laravel::Res
     Ok(())
 }
 
+/// What staff did to someone's account is in their export, but not the staff member's address or
+/// browser.
+#[laravel::test]
+async fn gdpr_3_the_export_leaves_out_other_peoples_addresses(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let staff = User::factory().admin().create().await?;
+    create!(app::models::AuditLog {
+        actor_id: Some(staff.id),
+        event: "user.updated",
+        description: "Changed the account",
+        subject_type: Some("user"),
+        subject_id: Some(user.id as i64),
+        ip_address: Some("198.51.100.23"),
+        user_agent: Some("Staff browser"),
+    })
+    .await?;
+
+    let response = app
+        .get("/settings/account/export")
+        .acting_as(&user)
+        .with_session(sudo())
+        .await;
+    let text = response.assert_ok().text();
+    assert!(text.contains("Changed the account"));
+    assert!(!text.contains("198.51.100.23") && !text.contains("Staff browser"));
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn gdpr_2_people_can_delete_their_account(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { email: "ada@example.com", password: PASSWORD }).await?;

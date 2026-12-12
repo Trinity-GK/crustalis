@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::config::schedule::ScheduleConfig;
-use cms_kernel::events::PasswordChanged;
+use cms_kernel::events::SignedOutElsewhere;
 use cms_kernel::http::handlers::impersonations::forbid_while_impersonating;
 use cms_kernel::http::middleware::{require_password, require_verified_email};
 use cms_kernel::models::User;
@@ -149,9 +149,10 @@ impl Module for Mcp {
     }
 }
 
-/// A new password ends every assistant's access, as it signs out the browsers.
+/// A new password, signing out other devices or turning on two-factor ends every assistant's
+/// access, as it does the browsers'.
 #[listener]
-pub async fn revoke_connections_on_password_change(event: Event<PasswordChanged>) {
+pub async fn revoke_connections_on_sign_out(event: Event<SignedOutElsewhere>) {
     if let Err(error) = tokens::revoke_all(event.user_id).await {
         laravel::report(error);
     }

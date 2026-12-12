@@ -164,7 +164,7 @@ These come from the `csp_reports` module; without it (or with `CSP_REPORTS_ENABL
 - **HEALTH-2** With the token, it reports the database, cache, queue and media storage, and returns `503` if any check fails.
 ## API tokens
 
-The API comes from the `api` module; it revokes tokens by listening for the core's `PasswordChanged` event.
+The API comes from the `api` module; it revokes tokens by listening for the core's `SignedOutElsewhere` event.
 
 - **API-1** Users can create personal API tokens on the site. A token is shown once and stored only as a SHA-256 hash; it can be revoked and can expire. Requests to `/api` authenticate with `Authorization: Bearer cms_…`.
 - **API-2** Changing or resetting a password, or an admin setting a new one, revokes all of that user's API tokens.

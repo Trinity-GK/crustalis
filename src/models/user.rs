@@ -274,6 +274,7 @@ impl User {
             .delete()
             .await?;
         crate::emit!(crate::events::PasswordChanged { user_id: self.id });
+        crate::emit!(crate::events::SignedOutElsewhere { user_id: self.id });
         Ok(())
     }
 

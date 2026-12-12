@@ -159,6 +159,7 @@ pub async fn update(
     if let Some(password) = &input.password {
         update!(user { password }).await?;
         crate::emit!(crate::events::PasswordChanged { user_id: user.id });
+        crate::emit!(crate::events::SignedOutElsewhere { user_id: user.id });
 
         Entry::new("user.password_set", format!("Set a new password for {}", user.email))
             .by(admin.id)

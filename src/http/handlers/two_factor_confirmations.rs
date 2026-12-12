@@ -49,6 +49,7 @@ pub async fn store(
     session.flash("two_factor_recovery_codes", codes);
 
     emit!(TwoFactorEnabled { user_id: user.id });
+    emit!(crate::events::SignedOutElsewhere { user_id: user.id });
 
     Ok(Redirect::back().with("status", "Two-factor authentication is on."))
 }

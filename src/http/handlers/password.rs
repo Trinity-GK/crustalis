@@ -26,6 +26,7 @@ pub async fn update(auth: Auth<User>, Valid(form): Valid<UpdatePassword>) -> lar
 
     if let Some(user_id) = auth.id().await? {
         emit!(crate::events::PasswordChanged { user_id });
+        emit!(crate::events::SignedOutElsewhere { user_id });
         emit!(PasswordUpdated { user_id });
     }
 

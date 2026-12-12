@@ -98,3 +98,15 @@ async fn link_4_a_link_takes_back_an_unconfirmed_account(app: Application) -> la
 
     Ok(())
 }
+
+/// A link belongs to the address it went to: once the account's email changes, it signs no one in.
+#[laravel::test]
+async fn link_5_a_link_stops_working_when_the_email_changes(app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    let link = request_link(&app, &user.email).await?.expect("a link was sent");
+    laravel::model::update!(user { email: "someone-else@example.com" }).await?;
+
+    app.post(&link).await.assert_redirect_to("/login/link").assert_guest();
+
+    Ok(())
+}

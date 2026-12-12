@@ -86,7 +86,7 @@ app.get("/api/pages")
 
 - Read-only: there are no endpoints that write. Staff who want an assistant to change content use the [MCP module](mcp.md) instead.
 - At most 10 tokens per person. Tokens are stored as SHA-256 hashes; a lost token can't be shown again, only replaced.
-- Changing or resetting a password, or an admin setting a new one, revokes all of that person's tokens (the module listens for `PasswordChanged`).
+- Changing or resetting a password, an admin setting a new one, signing out other devices or turning on two-factor revokes all of that person's tokens (the module listens for `SignedOutElsewhere`).
 - Requests are limited to 120 a minute per address before the token is checked, and 60 a minute per token owner after.
 - Accounts must confirm their email before making tokens (`REQUIRE_EMAIL_VERIFICATION`), and tokens can't be managed while an admin is signed in as the person.
 

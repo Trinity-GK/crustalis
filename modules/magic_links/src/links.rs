@@ -50,7 +50,8 @@ pub async fn store(Valid(form): Valid<RequestLink>) -> laravel::Result<Redirect>
         && !user.is_suspended()
     {
         let token = laravel::str::random(48);
-        cache::put(&key(&token), user.id, MINUTES.minutes()).await?;
+        // The address goes with the id: a link sent before the email changed signs no one in.
+        cache::put(&key(&token), (user.id, user.email.clone()), MINUTES.minutes()).await?;
 
         let url = route!(logins::show, token = &token)?;
         let locale = user.locale.clone().unwrap_or_else(i18n::current);
