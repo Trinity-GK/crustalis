@@ -1,12 +1,14 @@
 # Local CI and the pre-push hook
 
-CI runs on your own machine. `npm run ci` runs the same jobs as the GitHub workflow, in order, and stops at the first failure. Before every `git push`, a hook runs the quick part of it, so formatting slips and stale generated files never reach the remote. GitHub Actions only runs when someone starts it by hand.
+CI runs on your own machine. `npm run ci` runs the same jobs as the GitHub workflow, independent ones at the same time, and the first failure stops the rest. Before every `git push`, a hook runs the quick part of it, so formatting slips and stale generated files never reach the remote. GitHub Actions only runs when someone starts it by hand.
 
 ## Settings
 
 | Setting | Effect |
 | --- | --- |
 | `CARGO_TARGET_DIR` | Where Cargo builds. On Windows, set `target/test` so a running dev server's locked exe doesn't block the build |
+| `CI_SCCACHE` | `0` builds without [sccache](https://github.com/mozilla/sccache) even where it's installed |
+| `SCCACHE_CACHE_SIZE` | How big the shared cache may grow, `20G` unless set |
 | `core.hooksPath` (git config) | `.githooks`, set by `npm install` (the `prepare` script), which turns the pre-push hook on |
 
 ## For developers
@@ -16,7 +18,7 @@ npm run ci                    # what your changes since main need (see below)
 npm run ci -- --plan          # show what that would run, without running it
 npm run ci -- --all           # rust, frontend, audit and e2e, whatever changed
 npm run ci -- rust frontend   # only the jobs you name, in full
-npm run ci -- --full          # also scaffold, presets and ui-kits (much longer)
+npm run ci -- --full          # also scaffold, presets, ui-kits and registry (much longer)
 npm run ci -- quick           # what the pre-push hook runs
 ```
 
@@ -37,6 +39,14 @@ npm run ci -- quick           # what the pre-push hook runs
 
 Formatting and clippy always cover the whole workspace. Before merging something risky, `--all` runs
 the lot.
+
+**A shared build cache.** Install [sccache](https://github.com/mozilla/sccache) (`cargo install sccache`,
+or the binary from its releases on your `PATH`) and CI uses it by itself: every crate compiled for one
+job, preset or worktree is kept, and the next build of the same crate anywhere is copied from the
+cache instead of compiled. A fresh worktree's first run, and the presets in `--full`, then compile
+little more than what changed, and less compiling at once means less memory. Incremental builds are
+off while it's on, since sccache can't cache them. The run ends with how many crates came from the
+cache. Without sccache, CI builds as before.
 
 | Job | Runs |
 | --- | --- |
@@ -67,6 +77,7 @@ If the hook doesn't run at all, `npm install` hasn't set the hooks path yet: run
 - `npm run ci` is what a change must pass before it's merged. The hook is only the quick part: tests, clippy and the browser tests aren't in it.
 - `git push --no-verify` skips the hook. Don't use it to get past a failure; the next full CI run fails on the same thing.
 - `e2e` needs the production build and the ports the dev servers use, so stop `npm run dev` first.
+- The sccache cache is in your user folder (`%LOCALAPPDATA%\Mozilla\sccache` on Windows, `~/.cache/sccache` on Linux) and is pruned to its size by itself. `sccache --stop-server` stops its background server; `sccache --zero-stats` resets the counts.
 - `scaffold`, `presets` and `ui-kits` make temporary git worktrees and run `npm ci` in each, so they take a long time and need network access.
 - On a branch from before the hook existed, the hook does nothing (it looks for the `quick` job in `scripts/ci.mjs`).
 
