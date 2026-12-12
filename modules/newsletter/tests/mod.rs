@@ -1,14 +1,18 @@
 //! The newsletter module: double opt-in sign-up, unsubscribing, campaigns, sending and CSV.
 
 use app::models::{Page, User};
+use app::modules::email::models::{Event, LinkCount, Send, Suppression};
+use app::modules::email::sending::{DeliverEmail, address_hash};
+use app::modules::email::starters;
 use app::modules::newsletter::delivery::SendCampaignBatch;
-use app::modules::newsletter::mail::{CampaignEmail, ConfirmSubscriptionEmail};
-use app::modules::newsletter::models::{Campaign, Subscriber};
+use app::modules::newsletter::mail::ConfirmSubscriptionEmail;
+use app::modules::newsletter::models::{Campaign, Subscriber, SubscriberTag, Tag};
 use app::support::honeypot;
-use app::testing::{staff_with, sudo, with_module};
+use app::testing::{set_module_setting, staff_with, sudo, with_module};
 use laravel::http::client::Attachment;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use serde_json::Value;
 use laravel::{mail, queue};
 
 /// A token issued long enough ago to pass the honeypot's timing check.
@@ -19,6 +23,17 @@ fn form_token() -> String {
 
 async fn manager() -> laravel::Result<User> {
     staff_with(&["admin.access", "newsletter.manage"]).await
+}
+
+/// What marketing email needs before it can go out: the starter templates and a postal address.
+async fn ready_to_send() -> laravel::Result<()> {
+    starters::ensure_for_site().await?;
+    set_module_setting("email", "postal_address", "1 Main Street, Springfield").await
+}
+
+/// The email the queue would send for each `DeliverEmail` pushed so far.
+fn deliveries(queue: &laravel::queue::QueueFake) -> Vec<DeliverEmail> {
+    queue.pushed::<DeliverEmail>().iter().map(|pushed| pushed.job().clone()).collect()
 }
 
 async fn subscriber(email: &str) -> laravel::Result<Subscriber> {
@@ -141,6 +156,12 @@ async fn newsletter_3_one_click_unsubscribe_counts_for_the_campaign(app: Applica
     assert_eq!(ada.status, "unsubscribed");
     assert!(ada.unsubscribed_at.is_some());
     assert_eq!(Campaign::find_or_fail(campaign.id).await?.unsubscribed_count, 1);
+    // The email module's suppression list keeps the newsletter from reaching them, by hash.
+    let suppression = Suppression::on_site().first().await?.expect("suppressed");
+    assert_eq!(
+        (suppression.address_hash.as_str(), suppression.scope.as_str(), suppression.reason.as_str()),
+        (address_hash(&ada.email).as_str(), "source:newsletter", "unsubscribed")
+    );
 
     // Twice is still once.
     app.post(format!(
@@ -161,21 +182,49 @@ async fn newsletter_3_one_click_unsubscribe_counts_for_the_campaign(app: Applica
     assert_eq!(subscriber(&grace.email).await?.status, "unsubscribed");
     assert_eq!(Campaign::find_or_fail(draft.id).await?.unsubscribed_count, 0);
 
+    // Signing up and confirming again is new consent: the unsubscribe no longer stands.
+    app.post("/newsletter/subscriptions")
+        .json(json!({ "email": ada.email, "form_token": form_token() }))
+        .await
+        .assert_redirect();
+    let again = subscriber(&ada.email).await?;
+    app.post(format!("/newsletter/confirm/{}", again.token)).await.assert_redirect();
+    assert_eq!(subscriber(&ada.email).await?.status, "confirmed");
+    assert_eq!(
+        Suppression::on_site()
+            .filter(Suppression::address_hash.eq(address_hash(&ada.email)))
+            .count()
+            .await?,
+        0
+    );
+
     Ok(())
 }
 
 #[laravel::test]
 async fn newsletter_4_staff_write_preview_and_test_campaigns(app: Application) -> laravel::Result<()> {
-    let mail = mail::fake();
+    let queue = queue::fake();
     let manager = manager().await?;
+
+    app.get("/admin/newsletter/campaigns/create")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .component("admin/newsletter/Campaign")
+        .satisfies("templates", |templates: Vec<Value>| {
+            templates.iter().map(|template| template["key"].as_str()).collect::<Vec<_>>() == [Some("newsletter")]
+        })
+        .equals("tracking", json!(["off", "counts"]));
 
     app.post("/admin/newsletter/campaigns")
         .acting_as(&manager)
-        .json(json!({ "subject": "June news", "body": "## Hello\n\nWe **shipped**.\n\n<script>x</script>", "locale": "ja" }))
+        .json(json!({ "subject": "June news", "body": "## Hello\n\nWe **shipped**.\n\n<script>x</script>", "locale": "ja", "tracking": "person" }))
         .await
         .assert_redirect();
     let campaign = Campaign::query().first().await?.expect("it was created");
     assert_eq!(campaign.locale.as_deref(), Some("ja"));
+    assert_eq!(campaign.template_key.as_deref(), Some("newsletter"));
+    assert_eq!(campaign.tracking, "counts", "a campaign never tracks more than the site allows");
     app.assert_database_has(
         "audit_logs",
         json!({ "event": "newsletter.campaign_created", "subject_id": campaign.id }),
@@ -194,21 +243,42 @@ async fn newsletter_4_staff_write_preview_and_test_campaigns(app: Application) -
         .equals("audience", 1)
         .satisfies("html", |html: String| {
             html.contains("<strong>shipped</strong>") && !html.contains("<script")
-        });
+        })
+        .satisfies("previews", |previews: Vec<Value>| {
+            previews.len() == 1
+                && previews[0]["locale"] == "ja"
+                && previews[0]["html"].as_str().is_some_and(|html| html.contains("<strong>shipped</strong>"))
+        })
+        .equals("postalAddress", false);
 
+    // Marketing email needs the postal address first.
     app.post(format!("/admin/newsletter/campaigns/{}/test", campaign.id))
         .acting_as(&manager)
         .await
         .assert_redirect();
-    mail.assert_queued_where::<CampaignEmail>(|queued| {
-        queued.has_to(&manager.email) && queued.subject().contains("June news")
-    });
+    queue.assert_nothing_pushed();
+
+    set_module_setting("email", "postal_address", "1 Main Street").await?;
+    app.post(format!("/admin/newsletter/campaigns/{}/test", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    let tests = deliveries(&queue);
+    assert_eq!(tests.len(), 1);
+    assert_eq!(tests[0].to, manager.email);
+    assert_eq!(tests[0].subject, "[Test] June news");
+    assert!(!tests[0].html.contains("/email/o/"), "tests aren't tracked");
 
     app.post("/admin/newsletter/campaigns")
         .acting_as(&manager)
         .json(json!({ "subject": "", "body": "", "locale": "xx" }))
         .await
         .assert_invalid(&["subject", "body"]);
+    app.post("/admin/newsletter/campaigns")
+        .acting_as(&manager)
+        .json(json!({ "subject": "Hi", "body": "Hi", "template": "message" }))
+        .await
+        .assert_invalid(&["template"]);
 
     Ok(())
 }
@@ -217,6 +287,7 @@ async fn newsletter_4_staff_write_preview_and_test_campaigns(app: Application) -
 async fn newsletter_5_sending_queues_batches_to_confirmed_subscribers(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
     let manager = manager().await?;
+    ready_to_send().await?;
     let campaign = create!(Campaign::factory() { locale: Some("en".to_owned()) }).await?;
     Subscriber::factory().count(2).create().await?;
     create!(Subscriber::factory() { locale: "ja" }).await?;
@@ -229,7 +300,7 @@ async fn newsletter_5_sending_queues_batches_to_confirmed_subscribers(app: Appli
     let campaign = Campaign::find_or_fail(campaign.id).await?;
     assert_eq!(campaign.status, "sending");
     assert_eq!(campaign.recipients, 2);
-    queue.assert_pushed_where::<SendCampaignBatch>(|job| job.campaign.id == campaign.id);
+    queue.assert_pushed_where::<SendCampaignBatch>(|job| job.campaign_id == campaign.id && job.run == campaign.run);
     app.assert_database_has(
         "audit_logs",
         json!({ "event": "newsletter.campaign_sent", "subject_id": campaign.id }),
@@ -252,8 +323,8 @@ async fn newsletter_5_sending_queues_batches_to_confirmed_subscribers(app: Appli
 
 #[laravel::test]
 async fn newsletter_6_a_batch_emails_each_subscriber_with_their_own_link(app: Application) -> laravel::Result<()> {
-    let mail = mail::fake();
     let queue = queue::fake();
+    ready_to_send().await?;
     let campaign = create!(Campaign::factory() { status: "sending", locale: Some("en".to_owned()) }).await?;
     let first = Subscriber::factory().create().await?;
     let second = Subscriber::factory().create().await?;
@@ -261,32 +332,304 @@ async fn newsletter_6_a_batch_emails_each_subscriber_with_their_own_link(app: Ap
     create!(Subscriber::factory() { status: "unsubscribed" }).await?;
 
     app.job(SendCampaignBatch {
-        campaign: campaign.clone(),
+        campaign_id: campaign.id,
+        run: campaign.run,
     })
     .await
     .assert_succeeded();
 
-    mail.assert_sent_times::<CampaignEmail>(2);
+    let sent = deliveries(&queue);
+    assert_eq!(sent.len(), 2);
     for subscriber in [&first, &second] {
-        mail.assert_sent_where::<CampaignEmail>(|sent| {
-            sent.has_to(&subscriber.email)
-                && sent.mailable().unsubscribe_url.contains(&format!(
-                    "/newsletter/unsubscribe/{}?campaign={}",
-                    subscriber.token, campaign.id
-                ))
-                && sent
-                    .html()
-                    .is_some_and(|html| html.contains("<strong>three</strong>") && html.contains("Unsubscribe"))
-        });
+        let email = sent.iter().find(|email| email.to == subscriber.email).expect("emailed");
+        let link = format!("/newsletter/unsubscribe/{}?campaign={}", subscriber.token, campaign.id);
+        assert!(email.unsubscribe_url.as_deref().is_some_and(|url| url.ends_with(&link)));
+        assert_eq!(email.subject, campaign.subject);
+        assert!(email.html.contains("<strong>three</strong>") && email.html.contains(&link));
+        assert!(email.html.contains("1 Main Street"), "marketing email shows the postal address");
     }
-    let campaign = Campaign::find_or_fail(campaign.id).await?;
     assert_eq!(
-        (campaign.status.as_str(), campaign.sent_count, campaign.failed_count),
-        ("sent", 2, 0)
+        Send::query()
+            .filter(Send::reference.eq(campaign.reference()))
+            .count()
+            .await?,
+        2
     );
+    let campaign = Campaign::find_or_fail(campaign.id).await?;
+    assert_eq!(campaign.status, "sent");
     assert!(campaign.finished_at.is_some());
     // The list was shorter than a batch, so there's no next one.
-    queue.assert_nothing_pushed();
+    queue.assert_pushed_times::<SendCampaignBatch>(0);
+
+    Ok(())
+}
+
+/// The done-when of the plan's step 4: a campaign scheduled for a tagged audience goes out at its
+/// time in batches and skips suppressed addresses; pausing and resuming sends nobody twice; its
+/// counts show; and with tracking on counts only, nothing is kept about who.
+#[laravel::test(app = two_a_minute)]
+async fn newsletter_12_a_scheduled_campaign_goes_to_its_audience_in_batches(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let manager = manager().await?;
+    ready_to_send().await?;
+    let mut tagged = Vec::new();
+    for _ in 0..4 {
+        let subscriber = Subscriber::factory().create().await?;
+        Tag::add(&subscriber, &["Members".to_owned()]).await?;
+        tagged.push(subscriber);
+    }
+    Subscriber::factory().create().await?;
+    Suppression::add(&address_hash(&tagged[1].email), "all", "bounced", "postmark").await?;
+    let members = Tag::on_site().first().await?.expect("tagged");
+
+    app.post("/admin/newsletter/audience-count")
+        .acting_as(&manager)
+        .json(json!({ "audience": { "tags": [members.id] } }))
+        .await
+        .assert_ok()
+        .assert_json_path("count", 4);
+
+    app.post("/admin/newsletter/campaigns")
+        .acting_as(&manager)
+        .json(json!({
+            "subject": "Members only",
+            "body": "See [the site](https://example.com/news) or [elsewhere](https://elsewhere.test/).",
+            "audience": { "tags": [members.id] },
+            "tracking": "counts",
+        }))
+        .await
+        .assert_redirect();
+    let campaign = Campaign::query().first().await?.expect("saved");
+
+    let at = laravel::now() + 1.hours();
+    app.post(format!("/admin/newsletter/campaigns/{}/delivery", campaign.id))
+        .acting_as(&manager)
+        .json(json!({ "send_at": at.timestamp().to_string() }))
+        .await
+        .assert_redirect();
+    let mut campaign = Campaign::find_or_fail(campaign.id).await?;
+    assert_eq!(campaign.status, "scheduled");
+
+    // Not yet.
+    app.command("newsletter:send-scheduled").await.assert_successful();
+    queue.assert_pushed_times::<SendCampaignBatch>(0);
+
+    update!(campaign { scheduled_at: Some((laravel::now() - 1.minutes()).timestamp()) }).await?;
+    app.command("newsletter:send-scheduled").await.assert_successful();
+    let campaign = Campaign::find_or_fail(campaign.id).await?;
+    assert_eq!((campaign.status.as_str(), campaign.recipients), ("sending", 4));
+
+    // Two a minute: the first batch reaches two subscribers, one of them suppressed.
+    let batch = |run| SendCampaignBatch { campaign_id: campaign.id, run };
+    app.job(batch(campaign.run)).await.assert_succeeded();
+    assert_eq!(deliveries(&queue).len(), 1);
+    queue.assert_pushed_times::<SendCampaignBatch>(2);
+
+    // Paused, the next batch does nothing; resumed, a new run carries on after the last reached.
+    app.post(format!("/admin/newsletter/campaigns/{}/pause", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    app.job(batch(campaign.run)).await.assert_succeeded();
+    assert_eq!(deliveries(&queue).len(), 1);
+    app.delete(format!("/admin/newsletter/campaigns/{}/pause", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    let resumed = Campaign::find_or_fail(campaign.id).await?;
+    assert_eq!((resumed.status.as_str(), resumed.run), ("sending", campaign.run + 1));
+    // A batch of the old run, still in the queue, stops.
+    app.job(batch(campaign.run)).await.assert_succeeded();
+    assert_eq!(deliveries(&queue).len(), 1);
+    // Even if the run had gone wrong and started over, nobody is emailed twice.
+    let mut rewound = resumed.clone();
+    update!(rewound { last_subscriber_id: 0 }).await?;
+    // The rest, and a last batch that finds nobody left.
+    for _ in 0..3 {
+        app.job(batch(resumed.run)).await.assert_succeeded();
+    }
+
+    let sent = deliveries(&queue);
+    let mut to: Vec<&str> = sent.iter().map(|email| email.to.as_str()).collect();
+    to.sort();
+    let mut expected = vec![tagged[0].email.as_str(), tagged[2].email.as_str(), tagged[3].email.as_str()];
+    expected.sort();
+    assert_eq!(to, expected, "the tagged, unsuppressed subscribers, once each");
+    assert_eq!(Campaign::find_or_fail(campaign.id).await?.status, "sent");
+
+    // Counts only: opens and clicks are counted through signed links, and nothing about who.
+    let html = &sent[0].html;
+    let open = between(html, "/email/o/", "\"");
+    let click = between(html, "/email/c/", "\"");
+    assert!(!html.contains("href=\"https://elsewhere.test/\""), "links go through the click address");
+    app.get(format!("/email/o/{open}"))
+        .await
+        .assert_ok()
+        .assert_header("content-type", "image/gif");
+    app.get(format!("/email/c/{click}")).await.assert_redirect();
+    app.get(format!("/email/c/{}x", &click[..click.len() - 1])).await.assert_not_found();
+    let (opens, clicks, _) = LinkCount::of(&campaign.reference()).await?;
+    assert_eq!((opens, clicks), (1, 1));
+    assert_eq!(Event::query().count().await?, 0, "counts only keeps nothing about who");
+
+    app.get(format!("/admin/newsletter/campaigns/{}", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("counts.queued", 3)
+        .equals("counts.suppressed", 1)
+        .equals("counts.opens", 1)
+        .equals("counts.clicks", 1);
+
+    Ok(())
+}
+
+fn two_a_minute() -> Application {
+    app::testing::configure().with_env("NEWSLETTER_PER_MINUTE", "2").create()
+}
+
+/// The token after `start` in `html`, up to `end`.
+fn between<'a>(html: &'a str, start: &str, end: &str) -> &'a str {
+    let from = html.find(start).expect("present") + start.len();
+    let length = html[from..].find(end).expect("ends");
+    &html[from..from + length]
+}
+
+/// Per person keeps who opened; UTM tags go on links to the site; too many bounces pause the
+/// campaign until staff resume it anyway; cancelling stops it for good.
+#[laravel::test]
+async fn newsletter_13_tracking_per_person_utm_tags_and_the_safety_stop(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let manager = manager().await?;
+    ready_to_send().await?;
+    set_module_setting("email", "tracking", "person").await?;
+    let ada = Subscriber::factory().create().await?;
+    let site = app::support::sites::url_of(1).await?;
+    let campaign = create!(Campaign::factory() {
+        status: "sending",
+        tracking: "person",
+        utm: true,
+        subject: "June news",
+        body: format!("[Read it]({site}/news)"),
+    })
+    .await?;
+
+    app.job(SendCampaignBatch { campaign_id: campaign.id, run: 0 }).await.assert_succeeded();
+    let sent = deliveries(&queue);
+    let open = between(&sent[0].html, "/email/o/", "\"");
+    let click = between(&sent[0].html, "/email/c/", "\"");
+    let redirect = app.get(format!("/email/c/{click}")).await;
+    redirect.assert_redirect_to(format!("{site}/news?utm_source=newsletter&utm_medium=email&utm_campaign=june-news"));
+    app.get(format!("/email/o/{open}")).await.assert_ok();
+    let events = Event::query().order_by(Event::id.asc()).get().await?;
+    assert_eq!(
+        events.iter().map(|event| event.kind.as_str()).collect::<Vec<_>>(),
+        ["click", "open"]
+    );
+    let send = Send::query().first().await?.expect("logged");
+    assert_eq!(send.address_hash, address_hash(&ada.email));
+    assert!(events.iter().all(|event| event.send_id == send.id));
+
+    // 500 sent and 30 bounced is 6%, over the 5 in 100 the site allows.
+    let stopped = create!(Campaign::factory() { status: "sending" }).await?;
+    for index in 0..500 {
+        create!(Send {
+            source: "newsletter",
+            template_id: None::<u64>,
+            version_id: None::<u64>,
+            user_id: None::<u64>,
+            address_hash: format!("{index:064}"),
+            kind: "marketing",
+            status: if index < 30 { "bounced" } else { "sent" },
+            error: None::<String>,
+            provider_message_id: None::<String>,
+            reference: Some(stopped.reference()),
+            sent_at: None::<laravel::time::Timestamp>,
+        })
+        .await?;
+    }
+    app.job(SendCampaignBatch { campaign_id: stopped.id, run: 0 }).await.assert_succeeded();
+    let paused = Campaign::find_or_fail(stopped.id).await?;
+    assert_eq!((paused.status.as_str(), paused.pause_reason.as_str()), ("paused", "bounces"));
+    assert_eq!((paused.sent_count, paused.bounced_count), (500, 30));
+    assert_eq!(deliveries(&queue).len(), 1, "nothing more went out");
+
+    app.delete(format!("/admin/newsletter/campaigns/{}/pause", stopped.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    let resumed = Campaign::find_or_fail(stopped.id).await?;
+    assert!(resumed.ignore_stops);
+    app.job(SendCampaignBatch { campaign_id: stopped.id, run: resumed.run }).await.assert_succeeded();
+    assert_eq!(Campaign::find_or_fail(stopped.id).await?.status, "sent", "resumed anyway, it carries on");
+
+    let cancelled = create!(Campaign::factory() { status: "paused" }).await?;
+    app.delete(format!("/admin/newsletter/campaigns/{}/delivery", cancelled.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    assert_eq!(Campaign::find_or_fail(cancelled.id).await?.status, "cancelled");
+    app.assert_database_has(
+        "audit_logs",
+        json!({ "event": "newsletter.campaign_cancelled", "subject_id": cancelled.id }),
+    )
+    .await;
+
+    Ok(())
+}
+
+/// Tags come from staff, CSV imports and sign-up blocks, and go with the subscriber.
+#[laravel::test]
+async fn newsletter_14_subscribers_have_tags(app: Application) -> laravel::Result<()> {
+    let manager = manager().await?;
+    let ada = Subscriber::factory().create().await?;
+
+    app.put(format!("/admin/newsletter/subscribers/{}/tags", ada.id))
+        .acting_as(&manager)
+        .json(json!({ "tags": ["Members", " Beta "] }))
+        .await
+        .assert_redirect();
+    assert_eq!(Tag::names_of(&ada).await?, ["Beta", "Members"]);
+    let beta = Tag::on_site().filter(Tag::name.eq("Beta")).first().await?.expect("made");
+    app.get(format!("/admin/newsletter?tag={}", beta.id))
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("subscribers.total", 1)
+        .equals(&format!("tagsOf.{}", ada.id), json!(["Beta", "Members"]));
+
+    // Taking a tag off the last subscriber who had it deletes it.
+    app.put(format!("/admin/newsletter/subscribers/{}/tags", ada.id))
+        .acting_as(&manager)
+        .json(json!({ "tags": ["Members"] }))
+        .await
+        .assert_redirect();
+    assert_eq!(Tag::on_site().count().await?, 1);
+
+    // A sign-up block's tag applies only if the site has it, so visitors can't make tags.
+    app.post("/newsletter/subscriptions")
+        .json(json!({ "email": "grace@example.com", "source": "block", "tag": "Members", "form_token": form_token() }))
+        .await
+        .assert_redirect();
+    app.post("/newsletter/subscriptions")
+        .json(json!({ "email": "linus@example.com", "source": "block", "tag": "Spam", "form_token": form_token() }))
+        .await
+        .assert_redirect();
+    assert_eq!(Tag::names_of(&subscriber("grace@example.com").await?).await?, ["Members"]);
+    assert!(Tag::names_of(&subscriber("linus@example.com").await?).await?.is_empty());
+    assert_eq!(Tag::on_site().count().await?, 1);
+
+    app.delete(format!("/admin/newsletter/subscribers/{}", ada.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    assert_eq!(
+        SubscriberTag::query()
+            .filter(SubscriberTag::subscriber_id.eq(ada.id))
+            .count()
+            .await?,
+        0
+    );
 
     Ok(())
 }
@@ -323,7 +666,7 @@ async fn newsletter_7_csv_import_and_export_need_their_own_permission(app: Appli
         .attach(
             "file",
             Attachment::from_data(
-                b"Email,Locale,Status\nnew@example.com,ja,confirmed\n=cmd@example.com,en,confirmed\nbroken,en,\n\"other@example.com\",xx,\n".to_vec(),
+                b"Email,Locale,Status,Tags\nnew@example.com,ja,confirmed,Members|Beta\n=cmd@example.com,en,confirmed\nbroken,en,\n\"other@example.com\",xx,\n".to_vec(),
                 "list.csv",
             ),
         )
@@ -335,6 +678,7 @@ async fn newsletter_7_csv_import_and_export_need_their_own_permission(app: Appli
         (new.locale.as_str(), new.status.as_str(), new.source.as_str()),
         ("ja", "confirmed", "import")
     );
+    assert_eq!(Tag::names_of(&new).await?, ["Beta", "Members"]);
     let other = subscriber("other@example.com").await?;
     assert_eq!((other.locale.as_str(), other.status.as_str()), ("en", "pending"));
     assert_eq!(Subscriber::query().count().await?, 3);
@@ -506,6 +850,7 @@ async fn newsletter_tools_count_and_draft_but_never_send(app: Application) -> la
 #[laravel::test]
 async fn newsletter_11_each_site_has_its_own_list(app: Application) -> laravel::Result<()> {
     let mail = mail::fake();
+    let queue = queue::fake();
     let shop = create!(app::models::Site { key: "shop", name: "Shop", hosts: r#"["shop.test"]"# }).await?;
     create!(Subscriber::factory() { email: "ada@example.com", status: "confirmed" }).await?;
 
@@ -526,11 +871,15 @@ async fn newsletter_11_each_site_has_its_own_list(app: Application) -> laravel::
     });
 
     // A shop campaign goes to the shop's list only.
+    app::support::sites::enter(shop.id);
+    ready_to_send().await?;
+    app::support::sites::leave();
     let campaign = create!(Campaign::factory() { status: "sending", site_id: shop.id }).await?;
     laravel::model::update!(on_shop { status: "confirmed" }).await?;
-    app.job(SendCampaignBatch { campaign }).await.assert_succeeded();
-    mail.assert_sent_times::<CampaignEmail>(1);
-    mail.assert_sent_where::<CampaignEmail>(|sent| sent.mailable().unsubscribe_url.contains("://shop.test/newsletter/unsubscribe/"));
+    app.job(SendCampaignBatch { campaign_id: campaign.id, run: 0 }).await.assert_succeeded();
+    let sent = deliveries(&queue);
+    assert_eq!(sent.len(), 1);
+    assert!(sent[0].unsubscribe_url.as_deref().is_some_and(|url| url.contains("://shop.test/newsletter/unsubscribe/")));
 
     // The main site's admin doesn't reach the shop's subscriber.
     app.delete(format!("/admin/newsletter/subscribers/{}", on_shop.id))

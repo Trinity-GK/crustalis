@@ -26,6 +26,7 @@ sending::send(Outgoing {
         .text("button", "Download")
         .text("url", url),
     source: "reviews".to_owned(),        // shown in the send log
+    ..Outgoing::default()                // reference, subject, tracking, UTM tags
 })
 .await?;`;
 </script>
@@ -109,6 +110,19 @@ sending::send(Outgoing {
                 <code>modules/email/tests</code> post signed reports from each provider.
             </p>
         </UCard>
+
+        <UCard class="md:col-span-2">
+            <p class="mb-1 font-medium">Campaigns, and opens and clicks</p>
+            <p class="text-sm text-muted">
+                The newsletter's campaigns go through these templates. Tag a few subscribers under
+                <Link href="/admin/newsletter" class="underline underline-offset-4">Admin → Newsletter</Link>, then
+                write a campaign for that tag: the editor counts the audience as you choose, and the preview shows the
+                email in its template for each language. Schedule it a minute ahead and the queue sends it in batches;
+                pause and resume it to see it carry on where it stopped. With tracking on <em>Counts only</em> (Admin →
+                Settings → Email), its links go through <code>/email/c/…</code> and an image at <code>/email/o/…</code>
+                counts opens, and the campaign shows how many, never who.
+            </p>
+        </UCard>
     </div>
 
     <ExampleSource
@@ -116,6 +130,8 @@ sending::send(Outgoing {
             'modules/email/src/sending.rs                (send, render, DeliverEmail)',
             'modules/email/src/unsubscribe.rs            (the signed unsubscribe link and page)',
             'modules/email/src/bounces.rs, mailbox.rs    (provider webhooks, the SMTP bounce mailbox)',
+            'modules/email/src/tracking.rs               (opens, clicks and UTM tags)',
+            'modules/newsletter/src/delivery.rs          (campaign batches, pause and resume, safety stops)',
             'modules/email/src/mjml.rs                   (compiling, placeholders, the preview line)',
             'modules/email/src/style.rs, starters.rs     (the email style and the starter templates)',
             'modules/email/resources/js/admin/pages/admin/email/Template.vue',

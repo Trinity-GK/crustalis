@@ -15,11 +15,18 @@ const columns = computed<TableColumn<NewsletterCampaign>[]>(() => [
     { accessorKey: 'subject', header: t('Subject') },
     { accessorKey: 'locale', header: t('Language') },
     { accessorKey: 'status', header: t('Status') },
-    { id: 'counts', header: t('Sent / failed / unsubscribed') },
+    { id: 'counts', header: t('Sent / bounced / unsubscribed') },
 ]);
 
 const statusLabel = (value: string): string =>
-    ({ draft: t('Draft'), sending: t('Sending'), sent: t('Sent') })[value] ?? value;
+    ({
+        draft: t('Draft'),
+        scheduled: t('Scheduled'),
+        sending: t('Sending'),
+        paused: t('Paused'),
+        sent: t('Sent'),
+        cancelled: t('Cancelled'),
+    })[value] ?? value;
 </script>
 
 <template>
@@ -46,7 +53,7 @@ const statusLabel = (value: string): string =>
         <template #status-cell="{ row }">{{ statusLabel(row.original.status) }}</template>
         <template #counts-cell="{ row }">
             <span class="tabular-nums">
-                {{ row.original.sent_count }} / {{ row.original.failed_count }} / {{ row.original.unsubscribed_count }}
+                {{ row.original.sent_count }} / {{ row.original.bounced_count }} / {{ row.original.unsubscribed_count }}
             </span>
         </template>
     </UTable>

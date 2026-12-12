@@ -48,8 +48,17 @@ pub async fn store(
         locale: input.locale,
         values,
         source: "test".to_owned(),
+        ..Outgoing::default()
     })
-    .await?;
+    .await;
+    let sent = match sent {
+        Ok(sent) => sent,
+        Err(error) if error.to_string() == sending::NO_POSTAL_ADDRESS => {
+            inertia::flash("toast", sending::NO_POSTAL_ADDRESS)?;
+            return Ok(Redirect::back());
+        }
+        Err(error) => return Err(error),
+    };
     inertia::flash(
         "toast",
         match sent.status.as_str() {

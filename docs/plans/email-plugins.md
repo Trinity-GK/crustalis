@@ -460,7 +460,10 @@ examples module's demos, and ships Japanese for every new string.
 
 Steps 2 to 4 don't depend on plugins, so they can start while 1.7 finishes.
 
-**Status:** steps 2 and 3 are done (docs/features/email.md). Two parts of step 2 are left for later: the MJML API option and the domain check in Settings. Step 3's soft-bounce limit, log retention and unsubscribe choices are module settings under Admin → Settings → Email, and bounce handling is under Admin → Email → Bounces.
+**Status:** steps 2, 3 and 4 are done (docs/features/email.md, docs/features/newsletter.md). Two parts of step 2 are left for later: the MJML API option and the domain check in Settings. Step 3's soft-bounce limit, log retention and unsubscribe choices are module settings under Admin → Settings → Email, and bounce handling is under Admin → Email → Bounces. Step 4's tracking, UTM default and safety stops are settings there too. Three parts of step 4 are left for later:
+- the member opt-in, which needs a hook for the account settings page and the sign-up form;
+- saved audiences;
+- campaigns written in full MJML or saved as templates.
 
 ## Decisions
 

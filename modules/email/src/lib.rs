@@ -5,7 +5,8 @@
 //!
 //! Every send checks the site's suppression list, which unsubscribe links (`unsubscribe`), the mail
 //! provider's bounce webhooks and the SMTP bounce mailbox (`bounces`, `mailbox`) fill. Staff with
-//! `email.manage` see the sending log and the list, and set up bounce handling.
+//! `email.manage` see the sending log and the list, and set up bounce handling. Marketing email
+//! is tracked as the site chooses (`tracking`): off, counts only (the default) or per person.
 //! See docs/features/email.md. Off with `EMAIL_ENABLED=false`, removed with
 //! `npm run module:remove email`.
 
@@ -18,6 +19,7 @@ pub mod sending;
 pub mod starters;
 pub mod style;
 pub mod tools;
+pub mod tracking;
 pub mod unsubscribe;
 
 use laravel::auth::Authenticate;
@@ -51,6 +53,15 @@ const OFFERS: &[(&str, &str)] = &[
     ("all", "Only “all marketing email”"),
 ];
 
+const TRACKING: &[(&str, &str)] = &[
+    (
+        "counts",
+        "Counts only: opens and clicks per email and link, nothing about who",
+    ),
+    ("person", "Per person: also who opened and clicked"),
+    ("off", "Off"),
+];
+
 const SHAPES: &[(&str, &str)] = &[("rounded", "Rounded"), ("square", "Square"), ("pill", "Pill")];
 
 /// The sender and the email style, per site, under Admin → Settings → Email.
@@ -81,6 +92,21 @@ const SETTINGS: &[Setting] = &[
     Setting::number("soft_bounces", "Soft bounces before an address is suppressed", 1, 10, "3")
         .help("Counted over 30 days. A hard bounce or a spam complaint suppresses an address at once."),
     Setting::number("keep_days", "Days to keep the sending log", 7, 730, "90"),
+    Setting::choice("tracking", "Open and click tracking", TRACKING).help(
+        "For marketing email. Per person keeps who opened and clicked for as long as the sending log: mention it in the site's privacy policy before turning it on. Opens are an estimate, since many mail apps load images for everyone or for no one.",
+    ),
+    Setting::toggle("track_transactional", "Track transactional email too"),
+    Setting::toggle("utm", "Add UTM tags to links to the site in new campaigns"),
+    Setting::number("stop_bounces", "Pause a campaign when this many in 100 emails bounce", 1, 50, "5")
+        .help("Checked once a campaign has sent 500 emails. Mail providers start to act at about 5."),
+    Setting::number(
+        "stop_complaints",
+        "Pause a campaign when this many in 10,000 emails are marked as spam",
+        1,
+        500,
+        "30",
+    )
+    .help("30 is 0.3%, the most Gmail and Yahoo accept from bulk senders."),
 ];
 
 #[derive(Debug, Clone, Section)]
@@ -119,6 +145,12 @@ impl Module for Email {
             route.get("/email/unsubscribe/{token}", unsubscribe::show);
             // Mail apps send the one-click unsubscribe (RFC 8058) without a session or CSRF token;
             // the signed token in the address is what proves it came from the email.
+            route
+                .get("/email/o/{token}", tracking::open)
+                .middleware(Throttle::per_minute(600).bucket("email-tracking"));
+            route
+                .get("/email/c/{token}", tracking::click)
+                .middleware(Throttle::per_minute(600).bucket("email-tracking"));
             route
                 .post("/email/unsubscribe/{token}", unsubscribe::store)
                 .middleware(Throttle::per_minute(10).bucket("email-unsubscribe"))
@@ -204,10 +236,23 @@ impl Module for Email {
                 sends = models::Send::query()
                     .filter(models::Send::user_id.eq(user.id) | models::Send::address_hash.eq(hash.as_str()));
             }
-            let sends: Vec<_> = sends
-                .order_by(models::Send::id.asc())
+            let sends = sends.order_by(models::Send::id.asc()).get().await?;
+            let events: Vec<_> = models::Event::query()
+                .filter(models::Event::send_id.is_in(sends.iter().map(|send| send.id).collect::<Vec<_>>()))
+                .order_by(models::Event::id.asc())
                 .get()
                 .await?
+                .into_iter()
+                .map(|event| {
+                    json!({
+                        "site_id": event.site_id,
+                        "kind": event.kind,
+                        "url": event.url,
+                        "created_at": event.created_at,
+                    })
+                })
+                .collect();
+            let sends: Vec<_> = sends
                 .into_iter()
                 .map(|send| {
                     json!({
@@ -238,24 +283,30 @@ impl Module for Email {
                 None => Vec::new(),
             };
             Ok((!sends.is_empty() || !suppressions.is_empty())
-                .then(|| json!({ "sends": sends, "suppressions": suppressions })))
+                .then(|| json!({ "sends": sends, "opens_and_clicks": events, "suppressions": suppressions })))
         })
     }
 
-    /// Deletes what the log keeps about them. Suppressions stay: they hold only a hash, and they're
-    /// what keeps an address that unsubscribed or complained from being emailed if it comes back.
+    /// Deletes what the log keeps about them, with their opens and clicks. Suppressions stay: they
+    /// hold only a hash, and they're what keeps an address that unsubscribed or complained from
+    /// being emailed if it comes back.
     fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
         Box::pin(async move {
-            models::Send::query()
-                .filter(models::Send::user_id.eq(user.id))
+            let mut theirs = models::Send::user_id.eq(user.id);
+            if let Some(email) = user.verified_email() {
+                theirs |= models::Send::address_hash.eq(sending::address_hash(&email));
+            }
+            models::Event::query()
+                .filter(
+                    models::Event::send_id.is_in(
+                        models::Send::query()
+                            .filter(theirs.clone())
+                            .select_column(models::Send::id),
+                    ),
+                )
                 .delete()
                 .await?;
-            if let Some(email) = user.verified_email() {
-                models::Send::query()
-                    .filter(models::Send::address_hash.eq(sending::address_hash(&email)))
-                    .delete()
-                    .await?;
-            }
+            models::Send::query().filter(theirs).delete().await?;
             Ok(())
         })
     }
@@ -296,7 +347,7 @@ pub fn is_email(address: &str) -> bool {
         && address.len() <= 255
 }
 
-/// Deletes each site's sending log entries older than its setting (90 days by default); scheduled
+/// Deletes each site's sending log entries, and opens and clicks kept per person, older than its setting (90 days by default); scheduled
 /// with the kernel's `cms:prune`.
 #[command("email:prune")]
 pub async fn prune(console: &mut Console) -> laravel::Result<()> {
@@ -309,8 +360,13 @@ pub async fn prune(console: &mut Console) -> laravel::Result<()> {
             .parse::<i64>()
             .unwrap_or(90)
             .clamp(7, 730);
+        let before = (laravel::now() - days.days()).timestamp();
+        models::Event::on_site()
+            .filter(models::Event::created_at.lt(before))
+            .delete()
+            .await?;
         deleted += models::Send::on_site()
-            .filter(models::Send::created_at.lt((laravel::now() - days.days()).timestamp()))
+            .filter(models::Send::created_at.lt(before))
             .delete()
             .await?;
     }

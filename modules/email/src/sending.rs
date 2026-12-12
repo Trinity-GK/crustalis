@@ -9,10 +9,11 @@ use sha2::{Digest, Sha256};
 
 use crate::EmailConfig;
 use crate::mjml::{self, Problem, Values};
-use crate::models::{Kind, Send, Suppression, Template, Version};
+use crate::models::{Kind, Send, Suppression, Template, Tracking, Version};
 use crate::style;
+use crate::tracking::{self, Mark};
 use crate::unsubscribe::Link;
-use cms_kernel::support::i18n;
+use cms_kernel::support::{i18n, sites};
 
 /// An email, rendered for one recipient.
 #[derive(Debug, Clone)]
@@ -48,6 +49,7 @@ fn plain_text(html: &str) -> String {
 }
 
 /// What to send, to whom, and what sent it.
+#[derive(Debug, Clone, Default)]
 pub struct Outgoing {
     pub to: String,
     pub user_id: Option<u64>,
@@ -57,11 +59,25 @@ pub struct Outgoing {
     pub values: Values,
     /// `test`, `newsletter`, `core` or `plugin:<id>`.
     pub source: String,
+    /// What it's part of, such as `newsletter:12`; opens and clicks are counted under it, and it
+    /// defaults to the source.
+    pub reference: Option<String>,
+    /// Replaces the template's subject (a campaign has its own).
+    pub subject: Option<String>,
+    /// Less tracking than the site's setting, never more.
+    pub tracking: Option<Tracking>,
+    /// Adds UTM tags with this campaign name to links to the site.
+    pub utm_campaign: Option<String>,
 }
+
+/// Why marketing email can't go out yet.
+pub const NO_POSTAL_ADDRESS: &str =
+    "Add the postal address under Admin → Settings → Email first: marketing email has to show one.";
 
 /// Renders and queues one email, and returns its log entry. An address on the site's suppression
 /// list isn't sent to: the entry says `suppressed`. Marketing email gets the module's unsubscribe
-/// link as `unsubscribe_url` unless the values bring the sender's own.
+/// link as `unsubscribe_url` unless the values bring the sender's own, needs the postal address
+/// (CAN-SPAM), and is tracked as the site's setting and the sender allow.
 pub async fn send(outgoing: Outgoing) -> laravel::Result<Send> {
     let template = Template::on_site()
         .filter(Template::key.eq(outgoing.template.as_str()))
@@ -73,7 +89,12 @@ pub async fn send(outgoing: Outgoing) -> laravel::Result<Send> {
         .await?
         .ok_or_else(|| laravel::Error::msg(format!("Email template “{}” has no version", template.key)))?;
     let kind = template.email_kind();
+    let settings = cms_kernel::modules::settings::of("email".to_owned()).await?;
+    if kind == Kind::Marketing && settings.text("postal_address").trim().is_empty() {
+        return Err(laravel::Error::msg(NO_POSTAL_ADDRESS));
+    }
     let address_hash = address_hash(&outgoing.to);
+    let reference = outgoing.reference.clone().unwrap_or_else(|| outgoing.source.clone());
     let entry = |status: &'static str, error: Option<String>| {
         create!(Send {
             source: outgoing.source.as_str(),
@@ -85,6 +106,7 @@ pub async fn send(outgoing: Outgoing) -> laravel::Result<Send> {
             status: status,
             error: error,
             provider_message_id: None::<String>,
+            reference: Some(reference.as_str()),
             sent_at: None::<laravel::time::Timestamp>,
         })
     };
@@ -106,13 +128,38 @@ pub async fn send(outgoing: Outgoing) -> laravel::Result<Send> {
         values = values.text("unsubscribe_url", link.url().await?);
     }
     let values = values.text("unsubscribe_label", i18n::translate(&outgoing.locale, "Unsubscribe"));
-    let rendered = render(&version, &values)
+    let mut rendered = render(&version, &values)
         .await?
         .map_err(|problem| laravel::Error::msg(format!("Email template “{}”: {}", template.key, problem.message)))?;
+    if let Some(subject) = &outgoing.subject {
+        rendered.subject = subject.clone();
+    }
 
     let log = entry("queued", None).await?;
 
-    let settings = cms_kernel::modules::settings::of("email".to_owned()).await?;
+    let site_url = sites::url_of(log.site_id).await?;
+    let unsubscribe = values.get("unsubscribe_url").unwrap_or_default();
+    if kind == Kind::Marketing
+        && let Some(campaign) = &outgoing.utm_campaign
+    {
+        rendered.html = tracking::with_utm(&rendered.html, &site_url, &outgoing.source, campaign, &[&unsubscribe]);
+    }
+    let tracked = match kind == Kind::Marketing || settings.toggle("track_transactional") {
+        true if outgoing.source != "test" => Tracking::of_site()
+            .await?
+            .min(outgoing.tracking.unwrap_or(Tracking::Person)),
+        _ => Tracking::Off,
+    };
+    if tracked != Tracking::Off {
+        let base = Mark {
+            site_id: log.site_id,
+            send_id: if tracked == Tracking::Person { log.id } else { 0 },
+            reference: reference.clone(),
+            url: String::new(),
+        };
+        rendered.html = tracking::track(&rendered.html, &base, &site_url, &[&unsubscribe])?;
+    }
+
     DeliverEmail {
         send_id: log.id,
         site_id: log.site_id,

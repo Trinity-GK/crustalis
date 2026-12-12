@@ -14,7 +14,7 @@ import type { Honeypot } from '@/shared/types';
 
 // Sign-up for the newsletter module (modules/newsletter/src/site.rs). Nothing is sent until the
 // address is confirmed from the email.
-const props = defineProps<{ source: string; honeypot: Honeypot; turnstile: string | null }>();
+const props = defineProps<{ source: string; tag: string | null; honeypot: Honeypot; turnstile: string | null }>();
 const captcha = ref<InstanceType<typeof TurnstileWidget>>();
 const sent = ref(false);
 const { t } = useI18n();
@@ -22,6 +22,7 @@ const { t } = useI18n();
 const form = useForm({
     email: '',
     source: props.source,
+    tag: props.tag ?? '',
     website: '',
     form_token: props.honeypot.token,
     captcha: '',

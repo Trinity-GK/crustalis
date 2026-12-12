@@ -1,13 +1,14 @@
 {
     "name": "newsletter",
-    "description": "A newsletter: double opt-in sign-up, campaigns written in Markdown and sent in batches, and CSV import and export.",
+    "description": "A newsletter: double opt-in sign-up, tagged subscribers, and campaigns on email templates, sent to an audience in batches, now or later, with counts and optional tracking.",
     "version": "1.0.0",
-    "cms": ">=1.0.0, <2.0.0",
+    "cms": ">=1.7.0, <2.0.0",
     "guide": {
         "title": "Newsletter",
         "path": "features/newsletter.md"
     },
     "bundles": ["site", "admin"],
+    "requires": ["email"],
     "env": {
         "NEWSLETTER_ENABLED": {
             "default": "true",
@@ -18,5 +19,5 @@
             "description": "How many campaign emails the queue sends per minute."
         }
     },
-    "tables": ["newsletter_subscribers", "newsletter_campaigns"]
+    "tables": ["newsletter_subscribers", "newsletter_campaigns", "newsletter_tags", "newsletter_subscriber_tags"]
 }
