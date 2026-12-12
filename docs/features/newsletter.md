@@ -24,7 +24,7 @@ The module needs the `email` module, which `npm run module:add newsletter` adds 
 6. Press **Send a test to me** and check your inbox. The test uses the language of the tab you're on and isn't tracked.
 7. Press **Send**. In **Send this campaign?**, choose **Now** or **At a set time**, and confirm.
 
-The **Send** button is off until the site has a postal address (Admin → Settings → Email): marketing email has to show one (CAN-SPAM).
+The **Send** button is off until the site has a postal address (Admin → Settings → Email): marketing email has to show one (CAN-SPAM). While a campaign can still be sent, its page also checks the sender's domain and warns when it has no DKIM or DMARC record, which Gmail and Yahoo require of bulk senders ([Email delivery → Sender domain](email-delivery.md#sender-domain)).
 
 **While it sends.** A scheduled campaign shows when it goes out, and **Unschedule** makes it a draft again. A campaign that's sending has **Pause** and **Cancel sending**. A paused one has **Resume**, which carries on where it stopped and never emails anyone twice. **Cancel sending** stops it for good. Once sending has started, a campaign can't be edited or deleted.
 

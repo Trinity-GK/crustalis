@@ -32,6 +32,11 @@ const props = defineProps<{
     };
     stops: { after: number; bounces: number; complaints: number };
     postalAddress: boolean;
+    senderDomain?: {
+        domain: string;
+        dkim: { status: 'found' | 'missing' | 'unknown' };
+        dmarc: { status: 'found' | 'missing' | 'unknown' };
+    } | null;
 }>();
 
 const { t, locale } = useI18n();
@@ -42,6 +47,15 @@ const language = ref(props.previews[0]?.locale ?? '');
 const preview = computed(() => props.previews.find((preview) => preview.locale === language.value));
 const status = computed(() => props.campaign.status);
 const tracked = computed(() => props.campaign.tracking !== 'off');
+// Gmail and Yahoo require DKIM and DMARC of bulk senders (src/support/sender_domains.rs).
+const missingRecords = computed(() =>
+    props.senderDomain
+        ? [
+              props.senderDomain.dkim.status === 'missing' ? 'DKIM' : null,
+              props.senderDomain.dmarc.status === 'missing' ? 'DMARC' : null,
+          ].filter((record): record is string => record !== null)
+        : [],
+);
 
 const statusLabel = computed(
     () =>
@@ -209,6 +223,19 @@ function send(): void {
             variant="subtle"
             icon="i-lucide-mail-warning"
             :title="t('Add the postal address under Admin → Settings → Email first: marketing email has to show one.')"
+        />
+        <UAlert
+            v-if="senderDomain && missingRecords.length"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-shield-alert"
+            :title="
+                t(':domain has no :records record, so Gmail and Yahoo may refuse this campaign or put it in spam.', {
+                    domain: senderDomain.domain,
+                    records: missingRecords.join(' / '),
+                })
+            "
+            :description="t('Add it where the domain's DNS is managed, as Admin → Settings → Email delivery explains.')"
         />
         <UAlert
             v-if="status === 'paused'"

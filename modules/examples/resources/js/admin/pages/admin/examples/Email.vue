@@ -135,7 +135,12 @@ sending::send(Outgoing {
                 email in its template for each language. Schedule it a minute ahead and the queue sends it in batches;
                 pause and resume it to see it carry on where it stopped. With tracking on <em>Counts only</em> (Admin →
                 Settings → Email), its links go through <code>/email/c/…</code> and an image at <code>/email/o/…</code>
-                counts opens, and the campaign shows how many, never who.
+                counts opens, and the campaign shows how many, never who. Before it's sent, the campaign warns if the
+                sender's domain has no DKIM or DMARC record;
+                <Link href="/admin/settings/email" class="underline underline-offset-4"
+                    >Admin → Settings → Email delivery</Link
+                >
+                shows all three records for each provider.
             </p>
         </UCard>
     </div>

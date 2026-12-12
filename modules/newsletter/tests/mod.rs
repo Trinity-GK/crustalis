@@ -270,7 +270,9 @@ async fn newsletter_4_staff_write_preview_and_test_campaigns(app: Application) -
                 && previews[0]["locale"] == "ja"
                 && previews[0]["html"].as_str().is_some_and(|html| html.contains("<strong>shipped</strong>"))
         })
-        .equals("postalAddress", false);
+        .equals("postalAddress", false)
+        // The sender domain's DNS is looked up after the page is drawn.
+        .deferred("default", &["senderDomain"]);
 
     // Marketing email needs the postal address first.
     app.post(format!("/admin/newsletter/campaigns/{}/test", campaign.id))

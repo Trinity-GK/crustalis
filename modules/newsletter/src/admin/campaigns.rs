@@ -12,6 +12,7 @@ use crate::delivery::{self, Counts, STOPS_AFTER, recipients, values};
 use crate::models::{Audience, Campaign, Subscriber, Tag};
 use cms_kernel::http::precognition;
 use cms_kernel::models::User;
+use cms_kernel::support::sender_domains::{self, DomainCheck};
 use cms_kernel::support::{i18n, markdown};
 use cms_module_email::models::{Kind, Template, Tracking};
 use cms_module_email::{sending, starters};
@@ -108,6 +109,11 @@ pub async fn show(campaign: Campaign) -> laravel::Result<Page> {
     };
     let counts = Counts::of(&campaign).await?;
     let email = cms_kernel::modules::settings::of("email".to_owned()).await?;
+    let sender = Some(email.text("from_address").trim())
+        .filter(|address| cms_module_email::is_email(address))
+        .unwrap_or_default()
+        .to_owned();
+    let sendable = matches!(campaign.status.as_str(), "draft" | "scheduled" | "paused");
     let template = match &campaign.template_key {
         Some(key) => {
             Template::on_site()
@@ -135,8 +141,22 @@ pub async fn show(campaign: Campaign) -> laravel::Result<Page> {
                 "complaints": email.number("stop_complaints"),
             }),
             "postalAddress" => !email.text("postal_address").trim().is_empty(),
+            // DNS lookups: after the page is drawn, and only while the campaign can still be sent.
+            "senderDomain" => inertia::defer(async move || sender_domain(sender, sendable).await).rescue(),
         },
     ))
+}
+
+/// The sender domain's DKIM and DMARC, which Gmail and Yahoo require of bulk senders.
+async fn sender_domain(from: String, sendable: bool) -> laravel::Result<Option<DomainCheck>> {
+    if !sendable {
+        return Ok(None);
+    }
+    let (domain, provider) = sender_domains::main_sender(Some(&from)).await?;
+    Ok(match domain {
+        Some(domain) => Some(sender_domains::check(&domain, &provider).await),
+        None => None,
+    })
 }
 
 pub async fn edit(campaign: Campaign) -> laravel::Result<Page> {

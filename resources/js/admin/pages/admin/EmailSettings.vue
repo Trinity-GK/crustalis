@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router, useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useI18n } from '@/shared/i18n';
@@ -157,6 +157,79 @@ function remove(): void {
 }
 
 useUnsavedChanges(form);
+
+// The sender domain's SPF, DKIM and DMARC (src/support/sender_domains.rs), looked up when a saved
+// provider is shown and on "Check again".
+interface DnsRecord {
+    status: 'found' | 'missing' | 'unknown';
+    names: string[];
+    value: string | null;
+}
+interface DomainCheck {
+    domain: string;
+    spf: DnsRecord;
+    dkim: DnsRecord;
+    dmarc: DnsRecord;
+}
+
+const domainCheck = ref<DomainCheck | null>(null);
+const checkingDomain = ref(false);
+
+async function checkDomain(): Promise<void> {
+    if (tab.value === 'new') return;
+    checkingDomain.value = true;
+    const id = chosen.value.setting?.id;
+    try {
+        const response = await fetch(`/admin/settings/email/domain-check${id ? `?provider=${id}` : ''}`, {
+            headers: { accept: 'application/json' },
+            credentials: 'same-origin',
+        });
+        domainCheck.value = response.ok ? ((await response.json()) as DomainCheck | null) : null;
+    } catch {
+        domainCheck.value = null;
+    } finally {
+        checkingDomain.value = false;
+    }
+}
+
+onMounted(checkDomain);
+watch(tab, () => {
+    domainCheck.value = null;
+    void checkDomain();
+});
+
+const domainRows = computed(() => {
+    const check = domainCheck.value;
+    if (!check) return [];
+    return [
+        {
+            key: 'spf',
+            label: 'SPF',
+            record: check.spf,
+            advice: t(
+                'Lists the servers that may send for the domain. Some providers check it on their own return-path domain, so follow what the provider asks for.',
+            ),
+        },
+        {
+            key: 'dkim',
+            label: 'DKIM',
+            record: check.dkim,
+            advice: t('Signs each email. Add the records the provider shows when you verify the domain there.'),
+        },
+        {
+            key: 'dmarc',
+            label: 'DMARC',
+            record: check.dmarc,
+            advice: t('Gmail and Yahoo require it of bulk senders. Start with v=DMARC1; p=none; at :name.', {
+                name: `_dmarc.${check.domain}`,
+            }),
+        },
+    ];
+});
+
+function statusLabel(status: DnsRecord['status']): string {
+    return { found: t('Found'), missing: t('Missing'), unknown: t("Couldn't tell") }[status];
+}
 </script>
 
 <template>
@@ -293,6 +366,50 @@ useUnsavedChanges(form);
         </form>
 
         <USeparator />
+
+        <div v-if="tab !== 'new'" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-semibold">
+                    {{ domainCheck ? t('Sender domain :domain', { domain: domainCheck.domain }) : t('Sender domain') }}
+                </h2>
+                <UButton
+                    :label="t('Check again')"
+                    icon="i-lucide-refresh-cw"
+                    color="neutral"
+                    variant="ghost"
+                    size="sm"
+                    :loading="checkingDomain"
+                    @click="checkDomain"
+                />
+            </div>
+            <p v-if="!domainCheck && !checkingDomain" class="text-sm text-muted">
+                {{ t("The sender address has no domain to check, or the check couldn't run.") }}
+            </p>
+            <ul v-else-if="domainCheck" class="space-y-3">
+                <li v-for="row in domainRows" :key="row.key" class="flex gap-3">
+                    <UBadge
+                        :color="
+                            row.record.status === 'found'
+                                ? 'success'
+                                : row.record.status === 'missing'
+                                  ? 'warning'
+                                  : 'neutral'
+                        "
+                        variant="subtle"
+                        class="h-fit shrink-0"
+                        :label="`${row.label}: ${statusLabel(row.record.status)}`"
+                    />
+                    <div class="min-w-0 text-sm">
+                        <p v-if="row.record.value" class="truncate font-mono text-xs" :title="row.record.value">
+                            {{ row.record.value }}
+                        </p>
+                        <p class="text-muted">{{ row.advice }}</p>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <USeparator v-if="tab !== 'new'" />
 
         <div v-if="tab !== 'new'" class="space-y-2">
             <h2 class="font-semibold">{{ t('Send a test email') }}</h2>

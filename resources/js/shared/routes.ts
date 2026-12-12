@@ -31,6 +31,7 @@ export const routes = {
     'admin.mail_backups.destroy': { methods: ['DELETE'], uri: '/admin/settings/email/backups/{mail_setting}' },
     'admin.mail_backups.store': { methods: ['POST'], uri: '/admin/settings/email/backups' },
     'admin.mail_backups.update': { methods: ['PUT'], uri: '/admin/settings/email/backups/{mail_setting}' },
+    'admin.mail_domain_checks.show': { methods: ['GET'], uri: '/admin/settings/email/domain-check' },
     'admin.mail_settings.destroy': { methods: ['DELETE'], uri: '/admin/settings/email' },
     'admin.mail_settings.edit': { methods: ['GET'], uri: '/admin/settings/email' },
     'admin.mail_settings.update': { methods: ['PUT'], uri: '/admin/settings/email' },

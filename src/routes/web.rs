@@ -375,6 +375,9 @@ fn admin(route: &mut Router) {
                         .delete("/settings/email/backups/{mail_setting}", admin::mail_backups::destroy)
                         .middleware(require_password);
                     route
+                        .get("/settings/email/domain-check", admin::mail_domain_checks::show)
+                        .middleware(Throttle::per_minute(20).bucket("mail-domain-check"));
+                    route
                         .post("/settings/email/test", admin::mail_tests::store)
                         .middleware((require_password, Throttle::per_minute(5).bucket("mail-test")));
                     route.put("/settings/modules/{module}", admin::module_settings::update);

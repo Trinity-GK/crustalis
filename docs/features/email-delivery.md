@@ -29,6 +29,18 @@ A provider that refuses the recipient itself (an SMTP `550` for a mailbox that d
 
 Each tab's **Send test email** goes through that provider alone, so you know a backup works before it's needed. Removing the main provider makes the first backup the main one. Each backup must allow sending from its own **From address**: verify the domain with every provider you add.
 
+## Sender domain
+
+Under each provider's form, **Sender domain** shows whether the domain of its **From address** (or the server's sender, `MAIL_FROM_ADDRESS`) has the DNS records mail servers check:
+
+| Record | Looked up at | Why |
+| --- | --- | --- |
+| SPF | The domain itself (`v=spf1 …`) | Lists the servers that may send for the domain. Resend, Postmark and SendGrid check it on their own return-path subdomain instead, so a missing one there isn't always a problem |
+| DKIM | The provider's usual selectors: `resend._domainkey` for Resend, `s1` and `s2` for SendGrid, `brevo1`, `brevo2` and `mail` for Brevo, Mailgun's and common SMTP ones | Signs each email. Postmark's selectors change with each key, so the check can't tell |
+| DMARC | `_dmarc.<domain>` (`v=DMARC1 …`) | Gmail and Yahoo require it of bulk senders. `v=DMARC1; p=none;` is a safe start |
+
+Each shows **Found** (with the record), **Missing** or **Couldn't tell**. The page looks them up when it opens a provider and on **Check again**. Lookups go to Cloudflare's DNS over HTTPS (`cloudflare-dns.com`), with only the domain's name; the server needs nothing but outgoing HTTPS. Newly added records can take a while to show, as DNS caches expire.
+
 ## Settings
 
 Permission: **Change site settings** (`settings.manage`), plus a recent password confirmation for saving, removing and test emails. Changes are recorded in the [audit log](audit-log.md). The providers serve the whole installation, every site included.

@@ -1,9 +1,11 @@
 {
     ":count confirmed subscribers": "確認済みの購読者 :count 人",
+    ":domain has no :records record, so Gmail and Yahoo may refuse this campaign or put it in spam.": ":domain に :records レコードがないため、Gmail や Yahoo がこのキャンペーンを拒否したり、迷惑メールに振り分けたりすることがあります。",
     "A campaign pauses itself after :after emails if more than :bounces in 100 bounce or :complaints in 10,000 are marked as spam.": "キャンペーンは:after通を送信した後、100通あたり:bounces通を超えるバウンス、または10,000通あたり:complaints通を超える迷惑メール報告があると自動で一時停止します。",
     "A marketing template from Admin → Email. The body goes where it has {{ content }}.": "管理画面 → メールのマーケティング用テンプレートです。本文は {{ content }} の位置に入ります。",
     "A sign-up block on a page": "ページ内の登録ブロック",
     "Add UTM tags to links to the site": "サイトへのリンクにUTMタグを付ける",
+    "Add it where the domain's DNS is managed, as Admin → Settings → Email delivery explains.": "管理画面 → 設定 → メール配信 の説明に沿って、ドメインのDNSを管理している場所で追加してください。",
     "Add the postal address under Admin → Settings → Email first: marketing email has to show one.": "先に管理画面 → 設定 → メールで郵便住所を追加してください。マーケティングメールには住所の記載が必要です。",
     "All languages": "すべての言語",
     "Any tag": "すべてのタグ",

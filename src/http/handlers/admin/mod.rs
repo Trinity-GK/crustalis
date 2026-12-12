@@ -7,6 +7,7 @@ pub mod entries;
 pub mod global_definitions;
 pub mod globals;
 pub mod mail_backups;
+pub mod mail_domain_checks;
 pub mod mail_settings;
 pub mod mail_tests;
 pub mod markdown_previews;
