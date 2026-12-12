@@ -14,7 +14,7 @@
 // Jobs: rust, frontend, audit, e2e, scaffold, presets, ui-kits, registry, quick.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -442,9 +442,11 @@ function clippy(cwd) {
 
 // A clean checkout of HEAD with its own .env and node_modules, removed afterwards. Its path and its
 // Cargo target folder (target/ci-build/<name>) stay the same from run to run, so the next run
-// compiles only what changed.
+// compiles only what changed. The path is per checkout: two worktrees running CI at once would
+// otherwise remove each other's.
 function throwaway(name, work) {
-    const dir = join(tmpdir(), 'cms-ci', name);
+    const checkout = createHash('sha256').update(ROOT).digest('hex').slice(0, 8);
+    const dir = join(tmpdir(), 'cms-ci', checkout, name);
     if (existsSync(dir)) {
         git(['worktree', 'remove', '--force', dir], ROOT, true);
         rmSync(dir, { recursive: true, force: true });
@@ -488,7 +490,12 @@ function git(gitArgs, cwd = '.', quiet = false) {
 
 function run(command, commandArgs, cwd = '.') {
     console.log(`\n$ ${command} ${commandArgs.join(' ')}${cwd === '.' ? '' : `   (in ${cwd})`}`);
-    const env = targets.has(cwd) ? { ...process.env, CARGO_TARGET_DIR: targets.get(cwd) } : process.env;
+    // Both the target and the build folder: the build folder otherwise sits in the throwaway checkout,
+    // in the temp folder, and every run would rebuild everything there.
+    const target = targets.get(cwd);
+    const env = target
+        ? { ...process.env, CARGO_TARGET_DIR: target, CARGO_BUILD_BUILD_DIR: join(target, 'build') }
+        : process.env;
     // Windows needs a shell to find npm.cmd and npx.cmd. Node warns (DEP0190) about passing an
     // argument list with a shell, so there it gets one quoted command line instead.
     const result =

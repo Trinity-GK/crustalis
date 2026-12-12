@@ -96,6 +96,12 @@ function logout(): void {
     router.post('/logout');
 }
 const uiLocale = useUiLocale();
+
+// Long labels (module screens, translations) wrap onto a second line instead of being cut off.
+const menuUi = {
+    linkLabel: 'whitespace-normal text-start',
+    childLinkLabel: 'whitespace-normal text-start',
+};
 </script>
 
 <template>
@@ -104,9 +110,17 @@ const uiLocale = useUiLocale();
     <UApp :locale="uiLocale">
         <FlashToaster />
 
-        <UDashboardGroup>
+        <!-- Sized in rem, not the default % of the window, so labels fit on a laptop screen too. -->
+        <UDashboardGroup unit="rem">
             <CommandPalette :navigation="destinations" />
-            <UDashboardSidebar collapsible :ui="{ footer: 'border-t border-default' }">
+            <UDashboardSidebar
+                collapsible
+                resizable
+                :default-size="16"
+                :min-size="14"
+                :max-size="24"
+                :ui="{ footer: 'border-t border-default' }"
+            >
                 <template #header="{ collapsed }">
                     <div class="flex items-center gap-2 px-1 font-semibold">
                         <UIcon name="i-lucide-panels-top-left" class="size-5 text-primary" />
@@ -116,8 +130,14 @@ const uiLocale = useUiLocale();
 
                 <template #default="{ collapsed }">
                     <UDashboardSearchButton :collapsed="collapsed" :label="t('Search…')" />
-                    <UNavigationMenu :items="items[0]" orientation="vertical" :collapsed="collapsed" />
-                    <UNavigationMenu :items="items[1]" orientation="vertical" :collapsed="collapsed" class="mt-auto" />
+                    <UNavigationMenu :items="items[0]" orientation="vertical" :collapsed="collapsed" :ui="menuUi" />
+                    <UNavigationMenu
+                        :items="items[1]"
+                        orientation="vertical"
+                        :collapsed="collapsed"
+                        :ui="menuUi"
+                        class="mt-auto"
+                    />
                 </template>
 
                 <template #footer="{ collapsed }">
