@@ -611,6 +611,11 @@ async fn plugins_10_plugin_code_stays_inside_its_limits(app: Application) -> lar
         .await
         .assert_status(403)
         .assert_see("records capability");
+    // Nor can it ask whether someone has an account.
+    app.get("/plugins/greedy/about/999999")
+        .await
+        .assert_status(403)
+        .assert_see("records capability");
     app.get("/plugins/greedy/fetch")
         .await
         .assert_status(403)
@@ -627,13 +632,18 @@ async fn plugins_10_plugin_code_stays_inside_its_limits(app: Application) -> lar
         .assert_ok()
         .assert_dont_see("secret");
 
-    // An update asking for more is off until someone switches it on again.
+    // An update must be newer than what's installed...
+    let mut update = greedy_manifest(&["http", "records", "write"]);
     app.post("/admin/plugins")
         .acting_as(&admin)
-        .attach(
-            "file",
-            Attachment::from_data(greedy_package(&greedy_manifest(&["http", "records", "write"])), "greedy.cmsplugin"),
-        )
+        .attach("file", Attachment::from_data(greedy_package(&update), "greedy.cmsplugin"))
+        .await
+        .assert_invalid(&["file"]);
+    // ...and one asking for more is off until someone switches it on again.
+    update["version"] = json!("1.1.0");
+    app.post("/admin/plugins")
+        .acting_as(&admin)
+        .attach("file", Attachment::from_data(greedy_package(&update), "greedy.cmsplugin"))
         .await
         .assert_redirect();
     app.get("/plugins/greedy/").await.assert_not_found();
@@ -815,6 +825,10 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
     let member = staff_with(&[]).await?;
     app.get("/admin/plugins/countdown/screens").acting_as(&member).await.assert_forbidden();
     app.get("/admin/plugins/elsewhere/screens").acting_as(&admin).await.assert_not_found();
+    // Only plain paths reach a screen, so `..` or an encoded slash can't step past its permission.
+    for odd in ["/admin/plugins/countdown/screens/add/../delete", "/admin/plugins/countdown/screens/add%2F..%2Fdelete"] {
+        app.get(odd).acting_as(&admin).await.assert_not_found();
+    }
 
     app.post("/admin/plugins/countdown/screens/delete/launch")
         .acting_as(&admin)
@@ -1410,4 +1424,37 @@ async fn plugins_21_visitors_cant_run_plugin_pages_without_end(app: Application)
     }
     app.get("/plugins/nothing-here/a").await.assert_status(429);
     app.get("/plugins/nothing-here").with_ip([203, 0, 113, 7]).await.assert_header_missing("retry-after");
+}
+
+fn trusting_and_unsigned() -> Application {
+    app::testing::configure()
+        .with_env("PLUGINS_TRUSTED_KEYS", package::public_key(SECRET).unwrap())
+        .with_env("PLUGINS_ALLOW_UNSIGNED", "true")
+        .create()
+}
+
+/// A signed plugin's updates come from its signer: an unsigned one (or another key's) is refused,
+/// so whoever can upload can't swap its code for their own.
+#[laravel::test(app = trusting_and_unsigned)]
+async fn plugins_22_a_signed_plugin_takes_updates_only_from_its_signer(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let plugin = install(&app, &admin, signed(&manifest())).await?;
+
+    let mut newer = manifest();
+    newer["version"] = json!("1.1.0");
+    app.post("/admin/plugins")
+        .acting_as(&admin)
+        .attach("file", Attachment::from_data(package::pack(&files(&newer), None).unwrap(), "notice.cmsplugin"))
+        .await
+        .assert_invalid(&["file"]);
+    assert_eq!(plugin.fresh().await?.unwrap().version, "1.0.0");
+
+    app.post("/admin/plugins")
+        .acting_as(&admin)
+        .attach("file", Attachment::from_data(signed(&newer), "notice.cmsplugin"))
+        .await
+        .assert_redirect();
+    assert_eq!(plugin.fresh().await?.unwrap().version, "1.1.0");
+
+    Ok(())
 }

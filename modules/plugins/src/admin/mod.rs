@@ -10,7 +10,7 @@ pub mod plugins;
 use std::collections::BTreeMap;
 
 use laravel::model::{create, update};
-use laravel::validation::InvalidInput;
+use laravel::validation::{InvalidInput, invalid};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use ts_rs::TS;
@@ -226,6 +226,22 @@ pub async fn install(user: &User, package: Package) -> laravel::Result<Installed
         return Ok(Installed::New(row));
     };
 
+    // An update can't take a plugin back to an older (perhaps vulnerable) version, or come from
+    // someone other than whoever signed the installed one.
+    let older = match (
+        semver::Version::parse(&row.version),
+        semver::Version::parse(&manifest.version),
+    ) {
+        (Ok(installed), Ok(offered)) => offered <= installed,
+        _ => false,
+    };
+    if older {
+        invalid!(file => format!("Version {} is installed: an update must be newer.", row.version));
+    }
+    if row.signed_by.is_some() && row.signed_by != package.signed_by {
+        invalid!(file => "This plugin was signed by someone else. Remove the installed plugin first if you trust the new signer.");
+    }
+
     let before: crate::package::Manifest = serde_json::from_str(&row.manifest)?;
     let asks_more = asks_more(&before, manifest);
     let on = sites_where_on(row.id).await?;
@@ -303,17 +319,24 @@ fn asks_more(before: &crate::package::Manifest, after: &crate::package::Manifest
         .permissions
         .iter()
         .any(|permission| !before.permissions.iter().any(|old| old.key == permission.key));
-    let new_link = after
-        .nav
-        .iter()
-        .any(|link| !before.nav.iter().any(|old| old.url == link.url));
+    let new_link = after.nav.iter().any(|link| {
+        !before
+            .nav
+            .iter()
+            .any(|old| old.url == link.url && old.permission == link.permission)
+    });
+    // By directive: an origin allowed images before isn't allowed frames by that.
     let origins = |manifest: &crate::package::Manifest| -> Vec<String> {
         let csp = &manifest.csp;
-        [&csp.img, &csp.frame, &csp.font, &csp.connect]
-            .into_iter()
-            .flatten()
-            .cloned()
-            .collect()
+        [
+            ("img", &csp.img),
+            ("frame", &csp.frame),
+            ("font", &csp.font),
+            ("connect", &csp.connect),
+        ]
+        .into_iter()
+        .flat_map(|(directive, origins)| origins.iter().map(move |origin| format!("{directive} {origin}")))
+        .collect()
     };
     let old_origins = origins(before);
     let old_code = before.code.clone().unwrap_or_default();

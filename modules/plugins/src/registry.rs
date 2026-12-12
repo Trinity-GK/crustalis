@@ -176,6 +176,12 @@ pub async fn load() -> laravel::Result<()> {
             None => tracing::warn!(plugin = row.key, "an installed plugin couldn't be read; skipped"),
         }
     }
+    // Builds of removed plugins and old versions go: a compiled module is large, and updating
+    // often would otherwise keep every version in memory. (Their leaked strings are small.)
+    BUILT
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .retain(|(id, digest), _| rows.iter().any(|row| row.id == *id && row.digest == *digest));
     for site in on {
         if let Some(plugin) = state.plugins.iter().find(|plugin| plugin.id == site.plugin_id) {
             let values = Arc::new(plugin.values(site.settings.as_deref()));

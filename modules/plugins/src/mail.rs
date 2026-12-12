@@ -4,6 +4,7 @@
 //! settings, or an audience, and only with `mail-anyone` an address of its own. Every send and
 //! every refusal is logged in `plugin_mails`, which the limits are counted from.
 
+use laravel::cache;
 use laravel::model::create;
 use laravel::prelude::*;
 use serde_json::Value;
@@ -104,14 +105,26 @@ pub async fn send(caller: &Caller, site: u64, mail: host::Mail) -> Result<u64, S
         template: &mail.template,
         once: mail.once.as_deref(),
     };
-    match prepare(caller, site, &mail).await {
-        Ok(Prepared::Audience(key, size)) => log.send_audience(&key, size, &mail).await,
-        Ok(Prepared::People(addressees)) => log.send_people(addressees, &mail).await,
+    let prepared = match prepare(caller, site, &mail).await {
+        Ok(prepared) => prepared,
         Err(error) => {
             log.refused(&describe(&mail.to), &error).await;
-            Err(error)
+            return Err(error);
         }
-    }
+    };
+    // One send at a time per plugin and site, across servers: the limits are checked against what
+    // was sent, so sends at once could otherwise all fit under them.
+    let lock = cache::lock(&format!("plugin-mail:{}:{site}", caller.plugin_id), 2.minutes())
+        .map_err(|error| error.to_string())?;
+    lock.block(30.seconds())
+        .get(|| async {
+            Ok(match prepared {
+                Prepared::Audience(key, size) => log.send_audience(&key, size, &mail).await,
+                Prepared::People(addressees) => log.send_people(addressees, &mail).await,
+            })
+        })
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 enum Prepared {

@@ -197,7 +197,10 @@ impl Code {
                 .memory_size(MEMORY_BYTES)
                 .instances(20)
                 .tables(20)
-                .memories(10)
+                // A table's elements live outside `memory_size`: without a cap, one `table.grow`
+                // could take the server's memory.
+                .table_elements(100_000)
+                .memories(2)
                 .build(),
         };
         let mut store = Store::new(&ENGINE, state);
@@ -476,6 +479,8 @@ impl host::Host for State {
     }
 
     async fn user_record_get(&mut self, user: u64, collection: String, key: String) -> Result<Option<String>, String> {
+        // Asked first, so a plugin without records can't learn which users exist.
+        self.may("records")?;
         self.get(person(user).await?, &collection, &key).await
     }
 
@@ -486,10 +491,12 @@ impl host::Host for State {
         key: String,
         value: String,
     ) -> Result<(), String> {
+        self.may("records")?;
         self.put(person(user).await?, &collection, &key, &value).await
     }
 
     async fn user_record_delete(&mut self, user: u64, collection: String, key: String) -> Result<(), String> {
+        self.may("records")?;
         self.forget(person(user).await?, &collection, &key).await
     }
 
@@ -500,6 +507,7 @@ impl host::Host for State {
         after: Option<String>,
         limit: u32,
     ) -> Result<Vec<(String, String)>, String> {
+        self.may("records")?;
         self.list(person(user).await?, &collection, after.as_deref(), limit)
             .await
     }

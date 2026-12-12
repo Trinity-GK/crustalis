@@ -75,6 +75,9 @@ async fn draw(user: &User, request: &Request) -> laravel::Result<Page> {
 async fn find(user: &User, request: &Request) -> laravel::Result<(Active, String)> {
     let rest = request.path().strip_prefix("/admin/plugins/").unwrap_or_default();
     let (key, path) = rest.split_once("/screens").unwrap_or((rest, ""));
+    // Permissions are matched on the path as written, so only plain ones get that far: `..`, `//`
+    // or `%2F` could reach a guarded screen through an open one.
+    crate::screen::path(path).map_err(|_| laravel::abort(404))?;
     let active = registry::here()
         .into_iter()
         .find(|active| active.plugin.manifest.id == key && active.plugin.code.is_some())

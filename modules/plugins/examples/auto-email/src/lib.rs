@@ -173,7 +173,11 @@ fn send(key: &str, rule: &Value, event: &str, data: &Value) {
             None => return log::warning(&format!("Rule {key} has no one to send to.")),
         },
     };
-    let item = data["id"].to_string();
+    // People events carry an opaque `user` token rather than an id.
+    let item = match &data["id"] {
+        Value::Null => data["user"].to_string(),
+        id => id.to_string(),
+    };
     let mut outgoing = mail::send(
         to,
         rule["template"].as_str().unwrap_or_default(),
