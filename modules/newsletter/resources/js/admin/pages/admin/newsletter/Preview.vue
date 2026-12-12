@@ -235,7 +235,7 @@ function send(): void {
                     records: missingRecords.join(' / '),
                 })
             "
-            :description="t('Add it where the domain's DNS is managed, as Admin → Settings → Email delivery explains.')"
+            :description="t(`Add it where the domain's DNS is managed, as Admin → Settings → Email delivery explains.`)"
         />
         <UAlert
             v-if="status === 'paused'"
