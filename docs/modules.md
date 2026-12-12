@@ -51,7 +51,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`consent`](modules/consent.md) | Third-party scripts (analytics, marketing) behind a consent banner, listed under Admin → Settings → Scripts. | [Third-party scripts](features/third-party-scripts.md) |
 | [`contact`](modules/contact.md) | A contact form at /contact, its messages in the admin, and an email for each. | [Contact form](features/contact.md) |
 | [`csp_reports`](modules/csp_reports.md) | Content-Security-Policy violation reports: an endpoint browsers report to, and Admin → CSP reports. | [CSP reports](features/csp-reports.md) |
-| [`email`](modules/email.md) | Email templates written in MJML, with versions, a preview and the site's email style, and the path every email is sent through. | [Email templates](features/email.md) |
+| [`email`](modules/email.md) | Email templates written in MJML, with versions, a preview and the site's email style; the path every email is sent through, with the suppression list, bounce handling and the sending log. | [Email templates](features/email.md) |
 | [`examples`](modules/examples.md) | One small, working demo per feature: the public /examples page and staff-only demos under Admin → Examples. | [Examples](features/examples.md) |
 | [`feeds`](modules/feeds.md) | Atom feeds of the newest pages, for the whole site and for each tag. | [Feeds](features/feeds.md) |
 | [`fonts`](modules/fonts.md) | Self-hosted web fonts: the families in vite.config.ts are downloaded at build time, and staff choose the body and heading fonts under Admin → Settings → Fonts. | [Frontend: fonts](frontend.md#fonts) |

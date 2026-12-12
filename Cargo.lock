@@ -1332,17 +1332,23 @@ dependencies = [
 name = "cms-module-email"
 version = "1.7.0"
 dependencies = [
+ "base64 0.23.1",
  "cms-kernel",
+ "constant_time_eq 0.6.2",
  "hex",
+ "hmac 0.13.0",
  "htmd",
  "laravel-rust",
  "mrml",
+ "p256 0.13.2",
  "serde",
  "serde_json",
  "sha2 0.11.3",
  "tokio",
+ "tokio-rustls",
  "tracing",
  "ts-rs",
+ "webpki-roots",
 ]
 
 [[package]]
@@ -2380,6 +2386,7 @@ dependencies = [
  "elliptic-curve 0.13.8",
  "rfc6979 0.4.0",
  "signature 2.2.0",
+ "spki 0.7.3",
 ]
 
 [[package]]
@@ -2467,6 +2474,7 @@ dependencies = [
  "ff 0.13.1",
  "generic-array",
  "group 0.13.0",
+ "pkcs8 0.10.2",
  "rand_core 0.6.4",
  "sec1 0.7.3",
  "subtle",
@@ -5701,6 +5709,9 @@ name = "rand_core"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
+dependencies = [
+ "getrandom 0.2.17",
+]
 
 [[package]]
 name = "rand_core"
@@ -6198,6 +6209,7 @@ dependencies = [
  "base16ct 0.2.0",
  "der 0.7.10",
  "generic-array",
+ "pkcs8 0.10.2",
  "subtle",
  "zeroize",
 ]

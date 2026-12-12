@@ -2,28 +2,39 @@
 //! language, a live preview, the site's email style (`{{ style.* }}`), and the one path template
 //! email is sent through (`sending::send`), logged and kept within the site's rate. Staff with
 //! `email.templates` edit them under Admin → Email; the style and sender are settings.
+//!
+//! Every send checks the site's suppression list, which unsubscribe links (`unsubscribe`), the mail
+//! provider's bounce webhooks and the SMTP bounce mailbox (`bounces`, `mailbox`) fill. Staff with
+//! `email.manage` see the sending log and the list, and set up bounce handling.
 //! See docs/features/email.md. Off with `EMAIL_ENABLED=false`, removed with
 //! `npm run module:remove email`.
 
 pub mod admin;
+pub mod bounces;
+pub mod mailbox;
 pub mod mjml;
 pub mod models;
 pub mod sending;
 pub mod starters;
 pub mod style;
 pub mod tools;
+pub mod unsubscribe;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
-use laravel::http::middleware::Throttle;
+use laravel::console::{Console, command};
+use laravel::http::middleware::{LimitBody, PreventRequestForgery, Throttle};
 use laravel::prelude::*;
+use laravel::schedule::{self, Schedule};
 use serde_json::json;
 
 use cms_kernel::config::cms::AppRole;
+use cms_kernel::config::schedule::ScheduleConfig;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::Permission;
-use cms_kernel::modules::{Module, Setting};
+use cms_kernel::models::User;
+use cms_kernel::modules::{Card, Module, SectionFuture, Setting, Task};
 use cms_kernel::support::i18n::Bundle;
 
 pub static MODULE: Email = Email;
@@ -32,6 +43,13 @@ pub struct Email;
 
 /// Writing and testing templates under Admin → Email; grant it in Admin → Roles.
 pub const TEMPLATES: Permission = Permission::Module("email.templates");
+/// The sending log, the suppression list and bounce handling.
+pub const MANAGE: Permission = Permission::Module("email.manage");
+
+const OFFERS: &[(&str, &str)] = &[
+    ("both", "“Only emails like this one” and “all marketing email”"),
+    ("all", "Only “all marketing email”"),
+];
 
 const SHAPES: &[(&str, &str)] = &[("rounded", "Rounded"), ("square", "Square"), ("pill", "Pill")];
 
@@ -57,6 +75,12 @@ const SETTINGS: &[Setting] = &[
     Setting::long_text("footer", "Footer text"),
     Setting::long_text("postal_address", "Postal address")
         .help("Shown in marketing email. Laws such as CAN-SPAM require one."),
+    Setting::choice("unsubscribe_offers", "Unsubscribe links offer", OFFERS).help(
+        "For marketing email whose sender has no unsubscribe page of its own. One-click unsubscribing from the mail app stops the first.",
+    ),
+    Setting::number("soft_bounces", "Soft bounces before an address is suppressed", 1, 10, "3")
+        .help("Counted over 30 days. A hard bounce or a spam complaint suppresses an address at once."),
+    Setting::number("keep_days", "Days to keep the sending log", 7, 730, "90"),
 ];
 
 #[derive(Debug, Clone, Section)]
@@ -84,11 +108,48 @@ impl Module for Email {
 
     fn site_scoped(&self) -> &'static [cms_kernel::support::sites::Scoped] {
         use cms_kernel::support::sites::Scoped;
-        &[Scoped::Site("template", "email_templates")]
+        &[
+            Scoped::Site("template", "email_templates"),
+            Scoped::Site("suppression", "email_suppressions"),
+        ]
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            route.get("/email/unsubscribe/{token}", unsubscribe::show);
+            // Mail apps send the one-click unsubscribe (RFC 8058) without a session or CSRF token;
+            // the signed token in the address is what proves it came from the email.
+            route
+                .post("/email/unsubscribe/{token}", unsubscribe::store)
+                .middleware(Throttle::per_minute(10).bucket("email-unsubscribe"))
+                .without_middleware::<PreventRequestForgery>();
+            // Providers sign their reports; there's no session to check.
+            route
+                .post("/email/webhooks/{provider}", bounces::store)
+                .middleware((
+                    Throttle::per_minute(300).bucket("email-webhooks"),
+                    LimitBody::bytes(512 * 1024),
+                ))
+                .without_middleware::<PreventRequestForgery>();
+        }
         if role.serves_admin() {
+            route
+                .prefix("/admin/email")
+                .middleware((
+                    Authenticate,
+                    require_permission(Permission::AdminAccess),
+                    require_permission(MANAGE),
+                    require_verified_email,
+                    require_staff_two_factor,
+                ))
+                .group(|route| {
+                    route.get("/sends", admin::sends::index);
+                    route.get("/suppressions", admin::suppressions::index);
+                    route.post("/suppressions", admin::suppressions::store);
+                    route.delete("/suppressions/{suppression}", admin::suppressions::destroy);
+                    route.get("/bounces", admin::bounces::edit);
+                    route.put("/bounces", admin::bounces::update);
+                });
             route
                 .prefix("/admin/email")
                 .middleware((
@@ -123,11 +184,92 @@ impl Module for Email {
     }
 
     fn permissions(&self) -> &'static [(Permission, &'static str)] {
-        &[(TEMPLATES, "Edit email templates")]
+        &[
+            (TEMPLATES, "Edit email templates"),
+            (MANAGE, "See the sending log, manage the suppression list and bounces"),
+        ]
     }
 
     fn settings(&self) -> &'static [Setting] {
         SETTINGS
+    }
+
+    /// What the site sent them (from the log) and whether their address is suppressed. Matched by
+    /// their account and their verified address, never an address they haven't proved is theirs.
+    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let hash = user.verified_email().map(|email| sending::address_hash(&email));
+            let mut sends = models::Send::query().filter(models::Send::user_id.eq(user.id));
+            if let Some(hash) = &hash {
+                sends = models::Send::query()
+                    .filter(models::Send::user_id.eq(user.id) | models::Send::address_hash.eq(hash.as_str()));
+            }
+            let sends: Vec<_> = sends
+                .order_by(models::Send::id.asc())
+                .get()
+                .await?
+                .into_iter()
+                .map(|send| {
+                    json!({
+                        "site_id": send.site_id,
+                        "source": send.source,
+                        "kind": send.kind,
+                        "status": send.status,
+                        "template_id": send.template_id,
+                        "created_at": send.created_at,
+                    })
+                })
+                .collect();
+            let suppressions: Vec<_> = match &hash {
+                Some(hash) => models::Suppression::query()
+                    .filter(models::Suppression::address_hash.eq(hash.as_str()))
+                    .get()
+                    .await?
+                    .into_iter()
+                    .map(|suppression| {
+                        json!({
+                            "site_id": suppression.site_id,
+                            "scope": suppression.scope,
+                            "reason": suppression.reason,
+                            "created_at": suppression.created_at,
+                        })
+                    })
+                    .collect(),
+                None => Vec::new(),
+            };
+            Ok((!sends.is_empty() || !suppressions.is_empty())
+                .then(|| json!({ "sends": sends, "suppressions": suppressions })))
+        })
+    }
+
+    /// Deletes what the log keeps about them. Suppressions stay: they hold only a hash, and they're
+    /// what keeps an address that unsubscribed or complained from being emailed if it comes back.
+    fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
+        Box::pin(async move {
+            models::Send::query()
+                .filter(models::Send::user_id.eq(user.id))
+                .delete()
+                .await?;
+            if let Some(email) = user.verified_email() {
+                models::Send::query()
+                    .filter(models::Send::address_hash.eq(sending::address_hash(&email)))
+                    .delete()
+                    .await?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Sends in the last week and how many bounced, for staff who see the log.
+    fn dashboard(&self, user: &User) -> Option<Card> {
+        let user = user.clone();
+        Some(Box::pin(async move {
+            if !user.can_do(MANAGE).await? {
+                return Ok(None);
+            }
+            let week = admin::sends::week().await?;
+            Ok((week["sent"].as_u64().unwrap_or(0) > 0).then_some(week))
+        }))
     }
 
     /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
@@ -152,4 +294,48 @@ pub fn is_email(address: &str) -> bool {
         && !address.contains(char::is_whitespace)
         && !address.contains(['<', '>', ',', '"'])
         && address.len() <= 255
+}
+
+/// Deletes each site's sending log entries older than its setting (90 days by default); scheduled
+/// with the kernel's `cms:prune`.
+#[command("email:prune")]
+pub async fn prune(console: &mut Console) -> laravel::Result<()> {
+    let mut deleted = 0;
+    for site in cms_kernel::support::sites::ids().await? {
+        cms_kernel::support::sites::enter(site);
+        let days = cms_kernel::modules::settings::of("email".to_owned())
+            .await?
+            .text("keep_days")
+            .parse::<i64>()
+            .unwrap_or(90)
+            .clamp(7, 730);
+        deleted += models::Send::on_site()
+            .filter(models::Send::created_at.lt((laravel::now() - days.days()).timestamp()))
+            .delete()
+            .await?;
+    }
+    cms_kernel::support::sites::leave();
+
+    console.info(format!("Deleted {deleted} old sending log entries."));
+    Ok(())
+}
+
+#[schedule::tasks]
+fn schedule(schedule: &mut Schedule, config: &Config) {
+    if !config.section::<EmailConfig>().enabled {
+        return;
+    }
+    let times = config.section::<ScheduleConfig>();
+    if let Some(expression) = ScheduleConfig::when(&times.prune) {
+        schedule
+            .command("email:prune")
+            .cron(expression)
+            .on_one_runner()
+            .without_overlapping();
+    }
+    schedule
+        .command("email:bounces")
+        .cron("*/10 * * * *")
+        .on_one_runner()
+        .without_overlapping();
 }

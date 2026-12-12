@@ -9,8 +9,9 @@ use sha2::{Digest, Sha256};
 
 use crate::EmailConfig;
 use crate::mjml::{self, Problem, Values};
-use crate::models::{Kind, Send, Template, Version};
+use crate::models::{Kind, Send, Suppression, Template, Version};
 use crate::style;
+use crate::unsubscribe::Link;
 use cms_kernel::support::i18n;
 
 /// An email, rendered for one recipient.
@@ -58,8 +59,9 @@ pub struct Outgoing {
     pub source: String,
 }
 
-/// Renders and queues one email, and returns its log entry. Marketing email needs an
-/// `unsubscribe_url` among the values.
+/// Renders and queues one email, and returns its log entry. An address on the site's suppression
+/// list isn't sent to: the entry says `suppressed`. Marketing email gets the module's unsubscribe
+/// link as `unsubscribe_url` unless the values bring the sender's own.
 pub async fn send(outgoing: Outgoing) -> laravel::Result<Send> {
     let template = Template::on_site()
         .filter(Template::key.eq(outgoing.template.as_str()))
@@ -71,29 +73,44 @@ pub async fn send(outgoing: Outgoing) -> laravel::Result<Send> {
         .await?
         .ok_or_else(|| laravel::Error::msg(format!("Email template “{}” has no version", template.key)))?;
     let kind = template.email_kind();
-    if kind == Kind::Marketing && !outgoing.values.has("unsubscribe_url") {
-        return Err(laravel::Error::msg("Marketing email needs an unsubscribe link"));
+    let address_hash = address_hash(&outgoing.to);
+    let entry = |status: &'static str, error: Option<String>| {
+        create!(Send {
+            source: outgoing.source.as_str(),
+            template_id: Some(template.id),
+            version_id: Some(version.id),
+            user_id: outgoing.user_id,
+            address_hash: address_hash.as_str(),
+            kind: kind.as_str(),
+            status: status,
+            error: error,
+            provider_message_id: None::<String>,
+            sent_at: None::<laravel::time::Timestamp>,
+        })
+    };
+    if let Some(suppression) = Suppression::blocks(&address_hash, kind, &outgoing.source).await? {
+        return entry(
+            "suppressed",
+            Some(format!("On the suppression list ({})", suppression.reason)),
+        )
+        .await;
     }
 
-    let values = outgoing
-        .values
-        .text("unsubscribe_label", i18n::translate(&outgoing.locale, "Unsubscribe"));
+    let mut values = outgoing.values.clone();
+    if kind == Kind::Marketing && !values.has("unsubscribe_url") {
+        let link = Link {
+            site_id: cms_kernel::support::sites::current_id(),
+            address_hash: address_hash.clone(),
+            source: outgoing.source.clone(),
+        };
+        values = values.text("unsubscribe_url", link.url().await?);
+    }
+    let values = values.text("unsubscribe_label", i18n::translate(&outgoing.locale, "Unsubscribe"));
     let rendered = render(&version, &values)
         .await?
         .map_err(|problem| laravel::Error::msg(format!("Email template “{}”: {}", template.key, problem.message)))?;
 
-    let log = create!(Send {
-        source: outgoing.source.as_str(),
-        template_id: Some(template.id),
-        version_id: Some(version.id),
-        user_id: outgoing.user_id,
-        address_hash: address_hash(&outgoing.to),
-        kind: kind.as_str(),
-        status: "queued",
-        error: None::<String>,
-        sent_at: None::<laravel::time::Timestamp>,
-    })
-    .await?;
+    let log = entry("queued", None).await?;
 
     let settings = cms_kernel::modules::settings::of("email".to_owned()).await?;
     DeliverEmail {
@@ -115,6 +132,11 @@ pub async fn send(outgoing: Outgoing) -> laravel::Result<Send> {
     .await?;
 
     Ok(log)
+}
+
+/// A provider's message id as bounce reports name it, without the angle brackets some add.
+pub fn message_id(id: &str) -> String {
+    id.trim().trim_start_matches('<').trim_end_matches('>').to_owned()
 }
 
 /// The suppression list and the log keep this instead of the address, so a deleted account leaves
@@ -150,9 +172,10 @@ impl DeliverEmail {
             return result.map(|_| ());
         };
         match result {
-            Ok(_) => {
+            Ok(sent) => {
                 update!(log {
                     status: "sent",
+                    provider_message_id: sent.id().map(message_id),
                     sent_at: Some(laravel::now().timestamp()),
                 })
                 .await?;

@@ -1,7 +1,11 @@
-//! Admin → Email, for staff with `email.templates` (the route group checks it).
+//! Admin → Email: templates for staff with `email.templates`; the sending log, the suppression
+//! list and bounce handling for staff with `email.manage` (the route groups check them).
 
+pub mod bounces;
 pub mod previews;
 pub mod restorations;
+pub mod sends;
+pub mod suppressions;
 pub mod templates;
 pub mod test_sends;
 

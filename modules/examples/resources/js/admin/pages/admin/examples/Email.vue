@@ -79,15 +79,43 @@ sending::send(Outgoing {
             <p class="mb-2 text-sm text-muted">
                 A module that depends on <code>cms-module-email</code> sends by the template's key. The email is
                 rendered for the recipient's language, logged without the address, and sent from the queue within the
-                site's rate. Marketing templates also need an <code>unsubscribe_url</code>.
+                site's rate. An address on the suppression list isn't sent to: the log says <strong>Suppressed</strong>.
+                Marketing email gets the module's unsubscribe link unless it brings its own
+                <code>unsubscribe_url</code>.
             </p>
             <pre class="overflow-x-auto rounded bg-elevated p-3 text-xs"><code>{{ sending }}</code></pre>
+        </UCard>
+
+        <UCard>
+            <p class="mb-1 font-medium">Unsubscribing and the suppression list</p>
+            <p class="text-sm text-muted">
+                Make a marketing template, send yourself a test and open its unsubscribe link: the page asks first, then
+                adds your address to
+                <Link href="/admin/email/suppressions" class="underline underline-offset-4"
+                    >Admin → Email → Suppressions</Link
+                >
+                as a hash. Send another test: it's refused, and the
+                <Link href="/admin/email/sends" class="underline underline-offset-4">sending log</Link> says why. Take
+                the address off the list to get email again.
+            </p>
+        </UCard>
+
+        <UCard>
+            <p class="mb-1 font-medium">Bounces</p>
+            <p class="text-sm text-muted">
+                <Link href="/admin/email/bounces" class="underline underline-offset-4">Admin → Email → Bounces</Link>
+                shows the webhook address for the mail provider, or takes an IMAP mailbox for SMTP. A hard bounce or a
+                spam complaint suppresses the address; soft bounces do once they repeat. The tests in
+                <code>modules/email/tests</code> post signed reports from each provider.
+            </p>
         </UCard>
     </div>
 
     <ExampleSource
         :files="[
             'modules/email/src/sending.rs                (send, render, DeliverEmail)',
+            'modules/email/src/unsubscribe.rs            (the signed unsubscribe link and page)',
+            'modules/email/src/bounces.rs, mailbox.rs    (provider webhooks, the SMTP bounce mailbox)',
             'modules/email/src/mjml.rs                   (compiling, placeholders, the preview line)',
             'modules/email/src/style.rs, starters.rs     (the email style and the starter templates)',
             'modules/email/resources/js/admin/pages/admin/email/Template.vue',

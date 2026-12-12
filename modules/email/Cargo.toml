@@ -12,12 +12,18 @@ autotests = false
 [dependencies]
 cms-kernel.workspace = true
 laravel-rust.workspace = true
+base64.workspace = true
 hex.workspace = true
+hmac.workspace = true
+constant_time_eq.workspace = true
 htmd.workspace = true
 mrml.workspace = true
+p256.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["time"] }
+tokio-rustls.workspace = true
 tracing.workspace = true
 ts-rs.workspace = true
+webpki-roots.workspace = true

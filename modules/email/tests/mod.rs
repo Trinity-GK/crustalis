@@ -3,9 +3,11 @@
 
 use app::models::User;
 use app::modules::email::mjml::Values;
-use app::modules::email::models::{Send, Template, Version};
+use app::modules::email::models::{BounceSettings, Send, Suppression, Template, Version};
 use app::modules::email::sending::{self, DeliverEmail, Outgoing, address_hash};
-use app::testing::{set_module_setting, staff_with, with_module};
+use app::testing::{set_module_setting, staff_with, sudo, with_module};
+use base64::Engine as _;
+use laravel::model::update;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::{mail, queue};
@@ -197,7 +199,7 @@ async fn email_6_a_test_goes_to_the_staff_member_and_is_logged(app: Application)
 }
 
 #[laravel::test]
-async fn email_7_marketing_email_needs_an_unsubscribe_link_and_carries_the_headers(app: Application) -> laravel::Result<()> {
+async fn email_7_marketing_email_carries_an_unsubscribe_link_and_the_headers(app: Application) -> laravel::Result<()> {
     let mail = mail::fake();
     let queue = queue::fake();
     template("news", "marketing").await?;
@@ -209,8 +211,6 @@ async fn email_7_marketing_email_needs_an_unsubscribe_link_and_carries_the_heade
         values,
         source: "newsletter".to_owned(),
     };
-
-    assert!(sending::send(outgoing(Values::new().text("name", "Ada"))).await.is_err());
 
     let log = sending::send(outgoing(
         Values::new().text("name", "Ada").text("unsubscribe_url", "https://example.com/u/1"),
@@ -284,6 +284,294 @@ async fn email_tools_list_check_and_save_but_never_send(app: Application) -> lar
     .await
     .unwrap_err();
     assert!(refused.starts_with("That wasn't saved. mjml:"), "{refused}");
+
+    Ok(())
+}
+
+fn to_ada(template: &str, source: &str) -> Outgoing {
+    Outgoing {
+        to: "Ada@Example.com".to_owned(),
+        user_id: None,
+        template: template.to_owned(),
+        locale: "en".to_owned(),
+        values: Values::new().text("name", "Ada"),
+        source: source.to_owned(),
+    }
+}
+
+/// Marketing email stops at any suppression of the address; transactional email only at one for
+/// all email (a bounce or a complaint), never at an unsubscribe.
+#[laravel::test]
+async fn email_9_the_suppression_list_keeps_email_from_an_address(_app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    template("receipt", "transactional").await?;
+    template("news", "marketing").await?;
+    let ada = address_hash("ada@example.com");
+
+    Suppression::add(&ada, "source:newsletter", "unsubscribed", "unsubscribe").await?;
+    assert_eq!(sending::send(to_ada("news", "newsletter")).await?.status, "suppressed");
+    assert_eq!(sending::send(to_ada("news", "plugin:digest")).await?.status, "queued");
+
+    Suppression::add(&ada, "marketing", "unsubscribed", "unsubscribe").await?;
+    let refused = sending::send(to_ada("news", "plugin:digest")).await?;
+    assert_eq!(
+        (refused.status.as_str(), refused.error.as_deref()),
+        ("suppressed", Some("On the suppression list (unsubscribed)"))
+    );
+    assert_eq!(sending::send(to_ada("receipt", "core")).await?.status, "queued");
+
+    Suppression::add(&ada, "all", "bounced", "postmark").await?;
+    assert_eq!(sending::send(to_ada("receipt", "core")).await?.status, "suppressed");
+    assert_eq!(queue.pushed::<DeliverEmail>().len(), 2, "only what wasn't suppressed is sent");
+
+    Ok(())
+}
+
+/// The module's unsubscribe link: opening it asks, a click (or a mail app's one-click POST)
+/// unsubscribes, and a link made for another address doesn't work.
+#[laravel::test]
+async fn email_10_the_unsubscribe_link_asks_then_suppresses(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    template("news", "marketing").await?;
+    sending::send(to_ada("news", "plugin:digest")).await?;
+    let job = queue.pushed::<DeliverEmail>().first().expect("queued").job().clone();
+    let url = job.unsubscribe_url.expect("the module's own link");
+    let path = format!("/email/unsubscribe/{}", url.split("/email/unsubscribe/").nth(1).unwrap());
+
+    app.get(&path)
+        .await
+        .assert_inertia()
+        .component("email/Unsubscribe")
+        .equals("offersThis", true)
+        .equals("stopped", json!(null));
+    assert_eq!(Suppression::query().count().await?, 0, "opening the link changes nothing");
+
+    app.post(&path).json(json!({ "scope": "this" })).await.assert_redirect_to(&path);
+    let stopped = Suppression::query().first().await?.expect("suppressed");
+    assert_eq!(
+        (stopped.address_hash, stopped.scope.as_str(), stopped.reason.as_str()),
+        (address_hash("ada@example.com"), "source:plugin:digest", "unsubscribed")
+    );
+    app.get(&path).await.assert_inertia().equals("stopped", "this");
+
+    // A mail app's one-click unsubscribe stops all marketing email when that's all the link offers.
+    set_module_setting("email", "unsubscribe_offers", "all").await?;
+    app.post(&path)
+        .header("content-type", "application/x-www-form-urlencoded")
+        .body("List-Unsubscribe=One-Click".to_owned())
+        .await
+        .assert_redirect();
+    assert_eq!(Suppression::query().filter(Suppression::scope.eq("marketing")).count().await?, 1);
+
+    let forged = path.replacen(&address_hash("ada@example.com"), &address_hash("bo@example.com"), 1);
+    app.get(&forged).await.assert_not_found();
+    app.post(&forged).json(json!({ "scope": "all" })).await.assert_not_found();
+    assert_eq!(Suppression::query().count().await?, 2);
+
+    Ok(())
+}
+
+async fn bounce_secret(secret: &str) -> laravel::Result<()> {
+    create!(BounceSettings {
+        webhook_secret: Some(secret.to_owned()),
+        mailbox_password: None::<String>,
+    })
+    .await?;
+    Ok(())
+}
+
+fn basic(password: &str) -> String {
+    format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("postmark:{password}")))
+}
+
+/// A signed Postmark hard bounce suppresses the address and marks the email; the next send to it is
+/// refused and logged. Unsigned reports, and any before a secret is saved, are turned away.
+#[laravel::test]
+async fn email_11_a_provider_bounce_suppresses_the_address(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    template("receipt", "transactional").await?;
+    let mut sent = sending::send(to_ada("receipt", "core")).await?;
+    update!(sent { status: "sent", provider_message_id: Some("pm-1".to_owned()) }).await?;
+    let report = json!({ "RecordType": "Bounce", "Type": "HardBounce", "Email": "ada@example.com", "MessageID": "pm-1" });
+    let post = |authorization: String| {
+        app.post("/email/webhooks/postmark")
+            .header("authorization", authorization)
+            .header("content-type", "application/json")
+            .body(report.to_string())
+    };
+
+    post(basic("s3cret")).await.assert_not_found();
+    bounce_secret("s3cret").await?;
+    post(basic("wrong")).await.assert_status(401);
+    assert_eq!(Suppression::query().count().await?, 0);
+
+    post(basic("s3cret")).await.assert_no_content();
+    assert_eq!(Send::find_or_fail(sent.id).await?.status, "bounced");
+    let suppression = Suppression::query().first().await?.expect("suppressed");
+    assert_eq!(
+        (suppression.scope.as_str(), suppression.reason.as_str(), suppression.source.as_str()),
+        ("all", "bounced", "postmark")
+    );
+    assert_eq!(sending::send(to_ada("receipt", "core")).await?.status, "suppressed");
+
+    Ok(())
+}
+
+/// Soft bounces only suppress once there are as many in 30 days as the site allows.
+#[laravel::test]
+async fn email_12_soft_bounces_suppress_once_they_repeat(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    template("receipt", "transactional").await?;
+    bounce_secret("tok").await?;
+    for id in ["b1", "b2", "b3"] {
+        let mut sent = sending::send(to_ada("receipt", "core")).await?;
+        update!(sent { status: "sent", provider_message_id: Some(id.to_owned()) }).await?;
+    }
+
+    for (id, suppressed) in [("b1", 0), ("b2", 0), ("b3", 1)] {
+        app.post("/email/webhooks/brevo")
+            .header("authorization", "Bearer tok")
+            .header("content-type", "application/json")
+            .body(json!({ "event": "soft_bounce", "email": "ada@example.com", "message-id": format!("<{id}>") }).to_string())
+            .await
+            .assert_no_content();
+        assert_eq!(Suppression::query().count().await?, suppressed, "after {id}");
+    }
+    assert_eq!(Send::query().filter(Send::status.eq("soft_bounced")).count().await?, 3);
+
+    Ok(())
+}
+
+async fn manager() -> laravel::Result<User> {
+    staff_with(&["admin.access", "email.manage"]).await
+}
+
+/// Staff with `email.manage` find an address by typing it, add one and take it off; the audit log
+/// names the hash, not the address.
+#[laravel::test]
+async fn email_13_staff_manage_the_suppression_list(app: Application) -> laravel::Result<()> {
+    let manager = manager().await?;
+    app.get("/admin/email/suppressions").acting_as(&editor().await?).await.assert_forbidden();
+
+    app.post("/admin/email/suppressions")
+        .acting_as(&manager)
+        .json(json!({ "address": "Ada@Example.com", "scope": "all" }))
+        .await
+        .assert_redirect();
+    app.post("/admin/email/suppressions")
+        .acting_as(&manager)
+        .json(json!({ "address": "not an address", "scope": "all" }))
+        .await
+        .assert_invalid(&["address"]);
+    let audit: Vec<String> = laravel::db::table("audit_logs")
+        .filter(laravel::db::col("event").eq("email.suppression_added"))
+        .pluck("description")
+        .await?;
+    assert_eq!(audit.len(), 1);
+    assert!(!audit[0].to_lowercase().contains("ada@example.com"));
+
+    app.get("/admin/email/suppressions?search=ada@example.com")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .component("admin/email/Suppressions")
+        .equals("suppressions.total", 1);
+    app.get("/admin/email/suppressions?search=bo@example.com")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("suppressions.total", 0);
+
+    let suppression = Suppression::query().first().await?.expect("added");
+    assert_eq!(suppression.reason, "manual");
+    app.delete(format!("/admin/email/suppressions/{}", suppression.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    assert_eq!(Suppression::query().count().await?, 0);
+    app.assert_database_has("audit_logs", json!({ "event": "email.suppression_removed" })).await;
+
+    Ok(())
+}
+
+/// The sending log filters by status; bounce settings keep secrets encrypted and out of the page.
+#[laravel::test]
+async fn email_14_the_sending_log_and_bounce_settings(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    template("receipt", "transactional").await?;
+    sending::send(to_ada("receipt", "core")).await?;
+    Suppression::add(&address_hash("ada@example.com"), "all", "manual", "admin").await?;
+    sending::send(to_ada("receipt", "core")).await?;
+    let manager = manager().await?;
+
+    app.get("/admin/email/sends?status=suppressed")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .component("admin/email/Sends")
+        .equals("sends.total", 1)
+        .equals("week.sent", 1);
+
+    app.put("/admin/email/bounces")
+        .acting_as(&manager)
+        .json(json!({ "webhook_secret": "whsec_c2VjcmV0", "mailbox_host": "", "mailbox_port": 993 }))
+        .await
+        .assert_redirect();
+    let page = app.get("/admin/email/bounces").acting_as(&manager).await;
+    page.assert_inertia().equals("settings.hasSecret", true);
+    assert!(!page.text().contains("whsec_c2VjcmV0"), "secrets never go back to the browser");
+    let stored: Vec<String> = laravel::db::table("email_bounce_settings").pluck("webhook_secret").await?;
+    assert!(!stored[0].contains("whsec_c2VjcmV0"), "stored encrypted");
+
+    app.put("/admin/email/bounces")
+        .acting_as(&manager)
+        .json(json!({ "webhook_secret": "", "mailbox_port": 993 }))
+        .await
+        .assert_redirect();
+    let kept = BounceSettings::current().await?.expect("saved");
+    assert_eq!(kept.webhook_secret_text().as_deref(), Some("whsec_c2VjcmV0"), "empty keeps it");
+
+    app.put("/admin/email/bounces")
+        .acting_as(&manager)
+        .json(json!({ "remove_secret": true, "mailbox_port": 993 }))
+        .await
+        .assert_redirect();
+    assert!(BounceSettings::current().await?.expect("saved").webhook_secret_text().is_none());
+    app.assert_database_has("audit_logs", json!({ "event": "email.bounce_settings_updated" })).await;
+
+    Ok(())
+}
+
+/// A person's sends and suppressions are in their data export; deleting their account deletes the
+/// sends but keeps the suppression, which is only a hash. Old log entries are pruned.
+#[laravel::test]
+async fn email_15_the_log_is_exported_forgotten_and_pruned(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    template("receipt", "transactional").await?;
+    let ada = create!(User::factory() { email: "ada@example.com", password: "Correct-Horse-42" }).await?;
+    sending::send(Outgoing { user_id: Some(ada.id), ..to_ada("receipt", "core") }).await?;
+    Suppression::add(&address_hash("ada@example.com"), "marketing", "unsubscribed", "unsubscribe").await?;
+
+    let export = app.get("/settings/account/export").acting_as(&ada).with_session(sudo()).await;
+    let data: serde_json::Value = serde_json::from_str(&export.text())?;
+    assert_eq!(data["modules"]["email"]["sends"][0]["status"], "queued");
+    assert_eq!(data["modules"]["email"]["suppressions"][0]["scope"], "marketing");
+
+    app.delete("/settings/account")
+        .acting_as(&ada)
+        .form([("password", "Correct-Horse-42")])
+        .await
+        .assert_redirect_to("/");
+    assert_eq!(Send::query().count().await?, 0);
+    assert_eq!(Suppression::query().count().await?, 1, "the suppression stays, as a hash");
+
+    app.freeze_time();
+    sending::send(to_ada("receipt", "core")).await?;
+    app.travel(91.days());
+    let recent = sending::send(to_ada("receipt", "core")).await?;
+    app.command("email:prune").await.assert_successful();
+    let left: Vec<u64> = Send::query().get().await?.into_iter().map(|send| send.id).collect();
+    assert_eq!(left, vec![recent.id]);
 
     Ok(())
 }
