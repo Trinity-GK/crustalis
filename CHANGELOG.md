@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-12
+
+Email: the sending log, suppressions and bounce handling, newsletter campaigns on MJML templates with audiences, scheduling and tracking choices, account emails in the site's style, the sender domain check, backup providers, and plugins that hear events about people and send template email (`cms:plugin@1.1.0`), with the `auto-email` plugin. The email, newsletter and plugins modules now require CMS 1.8.
+
 - `.env.example` and `docker/compose.env.example` set `APP_NAME=Crustalis` (they said Laravel and Rust CMS). An existing `.env` keeps its own name: change `APP_NAME` there to rename the admin and the email sender.
 - Email: a suppression list, bounce handling and the sending log (step 3 of the email plan, docs/features/email.md). Every template email checks the site's suppression list, kept as hashes of addresses: marketing email stops for anyone who unsubscribed, and all email stops after a hard bounce, a spam complaint or repeated soft bounces (3 in 30 days by default). Marketing email without an unsubscribe link of its own gets the module's, a signed `/email/unsubscribe/<token>` page that asks before it unsubscribes, from "only emails like this one" or "all marketing email", and takes mail apps' one-click unsubscribe. Signed bounce and complaint webhooks from Resend, Postmark, Mailgun, SendGrid and Brevo at `/email/webhooks/<provider>`, and for SMTP a bounce mailbox read over IMAP every 10 minutes (`email:bounces`). New permission `email.manage` for **Admin → Email → Sending log**, **Suppressions** and **Bounces**, and an overview card with the week's sends and bounce rate. The log is in people's data export, deleted with their account (suppressions stay, as hashes), and pruned after 90 days (`email:prune`).
 - **Upgrade notes:** a migration adds the `email_suppressions` and `email_bounce_settings` tables and a `provider_message_id` column to `email_sends`. `sending::send` no longer refuses marketing email without an `unsubscribe_url`: it adds the module's link. A send to a suppressed address returns `Ok` with a `suppressed` log entry, not an error.
@@ -317,7 +321,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v1.7.0...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v1.8.0...main
+[1.8.0]: https://github.com/Trinity-GK/crustalis/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Trinity-GK/crustalis/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Trinity-GK/crustalis/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Trinity-GK/crustalis/compare/v1.4.0...v1.5.0
