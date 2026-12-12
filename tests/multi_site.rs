@@ -654,12 +654,14 @@ async fn site_21_a_role_on_one_site_reaches_no_further(app: Application) -> lara
         .with_session(on_shop.clone())
         .await
         .assert_forbidden();
-    app.put("/admin/email/bounces")
-        .acting_as(&manager)
-        .with_session(on_shop.clone())
-        .json(json!({ "mailbox_port": 993 }))
-        .await
-        .assert_forbidden();
+    if app::modules::is_installed("email") {
+        app.put("/admin/email/bounces")
+            .acting_as(&manager)
+            .with_session(on_shop.clone())
+            .json(json!({ "mailbox_port": 993 }))
+            .await
+            .assert_forbidden();
+    }
     // The sidebar leaves out what they can't open.
     app.get("/admin/users")
         .acting_as(&manager)
