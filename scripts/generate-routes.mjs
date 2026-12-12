@@ -48,7 +48,7 @@ const entries = [...routes.entries()]
         const list = `[${methods.map((method) => `'${method}'`).join(', ')}]`;
         const line = `    '${name}': { methods: ${list}, uri: '${uri}' },`;
 
-        // Wrapped as the formatter would, so the file passes \`npm run check\` as written.
+        // Wrapped as the formatter would, so the file passes npm run check as written.
         return line.length <= 120
             ? line
             : `    '${name}': {
