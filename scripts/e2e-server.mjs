@@ -2,11 +2,26 @@
 // and the admin and site services on spare ports, run the way production runs them (built assets,
 // strict CSP, server rendering). Playwright starts this and stops it when the tests are done.
 //
+// Beside a running Vite dev server, the servers run from target/e2e-base, which leaves out
+// public/hot.
+//
 // The binary comes from E2E_BINARY, or is built into target/e2e (its own directory, so a dev server
 // holding target/debug doesn't block the build).
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import {
+    copyFileSync,
+    existsSync,
+    lstatSync,
+    mkdirSync,
+    readdirSync,
+    rmdirSync,
+    rmSync,
+    statSync,
+    symlinkSync,
+    unlinkSync,
+} from 'node:fs';
+import { join, resolve } from 'node:path';
 
 // E2E_PORT moves all three, so two checkouts (or two projects made from this one) can run their
 // browser tests at once; `npm run ci` picks a free one.
@@ -19,12 +34,14 @@ const SSR_URL = `http://127.0.0.1:${SSR_PORT}`;
 const DATABASE = 'storage/app/e2e.sqlite';
 const children = [];
 
-if (existsSync('public/hot')) {
-    fail("Vite's dev server is running (public/hot). Stop it and run `npm run build:ssr` first.");
-}
 if (!existsSync('public/build/manifest.json') || !existsSync('bootstrap/ssr/ssr.js')) {
     fail('No production build. Run `npm run build:ssr` first.');
 }
+
+// Beside a running Vite dev server the app would load its pages from it (public/hot says where), so
+// the servers get a folder of their own: links to this checkout's folders, and public/ without hot.
+const BASE = 'target/e2e-base';
+const basePath = existsSync('public/hot') ? separateBase() : undefined;
 
 const exe = process.platform === 'win32' ? '.exe' : '';
 let binary = process.env.E2E_BINARY;
@@ -38,6 +55,7 @@ if (!binary) {
 const env = {
     ...process.env,
     APP_ENV: 'local',
+    ...(basePath && { APP_BASE_PATH: basePath }),
     APP_DEBUG: 'false',
     APP_LOCALES: 'en,ja',
     DB_CONNECTION: 'sqlite',
@@ -118,4 +136,37 @@ function fail(message) {
     console.error(`e2e: ${message}`);
     stop();
     process.exit(1);
+}
+
+function separateBase() {
+    removeBase();
+    mkdirSync(join(BASE, 'public'), { recursive: true });
+    for (const folder of ['bootstrap', 'database', 'modules', 'resources', 'storage']) {
+        if (existsSync(folder)) symlinkSync(resolve(folder), join(BASE, folder), 'junction');
+    }
+    for (const entry of readdirSync('public')) {
+        if (entry === 'hot') continue;
+        const from = resolve('public', entry);
+        if (statSync(from).isDirectory()) symlinkSync(from, join(BASE, 'public', entry), 'junction');
+        else copyFileSync(from, join(BASE, 'public', entry));
+    }
+
+    return BASE;
+}
+
+/** Removes the links first, so nothing behind them is deleted. */
+function removeBase() {
+    for (const folder of [BASE, join(BASE, 'public')]) {
+        if (!existsSync(folder)) continue;
+        for (const entry of readdirSync(folder)) {
+            const path = join(folder, entry);
+            if (!lstatSync(path).isSymbolicLink()) continue;
+            try {
+                unlinkSync(path);
+            } catch {
+                rmdirSync(path);
+            }
+        }
+    }
+    rmSync(BASE, { recursive: true, force: true });
 }

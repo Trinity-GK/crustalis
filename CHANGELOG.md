@@ -6,6 +6,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 - Rate limits per address: the new `rate_limits` module adds **Admin → Settings → Rate limits**, where staff with `rate_limits.manage` limit how many requests each visitor may make to an address (`/contact`), everything under one (`/blog/*`) or the whole site (`/*`), a minute, an hour or a day, for all requests, reading or sending. Over the limit a visitor gets `429` with `Retry-After`. The admin and the files pages load are never limited. It's in the `blog` and `site` presets (docs/features/rate-limits.md).
 - Plugins' pages (`/plugins/<id>/…`) allow each visitor 60 requests a minute, all plugins together.
+- The browser tests (`npm run test:e2e`, and `npm run ci`) run beside `npm run dev`: the servers start from `target/e2e-base`, without the dev server's `public/hot`.
 - Docs: every built-in rate limit is listed in docs/users-and-security.md#rate-limits.
 - CI: with [sccache](https://github.com/mozilla/sccache) installed, `npm run ci` shares one cache of compiled crates between every job, preset and worktree, so a fresh worktree or a preset compiles little more than what changed (docs/features/local-ci.md). `CI_SCCACHE=0` turns it off.
 - The site installer moved: `npx github:Trinity-GK/create-cms my-site`. The old address still forwards.

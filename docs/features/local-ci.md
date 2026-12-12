@@ -53,7 +53,7 @@ cache. Without sccache, CI builds as before.
 | `rust` | `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, then checks the generated types and routes are current |
 | `frontend` | `npm run build:ssr`, `npm run check`, `npm run types:check`, `npm run translations:check` |
 | `audit` | `cargo deny check advisories` and `npm run audit` |
-| `e2e` | The Playwright browser tests on the production build. Stop `npm run dev` first |
+| `e2e` | The Playwright browser tests on the production build, beside `npm run dev` if it's running |
 | `scaffold` | In a throwaway worktree of `HEAD`: `make:resource` for a sample resource, then clippy, its tests and the frontend checks |
 | `ui-kits` | In a throwaway worktree: `npm run ui:set` for each [UI kit](ui-kits.md) other than `cms.ui.json`'s, then the frontend checks. Also runs without `--full` when a kit changes |
 | `presets` | In throwaway worktrees: `npm run setup -- --preset` for `minimal`, `blog` and `site`, each built and tested; for `minimal`, adding every module back must restore the committed files |
@@ -76,7 +76,7 @@ If the hook doesn't run at all, `npm install` hasn't set the hooks path yet: run
 
 - `npm run ci` is what a change must pass before it's merged. The hook is only the quick part: tests, clippy and the browser tests aren't in it.
 - `git push --no-verify` skips the hook. Don't use it to get past a failure; the next full CI run fails on the same thing.
-- `e2e` needs the production build and the ports the dev servers use, so stop `npm run dev` first.
+- `e2e` builds the production assets and runs on its own ports (8040 and up) and folder, so `npm run dev` can keep running.
 - The sccache cache is in your user folder (`%LOCALAPPDATA%\Mozilla\sccache` on Windows, `~/.cache/sccache` on Linux) and is pruned to its size by itself. `sccache --stop-server` stops its background server; `sccache --zero-stats` resets the counts.
 - `scaffold`, `presets` and `ui-kits` make temporary git worktrees and run `npm ci` in each, so they take a long time and need network access.
 - On a branch from before the hook existed, the hook does nothing (it looks for the `quick` job in `scripts/ci.mjs`).
