@@ -68,7 +68,7 @@ process.env.CARGO_PROFILE_TEST_DEBUG ??= '0';
 const sccache =
     process.env.CI_SCCACHE !== '0' &&
     !process.env.RUSTC_WRAPPER &&
-    spawnSync('sccache', ['--version'], { stdio: 'ignore', shell: process.platform === 'win32' }).status === 0;
+    spawnSync('sccache --version', { stdio: 'ignore', shell: true }).status === 0;
 if (sccache) {
     process.env.RUSTC_WRAPPER = 'sccache';
     process.env.CARGO_INCREMENTAL = '0';
@@ -127,10 +127,7 @@ if (sccache && unitIndex < 0) cacheStats();
 
 /** How much compiling the shared cache has saved. */
 function cacheStats() {
-    const result = spawnSync('sccache', ['--show-stats', '--stats-format', 'json'], {
-        encoding: 'utf8',
-        shell: process.platform === 'win32',
-    });
+    const result = spawnSync('sccache --show-stats --stats-format json', { encoding: 'utf8', shell: true });
     if (result.status !== 0) return;
     try {
         const { stats } = JSON.parse(result.stdout);
