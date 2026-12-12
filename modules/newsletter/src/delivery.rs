@@ -48,7 +48,7 @@ impl SendCampaignBatch {
             .per_minute
             .clamp(1, 10_000);
         let batch = recipients(&campaign).limit(per_minute as u64).get().await?;
-        let content = markdown::to_safe_html(&campaign.body);
+        let content = content(&campaign);
         let mut last = campaign.last_subscriber_id;
         for subscriber in &batch {
             if !already_sent(&campaign, subscriber).await?
@@ -182,7 +182,17 @@ pub async fn outgoing(campaign: &Campaign, subscriber: &Subscriber, content: &st
         subject: Some(campaign.subject.clone()),
         tracking: Some(Tracking::parse(&campaign.tracking).unwrap_or(Tracking::Off)),
         utm_campaign: campaign.utm.then(|| campaign.subject.to_lowercase()),
+        mjml: campaign.is_mjml().then(|| campaign.body.clone()),
     })
+}
+
+/// What fills the template's `{{ content }}`: the Markdown body as HTML. A campaign in MJML is the
+/// whole email, so it has none.
+pub fn content(campaign: &Campaign) -> String {
+    match campaign.is_mjml() {
+        true => String::new(),
+        false => markdown::to_safe_html(&campaign.body),
+    }
 }
 
 /// What fills the template: the campaign's body as `{{ content }}`, its subject, and the link.

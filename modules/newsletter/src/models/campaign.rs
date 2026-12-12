@@ -4,7 +4,8 @@ use laravel::validation::Validate;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// A newsletter issue: written in Markdown into a marketing template of the email module, and sent
+/// A newsletter issue: written in Markdown into a marketing template of the email module (or as a
+/// whole MJML document, for people who want full control), and sent
 /// once to the confirmed subscribers in its audience, in batches by the queue, now or at a set
 /// time. It can be paused, resumed and cancelled while sending, and pauses itself if too many
 /// emails bounce or are marked as spam. Its counts come from the email module's sending log.
@@ -16,7 +17,12 @@ pub struct Campaign {
     #[default]
     pub site_id: u64,
     pub subject: String,
+    /// Markdown, or MJML when `format` is `mjml`.
     pub body: String,
+    /// `markdown` (the body goes into the template's `{{ content }}`) or `mjml` (the body is the
+    /// whole email; the template only says what kind of email it is).
+    #[default]
+    pub format: String,
     /// Only subscribers in this language get it; `None` sends to everyone.
     pub locale: Option<String>,
     /// The email module's marketing template it's written into; `None` for campaigns sent before
@@ -90,6 +96,10 @@ impl Campaign {
         !self.is_draft()
             && subscriber.id <= self.last_subscriber_id
             && self.locale.as_ref().is_none_or(|locale| *locale == subscriber.locale)
+    }
+
+    pub fn is_mjml(&self) -> bool {
+        self.format == "mjml"
     }
 
     pub fn is_draft(&self) -> bool {

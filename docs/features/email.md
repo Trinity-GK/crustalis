@@ -175,6 +175,9 @@ sending::send(Outgoing {
 - `subject`: replaces the template's subject.
 - `tracking`: less tracking than the site allows (`Tracking::Off`, `Counts`, `Person`), never more.
 - `utm_campaign`: adds UTM tags with this name to links to the site.
+- `mjml`: a whole MJML document to send instead of the template's, in the site's style (the newsletter's campaigns written in MJML). The template still decides whether it's marketing or transactional, and the log names it.
+
+`admin::templates::create_marketing(user, name, locale, subject, mjml)` saves MJML as a new marketing template, with a key made from the name (`Spring sale` → `spring-sale`, then `spring-sale-2`). The newsletter keeps campaigns as templates with it.
 
 Marketing email can't go out while the site has no postal address: `send` returns an error saying so (`sending::NO_POSTAL_ADDRESS`). Otherwise `send` first checks the suppression list: a suppressed address gets a `suppressed` row in `email_sends` and no email, and `send` still returns `Ok` with that row, so a sender going through a list carries on. Otherwise it renders the template for the recipient's language with the current site's style, writes a `queued` row and queues a `DeliverEmail` job. The job waits for the site's rate (`email:<site>`, `EMAIL_PER_MINUTE`), sends with an HTML and a plain-text part, and marks the row `sent`, with the provider's message id for matching bounces, or `failed`. The log keeps a SHA-256 of the lowercased address and the user id, never the address. When the provider refuses the address itself (an SMTP `550`, Postmark's inactive recipient), the job doesn't retry: the row is marked `bounced` and the address is suppressed for all email, as a hard bounce would.
 

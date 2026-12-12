@@ -154,7 +154,8 @@ sending::send(Outgoing {
                 <em>Email me news and offers</em> box. Tick it and confirm the address with the link the site sends, and
                 the subscriber shows up under Admin → Newsletter with the source <code>account</code>. The same switch
                 is under Settings → Profile. In the campaign editor, <em>Save this audience</em> keeps a language and
-                filters to pick again later.
+                filters to pick again later, and <em>Written in → MJML</em> turns the campaign into the whole email to
+                edit; <em>Save as template</em> on its page keeps it under Admin → Email.
             </p>
         </UCard>
     </div>

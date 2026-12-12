@@ -179,6 +179,8 @@ impl Module for Newsletter {
                         .put("/campaigns/{campaign}", admin::campaigns::update)
                         .middleware(precognitive);
                     route.delete("/campaigns/{campaign}", admin::campaigns::destroy);
+                    route.post("/campaigns/{campaign}/template", admin::campaign_templates::store);
+                    route.post("/campaign-mjml", admin::campaign_mjml::store);
                     route.post("/campaigns/{campaign}/test", admin::deliveries::test);
                     route.post("/campaigns/{campaign}/delivery", admin::deliveries::store);
                     route.delete("/campaigns/{campaign}/delivery", admin::deliveries::destroy);

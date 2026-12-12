@@ -146,6 +146,11 @@ fn is_name(name: &str) -> bool {
         && !name.ends_with('.')
 }
 
+/// `source` with each `{{ name }}` replaced by `value` as it is (HTML stays HTML).
+pub fn fill_placeholder(source: &str, name: &str, value: &str) -> String {
+    fill(source, |found| (found == name).then(|| value.to_owned()))
+}
+
 /// `source` with each placeholder replaced by what `value` returns for its name.
 fn fill(source: &str, value: impl Fn(&str) -> Option<String>) -> String {
     let mut out = String::with_capacity(source.len());

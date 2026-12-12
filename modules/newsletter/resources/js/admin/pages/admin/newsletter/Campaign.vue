@@ -43,6 +43,7 @@ const form = useForm(
         },
         tracking: props.campaign?.tracking ?? props.defaults.tracking,
         utm: props.campaign?.utm ?? props.defaults.utm,
+        format: props.campaign?.format ?? 'markdown',
     },
 );
 
@@ -100,6 +101,35 @@ watch(
 onMounted(recount);
 onBeforeUnmount(() => clearTimeout(timer));
 
+// Switching to MJML starts from the template with the Markdown already in it (admin/campaign_mjml.rs);
+// switching back can't turn MJML into Markdown, so it starts over.
+const formats = computed(() => [
+    { label: t('Markdown, in the template'), value: 'markdown' },
+    { label: t('MJML, the whole email'), value: 'mjml' },
+]);
+const converter = useHttp<{ template: string; body: string; locale: string | null }, { mjml: string }>(
+    'post',
+    route('newsletter.admin.campaign_mjml.store'),
+    { template: '', body: '', locale: null },
+);
+
+async function chooseFormat(format: string): Promise<void> {
+    if (format === form.format) return;
+    if (format === 'markdown') {
+        if (form.body.trim() && !window.confirm(t('Switch back to Markdown? The MJML is cleared.'))) return;
+        form.body = '';
+        form.format = 'markdown';
+        return;
+    }
+    Object.assign(converter, { template: form.template, body: form.body, locale: counted().locale });
+    try {
+        form.body = (await converter.submit()).mjml;
+        form.format = 'mjml';
+    } catch {
+        form.setError('template', t('That template could not be opened as MJML.'));
+    }
+}
+
 // Saved audiences (admin/audiences.rs): picking one fills in the language and filter below.
 const savedId = ref<number | undefined>(undefined);
 const saved = computed(() => props.audiences.map((audience) => ({ label: audience.name, value: audience.id })));
@@ -153,13 +183,47 @@ useUnsavedChanges(form);
         <UFormField
             :label="t('Template')"
             name="template"
-            :help="t('A marketing template from Admin → Email. The body goes where it has {{ content }}.')"
+            :help="
+                form.format === 'mjml'
+                    ? t('Says what kind of email this is; the MJML below is what goes out.')
+                    : t('A marketing template from Admin → Email. The body goes where it has {{ content }}.')
+            "
             :error="form.errors.template"
         >
             <USelect v-model="form.template" :items="templates" class="w-64" />
         </UFormField>
-        <UFormField :label="t('Body')" name="body" required :help="t('Markdown.')" :error="form.errors.body">
-            <MarkdownEditor v-model="form.body" :rows="18" />
+        <UFormField :label="t('Written in')" name="format" :error="form.errors.format">
+            <URadioGroup
+                :model-value="form.format"
+                :items="formats"
+                orientation="horizontal"
+                :disabled="converter.processing"
+                @update:model-value="(value) => chooseFormat(String(value))"
+            />
+        </UFormField>
+        <UFormField
+            :label="t('Body')"
+            name="body"
+            required
+            :help="
+                form.format === 'mjml'
+                    ? t(
+                          'The whole email in MJML. Keep {{ unsubscribe_url }} in it; {{ subject }} and the style placeholders work too.',
+                      )
+                    : t('Markdown.')
+            "
+            :error="form.errors.body"
+        >
+            <UTextarea
+                v-if="form.format === 'mjml'"
+                v-model="form.body"
+                :rows="28"
+                autoresize
+                class="w-full"
+                :ui="{ base: 'font-mono text-xs' }"
+                spellcheck="false"
+            />
+            <MarkdownEditor v-else v-model="form.body" :rows="18" />
         </UFormField>
 
         <UCard>

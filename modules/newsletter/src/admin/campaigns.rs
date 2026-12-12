@@ -1,4 +1,5 @@
-//! Campaigns: written in Markdown into one of the email module's marketing templates, for an
+//! Campaigns: written in Markdown into one of the email module's marketing templates (or as a whole
+//! MJML document, `format: mjml`), for an
 //! audience, previewed in each of its languages, then tested and sent or scheduled (see
 //! `deliveries`). Only drafts can be edited or deleted.
 
@@ -12,10 +13,10 @@ use crate::delivery::{self, Counts, STOPS_AFTER, recipients, values};
 use crate::models::{Audience, Campaign, SavedAudience, Subscriber, Tag};
 use cms_kernel::http::precognition;
 use cms_kernel::models::User;
+use cms_kernel::support::i18n;
 use cms_kernel::support::sender_domains::{self, DomainCheck};
-use cms_kernel::support::{i18n, markdown};
 use cms_module_email::models::{Kind, Template, Tracking};
-use cms_module_email::{sending, starters};
+use cms_module_email::{mjml, sending, starters, style};
 
 /// Where subscribers can have signed up, for narrowing an audience.
 pub const SOURCES: [(&str, &str); 4] = [
@@ -48,6 +49,10 @@ pub struct CampaignInput {
     pub(crate) tracking: Option<String>,
     #[serde(default)]
     pub(crate) utm: Option<bool>,
+    /// `markdown` (the default) or `mjml`, when the body is the whole email.
+    #[serde(default)]
+    #[validate(max_length(10))]
+    pub(crate) format: Option<String>,
 }
 
 pub async fn index() -> laravel::Result<Page> {
@@ -85,6 +90,7 @@ pub(crate) async fn draft(user: &User, input: &CampaignInput) -> laravel::Result
         audience: choices.audience,
         tracking: choices.tracking,
         utm: choices.utm,
+        format: choices.format,
         status: "draft",
     })
     .await?;
@@ -103,7 +109,7 @@ pub(crate) async fn draft(user: &User, input: &CampaignInput) -> laravel::Result
 /// The preview in each language of the audience, as subscribers will see it, with the send, test
 /// and pause buttons, and the counts so far.
 pub async fn show(campaign: Campaign) -> laravel::Result<Page> {
-    let html = markdown::to_safe_html(&campaign.body);
+    let html = delivery::content(&campaign);
     let audience = match campaign.is_draft() || campaign.status == "scheduled" {
         true => recipients(&campaign).count().await?,
         false => u64::try_from(campaign.recipients).unwrap_or_default(),
@@ -180,6 +186,7 @@ pub async fn update(
         audience: choices.audience,
         tracking: choices.tracking,
         utm: choices.utm,
+        format: choices.format,
     })
     .await?;
 
@@ -257,6 +264,7 @@ struct Choices {
     audience: String,
     tracking: String,
     utm: bool,
+    format: &'static str,
 }
 
 async fn choices(input: &CampaignInput) -> laravel::Result<Choices> {
@@ -269,13 +277,25 @@ async fn choices(input: &CampaignInput) -> laravel::Result<Choices> {
         .map(str::trim)
         .filter(|key| !key.is_empty())
         .unwrap_or("newsletter");
-    let is_marketing = Template::on_site()
+    let Some(chosen) = Template::on_site()
         .filter(Template::key.eq(template))
         .first()
         .await?
-        .is_some_and(|template| template.email_kind() == Kind::Marketing);
-    if !is_marketing {
+        .filter(|template| template.email_kind() == Kind::Marketing)
+    else {
         invalid!(template => "Choose one of the site's marketing email templates.");
+    };
+    let format = match input.format.as_deref().map(str::trim) {
+        None | Some("" | "markdown") => "markdown",
+        Some("mjml") => "mjml",
+        Some(_) => invalid!(format => "Choose Markdown or MJML."),
+    };
+    match format {
+        "mjml" => check_mjml(&input.body).await?,
+        _ if !has_content(&chosen).await? => invalid!(
+            template => "This template has no {{ content }} placeholder, so the campaign's text wouldn't show. Choose another, or write the campaign in MJML."
+        ),
+        _ => {}
     }
 
     let audience = checked_audience(input.audience.clone()).await?;
@@ -306,6 +326,31 @@ async fn choices(input: &CampaignInput) -> laravel::Result<Choices> {
         audience: serde_json::to_string(&audience)?,
         tracking: tracking.as_str().to_owned(),
         utm,
+        format,
+    })
+}
+
+/// A campaign in MJML is the whole email: it has to compile, and to show the unsubscribe link.
+async fn check_mjml(source: &str) -> laravel::Result<()> {
+    if !mjml::variables(source).iter().any(|name| name == "unsubscribe_url") {
+        invalid!(body => "Put {{ unsubscribe_url }} in the email: marketing email needs a working unsubscribe link.");
+    }
+    let style = style::current().await?;
+    if let Err(problem) = mjml::compile(&mjml::apply_style(source, &style)) {
+        match problem.line {
+            Some(line) => invalid!(body => format!("Line {line}: {}", problem.message)),
+            None => invalid!(body => problem.message),
+        }
+    }
+    Ok(())
+}
+
+/// Whether `template`, in the site's main language, has the `{{ content }}` a Markdown campaign
+/// goes into.
+async fn has_content(template: &Template) -> laravel::Result<bool> {
+    Ok(match template.for_locale(&i18n::locales().content_default()).await? {
+        Some(version) => mjml::variables(&version.mjml).iter().any(|name| name == "content"),
+        None => true,
     })
 }
 
@@ -339,7 +384,11 @@ async fn previews(
         };
         let values = values(campaign, content, "#".to_owned())
             .text("unsubscribe_label", i18n::translate(&locale, "Unsubscribe"));
-        let preview = match sending::render(&version, &values).await? {
+        let rendered = match campaign.is_mjml() {
+            true => sending::render_mjml(&campaign.body, &version.subject, &values).await?,
+            false => sending::render(&version, &values).await?,
+        };
+        let preview = match rendered {
             Ok(rendered) => json!({ "locale": locale, "html": rendered.html, "error": null }),
             Err(problem) => json!({ "locale": locale, "html": null, "error": problem.message }),
         };

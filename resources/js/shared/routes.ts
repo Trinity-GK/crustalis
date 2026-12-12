@@ -215,6 +215,11 @@ export const routes = {
     'newsletter.admin.audience_counts.store': { methods: ['POST'], uri: '/admin/newsletter/audience-count' },
     'newsletter.admin.audiences.destroy': { methods: ['DELETE'], uri: '/admin/newsletter/audiences/{saved_audience}' },
     'newsletter.admin.audiences.store': { methods: ['POST'], uri: '/admin/newsletter/audiences' },
+    'newsletter.admin.campaign_mjml.store': { methods: ['POST'], uri: '/admin/newsletter/campaign-mjml' },
+    'newsletter.admin.campaign_templates.store': {
+        methods: ['POST'],
+        uri: '/admin/newsletter/campaigns/{campaign}/template',
+    },
     'newsletter.admin.campaigns.create': { methods: ['GET'], uri: '/admin/newsletter/campaigns/create' },
     'newsletter.admin.campaigns.destroy': { methods: ['DELETE'], uri: '/admin/newsletter/campaigns/{campaign}' },
     'newsletter.admin.campaigns.edit': { methods: ['GET'], uri: '/admin/newsletter/campaigns/{campaign}/edit' },
