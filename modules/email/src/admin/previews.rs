@@ -56,7 +56,7 @@ pub async fn store(Valid(input): Valid<PreviewInput>) -> laravel::Result<Json<Pr
         };
     }
 
-    Ok(Json(match sending::render_source(&source, &subject, &values) {
+    Ok(Json(match sending::render_source(&source, &subject, &values).await? {
         Ok(rendered) => Preview {
             subject: rendered.subject,
             warnings: mjml::warnings(&mjml_source, &rendered.html),

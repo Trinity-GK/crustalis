@@ -11,9 +11,9 @@ use crate::EmailConfig;
 use crate::bounces::{self, Bounce, Severity};
 use crate::mjml::{self, Problem, Values};
 use crate::models::{Kind, Send, Suppression, Template, Tracking, Version};
-use crate::style;
 use crate::tracking::{self, Mark};
 use crate::unsubscribe::Link;
+use crate::{compiler, style};
 use cms_kernel::support::{i18n, mail_providers, sites};
 
 /// An email, rendered for one recipient.
@@ -29,29 +29,33 @@ pub async fn render(version: &Version, values: &Values) -> laravel::Result<Resul
     let style = style::current().await?;
     let source = mjml::apply_style(&mjml::with_preheader(&version.mjml, &version.preheader), &style);
     let subject = mjml::apply_style(&version.subject, &style);
-    Ok(render_source(&source, &subject, values))
+    render_source(&source, &subject, values).await
 }
 
 /// Renders `source`, a whole MJML document written for one email (a campaign in MJML), in the
 /// site's style.
 pub async fn render_mjml(source: &str, subject: &str, values: &Values) -> laravel::Result<Result<Rendered, Problem>> {
     let style = style::current().await?;
-    Ok(render_source(
+    render_source(
         &mjml::apply_style(source, &style),
         &mjml::apply_style(subject, &style),
         values,
-    ))
+    )
+    .await
 }
 
-/// Renders MJML that already has the style in it.
-pub fn render_source(source: &str, subject: &str, values: &Values) -> Result<Rendered, Problem> {
-    let compiled = mjml::compile(source)?;
+/// Renders MJML that already has the style in it, with the installation's compiler.
+pub async fn render_source(source: &str, subject: &str, values: &Values) -> laravel::Result<Result<Rendered, Problem>> {
+    let compiled = match compiler::compile(source).await? {
+        Ok(compiled) => compiled,
+        Err(problem) => return Ok(Err(problem)),
+    };
     let html = mjml::fill_html(&compiled, values);
-    Ok(Rendered {
+    Ok(Ok(Rendered {
         subject: mjml::fill_text(subject, values),
         text: plain_text(&html),
         html,
-    })
+    }))
 }
 
 /// The plain-text part mail apps fall back to, made from the HTML.

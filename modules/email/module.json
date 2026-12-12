@@ -22,7 +22,8 @@
         "email_bounce_settings",
         "email_webhook_secrets",
         "email_link_counts",
-        "email_events"
+        "email_events",
+        "email_compiler_settings"
     ],
     "guide": {
         "title": "Email templates",
