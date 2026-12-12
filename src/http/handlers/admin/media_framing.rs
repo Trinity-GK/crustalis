@@ -33,6 +33,8 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     laravel::abort_unless(user.can_do(Permission::MediaManage).await?, 403)?;
     laravel::abort_unless(media.is_image(), 404)?;
+    // Another site's file gives 404 before anything on disk changes.
+    crate::support::sites::ensure_library_writable(media.site_id)?;
 
     let focal = match (input.focal_x, input.focal_y) {
         (Some(x), Some(y)) if x.is_finite() && y.is_finite() => Some((x.clamp(0.0, 100.0), y.clamp(0.0, 100.0))),

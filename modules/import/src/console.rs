@@ -82,7 +82,7 @@ async fn import(
     }
 
     let total = plan.items.len();
-    let summary = importing::apply(&plan, fallback, move |done| {
+    let summary = importing::apply(&plan, None, fallback, move |done| {
         Box::pin(async move {
             if done % 50 == 0 || done == total {
                 tracing::info!("imported {done} of {total}");

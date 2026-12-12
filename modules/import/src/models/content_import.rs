@@ -2,12 +2,15 @@ use laravel::model::model;
 use laravel::time::Timestamp;
 use ts_rs::TS;
 
-/// One WordPress or Markdown import: summarised first (`pending`), then run from the queue.
-#[model]
+/// One WordPress or Markdown import: summarised first (`pending`), then run from the queue. It
+/// belongs to the site it was uploaded on.
+#[model(hooks)]
 #[derive(TS)]
 #[ts(export)]
 pub struct ContentImport {
     pub id: u64,
+    #[default]
+    pub site_id: u64,
     pub user_id: Option<u64>,
     pub kind: String,
     pub file_name: String,
@@ -26,6 +29,8 @@ pub struct ContentImport {
     #[ts(type = "string")]
     pub updated_at: Timestamp,
 }
+
+cms_kernel::site_owned!(ContentImport);
 
 impl ContentImport {
     pub fn is_running(&self) -> bool {

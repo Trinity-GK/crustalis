@@ -141,7 +141,14 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<PageFilters>
             .count()
             .await
     };
-    let awaiting_approval = async || PageChange::query().pluck(PageChange::page_id).await;
+    let awaiting_approval = async || {
+        let waiting = PageChange::query().pluck(PageChange::page_id).await?;
+        // Only this site's: the ids of other sites' pages aren't this list's business.
+        CmsPage::on_site()
+            .filter(CmsPage::id.is_in(waiting))
+            .pluck(CmsPage::id)
+            .await
+    };
 
     // The list follows other people's edits while it's open (see `ContentChanged`).
     Ok(inertia::render(

@@ -433,6 +433,8 @@ async fn site_13_a_site_can_keep_its_own_media(app: Application) -> laravel::Res
         .await
         .assert_not_found();
     assert!(own.fresh().await?.is_some());
+    // Refused before its files are touched.
+    assert!(laravel::storage::disk("public")?.exists(&own.path("thumb")).await?);
 
     Ok(())
 }

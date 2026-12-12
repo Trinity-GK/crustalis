@@ -337,3 +337,93 @@ async fn import_items_with_errors_stay_drafts_where_publishing_is_blocked(app: A
 
     Ok(())
 }
+
+/// Uploads `WORDPRESS` as `user` and runs it, as Admin → Import does.
+async fn import_as(app: &Application, user: &User) -> laravel::Result<ContentImport> {
+    app.post("/admin/imports")
+        .acting_as(user)
+        .attach("file", Attachment::from_data(std::fs::read(WORDPRESS)?, "export.xml"))
+        .await
+        .assert_redirect();
+    let import = ContentImport::query().order_by(ContentImport::id.desc()).first().await?.unwrap();
+    app.post(format!("/admin/imports/{}/run", import.id))
+        .acting_as(user)
+        .await
+        .assert_redirect();
+    let import = ContentImport::find(import.id).await?.unwrap();
+    app.job(RunImport { import: import.clone() }).await.assert_succeeded();
+
+    Ok(ContentImport::find(import.id).await?.unwrap())
+}
+
+/// Someone who may import but not publish brings content in as their own drafts, and leaves what
+/// an earlier import published as it is.
+#[laravel::test]
+async fn import_9_an_import_does_only_what_its_importer_may(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let _http = old_site();
+    let writer = app::testing::staff_with(&[
+        "admin.access",
+        "import.content",
+        "pages.view",
+        "pages.create",
+        "pages.edit",
+        "posts.view",
+        "posts.create",
+        "posts.edit",
+    ])
+    .await?;
+
+    import_as(&app, &writer).await?;
+    let pages = Page::query().get().await?;
+    assert_eq!(pages.len(), 4);
+    assert!(pages.iter().all(|page| page.status == PageStatus::Draft));
+    assert!(pages.iter().all(|page| page.author_id == Some(writer.id)));
+
+    // An admin's run of the same export publishes; the writer's next run leaves those alone.
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    import_as(&app, &admin).await?;
+    let published = Page::query().filter(Page::status.eq(PageStatus::Published)).count().await?;
+    assert!(published > 0);
+    let before: Vec<_> = Page::query().order_by(Page::id).get().await?.into_iter().map(|page| (page.id, page.updated_at)).collect();
+    let rerun = import_as(&app, &writer).await?;
+    let after: Vec<_> = Page::query().order_by(Page::id).get().await?.into_iter().map(|page| (page.id, page.updated_at)).collect();
+    assert_eq!(Page::query().filter(Page::status.eq(PageStatus::Published)).count().await?, published);
+    assert!(rerun.summary.unwrap_or_default().contains("you may not"));
+    assert_eq!(before, after, "what was published is left as it is");
+
+    Ok(())
+}
+
+/// An import belongs to the site it was uploaded on.
+#[laravel::test]
+async fn import_10_another_sites_imports_are_out_of_reach(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let shop = create!(app::models::Site { key: "shop", name: "Shop", hosts: r#"["shop.test"]"# }).await?;
+    let elsewhere = create!(ContentImport {
+        site_id: shop.id,
+        kind: "wordpress",
+        file_name: "theirs.xml",
+        path: "imports/theirs.xml",
+        status: "pending",
+        total: 1i32,
+    })
+    .await?;
+    let admin = User::factory().admin().with_two_factor().create().await?;
+
+    app.get(format!("/admin/imports/{}", elsewhere.id))
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+    app.post(format!("/admin/imports/{}/run", elsewhere.id))
+        .acting_as(&admin)
+        .await
+        .assert_not_found();
+    app.get("/admin/imports")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("imports", |imports: Vec<serde_json::Value>| imports.is_empty());
+
+    Ok(())
+}
