@@ -1,0 +1,18 @@
+{
+    "messages": {
+        "Added a rate limit on :path": ":path にリクエスト制限を追加しました",
+        "Changed the rate limit on :path": ":path のリクエスト制限を変更しました",
+        "Choose a minute, an hour or a day.": "1 分、1 時間、1 日のいずれかを選んでください。",
+        "Choose all requests, reading or sending.": "すべてのリクエスト、閲覧、送信のいずれかを選んでください。",
+        "Enter a number from 1 to 100,000.": "1 から 100,000 までの数を入力してください。",
+        "Enter a path on this site starting with /, ending in /* to cover everything under it.": "/ で始まるサイト内のパスを入力してください。配下すべてを対象にするには /* で終えます。",
+        "Manage rate limits": "リクエスト制限を管理",
+        "Rate limit added.": "リクエスト制限を追加しました。",
+        "Rate limit removed.": "リクエスト制限を削除しました。",
+        "Rate limit saved.": "リクエスト制限を保存しました。",
+        "Rate limits": "リクエスト制限",
+        "Removed the rate limit on :path": ":path のリクエスト制限を削除しました",
+        "The admin and the files pages load can't be limited here.": "管理画面と、ページが読み込むファイルはここでは制限できません。",
+        "This address already has a limit for these requests. Edit that one instead.": "このアドレスにはこのリクエストの制限がすでにあります。そちらを編集してください。"
+    }
+}

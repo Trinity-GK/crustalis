@@ -10,6 +10,7 @@ default-members = [
     "modules/examples",
     "modules/contact",
     "modules/forms",
+    "modules/email",
     "modules/newsletter",
     "modules/comments",
     "modules/csp_reports",
@@ -34,7 +35,7 @@ default-members = [
     "modules/magic_links",
     "modules/social_login",
     "modules/plugins",
-    "modules/email",
+    "modules/rate_limits",
 ]
 
 [workspace.package]
@@ -128,6 +129,7 @@ mimalloc.workspace = true
 cms-module-examples = { path = "modules/examples" }
 cms-module-contact = { path = "modules/contact" }
 cms-module-forms = { path = "modules/forms" }
+cms-module-email = { path = "modules/email" }
 cms-module-newsletter = { path = "modules/newsletter" }
 cms-module-comments = { path = "modules/comments" }
 cms-module-csp_reports = { path = "modules/csp_reports" }
@@ -152,7 +154,7 @@ cms-module-image_providers = { path = "modules/image_providers" }
 cms-module-magic_links = { path = "modules/magic_links" }
 cms-module-social_login = { path = "modules/social_login" }
 cms-module-plugins = { path = "modules/plugins" }
-cms-module-email = { path = "modules/email" }
+cms-module-rate_limits = { path = "modules/rate_limits" }
 # modules-end
 
 [dev-dependencies]

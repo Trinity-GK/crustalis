@@ -1569,6 +1569,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-rate_limits"
+version = "1.8.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-redirects"
 version = "1.8.0"
 dependencies = [
@@ -2079,6 +2092,7 @@ dependencies = [
  "cms-module-og_images",
  "cms-module-plugins",
  "cms-module-previews",
+ "cms-module-rate_limits",
  "cms-module-redirects",
  "cms-module-search",
  "cms-module-social_login",

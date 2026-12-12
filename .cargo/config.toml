@@ -10,3 +10,7 @@ build-dir = "{workspace-root}/target/build"
 TS_RS_EXPORT_DIR = { value = "resources/js/shared/generated", relative = true }
 # Ids and counts are far below 2^53, so plain numbers beat `bigint` on the frontend.
 TS_RS_LARGE_INT = "number"
+# Tests run each request inside the test's own future, so in a debug build every middleware layer
+# adds to the test thread's stack; 2 MB (the default) runs out once enough modules add theirs.
+# Server requests run as tasks of their own, and release builds use far smaller frames.
+RUST_MIN_STACK = "8388608"

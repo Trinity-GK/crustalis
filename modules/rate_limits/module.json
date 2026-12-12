@@ -1,0 +1,18 @@
+{
+    "name": "rate_limits",
+    "description": "Limits staff set on how often each visitor may ask for an address on the site, on top of the ones built in.",
+    "version": "1.0.0",
+    "cms": ">=1.8.0, <2.0.0",
+    "guide": {
+        "title": "Rate limits",
+        "path": "features/rate-limits.md"
+    },
+    "bundles": ["admin"],
+    "env": {
+        "RATE_LIMITS_ENABLED": {
+            "default": "true",
+            "description": "Apply the limits staff set under Admin → Settings → Rate limits, and serve that screen."
+        }
+    },
+    "tables": ["rate_limits"]
+}

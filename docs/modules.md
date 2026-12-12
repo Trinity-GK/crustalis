@@ -67,6 +67,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`og_images`](modules/og_images.md) | Link-preview images (og:image): a 1200×630 card for the site and every live page, drawn on the server. | [SEO](features/seo.md) |
 | [`plugins`](modules/plugins.md) | Plugins admins install from Admin → System → Plugins without rebuilding: settings, permissions, page blocks, sidebar links, translations and allowed origins, and sandboxed WebAssembly code (blocks, checks, routes, screens, events, email), from a signed package. | [Plugins](features/plugins.md) |
 | [`previews`](modules/previews.md) | Shareable links to a page's draft, lasting 1, 7 or 30 days. | [Preview links](features/previews.md) |
+| [`rate_limits`](modules/rate_limits.md) | Limits staff set on how often each visitor may ask for an address on the site, on top of the ones built in. | [Rate limits](features/rate-limits.md) |
 | [`redirects`](modules/redirects.md) | Redirects staff add by hand, and a log of the 404s they can turn into redirects. | [Redirects and the 404 log](features/redirects.md) |
 | [`search`](modules/search.md) | Site search at /search (the magnifier in the header) over live pages and posts, in the visitor's language. | [Search](features/search.md) |
 | [`social_login`](modules/social_login.md) | Signing in and signing up with Google, GitHub or Microsoft, offered on the site's and the admin's login pages. | [Social sign-in](features/social-sign-in.md) |

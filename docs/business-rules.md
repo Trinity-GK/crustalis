@@ -466,6 +466,19 @@ These come from the `plugins` module ([guide](features/plugins.md)); without it 
 - **PLUGIN-18** The countdown example emails staff once on the day a date comes, however often its daily run goes.
 - **PLUGIN-19** A call put off with data that names a person by token is in that person's data export, and is deleted with their account.
 - **PLUGIN-20** The auto-email example (`modules/plugins/examples/auto-email`) sends a template by the rules staff set on its screen: to the person an event is about at once, to staff after a delay (skipping a suppressed address, which the send log records), and to newsletter subscribers in a post's language when it goes live, once even if it went live twice; a rule for posts ignores pages. A rule waits at most 30 days, one switched off sends nothing, and the overview card counts the rules on and what was sent.
+- **PLUGIN-21** Each visitor may make 60 requests a minute to plugins' pages (`/plugins/<id>/…`), all plugins together, since each runs the plugin's code.
+
+## Rate limits
+
+These come from the `rate_limits` module; without it (or with `RATE_LIMITS_ENABLED=false`) only the limits built into the code apply ([the list](users-and-security.md#rate-limits)).
+
+- **RATE-1** Staff with `rate_limits.manage` set how many requests each visitor may make to an address a minute, an hour or a day. A signed-in person is counted on their own, and others by IP address; over the limit they get `429 Too Many Requests` with `Retry-After` until the period frees up. Adding, changing and removing limits is in the audit log.
+- **RATE-2** Only staff with `rate_limits.manage` (and the admin's usual guards) see or change the limits.
+- **RATE-3** A limit covers one address (`/contact`), an address and everything under it (`/blog/*`) or the whole site (`/*`), for all requests, reading (`GET`, `HEAD`) or sending (everything else). A request meets only the most specific limit that covers it: an exact address before a pattern, a longer pattern before a shorter one, one for its kind of request before one for all. Paths are matched without their query string or trailing slash, and limits belong to their site.
+- **RATE-4** A limit must be a path on the site, allow 1 to 100,000 requests a minute, hour or day, and be the only one for its address and kind of request. `/blog*` and `/blog/` are saved as `/blog/*` and `/blog`.
+- **RATE-5** No limit applies to the admin or to what pages need to load and stay connected (`/build`, `/storage`, `/img`, `/icons`, `/broadcasting`, `/up`, `/health`, `/sw.js`, `/favicon.ico`), and a limit can't be saved for only those.
+- **RATE-6** Changes apply at once on the server that saved them, and within 10 seconds on others. Changing a limit starts everyone's count for it afresh.
+- **RATE-7** With the module switched off, no limit applies and its screen isn't served.
 
 ## Examples
 

@@ -10,7 +10,7 @@ export const PRESETS = {
     },
     blog: {
         description:
-            'A blog: menus, search, consent for third-party scripts, comments, feeds, scheduling, preview links, analytics, redirects and importing from WordPress.',
+            'A blog: menus, search, consent for third-party scripts, comments, feeds, scheduling, preview links, analytics, redirects, rate limits and importing from WordPress.',
         modules: [
             'menus',
             'search',
@@ -27,13 +27,14 @@ export const PRESETS = {
             'analytics',
             'link_checker',
             'redirects',
+            'rate_limits',
             'import',
             'csp_reports',
         ],
     },
     site: {
         description:
-            'A company or marketing site: menus, search, consent for third-party scripts, forms, email templates, a newsletter, preview links, analytics and redirects.',
+            'A company or marketing site: menus, search, consent for third-party scripts, forms, email templates, a newsletter, preview links, analytics, redirects and rate limits.',
         modules: [
             'menus',
             'search',
@@ -52,6 +53,7 @@ export const PRESETS = {
             'analytics',
             'link_checker',
             'redirects',
+            'rate_limits',
             'csp_reports',
         ],
     },
