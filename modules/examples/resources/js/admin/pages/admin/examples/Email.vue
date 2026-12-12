@@ -106,9 +106,9 @@ sending::send(Outgoing {
             <p class="mb-1 font-medium">Bounces</p>
             <p class="text-sm text-muted">
                 <Link href="/admin/email/bounces" class="underline underline-offset-4">Admin → Email → Bounces</Link>
-                shows a webhook address and secret for the main mail provider and each backup, or takes an IMAP
-                mailbox for SMTP. A hard bounce or a
-                spam complaint suppresses the address; soft bounces do once they repeat. The tests in
+                shows a webhook address and secret for the main mail provider and each backup, or takes an IMAP mailbox
+                for SMTP. A hard bounce or a spam complaint suppresses the address; soft bounces do once they repeat.
+                The tests in
                 <code>modules/email/tests</code> post signed reports from each provider.
             </p>
         </UCard>
@@ -120,8 +120,9 @@ sending::send(Outgoing {
                 footer from Settings. Set <strong>Account emails</strong> there to <em>Editable</em> and
                 <Link href="/admin/email" class="underline underline-offset-4">Admin → Email</Link> lists
                 <code>core.reset-password</code> and the other account emails to rewrite. Remove
-                <code>{{ urlPlaceholder }}</code> and saving refuses; a version that can't be made sends the built-in email.
-                The kernel's mailer asks the module for these emails, so they still go out when the module is off.
+                <code>{{ urlPlaceholder }}</code> and saving refuses; a version that can't be made sends the built-in
+                email. The kernel's mailer asks the module for these emails, so they still go out when the module is
+                off.
             </p>
         </UCard>
 

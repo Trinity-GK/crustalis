@@ -124,7 +124,9 @@ function save(): void {
                         ? t(
                               'Email goes out over SMTP, which has no webhooks. Have bounce reports delivered to a mailbox, and the site reads it every 10 minutes over IMAP with TLS. Without one, bounces aren’t seen.',
                           )
-                        : t('Only needed for email sent over SMTP. Your providers report bounces through their webhooks.')
+                        : t(
+                              'Only needed for email sent over SMTP. Your providers report bounces through their webhooks.',
+                          )
                 }}
             </p>
             <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
