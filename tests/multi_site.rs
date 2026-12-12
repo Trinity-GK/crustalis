@@ -612,6 +612,7 @@ async fn site_21_a_role_on_one_site_reaches_no_further(app: Application) -> lara
         "roles.manage",
         "settings.manage",
         "system.manage",
+        "email.manage",
     ])
     .await?;
     // A customer everywhere, and the shop's manager.
@@ -653,6 +654,21 @@ async fn site_21_a_role_on_one_site_reaches_no_further(app: Application) -> lara
         .with_session(on_shop.clone())
         .await
         .assert_forbidden();
+    app.put("/admin/email/bounces")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .json(json!({ "mailbox_port": 993 }))
+        .await
+        .assert_forbidden();
+    // The sidebar leaves out what they can't open.
+    app.get("/admin/users")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .await
+        .assert_inertia()
+        .equals("auth.can.manageSettings", true)
+        .equals("auth.can.manageMailDelivery", false)
+        .equals("auth.can.manageSystem", false);
 
     // Someone's role everywhere is theirs on every site.
     app.post("/admin/users")
