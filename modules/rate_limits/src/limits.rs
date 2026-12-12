@@ -71,17 +71,18 @@ pub fn rule_for<'a>(rules: &'a [RateLimit], path: &str, method: &str) -> Option<
 pub async fn limit_requests(request: Request, next: Next) -> laravel::Result<Response> {
     let path = request_path(request.path()).to_owned();
     if !crate::enabled() || is_protected(&path) {
-        return Ok(next.run(request).await);
+        return Ok(Box::pin(next.run(request)).await);
     }
     let rules = rules().await?;
     let Some(rule) = rule_for(&rules, &path, request.method().as_str()) else {
-        return Ok(next.run(request).await);
+        return Ok(Box::pin(next.run(request)).await);
     };
 
     // Named after the rule and its limit: changing the limit starts everyone's count afresh, so
     // raising it lets in at once the visitors the old one held back.
-    Throttle::new(rule.limit())
-        .bucket(format!("rate-limit:{}:{}/{}", rule.id, rule.max_requests, rule.per))
-        .handle(request, next)
-        .await
+    let throttle =
+        Throttle::new(rule.limit()).bucket(format!("rate-limit:{}:{}/{}", rule.id, rule.max_requests, rule.per));
+    // Boxed, like the requests passed on above: this wraps every request, and the rest of the stack
+    // would otherwise sit on this one's.
+    Box::pin(throttle.handle(request, next)).await
 }
