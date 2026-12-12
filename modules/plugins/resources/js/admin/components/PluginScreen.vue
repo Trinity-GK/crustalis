@@ -51,7 +51,7 @@ defineProps<{ screen: PluginScreen; base: string }>();
                 <PluginScreenButton v-for="item in section.items" :key="item.action" :item="item" :base="base" />
             </div>
             <p v-else-if="section.type === 'link'" class="text-sm">
-                <span v-if="section.text" class="text-muted">{{ section.text }} </span>
+                <span v-if="section.text" class="me-1 text-muted">{{ section.text }}</span>
                 <Link :href="section.href" class="font-medium text-primary hover:underline">{{ section.label }}</Link>
             </p>
         </template>

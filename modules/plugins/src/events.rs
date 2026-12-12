@@ -17,11 +17,19 @@ use crate::registry;
 #[listener]
 pub async fn plugins_page_created(event: Event<Created<Page>>) {
     heard("page.created", &event.model).await;
+    if event.model.is_live() {
+        heard("page.went_live", &event.model).await;
+    }
 }
 
+/// Publishing by hand goes live here; a scheduled page goes live with `PageWentLive` when its time
+/// comes.
 #[listener]
 pub async fn plugins_page_updated(event: Event<Updated<Page>>) {
     heard("page.updated", &event.model).await;
+    if event.changes.has(Page::status) && event.model.is_live() {
+        heard("page.went_live", &event.model).await;
+    }
 }
 
 #[listener]
