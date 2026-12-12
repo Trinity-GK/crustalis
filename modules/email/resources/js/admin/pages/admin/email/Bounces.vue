@@ -5,12 +5,12 @@ import { formatDate, useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 
 // Server side: modules/email/src/admin/bounces.rs. For the whole installation, like the mail
-// provider; secrets are never sent back, so their fields start empty and empty keeps them.
+// providers: a webhook for the main provider and each backup that reports bounces. Secrets are
+// never sent back, so their fields start empty and empty keeps them.
 const props = defineProps<{
-    provider: string;
-    webhook: string | null;
+    webhooks: { provider: string; main: boolean; url: string; hasSecret: boolean }[];
+    usesSmtp: boolean;
     settings: {
-        hasSecret: boolean;
         mailboxHost: string;
         mailboxPort: number;
         mailboxUsername: string;
@@ -23,13 +23,35 @@ const props = defineProps<{
 const { t, locale } = useI18n();
 
 const form = useForm({
-    webhook_secret: '',
-    remove_secret: false,
+    webhook_secrets: Object.fromEntries(props.webhooks.map((webhook) => [webhook.provider, ''])) as Record<
+        string,
+        string
+    >,
+    remove_secrets: [] as string[],
     mailbox_host: props.settings.mailboxHost,
     mailbox_port: props.settings.mailboxPort,
     mailbox_username: props.settings.mailboxUsername,
     mailbox_password: '',
 });
+
+const names: Record<string, string> = {
+    resend: 'Resend',
+    postmark: 'Postmark',
+    mailgun: 'Mailgun',
+    sendgrid: 'SendGrid',
+    brevo: 'Brevo',
+};
+
+function removing(provider: string): boolean {
+    return form.remove_secrets.includes(provider);
+}
+
+function toggleRemoving(provider: string, on: boolean | 'indeterminate'): void {
+    form.remove_secrets = form.remove_secrets.filter((name) => name !== provider);
+    if (on === true) {
+        form.remove_secrets.push(provider);
+    }
+}
 
 // What each provider calls the secret, and where it's found.
 const secretHelp: Record<string, string> = {
@@ -45,7 +67,7 @@ const secretHelp: Record<string, string> = {
 function save(): void {
     form.put(route('email.admin.bounces.update'), {
         preserveScroll: true,
-        onSuccess: () => form.reset('webhook_secret', 'mailbox_password', 'remove_secret'),
+        onSuccess: () => form.reset('webhook_secrets', 'mailbox_password', 'remove_secrets'),
     });
 }
 </script>
@@ -62,24 +84,35 @@ function save(): void {
             }}
         </p>
 
-        <UCard v-if="webhook">
-            <p class="mb-1 font-medium">{{ t('Webhook') }}</p>
+        <UCard v-for="webhook in webhooks" :key="webhook.provider">
+            <p class="mb-1 font-medium">
+                {{
+                    webhook.main
+                        ? t('Webhook for :provider (main provider)', { provider: names[webhook.provider] })
+                        : t('Webhook for :provider (backup)', { provider: names[webhook.provider] })
+                }}
+            </p>
             <p class="mb-3 text-sm text-muted">{{ t('Add this address in your provider’s webhook settings:') }}</p>
-            <code class="mb-4 block overflow-x-auto rounded bg-elevated p-2 text-sm">{{ webhook }}</code>
-            <UFormField :label="t('Secret')" :help="t(secretHelp[provider] ?? '')" :error="form.errors.webhook_secret">
+            <code class="mb-4 block overflow-x-auto rounded bg-elevated p-2 text-sm">{{ webhook.url }}</code>
+            <UFormField
+                :label="t('Secret')"
+                :help="t(secretHelp[webhook.provider] ?? '')"
+                :error="form.errors.webhook_secrets"
+            >
                 <UInput
-                    v-model="form.webhook_secret"
+                    v-model="form.webhook_secrets[webhook.provider]"
                     type="password"
                     autocomplete="off"
-                    :placeholder="settings.hasSecret ? t('Saved; type to replace it') : ''"
+                    :placeholder="webhook.hasSecret ? t('Saved; type to replace it') : ''"
                     class="w-full"
                 />
             </UFormField>
             <UCheckbox
-                v-if="settings.hasSecret"
-                v-model="form.remove_secret"
+                v-if="webhook.hasSecret"
+                :model-value="removing(webhook.provider)"
                 :label="t('Remove the secret and stop accepting reports')"
                 class="mt-3"
+                @update:model-value="toggleRemoving(webhook.provider, $event)"
             />
         </UCard>
 
@@ -87,11 +120,11 @@ function save(): void {
             <p class="mb-1 font-medium">{{ t('Bounce mailbox') }}</p>
             <p class="mb-3 text-sm text-muted">
                 {{
-                    provider === 'smtp'
+                    usesSmtp
                         ? t(
                               'Email goes out over SMTP, which has no webhooks. Have bounce reports delivered to a mailbox, and the site reads it every 10 minutes over IMAP with TLS. Without one, bounces aren’t seen.',
                           )
-                        : t('Only needed for email sent over SMTP. Your provider reports bounces through the webhook.')
+                        : t('Only needed for email sent over SMTP. Your providers report bounces through their webhooks.')
                 }}
             </p>
             <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">

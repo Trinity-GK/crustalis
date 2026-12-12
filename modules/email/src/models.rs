@@ -296,13 +296,35 @@ impl Suppression {
     }
 }
 
-/// How bounces reach the installation, for every site: the mail provider's webhook secret, and an
-/// IMAP mailbox for delivery reports when email goes out over SMTP. One row, or none.
+/// The secret a mail provider's bounce webhook is checked with, one per provider name, for the
+/// whole installation: the main provider's and each backup's.
+#[model(table = "email_webhook_secrets")]
+pub struct WebhookSecret {
+    pub id: u64,
+    pub provider: String,
+    #[serde(skip)]
+    pub secret: laravel::crypt::Encrypted<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+impl WebhookSecret {
+    /// The saved secret for `provider`, if there is one.
+    pub async fn of(provider: &str) -> laravel::Result<Option<String>> {
+        Ok(WebhookSecret::query()
+            .filter(WebhookSecret::provider.eq(provider))
+            .first()
+            .await?
+            .map(|saved| saved.secret.as_ref().to_owned())
+            .filter(|secret| !secret.is_empty()))
+    }
+}
+
+/// The IMAP mailbox bounce reports are read from when email goes out over SMTP, for every site.
+/// One row, or none.
 #[model(table = "email_bounce_settings")]
 pub struct BounceSettings {
     pub id: u64,
-    #[serde(skip)]
-    pub webhook_secret: Option<laravel::crypt::Encrypted<String>>,
     #[default]
     pub mailbox_host: String,
     #[default]
@@ -320,13 +342,6 @@ pub struct BounceSettings {
 impl BounceSettings {
     pub async fn current() -> laravel::Result<Option<BounceSettings>> {
         BounceSettings::query().first().await
-    }
-
-    pub fn webhook_secret_text(&self) -> Option<String> {
-        self.webhook_secret
-            .as_ref()
-            .map(|secret| secret.as_ref().to_owned())
-            .filter(|secret| !secret.is_empty())
     }
 
     pub fn mailbox_password_text(&self) -> String {

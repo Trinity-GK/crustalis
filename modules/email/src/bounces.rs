@@ -2,8 +2,9 @@
 //! or the SMTP bounce mailbox (`mailbox`). A hard bounce or a complaint suppresses the address for
 //! all email; soft bounces do once there are as many in 30 days as the site's setting says.
 //!
-//! The mail provider is chosen for the whole installation, so a report may reach any site's host:
-//! it's recorded on the site of the email it's about.
+//! Mail providers are chosen for the whole installation, and each (the main one and every backup)
+//! has its own webhook secret, so a report may reach any site's host: it's recorded on the site of
+//! the email it's about.
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -13,7 +14,7 @@ use laravel::prelude::*;
 use serde_json::Value;
 use sha2::Sha256;
 
-use crate::models::{BounceSettings, Send, Suppression};
+use crate::models::{Send, Suppression, WebhookSecret};
 use crate::sending::{address_hash, message_id};
 use cms_kernel::support::sites;
 
@@ -345,10 +346,10 @@ pub fn parse(provider: &str, body: &[u8]) -> Vec<Bounce> {
 /// `POST /email/webhooks/{provider}`: a provider's report of bounces and complaints. Answers 404
 /// until the admin saves the provider's secret, and 401 to a request it didn't sign.
 pub async fn store(Params(provider): Params<String>, request: Request) -> laravel::Result<StatusCode> {
-    let secret = BounceSettings::current()
-        .await?
-        .and_then(|settings| settings.webhook_secret_text());
-    let (true, Some(secret)) = (PROVIDERS.contains(&provider.as_str()), secret) else {
+    if !PROVIDERS.contains(&provider.as_str()) {
+        return Ok(StatusCode::NOT_FOUND);
+    }
+    let Some(secret) = WebhookSecret::of(&provider).await? else {
         return Ok(StatusCode::NOT_FOUND);
     };
 

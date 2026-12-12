@@ -106,7 +106,8 @@ sending::send(Outgoing {
             <p class="mb-1 font-medium">Bounces</p>
             <p class="text-sm text-muted">
                 <Link href="/admin/email/bounces" class="underline underline-offset-4">Admin → Email → Bounces</Link>
-                shows the webhook address for the mail provider, or takes an IMAP mailbox for SMTP. A hard bounce or a
+                shows a webhook address and secret for the main mail provider and each backup, or takes an IMAP
+                mailbox for SMTP. A hard bounce or a
                 spam complaint suppresses the address; soft bounces do once they repeat. The tests in
                 <code>modules/email/tests</code> post signed reports from each provider.
             </p>

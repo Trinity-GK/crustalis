@@ -56,7 +56,7 @@ http.assert_sent(|request| request.url() == "https://api.postmarkapp.com/email")
 - Provider-specific options in code, such as Resend templates and topics, only work with the `.env` mailer.
 - A failed test email shows the provider's error, so you can fix the key or domain right away.
 - Which providers failed lately is kept in each process: a queue worker and the admin each find out for themselves, after one failed attempt.
-- Bounce webhooks are set up for one provider (Admin → Email → Bounces). Bounces of email a backup sent are reported only if that provider's webhook points here too, or the SMTP bounce mailbox gets them.
+- Each provider reports bounces through its own webhook, set up under Admin → Email → Bounces with the email module. A backup whose webhook isn't set up there doesn't report the bounces of the email it sent.
 
 ## See also
 

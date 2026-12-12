@@ -39,7 +39,7 @@
     "No addresses yet.": "アドレスはまだありません。",
     "No templates yet.": "テンプレートはまだありません。",
     "Nothing sent yet.": "まだ何も送信していません。",
-    "Only needed for email sent over SMTP. Your provider reports bounces through the webhook.": "SMTPで送信する場合のみ必要です。お使いのプロバイダはWebhookでバウンスを報告します。",
+    "Only needed for email sent over SMTP. Your providers report bounces through their webhooks.": "SMTPで送信する場合のみ必要です。お使いのプロバイダはそれぞれのWebhookでバウンスを報告します。",
     "Placeholders such as {{ name }} are filled in for each email; {{ style.button }} and the rest come from the email style.": "{{ name }} などのプレースホルダーはメールごとに埋められます。{{ style.button }} などはメールのスタイルから入ります。",
     "Preview text": "プレビューテキスト",
     "Queued": "送信待ち",
@@ -78,6 +78,7 @@
     "Until": "終了日",
     "Used in the preview and in tests.": "プレビューとテスト送信で使われます。",
     "Versions": "バージョン",
-    "Webhook": "Webhook",
+    "Webhook for :provider (backup)": ":provider のWebhook（バックアップ）",
+    "Webhook for :provider (main provider)": ":provider のWebhook（メインのプロバイダ）",
     "What changed": "変更内容"
 }

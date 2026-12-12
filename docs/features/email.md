@@ -69,9 +69,9 @@ Marketing email always has an unsubscribe link. When the sender passes no `unsub
 
 ### Bounces
 
-**Admin → Email → Bounces** sets up how bounces arrive. The mail provider is chosen once for the whole installation (Admin → Settings → Email delivery), so these settings are too. A bounce or complaint is recorded on the site of the email it's about.
+**Admin → Email → Bounces** sets up how bounces arrive. Mail providers are chosen once for the whole installation (Admin → Settings → Email delivery), so these settings are too. A bounce or complaint is recorded on the site of the email it's about.
 
-**With a provider** (Resend, Postmark, Mailgun, SendGrid or Brevo), the page shows the webhook address to add in the provider's settings, `/email/webhooks/<provider>`, and asks for the secret that proves a report came from the provider:
+**With a provider** (Resend, Postmark, Mailgun, SendGrid or Brevo), the page shows a webhook for the main provider and one for each backup provider: the address to add in that provider's settings, `/email/webhooks/<provider>`, and the secret that proves a report came from it. Set up every provider that may send, so bounces of email a backup sent are seen too. Two saved providers of the same kind (two Mailgun accounts, say) share one webhook and one secret.
 
 | Provider | Secret | Events to send |
 | --- | --- | --- |
@@ -81,9 +81,9 @@ Marketing email always has an unsubscribe link. When the sender passes no `unsub
 | SendGrid | The verification key of the signed Event Webhook | Bounced, Spam reports |
 | Brevo | A token you choose: add the webhook with it as a Bearer token | Hard bounce, Soft bounce, Spam |
 
-Until a secret is saved, the address answers 404; a report that isn't signed with it gets 401. Signed reports older than five minutes are refused, so a captured one can't be replayed. Secrets are stored encrypted and never shown again; leave the field empty to keep the saved one.
+Until a provider's secret is saved, its address answers 404; a report that isn't signed with it gets 401. Signed reports older than five minutes are refused, so a captured one can't be replayed. Secrets are stored encrypted and never shown again; leave the field empty to keep the saved one.
 
-**Over SMTP**, which has no webhooks, set up a **bounce mailbox**: an IMAP mailbox (over TLS, usually port 993) that receives the delivery reports mail servers send back, for example by making it the sender's Return-Path or forwarding bounces to it. Every 10 minutes `email:bounces` reads its unread messages, records the delivery reports (RFC 3464) and spam complaints (RFC 5965) in them, and marks them read. The page shows when it last checked and the last error. Without a mailbox, bounces over SMTP aren't seen.
+**Over SMTP** (the main provider or a backup, or the `.env` mailer), which has no webhooks, set up a **bounce mailbox**: an IMAP mailbox (over TLS, usually port 993) that receives the delivery reports mail servers send back, for example by making it the sender's Return-Path or forwarding bounces to it. Every 10 minutes `email:bounces` reads its unread messages, records the delivery reports (RFC 3464) and spam complaints (RFC 5965) in them, and marks them read. The page shows when it last checked and the last error. Without a mailbox, bounces over SMTP aren't seen.
 
 What a report does:
 
@@ -140,7 +140,7 @@ Under **Admin → Settings → Email** (permission `settings.manage`), per site:
 | `EMAIL_ENABLED` | `true` | Serve Admin → Email and send template email. `false` turns the module off |
 | `EMAIL_PER_MINUTE` | `60` | Template emails sent per minute for each site, shared by everything that sends through the module, so together they stay within the mail provider's limit |
 
-Remove the module with `npm run module:remove email`; its tables (`email_templates`, `email_template_versions`, `email_sends`, `email_suppressions`, `email_bounce_settings`, `email_link_counts`, `email_events`) stay. The newsletter module needs it.
+Remove the module with `npm run module:remove email`; its tables (`email_templates`, `email_template_versions`, `email_sends`, `email_suppressions`, `email_bounce_settings`, `email_webhook_secrets`, `email_link_counts`, `email_events`) stay. The newsletter module needs it.
 
 ## AI assistant tools
 
