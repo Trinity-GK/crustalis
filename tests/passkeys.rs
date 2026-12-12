@@ -199,12 +199,14 @@ async fn passkey_8_the_password_alone_adds_no_second_factor(app: Application) ->
         .with_session(with_password_only.clone())
         .await
         .assert_forbidden();
-    app.post("/settings/ai-assistants")
-        .acting_as(&editor)
-        .with_session(with_password_only)
-        .json(json!({ "name": "Mine", "expires_in_days": 30 }))
-        .await
-        .assert_forbidden();
+    if app::modules::is_installed("mcp") {
+        app.post("/settings/ai-assistants")
+            .acting_as(&editor)
+            .with_session(with_password_only)
+            .json(json!({ "name": "Mine", "expires_in_days": 30 }))
+            .await
+            .assert_forbidden();
+    }
 
     app.post("/settings/two-factor")
         .acting_as(&editor)
