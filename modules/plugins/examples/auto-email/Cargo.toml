@@ -1,0 +1,19 @@
+[package]
+name = "auto_email"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+cms-plugin = { path = "../../sdk" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+
+# A plugin is its own project, built for wasm32-unknown-unknown.
+[workspace]

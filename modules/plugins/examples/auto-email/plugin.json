@@ -1,0 +1,23 @@
+{
+    "id": "auto-email",
+    "name": "Automated email",
+    "version": "1.0.0",
+    "cms": ">=1.7.0, <2.0.0",
+    "description": "Sends a template email when something happens on the site, now or later: a thank-you to someone who wrote in, a note to staff when a form comes in, a welcome after sign-up, or the subscribers in a post's language when it goes live.",
+    "author": "CMS examples",
+    "code": {
+        "capabilities": ["records", "content", "people", "mail", "defer"],
+        "events": [
+            "contact.received",
+            "form.submitted",
+            "comment.approved",
+            "user.registered",
+            "user.verified",
+            "newsletter.confirmed",
+            "page.went_live"
+        ],
+        "mail": { "to": ["person", "staff", "audience"] },
+        "screens": [{ "path": "", "label": "Automated email", "icon": "i-lucide-mail" }],
+        "dashboard": {}
+    }
+}

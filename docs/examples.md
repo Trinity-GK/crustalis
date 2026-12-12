@@ -27,6 +27,8 @@ Server rendering and hydration, a server-set title and description (`head::merge
 
 [modules/plugins/examples/countdown](../modules/plugins/examples/countdown) is a plugin with code, in Rust with the `cms-plugin` SDK: a block that counts the days to a date, a check for countdowns whose date has passed, `/plugins/countdown/days?date=…`, a `days_until` AI tool, a daily run that keeps a record, and an admin screen of dates (a table, a form and remove buttons) whose next date shows as a card on the overview, and it counts the pages that went live through the `page.went_live` event. The tests build it to WebAssembly, pack, install and run every part ([how to build it](features/plugins.md#plugins-with-code)).
 
+[modules/plugins/examples/auto-email](../modules/plugins/examples/auto-email) is a plugin that sends one of the site's email templates when something happens, now or later: a thank-you to someone who wrote in, a note to staff an hour later, or a new post to the subscribers in its language. Its rules are kept in records and set up on its admin screen ([automated email](features/plugins.md#automated-email)).
+
 ## Removing them
 
 `npm run module:remove examples`, then delete `modules/examples` if you won't want it back. They store nothing outside the cache.
