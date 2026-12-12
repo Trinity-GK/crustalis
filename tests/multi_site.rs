@@ -599,6 +599,99 @@ async fn site_20_only_admins_manage_sites(app: Application) -> laravel::Result<(
     Ok(())
 }
 
+/// A role given for one site reaches only that site: not the mail provider, backups and roles
+/// every site shares, nor accounts with power on another site.
+#[laravel::test]
+async fn site_21_a_role_on_one_site_reaches_no_further(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    let everything = staff_with(&[
+        "admin.access",
+        "users.manage",
+        "roles.manage",
+        "settings.manage",
+        "system.manage",
+    ])
+    .await?;
+    // A customer everywhere, and the shop's manager.
+    let manager = User::factory().with_two_factor().create().await?;
+    create!(SiteRole {
+        site_id: shop.id,
+        user_id: manager.id,
+        role: &everything.role
+    })
+    .await?;
+    // A customer everywhere, and the main site's editor.
+    let main_editor = User::factory().with_two_factor().create().await?;
+    create!(SiteRole {
+        site_id: 1u64,
+        user_id: main_editor.id,
+        role: "editor"
+    })
+    .await?;
+    let customer = User::factory().create().await?;
+    let on_shop = json!({ "admin_site": shop.id, "auth": sudo()["auth"] });
+
+    app.get("/admin/users")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .await
+        .assert_ok();
+    app.get("/admin/settings/email")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .await
+        .assert_forbidden();
+    app.get("/admin/system")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .await
+        .assert_forbidden();
+    app.post("/admin/system/backups")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .await
+        .assert_forbidden();
+
+    // Someone's role everywhere is theirs on every site.
+    app.post("/admin/users")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .json(json!({ "name": "Sock", "email": "sock@example.test", "password": "A-long-Password-1", "password_confirmation": "A-long-Password-1", "role": everything.role }))
+        .await
+        .assert_invalid(&["role"]);
+    app.put(format!("/admin/users/{}", customer.id))
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .json(json!({ "name": customer.name, "email": customer.email, "role": everything.role, "suspended": false }))
+        .await
+        .assert_invalid(&["role"]);
+    // Their customers are theirs to look after; the main site's editor isn't.
+    app.put(format!("/admin/users/{}", customer.id))
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .json(json!({ "name": "Renamed", "email": customer.email, "role": "user", "suspended": false }))
+        .await
+        .assert_redirect();
+    app.put(format!("/admin/users/{}", main_editor.id))
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .json(json!({ "name": main_editor.name, "email": "taken@example.test", "role": "user", "suspended": false }))
+        .await
+        .assert_forbidden();
+
+    // Roles apply on every site.
+    let role = app::models::Role::first_where(app::models::Role::key.eq(&everything.role))
+        .await?
+        .unwrap();
+    app.delete(format!("/admin/roles/{}", role.id))
+        .acting_as(&manager)
+        .with_session(on_shop)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn site_18_a_site_offers_its_own_languages(app: Application) -> laravel::Result<()> {
     let mut shop = shop().await?;

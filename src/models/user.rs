@@ -64,6 +64,59 @@ impl User {
         Ok(permissions_for(self.role_here().await?).await?.contains(&permission))
     }
 
+    /// Whether they hold `permission` on every site. Things that reach the whole installation (its
+    /// mail provider, backups, plugins, accounts and roles, which apply everywhere) need this: a
+    /// role given for one site mustn't reach the others.
+    pub async fn can_do_everywhere(&self, permission: Permission) -> laravel::Result<bool> {
+        if self.is_admin() {
+            return Ok(true);
+        }
+
+        Ok(self.permissions_everywhere().await?.contains(&permission))
+    }
+
+    /// Every role they hold: their role everywhere (`users.role`) and each site's own.
+    pub async fn roles_anywhere(&self) -> laravel::Result<Vec<String>> {
+        let mut roles = vec![self.role.clone()];
+        let own = Box::pin(
+            SiteRole::query()
+                .filter(SiteRole::user_id.eq(self.id))
+                .pluck(SiteRole::role),
+        )
+        .await?;
+        for role in own {
+            if !roles.contains(&role) {
+                roles.push(role);
+            }
+        }
+
+        Ok(roles)
+    }
+
+    /// The permissions they hold on every site (admins: none listed, see [`is_admin`](Self::is_admin)).
+    pub async fn permissions_everywhere(&self) -> laravel::Result<BTreeSet<Permission>> {
+        let mut everywhere: Option<BTreeSet<Permission>> = None;
+        for role in self.roles_anywhere().await? {
+            let permissions = permissions_for(role).await?;
+            everywhere = Some(match everywhere {
+                Some(held) => held.intersection(&permissions).copied().collect(),
+                None => permissions.as_ref().clone(),
+            });
+        }
+
+        Ok(everywhere.unwrap_or_default())
+    }
+
+    /// The permissions they hold on at least one site.
+    pub async fn permissions_anywhere(&self) -> laravel::Result<BTreeSet<Permission>> {
+        let mut anywhere = BTreeSet::new();
+        for role in self.roles_anywhere().await? {
+            anywhere.extend(permissions_for(role).await?.iter().copied());
+        }
+
+        Ok(anywhere)
+    }
+
     /// Their role on the site the request is for (see [`role_on`](Self::role_on)).
     pub async fn role_here(&self) -> laravel::Result<String> {
         self.role_on(crate::support::sites::current_id()).await
@@ -103,7 +156,8 @@ impl User {
         self.can_do(Permission::AdminAccess).await
     }
 
-    /// Whether this user holds every permission `role_key` grants, so assigning it isn't an escalation.
+    /// Whether this user holds every permission `role_key` grants on every site, so making it
+    /// someone's role everywhere (`users.role`) isn't an escalation anywhere.
     pub async fn may_grant_role(&self, role_key: &str) -> laravel::Result<bool> {
         if self.is_admin() {
             return Ok(true);
@@ -113,7 +167,7 @@ impl User {
             return Ok(false);
         }
 
-        let mine = permissions_for(self.role_here().await?).await?;
+        let mine = self.permissions_everywhere().await?;
         let theirs = permissions_for(role_key.to_owned()).await?;
 
         Ok(theirs.is_subset(&mine))
@@ -149,8 +203,9 @@ impl User {
     }
 
     /// Whether this user may manage `other`'s account (their details, password, 2FA, suspension):
-    /// only with strictly more power, so two managers can't take over each other's accounts.
-    /// Admins outrank everyone, other admins included, so someone can always recover an account.
+    /// only with strictly more power here than `other` has on any site, so two managers can't take
+    /// over each other's accounts, nor one site's manager someone with power on another site. Admins
+    /// outrank everyone, other admins included, so someone can always recover an account.
     pub async fn outranks(&self, other: &User) -> laravel::Result<bool> {
         if self.is_admin() {
             return Ok(true);
@@ -160,19 +215,21 @@ impl User {
             return Ok(false);
         }
 
+        // An account is the same on every site, so what they can do on any site counts.
         let mine = permissions_for(self.role_here().await?).await?;
-        let theirs = permissions_for(other.role_here().await?).await?;
+        let theirs = other.permissions_anywhere().await?;
 
         Ok(theirs.is_subset(&mine) && theirs.len() < mine.len())
     }
 
-    /// Whether this user holds every one of `permissions` (admins hold them all).
+    /// Whether this user holds every one of `permissions` on every site (admins hold them all).
+    /// Roles apply on every site, so what a role may grant is measured by this.
     pub async fn holds_all(&self, permissions: &BTreeSet<Permission>) -> laravel::Result<bool> {
         if self.is_admin() {
             return Ok(true);
         }
 
-        let mine = permissions_for(self.role_here().await?).await?;
+        let mine = self.permissions_everywhere().await?;
 
         Ok(permissions.is_subset(&mine))
     }

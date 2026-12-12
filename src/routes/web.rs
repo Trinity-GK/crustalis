@@ -11,7 +11,10 @@ use crate::http::handlers::{
     password_resets, posts, profile, recovery_codes, registrations, seo, sessions, tags, two_factor,
     two_factor_challenges, two_factor_confirmations,
 };
-use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
+use crate::http::middleware::{
+    require_password, require_permission, require_permission_everywhere, require_staff_two_factor,
+    require_verified_email,
+};
 use crate::http::precognition::precognitive;
 use crate::models::Permission;
 
@@ -320,7 +323,9 @@ fn admin(route: &mut Router) {
                 .group(|route| {
                     route.get("/users", admin::users::index);
                     route.get("/users/create", admin::users::create);
-                    route.post("/users", admin::users::store).middleware(precognitive);
+                    route
+                        .post("/users", admin::users::store)
+                        .middleware((require_password, precognitive));
                     route.get("/users/{user}/edit", admin::users::edit);
                     route
                         .put("/users/{user}", admin::users::update)
@@ -362,6 +367,13 @@ fn admin(route: &mut Router) {
                     route.get("/settings", admin::settings::edit);
                     route.put("/settings", admin::settings::update).middleware(precognitive);
                     route.get("/settings/modules/{module}", admin::module_settings::edit);
+                    route.put("/settings/modules/{module}", admin::module_settings::update);
+                });
+
+            // One mail provider sends for every site, so it takes the permission on every site.
+            route
+                .middleware(require_permission_everywhere(Permission::SettingsManage))
+                .group(|route| {
                     route.get("/settings/email", admin::mail_settings::edit);
                     route
                         .put("/settings/email", admin::mail_settings::update)
@@ -384,7 +396,6 @@ fn admin(route: &mut Router) {
                     route
                         .post("/settings/email/test", admin::mail_tests::store)
                         .middleware((require_password, Throttle::per_minute(5).bucket("mail-test")));
-                    route.put("/settings/modules/{module}", admin::module_settings::update);
                 });
 
             route
@@ -402,8 +413,9 @@ fn admin(route: &mut Router) {
                 .put("/sites/{site}", admin::sites::update)
                 .middleware((require_password, precognitive));
 
+            // Failed jobs and backups are the whole installation's, every site's data included.
             route
-                .middleware(require_permission(Permission::SystemManage))
+                .middleware(require_permission_everywhere(Permission::SystemManage))
                 .group(|route| {
                     route.get("/system", admin::system::show);
                     route.get("/modules", admin::modules::index);

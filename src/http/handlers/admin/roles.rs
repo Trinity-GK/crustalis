@@ -154,7 +154,8 @@ pub async fn update(
     let permissions = grantable(&user, &input.permissions).await?;
     let old_key = role.key.clone();
 
-    // Users hold a role by its key, so a renamed role takes its users with it...
+    // Users hold a role by its key, everywhere and on each site, so a renamed role takes its users
+    // with it...
     let permissions = role.encode_keeping_unknown(&permissions);
     db::transaction(async |_| {
         update!(role {
@@ -166,10 +167,12 @@ pub async fn update(
         .await?;
 
         if old_key != input.key {
-            db::table("users")
-                .filter(db::col("role").eq(&old_key))
-                .update(db::values! { role: &input.key })
-                .await?;
+            for table in ["users", "site_roles"] {
+                db::table(table)
+                    .filter(db::col("role").eq(&old_key))
+                    .update(db::values! { role: &input.key })
+                    .await?;
+            }
         }
 
         Ok(())

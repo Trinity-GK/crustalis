@@ -29,7 +29,9 @@ use laravel::schedule::{self, Schedule};
 use serde_json::{Value, json};
 
 use cms_kernel::config::cms::AppRole;
-use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use cms_kernel::http::middleware::{
+    require_permission, require_permission_everywhere, require_staff_two_factor, require_verified_email,
+};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{BlockType, Card, Csp, Module, SectionFuture};
@@ -141,11 +143,11 @@ impl Module for Plugins {
                     route.get("/", admin::plugins::index);
                     route
                         .post("/", admin::plugins::store)
-                        .middleware(require_permission(INSTALL));
+                        .middleware(require_permission_everywhere(INSTALL));
                     route.get("/{plugin}", admin::plugins::show);
                     route
                         .delete("/{plugin}", admin::plugins::destroy)
-                        .middleware(require_permission(INSTALL));
+                        .middleware(require_permission_everywhere(INSTALL));
                     route.put("/{plugin}/site", admin::plugin_sites::update);
                     route.put("/{plugin}/mail-limits", admin::plugin_mail_limits::update);
                     route.get("/{plugin}/settings", admin::plugin_settings::edit);

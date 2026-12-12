@@ -1403,6 +1403,8 @@ async fn plugins_20_the_auto_email_example_sends_by_its_rules(app: Application) 
 /// Every request to a plugin's pages runs its code, so each visitor gets a limit there.
 #[laravel::test]
 async fn plugins_21_visitors_cant_run_plugin_pages_without_end(app: Application) {
+    // The limit frees a request every second; a slow run mustn't get one back.
+    app.freeze_time();
     for _ in 0..app::modules::plugins::PAGE_REQUESTS_PER_MINUTE {
         app.get("/plugins/nothing-here").await.assert_header_missing("retry-after");
     }
