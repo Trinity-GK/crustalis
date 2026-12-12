@@ -113,6 +113,19 @@ sending::send(Outgoing {
             </p>
         </UCard>
 
+        <UCard>
+            <p class="mb-1 font-medium">The MJML compiler</p>
+            <p class="text-sm text-muted">
+                Templates compile on the server with <code>mrml</code>. For a component it doesn't support,
+                <Link href="/admin/email/compiler" class="underline underline-offset-4"
+                    >Admin → Email → MJML compiler</Link
+                >
+                switches to the official MJML API with an application id and secret. What it compiles is cached, so a
+                campaign calls it once; <code>modules/email/src/compiler.rs</code> falls back to the built-in compiler
+                when the API doesn't answer.
+            </p>
+        </UCard>
+
         <UCard class="md:col-span-2">
             <p class="mb-1 font-medium">Account emails in the site's style</p>
             <p class="text-sm text-muted">

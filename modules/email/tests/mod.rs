@@ -3,10 +3,11 @@
 
 use app::models::User;
 use app::modules::email::mjml::Values;
-use app::modules::email::models::{Send, Suppression, Template, Version, WebhookSecret};
+use app::modules::email::models::{CompilerSettings, Send, Suppression, Template, Version, WebhookSecret};
 use app::modules::email::sending::{self, DeliverEmail, Outgoing, address_hash};
 use app::testing::{set_module_setting, staff_with, sudo, with_module};
 use base64::Engine as _;
+use laravel::http::client;
 use laravel::model::update;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -841,4 +842,77 @@ async fn email_8_the_module_can_be_switched_off(app: Application) {
 
 fn email_off() -> Application {
     with_module("email", false).create()
+}
+
+/// With the MJML API chosen, the API compiles templates: its errors refuse a save, its HTML is
+/// what's sent (once per source, then from the cache), and when it can't be reached the built-in
+/// compiler takes over. Saving the choice checks the id and secret with the API.
+#[laravel::test]
+async fn email_22_the_mjml_api_can_compile_instead(app: Application) -> laravel::Result<()> {
+    let manager = manager().await?;
+    let choose = |secret: &str| {
+        app.put("/admin/email/compiler")
+            .acting_as(&manager)
+            .json(json!({ "compiler": "api", "api_app_id": "app-1", "api_secret": secret }))
+    };
+
+    let refusing = client::fake().with("api.mjml.io/*", 401);
+    choose("wrong").await.assert_invalid(&["api_secret"]);
+    refusing.assert_sent_count(1);
+
+    let api = client::fake().with(
+        "api.mjml.io/*",
+        client::sequence()
+            .push(json!({ "html": "<html><body></body></html>", "errors": [] }))
+            .push(json!({ "html": "", "errors": [{ "line": 3, "message": "mj-foo is not a component" }] }))
+            .push(json!({ "html": "<html><body><p>From the API, {{ name }}</p></body></html>", "errors": [] })),
+    );
+    choose("right").await.assert_redirect();
+    let saved = CompilerSettings::current().await?.expect("saved");
+    assert_eq!(saved.api(), Some(("app-1".to_owned(), "right".to_owned())));
+    app.assert_database_has("audit_logs", json!({ "event": "email.compiler_updated" })).await;
+    app.get("/admin/email/compiler")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("settings.hasSecret", true)
+        .missing("settings.apiSecret");
+
+    let editor = editor().await?;
+    app.post("/admin/email/templates")
+        .acting_as(&editor)
+        .json(json!({
+            "key": "welcome", "name": "Welcome", "kind": "transactional", "locale": "en",
+            "subject": "Hi", "mjml": MJML,
+        }))
+        .await
+        .assert_invalid(&["mjml"]);
+
+    let queue = queue::fake();
+    template("receipt", "transactional").await?;
+    sending::send(to_ada("receipt", "core")).await?;
+    sending::send(to_ada("receipt", "core")).await?;
+    let sent = queue.pushed::<DeliverEmail>();
+    assert!(sent[0].job().html.contains("From the API, Ada"));
+    assert!(sent[1].job().html.contains("From the API, Ada"));
+    api.assert_sent_count(3);
+
+    let unreachable = client::fake().with("api.mjml.io/*", client::failed_connection());
+    let other = create!(Version {
+        template_id: Template::first_where(Template::key.eq("receipt")).await?.expect("made").id,
+        locale: "en",
+        subject: "Hi again",
+        preheader: "",
+        mjml: MJML.replace("Hello", "Hello again"),
+        note: "",
+        created_by: None::<u64>,
+    })
+    .await?;
+    assert!(other.id > 0);
+    sending::send(to_ada("receipt", "core")).await?;
+    let fallback = queue.pushed::<DeliverEmail>();
+    assert!(fallback[2].job().html.contains("Hello again Ada"), "the built-in compiler took over");
+    unreachable.assert_sent_count(1);
+
+    Ok(())
 }

@@ -136,6 +136,8 @@ export const routes = {
     'email_verifications.store': { methods: ['POST'], uri: '/verify-email' },
     'email.admin.bounces.edit': { methods: ['GET'], uri: '/admin/email/bounces' },
     'email.admin.bounces.update': { methods: ['PUT'], uri: '/admin/email/bounces' },
+    'email.admin.compiler.edit': { methods: ['GET'], uri: '/admin/email/compiler' },
+    'email.admin.compiler.update': { methods: ['PUT'], uri: '/admin/email/compiler' },
     'email.admin.previews.store': { methods: ['POST'], uri: '/admin/email/previews' },
     'email.admin.restorations.store': { methods: ['POST'], uri: '/admin/email/templates/{template}/restorations' },
     'email.admin.sends.index': { methods: ['GET'], uri: '/admin/email/sends' },

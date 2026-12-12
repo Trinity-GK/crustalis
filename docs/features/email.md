@@ -91,6 +91,13 @@ What a report does:
 - A **soft bounce** (a full mailbox, a server that's down) is counted. Once an address has as many as **Soft bounces before an address is suppressed** (3 by default) in 30 days, it's suppressed for all email.
 - The email it's about, matched by the provider's message id, shows **Bounced**, **Soft bounce** or **Marked as spam** in the sending log.
 
+### The MJML compiler
+
+**Admin → Email → MJML compiler** (staff with `email.manage`; for every site) chooses what turns MJML into HTML:
+
+- **Built-in** (the default): [`mrml`](https://crates.io/crates/mrml), on the server. It covers the components people use; a template with one it doesn't support is refused when it's saved.
+- **The MJML API**: the [official service](https://mjml.io/api), which supports every MJML component. Enter the **Application id** and **Secret key** from your account there; saving checks them with the service, and the secret is stored encrypted. The MJML of templates and campaigns is then sent to `api.mjml.io` when it's saved, previewed or first sent. The compiled HTML is cached for 30 days by the source's hash (placeholders are filled in afterwards), so a campaign compiles once, not once per person. If the service doesn't answer (a timeout, a server error), the built-in compiler is used and the reason is logged.
+
 ### The sending log
 
 **Admin → Email → Sending log** lists every email sent through a template, newest first: when, the template, the account it went to (if it went to one), what sent it, and its status (**Queued**, **Sent**, **Failed**, **Suppressed**, **Bounced**, **Soft bounce**, **Marked as spam**), with the error for failures. Filter by source, status and dates. Above it, the last 7 days: emails sent, and the share that bounced or was marked as spam. Mail providers start to act at around 5% bounces or 0.3% complaints. The admin overview shows the same week for staff with `email.manage`.
@@ -183,11 +190,11 @@ Marketing email can't go out while the site has no postal address: `send` return
 
 Marketing email carries an `unsubscribe_url`: the sender's own (the newsletter has one), or the module's page. It goes in the `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribing (RFC 8058). `source` decides what "Only emails like this one" stops, so give each sender its own (`newsletter`, `plugin:<id>`).
 
-MJML is compiled by [`mrml`](https://crates.io/crates/mrml), a Rust implementation of MJML 4, without loading `mj-include` files. It covers the components people use; one it doesn't support is refused with an error saying so. The examples module's **Email templates** demo (Admin → Examples) points at each part.
+MJML is compiled by `compiler::compile`, with the installation's compiler: [`mrml`](https://crates.io/crates/mrml), a Rust implementation of MJML 4, without loading `mj-include` files, or the MJML API ([above](#the-mjml-compiler)). `mjml::compile` is always `mrml`. `sending::render_source` is async and goes through `compiler::compile`. The examples module's **Email templates** demo (Admin → Examples) points at each part.
 
 Account emails reach the module through the kernel's mailer, not through `sending::send`. Each of the kernel's account emails (`src/mail.rs`) carries its key and wording in a private header (`cms_kernel::support::core_mail`). The `cms` mailer reads it, asks the switched-on modules through `Module::restyle_mail`, sends the first answer or the built-in email, and removes the header before any provider sees it. So the kernel sends account email the same way with or without this module.
 
-Code: [modules/email/src/sending.rs](../../modules/email/src/sending.rs), [account_mail.rs](../../modules/email/src/account_mail.rs), [tracking.rs](../../modules/email/src/tracking.rs), [mjml.rs](../../modules/email/src/mjml.rs), [style.rs](../../modules/email/src/style.rs), [starters.rs](../../modules/email/src/starters.rs), [unsubscribe.rs](../../modules/email/src/unsubscribe.rs), [bounces.rs](../../modules/email/src/bounces.rs) (webhooks), [mailbox.rs](../../modules/email/src/mailbox.rs) (the bounce mailbox), [admin/](../../modules/email/src/admin).
+Code: [modules/email/src/sending.rs](../../modules/email/src/sending.rs), [account_mail.rs](../../modules/email/src/account_mail.rs), [tracking.rs](../../modules/email/src/tracking.rs), [mjml.rs](../../modules/email/src/mjml.rs), [compiler.rs](../../modules/email/src/compiler.rs), [style.rs](../../modules/email/src/style.rs), [starters.rs](../../modules/email/src/starters.rs), [unsubscribe.rs](../../modules/email/src/unsubscribe.rs), [bounces.rs](../../modules/email/src/bounces.rs) (webhooks), [mailbox.rs](../../modules/email/src/mailbox.rs) (the bounce mailbox), [admin/](../../modules/email/src/admin).
 
 ## Limits
 

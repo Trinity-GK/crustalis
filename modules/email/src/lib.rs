@@ -15,6 +15,7 @@
 pub mod account_mail;
 pub mod admin;
 pub mod bounces;
+pub mod compiler;
 pub mod mailbox;
 pub mod mjml;
 pub mod models;
@@ -187,6 +188,10 @@ impl Module for Email {
                     route.delete("/suppressions/{suppression}", admin::suppressions::destroy);
                     route.get("/bounces", admin::bounces::edit);
                     route.put("/bounces", admin::bounces::update);
+                    route.get("/compiler", admin::compiler::edit);
+                    route
+                        .put("/compiler", admin::compiler::update)
+                        .middleware(Throttle::per_minute(10).bucket("email-compiler"));
                 });
             route
                 .prefix("/admin/email")

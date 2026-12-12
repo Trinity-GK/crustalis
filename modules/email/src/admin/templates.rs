@@ -347,7 +347,7 @@ async fn check(input: &TemplateInput, key: &str) -> laravel::Result<()> {
         &mjml::with_preheader(&input.mjml, input.preheader.as_deref().unwrap_or_default()),
         &style,
     );
-    if let Err(problem) = mjml::compile(&source) {
+    if let Err(problem) = crate::compiler::compile(&source).await? {
         match problem.line {
             Some(line) => invalid!(mjml => format!("Line {line}: {}", problem.message)),
             None => invalid!(mjml => problem.message),
