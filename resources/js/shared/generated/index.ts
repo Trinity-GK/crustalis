@@ -102,6 +102,7 @@ export type * from './Plugin';
 export type * from './PluginBlock';
 export type * from './PluginCode';
 export type * from './PluginLabelled';
+export type * from './PluginMailSummary';
 export type * from './PluginScreen';
 export type * from './PluginScreenAction';
 export type * from './PluginScreenChoice';

@@ -12,6 +12,10 @@ const form = useForm<Record<string, string | number | boolean | null>>(
     Object.fromEntries(props.fields.map((field) => [field.key, field.value ?? (field.kind === 'toggle' ? false : '')])),
 );
 
+function inputType(kind: string): string {
+    return { number: 'number', date: 'date', datetime: 'datetime-local' }[kind] ?? 'text';
+}
+
 function send(): void {
     form.post(props.base + props.action, { preserveScroll: true, onSuccess: () => form.reset() });
 }
@@ -35,12 +39,7 @@ function send(): void {
                 :items="field.options.map((option) => ({ label: option.label, value: option.value }))"
                 class="w-full"
             />
-            <UInput
-                v-else
-                v-model="form[field.key] as string"
-                :type="field.kind === 'number' ? 'number' : field.kind === 'date' ? 'date' : 'text'"
-                class="w-full"
-            />
+            <UInput v-else v-model="form[field.key] as string" :type="inputType(field.kind)" class="w-full" />
         </UFormField>
         <UButton type="submit" :label="submit" :loading="form.processing" />
         <p v-if="form.hasErrors && !fields.some((field) => form.errors[field.key])" class="text-sm text-error">

@@ -1,6 +1,7 @@
 /// The interface between the CMS and a plugin's WebAssembly code. A plugin built for 1.0.0 keeps
-/// working in every 1.x CMS: later versions only add to it.
-package cms:plugin@1.0.0;
+/// working in every 1.x CMS: later versions only add to it. 1.1.0 (CMS 1.8) adds `send-mail`,
+/// `list-templates`, `list-audiences` and `defer`.
+package cms:plugin@1.1.0;
 
 /// What the CMS gives a plugin. Records, `fetch`, reading content and writing it each need a
 /// capability the plugin asks for in `plugin.json` and the admin approves at install; without it
@@ -136,6 +137,52 @@ interface host {
     /// page wait for a publisher's approval, even when the person could publish them; live posts
     /// and entries can't be changed. Refused while someone else is editing it.
     update-draft: func(id: u64, draft: page-draft) -> result<saved, string>;
+
+    /// Who an email goes to. The plugin declares the kinds it uses in `plugin.json`
+    /// (`"mail": { "to": [...] }`) and the admin approves them.
+    variant recipient {
+        /// A user of this site, by id.
+        user(u64),
+        /// Every staff member with this permission on this site.
+        staff(string),
+        /// A person an event named: the opaque token from the event's data.
+        person(string),
+        /// The address in one of the plugin's own settings, as an admin typed it.
+        setting(string),
+        /// A named audience from `list-audiences`, such as `newsletter` or `newsletter:ja`
+        /// (marketing templates only).
+        audience(string),
+        /// Any address: only with the `mail-anyone` capability, and transactional templates only.
+        address(string),
+    }
+
+    record mail {
+        to: recipient,
+        /// The key of a template in the email module.
+        template: string,
+        /// Values for its variables, as a JSON object.
+        data: string,
+        /// The recipient's language, such as an event's `locale`; none uses the site's default.
+        /// An audience's subscribers each get their own.
+        locale: option<string>,
+        /// Sends with the same key go once per recipient, within 30 days.
+        once: option<string>,
+    }
+
+    /// Queues a template email (capability `mail`) and returns the send's id. Refused while a
+    /// block renders or a check runs and in the plugin's own routes, over the plugin's limits, to a
+    /// recipient kind it didn't declare, and a marketing template to anyone but an audience (or a
+    /// transactional one to an audience). The suppression list applies to every send.
+    send-mail: func(mail: mail) -> result<u64, string>;
+    /// The site's email templates, as key and name (capability `mail`).
+    list-templates: func() -> result<list<tuple<string, string>>, string>;
+    /// The audiences it may send marketing email to, as key, label and size (capability `mail`).
+    list-audiences: func() -> result<list<tuple<string, string, u32>>, string>;
+
+    /// Calls the plugin's `on-event` again with the name `later.<name>` and `data`, after `seconds`
+    /// (at most 30 days), on this site (capability `defer`). At most 10,000 wait per plugin and
+    /// site; they're dropped when the plugin is switched off or removed.
+    defer: func(seconds: u32, name: string, data: string) -> result<_, string>;
 }
 
 interface types {

@@ -48,6 +48,6 @@ What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `confi
 
 ## Data
 
-Tables: `plugins`, `plugin_sites`, `plugin_codes`, `plugin_records`. They stay when the module is removed, since migrations only go forward.
+Tables: `plugins`, `plugin_sites`, `plugin_codes`, `plugin_records`, `plugin_people`, `plugin_mails`, `plugin_deferred`. They stay when the module is removed, since migrations only go forward.
 
 Translations: `ja`.

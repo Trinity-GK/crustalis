@@ -73,6 +73,6 @@ pub async fn prune() -> laravel::Result<u64> {
         .await
 }
 
-fn address_hash(address: &str) -> String {
+pub(crate) fn address_hash(address: &str) -> String {
     hex(&Sha256::digest(address.trim().to_lowercase().as_bytes()))
 }

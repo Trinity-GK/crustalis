@@ -1159,3 +1159,55 @@ async fn newsletter_confirming_and_unsubscribing_are_announced_for_plugins(app: 
     }
     Ok(())
 }
+
+/// Other code, such as plugins, may send a marketing template to the newsletter's audiences: each
+/// confirmed subscriber in it gets it in their language, with their own unsubscribe link.
+#[laravel::test]
+async fn newsletter_audiences_take_template_email_from_other_modules(app: Application) -> laravel::Result<()> {
+    use app::modules::newsletter::audiences::SendToAudience;
+    use app::support::template_mail::{self, TemplateMail, To};
+
+    ready_to_send().await?;
+    let ada = create!(Subscriber::factory() { email: "ada@example.com", locale: "en" }).await?;
+    create!(Subscriber::factory() { email: "grace@example.com", locale: "ja" }).await?;
+    create!(Subscriber::factory() { email: "pending@example.com", status: "pending" }).await?;
+
+    let audiences = template_mail::audiences().await?;
+    let size = |key: &str| audiences.iter().find(|audience| audience.key == key).map(|audience| audience.size);
+    assert_eq!((size("newsletter"), size("newsletter:en")), (Some(2), Some(1)));
+    let templates = template_mail::templates().await?;
+    assert!(templates.iter().any(|template| template.key == "newsletter" && template.marketing));
+    assert!(!templates.iter().any(|template| template.key.starts_with("core.")));
+
+    let queue = queue::fake();
+    let mail = TemplateMail {
+        to: To::Audience("newsletter:en".into()),
+        template: "newsletter".into(),
+        data: json!({ "content": "Hello" }),
+        locale: None,
+        source: "plugin:test".into(),
+    };
+    assert_eq!(template_mail::send(&mail).await?, Some(1));
+    let job = queue.pushed::<SendToAudience>()[0].job().audience.clone();
+    assert_eq!(job, "newsletter:en");
+    app.job(SendToAudience {
+        site_id: ada.site_id,
+        audience: job,
+        template: "newsletter".into(),
+        data: json!({ "content": "Hello" }).to_string(),
+        source: "plugin:test".into(),
+        reference: "plugin:test:1".into(),
+        after: 0,
+    })
+    .await
+    .assert_succeeded();
+    let sent = deliveries(&queue);
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].to, "ada@example.com");
+    assert!(sent[0].unsubscribe_url.as_deref().unwrap_or_default().contains(&ada.token));
+    assert_eq!(
+        template_mail::send(&TemplateMail { to: To::Audience("newsletter:xx".into()), ..mail }).await?,
+        None
+    );
+    Ok(())
+}

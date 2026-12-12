@@ -53,5 +53,22 @@
     "When someone confirms their email address": "メールアドレスが確認されたとき",
     "When someone confirms their newsletter subscription": "ニュースレターの購読が確認されたとき",
     "When someone unsubscribes from the newsletter": "ニュースレターの購読が解除されたとき",
-    "Hears events about people, with their names and what they sent, but never their address": "人に関するイベント（名前や送信内容を含み、メールアドレスは含まない）を受け取る"
+    "Hears events about people, with their names and what they sent, but never their address": "人に関するイベント（名前や送信内容を含み、メールアドレスは含まない）を受け取る",
+    "Users of this site, by account": "このサイトのユーザー（アカウント指定）",
+    "Staff, by permission": "権限を持つスタッフ",
+    "People an event was about, such as someone who wrote in": "イベントの対象者（問い合わせをした人など）",
+    "An address an admin types into its settings": "管理者が設定に入力したアドレス",
+    "Newsletter audiences (marketing templates only)": "ニュースレターの配信先（マーケティング用テンプレートのみ）",
+    "Any address it chooses (transactional templates only)": "プラグインが選んだ任意のアドレス（トランザクション用テンプレートのみ）",
+    "Sends email from the site's templates": "サイトのテンプレートでメールを送信する",
+    "Sends email to any address it chooses": "任意のアドレスにメールを送信する",
+    "Runs again later, up to 30 days ahead": "最大 30 日後に再度実行する",
+    "May send email": "メールを送信できます",
+    "From the site's email templates, through the suppression list and the send log. No one gets more than :count a day from it.": "サイトのメールテンプレートを使い、配信停止リストと送信ログを通して送信します。1 人が受け取るのは 1 日 :count 通までです。",
+    "To": "宛先",
+    "In the last day": "過去 24 時間",
+    ":sent sent, :refused refused": "送信 :sent 件、拒否 :refused 件",
+    "Emails an hour": "1 時間あたりのメール数",
+    "Emails a day": "1 日あたりのメール数",
+    "Save limits": "上限を保存"
 }

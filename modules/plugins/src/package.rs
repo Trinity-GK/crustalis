@@ -95,7 +95,21 @@ pub struct CodeDef {
     /// Whether it shows a section under live pages on the site.
     #[serde(default)]
     pub section: bool,
+    /// Who it may email, with the `mail` capability.
+    #[serde(default)]
+    pub mail: Option<MailDef>,
 }
+
+/// The recipients a plugin's email may go to, from [`RECIPIENTS`].
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MailDef {
+    #[serde(default)]
+    pub to: Vec<String>,
+}
+
+/// The kinds of recipient a plugin may declare. `address` needs `mail-anyone`.
+pub const RECIPIENTS: &[&str] = &["user", "staff", "person", "setting", "audience", "address"];
 
 /// One of a plugin's admin screens: everything under its path, unless a longer one claims it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -168,7 +182,16 @@ pub fn event_capability(event: &str) -> Option<&'static str> {
 }
 
 /// The capabilities a plugin's code may ask for.
-pub const CAPABILITIES: &[&str] = &["records", "content", "people", "http", "write"];
+pub const CAPABILITIES: &[&str] = &[
+    "records",
+    "content",
+    "people",
+    "http",
+    "write",
+    "mail",
+    "mail-anyone",
+    "defer",
+];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -703,6 +726,25 @@ fn check_code(manifest: &Manifest, code: &CodeDef) -> Result<(), String> {
                 tool.name
             ));
         }
+    }
+
+    let asks = |capability: &str| code.capabilities.iter().any(|own| own == capability);
+    let to = code.mail.as_ref().map(|mail| mail.to.as_slice()).unwrap_or_default();
+    if asks("mail") == to.is_empty() {
+        return Err("The mail capability needs \"mail\": { \"to\": [...] }, the recipients it may email, and recipients need the mail capability.".into());
+    }
+    for (index, kind) in to.iter().enumerate() {
+        if !RECIPIENTS.contains(&kind.as_str()) || to[..index].contains(kind) {
+            return Err(format!(
+                "\"{kind}\" isn't a kind of recipient: use {}.",
+                RECIPIENTS.join(", ")
+            ));
+        }
+    }
+    if asks("mail-anyone") != to.iter().any(|kind| kind == "address") {
+        return Err(
+            "Emailing any address needs both the mail-anyone capability and \"address\" among the recipients.".into(),
+        );
     }
 
     for (index, event) in code.events.iter().enumerate() {

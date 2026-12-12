@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
-import type { PluginSummary, SettingField } from '@/shared/types';
+import type { PluginMailSummary, PluginSummary, SettingField } from '@/shared/types';
 
 // What a plugin adds, to review before switching it on. Server side: modules/plugins/src/admin/plugins.rs.
 const props = defineProps<{
@@ -10,9 +10,28 @@ const props = defineProps<{
     settingFields: SettingField[];
     pageFields: SettingField[];
     canInstall: boolean;
+    mail: PluginMailSummary | null;
 }>();
 
 const { t } = useI18n();
+
+const limits = useForm({ per_hour: props.mail?.perHour ?? 200, per_day: props.mail?.perDay ?? 1000 });
+
+function saveLimits(): void {
+    limits.put(`/admin/plugins/${props.plugin.id}/mail-limits`, { preserveScroll: true });
+}
+
+function recipientLabel(kind: string): string {
+    const labels: Record<string, string> = {
+        user: t('Users of this site, by account'),
+        staff: t('Staff, by permission'),
+        person: t('People an event was about, such as someone who wrote in'),
+        setting: t('An address an admin types into its settings'),
+        audience: t('Newsletter audiences (marketing templates only)'),
+        address: t('Any address it chooses (transactional templates only)'),
+    };
+    return labels[kind] ?? kind;
+}
 
 function switchTo(enabled: boolean): void {
     router.put(`/admin/plugins/${props.plugin.id}/site`, { enabled }, { preserveScroll: true });
@@ -45,6 +64,12 @@ function capabilityLabel(capability: string): string {
             return t('Reads published pages, posts and entries');
         case 'people':
             return t('Hears events about people, with their names and what they sent, but never their address');
+        case 'mail':
+            return t(`Sends email from the site's templates`);
+        case 'mail-anyone':
+            return t('Sends email to any address it chooses');
+        case 'defer':
+            return t('Runs again later, up to 30 days ahead');
         case 'write':
             return t('Writes drafts as the person using it, by their role, and never publishes');
         case 'http':
@@ -183,7 +208,11 @@ function remove(): void {
                     <dd v-if="plugin.code.capabilities.length === 0" class="text-muted">
                         {{ t('Nothing beyond its own settings') }}
                     </dd>
-                    <dd v-for="capability in plugin.code.capabilities" :key="capability">
+                    <dd
+                        v-for="capability in plugin.code.capabilities"
+                        :key="capability"
+                        :class="{ 'font-medium text-error': capability === 'mail-anyone' }"
+                    >
                         {{ capabilityLabel(capability) }}
                         <span v-if="capability === 'http'" class="text-muted">
                             <code v-for="host in plugin.code.hosts" :key="host" class="me-1 text-xs">{{ host }}</code>
@@ -219,6 +248,43 @@ function remove(): void {
                     </dd>
                 </div>
             </dl>
+        </UCard>
+
+        <UCard v-if="mail">
+            <template #header>
+                <p class="font-medium text-highlighted">{{ t('May send email') }}</p>
+                <p class="text-sm text-muted">
+                    {{
+                        t(
+                            `From the site's email templates, through the suppression list and the send log. No one gets more than :count a day from it.`,
+                            { count: mail.perRecipient },
+                        )
+                    }}
+                </p>
+            </template>
+            <dl class="space-y-4 text-sm">
+                <div>
+                    <dt class="font-medium">{{ t('To') }}</dt>
+                    <dd v-for="kind in mail.to" :key="kind" :class="{ 'font-medium text-error': kind === 'address' }">
+                        {{ recipientLabel(kind) }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="font-medium">{{ t('In the last day') }}</dt>
+                    <dd>
+                        {{ t(':sent sent, :refused refused', { sent: mail.sentToday, refused: mail.refusedToday }) }}
+                    </dd>
+                </div>
+            </dl>
+            <form class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="saveLimits">
+                <UFormField :label="t('Emails an hour')" :error="limits.errors.per_hour">
+                    <UInput v-model="limits.per_hour" type="number" min="1" class="w-32" />
+                </UFormField>
+                <UFormField :label="t('Emails a day')" :error="limits.errors.per_day">
+                    <UInput v-model="limits.per_day" type="number" min="1" class="w-32" />
+                </UFormField>
+                <UButton type="submit" :label="t('Save limits')" :loading="limits.processing" color="neutral" />
+            </form>
         </UCard>
         <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/plugins" />
     </div>

@@ -129,7 +129,7 @@ There are no loops, no raw output and no includes. The page sanitizer then clean
 
 ## Plugins with code
 
-A plugin's code is written against the interface `cms:plugin@1.0.0` ([plugin.wit](../../modules/plugins/wit/plugin.wit)). The CMS keeps it working in every 1.x release: later versions only add to it. In Rust, the [`cms-plugin` SDK](../../modules/plugins/sdk/src/lib.rs) does the wiring, and the [countdown example](../../modules/plugins/examples/countdown) uses every part of it:
+A plugin's code is written against the interface `cms:plugin@1.1.0` ([plugin.wit](../../modules/plugins/wit/plugin.wit)). The CMS keeps it working in every 1.x release: later versions only add to it, so a plugin built for `cms:plugin@1.0.0` (CMS 1.7) installs and runs unchanged. 1.1.0 (CMS 1.8) adds [sending email](#sending-email) and [running later](#running-later). In Rust, the [`cms-plugin` SDK](../../modules/plugins/sdk/src/lib.rs) does the wiring, and the [countdown example](../../modules/plugins/examples/countdown) uses every part of it:
 
 ```rust
 use cms_plugin::{Plugin, Request, Response, escape, setting};
@@ -158,7 +158,7 @@ cd modules/plugins/examples/countdown && cargo build --release --target wasm32-u
 cargo run -- plugins:pack modules/plugins/examples/countdown --code modules/plugins/examples/countdown/target/wasm32-unknown-unknown/release/countdown.wasm
 ```
 
-`plugins:pack` turns the compiled module into a component, checks it fits the interface, and adds it to the package as `plugin.wasm`. Other languages work too, as long as they build a component of `cms:plugin@1.0.0` with no other imports.
+`plugins:pack` turns the compiled module into a component, checks it fits the interface, and adds it to the package as `plugin.wasm`. Other languages work too, as long as they build a component of `cms:plugin@1.x` with no other imports.
 
 ### What code can do
 
@@ -173,6 +173,7 @@ Each part runs only if `plugin.json`'s `code` says so:
 | `"schedule": ["hourly", "daily"]` | `on-schedule` runs at those times for each site it's on, on one server (`plugins:schedule hourly`) |
 | `"screens": [...]` | `admin-screen` draws its [admin screens](#admin-screens): `{ "path", "label", "icon"?, "under"?, "permission"? }`, each a sidebar link |
 | `"events": [...]` | `on-event` hears [events](#events) from the queue: about pages and campaigns (with the `content` capability) or about people (with `people`) |
+| `"mail": { "to": [...] }` | Whom it may [email](#sending-email): `user`, `staff`, `person`, `setting`, `audience`, and `address` with `mail-anyone`. Needs the `mail` capability |
 | `"dashboard": { "permission"? }` | `dashboard-card` returns a card for the admin's overview, or none |
 | `"section": true` | `page-section` returns HTML to show under a live page on the site, or none. See [page sections](#page-sections) |
 
@@ -186,6 +187,9 @@ And what it may use, each a `capabilities` entry the admin approves:
 | `people` | Hearing [events about people](#events-about-people): comments, messages, forms, sign-ups and newsletter subscriptions, with names and answers, each person a token |
 | `http` | HTTPS requests to the `hosts` it lists, such as `api.example.com`, never to this server or a private network; responses up to 1 MB |
 | `write` | [Writing drafts](#writing-content) as the staff member using it, by their role's rules. It never publishes |
+| `mail` | [Sending template email](#sending-email) to the kinds of recipient it declares, within its limits |
+| `mail-anyone` | Email to any address it chooses, transactional templates only, with lower limits. The approval screen shows it in red |
+| `defer` | [Running again later](#running-later), up to 30 days ahead |
 
 While a block renders or a check runs, only the first row is available, so pages never wait on a plugin's requests.
 
@@ -211,7 +215,7 @@ A plugin hears the events it lists, one queued call each, after the change is sa
 
 #### Events about people
 
-The fields `author`, `sender`, `user` and `subscriber` are **person tokens**, such as `"p_3f9c…"`: never an address or an account id. A token is tied to the plugin and the site and lasts 30 days, so a plugin can name the person back to the CMS (to answer someone who wrote in, in 1.8) without learning who they are or being able to write to an address of its choosing. Tokens are dropped when the person's account is deleted and when the plugin is removed, and the expired ones every night.
+The fields `author`, `sender`, `user` and `subscriber` are **person tokens**, such as `"p_3f9c…"`: never an address or an account id. A token is tied to the plugin and the site and lasts 30 days, so a plugin can name the person back to the CMS (to [email](#sending-email) someone who wrote in) without learning who they are or being able to write to an address of its choosing. Tokens are dropped when the person's account is deleted and when the plugin is removed, and the expired ones every night.
 
 Modules announce these with the kernel's `Announced` event (`cms_kernel::events::announce(name, data, people)`), which works with or without the plugins module; to add an event, announce it and list it in [package.rs](../../modules/plugins/src/package.rs)'s `EVENTS` with its capability.
 
@@ -274,7 +278,8 @@ fn admin_screen(request: Request) -> AdminAnswer {
 | `{ "type": "text", "text" }` | A paragraph |
 | `{ "type": "stats", "items": [{ "label", "value" }] }` | Figures side by side, up to 12 |
 | `{ "type": "table", "columns", "rows", "empty"? }` | Rows of text, up to 12 columns and 500 rows |
-| `{ "type": "form", "action", "submit", "fields" }` | Fields of kind `text`, `long_text`, `number`, `toggle`, `choice` (with `options`) or `date` |
+| `{ "type": "form", "action", "submit", "fields" }` | Fields of kind `text`, `long_text`, `number`, `toggle`, `choice` (with `options`), `date` or `datetime` (`2027-03-01T09:30`) |
+| `{ "type": "link", "label", "href", "text"? }` | A link to another admin page, such as an email template: `href` is a path under `/admin/` |
 | `{ "type": "actions", "items": [{ "label", "action", "method"?, "confirm"?, "color"? }] }` | Buttons that post, or open another screen with `"method": "get"` |
 
 A form posts its values as a JSON object to its `action`, a path within the plugin's screens such as `/add`; a button posts with an empty body. The plugin answers a post with `redirect` (another screen and an optional message) or `invalid` (a message under each field it didn't accept). Anything else, or a screen the admin can't draw, shows an error instead. A card is a screen without forms; it links to the plugin's first screen when the person may open it.
@@ -308,6 +313,41 @@ match content::update_draft(id, &draft)? {
 
 The countdown example drafts a page for each of its dates from a button on its screen; pressing it again saves the same draft, or sends the change for approval once the page is live.
 
+### Sending email
+
+With the `mail` capability, code sends template emails through the site's [email module](email.md), the same path as every other email: the suppression list applies, every send is in the send log under `plugin:<id>`, and marketing email gets its unsubscribe link and headers. The plugin names a template by key and **whom** it goes to, never an address, from the kinds it declares in `"mail": { "to": [...] }`:
+
+| Recipient | Who |
+| --- | --- |
+| `user` | A user, by id |
+| `staff` | Every staff member who holds a permission, such as `admin.access` |
+| `person` | Someone an [event](#events-about-people) was about, by its person token: to answer someone who wrote in |
+| `setting` | The address in one of the plugin's settings, as an admin typed it |
+| `audience` | An audience from `mail::audiences()`, such as `newsletter`, `newsletter:ja` or a saved audience (`newsletter:audience:<id>`): the newsletter's confirmed subscribers, each in their language |
+| `address` | Any address, with the `mail-anyone` capability only |
+
+```rust
+use cms_plugin::{Recipient, mail};
+
+// From a `contact.received` event.
+mail::send(Recipient::Person(sender), "contact-thanks", &json!({ "name": name }))
+    .locale(&locale)
+    .once("thanks")
+    .go()?;
+```
+
+- **The template decides the kind.** A marketing template goes only to an audience, and a transactional one never does. The account emails (`core.*`) can't be sent.
+- **Limits**, per plugin and site: 200 emails an hour and 1,000 a day by default (50 and 200 with `mail-anyone`), and no one gets more than 5 a day from one plugin. An audience counts each subscriber. Admins change the limits on the plugin's page, which also shows what it sent and had refused in the last day.
+- **`once`**: sends with the same key reach each recipient once within 30 days.
+- **Not everywhere**: in events, schedules, admin screens and AI tools, but not while a block renders or a check runs, and not in the plugin's pages or page sections, which anyone can call.
+- Over a limit, to a kind it didn't declare, or with the wrong kind of template, `go()` returns an error and the refusal is logged. `mail::templates()` lists the site's templates by key and name.
+
+The countdown example emails staff with the `message` template on the day a date comes.
+
+### Running later
+
+With the `defer` capability, `cms_plugin::defer(seconds, name, &data)` calls the plugin's `on_event` again after `seconds` (at most 30 days) with the name `later.<name>` and `data`, on the same site. That's how a plugin waits an hour before a welcome email. The calls wait in the database (`plugin_deferred`), so they survive restarts, and `plugins:deferred` runs those that are due every minute, each once. At most 10,000 wait per plugin and site. Switching the plugin off on a site drops its calls there, removing it drops them all, and a call whose data holds a person token is in that person's data export and is deleted with their account.
+
 ### Limits on code
 
 - Each call runs in a fresh instance with up to 64 MB of memory and a fuel budget: a block or check about 50 million instructions (and 1 second), an overview card or page section 200 million (2 seconds), a page, admin screen, event or AI tool 2 billion (5 seconds), a scheduled run 10 billion (60 seconds).
@@ -317,11 +357,10 @@ The countdown example drafts a page for each of its dates from a button on its s
 
 ## For developers
 
-The module plugs into kernel hooks that answer while the application runs, rather than from `'static` lists: `permissions_now`, `block_now`, `is_block_now`, `translations_now`, `translate_now` and `csp_now`, plus `content_checks`, its routes and a schedule. Each application keeps its own copy of the plugins (`Module::configure`), loads it when it boots (`Module::booted`) and reloads it every 5 seconds, so a change made on the admin service reaches the site service ([registry.rs](../../modules/plugins/src/registry.rs)). Packages are read and checked in [package.rs](../../modules/plugins/src/package.rs), templates filled in by [template.rs](../../modules/plugins/src/template.rs), and code run by [runtime.rs](../../modules/plugins/src/runtime.rs) in Wasmtime, compiled once per package and kept apart from the plugin list (table `plugin_codes`) so reloading never reads it. The tests build the example and [a plugin that misbehaves on purpose](../../modules/plugins/tests/greedy/src/lib.rs) to WebAssembly, so they need the `wasm32-unknown-unknown` target.
+The module plugs into kernel hooks that answer while the application runs, rather than from `'static` lists: `permissions_now`, `block_now`, `is_block_now`, `translations_now`, `translate_now` and `csp_now`, plus `content_checks`, its routes and a schedule. Each application keeps its own copy of the plugins (`Module::configure`), loads it when it boots (`Module::booted`) and reloads it every 5 seconds, so a change made on the admin service reaches the site service ([registry.rs](../../modules/plugins/src/registry.rs)). Packages are read and checked in [package.rs](../../modules/plugins/src/package.rs), templates filled in by [template.rs](../../modules/plugins/src/template.rs), and code run by [runtime.rs](../../modules/plugins/src/runtime.rs) in Wasmtime, compiled once per package and kept apart from the plugin list (table `plugin_codes`) so reloading never reads it. Email goes out through the kernel's `support::template_mail`, which the email and newsletter modules answer, so the plugins module doesn't depend on either ([mail.rs](../../modules/plugins/src/mail.rs), [deferred.rs](../../modules/plugins/src/deferred.rs)). The tests build the example and [a plugin that misbehaves on purpose](../../modules/plugins/tests/greedy/src/lib.rs) to WebAssembly, so they need the `wasm32-unknown-unknown` target; a copy of it built for `cms:plugin@1.0.0` ([fixtures](../../modules/plugins/tests/fixtures)) shows older plugins still run.
 
 ## Limits
 
-- No sending email or running later yet; the `mail` and `defer` capabilities are planned for 1.8 ([plan](../plans/email-plugins.md)).
 - No `<head>` tags, top-level routes, middleware, SQL or migrations, by design ([design](../plugins.md)).
 - Templates can't use the core block's classes for other elements than theirs, or add classes of their own.
 - Each site that wants a plugin switches it on separately.

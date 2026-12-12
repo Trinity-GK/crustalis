@@ -455,7 +455,7 @@ async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("plugin.code.capabilities", json!(["records", "content", "write"]))
+        .equals("plugin.code.capabilities", json!(["records", "content", "write", "mail"]))
         .equals("plugin.code.events", json!(["page.went_live"]))
         .equals("plugin.code.routes", "/plugins/countdown/")
         .equals("plugin.code.schedule", json!(["daily"]))
@@ -670,6 +670,14 @@ async fn plugins_11_code_is_checked_before_its_installed(app: Application) -> la
     let garbage = refused(greedy_manifest(&[]), Some(b"\0asm\x0d\0\x01\0nonsense".to_vec()));
     assert!(garbage.contains("isn't a WebAssembly component"), "{garbage}");
     assert!(refused(greedy_manifest(&["files"]), Some(wasm.clone())).contains("isn't a capability"));
+    // Email needs its recipients declared, and any address needs mail-anyone as well.
+    assert!(refused(greedy_manifest(&["mail"]), Some(wasm.clone())).contains("recipients it may email"));
+    let mut anyone = greedy_manifest(&["mail"]);
+    anyone["code"]["mail"] = json!({ "to": ["staff", "address"] });
+    assert!(refused(anyone, Some(wasm.clone())).contains("mail-anyone"));
+    let mut unknown = greedy_manifest(&["mail"]);
+    unknown["code"]["mail"] = json!({ "to": ["everyone"] });
+    assert!(refused(unknown, Some(wasm.clone())).contains("isn't a kind of recipient"));
 
     let mut private_host = greedy_manifest(&["http"]);
     private_host["code"]["hosts"] = json!(["db.internal"]);
@@ -824,7 +832,7 @@ async fn plugins_13_code_writes_drafts_through_the_editing_rules(app: Applicatio
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("plugin.code.capabilities", json!(["records", "content", "write"]));
+        .equals("plugin.code.capabilities", json!(["records", "content", "write", "mail"]));
     switch_on(&app, &admin, &plugin).await;
     app.post("/admin/plugins/countdown/screens/add")
         .acting_as(&admin)
@@ -1030,5 +1038,210 @@ async fn plugins_15_events_about_people_carry_person_tokens(app: Application) ->
         .assert_redirect();
     assert_eq!(app::modules::plugins::models::PersonToken::query().count().await?, 0);
 
+    Ok(())
+}
+
+/// A plugin emails from an event and, a minute later, the person it was about, by token; it can't
+/// email an address of its own choosing, send from its public pages, or go over its limits, and its
+/// page shows all of it.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_16_code_sends_template_email_within_its_limits(app: Application) -> laravel::Result<()> {
+    use app::modules::email::sending::DeliverEmail;
+    use app::modules::plugins::models::{Deferred, PluginMail};
+    use laravel::model::update;
+
+    app::modules::email::starters::ensure_for_site().await?;
+    let admin = admin().await?;
+    let mut manifest = greedy_manifest(&["people", "mail", "defer"]);
+    manifest["code"]["events"] = json!(["contact.received"]);
+    manifest["code"]["mail"] = json!({ "to": ["staff", "person"] });
+    let plugin = install_unsigned(&app, &admin, greedy_package(&manifest), "greedy").await?;
+
+    // Before it's switched on, its page says whom it may email and how much.
+    app.get(format!("/admin/plugins/{}", plugin.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("mail.to", json!(["staff", "person"]))
+        .equals("mail.perHour", 200)
+        .equals("mail.perDay", 1000);
+    switch_on(&app, &admin, &plugin).await;
+
+    let queue = laravel::queue::fake();
+    let issued = laravel::now().timestamp().as_second() - 10;
+    app.post("/contact")
+        .json(json!({
+            "name": "Ada",
+            "email": "ada@example.com",
+            "message": "Hello, a question about prices.",
+            "website": "",
+            "form_token": laravel::crypt::encrypt_string(&issued.to_string())?,
+        }))
+        .await
+        .assert_redirect();
+    let event = {
+        let pushed = queue.pushed::<PluginEvent>();
+        let event = pushed[0].job();
+        (event.plugin.clone(), event.site, event.event.clone(), event.data.clone())
+    };
+    let heard = || PluginEvent {
+        plugin: event.0.clone(),
+        site: event.1,
+        event: event.2.clone(),
+        data: event.3.clone(),
+    };
+    app.job(heard()).await.assert_succeeded();
+
+    // Staff hear about it; the address it chose itself is refused and logged.
+    let to = |queue: &laravel::queue::QueueFake| -> Vec<String> {
+        queue.pushed::<DeliverEmail>().iter().map(|job| job.job().to.clone()).collect()
+    };
+    assert_eq!(to(&queue), vec![admin.email.clone()]);
+    let refused = PluginMail::query().filter(PluginMail::status.eq("refused")).get().await?;
+    assert_eq!(refused.len(), 1);
+    assert!(refused[0].error.as_deref().unwrap_or_default().contains("\"address\""), "{refused:?}");
+
+    // A minute later it thanks Ada through her token, once.
+    let mut later = Deferred::query().first().await?.expect("a call put off");
+    assert_eq!(later.name, "thank");
+    app.command("plugins:deferred").await.assert_successful();
+    assert_eq!(to(&queue).len(), 1, "not due yet");
+    update!(later { due_at: laravel::now().timestamp() }).await?;
+    app.command("plugins:deferred").await.assert_successful();
+    assert_eq!(to(&queue), vec![admin.email.clone(), "ada@example.com".to_owned()]);
+    assert_eq!(Deferred::query().count().await?, 0);
+
+    // Its public pages can't send.
+    app.get("/plugins/greedy/mail")
+        .await
+        .assert_status(403)
+        .assert_see("page sections, which anyone can call");
+
+    // Over the limit the admin set, it's refused.
+    app.put(format!("/admin/plugins/{}/mail-limits", plugin.id))
+        .acting_as(&admin)
+        .json(json!({ "per_hour": 2, "per_day": 10 }))
+        .await
+        .assert_redirect();
+    app.job(heard()).await.assert_succeeded();
+    assert_eq!(to(&queue).len(), 2);
+    let over = PluginMail::query()
+        .filter(PluginMail::status.eq("refused"))
+        .filter(PluginMail::error.like("%limit of 2 emails an hour%"))
+        .count()
+        .await?;
+    assert_eq!(over, 1);
+    app.get(format!("/admin/plugins/{}", plugin.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("mail.perHour", 2)
+        .equals("mail.sentToday", 2)
+        .equals("mail.refusedToday", 3);
+
+    // Switching it off drops what it put off.
+    assert_eq!(Deferred::query().count().await?, 1);
+    app.put(format!("/admin/plugins/{}/site", plugin.id))
+        .acting_as(&admin)
+        .json(json!({ "enabled": false }))
+        .await
+        .assert_redirect();
+    assert_eq!(Deferred::query().count().await?, 0);
+    drop(queue);
+
+    Ok(())
+}
+
+/// A plugin built for the first version of the interface (cms:plugin@1.0.0) installs and runs.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_17_plugins_built_for_1_0_still_work(app: Application) -> laravel::Result<()> {
+    let wasm = std::fs::read(format!("{}/modules/plugins/tests/fixtures/greedy-1.0.0.wasm", app::ROOT))?;
+    let files = BTreeMap::from([
+        ("plugin.json".to_owned(), greedy_manifest(&[]).to_string().into_bytes()),
+        ("plugin.wasm".to_owned(), package::componentize(wasm).unwrap()),
+    ]);
+    let admin = admin().await?;
+    let plugin = install_unsigned(&app, &admin, package::pack(&files, None).unwrap(), "greedy").await?;
+    switch_on(&app, &admin, &plugin).await;
+    create!(Page::factory().published() { title: "Old", slug: "old", body: "```greedy
+hello
+```" }).await?;
+    app.get("/pages/old")
+        .await
+        .assert_inertia()
+        .satisfies("bodyHtml", |html: String| html.contains("<p>Fine: hello</p>"));
+    Ok(())
+}
+
+/// On the day a countdown's date comes, the example emails staff once.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_18_the_example_emails_staff_on_the_day(app: Application) -> laravel::Result<()> {
+    use app::modules::email::sending::DeliverEmail;
+
+    app::modules::email::starters::ensure_for_site().await?;
+    let bytes = countdown_package(&app, "18").await?;
+    let admin = admin().await?;
+    let plugin = install_unsigned(&app, &admin, bytes, "countdown").await?;
+    app.get(format!("/admin/plugins/{}", plugin.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("mail.to", json!(["staff"]));
+    switch_on(&app, &admin, &plugin).await;
+    let today = laravel::now().timestamp().strftime("%Y-%m-%d").to_string();
+    app.post("/admin/plugins/countdown/screens/add")
+        .acting_as(&admin)
+        .json(json!({ "title": "Launch", "date": today }))
+        .await
+        .assert_redirect();
+
+    let queue = laravel::queue::fake();
+    app.command("plugins:schedule daily").await.assert_successful();
+    app.command("plugins:schedule daily").await.assert_successful();
+    let sent = queue.pushed::<DeliverEmail>();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].job().to, admin.email);
+    assert_eq!(sent[0].job().subject, "Launch is today");
+    Ok(())
+}
+
+/// A call put off with data that names a person by token is in their data export, and goes with
+/// their account.
+#[laravel::test]
+async fn plugins_19_calls_put_off_about_a_person_follow_their_data(app: Application) -> laravel::Result<()> {
+    use app::events::Person;
+    use app::modules::plugins::models::Deferred;
+    use app::modules::plugins::people;
+
+    let ada = User::factory().create().await?;
+    let site = app::support::sites::current_id();
+    let token = people::token_for(7, site, &Person::User(ada.id)).await?;
+    create!(Deferred {
+        plugin_id: 7,
+        site_id: site,
+        name: "welcome",
+        data: json!({ "user": token }).to_string(),
+        due_at: (laravel::now() + 1.hours()).timestamp(),
+    })
+    .await?;
+    create!(Deferred {
+        plugin_id: 7,
+        site_id: site,
+        name: "other",
+        data: "{}",
+        due_at: (laravel::now() + 1.hours()).timestamp(),
+    })
+    .await?;
+
+    let export = app
+        .get("/settings/account/export")
+        .acting_as(&ada)
+        .with_session(app::testing::sudo())
+        .await;
+    let data: serde_json::Value = serde_json::from_str(&export.text())?;
+    assert_eq!(data["modules"]["plugins"][0]["later"], "welcome");
+    app::modules::forget(&ada).await?;
+    let left: Vec<String> = Deferred::query().get().await?.into_iter().map(|call| call.name).collect();
+    assert_eq!(left, vec!["other".to_owned()]);
     Ok(())
 }

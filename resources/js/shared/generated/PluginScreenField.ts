@@ -3,6 +3,7 @@ import type { PluginScreenChoice } from "./PluginScreenChoice";
 
 export type PluginScreenField = { key: string, label: string, 
 /**
- * `text`, `long_text`, `number`, `toggle`, `choice` or `date`.
+ * `text`, `long_text`, `number`, `toggle`, `choice`, `date` or `datetime` (`2027-03-01T09:30`,
+ * in the site's time).
  */
 kind: string, value: string | number | boolean | null, help: string | null, required: boolean, options: Array<PluginScreenChoice>, };

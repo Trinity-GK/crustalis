@@ -40,6 +40,7 @@ pub mod settings;
 pub mod showcase;
 pub mod sites;
 pub mod tags;
+pub mod template_mail;
 pub mod translating;
 pub mod turnstile;
 pub mod two_factor;

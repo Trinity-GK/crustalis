@@ -1,7 +1,10 @@
 //! A plugin that misbehaves on purpose, so the tests can show the CMS stops it: it loops forever,
-//! takes all the memory it can, uses capabilities it wasn't given and answers with HTML.
+//! takes all the memory it can, uses capabilities it wasn't given and answers with HTML. It also
+//! emails: staff and the sender when someone writes in, the sender again a minute later, and an
+//! address of its own choosing, which it may not.
 
-use cms_plugin::{HttpRequest, Plugin, Request, Response, records};
+use cms_plugin::serde_json::{Value, json};
+use cms_plugin::{HttpRequest, Plugin, Recipient, Request, Response, mail, records};
 
 struct Greedy;
 
@@ -78,7 +81,50 @@ impl Plugin for Greedy {
                 body: b"<script>alert(1)</script>".to_vec(),
             },
             "/headers" => Response::text(200, &format!("{:?}", request.headers)),
+            "/mail" => match mail::send(Recipient::Staff("admin.access".into()), "message", &json!({})).go() {
+                Ok(_) => Response::text(200, "sent"),
+                Err(error) => Response::text(403, &error),
+            },
             _ => Response::text(200, "ok"),
+        }
+    }
+
+    fn on_event(name: &str, data: Value) {
+        match name {
+            "contact.received" => {
+                let sender = data["sender"].as_str().unwrap_or_default().to_owned();
+                let locale = data["locale"].as_str().unwrap_or("en").to_owned();
+                let note = json!({ "heading": "New message", "text": data["name"] });
+                Self::try_to("staff", mail::send(Recipient::Staff("admin.access".into()), "message", &note).go());
+                Self::try_to(
+                    "thanks",
+                    cms_plugin::defer(60, "thank", &json!({ "sender": sender, "locale": locale })),
+                );
+                Self::try_to(
+                    "anyone",
+                    mail::send(Recipient::Address("someone@example.com".into()), "message", &note).go(),
+                );
+            }
+            "later.thank" => {
+                let sender = data["sender"].as_str().unwrap_or_default().to_owned();
+                let locale = data["locale"].as_str().unwrap_or("en");
+                Self::try_to(
+                    "sender",
+                    mail::send(Recipient::Person(sender), "message", &json!({ "heading": "Thanks for writing" }))
+                        .locale(locale)
+                        .once("thanks")
+                        .go(),
+                );
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Greedy {
+    fn try_to(what: &str, result: Result<impl Sized, String>) {
+        if let Err(error) = result {
+            cms_plugin::log::warning(&format!("{what}: {error}"));
         }
     }
 }

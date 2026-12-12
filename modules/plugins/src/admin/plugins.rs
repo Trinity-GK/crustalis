@@ -66,6 +66,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, plugin: Plugin) -> l
         "admin/plugins/Show",
         props! {
             "plugin" => summary(&plugin, &loaded),
+            "mail" => super::plugin_mail_limits::summary(&plugin, &loaded.manifest).await?,
             "settingFields" => loaded.settings.iter().map(|setting| setting.field()).collect::<Vec<_>>(),
             "pageFields" => loaded.page_fields.iter().map(|field| field.field()).collect::<Vec<_>>(),
             "canInstall" => user.can_do(INSTALL).await?,

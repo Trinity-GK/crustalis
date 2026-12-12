@@ -1,6 +1,7 @@
 //! Admin → Plugins. The operations here are shared with the AI tools (`crate::tools`), so both
 //! go through the same checks and leave the same audit entries.
 
+pub mod plugin_mail_limits;
 pub mod plugin_screens;
 pub mod plugin_settings;
 pub mod plugin_sites;
@@ -333,6 +334,11 @@ fn asks_more(before: &crate::package::Manifest, after: &crate::package::Manifest
                     .any(|old| old.name == tool.name && old.permission == tool.permission)
             })
             || code.events.iter().any(|event| !old_code.events.contains(event))
+            || code
+                .mail
+                .iter()
+                .flat_map(|mail| &mail.to)
+                .any(|kind| !old_code.mail.iter().flat_map(|mail| &mail.to).any(|old| old == kind))
             || code.screens.iter().any(|screen| {
                 !old_code
                     .screens
@@ -368,6 +374,11 @@ pub async fn remove(user: &User, row: Plugin) -> laravel::Result<()> {
         .filter(crate::models::PersonToken::plugin_id.eq(id))
         .delete()
         .await?;
+    crate::models::PluginMail::query()
+        .filter(crate::models::PluginMail::plugin_id.eq(id))
+        .delete()
+        .await?;
+    crate::deferred::drop_for(id, None).await?;
     row.delete().await?;
 
     Entry::new("plugin.removed", format!("Removed the plugin {name}"))
@@ -395,6 +406,9 @@ pub async fn switch(user: &User, row: &Plugin, on: bool) -> laravel::Result<()> 
         }
     }
 
+    if !on {
+        crate::deferred::drop_for(row.id, Some(site)).await?;
+    }
     let (event, verb) = match on {
         true => ("plugin.enabled", "Switched on"),
         false => ("plugin.disabled", "Switched off"),

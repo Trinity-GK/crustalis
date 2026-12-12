@@ -1,13 +1,14 @@
 //! An example plugin with code: a countdown block, a content check, a JSON route, an AI tool, a
-//! daily run that keeps a record, and an admin screen that drafts pages through the editor's rules. Build it with
+//! daily run that keeps a record and emails staff on the day a date comes, and an admin screen that
+//! drafts pages through the editor's rules. Build it with
 //! `cargo build --release --target wasm32-unknown-unknown` and pack it with
 //! `laravel plugins:pack modules/plugins/examples/countdown --code target/wasm32-unknown-unknown/release/countdown.wasm`.
 
 use cms_plugin::serde_json::{Value, json};
 use cms_plugin::ui::{Button, Field, Screen};
 use cms_plugin::{
-    AdminAnswer, Draft, Page, PageDraft, Plugin, Problem, Request, Response, Saved, content, escape, records, setting,
-    user_records,
+    AdminAnswer, Draft, Page, PageDraft, Plugin, Problem, Recipient, Request, Response, Saved, content, escape, mail,
+    records, setting, user_records,
 };
 
 struct Countdown;
@@ -114,6 +115,19 @@ impl Plugin for Countdown {
     fn on_schedule(_name: &str) {
         if let Err(error) = records::put("runs", "last", &cms_plugin::now().to_string()) {
             cms_plugin::log::warning(&error);
+        }
+        // On the day, staff hear about it once, through the site's `message` email template.
+        for (title, date, _) in dates().into_iter().filter(|(_, _, days)| *days == 0) {
+            let sent = mail::send(
+                Recipient::Staff("admin.access".into()),
+                "message",
+                &json!({ "heading": format!("{title} is today"), "text": format!("The countdown to {date} has ended.") }),
+            )
+            .once(&format!("today:{date}:{title}"))
+            .go();
+            if let Err(error) = sent {
+                cms_plugin::log::warning(&error);
+            }
         }
     }
 }

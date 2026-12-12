@@ -57,6 +57,14 @@ pub async fn schedule(
     Ok(0)
 }
 
+/// Run the calls plugins put off (`defer`) that are due.
+#[command("plugins:deferred")]
+pub async fn deferred(console: &mut Console) -> laravel::Result<u8> {
+    let ran = crate::deferred::run_due().await?;
+    console.info(format!("Ran {ran} deferred plugin call(s)."));
+    Ok(0)
+}
+
 /// Check a plugin's folder and pack it into a .cmsplugin file, signed with PLUGINS_SIGNING_KEY.
 #[command("plugins:pack")]
 pub async fn pack(
