@@ -30,7 +30,9 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Block, ChoicesFuture, Fields, Module, SectionFuture, Setting, Task, escape};
+use cms_kernel::modules::{
+    Block, BlockInput, BlockType, ChoicesFuture, Fields, Module, SectionFuture, Setting, Task, escape,
+};
 use cms_kernel::support::i18n::{self, Bundle};
 
 pub static MODULE: Newsletter = Newsletter;
@@ -205,6 +207,17 @@ impl Module for Newsletter {
 
     fn blocks(&self) -> &'static [Block] {
         BLOCKS
+    }
+
+    fn block_types(&self) -> Vec<BlockType> {
+        vec![
+            BlockType::new("newsletter", "Newsletter sign-up")
+                .icon("i-lucide-mail-plus")
+                .field("text", "Text", BlockInput::Long)
+                .field("button", "Button label", BlockInput::Text)
+                .field("tag", "Tag", BlockInput::Text)
+                .help("Gives people who sign up here this tag, if the site has a tag by that name."),
+        ]
     }
 
     /// Their subscription, if their address is on the list, with its tags; with several sites, one

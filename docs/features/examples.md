@@ -51,6 +51,7 @@ What to read for each hook, all in [modules/examples/src/lib.rs](../../modules/e
 | `settings` | `SETTINGS`: a long text and a number |
 | `page_fields` | `PAGE_FIELDS`: a toggle, a text and a choice |
 | `blocks` | A `testimonial` block |
+| `block_types` | The testimonial's form in the visual editor: a quote and an author |
 | `content_checks` | `examples-placeholder`: a warning for "lorem ipsum" left in a body |
 | `checks` | A warning when `EXAMPLES_ENABLED` is on without `APP_DEBUG` |
 | `channels` | A private `examples` channel and two presence channels for staff |

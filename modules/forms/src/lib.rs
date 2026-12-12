@@ -19,7 +19,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::Permission;
-use cms_kernel::modules::{Block, Fields, Module, escape};
+use cms_kernel::modules::{Block, BlockInput, BlockType, Fields, Module, escape};
 use cms_kernel::support::i18n::{self, Bundle};
 
 pub static MODULE: Forms = Forms;
@@ -132,6 +132,17 @@ impl Module for Forms {
 
     fn blocks(&self) -> &'static [Block] {
         BLOCKS
+    }
+
+    fn block_types(&self) -> Vec<BlockType> {
+        vec![
+            BlockType::new("form", "Form")
+                .icon("i-lucide-clipboard-list")
+                .field("form", "Form", BlockInput::Text)
+                .help("The form's address name, as in /forms/quote-request.")
+                .field("text", "Text", BlockInput::Long)
+                .field("button", "Button label", BlockInput::Text),
+        ]
     }
 
     /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.

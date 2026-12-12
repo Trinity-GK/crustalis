@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Admin: a visual body editor. Page, post, entry and translation bodies (and Markdown fields) open in **Visual**: headings, bold, italic, lists, quotes, code and links from a toolbar, and blocks as cards with the site's preview, added from **Insert block** and edited in a form (fields, an image from the media library, a button's label and address, a gallery's images and captions). **Markdown** and **Preview** are still there, both editors write the same Markdown, and each person's choice is remembered. A body the visual editor would change, such as one with a table or HTML, opens in Markdown unchanged, with a note (docs/features/markdown-and-blocks.md). Modules describe their blocks' forms with the new `Module::block_types` (and `block_types_now` for blocks known while running); a plugin's blocks get a form from their example, and a block with none is edited as text. New `GET /admin/block-types`.
+
 ## [1.8.0] - 2026-12-12
 
 Email: the sending log, suppressions and bounce handling, newsletter campaigns on MJML templates with audiences, scheduling and tracking choices, account emails in the site's style, the sender domain check, backup providers, and plugins that hear events about people and send template email (`cms:plugin@1.1.0`), with the `auto-email` plugin. The email, newsletter and plugins modules now require CMS 1.8.

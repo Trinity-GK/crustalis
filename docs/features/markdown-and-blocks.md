@@ -4,11 +4,13 @@ Page and post bodies are Markdown. The server renders them to HTML and passes th
 
 ## In the admin
 
-**Write.** The body field has **Write** and **Preview** tabs. Preview calls the same renderer as the site, so what you see is what visitors get. The field's help lists the basics: `**bold**`, `_italic_`, `## headings`, `- lists`, `[links](https://…)` and tables. Task lists (`- [ ] item`) and ~~strikethrough~~ work too.
+**Visual or Markdown.** The body field opens in the **Visual** editor: headings, bold, italic, lists, quotes, code and links from its toolbar, and blocks shown as cards with a preview, each edited in a form. **Markdown** shows the text itself, and **Preview** calls the same renderer as the site, so what you see is what visitors get. Both editors write the same Markdown, and each person's choice is remembered in their browser. The field's help lists the Markdown basics: `**bold**`, `_italic_`, `## headings`, `- lists`, `[links](https://…)` and tables. Task lists (`- [ ] item`) and ~~strikethrough~~ work too.
+
+The visual editor writes Markdown its own way (`-` for lists, `*` for emphasis). Before it takes over a body, the server renders the body and what the editor would write, and only if both come out the same does it open the body. A body with something it can't keep, such as a table or raw HTML, opens in **Markdown** instead, unchanged, with a note saying why. Nothing is written back until you make an edit.
 
 **Insert an image.** Press **Insert image** and pick a file from the media library ([Media library](media-library.md)). Images get responsive sizes on the site by themselves ([Responsive images](responsive-images.md)). A document is inserted as a download link. In **Admin → Media**, **Copy Markdown** copies the same snippet for pasting.
 
-**Insert a block.** Press **Insert block** and choose **Hero**, **Call to action** or **Gallery**. The editor writes a fence like these, which you then edit:
+**Insert a block.** Press **Insert block** and choose **Hero**, **Call to action**, **Gallery** or a block a module or plugin adds. In the visual editor the block's form opens: fields for its title, text and button (a label and an address), an image picked from the media library, or a gallery's images with captions in order. **Edit** on the card opens it again, and the bin removes it. Behind the form, and in the Markdown editor, a block is a fence like these:
 
 ````markdown
 ```hero
@@ -76,7 +78,24 @@ fn testimonial(source: &str) -> String {
 }
 ```
 
-Return `BLOCKS` from the module's `fn blocks(&self) -> &'static [Block]`. `render` is synchronous and can't read the database: put what it needs in the fence, or in a [page field](content-types.md#module-page-fields). Escape every value. Its output goes through the same sanitizer, which keeps only the classes listed in `classes` (each starting with the module's name and a dash).
+Return `BLOCKS` from the module's `fn blocks(&self) -> &'static [Block]`. Give the visual editor a form for it with `block_types()`; a block without one is edited as its fence's text:
+
+```rust
+use cms_kernel::modules::{BlockInput, BlockType};
+
+fn block_types(&self) -> Vec<BlockType> {
+    vec![
+        BlockType::new("testimonial", "Testimonial")
+            .icon("i-lucide-quote")
+            .field("quote", "Quote", BlockInput::Long)
+            .field("author", "Author", BlockInput::Text),
+    ]
+}
+```
+
+Inputs are `Text`, `Long` (a text area; its line breaks become spaces), `Url`, `Image` (picked from the media library) and `Button` (a label and an address, written `Label | /address`). `.help("…")` adds help under the last field, `.images()` makes a gallery-style list of images with captions, and `.example("…")` is what a block without fields starts with. Labels and help are English, translated like the admin's other strings (the module's `lang/ja/admin.json`). Keys the form doesn't know stay in the fence when it's saved. A plugin's blocks get a form from the `key: value` lines of their `example`. The editor reads the list from `GET /admin/block-types`.
+
+ `render` is synchronous and can't read the database: put what it needs in the fence, or in a [page field](content-types.md#module-page-fields). Escape every value. Its output goes through the same sanitizer, which keeps only the classes listed in `classes` (each starting with the module's name and a dash).
 
 ## Limits and gotchas
 
@@ -86,8 +105,9 @@ Return `BLOCKS` from the module's `fn blocks(&self) -> &'static [Block]`. `rende
 - Videos can't be embedded (no iframes). Link to them instead.
 - Once a module is removed, its fences show as code samples.
 - Visitors get the rendered HTML, never the Markdown, which may hold comments the sanitizer drops.
+- The visual editor has no tables: a body with one stays in the Markdown editor.
 
 ## See also
 
 - [Content: Markdown](../content.md#markdown), [Modules: blocks](../modules.md#blocks), PAGE-6 and BLOCK-1 in [Business rules](../business-rules.md#pages-content)
-- [src/support/markdown.rs](../../src/support/markdown.rs), [src/support/blocks.rs](../../src/support/blocks.rs), [resources/js/admin/components/MarkdownEditor.vue](../../resources/js/admin/components/MarkdownEditor.vue)
+- [src/support/markdown.rs](../../src/support/markdown.rs), [src/support/blocks.rs](../../src/support/blocks.rs), [resources/js/admin/components/MarkdownEditor.vue](../../resources/js/admin/components/MarkdownEditor.vue), [BlockEditor.vue](../../resources/js/admin/components/BlockEditor.vue)

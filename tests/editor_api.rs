@@ -69,3 +69,32 @@ async fn page_15_writers_can_pick_images_from_the_library(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_visual_editor_gets_a_form_for_every_block(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+
+    app.get("/admin/block-types")
+        .acting_as(&editor)
+        .await
+        .assert_ok()
+        .assert_json_path("0.kind", "hero")
+        .assert_json_path("0.fields.0.key", "title")
+        .assert_json_path("0.fields.4.input", "button")
+        .assert_json_path("2.kind", "gallery")
+        .assert_json_path("2.images", true)
+        .assert_json_path_where("", |types: Vec<serde_json::Value>| {
+            types
+                .iter()
+                .any(|block| block["kind"] == "form" && block["fields"][0]["key"] == "form")
+                && types.iter().any(|block| block["kind"] == "newsletter")
+        });
+
+    let customer = User::factory().create().await?;
+    app.get("/admin/block-types")
+        .acting_as(&customer)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}

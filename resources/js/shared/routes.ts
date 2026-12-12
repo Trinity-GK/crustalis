@@ -6,6 +6,7 @@ export const routes = {
     'accounts.destroy': { methods: ['DELETE'], uri: '/settings/account' },
     'accounts.show': { methods: ['GET'], uri: '/settings/account' },
     'admin.audit_logs.index': { methods: ['GET'], uri: '/admin/audit' },
+    'admin.block_types.index': { methods: ['GET'], uri: '/admin/block-types' },
     'admin.content_checks.store': { methods: ['POST'], uri: '/admin/content-checks' },
     'admin.content_models.create': { methods: ['GET'], uri: '/admin/content-model/create' },
     'admin.content_models.destroy': { methods: ['DELETE'], uri: '/admin/content-model/{content_model}' },

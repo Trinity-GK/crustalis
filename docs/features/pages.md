@@ -8,7 +8,7 @@ Pages are the site's main content: a title, a slug, an optional excerpt, a Markd
 
 1. Open **Admin → Pages** and press **New page**.
 2. Fill in **Title** and **Slug** (lowercase letters, numbers and dashes). **Excerpt** is optional; it is used as the description when there is no meta description.
-3. Write the **Body** in Markdown. **Preview** shows it exactly as the site will. See [Markdown and blocks](markdown-and-blocks.md).
+3. Write the **Body** in the visual editor, or as Markdown under **Markdown**. **Preview** shows it exactly as the site will. See [Markdown and blocks](markdown-and-blocks.md).
 4. Pick a **Parent page**, or leave **None (top level)**.
 5. Set **Status** to **Draft** or **Published** and press **Save**.
 
