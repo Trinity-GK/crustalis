@@ -383,3 +383,59 @@ async fn mail_11_backups_are_added_tested_and_take_over_when_the_main_one_goes(
 
     Ok(())
 }
+
+/// The email delivery page checks the sender domain's SPF, DKIM and DMARC over DNS over HTTPS.
+#[laravel::test]
+async fn mail_12_the_sender_domain_is_checked(app: Application) -> laravel::Result<()> {
+    let txt = |data: &str| json!({ "Status": 0, "Answer": [{ "type": 16, "data": data }] });
+    let http = client::fake()
+        .with(
+            "cloudflare-dns.com/dns-query?type=TXT&name=news.example",
+            txt("\"v=spf1 include:amazonses.com ~all\""),
+        )
+        .with(
+            "cloudflare-dns.com/dns-query?type=TXT&name=resend._domainkey.news.example",
+            txt("\"v=DKIM1; k=rsa; \" \"p=MIGf\""),
+        )
+        .with(
+            "cloudflare-dns.com/dns-query?type=TXT&name=_dmarc.news.example",
+            json!({ "Status": 3 }),
+        );
+    let setting = create!(MailSetting {
+        provider: "resend",
+        from_address: "hello@news.example",
+        from_name: "",
+        domain: "",
+        region: "",
+        host: "",
+        port: 0_i64,
+        encryption: "",
+        username: "",
+        secret: Some("re_key".to_owned()),
+        position: 0_i64,
+    })
+    .await?;
+    let admin = admin().await?;
+
+    let check: serde_json::Value = app
+        .get(format!("/admin/settings/email/domain-check?provider={}", setting.id))
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(check["domain"], "news.example");
+    assert_eq!(check["spf"]["status"], "found");
+    assert_eq!(check["dkim"]["status"], "found");
+    assert_eq!(check["dkim"]["value"], "v=DKIM1; k=rsa; p=MIGf");
+    assert_eq!(check["dmarc"]["status"], "missing");
+    assert_eq!(check["dmarc"]["names"][0], "_dmarc.news.example");
+    http.assert_sent(|request| request.header("accept") == Some("application/dns-json"));
+
+    let editor = User::factory().editor().with_two_factor().create().await?;
+    app.get("/admin/settings/email/domain-check")
+        .acting_as(&editor)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}

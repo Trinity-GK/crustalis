@@ -19,5 +19,11 @@
             "description": "How many campaign emails the queue sends per minute."
         }
     },
-    "tables": ["newsletter_subscribers", "newsletter_campaigns", "newsletter_tags", "newsletter_subscriber_tags"]
+    "tables": [
+        "newsletter_subscribers",
+        "newsletter_campaigns",
+        "newsletter_tags",
+        "newsletter_subscriber_tags",
+        "newsletter_audiences"
+    ]
 }

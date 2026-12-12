@@ -270,7 +270,9 @@ async fn newsletter_4_staff_write_preview_and_test_campaigns(app: Application) -
                 && previews[0]["locale"] == "ja"
                 && previews[0]["html"].as_str().is_some_and(|html| html.contains("<strong>shipped</strong>"))
         })
-        .equals("postalAddress", false);
+        .equals("postalAddress", false)
+        // The sender domain's DNS is looked up after the page is drawn.
+        .deferred("default", &["senderDomain"]);
 
     // Marketing email needs the postal address first.
     app.post(format!("/admin/newsletter/campaigns/{}/test", campaign.id))
@@ -907,6 +909,48 @@ async fn newsletter_11_each_site_has_its_own_list(app: Application) -> laravel::
         .acting_as(&manager().await?)
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+/// An audience saved in the campaign editor comes back in every campaign's editor; saving under
+/// the same name replaces it, and only the site's own tags are kept.
+#[laravel::test]
+async fn newsletter_16_audiences_are_saved_to_reuse(app: Application) -> laravel::Result<()> {
+    let manager = manager().await?;
+    let vip = Tag::named("VIP").await?.expect("made");
+    let save = |body: Value| app.post("/admin/newsletter/audiences").acting_as(&manager).json(body);
+
+    save(json!({ "name": "VIPs", "locale": "en", "audience": { "tags": [vip.id, 999] } }))
+        .await
+        .assert_redirect();
+    save(json!({ "name": "Nobody", "locale": "xx" })).await.assert_invalid(&["locale"]);
+    save(json!({ "name": "" })).await.assert_invalid(&["name"]);
+
+    app.get("/admin/newsletter/campaigns/create")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("audiences.0.name", "VIPs")
+        .equals("audiences.0.locale", "en")
+        .equals("audiences.0.audience.tags", json!([vip.id]));
+
+    save(json!({ "name": "VIPs", "audience": { "sources": ["block"] } }))
+        .await
+        .assert_redirect();
+    let page = app.get("/admin/newsletter/campaigns/create").acting_as(&manager).await;
+    page.assert_inertia()
+        .equals("audiences.0.locale", Value::Null)
+        .equals("audiences.0.audience.tags", json!([]))
+        .satisfies("audiences", |audiences: Vec<Value>| audiences.len() == 1);
+    app.assert_database_has("audit_logs", json!({ "event": "newsletter.audience_saved" })).await;
+
+    let saved: Vec<u64> = laravel::db::table("newsletter_audiences").pluck("id").await?;
+    app.delete(format!("/admin/newsletter/audiences/{}", saved[0]))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    app.assert_database_missing("newsletter_audiences", json!({ "name": "VIPs" })).await;
 
     Ok(())
 }

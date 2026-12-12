@@ -608,5 +608,15 @@
     "Remove provider": "プロバイダーを削除",
     "Stop using this provider? The first backup takes its place.": "このプロバイダーの使用をやめますか？1番目の予備が代わりになります。",
     "Remove this backup provider?": "この予備のプロバイダーを削除しますか？",
-    "Backups take over at once when the main provider can't send: a sending limit, an outage or a rejected key. It gets email again after five minutes.": "メインのプロバイダーが送信できないとき（送信上限、障害、キーの拒否など）は、予備がすぐに引き継ぎます。メインのプロバイダーには5分後に再び送信します。"
+    "Backups take over at once when the main provider can't send: a sending limit, an outage or a rejected key. It gets email again after five minutes.": "メインのプロバイダーが送信できないとき（送信上限、障害、キーの拒否など）は、予備がすぐに引き継ぎます。メインのプロバイダーには5分後に再び送信します。",
+    "Lists the servers that may send for the domain. Some providers check it on their own return-path domain, so follow what the provider asks for.": "このドメインから送信できるサーバーを示します。プロバイダーによっては独自のリターンパスのドメインで確認するため、プロバイダーの案内に従ってください。",
+    "Signs each email. Add the records the provider shows when you verify the domain there.": "各メールに署名します。プロバイダーでドメインを認証するときに表示されるレコードを追加してください。",
+    "Gmail and Yahoo require it of bulk senders. Start with v=DMARC1; p=none; at :name.": "Gmail と Yahoo は大量送信者に必須としています。まずは :name に v=DMARC1; p=none; を追加してください。",
+    "Found": "あり",
+    "Missing": "なし",
+    "Couldn't tell": "確認できません",
+    "Sender domain :domain": "送信元ドメイン :domain",
+    "Sender domain": "送信元ドメイン",
+    "Check again": "再確認",
+    "The sender address has no domain to check, or the check couldn't run.": "送信元アドレスに確認できるドメインがないか、確認を実行できませんでした。"
 }

@@ -1,6 +1,9 @@
-//! Setting up bounce handling, for the whole installation (the mail provider is chosen once, under
-//! Admin → Settings → Email): the webhook address and secret for the provider, and the bounce
-//! mailbox for SMTP. Secrets are stored encrypted and never sent back to the browser.
+//! Setting up bounce handling, for the whole installation (mail providers are chosen once, under
+//! Admin → Settings → Email delivery): a webhook address and secret for the main provider and each
+//! backup that reports bounces, and the bounce mailbox for SMTP. Secrets are stored encrypted and
+//! never sent back to the browser.
+
+use std::collections::BTreeMap;
 
 use laravel::crypt::Encrypted;
 use laravel::inertia::{self, Page, props};
@@ -10,34 +13,51 @@ use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::bounces::PROVIDERS;
-use crate::models::BounceSettings;
+use crate::models::{BounceSettings, WebhookSecret};
 use cms_kernel::models::{MailSetting, User};
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::public_urls::check_url;
 use cms_kernel::support::sites;
 
+/// The saved providers' names, the main one first, each once.
+async fn providers() -> laravel::Result<Vec<String>> {
+    let mut names: Vec<String> = Vec::new();
+    for setting in MailSetting::query()
+        .order_by(MailSetting::position.asc())
+        .order_by(MailSetting::id.asc())
+        .get()
+        .await?
+    {
+        if !names.contains(&setting.provider) {
+            names.push(setting.provider);
+        }
+    }
+    Ok(names)
+}
+
 pub async fn edit() -> laravel::Result<Page> {
     let settings = BounceSettings::current().await?;
-    let provider = MailSetting::query()
-        .first()
-        .await?
-        .map(|setting| setting.provider)
-        .unwrap_or_else(|| "smtp".to_owned());
-    let webhook = match PROVIDERS.contains(&provider.as_str()) {
-        true => Some(format!(
-            "{}/email/webhooks/{provider}",
-            sites::url_of(sites::current_id()).await?
-        )),
-        false => None,
-    };
+    let site_url = sites::url_of(sites::current_id()).await?;
+    let names = providers().await?;
+    let mut webhooks = Vec::new();
+    for (index, provider) in names.iter().enumerate() {
+        if !PROVIDERS.contains(&provider.as_str()) {
+            continue;
+        }
+        webhooks.push(json!({
+            "provider": provider,
+            "main": index == 0,
+            "url": format!("{site_url}/email/webhooks/{provider}"),
+            "hasSecret": WebhookSecret::of(provider).await?.is_some(),
+        }));
+    }
 
     Ok(inertia::render(
         "admin/email/Bounces",
         props! {
-            provider,
-            webhook,
+            webhooks,
+            "usesSmtp" => names.is_empty() || names.iter().any(|name| name == "smtp"),
             "settings" => json!({
-                "hasSecret": settings.as_ref().is_some_and(|settings| settings.webhook_secret_text().is_some()),
                 "mailboxHost": settings.as_ref().map(|settings| settings.mailbox_host.clone()).unwrap_or_default(),
                 "mailboxPort": settings.as_ref().map_or(993, |settings| settings.mailbox_port),
                 "mailboxUsername": settings.as_ref().map(|settings| settings.mailbox_username.clone()).unwrap_or_default(),
@@ -52,11 +72,12 @@ pub async fn edit() -> laravel::Result<Page> {
 #[laravel::input]
 #[validate(authenticated)]
 pub struct BounceInput {
-    /// Empty keeps the saved one.
-    #[validate(max_length(500))]
-    webhook_secret: Option<String>,
+    /// New secrets by provider name; a provider left out or empty keeps its saved one.
     #[serde(default)]
-    remove_secret: bool,
+    webhook_secrets: BTreeMap<String, Option<String>>,
+    /// Providers whose secret is removed, so their reports are refused.
+    #[serde(default)]
+    remove_secrets: Vec<String>,
     /// Empty switches the bounce mailbox off.
     #[validate(max_length(255))]
     mailbox_host: Option<String>,
@@ -79,14 +100,15 @@ pub async fn update(
         invalid!(mailbox_host => "Enter a mail server on the public internet.");
     }
 
+    if input.webhook_secrets.iter().any(|(provider, secret)| {
+        !PROVIDERS.contains(&provider.as_str()) || secret.as_ref().is_some_and(|secret| secret.len() > 500)
+    }) {
+        invalid!(webhook_secrets => "Enter a secret of up to 500 characters for each provider.");
+    }
+
     let current = BounceSettings::current().await?;
     let kept = |value: Option<&Option<Encrypted<String>>>| -> Option<String> {
         value.and_then(|value| value.clone()).map(|value| value.into_inner())
-    };
-    let secret: Option<String> = match (input.remove_secret, text(&input.webhook_secret)) {
-        (true, _) => None,
-        (false, given) if given.is_empty() => kept(current.as_ref().map(|current| &current.webhook_secret)),
-        (false, given) => Some(given),
     };
     let password: Option<String> = match text(&input.mailbox_password) {
         given if given.is_empty() => kept(current.as_ref().map(|current| &current.mailbox_password)),
@@ -98,7 +120,6 @@ pub async fn update(
     match current {
         Some(mut current) => {
             update!(current {
-                webhook_secret: secret,
                 mailbox_host: host,
                 mailbox_port: port,
                 mailbox_username: username,
@@ -109,13 +130,40 @@ pub async fn update(
         }
         None => {
             create!(BounceSettings {
-                webhook_secret: secret,
                 mailbox_host: host,
                 mailbox_port: port,
                 mailbox_username: username,
                 mailbox_password: password,
             })
             .await?;
+        }
+    }
+
+    for provider in &input.remove_secrets {
+        WebhookSecret::query()
+            .filter(WebhookSecret::provider.eq(provider.as_str()))
+            .delete()
+            .await?;
+    }
+    for (provider, secret) in &input.webhook_secrets {
+        let secret = secret.as_deref().unwrap_or_default().trim();
+        if secret.is_empty() || input.remove_secrets.contains(provider) {
+            continue;
+        }
+        match WebhookSecret::first_where(WebhookSecret::provider.eq(provider.as_str())).await? {
+            Some(mut saved) => {
+                update!(saved {
+                    secret: secret.to_owned()
+                })
+                .await?;
+            }
+            None => {
+                create!(WebhookSecret {
+                    provider: provider.as_str(),
+                    secret: secret.to_owned(),
+                })
+                .await?;
+            }
         }
     }
 

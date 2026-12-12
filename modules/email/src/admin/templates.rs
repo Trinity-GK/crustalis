@@ -10,7 +10,7 @@ use ts_rs::TS;
 
 use crate::mjml;
 use crate::models::{Kind, Template, Version};
-use crate::{starters, style};
+use crate::{account_mail, starters, style};
 use cms_kernel::http::precognition;
 use cms_kernel::models::User;
 use cms_kernel::modules::settings;
@@ -92,6 +92,7 @@ pub struct EmailVersionRow {
 
 pub async fn index() -> laravel::Result<Page> {
     starters::ensure_for_site().await?;
+    account_mail::ensure_templates().await?;
 
     let mut rows = Vec::new();
     for template in Template::on_site().order_by(Template::name.asc()).get().await? {
@@ -144,7 +145,7 @@ pub async fn store(
 pub(crate) async fn save(user: &User, existing: Option<Template>, input: &TemplateInput) -> laravel::Result<Template> {
     let template = match existing {
         Some(mut template) => {
-            check(input).await?;
+            check(input, &template.key).await?;
             laravel::model::update!(template {
                 name: input.name.trim(),
                 kind: input.kind.as_str(),
@@ -173,7 +174,10 @@ pub(crate) async fn save(user: &User, existing: Option<Template>, input: &Templa
             {
                 invalid!(key => "Another template has this key.");
             }
-            check(input).await?;
+            if account_mail::is_account_key(&key) {
+                invalid!(key => "Keys starting with “core.” are kept for the account emails.");
+            }
+            check(input, &key).await?;
             let template = create!(Template {
                 key: key.as_str(),
                 name: input.name.trim(),
@@ -280,13 +284,20 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, template: Templat
     Ok(redirect!(index))
 }
 
-/// Refuses MJML that doesn't compile, with the line `mrml` points at.
-async fn check(input: &TemplateInput) -> laravel::Result<()> {
+/// Refuses MJML that doesn't compile, with the line `mrml` points at, and an account email that
+/// would lose what it's for.
+async fn check(input: &TemplateInput, key: &str) -> laravel::Result<()> {
     if !super::locales().contains(&input.locale) {
         invalid!(locale => "Choose one of the site's languages.");
     }
     if Kind::parse(&input.kind).is_none() {
         invalid!(kind => "Choose transactional or marketing.");
+    }
+    if account_mail::is_account_key(key) && input.kind != Kind::Transactional.as_str() {
+        invalid!(kind => "Account emails are transactional.");
+    }
+    if account_mail::needs_link(key) && !mjml::variables(&input.mjml).iter().any(|name| name == "url") {
+        invalid!(mjml => "Put the url placeholder back: the link is what this email is for.");
     }
     let style = style::current().await?;
     let source = mjml::apply_style(

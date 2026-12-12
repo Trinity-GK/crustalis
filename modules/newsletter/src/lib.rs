@@ -106,6 +106,7 @@ impl Module for Newsletter {
             Scoped::Site("subscriber", "newsletter_subscribers"),
             Scoped::Site("campaign", "newsletter_campaigns"),
             Scoped::Site("tag", "newsletter_tags"),
+            Scoped::Site("saved_audience", "newsletter_audiences"),
         ]
     }
 
@@ -179,6 +180,8 @@ impl Module for Newsletter {
                     route.post("/campaigns/{campaign}/pause", admin::pauses::store);
                     route.delete("/campaigns/{campaign}/pause", admin::pauses::destroy);
                     route.post("/audience-count", admin::audience_counts::store);
+                    route.post("/audiences", admin::audiences::store);
+                    route.delete("/audiences/{saved_audience}", admin::audiences::destroy);
 
                     // `npm run make:resource -- … --module=newsletter` adds admin routes above this line.
                 });

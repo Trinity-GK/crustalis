@@ -3,7 +3,7 @@
 
 use app::models::User;
 use app::modules::email::mjml::Values;
-use app::modules::email::models::{BounceSettings, Send, Suppression, Template, Version};
+use app::modules::email::models::{Send, Suppression, Template, Version, WebhookSecret};
 use app::modules::email::sending::{self, DeliverEmail, Outgoing, address_hash};
 use app::testing::{set_module_setting, staff_with, sudo, with_module};
 use base64::Engine as _;
@@ -386,10 +386,30 @@ async fn email_10_the_unsubscribe_link_asks_then_suppresses(app: Application) ->
     Ok(())
 }
 
-async fn bounce_secret(secret: &str) -> laravel::Result<()> {
-    create!(BounceSettings {
-        webhook_secret: Some(secret.to_owned()),
-        mailbox_password: None::<String>,
+/// Saves `secret` for `provider`'s bounce webhook.
+async fn bounce_secret(provider: &str, secret: &str) -> laravel::Result<()> {
+    create!(WebhookSecret {
+        provider: provider,
+        secret: secret.to_owned(),
+    })
+    .await?;
+    Ok(())
+}
+
+/// A provider saved under Settings → Email delivery: the main one at position 0, backups after.
+async fn saved_provider(provider: &str, position: i64) -> laravel::Result<()> {
+    create!(app::models::MailSetting {
+        provider: provider,
+        from_address: "",
+        from_name: "",
+        domain: "",
+        region: "",
+        host: "",
+        port: 0_i64,
+        encryption: "",
+        username: "",
+        secret: Some("key".to_owned()),
+        position: position,
     })
     .await?;
     Ok(())
@@ -416,7 +436,7 @@ async fn email_11_a_provider_bounce_suppresses_the_address(app: Application) -> 
     };
 
     post(basic("s3cret")).await.assert_not_found();
-    bounce_secret("s3cret").await?;
+    bounce_secret("postmark", "s3cret").await?;
     post(basic("wrong")).await.assert_status(401);
     assert_eq!(Suppression::query().count().await?, 0);
 
@@ -432,12 +452,39 @@ async fn email_11_a_provider_bounce_suppresses_the_address(app: Application) -> 
     Ok(())
 }
 
+/// A backup provider reports bounces through its own webhook, checked with its own secret.
+#[laravel::test]
+async fn email_21_each_provider_has_its_own_webhook_secret(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    template("receipt", "transactional").await?;
+    saved_provider("resend", 0).await?;
+    saved_provider("postmark", 1).await?;
+    bounce_secret("resend", "whsec_c2VjcmV0").await?;
+    let mut sent = sending::send(to_ada("receipt", "core")).await?;
+    update!(sent { status: "sent", provider_message_id: Some("pm-9".to_owned()) }).await?;
+    let report = json!({ "RecordType": "Bounce", "Type": "HardBounce", "Email": "ada@example.com", "MessageID": "pm-9" });
+    let post = |password: &str| {
+        app.post("/email/webhooks/postmark")
+            .header("authorization", basic(password))
+            .header("content-type", "application/json")
+            .body(report.to_string())
+    };
+
+    post("whsec_c2VjcmV0").await.assert_not_found();
+    bounce_secret("postmark", "pm-pass").await?;
+    post("whsec_c2VjcmV0").await.assert_status(401);
+    post("pm-pass").await.assert_no_content();
+    assert_eq!(Send::find_or_fail(sent.id).await?.status, "bounced");
+
+    Ok(())
+}
+
 /// Soft bounces only suppress once there are as many in 30 days as the site allows.
 #[laravel::test]
 async fn email_12_soft_bounces_suppress_once_they_repeat(app: Application) -> laravel::Result<()> {
     let _queue = queue::fake();
     template("receipt", "transactional").await?;
-    bounce_secret("tok").await?;
+    bounce_secret("brevo", "tok").await?;
     for id in ["b1", "b2", "b3"] {
         let mut sent = sending::send(to_ada("receipt", "core")).await?;
         update!(sent { status: "sent", provider_message_id: Some(id.to_owned()) }).await?;
@@ -527,31 +574,46 @@ async fn email_14_the_sending_log_and_bounce_settings(app: Application) -> larav
         .equals("sends.total", 1)
         .equals("week.sent", 1);
 
+    saved_provider("resend", 0).await?;
+    saved_provider("postmark", 1).await?;
+    saved_provider("smtp", 2).await?;
     app.put("/admin/email/bounces")
         .acting_as(&manager)
-        .json(json!({ "webhook_secret": "whsec_c2VjcmV0", "mailbox_host": "", "mailbox_port": 993 }))
+        .json(json!({ "webhook_secrets": { "resend": "whsec_c2VjcmV0" }, "mailbox_host": "", "mailbox_port": 993 }))
         .await
         .assert_redirect();
     let page = app.get("/admin/email/bounces").acting_as(&manager).await;
-    page.assert_inertia().equals("settings.hasSecret", true);
+    page.assert_inertia()
+        .equals("webhooks.0.provider", "resend")
+        .equals("webhooks.0.main", true)
+        .equals("webhooks.0.hasSecret", true)
+        .equals("webhooks.1.provider", "postmark")
+        .equals("webhooks.1.hasSecret", false)
+        .equals("usesSmtp", true);
     assert!(!page.text().contains("whsec_c2VjcmV0"), "secrets never go back to the browser");
-    let stored: Vec<String> = laravel::db::table("email_bounce_settings").pluck("webhook_secret").await?;
+    let stored: Vec<String> = laravel::db::table("email_webhook_secrets").pluck("secret").await?;
     assert!(!stored[0].contains("whsec_c2VjcmV0"), "stored encrypted");
 
     app.put("/admin/email/bounces")
         .acting_as(&manager)
-        .json(json!({ "webhook_secret": "", "mailbox_port": 993 }))
+        .json(json!({ "webhook_secrets": { "resend": "", "postmark": "pm-pass" }, "mailbox_port": 993 }))
         .await
         .assert_redirect();
-    let kept = BounceSettings::current().await?.expect("saved");
-    assert_eq!(kept.webhook_secret_text().as_deref(), Some("whsec_c2VjcmV0"), "empty keeps it");
+    assert_eq!(WebhookSecret::of("resend").await?.as_deref(), Some("whsec_c2VjcmV0"), "empty keeps it");
+    assert_eq!(WebhookSecret::of("postmark").await?.as_deref(), Some("pm-pass"));
+    app.put("/admin/email/bounces")
+        .acting_as(&manager)
+        .json(json!({ "webhook_secrets": { "smtp": "x" }, "mailbox_port": 993 }))
+        .await
+        .assert_invalid(&["webhook_secrets"]);
 
     app.put("/admin/email/bounces")
         .acting_as(&manager)
-        .json(json!({ "remove_secret": true, "mailbox_port": 993 }))
+        .json(json!({ "remove_secrets": ["resend"], "mailbox_port": 993 }))
         .await
         .assert_redirect();
-    assert!(BounceSettings::current().await?.expect("saved").webhook_secret_text().is_none());
+    assert!(WebhookSecret::of("resend").await?.is_none());
+    assert!(WebhookSecret::of("postmark").await?.is_some());
     app.assert_database_has("audit_logs", json!({ "event": "email.bounce_settings_updated" })).await;
 
     Ok(())
@@ -632,6 +694,142 @@ async fn email_16_a_refused_recipient_is_suppressed_at_once(app: Application) ->
     assert_eq!(next.status, "suppressed");
     assert_eq!(queue.pushed::<DeliverEmail>().len(), 1, "nothing more goes to the address");
     http.assert_sent_count(1);
+
+    Ok(())
+}
+
+/// The main provider, faked: what it was asked to send.
+async fn postmark() -> laravel::Result<laravel::http::client::HttpFake> {
+    let http = laravel::http::client::fake().with("api.postmarkapp.com/*", json!({ "MessageID": "pm-1" }));
+    create!(app::models::MailSetting {
+        provider: "postmark",
+        from_address: "",
+        from_name: "",
+        domain: "",
+        region: "",
+        host: "",
+        port: 0_i64,
+        encryption: "",
+        username: "",
+        secret: Some("pm-token".to_owned()),
+        position: 0_i64,
+    })
+    .await?;
+    Ok(http)
+}
+
+const RESET_URL: &str = "https://example.com/reset-password/secret-token?email=ada%40example.com";
+
+/// Sends a password reset and returns what the provider received.
+async fn reset_email(http: &laravel::http::client::HttpFake) -> laravel::Result<serde_json::Value> {
+    mail::to("ada@example.com")
+        .send(app::mail::ResetPasswordEmail {
+            url: RESET_URL.to_owned(),
+            token: "secret-token".to_owned(),
+            locale: "en".to_owned(),
+        })
+        .await?;
+    let sent = http.sent();
+    let request = sent.last().expect("sent to the provider");
+    let body = request.data().clone();
+    let headers = body["Headers"].to_string();
+    assert!(!headers.contains("X-Cms-Core-Mail"), "the marker never leaves: {headers}");
+    assert!(!headers.contains("secret-token"));
+    Ok(body)
+}
+
+#[laravel::test]
+async fn email_17_account_emails_come_in_the_site_style(app: Application) -> laravel::Result<()> {
+    let http = postmark().await?;
+    set_module_setting("email", "footer", "Sent by the Example Society").await?;
+
+    let body = reset_email(&http).await?;
+    assert_eq!(body["Subject"], "Reset your password");
+    let html = body["HtmlBody"].as_str().unwrap_or_default();
+    assert!(html.contains("Sent by the Example Society"), "the site's footer");
+    assert!(html.contains("Reset password") && html.contains(RESET_URL), "the wording and the link");
+    assert!(body["TextBody"].as_str().unwrap_or_default().contains(RESET_URL));
+    drop(app);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn email_20_a_site_may_keep_the_built_in_account_emails(app: Application) -> laravel::Result<()> {
+    let http = postmark().await?;
+    set_module_setting("email", "footer", "Sent by the Example Society").await?;
+    set_module_setting("email", "core_mail", "builtin").await?;
+
+    let body = reset_email(&http).await?;
+    let html = body["HtmlBody"].as_str().unwrap_or_default();
+    assert!(!html.contains("Sent by the Example Society"));
+    assert!(html.contains(RESET_URL));
+    drop(app);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn email_18_staff_may_rewrite_account_emails_but_not_lose_the_link(app: Application) -> laravel::Result<()> {
+    let http = postmark().await?;
+    set_module_setting("email", "core_mail", "editable").await?;
+    let editor = editor().await?;
+
+    app.get("/admin/email").acting_as(&editor).await.assert_ok();
+    let reset = Template::first_where(Template::key.eq("core.reset-password")).await?.expect("seeded");
+    assert_eq!(Template::query().filter(Template::key.like("core.%")).count().await?, 4);
+
+    let rewritten = MJML.replace("Hello {{ name }}", "Forgot it again? {{ intro }}");
+    let save = |mjml: String| {
+        app.put(format!("/admin/email/templates/{}", reset.id))
+            .acting_as(&editor)
+            .json(json!({
+                "name": reset.name, "kind": "transactional", "locale": "en",
+                "subject": "New password for {{ style.site }}", "mjml": mjml,
+            }))
+    };
+    save(rewritten.replace("{{ url }}", "https://example.com")).await.assert_invalid(&["mjml"]);
+    save(rewritten.clone()).await.assert_redirect();
+    app.post("/admin/email/templates")
+        .acting_as(&editor)
+        .json(json!({
+            "key": "core.welcome", "name": "Welcome", "kind": "transactional", "locale": "en",
+            "subject": "Hi", "mjml": MJML,
+        }))
+        .await
+        .assert_invalid(&["key"]);
+
+    let body = reset_email(&http).await?;
+    let html = body["HtmlBody"].as_str().unwrap_or_default();
+    assert!(html.contains("Forgot it again?") && html.contains(RESET_URL));
+    assert!(body["Subject"].as_str().unwrap_or_default().starts_with("New password for"));
+
+    // A version that can't be rendered still lets the person in, with the built-in email.
+    create!(Version {
+        template_id: reset.id,
+        locale: "en",
+        subject: "Broken",
+        preheader: "",
+        mjml: "<mjml><mj-body><mj-section foo=></mj-section></mj-body></mjml>",
+        note: "",
+        created_by: None::<u64>,
+    })
+    .await?;
+    let body = reset_email(&http).await?;
+    assert_eq!(body["Subject"], "Reset your password");
+    assert!(body["HtmlBody"].as_str().unwrap_or_default().contains(RESET_URL));
+
+    Ok(())
+}
+
+#[laravel::test(app = email_off)]
+async fn email_19_account_emails_need_no_email_module(app: Application) -> laravel::Result<()> {
+    let http = postmark().await?;
+
+    let body = reset_email(&http).await?;
+    assert_eq!(body["Subject"], "Reset your password");
+    assert!(body["HtmlBody"].as_str().unwrap_or_default().contains(RESET_URL));
+    drop(app);
 
     Ok(())
 }

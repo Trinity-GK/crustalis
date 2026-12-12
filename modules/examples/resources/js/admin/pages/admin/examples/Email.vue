@@ -11,6 +11,7 @@ const installed = computed(() => (page.props.modules.email as { enabled?: boolea
 
 // A literal placeholder, kept out of the template so Vue doesn't read its braces.
 const placeholder = '{{ style.button }}';
+const urlPlaceholder = '{{ url }}';
 
 const sending = `use cms_module_email::mjml::Values;
 use cms_module_email::sending::{self, Outgoing};
@@ -105,9 +106,23 @@ sending::send(Outgoing {
             <p class="mb-1 font-medium">Bounces</p>
             <p class="text-sm text-muted">
                 <Link href="/admin/email/bounces" class="underline underline-offset-4">Admin → Email → Bounces</Link>
-                shows the webhook address for the mail provider, or takes an IMAP mailbox for SMTP. A hard bounce or a
-                spam complaint suppresses the address; soft bounces do once they repeat. The tests in
+                shows a webhook address and secret for the main mail provider and each backup, or takes an IMAP mailbox
+                for SMTP. A hard bounce or a spam complaint suppresses the address; soft bounces do once they repeat.
+                The tests in
                 <code>modules/email/tests</code> post signed reports from each provider.
+            </p>
+        </UCard>
+
+        <UCard class="md:col-span-2">
+            <p class="mb-1 font-medium">Account emails in the site's style</p>
+            <p class="text-sm text-muted">
+                Ask for a password reset from the login page: the email comes in the site's style, with the logo and
+                footer from Settings. Set <strong>Account emails</strong> there to <em>Editable</em> and
+                <Link href="/admin/email" class="underline underline-offset-4">Admin → Email</Link> lists
+                <code>core.reset-password</code> and the other account emails to rewrite. Remove
+                <code>{{ urlPlaceholder }}</code> and saving refuses; a version that can't be made sends the built-in
+                email. The kernel's mailer asks the module for these emails, so they still go out when the module is
+                off.
             </p>
         </UCard>
 
@@ -120,7 +135,12 @@ sending::send(Outgoing {
                 email in its template for each language. Schedule it a minute ahead and the queue sends it in batches;
                 pause and resume it to see it carry on where it stopped. With tracking on <em>Counts only</em> (Admin →
                 Settings → Email), its links go through <code>/email/c/…</code> and an image at <code>/email/o/…</code>
-                counts opens, and the campaign shows how many, never who.
+                counts opens, and the campaign shows how many, never who. Before it's sent, the campaign warns if the
+                sender's domain has no DKIM or DMARC record;
+                <Link href="/admin/settings/email" class="underline underline-offset-4"
+                    >Admin → Settings → Email delivery</Link
+                >
+                shows all three records for each provider.
             </p>
         </UCard>
     </div>
@@ -128,6 +148,7 @@ sending::send(Outgoing {
     <ExampleSource
         :files="[
             'modules/email/src/sending.rs                (send, render, DeliverEmail)',
+            'modules/email/src/account_mail.rs           (the account emails, restyled for the kernel mailer)',
             'modules/email/src/unsubscribe.rs            (the signed unsubscribe link and page)',
             'modules/email/src/bounces.rs, mailbox.rs    (provider webhooks, the SMTP bounce mailbox)',
             'modules/email/src/tracking.rs               (opens, clicks and UTM tags)',

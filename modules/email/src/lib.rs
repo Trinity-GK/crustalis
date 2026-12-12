@@ -7,9 +7,12 @@
 //! provider's bounce webhooks and the SMTP bounce mailbox (`bounces`, `mailbox`) fill. Staff with
 //! `email.manage` see the sending log and the list, and set up bounce handling. Marketing email
 //! is tracked as the site chooses (`tracking`): off, counts only (the default) or per person.
+//! The kernel's account emails come out in the site's style, or as templates staff rewrite
+//! (`account_mail`).
 //! See docs/features/email.md. Off with `EMAIL_ENABLED=false`, removed with
 //! `npm run module:remove email`.
 
+pub mod account_mail;
 pub mod admin;
 pub mod bounces;
 pub mod mailbox;
@@ -71,6 +74,9 @@ const SETTINGS: &[Setting] = &[
     Setting::text("reply_to", "Reply-to address"),
     Setting::choice("look", "Starter look", starters::LOOKS)
         .help("The look of the templates a site starts with. Changing it later doesn't change saved templates."),
+    Setting::choice("core_mail", "Account emails", account_mail::CHOICES).help(
+        "Password reset, email confirmation and the other emails about accounts. Whatever the choice, if one can't be made the built-in one is sent, so no one is locked out.",
+    ),
     Setting::text("logo", "Logo").help(
         "An https:// address, or a path on the site such as /media/logo.png. Templates use it as {{ style.logo }}.",
     ),
@@ -321,6 +327,13 @@ impl Module for Email {
             let week = admin::sends::week().await?;
             Ok((week["sent"].as_u64().unwrap_or(0) > 0).then_some(week))
         }))
+    }
+
+    fn restyle_mail<'a>(
+        &'a self,
+        mail: &'a cms_kernel::support::core_mail::CoreMail,
+    ) -> cms_kernel::modules::RestyleFuture<'a> {
+        Box::pin(account_mail::restyle(mail))
     }
 
     /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.

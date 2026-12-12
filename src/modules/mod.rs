@@ -5,7 +5,7 @@
 //! (`app/`) installs the modules it lists with [`install`]. Each hands the kernel a [`Module`], and
 //! the kernel asks every installed module for its routes, broadcast channels, web middleware, shared
 //! props, overview cards, the origins its pages need in the content security policy and where
-//! violations are reported, the permissions it adds to the roles editor and the settings staff edit
+//! violations are reported, its version of the account emails, the permissions it adds to the roles editor and the settings staff edit
 //! under Admin → Settings, the blocks it adds to page bodies, the fields it adds to pages and the
 //! sections it shows under them. Anything else (events, commands, schedules, config sections,
 //! ts-rs types) is discovered like the kernel's own. The frontend half (pages, admin navigation, translations) is
@@ -348,7 +348,17 @@ pub trait Module: Sync {
     fn image_providers(&self) -> &'static [&'static dyn crate::support::image_providers::ImageProvider] {
         &[]
     }
+
+    /// Its own version of an account email (`support::core_mail`), or `None` to leave it to the
+    /// next module or the built-in one. An error sends the built-in one.
+    fn restyle_mail<'a>(&'a self, _mail: &'a crate::support::core_mail::CoreMail) -> RestyleFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
 }
+
+/// What [`Module::restyle_mail`] returns.
+pub type RestyleFuture<'a> =
+    std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<crate::support::core_mail::Restyled>>> + Send + 'a>>;
 
 /// Work a hook does that yields nothing, such as [`Module::forget`].
 pub type Task<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<()>> + Send + 'a>>;

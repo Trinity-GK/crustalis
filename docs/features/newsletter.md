@@ -19,12 +19,14 @@ The module needs the `email` module, which `npm run module:add newsletter` adds 
    - **Tags**: subscribers with any of the chosen tags. None chosen sends to everyone.
    - **Signed up on**: the sign-up page, a block on a page, or imported.
    - **Confirmed from** and **Confirmed until**.
+
+   **Save this audience** keeps the language and the filters under a name; saving under a name the site already has replaces that one. **Saved audience** at the top of the card fills them in again in any campaign, and **Delete** removes the chosen one. A saved audience is a starting point: changing the fields afterwards doesn't change it, and campaigns already sent keep the audience they had. Saving and deleting are in the audit log.
 4. Under **Tracking**, choose **Opens and clicks** (no more than the site allows; see below), and whether to **Add UTM tags to links to the site**.
 5. Press **Save and preview**. The preview shows the email in its template, in each language the audience has (a tab per language), and the **Recipients** it would go to.
 6. Press **Send a test to me** and check your inbox. The test uses the language of the tab you're on and isn't tracked.
 7. Press **Send**. In **Send this campaign?**, choose **Now** or **At a set time**, and confirm.
 
-The **Send** button is off until the site has a postal address (Admin → Settings → Email): marketing email has to show one (CAN-SPAM).
+The **Send** button is off until the site has a postal address (Admin → Settings → Email): marketing email has to show one (CAN-SPAM). While a campaign can still be sent, its page also checks the sender's domain and warns when it has no DKIM or DMARC record, which Gmail and Yahoo require of bulk senders ([Email delivery → Sender domain](email-delivery.md#sender-domain)).
 
 **While it sends.** A scheduled campaign shows when it goes out, and **Unschedule** makes it a draft again. A campaign that's sending has **Pause** and **Cancel sending**. A paused one has **Resume**, which carries on where it stopped and never emails anyone twice. **Cancel sending** stops it for good. Once sending has started, a campaign can't be edited or deleted.
 
@@ -75,7 +77,7 @@ Campaign sends check the suppression list, so an address that bounced, was refus
 
 The sender, the email style, the postal address, tracking, UTM tags and the safety stops are the email module's settings, under **Admin → Settings → Email** ([Email templates](email.md#settings)).
 
-Permissions: `newsletter.manage` ("Manage the newsletter") and `newsletter.export` ("Import and export newsletter subscribers"). Remove the module with `npm run module:remove newsletter`; its tables (`newsletter_subscribers`, `newsletter_campaigns`, `newsletter_tags`, `newsletter_subscriber_tags`) stay.
+Permissions: `newsletter.manage` ("Manage the newsletter") and `newsletter.export` ("Import and export newsletter subscribers"). Remove the module with `npm run module:remove newsletter`; its tables (`newsletter_subscribers`, `newsletter_campaigns`, `newsletter_tags`, `newsletter_subscriber_tags`, `newsletter_audiences`) stay.
 
 ## For developers
 
@@ -121,7 +123,7 @@ The module implements `personal_data` and `forget`. A person's subscription and 
 - Confirming and unsubscribing both open a page with a button, so a mail scanner that opens links can't confirm or unsubscribe anyone.
 - Signing up again never says whether an address is already on the list.
 - Campaigns sent before 1.8 keep their Markdown look and their counts; they have no template.
-- Members of the site can't yet opt in from their account settings, and audiences can't be saved for reuse; both come later in the [email plan](../plans/email-plugins.md).
+- Members of the site can't yet opt in from their account settings; that comes later in the [email plan](../plans/email-plugins.md).
 - Exported cells that start with `=`, `+`, `-` or `@` get a leading `'`, so a spreadsheet doesn't run them.
 - Sign-up is limited to five a minute per visitor, with the honeypot and timing check of the contact form.
 

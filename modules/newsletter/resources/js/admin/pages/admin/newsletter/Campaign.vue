@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm, useHttp } from '@inertiajs/vue3';
+import { router, useForm, useHttp } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
@@ -19,6 +19,7 @@ const props = defineProps<{
     sources: { value: string; label: string }[];
     tracking: string[];
     defaults: { tracking: string; utm: boolean };
+    audiences: { id: number; name: string; locale: string | null; audience: NewsletterAudience }[];
 }>();
 
 const { t } = useI18n();
@@ -99,6 +100,43 @@ watch(
 onMounted(recount);
 onBeforeUnmount(() => clearTimeout(timer));
 
+// Saved audiences (admin/audiences.rs): picking one fills in the language and filter below.
+const savedId = ref<number | undefined>(undefined);
+const saved = computed(() => props.audiences.map((audience) => ({ label: audience.name, value: audience.id })));
+
+watch(savedId, (id) => {
+    const chosen = props.audiences.find((audience) => audience.id === id);
+    if (!chosen) return;
+    form.locale = chosen.locale ?? 'all';
+    form.audience = {
+        tags: [...chosen.audience.tags],
+        sources: [...chosen.audience.sources],
+        confirmedFrom: chosen.audience.confirmedFrom ?? '',
+        confirmedUntil: chosen.audience.confirmedUntil ?? '',
+    };
+});
+
+function saveAudience(): void {
+    const current = props.audiences.find((audience) => audience.id === savedId.value);
+    const name = window.prompt(t('Name this audience:'), current?.name ?? '')?.trim();
+    if (!name) return;
+    router.post(
+        route('newsletter.admin.audiences.store'),
+        { name, ...counted() },
+        { preserveScroll: true, preserveState: true },
+    );
+}
+
+function deleteAudience(): void {
+    const current = props.audiences.find((audience) => audience.id === savedId.value);
+    if (!current || !window.confirm(t('Delete the saved audience “:name”?', { name: current.name }))) return;
+    router.delete(route('newsletter.admin.audiences.destroy', { saved_audience: current.id }), {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => (savedId.value = undefined),
+    });
+}
+
 function save(): void {
     form.transform((data) => ({ ...data, ...counted() })).submit({ preserveScroll: true });
 }
@@ -134,6 +172,31 @@ useUnsavedChanges(form);
                 </div>
             </template>
             <div class="space-y-4">
+                <div class="flex flex-wrap items-end gap-2">
+                    <UFormField v-if="audiences.length" :label="t('Saved audience')">
+                        <USelect
+                            v-model="savedId"
+                            :items="saved"
+                            :placeholder="t('Pick one to fill in the fields below')"
+                            class="w-72"
+                        />
+                    </UFormField>
+                    <UButton
+                        :label="t('Save this audience')"
+                        icon="i-lucide-bookmark-plus"
+                        color="neutral"
+                        variant="outline"
+                        @click="saveAudience"
+                    />
+                    <UButton
+                        v-if="savedId !== undefined"
+                        :label="t('Delete')"
+                        icon="i-lucide-trash-2"
+                        color="neutral"
+                        variant="ghost"
+                        @click="deleteAudience"
+                    />
+                </div>
                 <UFormField
                     :label="t('Language')"
                     name="locale"

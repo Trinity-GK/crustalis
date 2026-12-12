@@ -22,6 +22,20 @@ It's part of the [email plan](../plans/email-plugins.md): campaigns in the newsl
 
 Creating, saving, restoring and deleting templates are in the audit log.
 
+### Account emails
+
+The emails about accounts (password reset, email confirmation, the two-factor alert and "your email address was changed") are the kernel's. The module only changes how they look, as **Account emails** under Settings → Email chooses:
+
+| Choice | Effect |
+| --- | --- |
+| **Site style** (default) | The built-in wording, translated as before, in the site's email style: its look, logo, colours, font and footer |
+| **Editable** | Templates `core.reset-password`, `core.verify-email`, `core.two-factor-alert` and `core.email-changed` appear under Admin → Email, in the site's look, for staff with `email.templates` to rewrite and translate. Deleting one sets that email back to the site style |
+| **Built-in** | The kernel's own plain emails, as without the module |
+
+Whatever the choice, an account email that can't be made (MJML that doesn't compile, a template that lost its link) goes out as the built-in one, and the reason is logged, so a broken template never locks anyone out. Saving refuses a password reset or confirmation template without `{{ url }}`, and an account email can't be made marketing. The templates are given `subject`, `heading`, `intro`, and `url`, `button`, `expiry` and `fallback` (reset and confirmation) or `advice` (the two notices), already translated into the recipient's language. Keys starting with `core.` are kept for these emails.
+
+Account emails don't go through the module's sending path: they're never held back by the suppression list or the module's rate, and they aren't in the sending log. They go through the site's mailer as before, with its backup providers.
+
 ### Placeholders
 
 `{{ name }}` in a template is filled in for each email, escaped, from what the sender passes. There's no logic: no conditions, loops or includes, so a template can only show the values it's given. A value can be text or, when a feature passes it as such, HTML it already cleaned (a campaign's Markdown body, for example).
@@ -55,9 +69,9 @@ Marketing email always has an unsubscribe link. When the sender passes no `unsub
 
 ### Bounces
 
-**Admin → Email → Bounces** sets up how bounces arrive. The mail provider is chosen once for the whole installation (Admin → Settings → Email delivery), so these settings are too. A bounce or complaint is recorded on the site of the email it's about.
+**Admin → Email → Bounces** sets up how bounces arrive. Mail providers are chosen once for the whole installation (Admin → Settings → Email delivery), so these settings are too. A bounce or complaint is recorded on the site of the email it's about.
 
-**With a provider** (Resend, Postmark, Mailgun, SendGrid or Brevo), the page shows the webhook address to add in the provider's settings, `/email/webhooks/<provider>`, and asks for the secret that proves a report came from the provider:
+**With a provider** (Resend, Postmark, Mailgun, SendGrid or Brevo), the page shows a webhook for the main provider and one for each backup provider: the address to add in that provider's settings, `/email/webhooks/<provider>`, and the secret that proves a report came from it. Set up every provider that may send, so bounces of email a backup sent are seen too. Two saved providers of the same kind (two Mailgun accounts, say) share one webhook and one secret.
 
 | Provider | Secret | Events to send |
 | --- | --- | --- |
@@ -67,9 +81,9 @@ Marketing email always has an unsubscribe link. When the sender passes no `unsub
 | SendGrid | The verification key of the signed Event Webhook | Bounced, Spam reports |
 | Brevo | A token you choose: add the webhook with it as a Bearer token | Hard bounce, Soft bounce, Spam |
 
-Until a secret is saved, the address answers 404; a report that isn't signed with it gets 401. Signed reports older than five minutes are refused, so a captured one can't be replayed. Secrets are stored encrypted and never shown again; leave the field empty to keep the saved one.
+Until a provider's secret is saved, its address answers 404; a report that isn't signed with it gets 401. Signed reports older than five minutes are refused, so a captured one can't be replayed. Secrets are stored encrypted and never shown again; leave the field empty to keep the saved one.
 
-**Over SMTP**, which has no webhooks, set up a **bounce mailbox**: an IMAP mailbox (over TLS, usually port 993) that receives the delivery reports mail servers send back, for example by making it the sender's Return-Path or forwarding bounces to it. Every 10 minutes `email:bounces` reads its unread messages, records the delivery reports (RFC 3464) and spam complaints (RFC 5965) in them, and marks them read. The page shows when it last checked and the last error. Without a mailbox, bounces over SMTP aren't seen.
+**Over SMTP** (the main provider or a backup, or the `.env` mailer), which has no webhooks, set up a **bounce mailbox**: an IMAP mailbox (over TLS, usually port 993) that receives the delivery reports mail servers send back, for example by making it the sender's Return-Path or forwarding bounces to it. Every 10 minutes `email:bounces` reads its unread messages, records the delivery reports (RFC 3464) and spam complaints (RFC 5965) in them, and marks them read. The page shows when it last checked and the last error. Without a mailbox, bounces over SMTP aren't seen.
 
 What a report does:
 
@@ -104,6 +118,7 @@ Under **Admin → Settings → Email** (permission `settings.manage`), per site:
 | Setting | Default | Effect |
 | --- | --- | --- |
 | **Sender name**, **Sender address**, **Reply-to address** | empty | The From and Reply-To of template email. Empty uses the site's mail settings ([Email delivery](email-delivery.md)) |
+| **Account emails** | Site style | Site style, Editable or Built-in ([Account emails](#account-emails)) |
 | **Starter look** | Plain | The look of the starter templates: Plain, Newsletter or Announcement. Changing it later doesn't change saved templates |
 | **Logo** | empty | An `https://` address or a path on the site, such as `/media/logo.png` |
 | **Font** | Sans-serif | Sans-serif, serif, the reader's system font, or monospace |
@@ -125,7 +140,7 @@ Under **Admin → Settings → Email** (permission `settings.manage`), per site:
 | `EMAIL_ENABLED` | `true` | Serve Admin → Email and send template email. `false` turns the module off |
 | `EMAIL_PER_MINUTE` | `60` | Template emails sent per minute for each site, shared by everything that sends through the module, so together they stay within the mail provider's limit |
 
-Remove the module with `npm run module:remove email`; its tables (`email_templates`, `email_template_versions`, `email_sends`, `email_suppressions`, `email_bounce_settings`, `email_link_counts`, `email_events`) stay. The newsletter module needs it.
+Remove the module with `npm run module:remove email`; its tables (`email_templates`, `email_template_versions`, `email_sends`, `email_suppressions`, `email_bounce_settings`, `email_webhook_secrets`, `email_link_counts`, `email_events`) stay. The newsletter module needs it.
 
 ## AI assistant tools
 
@@ -167,11 +182,13 @@ Marketing email carries an `unsubscribe_url`: the sender's own (the newsletter h
 
 MJML is compiled by [`mrml`](https://crates.io/crates/mrml), a Rust implementation of MJML 4, without loading `mj-include` files. It covers the components people use; one it doesn't support is refused with an error saying so. The examples module's **Email templates** demo (Admin → Examples) points at each part.
 
-Code: [modules/email/src/sending.rs](../../modules/email/src/sending.rs), [tracking.rs](../../modules/email/src/tracking.rs), [mjml.rs](../../modules/email/src/mjml.rs), [style.rs](../../modules/email/src/style.rs), [starters.rs](../../modules/email/src/starters.rs), [unsubscribe.rs](../../modules/email/src/unsubscribe.rs), [bounces.rs](../../modules/email/src/bounces.rs) (webhooks), [mailbox.rs](../../modules/email/src/mailbox.rs) (the bounce mailbox), [admin/](../../modules/email/src/admin).
+Account emails reach the module through the kernel's mailer, not through `sending::send`. Each of the kernel's account emails (`src/mail.rs`) carries its key and wording in a private header (`cms_kernel::support::core_mail`). The `cms` mailer reads it, asks the switched-on modules through `Module::restyle_mail`, sends the first answer or the built-in email, and removes the header before any provider sees it. So the kernel sends account email the same way with or without this module.
+
+Code: [modules/email/src/sending.rs](../../modules/email/src/sending.rs), [account_mail.rs](../../modules/email/src/account_mail.rs), [tracking.rs](../../modules/email/src/tracking.rs), [mjml.rs](../../modules/email/src/mjml.rs), [style.rs](../../modules/email/src/style.rs), [starters.rs](../../modules/email/src/starters.rs), [unsubscribe.rs](../../modules/email/src/unsubscribe.rs), [bounces.rs](../../modules/email/src/bounces.rs) (webhooks), [mailbox.rs](../../modules/email/src/mailbox.rs) (the bounce mailbox), [admin/](../../modules/email/src/admin).
 
 ## Limits
 
-- The newsletter's campaigns send through templates. Its confirmation email, the contact form, comments and core mail don't yet; they move over in later steps of the plan, and until then their email isn't checked against the suppression list.
+- The newsletter's campaigns send through templates. The contact form and comments don't yet; they move over in later steps of the plan, and until then their email isn't checked against the suppression list. Account emails use the templates' look but, on purpose, not the suppression list (see [Account emails](#account-emails)).
 - The plain-text part isn't tracked: its links stay as written.
 - The bounce mailbox speaks IMAP over TLS only (no STARTTLS on port 143), and finds the bounced address in the report, so a report that doesn't name it (a few old servers) is skipped.
 - The preview frame shows images from the site's own address and its media host; images from other hosts appear in the real email but not in the preview.
