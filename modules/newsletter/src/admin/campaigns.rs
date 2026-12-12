@@ -9,7 +9,7 @@ use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::delivery::{self, Counts, STOPS_AFTER, recipients, values};
-use crate::models::{Audience, Campaign, Subscriber, Tag};
+use crate::models::{Audience, Campaign, SavedAudience, Subscriber, Tag};
 use cms_kernel::http::precognition;
 use cms_kernel::models::User;
 use cms_kernel::support::sender_domains::{self, DomainCheck};
@@ -244,6 +244,7 @@ async fn form(campaign: Option<Campaign>) -> laravel::Result<Page> {
             sources,
             tracking,
             "defaults" => json!({ "tracking": site.as_str(), "utm": email.toggle("utm") }),
+            "audiences" => saved_audiences().await?,
         },
     ))
 }
@@ -276,26 +277,7 @@ async fn choices(input: &CampaignInput) -> laravel::Result<Choices> {
         invalid!(template => "Choose one of the site's marketing email templates.");
     }
 
-    let mut audience = input.audience.clone().unwrap_or_default();
-    let known: Vec<u64> = Tag::on_site().pluck(Tag::id).await?;
-    audience.tags.retain(|tag| known.contains(tag));
-    audience.tags.sort_unstable();
-    audience.tags.dedup();
-    audience
-        .sources
-        .retain(|source| SOURCES.iter().any(|(value, _)| value == source));
-    for date in [&mut audience.confirmed_from, &mut audience.confirmed_until] {
-        *date = date
-            .take()
-            .map(|date| date.trim().to_owned())
-            .filter(|date| !date.is_empty());
-        if date
-            .as_deref()
-            .is_some_and(|date| format!("{date}T00:00:00Z").parse::<laravel::time::Timestamp>().is_err())
-        {
-            invalid!(audience => "Enter dates as YYYY-MM-DD.");
-        }
-    }
+    let audience = checked_audience(input.audience.clone()).await?;
 
     let site = Tracking::of_site().await?;
     let tracking = match input
@@ -378,14 +360,57 @@ fn locales() -> Vec<String> {
 }
 
 fn locale(input: &CampaignInput) -> laravel::Result<Option<String>> {
-    match input
-        .locale
-        .as_deref()
-        .map(str::trim)
-        .filter(|locale| !locale.is_empty())
-    {
+    checked_locale(input.locale.as_deref())
+}
+
+/// One of the site's languages, or `None` for all of them.
+pub(super) fn checked_locale(locale: Option<&str>) -> laravel::Result<Option<String>> {
+    match locale.map(str::trim).filter(|locale| !locale.is_empty()) {
         None => Ok(None),
         Some(locale) if locales().iter().any(|supported| supported == locale) => Ok(Some(locale.to_owned())),
         Some(_) => invalid!(locale => "Choose one of the site's languages."),
     }
+}
+
+/// `audience` with only the site's tags and known sources, and its dates checked.
+pub(super) async fn checked_audience(audience: Option<Audience>) -> laravel::Result<Audience> {
+    let mut audience = audience.unwrap_or_default();
+    let known: Vec<u64> = Tag::on_site().pluck(Tag::id).await?;
+    audience.tags.retain(|tag| known.contains(tag));
+    audience.tags.sort_unstable();
+    audience.tags.dedup();
+    audience
+        .sources
+        .retain(|source| SOURCES.iter().any(|(value, _)| value == source));
+    for date in [&mut audience.confirmed_from, &mut audience.confirmed_until] {
+        *date = date
+            .take()
+            .map(|date| date.trim().to_owned())
+            .filter(|date| !date.is_empty());
+        if date
+            .as_deref()
+            .is_some_and(|date| format!("{date}T00:00:00Z").parse::<laravel::time::Timestamp>().is_err())
+        {
+            invalid!(audience => "Enter dates as YYYY-MM-DD.");
+        }
+    }
+    Ok(audience)
+}
+
+/// The site's saved audiences, by name, as the editor picks them.
+async fn saved_audiences() -> laravel::Result<Vec<serde_json::Value>> {
+    Ok(SavedAudience::on_site()
+        .order_by(SavedAudience::name.asc())
+        .get()
+        .await?
+        .into_iter()
+        .map(|saved| {
+            json!({
+                "id": saved.id,
+                "name": saved.name,
+                "locale": saved.locale,
+                "audience": saved.audience_filter(),
+            })
+        })
+        .collect())
 }

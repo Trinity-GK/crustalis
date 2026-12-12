@@ -212,6 +212,8 @@ export const routes = {
     'menus.admin.menu_items.store': { methods: ['POST'], uri: '/admin/menus' },
     'menus.admin.menu_items.update': { methods: ['PUT'], uri: '/admin/menus/{menu_item}' },
     'newsletter.admin.audience_counts.store': { methods: ['POST'], uri: '/admin/newsletter/audience-count' },
+    'newsletter.admin.audiences.destroy': { methods: ['DELETE'], uri: '/admin/newsletter/audiences/{saved_audience}' },
+    'newsletter.admin.audiences.store': { methods: ['POST'], uri: '/admin/newsletter/audiences' },
     'newsletter.admin.campaigns.create': { methods: ['GET'], uri: '/admin/newsletter/campaigns/create' },
     'newsletter.admin.campaigns.destroy': { methods: ['DELETE'], uri: '/admin/newsletter/campaigns/{campaign}' },
     'newsletter.admin.campaigns.edit': { methods: ['GET'], uri: '/admin/newsletter/campaigns/{campaign}/edit' },

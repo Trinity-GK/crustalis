@@ -47,6 +47,6 @@ What it implements of [`Module`](../modules.md#the-rust-half): `site_scoped`, `e
 
 ## Data
 
-Tables: `newsletter_subscribers`, `newsletter_campaigns`, `newsletter_tags`, `newsletter_subscriber_tags`. They stay when the module is removed, since migrations only go forward.
+Tables: `newsletter_subscribers`, `newsletter_campaigns`, `newsletter_tags`, `newsletter_subscriber_tags`, `newsletter_audiences`. They stay when the module is removed, since migrations only go forward.
 
 Translations: `ja`.

@@ -19,7 +19,10 @@
         "email_template_versions",
         "email_sends",
         "email_suppressions",
-        "email_bounce_settings"
+        "email_bounce_settings",
+        "email_webhook_secrets",
+        "email_link_counts",
+        "email_events"
     ],
     "guide": {
         "title": "Email templates",

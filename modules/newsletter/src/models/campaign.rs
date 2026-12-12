@@ -124,6 +124,33 @@ pub struct Audience {
 
 cms_kernel::site_owned!(Campaign);
 
+/// An audience saved by name, to pick again in other campaigns: a language (`None` for all) and an
+/// [`Audience`].
+#[model(table = "newsletter_audiences", hooks)]
+pub struct SavedAudience {
+    pub id: u64,
+    #[default]
+    #[serde(skip)]
+    pub site_id: u64,
+    pub name: String,
+    pub locale: Option<String>,
+    #[default]
+    #[serde(skip)]
+    pub filter: String,
+    #[serde(skip)]
+    pub created_at: Timestamp,
+    #[serde(skip)]
+    pub updated_at: Timestamp,
+}
+
+impl SavedAudience {
+    pub fn audience_filter(&self) -> Audience {
+        serde_json::from_str(&self.filter).unwrap_or_default()
+    }
+}
+
+cms_kernel::site_owned!(SavedAudience);
+
 #[factory(Campaign)]
 pub struct CampaignFactory;
 

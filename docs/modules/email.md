@@ -36,6 +36,7 @@ Edited under Admin → Settings → the module by staff with `settings.manage`:
 | `from_address` | text | Sender address |
 | `reply_to` | text | Reply-to address |
 | `look` | choice | Starter look |
+| `core_mail` | choice | Account emails |
 | `logo` | text | Logo |
 | `font` | choice | Font |
 | `background` | text | Background colour |
@@ -75,10 +76,10 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools`, `site_scoped`, `routes`, `permissions`, `settings`, `personal_data`, `forget`, `dashboard`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools`, `site_scoped`, `routes`, `permissions`, `settings`, `personal_data`, `forget`, `dashboard`, `restyle_mail`, `props`.
 
 ## Data
 
-Tables: `email_templates`, `email_template_versions`, `email_sends`, `email_suppressions`, `email_bounce_settings`. They stay when the module is removed, since migrations only go forward.
+Tables: `email_templates`, `email_template_versions`, `email_sends`, `email_suppressions`, `email_bounce_settings`, `email_webhook_secrets`, `email_link_counts`, `email_events`. They stay when the module is removed, since migrations only go forward.
 
 Translations: `ja`.

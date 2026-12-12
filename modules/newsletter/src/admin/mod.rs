@@ -1,6 +1,7 @@
 //! Admin → Newsletter, for staff with `newsletter.manage` (the route group checks it).
 
 pub mod audience_counts;
+pub mod audiences;
 pub mod campaigns;
 pub mod deliveries;
 pub mod pauses;
