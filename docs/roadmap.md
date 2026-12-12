@@ -159,9 +159,9 @@ a first-party plugin ([plan](plans/email-plugins.md)).
   the account emails on editable templates; events about people for plugins, with person tokens and
   the `people` capability ([events](features/plugins.md#events-about-people)); `cms:plugin@1.1.0`,
   where plugins send template email within limits the admin sets and run again later
-  ([sending email](features/plugins.md#sending-email)).
-- **Left:** the `auto-email` plugin, whose rules send a template when something happens, now or
-  later.
+  ([sending email](features/plugins.md#sending-email)); and the `auto-email` plugin, whose rules
+  send a template when something happens, now or later
+  ([automated email](features/plugins.md#automated-email)).
 
 **Done when:** an admin installs `auto-email` from a file and sets up "contact form → thank-you now"
 and "post went live → subscribers in its language after 30 minutes", and both arrive once.

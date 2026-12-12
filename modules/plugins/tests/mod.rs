@@ -432,9 +432,14 @@ async fn switch_on(app: &Application, user: &User, plugin: &Plugin) {
 
 /// The countdown example, built and packed by `plugins:pack --code`.
 async fn countdown_package(app: &Application, name: &str) -> laravel::Result<Vec<u8>> {
-    let wasm = build_plugin("modules/plugins/examples/countdown", "countdown");
-    let folder = format!("{}/modules/plugins/examples/countdown", app::ROOT).replace('\\', "/");
-    let output = std::env::temp_dir().join(format!("countdown-{}-{name}.cmsplugin", std::process::id()));
+    example_package(app, "countdown", "countdown", name).await
+}
+
+/// Builds and packs one of the examples in modules/plugins/examples.
+async fn example_package(app: &Application, example: &str, crate_name: &str, name: &str) -> laravel::Result<Vec<u8>> {
+    let wasm = build_plugin(&format!("modules/plugins/examples/{example}"), crate_name);
+    let folder = format!("{}/modules/plugins/examples/{example}", app::ROOT).replace('\\', "/");
+    let output = std::env::temp_dir().join(format!("{example}-{}-{name}.cmsplugin", std::process::id()));
     let output_arg = output.display().to_string().replace('\\', "/");
     let code_arg = wasm.display().to_string().replace('\\', "/");
     app.command(&format!("plugins:pack {folder} --output={output_arg} --code={code_arg}"))
@@ -1243,5 +1248,143 @@ async fn plugins_19_calls_put_off_about_a_person_follow_their_data(app: Applicat
     app::modules::forget(&ada).await?;
     let left: Vec<String> = Deferred::query().get().await?.into_iter().map(|call| call.name).collect();
     assert_eq!(left, vec!["other".to_owned()]);
+    Ok(())
+}
+
+/// The auto-email example sends a template by its rules: to the person an event is about, to staff
+/// after a delay, and to subscribers in a post's language when it goes live, once.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_20_the_auto_email_example_sends_by_its_rules(app: Application) -> laravel::Result<()> {
+    use app::modules::email::models::{Send, Suppression};
+    use app::modules::email::sending::{DeliverEmail, address_hash};
+    use app::modules::newsletter::audiences::SendToAudience;
+    use app::modules::plugins::models::Deferred;
+    use laravel::model::update;
+
+    app::modules::email::starters::ensure_for_site().await?;
+    let bytes = example_package(&app, "auto-email", "auto_email", "20").await?;
+    let admin = admin().await?;
+    let plugin = install_unsigned(&app, &admin, bytes, "auto-email").await?;
+    app.get(format!("/admin/plugins/{}", plugin.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("mail.to", json!(["person", "staff", "audience"]));
+    switch_on(&app, &admin, &plugin).await;
+    app.get("/admin").acting_as(&admin).await.assert_inertia().missing("cards.plugins");
+
+    let screen = "/admin/plugins/auto-email/screens";
+    app.get(screen)
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("screen.title", "Automated email")
+        .equals("screen.sections.0.empty", "No rules yet.");
+    app.post(format!("{screen}/add"))
+        .acting_as(&admin)
+        .json(json!({ "name": "", "trigger": "contact.received" }))
+        .await
+        .assert_invalid(&["name"]);
+    app.post(format!("{screen}/add"))
+        .acting_as(&admin)
+        .json(json!({ "name": "Later", "trigger": "contact.received", "to": "staff", "template": "message", "delay": 31, "unit": "days" }))
+        .await
+        .assert_invalid(&["delay"]);
+    for rule in [
+        json!({ "name": "Thanks", "trigger": "contact.received", "to": "person", "template": "message", "delay": 0 }),
+        json!({ "name": "Tell staff", "trigger": "contact.received", "to": "staff", "template": "message", "delay": "1", "unit": "hours" }),
+        json!({ "name": "New post", "trigger": "page.went_live", "only": "post", "to": "subscribers:language", "template": "newsletter", "delay": 30 }),
+    ] {
+        app.post(format!("{screen}/add"))
+            .acting_as(&admin)
+            .json(rule)
+            .await
+            .assert_redirect_to(screen);
+    }
+    app.get(screen)
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("screen.sections.0.rows.1.5", "1 h")
+        .equals("screen.sections.0.rows.2.5", "30 min")
+        .equals("screen.sections.0.rows.2.3", "Newsletter subscribers in its language")
+        .equals("screen.sections.0.rows.2.6", "On");
+
+    // Someone writes in: they're thanked at once, and staff hear an hour later, but not a staff
+    // member whose address bounced.
+    let bounced = self::admin().await?;
+    Suppression::add(&address_hash(&bounced.email), "all", "bounced", "postmark").await?;
+    let queue = laravel::queue::fake();
+    let issued = laravel::now().timestamp().as_second() - 10;
+    app.post("/contact")
+        .json(json!({
+            "name": "Ada",
+            "email": "ada@example.com",
+            "message": "Hello, a question about prices.",
+            "website": "",
+            "form_token": laravel::crypt::encrypt_string(&issued.to_string())?,
+        }))
+        .await
+        .assert_redirect();
+    let run_events = async |queue: &laravel::queue::QueueFake, from: usize| {
+        for pushed in queue.pushed::<PluginEvent>().iter().skip(from) {
+            let event = pushed.job();
+            app.job(PluginEvent {
+                plugin: event.plugin.clone(),
+                site: event.site,
+                event: event.event.clone(),
+                data: event.data.clone(),
+            })
+            .await
+            .assert_succeeded();
+        }
+    };
+    run_events(&queue, 0).await;
+    let to = |queue: &laravel::queue::QueueFake| -> Vec<String> {
+        queue.pushed::<DeliverEmail>().iter().map(|job| job.job().to.clone()).collect()
+    };
+    assert_eq!(to(&queue), vec!["ada@example.com".to_owned()]);
+    let mut later = Deferred::query().first().await?.expect("a call put off");
+    assert!(later.due_at > laravel::now().timestamp() + 59.minutes());
+    update!(later { due_at: laravel::now().timestamp() }).await?;
+    app.command("plugins:deferred").await.assert_successful();
+    assert_eq!(to(&queue), vec!["ada@example.com".to_owned(), admin.email.clone()]);
+    let suppressed = Send::query().filter(Send::status.eq("suppressed")).get().await?;
+    assert_eq!(suppressed.len(), 1);
+    assert_eq!(suppressed[0].source, "plugin:auto-email");
+
+    // A page isn't a post, so it isn't announced; a post is, half an hour later and once, to
+    // subscribers in its language, even when it went live twice.
+    let events = queue.pushed::<PluginEvent>().len();
+    let about = create!(Page::factory().published() { title: "About", slug: "about" }).await?;
+    let news = create!(Page::factory().published() { title: "News", slug: "news", content_type: "post" }).await?;
+    for page in [&about, &news, &news] {
+        app::events::PageWentLive { page: page.clone() }.dispatch().await?;
+    }
+    run_events(&queue, events).await;
+    assert!(queue.pushed::<SendToAudience>().is_empty());
+    for mut call in Deferred::query().get().await? {
+        update!(call { due_at: laravel::now().timestamp() }).await?;
+    }
+    app.command("plugins:deferred").await.assert_successful();
+    let sent = queue.pushed::<SendToAudience>();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].job().audience, "newsletter:en");
+    assert_eq!(sent[0].job().template, "newsletter");
+    assert!(sent[0].job().data.contains("\"title\":\"News\""), "{}", sent[0].job().data);
+    drop(queue);
+
+    // Switched off, a rule sends nothing; the overview card counts the rules on and what was sent.
+    app.post(format!("{screen}/toggle/rule-1"))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to(screen);
+    app.get("/admin")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("cards.plugins.cards.0.key", "auto-email")
+        .equals("cards.plugins.cards.0.card.sections.0.items.0.value", "2")
+        .equals("cards.plugins.cards.0.card.sections.0.items.1.value", "3");
     Ok(())
 }

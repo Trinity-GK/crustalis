@@ -342,7 +342,26 @@ mail::send(Recipient::Person(sender), "contact-thanks", &json!({ "name": name })
 - **Not everywhere**: in events, schedules, admin screens and AI tools, but not while a block renders or a check runs, and not in the plugin's pages or page sections, which anyone can call.
 - Over a limit, to a kind it didn't declare, or with the wrong kind of template, `go()` returns an error and the refusal is logged. `mail::templates()` lists the site's templates by key and name.
 
-The countdown example emails staff with the `message` template on the day a date comes.
+The countdown example emails staff with the `message` template on the day a date comes. The [auto-email example](#automated-email) is a whole plugin built on sending email and running later.
+
+### Automated email
+
+[modules/plugins/examples/auto-email](../../modules/plugins/examples/auto-email) sends one of the site's email templates when something happens, now or later. Under **Admin → Automated email**, a rule is:
+
+- **When:** someone writes in through the contact form, sends a form, has a comment approved, signs up or confirms their address, or confirms their newsletter subscription, or a page, post or entry goes live.
+- **Only for:** the kind of page (such as `post`) or the form (such as `quote`), or empty for all.
+- **To:** the person it's about, all staff, newsletter subscribers in its language, or a newsletter audience.
+- **Template:** one of the site's templates (Admin → Email). Marketing templates go only to subscribers.
+- **Wait:** at once, or up to 30 days in minutes, hours or days. A rule switched off or deleted while a send waits sends nothing.
+
+| Rule | When | Only for | To | Template | Wait |
+| --- | --- | --- | --- | --- | --- |
+| Thank-you | Someone writes in | | The person it's about | `message` | At once |
+| New post | A page goes live | `post` | Subscribers in its language | `newsletter` | 30 min |
+
+The template gets the event's data, plus `heading` (the rule's name), `text`, `content`, `url` and `button`; for a page, its `title` and `url`. Each rule reaches each recipient once per item (a post that goes live twice is announced once), and the suppression list and the plugin's limits apply as to any plugin's email. The overview card counts the rules switched on and the emails sent. It keeps nothing about people: their tokens wait only in its calls put off.
+
+Build and pack it like the countdown (`auto_email.wasm`), with `PLUGINS_SIGNING_KEY` set to sign it for sites that only take signed plugins.
 
 ### Running later
 
