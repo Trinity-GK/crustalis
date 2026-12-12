@@ -4,6 +4,7 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { NotificationHookView, NotificationKindChoice, NotificationView, Paginated } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 // Someone's own notifications and which kinds they get where
 // (modules/notifications/src/admin/notifications.rs).
@@ -15,7 +16,7 @@ const props = defineProps<{
     hook: NotificationHookView | null;
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const form = useForm({
     choices: Object.fromEntries(
@@ -87,9 +88,7 @@ function open(notification: NotificationView): void {
                             <span class="block" :class="notification.read ? 'text-muted' : 'text-highlighted'">
                                 {{ notification.text }}
                             </span>
-                            <span class="text-xs text-muted">
-                                {{ new Date(notification.created_at).toLocaleString(locale) }}
-                            </span>
+                            <LocalTime :value="notification.created_at" class="text-xs text-muted" />
                         </span>
                     </button>
                 </li>

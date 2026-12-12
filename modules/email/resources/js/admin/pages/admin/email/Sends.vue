@@ -3,9 +3,10 @@ import { router } from '@inertiajs/vue3';
 import type { TableColumn } from '@nuxt/ui';
 import { computed, ref } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { EmailSendRow, Paginated } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 // Server side: modules/email/src/admin/sends.rs. The log names templates and accounts, never addresses.
 const props = defineProps<{
@@ -15,7 +16,7 @@ const props = defineProps<{
     filters: { source: string; status: string; from: string; until: string };
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 // Select options can't have an empty value, so "any" is `all` here and no filter on the server.
 const source = ref(props.filters.source || 'all');
@@ -111,9 +112,7 @@ const color = (value: string): 'success' | 'error' | 'warning' | 'neutral' =>
     <UTable :data="sends.data" :columns="columns" class="rounded-lg border border-default">
         <template #empty>{{ t('Nothing sent yet.') }}</template>
         <template #createdAt-cell="{ row }">
-            <span class="whitespace-nowrap text-muted">
-                {{ formatDate(row.original.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' }) }}
-            </span>
+            <LocalTime :value="row.original.createdAt" class="whitespace-nowrap text-muted" />
         </template>
         <template #template-cell="{ row }">{{ row.original.template ?? '—' }}</template>
         <template #recipient-cell="{ row }">{{ row.original.recipient ?? '—' }}</template>

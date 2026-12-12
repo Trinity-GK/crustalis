@@ -25,5 +25,6 @@
     "Can be left out": "なくても可",
     "Testimonial": "お客様の声",
     "Quote": "引用",
-    "Author": "名前"
+    "Author": "名前",
+    "Last checked :when.": "最終確認: :when"
 }

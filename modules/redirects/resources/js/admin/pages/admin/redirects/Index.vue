@@ -6,10 +6,11 @@ import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import type { PageMove, SiteRedirect } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 defineProps<{ redirects: SiteRedirect[]; pageMoves: PageMove[] }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const columns = computed<TableColumn<SiteRedirect>[]>(() => [
     { accessorKey: 'from_path', header: t('From') },
@@ -52,7 +53,7 @@ const columns = computed<TableColumn<SiteRedirect>[]>(() => [
         <template #hits-cell="{ row }">
             <span>{{ row.original.hits }}</span>
             <p v-if="row.original.last_hit_at" class="text-xs text-muted">
-                {{ new Date(row.original.last_hit_at).toLocaleString(locale) }}
+                <LocalTime :value="row.original.last_hit_at" />
             </p>
         </template>
         <template #actions-cell="{ row }">

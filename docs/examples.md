@@ -14,7 +14,7 @@ The examples are a [module](modules.md) in [modules/examples](../modules/example
 | Typed requests | `useHttp` with a Rust-generated response type, typed routes | `clock.rs`, `Http.vue` |
 | Content modelling | Recipes, a content type using every field kind (a repeatable ingredients group included), with translations and revisions; page fields, a content check, a block and an AI tool, where to define a type or a global without code (Admin → Content model) | `lib.rs`, `tools.rs`, `Content.vue` |
 | Email templates | MJML templates with the site's email style, a live preview and versions, and how a module sends one | `Email.vue` |
-| Interface building blocks | `PageMeta`, `PageActions`, `ClientOnly`, `LocalTime`, `t()`, `route()` | `Interface.vue` |
+| Interface building blocks | `PageMeta`, `PageActions`, `ClientOnly`, `LocalTime`, `Placeholders`, `t()`, `route()` | `Interface.vue` |
 
 Handlers are in `modules/examples/src/admin/`, pages in `modules/examples/resources/js/admin/pages/admin/examples/`, and routes, channels and events in [modules/examples/src/lib.rs](../modules/examples/src/lib.rs).
 

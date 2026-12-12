@@ -6,6 +6,7 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { ModeratedComment, Paginated } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 // The moderation queue (modules/comments/src/admin.rs). `html` is the server's sanitised Markdown.
 const props = defineProps<{
@@ -14,7 +15,7 @@ const props = defineProps<{
     filter: 'pending' | 'approved' | 'spam';
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const status = ref(props.filter);
 
 const tabs = computed(() => [
@@ -43,7 +44,7 @@ function moderate(comment: ModeratedComment, to: 'approved' | 'spam' | 'pending'
             <div class="mb-2 flex flex-wrap items-baseline gap-x-2 text-sm">
                 <strong class="text-highlighted">{{ comment.name }}</strong>
                 <span class="text-muted">&lt;{{ comment.email }}&gt;</span>
-                <span class="text-muted">· {{ new Date(comment.created_at).toLocaleString(locale) }}</span>
+                <span class="text-muted">· <LocalTime :value="comment.created_at" /></span>
                 <span v-if="comment.parent_id" class="text-muted">· {{ t('Reply') }}</span>
             </div>
             <!-- eslint-disable-next-line vue/no-v-html -- sanitised on the server -->

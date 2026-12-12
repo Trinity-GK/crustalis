@@ -21,7 +21,7 @@ They share no JS or CSS. Shared code lives in `resources/js/shared`.
 | `useFetch` | Handler props; `useHttp` for non-page requests |
 | `layouts/`, `definePageMeta` | Persistent layouts; `<PageMeta title>` and `<PageActions>` (header buttons) |
 | `pageTransition` | View Transitions cross-fade ([transitions.ts](../resources/js/shared/transitions.ts)) |
-| `<ClientOnly>` | [ClientOnly.vue](../resources/js/shared/components/ClientOnly.vue); `<LocalTime>` shows times in the visitor's zone |
+| `<ClientOnly>` | [ClientOnly.vue](../resources/js/shared/components/ClientOnly.vue); `<LocalTime>` shows a date or time as a `<time datetime>` element, in the visitor's zone or with `utc` the same everywhere, and `<Placeholders>` puts one inside a translated sentence |
 | Typed `$fetch`, typed routes | Types generated from Rust (`types:generate`); `route('admin.pages.edit', { page: 3 })` (`routes:generate`) |
 | `useHead` / `useSeoMeta` | `head::merge` in the handler (server), `<SeoHead>` / `<Head>` in Vue |
 | `@nuxtjs/color-mode` | System/light/dark before first paint ([theme.ts](../resources/js/shared/theme.ts)) |

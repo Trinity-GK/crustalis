@@ -6,8 +6,9 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Image from '@/shared/components/Image.vue';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import type { PageCrumb, ShownField, ShownFile } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 const props = defineProps<{ fields: ShownField[]; place: 'header' | 'body'; nested?: boolean }>();
 
@@ -17,9 +18,6 @@ const LONG = ['long_text', 'markdown', 'media', 'reference', 'group'];
 const shown = computed(() => props.fields.filter((field) => LONG.includes(field.kind) === (props.place === 'body')));
 
 function short(field: ShownField): string {
-    if (field.kind === 'date') {
-        return formatDate(String(field.value), locale.value, { dateStyle: 'long', timeZone: 'UTC' });
-    }
     if (field.kind === 'toggle') return t('Yes');
     if (field.kind === 'number') return Number(field.value).toLocaleString(locale.value);
     return String(field.value);
@@ -51,6 +49,12 @@ const entries = (field: ShownField) => field.value as ShownField[][];
                     class="text-primary underline-offset-4 hover:underline"
                     >{{ String(field.value).replace(/^(https?:\/\/|mailto:)/, '') }}</a
                 >
+                <LocalTime
+                    v-else-if="field.kind === 'date'"
+                    :value="String(field.value)"
+                    :options="{ dateStyle: 'long' }"
+                    utc
+                />
                 <template v-else>{{ short(field) }}</template>
             </dd>
         </div>

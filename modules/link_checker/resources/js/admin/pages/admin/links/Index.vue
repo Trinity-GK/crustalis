@@ -5,10 +5,12 @@ import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import type { LinkReport } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import Placeholders from '@/shared/components/Placeholders.vue';
 
 defineProps<{ reports: LinkReport[]; checked: number; lastChecked: string | null }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const checking = ref(false);
 
 function checkNow() {
@@ -37,12 +39,10 @@ function checkNow() {
             )
         }}
         <template v-if="lastChecked">
-            {{
-                t(':count links, last checked :when.', {
-                    count: String(checked),
-                    when: new Date(lastChecked).toLocaleString(locale),
-                })
-            }}
+            <Placeholders :text="t(':count links, last checked :when.')">
+                <template #count>{{ checked }}</template>
+                <template #when><LocalTime :value="lastChecked" /></template>
+            </Placeholders>
         </template>
     </p>
 

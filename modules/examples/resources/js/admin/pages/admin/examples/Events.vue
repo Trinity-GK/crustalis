@@ -7,6 +7,7 @@ import RealtimeNotice from '../../../components/RealtimeNotice.vue';
 import { useRealtime } from '@/shared/realtime';
 import { route } from '@/shared/routes';
 import type { SharedProps } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 type ExampleMessage = { from: string; text: string };
 type Entry = ExampleMessage & { id: number; mine: boolean; at: Date };
@@ -65,7 +66,11 @@ function send(): void {
                     </p>
                     <p>{{ entry.text }}</p>
                 </div>
-                <span class="ml-auto text-xs text-muted">{{ entry.at.toLocaleTimeString() }}</span>
+                <LocalTime
+                    :value="entry.at.toISOString()"
+                    :options="{ timeStyle: 'medium' }"
+                    class="ml-auto text-xs text-muted"
+                />
             </li>
             <li v-if="feed.length === 0" class="text-sm text-muted">
                 No messages yet. Open this page as another staff member and send one.

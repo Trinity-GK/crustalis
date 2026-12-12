@@ -3,6 +3,8 @@ import { router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from '@/shared/i18n';
 import type { PendingChange } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import Placeholders from '@/shared/components/Placeholders.vue';
 
 const props = defineProps<{
     change: PendingChange;
@@ -10,7 +12,7 @@ const props = defineProps<{
     canPublish: boolean;
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const page = usePage();
 
 const isAuthor = computed(() => props.change.user_id === page.props.auth.user?.id);
@@ -55,12 +57,10 @@ function discard(): void {
                         {{ t('Changes waiting for approval') }}
                     </p>
                     <p class="text-sm text-muted">
-                        {{
-                            t(':name · :date', {
-                                name: change.authorName ?? t('Unknown'),
-                                date: new Date(change.updated_at).toLocaleString(locale),
-                            })
-                        }}
+                        <Placeholders :text="t(':name · :date')">
+                            <template #name>{{ change.authorName ?? t('Unknown') }}</template>
+                            <template #date><LocalTime :value="change.updated_at" /></template>
+                        </Placeholders>
                     </p>
                 </div>
                 <div class="flex gap-2">

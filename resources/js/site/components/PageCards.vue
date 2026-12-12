@@ -3,15 +3,9 @@ import Icon from '@/shared/components/Icon.vue';
 import { Link } from '@inertiajs/vue3';
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/site/components/ui/card';
 import type { LocalizedPage } from '@/shared/types';
-import { formatDate, useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 defineProps<{ pages: LocalizedPage[] }>();
-
-const { locale } = useI18n();
-
-function published(date: string | null): string {
-    return date ? formatDate(date, locale.value) : '';
-}
 </script>
 
 <template>
@@ -24,7 +18,8 @@ function published(date: string | null): string {
                 <CardDescription v-if="item.excerpt" class="line-clamp-3">{{ item.excerpt }}</CardDescription>
             </CardHeader>
             <CardFooter class="mt-auto justify-between text-sm text-muted-foreground">
-                <span>{{ published(item.published_at) }}</span>
+                <LocalTime v-if="item.published_at" :value="item.published_at" :options="{ dateStyle: 'medium' }" utc />
+                <span v-else />
                 <Icon name="lucide:arrow-right" class="size-4 transition-transform group-hover:translate-x-1" />
             </CardFooter>
         </Card>

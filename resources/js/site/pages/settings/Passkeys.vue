@@ -9,13 +9,15 @@ import { Button } from '@/site/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/site/components/ui/card';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import { usePasskeys } from '@/shared/passkeys';
 import type { Passkey } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import Placeholders from '@/shared/components/Placeholders.vue';
 
 defineProps<{ passkeys: Passkey[]; available: boolean }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const passkey = usePasskeys();
 const name = ref('');
 const errors = ref<Record<string, string>>({});
@@ -89,12 +91,18 @@ function remove(item: Passkey): void {
                     <div class="min-w-0 flex-1">
                         <p class="text-sm font-medium">{{ item.name }}</p>
                         <p class="text-xs text-muted-foreground">
-                            {{ t(`Added :date`, { date: formatDate(item.created_at, locale) }) }} ·
-                            {{
-                                item.last_used_at
-                                    ? t(`Last used :date`, { date: formatDate(item.last_used_at, locale) })
-                                    : t(`Never used`)
-                            }}
+                            <Placeholders :text="t(`Added :date`)">
+                                <template #date
+                                    ><LocalTime :value="item.created_at" :options="{ dateStyle: 'medium' }" utc
+                                /></template>
+                            </Placeholders>
+                            ·
+                            <Placeholders v-if="item.last_used_at" :text="t(`Last used :date`)">
+                                <template #date>
+                                    <LocalTime :value="item.last_used_at" :options="{ dateStyle: 'medium' }" utc />
+                                </template>
+                            </Placeholders>
+                            <template v-else>{{ t(`Never used`) }}</template>
                         </p>
                     </div>
                     <Button variant="ghost" size="sm" :aria-label="t(`Rename`)" @click="rename(item)">

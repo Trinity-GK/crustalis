@@ -8,6 +8,7 @@ import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import type { CmsPage, ContentType, Paginated, PageStatus } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 const props = defineProps<{
     contentType: ContentType;
@@ -17,7 +18,7 @@ const props = defineProps<{
     canDelete: boolean;
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const siteUrl = useSiteUrl();
 const base = `/admin/content/${props.contentType.key}`;
 
@@ -95,9 +96,8 @@ const columns = computed<TableColumn<CmsPage>[]>(() => [
             />
         </template>
         <template #published_at-cell="{ row }">
-            <span class="text-muted">{{
-                row.original.published_at ? new Date(row.original.published_at).toLocaleString(locale) : '—'
-            }}</span>
+            <LocalTime v-if="row.original.published_at" :value="row.original.published_at" class="text-muted" />
+            <span v-else class="text-muted">—</span>
         </template>
         <template #actions-cell="{ row }">
             <div class="flex justify-end gap-1">

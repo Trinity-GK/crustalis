@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import ModuleCards from '@/admin/components/ModuleCards.vue';
 import type { Approval, AuditEntry } from '@/shared/types';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 const props = defineProps<{
     stats: { users: number; pages: number; published: number; media: number };
@@ -58,9 +59,7 @@ const tiles = computed(() => [
                         · {{ approval.authorName ?? t('Unknown') }}
                     </p>
                 </div>
-                <span class="shrink-0 text-xs text-muted">{{
-                    new Date(approval.updatedAt).toLocaleString(locale)
-                }}</span>
+                <LocalTime :value="approval.updatedAt" class="shrink-0 text-xs text-muted" />
             </li>
         </ul>
     </UCard>
@@ -72,7 +71,7 @@ const tiles = computed(() => [
         <ul v-if="activity.length" class="divide-y divide-default">
             <li v-for="entry in activity" :key="entry.id" class="flex items-center justify-between gap-4 py-2 text-sm">
                 <span>{{ entry.description }}</span>
-                <span class="shrink-0 text-xs text-muted">{{ new Date(entry.created_at).toLocaleString(locale) }}</span>
+                <LocalTime :value="entry.created_at" class="shrink-0 text-xs text-muted" />
             </li>
         </ul>
         <p v-else class="text-sm text-muted">{{ t('Nothing yet.') }}</p>

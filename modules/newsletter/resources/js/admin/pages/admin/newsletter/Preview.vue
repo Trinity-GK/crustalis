@@ -7,6 +7,8 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { NewsletterAudience, NewsletterCampaign } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import Placeholders from '@/shared/components/Placeholders.vue';
 
 // Server side: modules/newsletter/src/admin/campaigns.rs (show), deliveries.rs and pauses.rs.
 // Each preview is the email in its template, compiled on the server and drawn in a sandboxed frame.
@@ -87,13 +89,6 @@ const pauseReason = computed(() => {
 
 const rate = (part: number): string =>
     props.counts.sent > 0 ? `${((part / props.counts.sent) * 100).toFixed(1)}%` : '—';
-
-// In the browser's time zone, the one the time was chosen in (the admin isn't server-rendered).
-const scheduledAt = computed(() =>
-    props.campaign.scheduled_at
-        ? new Date(props.campaign.scheduled_at).toLocaleString(locale.value, { dateStyle: 'full', timeStyle: 'short' })
-        : '',
-);
 
 const cards = computed(() => {
     if (status.value === 'draft' || status.value === 'scheduled')
@@ -276,12 +271,19 @@ function send(): void {
             color="info"
             variant="subtle"
             icon="i-lucide-calendar-clock"
-            :title="
-                t('Goes out :when.', {
-                    when: scheduledAt,
-                })
-            "
-        />
+        >
+            <template #title>
+                <Placeholders :text="t('Goes out :when.')">
+                    <!-- In the browser's time zone, the one the time was chosen in. -->
+                    <template #when>
+                        <LocalTime
+                            :value="campaign.scheduled_at"
+                            :options="{ dateStyle: 'full', timeStyle: 'short' }"
+                        />
+                    </template>
+                </Placeholders>
+            </template>
+        </UAlert>
 
         <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
             <UBadge color="neutral" variant="subtle">{{ statusLabel }}</UBadge>

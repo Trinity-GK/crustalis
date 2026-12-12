@@ -6,7 +6,9 @@ import TypeFields from '@/site/components/TypeFields.vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Alert, AlertDescription } from '@/site/components/ui/alert';
 import type { LocalizedPage, PageAlternate, PageCrumb, PageSeo, PageTag, ShownField } from '@/shared/types';
-import { formatDate, LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
+import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import Placeholders from '@/shared/components/Placeholders.vue';
 
 const { t, locale } = useI18n();
 const shared = usePage();
@@ -30,10 +32,6 @@ const scheduled =
     props.page.status === 'published' &&
     props.page.published_at !== null &&
     new Date(props.page.published_at) > new Date();
-
-const published = props.page.published_at
-    ? formatDate(props.page.published_at, locale.value, { dateStyle: 'long' })
-    : null;
 
 const others = props.alternates.filter((alternate) => alternate.locale !== props.page.locale);
 
@@ -76,11 +74,19 @@ function absolute(path: string): string {
             </Alert>
             <Alert v-else-if="scheduled" class="mb-6">
                 <Icon name="lucide:eye-off" />
-                <AlertDescription>{{
-                    t('This page is scheduled for :time. Only editors and admins can see it until then.', {
-                        time: formatDate(page.published_at!, locale, { dateStyle: 'long', timeStyle: 'short' }),
-                    })
-                }}</AlertDescription>
+                <AlertDescription>
+                    <Placeholders
+                        :text="t('This page is scheduled for :time. Only editors and admins can see it until then.')"
+                    >
+                        <template #time>
+                            <LocalTime
+                                :value="page.published_at!"
+                                :options="{ dateStyle: 'long', timeStyle: 'short' }"
+                                utc
+                            />
+                        </template>
+                    </Placeholders>
+                </AlertDescription>
             </Alert>
 
             <nav v-if="ancestors.length" :aria-label="t('Breadcrumb')" class="mb-4 text-sm text-muted-foreground">
@@ -94,7 +100,9 @@ function absolute(path: string): string {
             </nav>
 
             <header class="mb-8 border-b pb-8">
-                <p v-if="published" class="mb-2 text-sm text-muted-foreground">{{ published }}</p>
+                <p v-if="page.published_at" class="mb-2 text-sm text-muted-foreground">
+                    <LocalTime :value="page.published_at" :options="{ dateStyle: 'long' }" utc />
+                </p>
                 <h1 class="text-4xl font-semibold tracking-tight text-balance">{{ page.title }}</h1>
                 <p v-if="page.excerpt" class="mt-3 text-xl text-muted-foreground">{{ page.excerpt }}</p>
                 <TypeFields :fields="typeFields" place="header" />

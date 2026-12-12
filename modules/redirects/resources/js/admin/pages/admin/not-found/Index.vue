@@ -5,10 +5,11 @@ import { router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import type { NotFoundPath, Paginated } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 defineProps<{ paths: Paginated<NotFoundPath>; retentionDays: number }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const columns = computed<TableColumn<NotFoundPath>[]>(() => [
     { accessorKey: 'path', header: t('Path') },
@@ -16,8 +17,6 @@ const columns = computed<TableColumn<NotFoundPath>[]>(() => [
     { accessorKey: 'updated_at', header: t('Last seen') },
     { id: 'actions', header: '', meta: { class: { td: 'text-right' } } },
 ]);
-
-const when = (value: string) => new Date(value).toLocaleString(locale.value);
 
 function dismiss(id: number) {
     router.delete(`/admin/not-found/${id}`, { preserveScroll: true });
@@ -45,7 +44,7 @@ function dismiss(id: number) {
             <span class="font-mono text-xs break-all">{{ row.original.path }}</span>
         </template>
         <template #updated_at-cell="{ row }">
-            <span class="whitespace-nowrap text-muted">{{ when(row.original.updated_at) }}</span>
+            <LocalTime :value="row.original.updated_at" class="whitespace-nowrap text-muted" />
         </template>
         <template #actions-cell="{ row }">
             <div class="flex justify-end gap-1">

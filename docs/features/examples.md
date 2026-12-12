@@ -17,7 +17,7 @@ The `examples` module is one small, working demo per feature, meant to be read n
 | Typed requests | `useHttp` with a response type generated from Rust, and typed routes |
 | Email templates | Where the email module's template editor, style and versions are, how a module sends a template email, and trying unsubscribing, the suppression list, bounces, and a newsletter campaign with its counts (needs the email module) |
 | Content modelling | Where the module's content features show up and how to try them: recipes, types and globals defined in Admin → Content model, page fields, a content check, a block and an AI tool |
-| Interface building blocks | `PageMeta`, `PageActions`, `ClientOnly`, `LocalTime`, `t()`, `route()` |
+| Interface building blocks | `PageMeta`, `PageActions`, `ClientOnly`, `LocalTime`, `Placeholders`, `t()`, `route()` |
 
 **Module settings.** **Admin → Settings → Examples** has **Introduction** (shown at the top of `/examples`) and **Recent pages to list** (1–10, default 3).
 

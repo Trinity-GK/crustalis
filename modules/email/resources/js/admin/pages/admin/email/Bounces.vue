@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import Placeholders from '@/shared/components/Placeholders.vue';
 
 // Server side: modules/email/src/admin/bounces.rs. For the whole installation, like the mail
 // providers: a webhook for the main provider and each backup that reports bounces. Secrets are
@@ -20,7 +22,7 @@ const props = defineProps<{
     };
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const form = useForm({
     webhook_secrets: Object.fromEntries(props.webhooks.map((webhook) => [webhook.provider, ''])) as Record<
@@ -150,11 +152,9 @@ function save(): void {
                 </UFormField>
             </div>
             <p v-if="settings.checkedAt" class="mt-3 text-sm text-muted">
-                {{
-                    t('Last checked :when.', {
-                        when: formatDate(settings.checkedAt, locale, { dateStyle: 'medium', timeStyle: 'short' }),
-                    })
-                }}
+                <Placeholders :text="t('Last checked :when.')">
+                    <template #when><LocalTime :value="settings.checkedAt" /></template>
+                </Placeholders>
             </p>
             <UAlert
                 v-if="settings.error"
