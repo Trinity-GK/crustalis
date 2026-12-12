@@ -897,7 +897,7 @@ async fn email_22_the_mjml_api_can_compile_instead(app: Application) -> laravel:
     assert!(sent[1].job().html.contains("From the API, Ada"));
     api.assert_sent_count(3);
 
-    client::fake().with("api.mjml.io/*", client::failed_connection());
+    let unreachable = client::fake().with("api.mjml.io/*", client::failed_connection());
     let other = create!(Version {
         template_id: Template::first_where(Template::key.eq("receipt")).await?.expect("made").id,
         locale: "en",
@@ -912,6 +912,7 @@ async fn email_22_the_mjml_api_can_compile_instead(app: Application) -> laravel:
     sending::send(to_ada("receipt", "core")).await?;
     let fallback = queue.pushed::<DeliverEmail>();
     assert!(fallback[2].job().html.contains("Hello again Ada"), "the built-in compiler took over");
+    unreachable.assert_sent_count(1);
 
     Ok(())
 }
