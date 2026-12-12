@@ -95,7 +95,7 @@ PLUGINS_SIGNING_KEY=<secret> cargo run -- plugins:pack modules/plugins/examples/
 | `permissions` | Up to 20 of `{ "key": "<id>.<what>", "label": "…" }` |
 | `settings` | Up to 30 of `{ "key", "label", "help"?, "kind", "default"? }`. Kinds: `text` and `long_text` (with `max`), `toggle`, `number` (with `min` and `max`), `choice` (with `options`: `{ "value", "label" }`) |
 | `page_fields` | Up to 30 fields on every page of the sites it's on, declared like `settings`. See [Page fields](#page-fields) |
-| `blocks` | Up to 20 of `{ "kind", "label", "example"? }`. The kind is the id or `<id>-<what>`, and its template is `blocks/<kind>.html` |
+| `blocks` | Up to 20 of `{ "kind", "label", "example"? }`. The kind is the id or `<id>-<what>`, and its template is `blocks/<kind>.html`. In the admin's visual editor the block gets a form with a text field for each `key:` line of its example |
 | `nav` | Up to 10 sidebar links: `{ "label", "url", "icon"?, "permission"?, "under"? }`. The url is a path (`/…`) or an `https://` address, the icon one of the [content type icons](../../src/support/content_model.rs) (bundled with the admin, so nothing is fetched while it runs), and `under` is `settings` or `system` |
 | `csp` | `{ "img": [], "frame": [], "font": [], "connect": [] }`, up to 20 origins in all, each `https://host`, `https://host:port` or `https://*.domain.tld` |
 

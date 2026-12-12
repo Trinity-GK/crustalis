@@ -20,6 +20,10 @@ export const AUTH = {
 export const test = base.extend<{ consoleErrors: string[] }>({
     consoleErrors: [
         async ({ page }, use) => {
+            // Tests type page bodies as Markdown unless they open the visual editor themselves.
+            await page.addInitScript(() => {
+                if (!localStorage.getItem('cms.body-editor')) localStorage.setItem('cms.body-editor', 'markdown');
+            });
             const errors: string[] = [];
             page.on('console', (message) => {
                 // A 422 is a form's answer (live validation or a refused save), shown on the page.

@@ -106,5 +106,10 @@
     "confirmed from :date": ":date 以降に確認",
     "confirmed until :date": ":date までに確認",
     "signed up: :sources": "登録場所: :sources",
-    "tagged :tags": "タグ: :tags"
+    "tagged :tags": "タグ: :tags",
+    "Newsletter sign-up": "ニュースレター登録",
+    "Text": "テキスト",
+    "Button label": "ボタンのラベル",
+    "Tag": "タグ",
+    "Gives people who sign up here this tag, if the site has a tag by that name.": "ここから登録した人にこのタグを付けます（サイトにその名前のタグがある場合）。"
 }

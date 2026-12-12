@@ -26,7 +26,7 @@ use crate::config::cms::AppRole;
 use crate::models::{LocalizedPage, Permission, User};
 use crate::support::i18n::Bundle;
 
-pub use crate::support::blocks::{Block, Fields, escape};
+pub use crate::support::blocks::{Block, BlockInput, BlockType, Fields, escape};
 pub use crate::support::content_checks::{Content, Problem};
 pub use settings::Setting;
 
@@ -255,6 +255,18 @@ pub trait Module: Sync {
     /// kinds win. The HTML goes through the page sanitizer.
     fn block_now(&self, _kind: &str, _source: &str) -> Option<String> {
         None
+    }
+
+    /// How the admin's visual editor offers the module's [`blocks`](Self::blocks): a menu name, an
+    /// icon and a form per block. A block left out is still offered, edited as its fence's text.
+    fn block_types(&self) -> Vec<BlockType> {
+        Vec::new()
+    }
+
+    /// Like [`block_types`](Self::block_types), for the [`block_now`](Self::block_now) blocks known
+    /// only while running.
+    fn block_types_now(&self) -> Vec<BlockType> {
+        Vec::new()
     }
 
     /// Whether `kind` is one of the module's [`block_now`](Self::block_now) blocks. Asked for every
@@ -630,6 +642,19 @@ pub fn permission_now(key: &str) -> Option<ModulePermission> {
 /// The HTML of a block a switched-on module knows while running (`Module::block_now`).
 pub fn block_now(kind: &str, source: &str) -> Option<String> {
     running().into_iter().find_map(|module| module.block_now(kind, source))
+}
+
+/// The kinds of every installed module's [`Module::blocks`].
+pub fn block_kinds() -> impl Iterator<Item = &'static str> {
+    declared_blocks().iter().map(|(_, block)| block.kind)
+}
+
+/// The blocks switched-on modules describe while running (`Module::block_types_now`).
+pub fn block_types_now() -> Vec<BlockType> {
+    running()
+        .into_iter()
+        .flat_map(|module| module.block_types_now())
+        .collect()
 }
 
 /// Whether a switched-on module has a block named `kind` while running (`Module::is_block_now`).

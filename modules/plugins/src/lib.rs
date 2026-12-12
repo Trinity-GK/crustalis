@@ -31,7 +31,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Card, Csp, Module, SectionFuture};
+use cms_kernel::modules::{BlockType, Card, Csp, Module, SectionFuture};
 use cms_kernel::support::blocks::Fields;
 use cms_kernel::support::content_checks::{Content, Problem};
 use cms_kernel::support::i18n::Bundle;
@@ -324,6 +324,14 @@ impl Module for Plugins {
             let code = active.plugin.code.as_ref().filter(|_| declared)?;
             Some(code.render_block(&active.caller, kind, source).unwrap_or_default())
         })
+    }
+
+    fn block_types_now(&self) -> Vec<BlockType> {
+        registry::here()
+            .iter()
+            .flat_map(|active| active.plugin.manifest.blocks.iter())
+            .map(|block| BlockType::from_example(&block.kind, &block.label, &block.example).icon("i-lucide-puzzle"))
+            .collect()
     }
 
     fn is_block_now(&self, kind: &str) -> bool {

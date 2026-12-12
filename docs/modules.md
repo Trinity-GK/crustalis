@@ -159,6 +159,8 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `cms_kernel::modules::settings::of("<module>".to_owned())`, which takes a `String`. |
 | `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
 | `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
+| `block_types()` | How the admin's visual editor offers the module's blocks: a menu name, an icon and a form (`BlockType`). A block left out is edited as its fence's text. |
+| `block_types_now()` | The same for the blocks known only while running. The plugins module lists each plugin's blocks, with a form from their example. |
 | `block_now(kind, source)` | The HTML of a block known only while running, such as a plugin's, or `None`. Core and `blocks()` kinds win. |
 | `is_block_now(kind)` | Whether `kind` is one of those blocks. Asked for every fence that isn't a core or module block, so answer from memory; by default it calls `block_now(kind, "")`. |
 | `permissions_now()` | Permissions known only while running, such as those of the plugins switched on for the current site, with their labels. A key the core or a module already uses is left out. |
@@ -230,6 +232,14 @@ const BLOCKS: &[Block] = &[Block {
 fn reviews(source: &str) -> String {
     let fields = Fields::parse(source); // `key: value` lines, as the hero takes them
     format!(r#"<div class="reviews-block"><p>{}</p></div>"#, escape(fields.get("title").unwrap_or_default()))
+}
+```
+
+Give the admin's visual editor a form for it, or it edits the block as its fence's text:
+
+```rust
+fn block_types(&self) -> Vec<BlockType> {
+    vec![BlockType::new("reviews", "Reviews").icon("i-lucide-star").field("title", "Title", BlockInput::Text)]
 }
 ```
 

@@ -18,7 +18,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Block, Check, Content, Fields, Module, Problem, Setting, escape};
+use cms_kernel::modules::{Block, BlockInput, BlockType, Check, Content, Fields, Module, Problem, Setting, escape};
 use cms_kernel::routes::channels::is_staff;
 use cms_kernel::support::content_types::{ContentType, Field as ContentField, FieldKind};
 use cms_kernel::support::i18n::Bundle;
@@ -218,6 +218,15 @@ impl Module for Examples {
 
     fn blocks(&self) -> &'static [Block] {
         BLOCKS
+    }
+
+    fn block_types(&self) -> Vec<BlockType> {
+        vec![
+            BlockType::new("testimonial", "Testimonial")
+                .icon("i-lucide-quote")
+                .field("quote", "Quote", BlockInput::Long)
+                .field("author", "Author", BlockInput::Text),
+        ]
     }
 
     fn page_fields(&self) -> &'static [Setting] {

@@ -1,14 +1,17 @@
 <script setup lang="ts">
-// The page body editor: Markdown with a live preview rendered by the server (exactly as the site
-// renders it) and an image picker for the media library. Both talk to JSON endpoints through
-// Inertia's useHttp with response types generated from Rust, the way Nuxt pages use useFetch.
+// The page body editor: a visual editor (BlockEditor) or the Markdown itself, with a live preview
+// rendered by the server (exactly as the site renders it) and an image picker for the media
+// library. Both editors write the same Markdown; each person's choice is remembered.
 import { useHttp } from '@inertiajs/vue3';
-import { computed, ref, useTemplateRef } from 'vue';
+import { useLocalStorage } from '@vueuse/core';
+import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
+import BlockEditor from '@/admin/components/BlockEditor.vue';
 import MediaPicker from '@/admin/components/MediaPicker.vue';
+import { blockTypes, fence, opening, starter } from '@/admin/lib/blocks';
 import { mediaMarkdown } from '@/admin/lib/media';
-import type { MarkdownPreview, MediaItem } from '@/shared/types';
+import type { BlockType, MarkdownPreview, MediaItem } from '@/shared/types';
 
 defineProps<{ rows?: number; lang?: string }>();
 const body = defineModel<string>({ required: true });
@@ -16,17 +19,64 @@ const emit = defineEmits<{ blur: [] }>();
 
 const { t } = useI18n();
 
-const mode = ref<'write' | 'preview'>('write');
+const editor = useLocalStorage<'visual' | 'markdown'>('cms.body-editor', 'visual');
+const mode = ref<'visual' | 'write' | 'preview'>(editor.value === 'visual' ? 'visual' : 'write');
 const previewHtml = ref('');
 const preview = useHttp<{ body: string }, MarkdownPreview>('post', route('admin.markdown_previews.store'), {
     body: '',
 });
 
+async function render(markdown: string): Promise<string> {
+    preview.body = markdown;
+    return (await preview.submit()).html;
+}
+
 async function showPreview(): Promise<void> {
     mode.value = 'preview';
-    preview.body = body.value;
-    previewHtml.value = (await preview.submit()).html;
+    previewHtml.value = await render(body.value);
 }
+
+function show(next: 'visual' | 'write'): void {
+    mode.value = next;
+    editor.value = next === 'visual' ? 'visual' : 'markdown';
+    if (next === 'visual') checked.value = false;
+}
+
+const types = ref<BlockType[] | null>(null);
+onMounted(async () => {
+    types.value = await blockTypes();
+});
+
+// The visual editor writes Markdown its own way (`-` for lists, `*` for emphasis…). It only takes
+// over a body when the site renders what it would write exactly as it renders the body now;
+// otherwise (a table, raw HTML) the body stays in the Markdown editor, unchanged.
+const checked = ref(false);
+const kept = ref(true);
+
+async function check(markdown: string): Promise<void> {
+    if (markdown.trim() === body.value.trim()) {
+        kept.value = true;
+    } else {
+        try {
+            // One after the other: both go through the same request form.
+            const before = await render(body.value);
+            kept.value = same(before, await render(markdown));
+        } catch {
+            kept.value = false;
+        }
+    }
+    checked.value = true;
+    if (!kept.value) {
+        mode.value = 'write';
+    }
+}
+
+function same(a: string, b: string): boolean {
+    const squeeze = (html: string) => html.replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
+    return squeeze(a) === squeeze(b);
+}
+
+const blockEditor = useTemplateRef<InstanceType<typeof BlockEditor>>('visual');
 
 const pickerOpen = ref(false);
 
@@ -41,50 +91,23 @@ function insert(item: MediaItem): void {
     insertText(mediaMarkdown(item));
 }
 
-// Page blocks (src/support/blocks.rs): fenced blocks the server renders as a hero, call to action or gallery.
+// Page blocks (src/support/blocks.rs): fenced blocks the server renders, such as a hero, a call to
+// action or a gallery, and those modules and plugins add.
 const blocks = computed(() => [
-    [
-        {
-            label: t('Hero'),
-            icon: 'i-lucide-panel-top',
-            onSelect: () =>
-                insertText(
-                    [
-                        '```hero',
-                        `title: ${t('Headline')}`,
-                        `text: ${t('A sentence or two about it.')}`,
-                        'image: ',
-                        `button: ${t('Get in touch')} | /contact`,
-                        '```',
-                    ].join('\n'),
-                ),
-        },
-        {
-            label: t('Call to action'),
-            icon: 'i-lucide-megaphone',
-            onSelect: () =>
-                insertText(
-                    [
-                        '```cta',
-                        `title: ${t('Ready to start?')}`,
-                        `text: ${t('One line on why.')}`,
-                        `button: ${t('Get in touch')} | /contact`,
-                        '```',
-                    ].join('\n'),
-                ),
-        },
-        {
-            label: t('Gallery'),
-            icon: 'i-lucide-images',
-            onSelect: () =>
-                insertText(
-                    ['```gallery', `/storage/media/... | ${t('Caption')}`, '/storage/media/...', '```'].join('\n'),
-                ),
-        },
-    ],
+    (types.value ?? []).map((type) => ({
+        label: t(type.label),
+        icon: type.icon,
+        onSelect: () => insertText(fence(type.kind, starter(type))),
+    })),
 ]);
 
 function insertText(markdown: string): void {
+    if (mode.value === 'visual' && blockEditor.value) {
+        opening.next = markdown.startsWith('```');
+        blockEditor.value.insertMarkdown(markdown);
+        return;
+    }
+
     const element = textarea.value?.textareaRef;
     const at = element ? element.selectionStart : body.value.length;
     const before = body.value.slice(0, at);
@@ -100,18 +123,25 @@ function insertText(markdown: string): void {
     <div class="space-y-2">
         <div class="flex items-center gap-1">
             <UButton
-                :label="t('Write')"
+                :label="t('Visual')"
+                size="xs"
+                :color="mode === 'visual' ? 'primary' : 'neutral'"
+                :variant="mode === 'visual' ? 'soft' : 'ghost'"
+                @click="show('visual')"
+            />
+            <UButton
+                :label="t('Markdown')"
                 size="xs"
                 :color="mode === 'write' ? 'primary' : 'neutral'"
                 :variant="mode === 'write' ? 'soft' : 'ghost'"
-                @click="mode = 'write'"
+                @click="show('write')"
             />
             <UButton
                 :label="t('Preview')"
                 size="xs"
                 :color="mode === 'preview' ? 'primary' : 'neutral'"
                 :variant="mode === 'preview' ? 'soft' : 'ghost'"
-                :loading="preview.processing"
+                :loading="preview.processing && mode === 'preview'"
                 @click="showPreview"
             />
             <UDropdownMenu :items="blocks" class="ms-auto">
@@ -132,6 +162,32 @@ function insertText(markdown: string): void {
                 @click="openPicker"
             />
         </div>
+
+        <UAlert
+            v-if="!kept && mode === 'write'"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-triangle-alert"
+            :title="t('This body stays in Markdown')"
+            :description="
+                t(
+                    'It uses Markdown the visual editor would change, such as a table or HTML, so it opens here to keep it as it is.',
+                )
+            "
+            :close="{ 'aria-label': t('Close') }"
+            @update:open="kept = true"
+        />
+
+        <BlockEditor
+            v-if="mode === 'visual' && types"
+            ref="visual"
+            v-model="body"
+            :types="types"
+            :editable="checked && kept"
+            :lang="lang"
+            @ready="check"
+            @blur="emit('blur')"
+        />
 
         <UTextarea
             v-show="mode === 'write'"

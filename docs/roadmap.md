@@ -15,6 +15,7 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.6](#16-content-modelling-and-declarative-plugins) | Content modelling and declarative plugins | Released (`v1.6.0`) |
 | [1.7](#17-webassembly-plugins) | WebAssembly plugins | Released (`v1.7.0`) |
 | [1.8](#18-email) | Email | Released (`v1.8.0`) |
+| [1.9](#19-the-visual-editor) | The visual editor | In progress |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Later |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with
@@ -166,24 +167,32 @@ a first-party plugin ([plan](plans/email-plugins.md)).
 **Done when:** an admin installs `auto-email` from a file and sets up "contact form → thank-you now"
 and "post went live → subscribers in its language after 30 minutes", and both arrive once.
 
+## 1.9: the visual editor
+
+Editing pages without writing Markdown, over the same Markdown.
+
+- **Done:** a visual body editor (Nuxt UI's TipTap editor) beside the Markdown editor, writing the
+  same Markdown, with blocks as cards edited in forms each block declares (`Module::block_types`;
+  a plugin's from its example), and a check that keeps a body it would change (a table, raw HTML)
+  in Markdown ([markdown and blocks](features/markdown-and-blocks.md)).
+- **Next:** a slash menu and drag handles for blocks, tables, and the side-by-side live preview.
+
 ## Ideas, by value
 
 Not scheduled yet, highest value first. Each is a module unless noted:
 
-1. **A visual block editor** over the same Markdown: Nuxt UI's TipTap editor, with a form per block
-   from a schema the block declares (kernel).
-2. **Video and embeds:** oEmbed resolved when saved, shown as a click-to-load thumbnail, with
+1. **Video and embeds:** oEmbed resolved when saved, shown as a click-to-load thumbnail, with
    `frame-src` only for the providers the admin turns on, and the consent module's say.
-3. **A write API for headless sites:** token scopes, create, update and publish through the same
+2. **A write API for headless sites:** token scopes, create, update and publish through the same
    editing rules as the admin, filtering, uploads, and preview for an external frontend.
-4. **AI help in the editor**, with your own provider: alt text, search titles and descriptions,
+3. **AI help in the editor**, with your own provider: alt text, search titles and descriptions,
    translation drafts, summaries, all as suggestions.
-5. **Content releases:** group changes to many pages and menus, preview them together, and publish
+4. **Content releases:** group changes to many pages and menus, preview them together, and publish
    them at once or at a time.
-6. **Side-by-side live preview** with click-to-edit (kernel).
-7. **Memberships:** members-only and paid pages with Stripe Checkout, and member-only newsletters.
-8. **Review stages** beyond approve or reject, for every content type.
-9. **Media:** video and audio with poster frames, and sanitized SVG.
+5. **Side-by-side live preview** with click-to-edit (kernel).
+6. **Memberships:** members-only and paid pages with Stripe Checkout, and member-only newsletters.
+7. **Review stages** beyond approve or reject, for every content type.
+8. **Media:** video and audio with poster frames, and sanitized SVG.
 
 ## 2.0: everything is a module
 

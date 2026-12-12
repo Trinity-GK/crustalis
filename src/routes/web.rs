@@ -235,6 +235,7 @@ fn admin(route: &mut Router) {
                 admin::page_change_approvals::store,
             );
             route.delete("/page-changes/{page_change}", admin::page_changes::destroy);
+            route.get("/block-types", admin::block_types::index);
             route
                 .post("/markdown-previews", admin::markdown_previews::store)
                 .middleware(Throttle::per_minute(120).bucket("markdown-previews"));
