@@ -6,7 +6,7 @@ The `api` module adds a small read-only JSON API under `/api`, for scripts and a
 
 Nothing to do in the admin. Tokens are made on the site, by each person for themselves:
 
-1. Sign in on the site and open **Settings → API tokens** (`/settings/api-tokens`). It's listed while the module is on, and asks for your password if you haven't confirmed it in the last three hours ([Sudo mode](sudo-mode.md)).
+1. Sign in on the site and open **Settings → API tokens** (`/settings/api-tokens`). It's listed while the module is on. Creating a token asks for your password if you haven't confirmed it in the last three hours ([Sudo mode](sudo-mode.md)).
 2. Under **Create a token**, give it a **Name**, tick its **Permissions** (`profile:read`, `pages:read`) and, optionally, **Expires after (days)** (1–365; empty means **Never**).
 3. Press **Create token**. Copy it from **Copy your new token now**: "For your security it won't be shown again."
 4. **Revoke** stops a token at once. The list shows when each was last used and when it expires.

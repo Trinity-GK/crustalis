@@ -49,7 +49,7 @@ impl Searchable for Page {
 }
 ```
 
-The handler searches translations in the visitor's language first, then pages in their original language, and keeps only live ones ([src/http/handlers/search.rs](../../src/http/handlers/search.rs)):
+The handler searches translations in the visitor's language first, then pages in their original language, and keeps only live ones ([modules/search/src/site.rs](../../modules/search/src/site.rs)):
 
 ```rust
 let originals = CmsPage::search(q).limit(LIMIT).get().await?;
@@ -75,4 +75,4 @@ From then on, saves keep the index in step (through the queue with `SEARCH_QUEUE
 ## See also
 
 - [Content → Search](../content.md#search), [Configuration → Search](../configuration.md#search), the SEARCH rules in [Business rules](../business-rules.md#search)
-- [src/http/handlers/search.rs](../../src/http/handlers/search.rs), [src/http/handlers/admin/page_search.rs](../../src/http/handlers/admin/page_search.rs)
+- [modules/search/src/site.rs](../../modules/search/src/site.rs), [src/http/handlers/admin/page_search.rs](../../src/http/handlers/admin/page_search.rs)

@@ -51,7 +51,7 @@ lists it in `Module::content_types` (see [A module's own type](#a-modules-own-ty
 
 - Adding a type in code needs a deploy. Since 1.6 a site can also define simple types in the admin,
   within the limits below.
-- Slugs are unique across all types, since they share a column. Posts and pages can't both use
+- Slugs are unique across all types of a site, since they share a column. Posts and pages can't both use
   `about`.
 - Edits by someone who can't publish a type are refused on a live item, rather than sent for
   approval as page edits are. That covers its translations and restoring its revisions too.
@@ -229,6 +229,7 @@ also at their `/pages/…` address) and the admin.
 
 1. Add a `ContentType` constant to `src/support/content_types.rs` and list it in `CORE`.
 2. Add its five `Permission` variants.
-3. Add its site routes (list and detail) in `site()`, pointing at `entries::index`/`entries::show`
-   with the type.
-4. Add Japanese for its labels.
+3. Add a site handler like `posts.rs` and its three routes (list, item, translated item) in
+   `site()`. `content_lists` serves modules' and defined types only.
+4. Add a sidebar entry next to **Posts** in `AdminLayout.vue`, pointing at `/admin/content/{key}`.
+5. Add Japanese for its labels.

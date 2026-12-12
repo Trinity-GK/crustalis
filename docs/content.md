@@ -20,9 +20,9 @@ Each extra language in `APP_LOCALES` gets a tab in the editor. A translation has
 
 ## Markdown
 
-Bodies are rendered and sanitized on the server ([markdown.rs](../src/support/markdown.rs), `ammonia` allowlist). Raw HTML and scripts are stripped. The editor's preview calls the same renderer.
+Bodies are rendered and sanitized on the server ([markdown.rs](../src/support/markdown.rs), `ammonia` allowlist). Raw HTML and scripts are stripped. The body opens in a **Visual** editor (blocks as cards edited in forms); **Markdown** shows the text and **Preview** calls the same renderer. Both editors write the same Markdown, and a body the visual editor would change (a table, raw HTML) stays in Markdown ([Markdown and blocks](features/markdown-and-blocks.md)).
 
-**Blocks** ([blocks.rs](../src/support/blocks.rs)) are fenced blocks the renderer turns into a hero, a call to action or a gallery; the editor's *Insert block* menu writes them:
+**Blocks** ([blocks.rs](../src/support/blocks.rs)) are fenced blocks the renderer turns into a hero, a call to action or a gallery; the editor's *Insert block* menu adds them, and modules add their own:
 
 ````markdown
 ```hero
@@ -114,7 +114,7 @@ Media can be filed in nested folders ([media_folders.rs](../src/http/handlers/ad
 
 `/search?q=…` (the magnifier in the header) searches live pages: titles first, then excerpts and bodies. Visitors search in their language: matching translations come first, then pages matching in the original language, shown in the visitor's language when translated. Results show a plain-text snippet with the match highlighted, and result pages are `noindex`.
 
-It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `LIKE`, no extra service). For typo tolerance or many thousands of pages, switch to Meilisearch or Typesense with environment variables; the code doesn't change, and only live pages are indexed ([page.rs](../src/models/page.rs), [search.rs](../src/http/handlers/search.rs)).
+It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `LIKE`, no extra service). For typo tolerance or many thousands of pages, switch to Meilisearch or Typesense with environment variables; the code doesn't change, and only live pages are indexed ([page.rs](../src/models/page.rs), [search.rs](../modules/search/src/site.rs)).
 
 ## Contact form
 
@@ -147,13 +147,13 @@ button: Subscribe
 ```
 ````
 
-Signing up takes double opt-in: the address gets a confirmation link, and only confirmed subscribers get campaigns. The link opens a page with a button, and pressing it confirms, so mail filters that open links can't confirm an address someone else signed up. Each subscriber keeps their language (the site's language when they signed up) and a consent record: when they agreed and where (`/newsletter`, `block` or `import`). Signing up again never tells anyone whether an address is already on the list. The form has the same honeypot, timing check, optional Turnstile and per-visitor rate limit as the contact form.
+Signing up takes double opt-in: the address gets a confirmation link, and only confirmed subscribers get campaigns. The link opens a page with a button, and pressing it confirms, so mail filters that open links can't confirm an address someone else signed up. Each subscriber keeps their language (the site's language when they signed up) and a consent record: when they agreed and where (`/newsletter`, `block`, `account` or `import`). Signing up again never tells anyone whether an address is already on the list. The form has the same honeypot, timing check, optional Turnstile and per-visitor rate limit as the contact form.
 
 Every campaign email has the subscriber's own unsubscribe link and `List-Unsubscribe` and `List-Unsubscribe-Post` headers, so mail apps can unsubscribe in one click. Opening the link shows a button, so a link scanner can't unsubscribe anyone.
 
 Staff with `newsletter.manage` see the subscribers under Admin → Newsletter, filtered by status and tag and searched by email, and tag them. Deleting a subscriber erases them and their consent record. Under Campaigns, they write a campaign in Markdown into one of the email module's marketing templates, for an audience (a language, tags, where and when people signed up), preview it in each language, send themselves a test, then send it now or at a set time. The queue sends `NEWSLETTER_PER_MINUTE` emails (60 by default) a minute, in batches, which can be paused, resumed and cancelled. A campaign counts emails sent, bounced, marked as spam and not sent because the address is suppressed, and the people who unsubscribed with its link. Opens and clicks are counted, with nothing about who, unless the site turns tracking off or up to per person. A campaign pauses itself if too many of its emails bounce. Once sending has started, a campaign can't be edited or deleted. The changes to campaigns, deleting subscribers, and imports and exports are recorded in the audit log ([Newsletter](features/newsletter.md)).
 
-Importing and exporting the list as CSV also needs `newsletter.export`. The export has every subscriber with their consent record. Cells that start with `=`, `+`, `-` or `@` get a leading `'`, so a spreadsheet doesn't run them. An import needs an `email` column and may have `locale` and `status`. A row is confirmed only if its status says `confirmed`; otherwise it's pending until the person signs up themselves. Addresses already on the list are skipped.
+Importing and exporting the list as CSV also needs `newsletter.export`. The export has every subscriber with their consent record. Cells that start with `=`, `+`, `-` or `@` get a leading `'`, so a spreadsheet doesn't run them. An import needs an `email` column and may have `locale`, `status` and `tags`. A row is confirmed only if its status says `confirmed`; otherwise it's pending until the person signs up themselves. Addresses already on the list are skipped.
 
 ## Comments
 
@@ -192,7 +192,7 @@ Webhooks only go to public `https://` addresses: `localhost`, single-label names
 
 Admin → Scripts (permission `settings.manage`) adds analytics or marketing scripts from other services by address, such as `https://stats.example.com/script.js`. Under **Also sends data to**, list any other origins the script reports to (one per line), so the content security policy allows them.
 
-While at least one script is active, the site shows a consent banner. Each script loads only for visitors who agree to its category, and nothing loads before they choose. The choice is kept in the `cms_consent` cookie and recorded anonymously (a random ID, the categories and the list's version). The banner comes back when the list changes, and **Privacy choices** in the footer reopens it. With no active scripts, there is no banner and no optional cookie. See [consent.rs](../src/support/consent.rs).
+While at least one script is active, the site shows a consent banner. Each script loads only for visitors who agree to its category, and nothing loads before they choose. The choice is kept in the `cms_consent` cookie and recorded anonymously (a random ID, the categories and the list's version). The banner comes back when the list changes, and **Privacy choices** in the footer reopens it. With no active scripts, there is no banner and no optional cookie. See [consent.rs](../modules/consent/src/consent.rs).
 
 Scripts run with the page's full access, so add only ones you trust. Prefer self-hosted or privacy-friendly analytics where you can.
 

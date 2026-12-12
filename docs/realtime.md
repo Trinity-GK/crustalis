@@ -57,6 +57,7 @@ Dispatch with `laravel::broadcast::event(e).to_others()` to skip the tab that ma
 | --- | --- |
 | Admin overview (counts, approvals), pages list | Live props on `ContentChanged` (private `staff`) |
 | Page editor | Presence on `pages.{id}`: who else is editing, warning when someone saves (`PageSaved`), and the soft editing lock being taken over (`PageLockTaken`, see LOCK-1 to LOCK-5) |
+| Comments | New comments appear on the page as they're approved: public `comments.{page_id}`, `CommentPublished` (the `comments` module) |
 | Examples | Live props, events, presence, chat with typing indicators, public announcements |
 
 ## Testing

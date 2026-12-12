@@ -70,7 +70,7 @@ To try approvals locally, `cargo run -- db:seed demo` adds a writer who needs ap
 ## Limits and gotchas
 
 - Approvals are for pages. On other content types (posts), someone who can't publish may save drafts, but their edits to a live item are refused rather than sent for approval.
-- Changes waiting for approval carry the title, slug, excerpt and body only. Tags, the parent page, the publish time, the search and sharing settings and module page fields change only when someone who can publish saves.
+- Changes waiting for approval carry the title, slug, excerpt, body and module page fields, and a translation's change carries its translated fields too. Tags, the parent page, the publish time and the search and sharing settings change only when someone who can publish saves.
 - Approval checks the slug again. If another page took it in the meantime, the changes keep waiting.
 - Saving again replaces waiting changes under a new id, so a publisher only ever approves the version they looked at.
 - Links with a language prefix (`/ja/pages/…`) aren't checked by `link-missing`.

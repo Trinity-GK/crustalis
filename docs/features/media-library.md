@@ -76,7 +76,7 @@ bucket.assert_exists(&media.path("original")).await;
 - Folder names are unique among their siblings (ignoring case) and can't contain `/`. A folder can't move into itself or a folder inside it.
 - Revisions don't count as uses: an image only an old revision uses is **Not used**.
 - Deleted files are removed from the disk, but browsers and CDNs may keep copies for up to a year, since media is sent as `immutable`. Purge the CDN when you delete something sensitive.
-- Media isn't per site yet in a [multi-site](multi-site.md) installation.
+- On a [multi-site](multi-site.md) installation a file is either a site's own or shared with every site (`media.site_id` is null). Each site's library shows its own files and the shared ones, and another site's own files can't be changed or deleted. The site's **Share the media library** choice (`sites.shared_media`, on by default) decides which new uploads get.
 
 ## See also
 

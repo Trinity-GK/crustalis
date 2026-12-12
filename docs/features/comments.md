@@ -37,6 +37,8 @@ Remove it with `npm run module:remove comments`. Its `comments` table stays.
 
 ## For developers
 
+Plugins hear `comment.created` and `comment.approved` ([plugin events](plugins.md#events)); events that name a person need the plugin's `people` capability and give it a token instead of the address.
+
 The module shows its thread with the `page_section` hook and its own `resources/js/site/PageSection.vue`, and stores the per-page switch as a page field. Approved comments are broadcast on a public channel:
 
 ```rust

@@ -27,10 +27,10 @@ Give the role to people under **Admin → Users** → **Edit** → **Role**.
 | `content.{key}.view` … `.delete` | The same five for each type defined in the admin, listed under **Content types** |
 | `media.manage` | Upload, move and delete media |
 | `users.manage`, `users.impersonate`, `roles.manage` | Users, signing in as a customer, roles |
-| `menus.manage`, `settings.manage` | Menus; site settings, scripts and webhooks |
+| `settings.manage` | Site settings, scripts and webhooks |
 | `audit.view`, `system.manage` | The audit log; failed jobs, backups and Admin → Modules |
 
-Installed modules add their own, such as `comments.moderate`, `forms.manage` or `redirects.manage`. The full list is in [Users and security](../users-and-security.md#roles-and-permissions).
+Installed modules add their own, such as `menus.manage`, `comments.moderate`, `forms.manage` or `redirects.manage`. The full list is in [Users and security](../users-and-security.md#roles-and-permissions).
 
 ## Settings
 
@@ -95,7 +95,7 @@ let moderator = app::testing::staff_with(&["admin.access", "comments.moderate"])
 
 - You can't give a role permissions you don't hold yourself, and you can't remove your own admin role.
 - Roles store permission keys. Removing a module leaves its keys in roles; they grant nothing until the module is back.
-- Today a user's role applies to every site of a [multi-site](multi-site.md) installation. Per-site roles are planned, not built.
+- On a [multi-site](multi-site.md) installation a user's role applies to every site unless an admin sets another one for a site (Admin → Users → a person → **Roles on each site**). Permission checks use the role on the site being worked on. The admin role can't be given per site.
 - Hiding a button is never the check. Every route and handler must check again.
 
 ## See also

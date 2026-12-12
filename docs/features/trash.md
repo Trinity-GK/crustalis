@@ -47,7 +47,7 @@ cargo run -- schedule:list
 ## Limits and gotchas
 
 - The 30 days are fixed in code, not a setting.
-- Console commands run on the default site, so with [several sites](multi-site.md) `cms:prune` only empties the default site's trash for now.
+- With [several sites](multi-site.md), `cms:prune` empties every site's trash. Each site's trash screen lists only its own pages.
 - A trashed page keeps its slug, so no other page can take it until the trashed one is deleted for good.
 - Links to a trashed page show up as errors in the [Checks panel](approvals.md) (`link-missing`), and preview links to it stop working.
 - Media isn't trashed: deleting a file in the [media library](media-library.md) removes it at once.

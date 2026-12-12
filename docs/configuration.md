@@ -8,6 +8,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | --- | --- | --- |
 | `APP_NAME`, `APP_KEY`, `APP_ENV`, `APP_DEBUG`, `APP_URL` | | Framework basics; `APP_NAME` (Crustalis in `.env.example`) is the name in the admin and on email, and `APP_KEY` encrypts sessions and 2FA secrets. `APP_URL`'s host is the passkey domain, so it must be a name (`localhost`), not an IP address |
 | `APP_ROLE` | `site` | `site`, `admin` or `all` (tests) |
+| `SHOWCASE_MODE` | `false` | Run as a demo of the CMS on made-up data in a temporary SQLite file, where nothing is saved. Overrides the database, queue, mail and other settings ([Showcase mode](features/showcase.md)) |
 | `SITE_URL` / `ADMIN_URL` | | How each service links to the other |
 | `REGISTRATION_ENABLED` | `true` | Public sign-up |
 | `REQUIRE_STAFF_2FA` | `true` | Staff need 2FA to open the admin |
@@ -42,12 +43,14 @@ Each installed module has a switch that turns it off without removing it; `npm r
 | `API_ENABLED` | `true` | Serve the API under `/api`, its docs and Settings → API tokens |
 | `CALENDAR_ENABLED` | `true` | Serve Admin → Calendar |
 | `COMMENTS_ENABLED` | `true` | Show comments under pages, and Admin → Comments |
+| `CONSENT_ENABLED` | `true` | Load third-party scripts after visitors agree, and list them under Admin → Settings → Scripts ([Third-party scripts](features/third-party-scripts.md)) |
 | `CONTACT_ENABLED` | `true` | Serve `/contact` and Admin → Messages |
 | `CSP_REPORTS_ENABLED` | `true` | Ask browsers to report policy violations to `/csp-reports`, and list them under Admin → CSP reports |
 | `EMAIL_ENABLED` | `true` | Serve Admin → Email and send template email (see [Email templates](features/email.md)) |
 | `EMAIL_PER_MINUTE` | `60` | Template emails sent per minute for each site, by everything that sends through the email module |
 | `EXAMPLES_ENABLED` | `false` (`true` in `.env.example`) | Serve `/examples` and `/admin/examples`. Leave it off in production |
 | `FEEDS_ENABLED` | `true` | Serve `/feed.xml` and each tag's feed, and link the site feed from every page |
+| `FONTS_ENABLED` | `true` | Use the fonts chosen under Admin → Settings → Fonts. Off, pages use the visitor's system fonts |
 | `FORMS_ENABLED` | `true` | Serve the forms on the site (`/forms/<slug>`) and Admin → Forms |
 | `IMPORT_ENABLED` | `true` | Serve Admin → Import and redirect imported content's old addresses |
 | `LINK_CHECKER_ENABLED` | `true` | Check the links in published pages and serve Admin → Broken links |
@@ -55,13 +58,19 @@ Each installed module has a switch that turns it off without removing it; `npm r
 | `LINK_CHECK_CONCURRENCY` / `LINK_CHECK_HOST_DELAY_MS` / `LINK_CHECK_TIMEOUT_SECONDS` | `4` / `1000` / `10` | The link checker: hosts checked at once, the pause between requests to one host, and each request's time limit |
 | `LINK_CHECK_IGNORE` | | Path prefixes on the site the link checker skips (a module's own routes, say), comma-separated |
 | `MCP_ENABLED` | `true` | Serve the MCP server at `/api/mcp`, its OAuth endpoints and Settings → AI assistants (see [AI assistants](ai-assistants.md)) |
+| `MENUS_ENABLED` | `true` | Draw the menus on the site and edit them under Admin → Menus. Off, the site shows a Home link |
 | `NEWSLETTER_ENABLED` | `true` | Serve sign-up on the site (`/newsletter`) and Admin → Newsletter |
 | `NEWSLETTER_PER_MINUTE` | `60` | Campaign emails queued per batch, a minute apart (`EMAIL_PER_MINUTE` caps what goes out) |
-| `PLUGINS_ENABLED` | `true` | Serve Admin → Plugins and use the plugins switched on for each site (see [Plugins](features/plugins.md)) |
+| `NOTIFICATIONS_ENABLED` | `true` | Deliver notices in the admin and by email, and serve Admin → Notifications ([Notifications](notifications.md)) |
+| `NOTIFICATIONS_KEEP_DAYS` | `90` | Delete read notifications after this many days (unread ones after a year) |
+| `NOTIFICATIONS_DIGEST_AT` | `0 8 * * *` | When the daily digest goes to people who chose one (cron); `off` stops it |
+| `PLUGINS_ENABLED` | `true` | Serve Admin → System → Plugins and use the plugins switched on for each site (see [Plugins](features/plugins.md)) |
 | `PLUGINS_TRUSTED_KEYS` | | Base64 ed25519 public keys, comma-separated, whose signatures make a plugin package installable |
 | `PLUGINS_ALLOW_UNSIGNED` | `false` | Accept unsigned plugin packages, for writing plugins locally |
+| `PLUGINS_SIGNING_KEY` | | The private key `plugins:pack` signs packages with, from `plugins:keygen`. Only where packages are built, never on the server |
 | `PREVIEWS_ENABLED` | `true` | Let staff make preview links, and serve them |
 | `REDIRECTS_ENABLED` | `true` | Apply redirects, count 404s, and serve Admin → Redirects and Admin → 404 log |
+| `SEARCH_ENABLED` | `true` | Serve `/search` and show the search link in the site's header |
 | `WEB_APP_ENABLED` | `true` | Offer the site as an installable app, with an offline page |
 | `WEBHOOKS_ENABLED` | `true` | Serve Admin → Webhooks and send changes to them |
 
@@ -154,4 +163,4 @@ Cron expressions in UTC, or `off`. Modules add their own: `SCHEDULE_ANALYTICS` a
 
 ## Mail
 
-`MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `RESEND_API_KEY`. Password reset mail is queued. A provider chosen under Admin → Settings → Email delivery replaces these without a redeploy ([Email delivery](features/email-delivery.md)).
+`MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `RESEND_API_KEY`. Password reset mail is queued. A provider chosen under Admin → Settings → Email delivery replaces these without a redeploy ([Email delivery](features/email-delivery.md)). Backup providers, bounce webhooks and the MJML compiler are set in the admin too (Settings → Email delivery, Admin → Email), not here. `SMS_*`, `TELNYX_*` and `SLACK_*` are the framework's notification channels, unused by the CMS; chat notices go to the webhook addresses people add ([Notifications](notifications.md)).
