@@ -130,6 +130,19 @@ async fn mail_4_smtp_servers_must_be_public(app: Application) -> laravel::Result
     let setting = MailSetting::query().first().await?.expect("saved");
     assert_eq!(setting.encryption, "tls");
 
+    // The saved password stays with its server and account: moving to another host drops it, so
+    // it's never sent to a server someone else picked.
+    save(json!({ "provider": "smtp", "host": "smtp.example.com", "port": 465, "username": "me", "from_name": "Acme" }))
+        .await
+        .assert_redirect();
+    let setting = MailSetting::query().first().await?.expect("saved");
+    assert_eq!(setting.secret.expect("kept").as_ref(), "pw");
+    save(json!({ "provider": "smtp", "host": "smtp.example.org", "port": 465, "username": "me" }))
+        .await
+        .assert_redirect();
+    let setting = MailSetting::query().first().await?.expect("saved");
+    assert!(setting.secret.is_none());
+
     Ok(())
 }
 

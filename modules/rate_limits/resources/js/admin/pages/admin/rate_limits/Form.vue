@@ -67,7 +67,7 @@ useUnsavedChanges(form);
         <p class="text-sm text-muted">
             {{
                 t(
-                    "Each signed-in person, or each IP address for visitors who aren't signed in, is counted on its own. The admin and the files pages load are never limited here.",
+                    "Each signed-in person, or each IP address for visitors who aren't signed in, is counted on its own. The admin, the API and the files pages load are never limited here.",
                 )
             }}
         </p>

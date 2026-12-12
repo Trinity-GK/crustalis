@@ -8,7 +8,7 @@ use crate::events::PasswordResetLinkSent;
 use crate::http::handlers::password_resets;
 use crate::mail::ResetPasswordEmail;
 use crate::models::User;
-use crate::support::{honeypot, i18n};
+use crate::support::{honeypot, i18n, sites};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -40,7 +40,7 @@ pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword
     // Written in the user's saved language, else the language of the page they asked from...
     passwords
         .send_reset_link_with(&form.email, async |user, token| {
-            let url = route!(password_resets::create, token = &token, email = &form.email)?;
+            let url = sites::emailed(&route!(password_resets::create, token = &token, email = &form.email)?).await?;
             let locale = user.locale.clone().unwrap_or_else(i18n::current);
 
             mail::to(&user).queue(ResetPasswordEmail { url, token, locale }).await

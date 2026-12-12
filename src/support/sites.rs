@@ -120,6 +120,43 @@ pub async fn for_host(host: &str) -> laravel::Result<u64> {
         .map_or(DEFAULT_SITE, |site| site.id))
 }
 
+/// Whether `host` is one of this installation's own: `APP_URL`'s, `SITE_URL`'s, `ADMIN_URL`'s, or a
+/// site's. Outside local development and tests, requests for any other host are refused (`resolve_site`): links built
+/// from the request (sign-in, reset and confirmation links among them) take its host, and a forged
+/// `Host` header would otherwise point them at another domain. `APP_HOSTS` adds more. Health checks are exempt, since load
+/// balancers send them to an internal address.
+pub async fn is_own_host(host: &str) -> laravel::Result<bool> {
+    let host = host.split(':').next().unwrap_or_default().trim_end_matches('.');
+    let config = laravel::config();
+    let cms = config.section::<crate::config::cms::Cms>();
+    let configured = [
+        Some(config.app.url.to_string()),
+        cms.site_url.clone(),
+        cms.admin_url.clone(),
+    ];
+    if configured
+        .iter()
+        .flatten()
+        .filter_map(|url| url::Url::parse(url).ok())
+        .any(|url| url.host_str().is_some_and(|own| own.eq_ignore_ascii_case(host)))
+        || cms.app_hosts.iter().any(|own| own.trim().eq_ignore_ascii_case(host))
+    {
+        return Ok(true);
+    }
+    Ok(Site::all().await?.iter().any(|site| site.answers_on(host)))
+}
+
+async fn refuse_other_hosts(request: &Request) -> laravel::Result<()> {
+    let env = &laravel::config().app.env;
+    if env.is_local()
+        || *env == laravel::config::app::Environment::Testing
+        || matches!(request.path(), "/up" | "/health")
+    {
+        return Ok(());
+    }
+    laravel::abort_unless(Box::pin(is_own_host(&request.host())).await?, 400)
+}
+
 /// Where a site's links in emails and other messages point: `SITE_URL` for the default site, and
 /// another site's first host name on the same scheme.
 pub async fn url_of(site_id: u64) -> laravel::Result<String> {
@@ -142,6 +179,20 @@ pub async fn url_of(site_id: u64) -> laravel::Result<String> {
         Some(host) => format!("https://{host}"),
         None => base,
     })
+}
+
+/// `url` (from `route!`) on the current site's own address, for links sent by email. `route!` takes
+/// the host from the request, which the sender controls: a forged `Host` header would otherwise
+/// mail someone a sign-in or reset link to another domain.
+pub async fn emailed(url: &str) -> laravel::Result<String> {
+    let base = match url_of(current_id()).await? {
+        base if base.is_empty() => crate::support::seo::site_base(),
+        base => base,
+    };
+    let parsed = url::Url::parse(url).map_err(|error| laravel::Error::msg(error.to_string()))?;
+    let query = parsed.query().map(|query| format!("?{query}")).unwrap_or_default();
+
+    Ok(format!("{base}{}{query}", parsed.path()))
 }
 
 /// The sites `user` may open the admin on, in order.
@@ -188,6 +239,7 @@ pub async fn resolve_site(
     mut request: Request,
     next: Next,
 ) -> laravel::Result<Response> {
+    refuse_other_hosts(&request).await?;
     let site = match is_admin_path(request.path()) {
         // Boxed: this runs around every admin request, and its state would otherwise sit on the stack.
         true => Box::pin(chosen_in(&session, &auth)).await?,
@@ -206,6 +258,7 @@ pub async fn resolve_site(
 /// The API has no session: it always serves the site of its host.
 #[middleware]
 pub async fn resolve_api_site(request: Request, next: Next) -> laravel::Result<Response> {
+    refuse_other_hosts(&request).await?;
     enter_with_languages(for_host(&request.host()).await?).await?;
     refuse_other_sites_rows(&request).await?;
 

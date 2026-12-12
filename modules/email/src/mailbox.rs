@@ -53,7 +53,14 @@ pub async fn run(console: &mut Console) -> laravel::Result<()> {
 async fn read(settings: &BounceSettings) -> laravel::Result<usize> {
     let host = settings.mailbox_host.trim().to_owned();
     let port = u16::try_from(settings.mailbox_port).unwrap_or(993);
-    let tcp = TcpStream::connect((host.as_str(), port)).await?;
+    // The name is checked when it's saved; connecting to its public addresses only means one
+    // re-pointed since can't reach a service inside.
+    let tcp = match laravel::config().app.env.is_local() {
+        true => TcpStream::connect((host.as_str(), port)).await?,
+        false => {
+            TcpStream::connect(&cms_kernel::support::public_urls::public_addresses(&host, port).await?[..]).await?
+        }
+    };
 
     let mut roots = RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());

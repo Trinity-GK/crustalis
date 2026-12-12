@@ -8,7 +8,7 @@
     "Address": "アドレス",
     "All": "すべて",
     "An hour": "1 時間",
-    "Each signed-in person, or each IP address for visitors who aren't signed in, is counted on its own. The admin and the files pages load are never limited here.": "サインインしている人ごと、サインインしていない訪問者は IP アドレスごとに数えます。管理画面と、ページが読み込むファイルはここでは制限されません。",
+    "Each signed-in person, or each IP address for visitors who aren't signed in, is counted on its own. The admin, the API and the files pages load are never limited here.": "サインインしている人ごと、サインインしていない訪問者は IP アドレスごとに数えます。管理画面、API、ページが読み込むファイルはここでは制限されません。",
     "Edit rate limit": "リクエスト制限を編集",
     "How often each visitor may ask for an address. A visitor over the limit gets “Too many requests” until it frees up. These come on top of the limits built into sign-in, forms and the API.": "各訪問者がアドレスにアクセスできる頻度です。制限を超えた訪問者には、空くまで「リクエストが多すぎます」が返ります。サインイン、フォーム、API に組み込まれた制限に加えて適用されます。",
     "Limit per visitor": "訪問者ごとの上限",

@@ -55,6 +55,12 @@ pub struct Cms {
     #[env("TRUSTED_PROXIES", separator = ",")]
     pub trusted_proxies: Vec<String>,
 
+    /// Host names the app answers on besides `APP_URL`'s, `SITE_URL`'s, `ADMIN_URL`'s and the sites'
+    /// (comma separated, such as `www.example.com`). Outside local development, requests for other
+    /// hosts are refused (`sites::is_own_host`).
+    #[env("APP_HOSTS", separator = ",")]
+    pub app_hosts: Vec<String>,
+
     /// Where the public site's server-side rendering (SSR) server listens, when it runs apart from
     /// the app (its own container). Unset, the app uses `node bootstrap/ssr/app.js` on this machine.
     #[env("SSR_URL")]

@@ -792,3 +792,27 @@ fn collect_rust_files(dir: &std::path::Path, files: &mut Vec<std::path::PathBuf>
         }
     }
 }
+
+/// Outside development and tests, a request for a host that isn't the installation's own is
+/// refused (`sites::is_own_host`): links built from the request would otherwise point at whatever
+/// `Host` it claimed.
+#[laravel::test]
+async fn site_22_only_the_installations_own_hosts_are_served(_app: Application) -> laravel::Result<()> {
+    create!(Site {
+        key: "shop",
+        name: "Shop",
+        hosts: r#"["shop.test"]"#
+    })
+    .await?;
+    let own = url::Url::parse(&laravel::config().app.url)?
+        .host_str()
+        .unwrap()
+        .to_owned();
+
+    assert!(app::support::sites::is_own_host(&own).await?);
+    assert!(app::support::sites::is_own_host(&format!("{own}:443")).await?);
+    assert!(app::support::sites::is_own_host("shop.test").await?);
+    assert!(!app::support::sites::is_own_host("evil.example").await?);
+
+    Ok(())
+}

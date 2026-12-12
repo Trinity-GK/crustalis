@@ -1574,6 +1574,7 @@ version = "1.8.0"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
+ "percent-encoding",
  "serde",
  "serde_json",
  "tokio",

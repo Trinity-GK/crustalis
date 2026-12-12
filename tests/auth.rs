@@ -572,3 +572,25 @@ async fn auth_8_a_reset_link_takes_back_an_unconfirmed_account(app: Application)
 
     Ok(())
 }
+
+/// A reset link points at the site's own address, whatever `Host` the request claimed.
+#[laravel::test]
+async fn auth_10_reset_links_ignore_a_forged_host(app: Application) -> laravel::Result<()> {
+    let mail = laravel::mail::fake();
+    let user = User::factory().create().await?;
+    let token = honeypot::issue()?.token;
+    app.travel(3.seconds());
+
+    app.post("/forgot-password")
+        .header("host", "evil.example")
+        .form([("email", user.email.as_str()), ("form_token", token.as_str())])
+        .await
+        .assert_redirect();
+
+    let sent = mail.queued::<app::mail::ResetPasswordEmail>();
+    let url = &sent.first().expect("a link was sent").mailable().url;
+    assert!(!url.contains("evil.example"), "{url}");
+    assert!(url.starts_with(&app::support::seo::site_base()), "{url}");
+
+    Ok(())
+}
