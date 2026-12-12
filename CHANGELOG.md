@@ -4,6 +4,26 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Security review fixes (docs/business-rules.md has each rule):
+  - A role given for one site no longer reaches what the whole installation shares: the email provider and bounce settings, backups and failed jobs, installing plugins, and editing or deleting roles need the permission on every site, and a manager can only change people whose power on every site they have a role on is less than the manager's on this one (SITE-5, PERM-2). Creating a user asks for the password.
+  - Media, folders and imports from another site answer `404` before anything changes; imports belong to a site (SITE-6).
+  - Outside local development, requests for a host that isn't the installation's own get `400`, and reset and sign-in links always use the site's own address (SITE-7, AUTH-15).
+  - Staff whose second factor is a passkey sign in with it before adding an authenticator app, a passkey or an AI assistant token (PASSKEY-6). Approving an AI assistant asks for the password (MCP-8).
+  - Sign-in and two-factor tries count before they're checked (AUTH-14); the password forms share a limit of 30 an hour (SUDO-4); email sign-in links stop working when the address changes (LINK-5).
+  - Signing out other devices and turning on 2FA revoke API tokens and AI assistant connections, as a password change does (SESS-4). Signing out while viewing the site as a customer ends the impersonation (IMP-6). The data export leaves out staff members' IP address and browser (GDPR-4).
+  - A saved SMTP or bounce-mailbox password is dropped when the server changes; the bounce mailbox uses port 993 at public addresses only; a blank webhook secret never verifies (EMAIL-23).
+  - Imports publish only what their importer may publish, and credit other people only when an admin runs them (docs/importing.md).
+  - Plugins: updates must be newer and, when signed, from the same key; screens open only at plain paths; events about people carry no account ID; wildcard origins can't cover a shared suffix; tables are capped (PLUGIN-22, PLUGIN-23).
+  - Rate-limit rules match decoded paths and can't be set for `/api` (RATE-3, RATE-5). Discord and Teams notices escape Markdown (NOTIFICATIONS-16). CSV exports guard tab and carriage-return cells (NEWSLETTER-19). Link and colour fields are checked again when shown (TYPE-13). `APP_DEBUG=true` in production is flagged (DEP-6). Registry modules are pinned to a commit (MOD-4).
+- **Upgrade notes:**
+  - Set `APP_HOSTS` (comma separated) to any host name the app is reached on besides `APP_URL`, `SITE_URL`, `ADMIN_URL` and the sites' own, such as `www.example.com`: other hosts now get `400` outside local development.
+  - Someone with `settings.manage`, `system.manage`, `plugins.install` or `roles.manage` for only some sites (through a role for one site) loses those screens; give them the role everywhere if they should keep them.
+  - Saving SMTP settings for another host, or bounce mailbox settings for another server, now needs the password typed again. The bounce mailbox must be on port 993.
+  - A plugin update must have a higher version than the installed one, and a signed plugin's update must be signed by the same key.
+  - `user.registered` and `user.verified` events no longer carry `id`: use the `user` person token.
+  - The API and MCP modules' listeners are now `revoke_tokens_on_sign_out` and `revoke_connections_on_sign_out`, on the new `SignedOutElsewhere` event; a module that revokes its own tokens should listen for it rather than `PasswordChanged`.
+  - Entries in `modules.registry.json` need a `commit`.
+  - A migration adds `site_id` to `content_imports` (existing imports belong to the default site).
 - Rate limits per address: the new `rate_limits` module adds **Admin → Settings → Rate limits**, where staff with `rate_limits.manage` limit how many requests each visitor may make to an address (`/contact`), everything under one (`/blog/*`) or the whole site (`/*`), a minute, an hour or a day, for all requests, reading or sending. Over the limit a visitor gets `429` with `Retry-After`. The admin and the files pages load are never limited. It's in the `blog` and `site` presets (docs/features/rate-limits.md).
 - Plugins' pages (`/plugins/<id>/…`) allow each visitor 60 requests a minute, all plugins together.
 - The browser tests (`npm run test:e2e`, and `npm run ci`) run beside `npm run dev`: the servers start from `target/e2e-base`, without the dev server's `public/hot`.

@@ -24,10 +24,10 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **ROLE-4** Only admins can create users, change roles, suspend, or delete users.
 - **ROLE-5** Roles are never taken from public input: sign-up always creates a `user`, even if the request sends `role`.
 - **PERM-1** A role with `pages.create`/`pages.edit` but not `pages.publish` can save drafts but gets a validation error when it tries to publish.
-- **PERM-2** Nobody can give a user a role with permissions they don't have themselves, or manage (edit, suspend, delete, reset 2FA for) a user unless they have strictly more permissions than that user, so two managers can't take over each other's accounts. Admins can manage everyone.
+- **PERM-2** Nobody can give a user a role with permissions they don't have themselves, or manage (edit, suspend, delete, reset 2FA for) a user unless they have strictly more permissions than that user, so two managers can't take over each other's accounts. A manager's power is counted on the site they're working on, and the other person's on every site they have a role on, so a role for one site can't reach accounts that hold more elsewhere. Admins can manage everyone.
 - **PERM-4** Someone who manages roles but isn't an admin can't edit built-in roles (every sign-up holds `user`) or their own role, can't edit a role with permissions they lack, and can't give any role a permission they don't hold.
-- **PERM-5** Renaming a role's key moves its users to the new key, so nobody silently loses their role.
-- **PERM-3** Built-in roles can't be deleted or have their key changed, the `admin` role always keeps every permission, and a role that's still assigned to someone can't be deleted.
+- **PERM-5** Renaming a role's key moves its users, and the roles people hold for one site, to the new key, so nobody silently loses their role.
+- **PERM-3** Built-in roles can't be deleted or have their key changed, the `admin` role always keeps every permission, and a role that's still assigned to someone, everywhere or for one site, can't be deleted.
 
 ## Accounts and authentication
 
@@ -44,6 +44,8 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **AUTH-11** With `REQUIRE_EMAIL_VERIFICATION` on (the default), a new account gets a signed link (valid 60 minutes, for that account and address only) and confirms it before the dashboard, API tokens or the admin panel; until then those redirect to `/verify-email` (JSON requests get `403`). Profile and password settings stay open, so a mistyped address can be fixed.
 - **AUTH-12** Changing the email address clears its confirmation and sends a new link to the new address; the old address gets an email saying it changed.
 - **AUTH-13** A new password (sign-up, change, reset, set by an admin) that appears in Have I Been Pwned is refused. Only the first five characters of its SHA-1 hash are sent; if the service can't be reached within 3 seconds the password is accepted.
+- **AUTH-14** Every sign-in and two-factor try counts against the limits before it's checked, so tries sent at once can't slip in under them; a right password or code clears the count.
+- **AUTH-15** Password reset and sign-in links point at the site's own address, never the host the request named.
 - **SOCIAL-1** Only providers listed in `SOCIAL_PROVIDERS` (google, github, microsoft) are offered; others return `404`. Someone new signs up through a provider only if it shares a confirmed email address, and the account starts confirmed with a random password.
 - **SOCIAL-2** A returning person is found by the provider's ID for them, even if their email changed there.
 - **SOCIAL-3** A provider address that isn't confirmed never links or signs up. Linking to an existing account whose address was never confirmed takes it back for the address's owner: its password, remember token, two-factor, passkeys, linked accounts, sessions and API tokens go, then the address is marked confirmed. A password reset link used on such an account does the same (before setting the new password).
@@ -52,14 +54,17 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **LINK-2** Unknown and suspended addresses get the same answer as real ones, and no email.
 - **LINK-3** Authenticator-app 2FA still applies after the link.
 - **LINK-4** A link to an account whose address was never confirmed takes it back, as a reset link does (AUTH-8): the password, passkeys, 2FA, linked accounts and sessions someone else set up are removed, and the address counts as confirmed.
+- **LINK-5** An email sign-in link belongs to the address it was sent to: once the account's email changes, it signs no one in.
 - **PASSKEY-1** Settings → Passkeys needs a recent password confirmation and lists only your own passkeys, never their keys or IDs. At most 10 per account.
 - **PASSKEY-2** The browser is asked for a resident passkey with user verification, for the `APP_URL` host; your other passkeys are excluded so a device isn't registered twice.
 - **PASSKEY-3** A registration or sign-in answer is accepted only for a ceremony this session started (once, within 5 minutes), from the `APP_URL` origin, with a valid signature. A passkey sign-in skips the authenticator-app code (it is two factors already).
 - **PASSKEY-4** You can rename and remove only your own passkeys (others get `404`).
 - **PASSKEY-5** With an IP address as `APP_URL`, passkeys aren't offered and their endpoints return `404`.
+- **PASSKEY-6** Staff whose second factor is a passkey, signed in with only their password, sign in with the passkey before they set up an authenticator app, add a passkey or make an AI assistant token: the password alone never adds a second factor.
 - **GDPR-1** Anyone signed in can download what the CMS keeps about them as JSON (profile, sessions, passkey names, linked accounts, audit entries by or about them, pages written, media uploaded, and what each installed module keeps, under `modules`: API token names, contact messages from their address, comments, a newsletter subscription) after confirming their password. Password hashes, 2FA secrets, token hashes and passkey keys are never included.
 - **GDPR-2** Anyone can delete their own account with their current password, and an admin can delete it for them; both do the same, in one transaction, so an error leaves everything as it was: each installed module, on or off, deletes what it keeps (contact messages from their address; their comments, with replies to them; their newsletter subscription; preview links they made), then their sessions on every device and the account go (passkeys, linked accounts and API tokens with it). Pages they wrote stay without an author and audit entries stay without naming them. The only admin can't delete themselves. Not available while impersonating.
 - **GDPR-3** Data a module keeps by email address (contact messages, guest comments, a newsletter subscription) belongs to an account only once its address is confirmed: until then it's neither in that account's export nor deleted with it, since anyone can sign up with someone else's address. Modules match through `User::verified_email()`.
+- **GDPR-4** The export includes what others (staff) did to someone's account, but not those people's IP address or browser.
 - **BOT-1** Sign-up has a hidden honeypot field and an encrypted timestamp. A request that fills the trap, has no valid timestamp, or arrives within 2 seconds of the form loading (or more than a day later) is refused.
 - **BOT-2** A password-reset request that fails the same check gets the normal success message, but no email is sent.
 - **BOT-3** With Turnstile keys set, sign-up and the contact form also need a token Cloudflare confirms. A missing or rejected token, or no answer from Cloudflare within 5 seconds, refuses the form. Without keys nothing is sent to Cloudflare.
@@ -69,12 +74,14 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **SUDO-1** Changing another user's role, password or suspension, deleting a user, resetting their 2FA, signing in as them, changing roles and downloading or creating backups all need the password to have been confirmed recently. Otherwise the user is sent to `/confirm-password` (JSON requests get `423`), then back.
 - **SUDO-2** A confirmation lasts three hours.
 - **SUDO-3** A live-validation (Precognition) request never stands in for the password: without a recent confirmation it gets an empty answer and the action doesn't run.
+- **SUDO-4** The forms that ask for the current password (confirming it, profile, password, two-factor, deleting the account, signing out other devices) share a limit of 30 an hour per person, on top of each one's own.
 
 ## Sessions and devices
 
 - **SESS-1** Users can see where they're signed in (device, IP, last activity). Real session IDs never reach the browser; each row carries a hash.
 - **SESS-2** Users can sign out one other device, or every other device with their current password. Signing out a device also invalidates its "remember me" cookie.
 - **SESS-3** Turning on 2FA signs out every other session and ends every "remember me" cookie, so whoever was already signed in elsewhere is locked out.
+- **SESS-4** Changing the password, signing out other devices and turning on 2FA also revoke the person's API tokens and AI assistant connections (`SignedOutElsewhere`).
 
 ## Two-factor authentication (TOTP)
 
@@ -155,6 +162,7 @@ These come from the `csp_reports` module; without it (or with `CSP_REPORTS_ENABL
 - **IMP-1** An admin with `users.manage` can sign in to the public site as a customer to see what they see. A banner shows it the whole time, and ending it signs back out without touching the customer's sessions or "remember me" cookies on their own devices. Only an impersonated session can end one (anyone else gets `404`, so customers never learn the admin URL). The hand-off token works once, for 60 seconds.
 - **IMP-3** An impersonation ends on the next request once the admin who started it is suspended, deleted or loses the right to impersonate.
 - **IMP-5** An impersonation ends by itself `IMPERSONATION_MINUTES` (60) after it started.
+- **IMP-6** Signing out while viewing the site as a customer ends the impersonation (and records it), without signing the customer out on their own devices.
 - **IMP-2** Staff (anyone with `admin.access`), suspended users and yourself can't be impersonated. While impersonating, account settings (password, email, 2FA, sessions, API tokens) are off limits.
 
 ## Operations
@@ -198,6 +206,7 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **DEP-3** Startup checks flag every setting that only works on a single server (an in-memory cache, file or in-memory sessions, a local media or backup disk) and backups stored in the public media bucket, and production logs them as warnings.
 - **DEP-4** Each maintenance task runs at its `SCHEDULE_*` cron time (UTC), or never when set to `off`. *(design)* Every task runs on one runner only and never overlaps itself, so any number of schedulers may run.
 - **DEP-5** *(design)* When the platform sets `PORT`, the app listens on it on every interface unless `SERVER_PORT`/`SERVER_HOST` say otherwise.
+- **DEP-6** `APP_DEBUG=true` in production is flagged at startup and by `cms:doctor`: it shows stack traces and sends pages without their Content-Security-Policy.
 
 ## Live updates
 
@@ -260,6 +269,7 @@ These come from the `notifications` module ([guide](notifications.md)); without 
 - **NOTIFICATIONS-13** A post's author hears about a comment once it shows, not while it waits for approval.
 - **NOTIFICATIONS-14** Someone who chooses the daily digest gets their notice emails together in one email from `notifications:digest`, and none when there's nothing new. Security notices still go at once, and the bell still shows everything.
 - **NOTIFICATIONS-15** Staff can have chosen kinds of notice posted to their chat through a webhook address: `https://` on a public host, stored encrypted and shown only by its host. Nothing is posted until a kind is ticked for chat, and removing the address stops it.
+- **NOTIFICATIONS-16** What people typed is escaped in Discord and Teams notices, so a name or comment can't become a link or formatting there.
 
 ## Email delivery
 
@@ -304,6 +314,7 @@ These come from the `email` module ([guide](features/email.md)); without it (or 
 - **EMAIL-20** A site may keep the built-in account emails instead of its own style.
 - **EMAIL-21** Each provider, backups included, reports bounces through its own webhook, checked with its own secret; another provider's secret doesn't work there.
 - **EMAIL-22** Staff with `email.manage` can have the MJML API compile templates instead; saving the choice checks the id and secret with the API, is in the audit log, and never shows the secret again. Then the API's errors refuse a save, and its HTML is what's sent, fetched once per source and then cached. When the API can't be reached, the built-in compiler takes over.
+- **EMAIL-23** A saved SMTP or bounce mailbox password stays with its server: changing the host, port or username needs it typed again. The bounce settings ask for the password, the mailbox is read on port 993 at the host's public addresses only, and a blank webhook secret (or a Resend secret without a key) never accepts a report.
 
 ## Newsletter
 
@@ -327,6 +338,7 @@ These come from the `newsletter` module ([guide](features/newsletter.md)), which
 - **NEWSLETTER-16** Audiences (tags, sources, language) are saved by name to reuse in any campaign. Saving under the same name replaces one, only the site's own tags are kept, an unknown language is refused, and saving is in the audit log.
 - **NEWSLETTER-17** With **Offer the newsletter to members** on (it's off by default), sign-up and the profile page offer the newsletter, unticked. Ticking it at sign-up subscribes once the account's address is confirmed, with no confirmation email of the newsletter's own, and the profile switches it off (suppressing the address) and on again. Where the site doesn't confirm members' addresses, the newsletter sends its own confirmation link. With the option off nothing is offered and a ticked choice changes nothing.
 - **NEWSLETTER-18** A campaign can be written in MJML as the whole email: it must compile and keep its unsubscribe link (`{{ unsubscribe_url }}`), and switching the editor to MJML starts from the template with the Markdown in it. A campaign can be kept as a marketing template of the email module, under a key made from its name (`spring-sale`, `spring-sale-2`); Markdown campaigns can't use such a template, since it has no `{{ content }}`.
+- **NEWSLETTER-19** In a CSV export, a cell a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, a tab or a carriage return) gets a leading `'`.
 
 ## Webhooks
 
@@ -357,6 +369,7 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **MOD-1** *(design)* A module listed in `cms.modules.json` that's missing, listed twice, or made for another CMS version (its `cms` range) fails the Rust and frontend builds with a message naming it.
 - **MOD-2** A module can widen the content security policy only with `https://` origins for images, connections, fonts and frames; anything else is dropped and logged.
 - **MOD-3** *(design)* Module props are only under `modules.<name>`, and a module's translations never replace the core's wording.
+- **MOD-4** A module from the registry is pinned to the commit it was listed at: `module:add` refuses a clone that isn't that commit. `module:update` refuses a repository whose module has another name.
 
 ## Content types
 
@@ -375,6 +388,7 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **TYPE-14** Each other language has its own copy of a global's text, long-text and Markdown fields, all optional; the rest is shared, an empty field shows the original's, and visitors get the language the site speaks to them in.
 - **TYPE-15** Defining globals takes `content_model.manage` and filling them in `globals.edit`, for people and AI assistants alike. A global's key never changes, each site has its own, and adding, changing, filling in and removing one is recorded in the audit log.
 - **TYPE-12** Defining types takes `content_model.manage`. Each defined type has its own view, create, edit, publish and delete permissions, which the roles editor lists; AI assistants define and remove types with the same permission and checks.
+- **TYPE-13** A link or colour field's stored value is checked again when it's shown: one that isn't an allowed address or colour isn't shown.
 
 ## Search
 
@@ -431,6 +445,7 @@ These come from the `mcp` module ([ai-assistants.md](ai-assistants.md)); without
 - **MCP-5** Changing or resetting a password, or deleting the account, ends every connection. Tokens are refused while their owner is suspended or is staff who owes two-factor authentication, and once their connection is disconnected or expired.
 - **MCP-6** People can only see and disconnect their own connections; making a personal token needs a recent password confirmation (sudo mode) and staff access.
 - **MCP-7** A connection and its tokens work only on the site where it was made. Each connection may make 120 requests a minute to `/api/mcp`.
+- **MCP-8** Approving an AI assistant asks for the password, as making a token by hand does, and making a token needs the second factor staff need for the admin.
 
 ## Redirects and the 404 log
 
@@ -467,6 +482,8 @@ These come from the `plugins` module ([guide](features/plugins.md)); without it 
 - **PLUGIN-19** A call put off with data that names a person by token is in that person's data export, and is deleted with their account.
 - **PLUGIN-20** The auto-email example (`modules/plugins/examples/auto-email`) sends a template by the rules staff set on its screen: to the person an event is about at once, to staff after a delay (skipping a suppressed address, which the send log records), and to newsletter subscribers in a post's language when it goes live, once even if it went live twice; a rule for posts ignores pages. A rule waits at most 30 days, one switched off sends nothing, and the overview card counts the rules on and what was sent.
 - **PLUGIN-21** Each visitor may make 60 requests a minute to plugins' pages (`/plugins/<id>/…`), all plugins together, since each runs the plugin's code.
+- **PLUGIN-22** An update must be newer than the installed version, and a signed plugin's update must be signed by the same key (an unsigned one is refused too). An update that changes a sidebar link's permission or moves an origin to another kind asks for approval again, like one that adds them.
+- **PLUGIN-23** Plugin code can't learn which accounts exist without the `records` capability, events about people carry only an opaque person token (no account ID), its admin screens open only at plain paths (no `..`, `//` or encoded slashes), and a wildcard origin can't cover a shared suffix such as `*.co.uk` or `*.github.io`.
 
 ## Rate limits
 
@@ -474,9 +491,9 @@ These come from the `rate_limits` module; without it (or with `RATE_LIMITS_ENABL
 
 - **RATE-1** Staff with `rate_limits.manage` set how many requests each visitor may make to an address a minute, an hour or a day. A signed-in person is counted on their own, and others by IP address; over the limit they get `429 Too Many Requests` with `Retry-After` until the period frees up. Adding, changing and removing limits is in the audit log.
 - **RATE-2** Only staff with `rate_limits.manage` (and the admin's usual guards) see or change the limits.
-- **RATE-3** A limit covers one address (`/contact`), an address and everything under it (`/blog/*`) or the whole site (`/*`), for all requests, reading (`GET`, `HEAD`) or sending (everything else). A request meets only the most specific limit that covers it: an exact address before a pattern, a longer pattern before a shorter one, one for its kind of request before one for all. Paths are matched without their query string or trailing slash, and limits belong to their site.
+- **RATE-3** A limit covers one address (`/contact`), an address and everything under it (`/blog/*`) or the whole site (`/*`), for all requests, reading (`GET`, `HEAD`) or sending (everything else). A request meets only the most specific limit that covers it: an exact address before a pattern, a longer pattern before a shorter one, one for its kind of request before one for all. Paths are matched decoded (`/%62log` is `/blog`), with repeated slashes as one and without their query string or trailing slash, and limits belong to their site.
 - **RATE-4** A limit must be a path on the site, allow 1 to 100,000 requests a minute, hour or day, and be the only one for its address and kind of request. `/blog*` and `/blog/` are saved as `/blog/*` and `/blog`.
-- **RATE-5** No limit applies to the admin or to what pages need to load and stay connected (`/build`, `/storage`, `/img`, `/icons`, `/broadcasting`, `/up`, `/health`, `/sw.js`, `/favicon.ico`), and a limit can't be saved for only those.
+- **RATE-5** No limit applies to the admin, the API (`/api`, which has its own limits) or to what pages need to load and stay connected (`/build`, `/storage`, `/img`, `/icons`, `/broadcasting`, `/up`, `/health`, `/sw.js`, `/favicon.ico`), and a limit can't be saved for only those.
 - **RATE-6** Changes apply at once on the server that saved them, and within 10 seconds on others. Changing a limit starts everyone's count for it afresh.
 - **RATE-7** With the module switched off, no limit applies and its screen isn't served.
 
@@ -510,6 +527,9 @@ These come from the `rate_limits` module; without it (or with `RATE_LIMITS_ENABL
 - **SITE-2** Pages, entries, menu links and settings belong to one site. Another site's rows can't be listed, opened, changed or deleted, including by naming their ID in the URL; such requests get `404`.
 - **SITE-3** New pages and menu links belong to the site they were created on.
 - **SITE-4** People switch only to sites they work on (staff there, by their role everywhere or a role for that site); admins work on every site.
+- **SITE-5** What's shared by the whole installation needs its permission on every site: the email provider and bounce settings (`settings.manage`), backups and failed jobs (`system.manage`), installing, updating and removing plugins (`plugins.install`), and editing or deleting roles (`roles.manage`). A role given for one site gives none of these. Creating a user asks for the password, as other changes to accounts do.
+- **SITE-6** Media, media folders and imports belong to a site like pages do: another site's (named by ID) get `404` before anything on disk or in the library changes, and the pages list shows only this site's waiting changes.
+- **SITE-7** Outside local development and tests, a request for a host that isn't the installation's own (`APP_URL`'s, `SITE_URL`'s, `ADMIN_URL`'s, a site's, or one in `APP_HOSTS`) gets `400`, so a forged `Host` header can't put another domain in links built from the request. `/up` and `/health` answer any host.
 
 ## Validation
 

@@ -10,6 +10,8 @@
 - Bot protection on public forms: a honeypot field and a minimum fill time. Optionally Cloudflare Turnstile on sign-up and the contact form (`TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`); the site's content security policy then allows its frame.
 - The first admin is created on the command line: `user:create-admin`.
 - Suspended users are signed out on their next request.
+- Changing the password, signing out other devices or turning on 2FA revokes the person's API tokens and AI assistant connections too (the `SignedOutElsewhere` event).
+- **Known trade-off:** sign-up says when an address already has an account, as most sites do, so someone can learn whether an address is registered. Sign-in, password reset and email sign-in links never say; sign-up is limited to 10 an hour per address and needs the bot checks above.
 
 ## Two-factor authentication
 
@@ -89,6 +91,8 @@ Sign-ins, failures, lockouts, 2FA events and every admin change are recorded wit
 - CSRF protection, encrypted sessions, HttpOnly cookies; separate cookie names per service.
 - Rate limits on every form and endpoint that sends mail, signs in, writes or costs work; see [Rate limits](#rate-limits) below.
 - `TRUSTED_PROXIES` decides whose `X-Forwarded-For` is believed.
+- Outside local development, requests for a host that isn't the installation's own (`APP_URL`'s, `SITE_URL`'s, `ADMIN_URL`'s, a site's, or one in `APP_HOSTS`) get `400`, so a forged `Host` header can't put another domain in a link built from the request. Reset and sign-in links are built on the site's own address either way.
+- `APP_DEBUG=true` turns the Content-Security-Policy off (Vite's dev server needs inline styles and its own websocket) and shows stack traces; in production it's flagged at startup and by `cms:doctor`.
 
 ## Rate limits
 
