@@ -143,7 +143,7 @@ async fn rate_limits_6_changes_apply_at_once(app: Application) -> laravel::Resul
     app.get("/pages/about").await.assert_status(429);
 
     let saved = RateLimit::on_site().first().await?.unwrap();
-    app.put(&format!("/admin/rate-limits/{}", saved.id))
+    app.put(format!("/admin/rate-limits/{}", saved.id))
         .acting_as(&staff)
         .json(rule("/pages/about", "any", 5, "minute"))
         .await
@@ -151,7 +151,7 @@ async fn rate_limits_6_changes_apply_at_once(app: Application) -> laravel::Resul
     assert_eq!(RateLimit::on_site().first().await?.unwrap().max_requests, 5);
     app.get("/pages/about").await.assert_ok();
 
-    app.delete(&format!("/admin/rate-limits/{}", saved.id))
+    app.delete(format!("/admin/rate-limits/{}", saved.id))
         .acting_as(&staff)
         .await
         .assert_redirect();
