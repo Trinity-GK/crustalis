@@ -81,7 +81,7 @@ fn check(_user: &User, input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
         let Check { mjml: source } = args(input)?;
         let styled = mjml::apply_style(&source, &style::current().await?);
-        Ok(match sending::render_source(&styled, "", &Values::new()) {
+        Ok(match sending::render_source(&styled, "", &Values::new()).await? {
             Ok(rendered) => json!({
                 "compiles": true,
                 "problems": [],

@@ -72,6 +72,7 @@ pub async fn restyle(mail: &CoreMail) -> laravel::Result<Option<Restyled>> {
         &mjml::apply_style(&subject, &style),
         &values,
     )
+    .await?
     .map_err(|problem| laravel::Error::msg(format!("Email template “{key}”: {}", problem.message)))?;
     if let Some(url) = mail.values.get("url")
         && !rendered.html.contains(&escape(url))

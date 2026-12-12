@@ -69,7 +69,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Where it shows up
 
-- 5 admin pages
+- 6 admin pages
 - 1 site page
 - Entries in the admin sidebar
 - A card on the admin overview
@@ -80,6 +80,6 @@ What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools
 
 ## Data
 
-Tables: `email_templates`, `email_template_versions`, `email_sends`, `email_suppressions`, `email_bounce_settings`, `email_webhook_secrets`, `email_link_counts`, `email_events`. They stay when the module is removed, since migrations only go forward.
+Tables: `email_templates`, `email_template_versions`, `email_sends`, `email_suppressions`, `email_bounce_settings`, `email_webhook_secrets`, `email_link_counts`, `email_events`, `email_compiler_settings`. They stay when the module is removed, since migrations only go forward.
 
 Translations: `ja`.
