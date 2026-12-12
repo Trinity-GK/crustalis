@@ -105,7 +105,7 @@ The same ideas, with Rust on the server and Inertia instead of Nuxt's router:
 | `useFetch` / `useAsyncData` | The handler returns the page's props; no API layer for pages. For data that isn't a page visit, Inertia's `useHttp` with response types generated from Rust (the page editor's live preview and image picker in [MarkdownEditor.vue](resources/js/admin/components/MarkdownEditor.vue)) |
 | `layouts/` and `definePageMeta` | Persistent layouts chosen by page name in [resources/js/admin/app.ts](resources/js/admin/app.ts); pages set their title with `<PageMeta>` and header buttons with `<PageActions>`. The sidebar, menus and toasts stay mounted between pages. The public site keeps per-page layouts so its SEO tags render on the server |
 | `pageTransition` | Page content cross-fades with the View Transitions API ([resources/js/shared/transitions.ts](resources/js/shared/transitions.ts)); off for reduced motion |
-| `<ClientOnly>` | [ClientOnly.vue](resources/js/shared/components/ClientOnly.vue), with `<LocalTime>` built on it to show times in the visitor's time zone |
+| `<ClientOnly>` | [ClientOnly.vue](resources/js/shared/components/ClientOnly.vue), with `<LocalTime>` built on it to show dates and times as `<time>` elements in the visitor's time zone |
 | Typed `$fetch` and route types | Props and shared props generated from Rust structs (`npm run types:generate`); `route('admin.pages.edit', { page: 3 })` from the Rust router |
 | `<NuxtLink>` prefetching | `<Link prefetch>` on the site; the admin prefetches any page link on hover ([resources/js/shared/prefetch.ts](resources/js/shared/prefetch.ts)) |
 | SSR + hydration | Node SSR server for the public site (`INERTIA_SSR`); the admin renders in the browser |

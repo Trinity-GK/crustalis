@@ -8,6 +8,7 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { NewsletterSubscriber, NewsletterTag, Paginated } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 const props = defineProps<{
     subscribers: Paginated<NewsletterSubscriber>;
@@ -161,7 +162,7 @@ const statusLabel = (value: string): string =>
         </template>
         <template #consented_at-cell="{ row }">
             <span class="whitespace-nowrap text-muted">
-                {{ new Date(row.original.consented_at).toLocaleString(locale) }} · {{ row.original.source }}
+                <LocalTime :value="row.original.consented_at" /> · {{ row.original.source }}
             </span>
         </template>
         <template #actions-cell="{ row }">

@@ -56,7 +56,7 @@ const { t } = useI18n();
 - Wrap in `<SiteLayout title description>` (canonical, Open Graph, Twitter tags). Add `noindex` for private pages.
 - UI components: import `@/site/components/ui/<component>`, which resolves to the kit in `cms.ui.json` (`resources/js/site/ui/<kit>`). Use only the shared components (alert, avatar, badge, button, card, checkbox, dropdown-menu, input, label, separator, sheet) and their shared props so pages work with every kit; see docs/features/ui-kits.md. With shadcn-vue, `npm run shadcn -- add <component>` adds more.
 - `<Link prefetch>` for internal links.
-- **SSR:** no `window`/`document`/`localStorage` during setup or render; use `onMounted` or `<ClientOnly>` with a `#fallback`. Times: `<LocalTime :value>`; dates: `formatDate(value, locale)`.
+- **SSR:** no `window`/`document`/`localStorage` during setup or render; use `onMounted` or `<ClientOnly>` with a `#fallback`. Times: `<LocalTime :value>`; dates: `<LocalTime :value :options="{ dateStyle: 'long' }" utc>`, both `<time datetime>` elements; in a sentence, `<Placeholders>`. `formatDate(value, locale)` only where an element can't go (attributes).
 - No inline `style` attributes (CSP); use Tailwind classes.
 - Icons: `<Icon name="lucide:house" />` from `@/shared/components/Icon.vue`, bundled at build time (`docs/frontend.md#icons`).
 

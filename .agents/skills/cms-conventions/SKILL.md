@@ -46,7 +46,7 @@ Start new code from a generator (`npm run make` lists them; see `cms-generators`
 - **Shared props shadow:** a page prop named like a shared one (`links`, `auth`, `site`, `locale`, `messages`, `realtime`, `modules`) silently replaces it. Pick another name.
 - **SEO titles:** set `<title>` and description on the server with `seo::describe(title, description)` in the handler; Vue `<Head>` alone is invisible to crawlers.
 - **Slugs:** renames are redirected automatically (`PageRedirect`, recorded by a model listener). Don't add slug-handling to individual handlers.
-- **SSR safety:** no `window`/`document` in site templates or setup; use `onMounted` or `<ClientOnly>`. Format dates with `formatDate` / `<LocalTime>` to avoid hydration mismatches.
+- **SSR safety:** no `window`/`document` in site templates or setup; use `onMounted` or `<ClientOnly>`. Show every date and time with `<LocalTime :value>` (a `<time datetime>` element; `utc` for dates without a time of day and for text that mustn't change after the server renders it), never as bare text, which also avoids hydration mismatches. Inside a sentence, `<Placeholders :text="t('Last used :date')">` with a `#date` slot. `formatDate` is for strings only (attributes, tooltips).
 - **Tests and `.env`:** CI copies `.env.example`. A test that depends on a flag must set it with `.with_env(..)`.
 - **Realtime:** broadcasts that update an open screen use `immediately` (queued ones wait seconds for the worker). See `cms-realtime`.
 - **Windows:** a running dev server locks `target/debug/*.exe`. Build and test with `--target-dir target/test`.

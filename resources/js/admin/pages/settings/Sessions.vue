@@ -3,6 +3,8 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import type { BrowserSession } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import Placeholders from '@/shared/components/Placeholders.vue';
 
 defineProps<{ sessions: BrowserSession[] }>();
 
@@ -12,7 +14,7 @@ function signOut(session: BrowserSession): void {
     router.delete(`/settings/sessions/${session.id}`, { preserveScroll: true });
 }
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -31,7 +33,9 @@ const { t, locale } = useI18n();
                     </p>
                     <p class="text-xs text-muted">
                         {{ session.ipAddress ?? t('Unknown location') }} ·
-                        {{ t('Last active :date', { date: new Date(session.lastActive).toLocaleString(locale) }) }}
+                        <Placeholders :text="t('Last active :date')">
+                            <template #date><LocalTime :value="session.lastActive" /></template>
+                        </Placeholders>
                     </p>
                 </div>
                 <UButton

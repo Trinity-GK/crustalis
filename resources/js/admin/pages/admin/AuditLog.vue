@@ -5,10 +5,11 @@ import type { TableColumn } from '@nuxt/ui';
 import { computed, ref } from 'vue';
 import type { AuditEntry, Paginated } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 const props = defineProps<{ logs: Paginated<AuditEntry>; filters: { event: string; actor: number | null } }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 // Select options can't have an empty value, so "all events" is `all` here and no filter on the server.
 const event = ref(props.filters.event || 'all');
 const eventFilter = computed(() => (event.value === 'all' ? '' : event.value));
@@ -54,9 +55,7 @@ function filter(): void {
         class="rounded-lg border border-default"
     >
         <template #created_at-cell="{ row }">
-            <span class="whitespace-nowrap text-muted">{{
-                new Date(row.original.created_at).toLocaleString(locale)
-            }}</span>
+            <LocalTime :value="row.original.created_at" class="whitespace-nowrap text-muted" />
         </template>
         <template #actorName-cell="{ row }">
             <span>{{ row.original.actorName ?? t('Anonymous') }}</span>

@@ -11,12 +11,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/site/components/ui/c
 import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import type { PersonalAccessToken as ApiToken } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import Placeholders from '@/shared/components/Placeholders.vue';
 
 defineProps<{ tokens: ApiToken[]; abilities: string[]; createdToken: string | null }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const copied = ref(false);
 
 const form = useForm({ name: '', abilities: ['profile:read'] as string[], expires_in_days: '' as string | number });
@@ -125,13 +127,19 @@ function abilityList(json: string): string[] {
                         <p class="text-sm font-medium">{{ token.name }}</p>
                         <p class="text-xs text-muted-foreground">
                             <code>{{ token.prefix }}…</code> ·
-                            {{
-                                token.last_used_at
-                                    ? t(`Last used :date`, { date: formatDate(token.last_used_at, locale) })
-                                    : t(`Never used`)
-                            }}
+                            <Placeholders v-if="token.last_used_at" :text="t(`Last used :date`)">
+                                <template #date
+                                    ><LocalTime :value="token.last_used_at" :options="{ dateStyle: 'medium' }" utc
+                                /></template>
+                            </Placeholders>
+                            <template v-else>{{ t(`Never used`) }}</template>
                             <template v-if="token.expires_at">
-                                · {{ t(`Expires :date`, { date: formatDate(token.expires_at, locale) }) }}
+                                ·
+                                <Placeholders :text="t(`Expires :date`)">
+                                    <template #date
+                                        ><LocalTime :value="token.expires_at" :options="{ dateStyle: 'medium' }" utc
+                                    /></template>
+                                </Placeholders>
                             </template>
                         </p>
                         <div class="mt-1 flex gap-1">

@@ -15,6 +15,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
 import type {
     CmsPage,
     ContentFieldPreviews,
@@ -340,7 +341,7 @@ useUnsavedChanges(form);
                 <div class="min-w-0">
                     <p class="truncate text-highlighted">{{ revision.title }}</p>
                     <p class="text-xs text-muted">
-                        {{ new Date(revision.created_at).toLocaleString(locale) }}
+                        <LocalTime :value="revision.created_at" />
                     </p>
                 </div>
                 <UButton

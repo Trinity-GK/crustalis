@@ -8,10 +8,11 @@ import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import { route } from '@/shared/routes';
 import type { CmsPage, Paginated } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 defineProps<{ pages: Paginated<CmsPage & { deleted_at: string }>; trashDays: number }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const columns = computed<TableColumn<CmsPage & { deleted_at: string }>[]>(() => [
     { accessorKey: 'title', header: t('Title') },
@@ -53,7 +54,7 @@ function restore(page: CmsPage): void {
             </div>
         </template>
         <template #deleted_at-cell="{ row }">
-            <span class="text-muted">{{ new Date(row.original.deleted_at).toLocaleString(locale) }}</span>
+            <LocalTime :value="row.original.deleted_at" class="text-muted" />
         </template>
         <template #actions-cell="{ row }">
             <div class="flex justify-end gap-1">

@@ -4,6 +4,7 @@ import { useForm } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import type { ContentImport } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 const props = defineProps<{
     imports: ContentImport[];
@@ -92,7 +93,7 @@ function statusLabel(status: string): string {
                 >
                     {{ statusLabel(item.status) }}
                 </UBadge>
-                <span class="ms-auto text-muted">{{ new Date(item.created_at).toLocaleString() }}</span>
+                <LocalTime :value="item.created_at" class="ms-auto text-muted" />
             </li>
         </ul>
     </UCard>

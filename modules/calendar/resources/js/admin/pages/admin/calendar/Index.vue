@@ -6,6 +6,7 @@ import { computed, ref } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { formatDate, useI18n } from '@/shared/i18n';
 import type { CalendarItem, CalendarType } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 const props = defineProps<{
     items: CalendarItem[];
@@ -30,8 +31,10 @@ function addDays(date: Date, days: number): Date {
 function startOfWeek(date: Date): Date {
     return addDays(startOfDay(date), -((date.getDay() + 6) % 7));
 }
+/** The local day as YYYY-MM-DD, which a <time> element's datetime also takes. */
 function dayKey(date: Date): string {
-    return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+    const pad = (part: number) => String(part).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 // The month view's anchor is the 1st; the week view's is a Monday.
@@ -125,9 +128,6 @@ function drop(day: Date): void {
     );
 }
 
-function time(item: CalendarItem): string {
-    return formatDate(item.publishedAt, locale.value, { timeStyle: 'short' });
-}
 function when(item: CalendarItem): string {
     return formatDate(item.publishedAt, locale.value, { dateStyle: 'medium', timeStyle: 'short' });
 }
@@ -192,7 +192,9 @@ function typeName(key: string): string {
             @dragover.prevent
             @drop.prevent="drop(day)"
         >
-            <p class="mb-1 text-xs text-muted">{{ day.getDate() }}</p>
+            <p class="mb-1 text-xs text-muted">
+                <time :datetime="dayKey(day)">{{ day.getDate() }}</time>
+            </p>
             <a
                 v-for="item in byDay.get(dayKey(day)) ?? []"
                 :key="item.id"
@@ -208,7 +210,8 @@ function typeName(key: string): string {
                 @click.prevent="router.visit(item.editUrl)"
                 @dragstart="dragged = item"
             >
-                <span class="tabular-nums">{{ time(item) }}</span> {{ item.title }}
+                <LocalTime :value="item.publishedAt" :options="{ timeStyle: 'short' }" utc class="tabular-nums" />
+                {{ item.title }}
             </a>
         </div>
     </div>
@@ -221,7 +224,10 @@ function typeName(key: string): string {
         <ul class="divide-y divide-default text-sm">
             <li v-for="item in recent" :key="item.id" class="flex items-center justify-between gap-3 py-2">
                 <ULink :to="item.editUrl" class="font-medium text-highlighted">{{ item.title }}</ULink>
-                <span class="text-muted">{{ typeName(item.contentType) }} · {{ when(item) }}</span>
+                <span class="text-muted">
+                    {{ typeName(item.contentType) }} ·
+                    <LocalTime :value="item.publishedAt" :options="{ dateStyle: 'medium', timeStyle: 'short' }" utc />
+                </span>
             </li>
         </ul>
     </UCard>

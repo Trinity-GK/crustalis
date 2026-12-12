@@ -1261,7 +1261,7 @@ async fn plugins_20_the_auto_email_example_sends_by_its_rules(app: Application) 
     use app::modules::plugins::models::Deferred;
     use laravel::model::update;
 
-    app::modules::email::starters::ensure_for_site().await?;
+    // No one has opened Admin → Email: the plugin still finds the starter templates.
     let bytes = example_package(&app, "auto-email", "auto_email", "20").await?;
     let admin = admin().await?;
     let plugin = install_unsigned(&app, &admin, bytes, "auto-email").await?;
@@ -1344,23 +1344,31 @@ async fn plugins_20_the_auto_email_example_sends_by_its_rules(app: Application) 
         queue.pushed::<DeliverEmail>().iter().map(|job| job.job().to.clone()).collect()
     };
     assert_eq!(to(&queue), vec!["ada@example.com".to_owned()]);
-    let mut later = Deferred::query().first().await?.expect("a call put off");
-    assert!(later.due_at > laravel::now().timestamp() + 59.minutes());
-    update!(later { due_at: laravel::now().timestamp() }).await?;
+    // Nothing of its own to open, so the button leads to the site.
+    assert!(queue.pushed::<DeliverEmail>()[0].job().text.contains("Visit the site"));
+    let mut waiting = Deferred::query().first().await?.expect("a call put off");
+    assert!(waiting.due_at > laravel::now().timestamp() + 59.minutes());
+    update!(waiting { due_at: laravel::now().timestamp() }).await?;
     app.command("plugins:deferred").await.assert_successful();
     assert_eq!(to(&queue), vec!["ada@example.com".to_owned(), admin.email.clone()]);
     let suppressed = Send::query().filter(Send::status.eq("suppressed")).get().await?;
     assert_eq!(suppressed.len(), 1);
     assert_eq!(suppressed[0].source, "plugin:auto-email");
 
-    // A page isn't a post, so it isn't announced; a post is, half an hour later and once, to
-    // subscribers in its language, even when it went live twice.
+    // A page isn't a post, so it isn't announced. A post is, half an hour after it's published
+    // (by hand, or when its scheduled time comes), once, to subscribers in its language; an edit
+    // isn't news.
     let events = queue.pushed::<PluginEvent>().len();
-    let about = create!(Page::factory().published() { title: "About", slug: "about" }).await?;
-    let news = create!(Page::factory().published() { title: "News", slug: "news", content_type: "post" }).await?;
-    for page in [&about, &news, &news] {
-        app::events::PageWentLive { page: page.clone() }.dispatch().await?;
-    }
+    create!(Page::factory().published() { title: "About", slug: "about" }).await?;
+    let mut news = create!(Page::factory().published() { title: "News", slug: "news", content_type: "post" }).await?;
+    update!(news { title: "News!" }).await?;
+    app::events::PageWentLive { page: news.clone() }.dispatch().await?;
+    let mut later = create!(Page::factory() { title: "Later", slug: "later", content_type: "post" }).await?;
+    update!(later {
+        status: app::models::PageStatus::Published,
+        published_at: Some(laravel::now().timestamp()),
+    })
+    .await?;
     run_events(&queue, events).await;
     assert!(queue.pushed::<SendToAudience>().is_empty());
     for mut call in Deferred::query().get().await? {
@@ -1368,10 +1376,13 @@ async fn plugins_20_the_auto_email_example_sends_by_its_rules(app: Application) 
     }
     app.command("plugins:deferred").await.assert_successful();
     let sent = queue.pushed::<SendToAudience>();
-    assert_eq!(sent.len(), 1);
+    let titles: Vec<String> = sent
+        .iter()
+        .map(|job| serde_json::from_str::<serde_json::Value>(&job.job().data).unwrap()["title"].to_string())
+        .collect();
+    assert_eq!(titles, vec!["\"News!\"", "\"Later\""]);
     assert_eq!(sent[0].job().audience, "newsletter:en");
     assert_eq!(sent[0].job().template, "newsletter");
-    assert!(sent[0].job().data.contains("\"title\":\"News\""), "{}", sent[0].job().data);
     drop(queue);
 
     // Switched off, a rule sends nothing; the overview card counts the rules on and what was sent.
@@ -1385,7 +1396,7 @@ async fn plugins_20_the_auto_email_example_sends_by_its_rules(app: Application) 
         .assert_inertia()
         .equals("cards.plugins.cards.0.key", "auto-email")
         .equals("cards.plugins.cards.0.card.sections.0.items.0.value", "2")
-        .equals("cards.plugins.cards.0.card.sections.0.items.1.value", "3");
+        .equals("cards.plugins.cards.0.card.sections.0.items.1.value", "4");
     Ok(())
 }
 

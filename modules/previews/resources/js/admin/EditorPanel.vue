@@ -3,13 +3,15 @@
 // expires or is revoked. The link itself is shown once, right after it's made (only a hash is kept).
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import type { PreviewLink } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import Placeholders from '@/shared/components/Placeholders.vue';
 
 // From the module's `editor_panel` (modules/previews/src/lib.rs).
 const props = defineProps<{ pageId: number; data: { previews: PreviewLink[] } }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const page = usePage();
 
 const days = ref(7);
@@ -35,10 +37,6 @@ function revoke(id: number): void {
 async function copy(link: string): Promise<void> {
     await navigator.clipboard.writeText(link);
     copied.value = true;
-}
-
-function when(at: string): string {
-    return formatDate(at, locale.value, { dateStyle: 'medium', timeStyle: 'short' });
 }
 </script>
 
@@ -74,13 +72,14 @@ function when(at: string): string {
         <ul v-if="data.previews.length" class="mt-4 divide-y divide-default text-sm">
             <li v-for="preview in data.previews" :key="preview.id" class="flex items-center justify-between gap-3 py-2">
                 <span>
-                    {{
-                        t('By :name on :date', {
-                            name: preview.createdBy ?? t('Unknown'),
-                            date: when(preview.createdAt),
-                        })
-                    }}
-                    · {{ t('Expires :date', { date: when(preview.expiresAt) }) }}
+                    <Placeholders :text="t('By :name on :date')">
+                        <template #name>{{ preview.createdBy ?? t('Unknown') }}</template>
+                        <template #date><LocalTime :value="preview.createdAt" /></template>
+                    </Placeholders>
+                    ·
+                    <Placeholders :text="t('Expires :date')">
+                        <template #date><LocalTime :value="preview.expiresAt" /></template>
+                    </Placeholders>
                 </span>
                 <UButton :label="t('Revoke')" color="error" variant="ghost" size="sm" @click="revoke(preview.id)" />
             </li>

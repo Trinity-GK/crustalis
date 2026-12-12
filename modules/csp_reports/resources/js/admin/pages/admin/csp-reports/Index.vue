@@ -4,10 +4,11 @@ import type { TableColumn } from '@nuxt/ui';
 import { computed } from 'vue';
 import type { CspReport, Paginated } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 defineProps<{ reports: Paginated<CspReport>; retentionDays: number }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const columns = computed<TableColumn<CspReport>[]>(() => [
     { accessorKey: 'directive', header: t('Directive') },
@@ -17,8 +18,6 @@ const columns = computed<TableColumn<CspReport>[]>(() => [
     { accessorKey: 'created_at', header: t('First seen') },
     { accessorKey: 'updated_at', header: t('Last seen') },
 ]);
-
-const when = (value: string) => new Date(value).toLocaleString(locale.value);
 </script>
 
 <template>
@@ -48,10 +47,10 @@ const when = (value: string) => new Date(value).toLocaleString(locale.value);
             <span class="font-mono text-xs break-all">{{ row.original.document_path }}</span>
         </template>
         <template #created_at-cell="{ row }">
-            <span class="whitespace-nowrap text-muted">{{ when(row.original.created_at) }}</span>
+            <LocalTime :value="row.original.created_at" class="whitespace-nowrap text-muted" />
         </template>
         <template #updated_at-cell="{ row }">
-            <span class="whitespace-nowrap text-muted">{{ when(row.original.updated_at) }}</span>
+            <LocalTime :value="row.original.updated_at" class="whitespace-nowrap text-muted" />
         </template>
     </UTable>
 
