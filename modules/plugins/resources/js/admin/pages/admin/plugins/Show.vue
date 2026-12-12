@@ -264,7 +264,7 @@ function remove(): void {
             </template>
             <dl class="space-y-4 text-sm">
                 <div>
-                    <dt class="font-medium">{{ t('To') }}</dt>
+                    <dt class="font-medium">{{ t('Sends to') }}</dt>
                     <dd v-for="kind in mail.to" :key="kind" :class="{ 'font-medium text-error': kind === 'address' }">
                         {{ recipientLabel(kind) }}
                     </dd>

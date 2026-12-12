@@ -143,20 +143,17 @@ fn send(key: &str, rule: &Value, event: &str, data: &Value) {
         locale = Some(page.locale);
     }
     let heading = rule["name"].as_str().unwrap_or_default();
-    let url = values
-        .get("url")
-        .or(values.get("page_url"))
-        .cloned()
-        .unwrap_or(json!(""));
+    // Templates have no conditions, so an event without a page of its own links to the site.
+    let (url, button) = match values.get("url").or(values.get("page_url")).and_then(Value::as_str) {
+        Some(url) if !url.is_empty() => (url.to_owned(), "Open"),
+        _ => (cms_plugin::site().url, "Visit the site"),
+    };
     for (name, value) in [
         ("heading", json!(heading)),
         ("text", json!(summary)),
-        (
-            "content",
-            json!(format!("{summary}\n{}", url.as_str().unwrap_or_default()).trim()),
-        ),
-        ("url", url),
-        ("button", json!("Open")),
+        ("content", json!(format!("{summary}\n{url}").trim())),
+        ("url", json!(url)),
+        ("button", json!(button)),
     ] {
         values.entry(name).or_insert(value);
     }
@@ -360,7 +357,7 @@ fn rules_screen() -> Screen {
     let mut screen = Screen::new("Automated email")
         .description("Send one of the site's email templates when something happens, now or later.")
         .table(
-            &["Rule", "When", "Only", "To", "Template", "Delay", ""],
+            &["Rule", "When", "Only", "To", "Template", "Delay", "Status"],
             rows,
             "No rules yet.",
         );

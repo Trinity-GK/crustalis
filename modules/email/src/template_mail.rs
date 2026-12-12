@@ -11,6 +11,8 @@ use crate::models::{Kind, Template};
 use crate::sending::{self, Outgoing};
 
 pub async fn templates() -> laravel::Result<Vec<Offered>> {
+    // A site's starter templates appear the first time anyone asks, not only in the admin.
+    crate::starters::ensure_for_site().await?;
     Ok(Template::on_site()
         .order_by(Template::name.asc())
         .get()
