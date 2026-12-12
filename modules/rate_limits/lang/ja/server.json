@@ -12,7 +12,7 @@
         "Rate limit saved.": "リクエスト制限を保存しました。",
         "Rate limits": "リクエスト制限",
         "Removed the rate limit on :path": ":path のリクエスト制限を削除しました",
-        "The admin and the files pages load can't be limited here.": "管理画面と、ページが読み込むファイルはここでは制限できません。",
+        "The admin, the API and the files pages load can't be limited here.": "管理画面、API、ページが読み込むファイルはここでは制限できません。",
         "This address already has a limit for these requests. Edit that one instead.": "このアドレスにはこのリクエストの制限がすでにあります。そちらを編集してください。"
     }
 }

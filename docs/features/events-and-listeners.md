@@ -15,6 +15,7 @@ None. Events and listeners are code. A broadcast event (see below) needs the rea
 | `Registered`, `Login`, `Logout`, `Failed`, `Lockout` | Accounts and sign-in (`Login` carries the method: password, 2FA, email link, linked account, passkey) |
 | `EmailVerified { user_id }` | A user confirmed their email address with the link they were sent |
 | `PasswordChanged { user_id }` | A password changed in any way: by the user, a reset link or an admin |
+| `SignedOutElsewhere { user_id }` | Whatever the user signed in to besides this browser should stop working: the password changed, they signed out their other devices, or they turned on two-factor. The API and AI assistant modules revoke their tokens |
 | `PasswordUpdated`, `PasswordReset`, `PasswordResetLinkSent`, `PasswordConfirmed` | The individual password actions, for the audit log |
 | `OtherDeviceLogout`, `SessionRevoked` | Signing out other devices |
 | `TwoFactorEnabled`, `TwoFactorDisabled`, `RecoveryCodesGenerated`, `RecoveryCodeUsed`, `TwoFactorChallengeFailed` | Two-factor authentication |

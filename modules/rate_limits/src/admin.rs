@@ -132,7 +132,7 @@ async fn checked(input: &RateLimitInput, editing: Option<u64>) -> laravel::Resul
         invalid!(path => "Enter a path on this site starting with /, ending in /* to cover everything under it.");
     };
     if only_protected(&path) {
-        invalid!(path => "The admin and the files pages load can't be limited here.");
+        invalid!(path => "The admin, the API and the files pages load can't be limited here.");
     }
     if !METHODS.contains(&input.method.as_str()) {
         invalid!(method => "Choose all requests, reading or sending.");

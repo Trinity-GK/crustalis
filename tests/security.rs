@@ -397,3 +397,76 @@ async fn zap_90004_only_public_files_may_be_loaded_cross_origin(app: Application
             .assert_header("cross-origin-resource-policy", "cross-origin");
     }
 }
+
+/// Someone holding a session can't guess the password by spreading tries over the forms that ask
+/// for it: they share one hourly limit on top of their own.
+#[laravel::test]
+async fn sudo_4_password_forms_share_one_limit(app: Application) -> laravel::Result<()> {
+    app.freeze_time();
+    let user = User::factory().create().await?;
+    let forms: [(&str, &str, &str); 5] = [
+        ("POST", "/confirm-password", "password"),
+        ("PUT", "/settings/profile", "current_password"),
+        ("PUT", "/settings/password", "current_password"),
+        ("DELETE", "/settings/account", "password"),
+        ("DELETE", "/settings/sessions", "current_password"),
+    ];
+
+    for (method, path, field) in forms {
+        for _ in 0..6 {
+            let request = match method {
+                "POST" => app.post(path),
+                "PUT" => app.put(path),
+                _ => app.delete(path),
+            };
+            request
+                .acting_as(&user)
+                .json(serde_json::json!({ field: "wrong", "name": "Me", "email": user.email }))
+                .await
+                .assert_invalid(&[field]);
+        }
+    }
+    app.post("/settings/two-factor")
+        .acting_as(&user)
+        .form([("current_password", "wrong")])
+        .await
+        .assert_status(429);
+
+    Ok(())
+}
+
+/// Signing out while viewing the site as a customer ends the impersonation: the customer's own
+/// devices stay signed in, and the audit log shows it stopped.
+#[laravel::test]
+async fn imp_6_signing_out_ends_the_impersonation_only(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let customer = User::factory().create().await?;
+    let remembered = customer.remember_token.clone();
+
+    let issued = app
+        .post(format!("/admin/users/{}/impersonate", customer.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await;
+    let location = issued.header("location").unwrap().to_owned();
+    let path = location[location.find("/impersonate/").unwrap()..].to_owned();
+    let entered = app.get(&path).await;
+
+    app.post("/logout")
+        .with_cookies_from(&entered)
+        .await
+        .assert_redirect_to("/");
+    app.get("/dashboard")
+        .with_cookies_from(&entered)
+        .await
+        .assert_redirect_to("/login");
+    assert_eq!(customer.fresh().await?.unwrap().remember_token, remembered);
+    assert!(
+        AuditLog::query()
+            .filter(AuditLog::event.eq("impersonation.stopped"))
+            .exists()
+            .await?
+    );
+
+    Ok(())
+}

@@ -37,9 +37,11 @@ export function sourceOf(root, name) {
 
 /**
  * Clones `source` into modules/<its name>/ and returns the name and commit. With `replace`, an
- * existing folder of that name is swapped for the new one (after the new one is checked).
+ * existing folder of that name is swapped for the new one (after the new one is checked). With
+ * `commit`, the clone must be that commit (a registry entry's pin: a tag moved since it was listed
+ * is refused). With `name`, the module must have that name, so an update can't overwrite another.
  */
-export function fetchModule(root, source, { replace = false } = {}) {
+export function fetchModule(root, source, { replace = false, commit: pinned, name: expected } = {}) {
     const { url, ref } = parseSource(source);
     const temp = mkdtempSync(join(tmpdir(), 'cms-module-'));
     try {
@@ -57,12 +59,21 @@ export function fetchModule(root, source, { replace = false } = {}) {
             temp,
         ]);
         const commit = git(['-C', temp, 'rev-parse', 'HEAD']).trim();
+        if (pinned && commit !== pinned) {
+            throw new Error(
+                `${source} is now commit ${commit.slice(0, 12)}, not the ${pinned.slice(0, 12)} the registry lists. ` +
+                    'Someone moved the tag: check the change before you trust it.',
+            );
+        }
         if (!existsSync(join(temp, 'module.json'))) {
             throw new Error(`${source} has no module.json at its root, so it isn't a CMS module.`);
         }
         const { name } = JSON.parse(readFileSync(join(temp, 'module.json'), 'utf8'));
         const problem = typeof name === 'string' ? nameProblem(name) : 'its module.json has no "name"';
         if (problem) throw new Error(`${source}: ${problem}.`);
+        if (expected && name !== expected) {
+            throw new Error(`${source} is the module "${name}", not "${expected}".`);
+        }
 
         const dir = join(root, 'modules', name);
         if (existsSync(dir)) {
@@ -82,7 +93,10 @@ export function fetchModule(root, source, { replace = false } = {}) {
     }
 }
 
-/** The registry's modules, checked: `{ name, description, source }`, each name once. */
+/**
+ * The registry's modules, checked: `{ name, description, source, commit }`, each name once. The
+ * commit pins what the source's tag pointed at when it was listed.
+ */
 export function registry(root) {
     const path = join(root, REGISTRY);
     if (!existsSync(path)) return [];
@@ -90,13 +104,16 @@ export function registry(root) {
     if (!Array.isArray(modules)) throw new Error(`${REGISTRY} needs a "modules" list`);
     const seen = new Set();
     for (const entry of modules) {
-        for (const key of ['name', 'description', 'source']) {
+        for (const key of ['name', 'description', 'source', 'commit']) {
             if (typeof entry?.[key] !== 'string' || entry[key] === '') {
                 throw new Error(`${REGISTRY}: every module needs a "${key}" (${JSON.stringify(entry)})`);
             }
         }
         const problem = nameProblem(entry.name);
         if (problem) throw new Error(`${REGISTRY}: ${problem}`);
+        if (!/^[0-9a-f]{40}$/.test(entry.commit)) {
+            throw new Error(`${REGISTRY}: "${entry.name}" needs its full 40-character "commit"`);
+        }
         if (seen.has(entry.name)) throw new Error(`${REGISTRY} lists "${entry.name}" twice`);
         seen.add(entry.name);
         parseSource(entry.source);

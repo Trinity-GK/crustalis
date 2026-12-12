@@ -16,7 +16,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use cms_kernel::config::cms::AppRole;
-use cms_kernel::events::PasswordChanged;
+use cms_kernel::events::SignedOutElsewhere;
 use cms_kernel::http::handlers::impersonations::forbid_while_impersonating;
 use cms_kernel::http::middleware::{require_password, require_verified_email};
 use cms_kernel::models::User;
@@ -102,9 +102,10 @@ impl Module for Api {
     }
 }
 
-/// A new password signs every API client out, as it does the browsers.
+/// A new password, signing out other devices or turning on two-factor signs every API client
+/// out, as it does the browsers.
 #[listener]
-pub async fn revoke_tokens_on_password_change(event: Event<PasswordChanged>) {
+pub async fn revoke_tokens_on_sign_out(event: Event<SignedOutElsewhere>) {
     if let Err(error) = PersonalAccessToken::revoke_all(event.user_id).await {
         laravel::report(error);
     }

@@ -177,3 +177,44 @@ async fn passkey_7_signing_in_with_one_counts_as_two_factor_for_staff(app: Appli
 
     Ok(())
 }
+
+/// The password alone mustn't add a second factor for staff whose second factor is a passkey:
+/// they sign in with the passkey first.
+#[laravel::test(app = app_on_localhost)]
+async fn passkey_8_the_password_alone_adds_no_second_factor(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+    passkey_for(&editor, "Laptop").await?;
+    let with_password_only = sudo();
+    let with_passkey = json!({ "auth": { "passkey_user": editor.id, "password_confirmed_at": laravel::now().timestamp().as_second() } });
+
+    app.post("/settings/two-factor")
+        .acting_as(&editor)
+        .with_session(with_password_only.clone())
+        .form([("current_password", "password")])
+        .await
+        .assert_invalid(&["current_password"]);
+    assert!(editor.fresh().await?.unwrap().two_factor_secret.is_none());
+    app.post("/settings/passkeys/options")
+        .acting_as(&editor)
+        .with_session(with_password_only.clone())
+        .await
+        .assert_forbidden();
+    if app::modules::is_installed("mcp") {
+        app.post("/settings/ai-assistants")
+            .acting_as(&editor)
+            .with_session(with_password_only)
+            .json(json!({ "name": "Mine", "expires_in_days": 30 }))
+            .await
+            .assert_forbidden();
+    }
+
+    app.post("/settings/two-factor")
+        .acting_as(&editor)
+        .with_session(with_passkey)
+        .form([("current_password", "password")])
+        .await
+        .assert_redirect();
+    assert!(editor.fresh().await?.unwrap().two_factor_secret.is_some());
+
+    Ok(())
+}

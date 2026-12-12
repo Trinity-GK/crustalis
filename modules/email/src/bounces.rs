@@ -121,6 +121,10 @@ pub struct Delivery<'a> {
 /// Resend's signing secret (`whsec_…`), Mailgun's webhook signing key, SendGrid's verification key,
 /// or the password (or token) Postmark and Brevo send with each request.
 pub fn verify(provider: &str, secret: &str, request: &Delivery<'_>) -> bool {
+    // An empty secret would let anyone sign: an HMAC with an empty key is no secret.
+    if secret.trim().is_empty() {
+        return false;
+    }
     let header = |name: &str| (request.header)(name).unwrap_or_default();
     match provider {
         "resend" => svix(
@@ -159,7 +163,7 @@ fn hmac_sha256(key: &[u8], parts: &[&[u8]]) -> Hmac<Sha256> {
 
 /// Resend signs through Svix: `v1,<base64 HMAC>` of `id.timestamp.body`.
 fn svix(secret: &str, id: &str, timestamp: &str, signatures: &str, request: &Delivery<'_>) -> bool {
-    let Ok(key) = STANDARD.decode(secret.trim().trim_start_matches("whsec_")) else {
+    let Some(key) = svix_key(secret) else {
         return false;
     };
     if id.is_empty() || !recent(timestamp, request.now) {
@@ -174,6 +178,14 @@ fn svix(secret: &str, id: &str, timestamp: &str, signatures: &str, request: &Del
                 .verify_slice(&signature)
                 .is_ok()
         })
+}
+
+/// The key in a Svix secret (`whsec_<base64>`), if it holds one: `whsec_` alone decodes to none.
+pub fn svix_key(secret: &str) -> Option<Vec<u8>> {
+    STANDARD
+        .decode(secret.trim().trim_start_matches("whsec_"))
+        .ok()
+        .filter(|key| !key.is_empty())
 }
 
 /// Mailgun signs the timestamp and a token, in the body: hex HMAC with the webhook signing key.
@@ -427,6 +439,10 @@ mod tests {
         assert!(!checks("resend", &secret, &sign(NOW - 3600), body), "too old");
         assert!(!checks("resend", &secret, &sign(NOW), b"{}"), "another body");
         assert!(!checks("resend", "whsec_b3RoZXI=", &sign(NOW), body), "another secret");
+        assert!(
+            svix_key("whsec_").is_none() && svix_key("").is_none(),
+            "no key, no secret"
+        );
         assert_eq!(
             parse("resend", body),
             vec![Bounce {

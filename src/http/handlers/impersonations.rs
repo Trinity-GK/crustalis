@@ -109,8 +109,18 @@ pub async fn show(auth: Auth<User>, session: Session, Params(token): Params<Stri
 /// Site service: end the impersonation and sign out. Only an impersonated session gets here: anyone
 /// else would learn where the admin panel lives.
 pub async fn destroy(auth: Auth<User>, session: Session, cms: Section<Cms>) -> laravel::Result<HttpResponse> {
+    laravel::abort_unless(stop(&auth, &session).await?, 404)?;
+
+    let admin = cms.admin_url.clone().unwrap_or_default();
+
+    inertia::location(format!("{admin}/admin/users"))
+}
+
+/// Ends an impersonation, if this session is one, and says whether it was. Signing out while
+/// viewing the site as a customer comes here too.
+pub async fn stop(auth: &Auth<User>, session: &Session) -> laravel::Result<bool> {
     let Some(impersonator) = session.get::<Impersonator>(IMPERSONATOR) else {
-        laravel::abort!(404);
+        return Ok(false);
     };
 
     if let Some(user) = auth.user().await? {
@@ -123,12 +133,9 @@ pub async fn destroy(auth: Auth<User>, session: Session, cms: Section<Cms>) -> l
         .record()
         .await;
     }
+    end(session)?;
 
-    end(&session)?;
-
-    let admin = cms.admin_url.clone().unwrap_or_default();
-
-    inertia::location(format!("{admin}/admin/users"))
+    Ok(true)
 }
 
 /// Signs the impersonated session out. Not `logout`, which would give the customer a new remember

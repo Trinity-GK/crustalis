@@ -58,6 +58,8 @@ pub async fn update(
     Valid(input): Valid<FolderInput>,
 ) -> laravel::Result<Redirect> {
     authorize(&user).await?;
+    // Another site's folder gives 404 before anything in it moves.
+    crate::support::sites::ensure_library_writable(folder.site_id)?;
 
     let folders = MediaFolder::tree().await?;
     let name = checked(&input, &folders, Some(folder.id))?;
@@ -91,6 +93,8 @@ pub async fn destroy(
     Valid(input): Valid<DeleteFolder>,
 ) -> laravel::Result<Redirect> {
     authorize(&user).await?;
+    // Another site's folder gives 404 before anything in it moves.
+    crate::support::sites::ensure_library_writable(folder.site_id)?;
 
     let folders = MediaFolder::tree().await?;
     let children: Vec<&MediaFolder> = folders.iter().filter(|f| f.parent_id == Some(folder.id)).collect();

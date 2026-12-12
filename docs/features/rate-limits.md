@@ -21,7 +21,7 @@ Only the most specific limit applies to a request: one for `/blog/my-post` wins 
 
 **Edit** changes a limit and starts everyone's count for it afresh, so raising a limit lets in at once the visitors it held back. Removing one leaves only the built-in limits. Adding, changing and removing limits is in the audit log.
 
-The admin and what pages need to load and stay connected (`/build`, `/storage`, `/img`, `/icons`, `/broadcasting`, `/up`, `/health`, `/sw.js`, `/favicon.ico`) are never limited here, so a `/*` limit can't lock staff out or break the site's styles and images.
+The admin, the API (`/api`, which has its own limits and runs outside the site's middleware), and what pages need to load and stay connected (`/build`, `/storage`, `/img`, `/icons`, `/broadcasting`, `/up`, `/health`, `/sw.js`, `/favicon.ico`) are never limited here, so a `/*` limit can't lock staff out or break the site's styles and images. Addresses are compared decoded, with repeated slashes as one, so `/%62log` counts as `/blog`.
 
 ## Settings
 

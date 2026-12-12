@@ -105,12 +105,18 @@ pub(crate) async fn save(input: MailSettingInput, current: Option<MailSetting>, 
     let secret = text(input.secret);
     let mut port = input.port.unwrap_or(0);
     let mut encryption = input.encryption.unwrap_or_default();
+    let username = text(input.username);
 
-    // A provider's key belongs to it: switching provider needs the new one's.
+    // A provider's key belongs to it: switching provider needs the new one's. An SMTP password
+    // belongs to its server and account, so pointing the settings elsewhere needs it typed again:
+    // otherwise whoever changes the host is sent the saved password.
     let keeps_secret = secret.is_empty()
-        && current
-            .as_ref()
-            .is_some_and(|current| current.provider == input.provider && current.secret.is_some());
+        && current.as_ref().is_some_and(|current| {
+            current.provider == input.provider
+                && current.secret.is_some()
+                && (input.provider != "smtp"
+                    || (current.host == host && current.port == port && current.username == username))
+        });
     match input.provider.as_str() {
         "smtp" => {
             if host.is_empty() {
@@ -142,7 +148,6 @@ pub(crate) async fn save(input: MailSettingInput, current: Option<MailSetting>, 
         "mailgun" => input.region.unwrap_or_else(|| "us".to_owned()),
         _ => String::new(),
     };
-    let username = text(input.username);
     let secret: Option<String> = match (secret.is_empty(), &current) {
         (true, Some(current)) if keeps_secret => current.secret.clone().map(|secret| secret.into_inner()),
         (true, _) => None,

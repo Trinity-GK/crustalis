@@ -8,7 +8,7 @@ Pages and posts can come from WordPress or from Markdown files, with the `import
 
 ## In the admin
 
-**Admin → Import** (`/admin/imports`) is for roles with the `import.content` permission (admins have it; it was `content.import` before the importer became a module, and roles kept their grants). Upload a WordPress export (`.xml`) or a zip of Markdown files (`.zip`), up to 15 MB, and choose who is credited for content whose author isn't a user here. The next page shows the summary; **Start the import** queues it, and the page shows its progress while a `queue:work` process runs it. Uploads and starts are in the audit log.
+**Admin → Import** (`/admin/imports`) is for roles with the `import.content` permission (admins have it; it was `content.import` before the importer became a module, and roles kept their grants). Upload a WordPress export (`.xml`) or a zip of Markdown files (`.zip`), up to 15 MB, and choose who is credited for content whose author isn't a user here. An import belongs to the site it was uploaded on. It publishes only what its importer may publish (the rest is imported as drafts), leaves pages an earlier import brought in alone when the importer may not edit (or publish) them, and credits other people only when an admin runs it; anyone else's import is credited to them. The next page shows the summary; **Start the import** queues it, and the page shows its progress while a `queue:work` process runs it. Uploads and starts are in the audit log.
 
 ## On the server
 

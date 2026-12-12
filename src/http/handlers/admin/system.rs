@@ -144,7 +144,7 @@ pub async fn download(
 }
 
 async fn authorize(user: &User) -> laravel::Result<()> {
-    laravel::abort_unless(user.can_do(Permission::SystemManage).await?, 403)
+    laravel::abort_unless(user.can_do_everywhere(Permission::SystemManage).await?, 403)
 }
 
 /// Job IDs are UUIDs; anything else never reaches the process...

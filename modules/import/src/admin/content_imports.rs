@@ -28,19 +28,19 @@ pub struct NewImport {
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
     authorize(&user).await?;
 
-    let imports = ContentImport::query()
+    let imports = ContentImport::on_site()
         .order_by(ContentImport::id.desc())
         .limit(20)
         .get()
         .await?;
-    let authors: Vec<_> = User::query()
-        .order_by(User::name.asc())
-        .limit(200)
-        .get()
-        .await?
-        .into_iter()
-        .map(|author| json!({ "id": author.id, "name": author.name, "email": author.email }))
-        .collect();
+    // Only an admin's import is credited to other people (`importing::apply`).
+    let authors: Vec<_> = match user.is_admin() {
+        true => User::query().order_by(User::name.asc()).limit(200).get().await?,
+        false => Vec::new(),
+    }
+    .into_iter()
+    .map(|author| json!({ "id": author.id, "name": author.name, "email": author.email }))
+    .collect();
 
     Ok(inertia::render(
         "admin/imports/Index",

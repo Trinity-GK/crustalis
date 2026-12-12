@@ -20,7 +20,7 @@ Without code, everything a plugin adds is data the CMS checks when it's uploaded
 2. Drop the `.cmsplugin` file on the upload box and press **Install**.
 3. The plugin's page opens. Check **What it adds**: its permissions, settings, page blocks (with an example of each), sidebar links, the origins it lets pages load from, and its languages. A plugin with code also shows **What its code does**: what it may use (its own data, published content, requests to named hosts), and where it runs (blocks, checks, its pages, schedules and AI tools).
 
-An installed plugin is off on every site. Uploading a package with the same id updates it. If the new version adds a permission, a sidebar link, an origin, or anything its code may use or do, it's switched off on every site until someone reviews it and switches it on again.
+An installed plugin is off on every site. Uploading a package with the same id updates it, when its version is newer than the installed one and, for a signed plugin, it's signed by the same key: an older version or another signer (or none) is refused, so remove the plugin first to change who signs it. If the new version adds a permission, a sidebar link or changes a link's permission, an origin (or moves one to another kind, such as from images to frames), or anything its code may use or do, it's switched off on every site until someone reviews it and switches it on again. Installing, updating and removing a plugin need `plugins.install` on every site, since a plugin is installed for all of them.
 
 **Switch it on for a site** (permission `plugins.manage`)
 
@@ -97,7 +97,7 @@ PLUGINS_SIGNING_KEY=<secret> cargo run -- plugins:pack modules/plugins/examples/
 | `page_fields` | Up to 30 fields on every page of the sites it's on, declared like `settings`. See [Page fields](#page-fields) |
 | `blocks` | Up to 20 of `{ "kind", "label", "example"? }`. The kind is the id or `<id>-<what>`, and its template is `blocks/<kind>.html`. In the admin's visual editor the block gets a form with a text field for each `key:` line of its example |
 | `nav` | Up to 10 sidebar links: `{ "label", "url", "icon"?, "permission"?, "under"? }`. The url is a path (`/…`) or an `https://` address, the icon one of the [content type icons](../../src/support/content_model.rs) (bundled with the admin, so nothing is fetched while it runs), and `under` is `settings` or `system` |
-| `csp` | `{ "img": [], "frame": [], "font": [], "connect": [] }`, up to 20 origins in all, each `https://host`, `https://host:port` or `https://*.domain.tld` |
+| `csp` | `{ "img": [], "frame": [], "font": [], "connect": [] }`, up to 20 origins in all, each `https://host`, `https://host:port` or `https://*.domain.tld` (a wildcard never covers a shared suffix, such as `*.co.uk` or `*.github.io`, where each subdomain is someone else's) |
 | `code` | What its `plugin.wasm` does and may use; see [Plugins with code](#plugins-with-code) |
 
 Unknown keys are refused, so a plugin written for a later CMS doesn't install half-working. A package holds only `plugin.json`, `blocks/*.html`, `lang/<locale>.json`, `plugin.wasm` and `signature.json`, up to 5 MB in all, 256 KB per file and 8 MB for `plugin.wasm` unpacked.
@@ -209,7 +209,7 @@ A plugin hears the events it lists, one queued call each, after the change is sa
 | `comment.created`, `comment.approved` | Someone comments (not spam), or a comment goes live | `id`, `page_id`, `page_title`, `page_url`, `name`, `locale`, `author` | `people` |
 | `contact.received` | Someone writes in through the contact form | `id`, `name`, `locale`, `sender` | `people` |
 | `form.submitted` | Someone sends a form | `form` (its slug), `id`, `answers` (`key`, `label`, `value`; email answers left out), `locale`, `sender` if it asked for an email | `people` |
-| `user.registered`, `user.verified` | Someone signs up, or confirms their email address | `id`, `name`, `locale`, `user` | `people` |
+| `user.registered`, `user.verified` | Someone signs up, or confirms their email address | `name`, `locale`, `user` | `people` |
 | `newsletter.confirmed`, `newsletter.unsubscribed` | A subscription is confirmed (by link, or by an account that opted in), or ended | `id`, `locale`, `tags`, `subscriber` | `people` |
 
 #### Events about people

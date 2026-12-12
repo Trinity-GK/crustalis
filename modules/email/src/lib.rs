@@ -37,7 +37,10 @@ use serde_json::json;
 
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::config::schedule::ScheduleConfig;
-use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use cms_kernel::http::middleware::{
+    require_password, require_permission, require_permission_everywhere, require_staff_two_factor,
+    require_verified_email,
+};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::Permission;
 use cms_kernel::models::User;
@@ -188,11 +191,16 @@ impl Module for Email {
                     route.post("/suppressions", admin::suppressions::store);
                     route.delete("/suppressions/{suppression}", admin::suppressions::destroy);
                     route.get("/bounces", admin::bounces::edit);
-                    route.put("/bounces", admin::bounces::update);
-                    route.get("/compiler", admin::compiler::edit);
+                    // Shared by every site, with a mailbox password and the webhook secrets: the
+                    // permission on every site, and the password.
                     route
-                        .put("/compiler", admin::compiler::update)
-                        .middleware(Throttle::per_minute(10).bucket("email-compiler"));
+                        .put("/bounces", admin::bounces::update)
+                        .middleware((require_permission_everywhere(MANAGE), require_password));
+                    route.get("/compiler", admin::compiler::edit);
+                    route.put("/compiler", admin::compiler::update).middleware((
+                        require_permission_everywhere(MANAGE),
+                        Throttle::per_minute(10).bucket("email-compiler"),
+                    ));
                 });
             route
                 .prefix("/admin/email")

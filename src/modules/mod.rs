@@ -991,7 +991,9 @@ pub fn pages() -> Value {
 
 /// `https://host` or `https://host:port`, where the host may start with one `*.` label for its
 /// subdomains but must name at least a domain under a public suffix (`*.example.com`, never `*`,
-/// `*.com` or `https://*:*`).
+/// `*.com`, `*.co.uk`, `*.github.io` or `https://*:*`). Without the whole public suffix list,
+/// wildcards are refused under a country's second-level registries and the common shared hosts,
+/// where every subdomain is someone else's site.
 pub fn is_https_origin(origin: &str) -> bool {
     let Some(rest) = origin.strip_prefix("https://") else {
         return false;
@@ -1015,7 +1017,63 @@ pub fn is_https_origin(origin: &str) -> bool {
             && !label.ends_with('-')
             && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
     };
-    labels.iter().all(label_ok) && labels.len() >= if wildcard { 2 } else { 1 }
+    labels.iter().all(label_ok)
+        && labels.len() >= if wildcard { 2 } else { 1 }
+        && !(wildcard && is_shared_suffix(&name.to_ascii_lowercase()))
+}
+
+/// Shared hosting domains, each subdomain of which is anyone's site.
+const SHARED_HOSTS: [&str; 18] = [
+    "github.io",
+    "gitlab.io",
+    "herokuapp.com",
+    "vercel.app",
+    "netlify.app",
+    "pages.dev",
+    "workers.dev",
+    "web.app",
+    "firebaseapp.com",
+    "appspot.com",
+    "blogspot.com",
+    "cloudfront.net",
+    "azurewebsites.net",
+    "amazonaws.com",
+    "onrender.com",
+    "up.railway.app",
+    "fly.dev",
+    "glitch.me",
+];
+
+/// Whether `name` is (or ends in) a suffix under which anyone may register: a country's
+/// second-level registry such as `co.uk` or `com.au`, or a shared host.
+fn is_shared_suffix(name: &str) -> bool {
+    if SHARED_HOSTS
+        .iter()
+        .any(|host| name == *host || name.ends_with(&format!(".{host}")))
+    {
+        return true;
+    }
+    match name.split('.').collect::<Vec<_>>()[..] {
+        [second, country] if country.len() == 2 => matches!(
+            second,
+            "co" | "com"
+                | "net"
+                | "org"
+                | "gov"
+                | "edu"
+                | "ac"
+                | "or"
+                | "ne"
+                | "go"
+                | "gob"
+                | "nic"
+                | "ltd"
+                | "plc"
+                | "sch"
+                | "me"
+        ),
+        _ => false,
+    }
 }
 
 #[cfg(test)]
@@ -1035,6 +1093,8 @@ mod tests {
                 "https://*".into(),
                 "https://*:*".into(),
                 "https://*.com".into(),
+                "https://*.co.uk".into(),
+                "https://*.github.io".into(),
                 "https://a.*.example.com".into(),
                 "https://cdn.example.com:".into(),
             ],

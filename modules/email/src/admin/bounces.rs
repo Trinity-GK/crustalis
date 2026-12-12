@@ -99,23 +99,39 @@ pub async fn update(
     if !host.is_empty() && !laravel::config().app.env.is_local() && check_url(&format!("https://{host}")).is_err() {
         invalid!(mailbox_host => "Enter a mail server on the public internet.");
     }
+    let port = input.mailbox_port.unwrap_or(993);
+    // The mailbox is read over IMAP with TLS (`mailbox::read`), which is port 993.
+    if !host.is_empty() && port != 993 && !laravel::config().app.env.is_local() {
+        invalid!(mailbox_port => "Use port 993: the mailbox is read over IMAP with TLS.");
+    }
 
     if input.webhook_secrets.iter().any(|(provider, secret)| {
         !PROVIDERS.contains(&provider.as_str()) || secret.as_ref().is_some_and(|secret| secret.len() > 500)
     }) {
         invalid!(webhook_secrets => "Enter a secret of up to 500 characters for each provider.");
     }
+    if let Some(Some(secret)) = input.webhook_secrets.get("resend")
+        && !secret.trim().is_empty()
+        && crate::bounces::svix_key(secret).is_none()
+    {
+        invalid!(webhook_secrets => "Enter Resend's signing secret as it shows it, starting with whsec_.");
+    }
 
     let current = BounceSettings::current().await?;
     let kept = |value: Option<&Option<Encrypted<String>>>| -> Option<String> {
         value.and_then(|value| value.clone()).map(|value| value.into_inner())
     };
+    let username = text(&input.mailbox_username);
+    // The saved password belongs to its server and account: pointing the settings elsewhere
+    // needs it typed again, or it would be sent to whichever server was entered.
+    let same_mailbox = current.as_ref().is_some_and(|current| {
+        current.mailbox_host == host && current.mailbox_port == port && current.mailbox_username == username
+    });
     let password: Option<String> = match text(&input.mailbox_password) {
-        given if given.is_empty() => kept(current.as_ref().map(|current| &current.mailbox_password)),
+        given if given.is_empty() && same_mailbox => kept(current.as_ref().map(|current| &current.mailbox_password)),
+        given if given.is_empty() => None,
         given => Some(given),
     };
-    let port = input.mailbox_port.unwrap_or(993);
-    let username = text(&input.mailbox_username);
 
     match current {
         Some(mut current) => {

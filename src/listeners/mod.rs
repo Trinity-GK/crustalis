@@ -47,7 +47,8 @@ async fn announce_user(name: &'static str, id: u64) {
     };
     crate::events::announce(
         name,
-        json!({ "id": user.id, "name": user.name, "locale": user.locale }),
+        // No account id: plugins get the opaque `user` token instead (see `Announced`).
+        json!({ "name": user.name, "locale": user.locale }),
         vec![("user", Person::User(user.id))],
     )
     .await;

@@ -27,7 +27,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         "admin/plugins/Index",
         props! {
             "installed" => plugins,
-            "canInstall" => user.can_do(INSTALL).await?,
+            "canInstall" => user.can_do_everywhere(INSTALL).await?,
             "allowUnsigned" => config.allow_unsigned,
             "trustsKeys" => !config.trusted().is_empty(),
         },
@@ -69,7 +69,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, plugin: Plugin) -> l
             "mail" => super::plugin_mail_limits::summary(&plugin, &loaded.manifest).await?,
             "settingFields" => loaded.settings.iter().map(|setting| setting.field()).collect::<Vec<_>>(),
             "pageFields" => loaded.page_fields.iter().map(|field| field.field()).collect::<Vec<_>>(),
-            "canInstall" => user.can_do(INSTALL).await?,
+            "canInstall" => user.can_do_everywhere(INSTALL).await?,
         },
     ))
 }

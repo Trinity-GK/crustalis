@@ -433,6 +433,8 @@ async fn site_13_a_site_can_keep_its_own_media(app: Application) -> laravel::Res
         .await
         .assert_not_found();
     assert!(own.fresh().await?.is_some());
+    // Refused before its files are touched.
+    assert!(laravel::storage::disk("public")?.exists(&own.path("thumb")).await?);
 
     Ok(())
 }
@@ -599,6 +601,117 @@ async fn site_20_only_admins_manage_sites(app: Application) -> laravel::Result<(
     Ok(())
 }
 
+/// A role given for one site reaches only that site: not the mail provider, backups and roles
+/// every site shares, nor accounts with power on another site.
+#[laravel::test]
+async fn site_21_a_role_on_one_site_reaches_no_further(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    let everything = staff_with(&[
+        "admin.access",
+        "users.manage",
+        "roles.manage",
+        "settings.manage",
+        "system.manage",
+        "email.manage",
+    ])
+    .await?;
+    // A customer everywhere, and the shop's manager.
+    let manager = User::factory().with_two_factor().create().await?;
+    create!(SiteRole {
+        site_id: shop.id,
+        user_id: manager.id,
+        role: &everything.role
+    })
+    .await?;
+    // A customer everywhere, and the main site's editor.
+    let main_editor = User::factory().with_two_factor().create().await?;
+    create!(SiteRole {
+        site_id: 1u64,
+        user_id: main_editor.id,
+        role: "editor"
+    })
+    .await?;
+    let customer = User::factory().create().await?;
+    let on_shop = json!({ "admin_site": shop.id, "auth": sudo()["auth"] });
+
+    app.get("/admin/users")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .await
+        .assert_ok();
+    app.get("/admin/settings/email")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .await
+        .assert_forbidden();
+    app.get("/admin/system")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .await
+        .assert_forbidden();
+    app.post("/admin/system/backups")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .await
+        .assert_forbidden();
+    if app::modules::is_installed("email") {
+        app.put("/admin/email/bounces")
+            .acting_as(&manager)
+            .with_session(on_shop.clone())
+            .json(json!({ "mailbox_port": 993 }))
+            .await
+            .assert_forbidden();
+    }
+    // The sidebar leaves out what they can't open.
+    app.get("/admin/users")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .await
+        .assert_inertia()
+        .equals("auth.can.manageSettings", true)
+        .equals("auth.can.manageMailDelivery", false)
+        .equals("auth.can.manageSystem", false);
+
+    // Someone's role everywhere is theirs on every site.
+    app.post("/admin/users")
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .json(json!({ "name": "Sock", "email": "sock@example.test", "password": "A-long-Password-1", "password_confirmation": "A-long-Password-1", "role": everything.role }))
+        .await
+        .assert_invalid(&["role"]);
+    app.put(format!("/admin/users/{}", customer.id))
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .json(json!({ "name": customer.name, "email": customer.email, "role": everything.role, "suspended": false }))
+        .await
+        .assert_invalid(&["role"]);
+    // Their customers are theirs to look after; the main site's editor isn't.
+    app.put(format!("/admin/users/{}", customer.id))
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .json(json!({ "name": "Renamed", "email": customer.email, "role": "user", "suspended": false }))
+        .await
+        .assert_redirect();
+    app.put(format!("/admin/users/{}", main_editor.id))
+        .acting_as(&manager)
+        .with_session(on_shop.clone())
+        .json(json!({ "name": main_editor.name, "email": "taken@example.test", "role": "user", "suspended": false }))
+        .await
+        .assert_forbidden();
+
+    // Roles apply on every site.
+    let role = app::models::Role::first_where(app::models::Role::key.eq(&everything.role))
+        .await?
+        .unwrap();
+    app.delete(format!("/admin/roles/{}", role.id))
+        .acting_as(&manager)
+        .with_session(on_shop)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn site_18_a_site_offers_its_own_languages(app: Application) -> laravel::Result<()> {
     let mut shop = shop().await?;
@@ -696,4 +809,28 @@ fn collect_rust_files(dir: &std::path::Path, files: &mut Vec<std::path::PathBuf>
             files.push(path);
         }
     }
+}
+
+/// Outside development and tests, a request for a host that isn't the installation's own is
+/// refused (`sites::is_own_host`): links built from the request would otherwise point at whatever
+/// `Host` it claimed.
+#[laravel::test]
+async fn site_22_only_the_installations_own_hosts_are_served(_app: Application) -> laravel::Result<()> {
+    create!(Site {
+        key: "shop",
+        name: "Shop",
+        hosts: r#"["shop.test"]"#
+    })
+    .await?;
+    let own = url::Url::parse(&laravel::config().app.url)?
+        .host_str()
+        .unwrap()
+        .to_owned();
+
+    assert!(app::support::sites::is_own_host(&own).await?);
+    assert!(app::support::sites::is_own_host(&format!("{own}:443")).await?);
+    assert!(app::support::sites::is_own_host("shop.test").await?);
+    assert!(!app::support::sites::is_own_host("evil.example").await?);
+
+    Ok(())
 }

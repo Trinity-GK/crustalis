@@ -39,6 +39,7 @@ fn shared_everything() -> Application {
             ("AWS_BUCKET", "cms-media"),
             ("BACKUP_DISK", "backups"),
             ("BACKUP_BUCKET", "cms-backups"),
+            ("APP_DEBUG", "false"),
         ])
         .create()
 }
@@ -188,7 +189,13 @@ async fn sys_2_restores_need_a_matching_backup_and_a_yes(app: Application) -> la
 async fn dep_3_single_server_settings_are_flagged(_app: Application) {
     let warnings = deployment_checks::warnings(&laravel::config()).join("\n");
 
-    for setting in ["CACHE_STORE", "SESSION_DRIVER", "MEDIA_DISK", "BACKUP_DISK"] {
+    for setting in [
+        "CACHE_STORE",
+        "SESSION_DRIVER",
+        "MEDIA_DISK",
+        "BACKUP_DISK",
+        "APP_DEBUG",
+    ] {
         assert!(warnings.contains(setting), "{setting} is flagged in:\n{warnings}");
     }
 }

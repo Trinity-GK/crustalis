@@ -36,6 +36,25 @@ pub async fn require_permission(
     Ok(next.run(request).await)
 }
 
+/// Like [`require_permission`], for what reaches every site (the mail provider, backups, plugins):
+/// the permission must be held on every site, not only the one the request is for.
+#[middleware]
+pub async fn require_permission_everywhere(
+    auth: Auth<User>,
+    request: Request,
+    next: Next,
+    permission: Permission,
+) -> laravel::Result<Response> {
+    let allowed = match auth.user().await? {
+        Some(user) => user.can_do_everywhere(permission).await?,
+        None => false,
+    };
+
+    laravel::abort_unless(allowed, 403)?;
+
+    Ok(next.run(request).await)
+}
+
 /// Staff must confirm 2FA before they reach the admin panel (when `REQUIRE_STAFF_2FA` is on)...
 #[middleware]
 pub async fn require_staff_two_factor(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {

@@ -145,8 +145,9 @@ const company = computed(() => page.props.globals.company as Record<string, stri
                         </template>
                         <template v-if="company.hours">
                             <dt class="text-muted-foreground">Opening hours</dt>
-                            <!-- Markdown fields arrive sanitized by the server. -->
-                            <dd class="prose prose-sm max-w-none dark:prose-invert" v-html="company.hours" />
+                            <!-- Text, not v-html: only a Markdown field arrives as safe HTML, and this page
+                                 can't tell which kind the global's field is. -->
+                            <dd class="whitespace-pre-line">{{ company.hours }}</dd>
                         </template>
                     </dl>
                     <p class="mt-2 text-muted-foreground">
@@ -154,7 +155,7 @@ const company = computed(() => page.props.globals.company as Record<string, stri
                             >This is <code>globals.company</code>; edit it under Admin → Globals.</template
                         >
                         <template v-else>
-                            Define a global named <code>company</code> with a <code>phone</code> and
+                            Define a global named <code>company</code> with a <code>phone</code> and a long text
                             <code>hours</code> field in Admin → Content model, fill it in under Admin → Globals, and it
                             shows here.
                         </template>

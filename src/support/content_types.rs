@@ -636,11 +636,7 @@ fn accept(field: &Field, value: &Value) -> Result<Option<Value>, String> {
             _ => wrong("The :field must be an address starting with https://, http://, mailto: or /."),
         },
         FieldKind::Colour => match text {
-            Some(text)
-                if text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit()) =>
-            {
-                Ok(Some(Value::from(text.to_ascii_lowercase())))
-            }
+            Some(text) if is_colour(text) => Ok(Some(Value::from(text.to_ascii_lowercase()))),
             _ => wrong("The :field must be a colour like #1e40af."),
         },
         // Checked entry by entry in `check_field`.
@@ -648,7 +644,14 @@ fn accept(field: &Field, value: &Value) -> Result<Option<Value>, String> {
     }
 }
 
-fn is_link(text: &str) -> bool {
+/// `#rrggbb`.
+pub fn is_colour(text: &str) -> bool {
+    text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// An address a link may point at: `https://`, `http://`, `mailto:` or a path on the site. Checked
+/// again when shown, since a value may predate the field being a link.
+pub fn is_link(text: &str) -> bool {
     let fits = text.len() <= 2000 && !text.chars().any(|c| c.is_whitespace() || c.is_control());
     let scheme = ["https://", "http://", "mailto:"].iter().any(|scheme| {
         text.get(..scheme.len())

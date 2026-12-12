@@ -48,6 +48,7 @@ pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ResetPassword>
     }
 
     emit!(crate::events::PasswordChanged { user_id: user.id });
+    emit!(crate::events::SignedOutElsewhere { user_id: user.id });
     emit!(PasswordReset { user_id: user.id });
 
     Ok(redirect!(sessions::create).with("status", "Your password has been reset. You can log in now."))

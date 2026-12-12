@@ -121,6 +121,7 @@ pub async fn destroy_others(
         .await?;
 
     emit!(OtherDeviceLogout { user_id: user.id });
+    emit!(crate::events::SignedOutElsewhere { user_id: user.id });
 
     Ok(Redirect::back().with("status", "You're signed out of all other devices."))
 }

@@ -580,6 +580,7 @@ async fn email_14_the_sending_log_and_bounce_settings(app: Application) -> larav
     saved_provider("smtp", 2).await?;
     app.put("/admin/email/bounces")
         .acting_as(&manager)
+        .with_session(sudo())
         .json(json!({ "webhook_secrets": { "resend": "whsec_c2VjcmV0" }, "mailbox_host": "", "mailbox_port": 993 }))
         .await
         .assert_redirect();
@@ -597,6 +598,7 @@ async fn email_14_the_sending_log_and_bounce_settings(app: Application) -> larav
 
     app.put("/admin/email/bounces")
         .acting_as(&manager)
+        .with_session(sudo())
         .json(json!({ "webhook_secrets": { "resend": "", "postmark": "pm-pass" }, "mailbox_port": 993 }))
         .await
         .assert_redirect();
@@ -604,12 +606,50 @@ async fn email_14_the_sending_log_and_bounce_settings(app: Application) -> larav
     assert_eq!(WebhookSecret::of("postmark").await?.as_deref(), Some("pm-pass"));
     app.put("/admin/email/bounces")
         .acting_as(&manager)
+        .with_session(sudo())
         .json(json!({ "webhook_secrets": { "smtp": "x" }, "mailbox_port": 993 }))
         .await
         .assert_invalid(&["webhook_secrets"]);
+    app.put("/admin/email/bounces")
+        .acting_as(&manager)
+        .with_session(sudo())
+        .json(json!({ "webhook_secrets": { "resend": "whsec_" }, "mailbox_port": 993 }))
+        .await
+        .assert_invalid(&["webhook_secrets"]);
+    // It holds secrets: the password first.
+    app.put("/admin/email/bounces")
+        .acting_as(&manager)
+        .json(json!({ "mailbox_port": 993 }))
+        .await
+        .assert_status(423);
+
+    // The mailbox password stays with its server and account.
+    app.put("/admin/email/bounces")
+        .acting_as(&manager)
+        .with_session(sudo())
+        .json(json!({ "mailbox_host": "imap.example.com", "mailbox_port": 993, "mailbox_username": "bounces", "mailbox_password": "pw" }))
+        .await
+        .assert_redirect();
+    app.put("/admin/email/bounces")
+        .acting_as(&manager)
+        .with_session(sudo())
+        .json(json!({ "mailbox_host": "imap.example.com", "mailbox_port": 993, "mailbox_username": "bounces" }))
+        .await
+        .assert_redirect();
+    let saved = app::modules::email::models::BounceSettings::current().await?.unwrap();
+    assert_eq!(saved.mailbox_password_text(), "pw");
+    app.put("/admin/email/bounces")
+        .acting_as(&manager)
+        .with_session(sudo())
+        .json(json!({ "mailbox_host": "imap.example.org", "mailbox_port": 993, "mailbox_username": "bounces" }))
+        .await
+        .assert_redirect();
+    let saved = app::modules::email::models::BounceSettings::current().await?.unwrap();
+    assert_eq!(saved.mailbox_password_text(), "");
 
     app.put("/admin/email/bounces")
         .acting_as(&manager)
+        .with_session(sudo())
         .json(json!({ "remove_secrets": ["resend"], "mailbox_port": 993 }))
         .await
         .assert_redirect();

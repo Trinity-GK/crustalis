@@ -46,6 +46,14 @@ impl Module for Import {
         "import"
     }
 
+    /// Another site's import answers 404, even by its id.
+    fn site_scoped(&self) -> &'static [cms_kernel::support::sites::Scoped] {
+        &[cms_kernel::support::sites::Scoped::Site(
+            "content_import",
+            "content_imports",
+        )]
+    }
+
     fn enabled(&self, config: &Config) -> bool {
         config.section::<ImportConfig>().enabled
     }

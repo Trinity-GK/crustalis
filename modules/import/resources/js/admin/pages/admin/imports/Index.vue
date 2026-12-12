@@ -63,6 +63,7 @@ function statusLabel(status: string): string {
                 />
             </UFormField>
             <UFormField
+                v-if="authors.length"
                 :label="t('Author for unmatched content')"
                 :description="t('Authors are matched to users by email; anything else is credited to this user.')"
                 :error="form.errors.fallback_author_id"

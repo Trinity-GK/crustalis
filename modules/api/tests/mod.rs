@@ -217,6 +217,16 @@ async fn api_2_changing_a_password_revokes_api_tokens(app: Application) -> larav
         .assert_redirect();
     assert_eq!(tokens_of(&customer).await?, 0);
 
+    // Signing out other devices signs the API clients out too.
+    let user = create!(User::factory() { password: PASSWORD }).await?;
+    token_for(&user).await?;
+    app.delete("/settings/sessions")
+        .acting_as(&user)
+        .form([("current_password", PASSWORD)])
+        .await
+        .assert_redirect();
+    assert_eq!(tokens_of(&user).await?, 0);
+
     Ok(())
 }
 

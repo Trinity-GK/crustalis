@@ -97,6 +97,20 @@ fn is_public_v4(ip: Ipv4Addr) -> bool {
         || a >= 240)
 }
 
+/// The public addresses of `host` at `port`, for connections made without `reqwest` (mail servers):
+/// connecting to these, not the name, means a name re-pointed after the check can't reach inside.
+/// Fails when the name has none.
+pub async fn public_addresses(host: &str, port: u16) -> laravel::Result<Vec<SocketAddr>> {
+    let addresses: Vec<SocketAddr> = tokio::net::lookup_host((host, port))
+        .await?
+        .filter(|address| is_public(address.ip()))
+        .collect();
+    if addresses.is_empty() {
+        return Err(laravel::Error::msg(format!("{host} has no public address")));
+    }
+    Ok(addresses)
+}
+
 /// Resolves names like the system does, then keeps only public addresses, so a name pointing (or
 /// re-pointed after the address was checked) at an internal service can't be reached.
 pub struct PublicOnly;

@@ -69,7 +69,7 @@ pub fn rule_for<'a>(rules: &'a [RateLimit], path: &str, method: &str) -> Option<
 
 #[middleware]
 pub async fn limit_requests(request: Request, next: Next) -> laravel::Result<Response> {
-    let path = request_path(request.path()).to_owned();
+    let path = request_path(request.path());
     if !crate::enabled() || is_protected(&path) {
         return Ok(Box::pin(next.run(request)).await);
     }

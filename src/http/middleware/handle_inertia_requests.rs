@@ -36,6 +36,13 @@ impl inertia::Middleware for HandleInertiaRequests {
         }
 
         let has = |permission: Permission| permissions.contains(&permission.key());
+        // Installation-wide screens need the permission on every site (docs/multi-site.md).
+        let everywhere = async |permission: Permission| match &user {
+            Some(user) => user.can_do_everywhere(permission).await,
+            None => Ok(false),
+        };
+        let manage_mail_delivery = everywhere(Permission::SettingsManage).await?;
+        let manage_system = everywhere(Permission::SystemManage).await?;
 
         let impersonator: Option<String> = request
             .session()
@@ -102,10 +109,11 @@ impl inertia::Middleware for HandleInertiaRequests {
                     manage_users: has(Permission::UsersManage),
                     manage_roles: has(Permission::RolesManage),
                     manage_settings: has(Permission::SettingsManage),
+                    manage_mail_delivery,
                     manage_content_model: has(Permission::ContentModelManage),
                     edit_globals: has(Permission::GlobalsEdit),
                     view_audit: has(Permission::AuditView),
-                    manage_system: has(Permission::SystemManage),
+                    manage_system,
                     manage_sites: user.as_ref().is_some_and(User::is_admin),
                 },
                 content_types: crate::support::content_types::added()
@@ -274,9 +282,12 @@ pub struct Can {
     manage_users: bool,
     manage_roles: bool,
     manage_settings: bool,
+    /// The email provider is the installation's: it needs `settings.manage` on every site.
+    manage_mail_delivery: bool,
     manage_content_model: bool,
     edit_globals: bool,
     view_audit: bool,
+    /// Needs `system.manage` on every site.
     manage_system: bool,
     /// Admins only: they work across every site.
     manage_sites: bool,

@@ -35,10 +35,12 @@ pub const PERIODS: [&str; 3] = ["minute", "hour", "day"];
 /// The most a rule may allow per period, and so the least it can hold back.
 pub const MAX_REQUESTS: i64 = 100_000;
 
-/// Paths no rule may touch: the admin, and what every page needs to load and stay connected
-/// (scripts, styles, images, the WebSocket, health checks). A `/*` rule passes them by.
-const PROTECTED_PREFIXES: [&str; 10] = [
+/// Paths no rule may touch: the admin, the API (it runs outside the site's middleware and has its
+/// own limits), and what every page needs to load and stay connected (scripts, styles, images, the
+/// WebSocket, health checks). A `/*` rule passes them by.
+const PROTECTED_PREFIXES: [&str; 11] = [
     "/admin",
+    "/api",
     "/build",
     "/storage",
     "/img",
@@ -88,13 +90,21 @@ pub fn pattern_covers(pattern: &str, path: &str) -> bool {
     }
 }
 
-/// A request path as rules compare it: no query, no trailing slash.
-pub fn request_path(raw: &str) -> &str {
+/// A request path as rules compare it: decoded (the pages behind `/%62log` are `/blog`'s), with
+/// repeated slashes as one, and no query or trailing slash.
+pub fn request_path(raw: &str) -> String {
     let path = raw.split(['?', '#']).next().unwrap_or(raw);
-    match path.len() > 1 {
-        true => path.trim_end_matches('/'),
-        false => path,
+    let decoded = percent_encoding::percent_decode_str(path).decode_utf8_lossy();
+    let mut path = String::with_capacity(decoded.len());
+    for character in decoded.chars() {
+        if !(character == '/' && path.ends_with('/')) {
+            path.push(character);
+        }
     }
+    if path.len() > 1 {
+        path.truncate(path.trim_end_matches('/').len());
+    }
+    path
 }
 
 /// A pattern as staff typed it, tidied (`/blog/` → `/blog`, `/blog*` → `/blog/*`), or `None` when it
@@ -146,6 +156,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn paths_are_compared_decoded() {
+        assert_eq!(request_path("/%62log/a-post?x=1"), "/blog/a-post");
+        assert_eq!(request_path("//contact//"), "/contact");
+        assert_eq!(request_path("/"), "/");
+    }
+
+    #[test]
     fn patterns_are_tidied() {
         assert_eq!(normalize_pattern("/contact/").as_deref(), Some("/contact"));
         assert_eq!(normalize_pattern("/blog*").as_deref(), Some("/blog/*"));
@@ -180,10 +197,12 @@ mod tests {
         for path in ["/admin", "/admin/pages", "/build/app.js", "/storage/x.png", "/up"] {
             assert!(is_protected(path), "{path}");
         }
-        for path in ["/", "/contact", "/login", "/administrator-guide", "/api/pages"] {
+        for path in ["/", "/contact", "/login", "/administrator-guide", "/apiary"] {
             assert!(!is_protected(path), "{path}");
         }
+        assert!(is_protected("/api/pages"));
         assert!(only_protected("/admin/*"));
+        assert!(only_protected("/api/*"));
         assert!(!only_protected("/*"));
     }
 }

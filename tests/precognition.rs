@@ -1,4 +1,5 @@
 use app::models::User;
+use app::testing::sudo;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -69,6 +70,7 @@ async fn val_3_live_validation_still_authorizes(app: Application) -> laravel::Re
 
     app.post("/admin/users")
         .acting_as(&admin)
+        .with_session(sudo())
         .header("precognition", "true")
         .header("precognition-validate-only", "email")
         .json(json!({ "name": "X", "email": admin.email, "role": "user" }))

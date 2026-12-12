@@ -57,7 +57,7 @@ const items = computed<NavigationMenuItem[][]>(() => {
         ...group(t('Settings'), 'i-lucide-settings', [
             ...link(t('Settings'), '/admin/settings', can.value.manageSettings),
             ...link(t('Content model'), '/admin/content-model', can.value.manageContentModel),
-            ...link(t('Email delivery'), '/admin/settings/email', can.value.manageSettings),
+            ...link(t('Email delivery'), '/admin/settings/email', can.value.manageMailDelivery),
             ...(modules.under.get('settings') ?? []),
         ]),
         ...group(t('System'), 'i-lucide-server', [

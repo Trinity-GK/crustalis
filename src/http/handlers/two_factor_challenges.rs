@@ -88,8 +88,10 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Challe
     let key = format!("two-factor:{}", pending.user_id);
     let daily_key = format!("two-factor-day:{}", pending.user_id);
 
-    rate_limit::check(&key, limit).await??;
-    rate_limit::check(&daily_key, DAILY_LIMIT).await??;
+    // Counted before the code is checked, so guesses sent all at once can't slip in under the
+    // limit; a right code clears the count.
+    rate_limit::attempt(&key, limit).await??;
+    rate_limit::attempt(&daily_key, DAILY_LIMIT).await??;
 
     let user = match User::find(pending.user_id).await? {
         Some(user)
@@ -114,8 +116,6 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Challe
     };
 
     if !passed {
-        rate_limit::hit(&key, limit).await?;
-        rate_limit::hit(&daily_key, DAILY_LIMIT).await?;
         emit!(TwoFactorChallengeFailed { user_id: user.id });
 
         // Whoever is guessing already has the password. The day's last allowed guess tells the owner...

@@ -11,7 +11,10 @@ use crate::http::handlers::{
     password_resets, posts, profile, recovery_codes, registrations, seo, sessions, tags, two_factor,
     two_factor_challenges, two_factor_confirmations,
 };
-use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
+use crate::http::middleware::{
+    require_password, require_permission, require_permission_everywhere, require_staff_two_factor,
+    require_verified_email,
+};
 use crate::http::precognition::precognitive;
 use crate::models::Permission;
 
@@ -142,27 +145,31 @@ fn account(route: &mut Router) {
         route.get("/confirm-password", password_confirmations::create);
         route
             .post("/confirm-password", password_confirmations::store)
-            .middleware(Throttle::per_minute(6).bucket("confirm-password"));
+            .middleware((Throttle::per_minute(6).bucket("confirm-password"), password_guesses()));
 
         route.middleware(forbid_while_impersonating).group(|route| {
             route.get("/settings/profile", profile::edit);
             route
                 .put("/settings/profile", profile::update)
-                .middleware(Throttle::per_minute(6).bucket("profile"));
+                .middleware((Throttle::per_minute(6).bucket("profile"), password_guesses()));
             route
                 .put("/settings/account-choices", account_choices::update)
                 .middleware(Throttle::per_minute(10).bucket("account-choices"));
             route.get("/settings/password", password::edit);
             route
                 .put("/settings/password", password::update)
-                .middleware(Throttle::per_minute(6).bucket("password"));
+                .middleware((Throttle::per_minute(6).bucket("password"), password_guesses()));
 
             route
                 .middleware(Throttle::per_minute(10).bucket("two-factor-settings"))
                 .group(|route| {
                     route.get("/settings/two-factor", two_factor::show);
-                    route.post("/settings/two-factor", two_factor::store);
-                    route.delete("/settings/two-factor", two_factor::destroy);
+                    route
+                        .post("/settings/two-factor", two_factor::store)
+                        .middleware(password_guesses());
+                    route
+                        .delete("/settings/two-factor", two_factor::destroy)
+                        .middleware(password_guesses());
                     route.post("/settings/two-factor/confirmation", two_factor_confirmations::store);
                     route.post("/settings/two-factor/recovery-codes", recovery_codes::store);
                 });
@@ -173,7 +180,7 @@ fn account(route: &mut Router) {
                 .middleware((require_password, Throttle::per_minute(3).bucket("account-export")));
             route
                 .delete("/settings/account", accounts::destroy)
-                .middleware(Throttle::per_minute(6).bucket("account-delete"));
+                .middleware((Throttle::per_minute(6).bucket("account-delete"), password_guesses()));
 
             route
                 .middleware((require_password, Throttle::per_minute(10).bucket("passkeys")))
@@ -188,7 +195,7 @@ fn account(route: &mut Router) {
             route.get("/settings/sessions", browser_sessions::index);
             route
                 .delete("/settings/sessions", browser_sessions::destroy_others)
-                .middleware(Throttle::per_minute(6).bucket("sessions"));
+                .middleware((Throttle::per_minute(6).bucket("sessions"), password_guesses()));
             route
                 .delete("/settings/sessions/{id}", browser_sessions::destroy)
                 .middleware(require_password);
@@ -320,7 +327,9 @@ fn admin(route: &mut Router) {
                 .group(|route| {
                     route.get("/users", admin::users::index);
                     route.get("/users/create", admin::users::create);
-                    route.post("/users", admin::users::store).middleware(precognitive);
+                    route
+                        .post("/users", admin::users::store)
+                        .middleware((require_password, precognitive));
                     route.get("/users/{user}/edit", admin::users::edit);
                     route
                         .put("/users/{user}", admin::users::update)
@@ -362,6 +371,13 @@ fn admin(route: &mut Router) {
                     route.get("/settings", admin::settings::edit);
                     route.put("/settings", admin::settings::update).middleware(precognitive);
                     route.get("/settings/modules/{module}", admin::module_settings::edit);
+                    route.put("/settings/modules/{module}", admin::module_settings::update);
+                });
+
+            // One mail provider sends for every site, so it takes the permission on every site.
+            route
+                .middleware(require_permission_everywhere(Permission::SettingsManage))
+                .group(|route| {
                     route.get("/settings/email", admin::mail_settings::edit);
                     route
                         .put("/settings/email", admin::mail_settings::update)
@@ -384,7 +400,6 @@ fn admin(route: &mut Router) {
                     route
                         .post("/settings/email/test", admin::mail_tests::store)
                         .middleware((require_password, Throttle::per_minute(5).bucket("mail-test")));
-                    route.put("/settings/modules/{module}", admin::module_settings::update);
                 });
 
             route
@@ -402,8 +417,9 @@ fn admin(route: &mut Router) {
                 .put("/sites/{site}", admin::sites::update)
                 .middleware((require_password, precognitive));
 
+            // Failed jobs and backups are the whole installation's, every site's data included.
             route
-                .middleware(require_permission(Permission::SystemManage))
+                .middleware(require_permission_everywhere(Permission::SystemManage))
                 .group(|route| {
                     route.get("/system", admin::system::show);
                     route.get("/modules", admin::modules::index);
@@ -419,4 +435,10 @@ fn admin(route: &mut Router) {
 
             // `npm run make:page -- admin/…` adds admin pages above this line.
         });
+}
+
+/// Every form that asks for the current password shares this, on top of its own limit, so someone
+/// holding a session can't guess the password by spreading tries over several forms.
+fn password_guesses() -> Throttle {
+    Throttle::per_hour(30).bucket("current-password")
 }

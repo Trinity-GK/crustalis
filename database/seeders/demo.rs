@@ -107,9 +107,9 @@ pub(super) async fn fill() -> laravel::Result<()> {
     create!(ContentGlobal {
         key: "company",
         name: "Company details",
-        fields: r#"[{"key":"phone","label":"Phone","kind":"text","max":40,"required":true},{"key":"hours","label":"Opening hours","kind":"markdown","max":2000,"required":false}]"#,
-        values: Some(r#"{"phone":"+31 20 123 4567","hours":"Weekdays, **9:00 to 17:00**"}"#.to_owned()),
-        translations: Some(r#"{"ja":{"hours":"平日 **9:00〜17:00**"}}"#.to_owned()),
+        fields: r#"[{"key":"phone","label":"Phone","kind":"text","max":40,"required":true},{"key":"hours","label":"Opening hours","kind":"long_text","max":2000,"required":false}]"#,
+        values: Some(r#"{"phone":"+31 20 123 4567","hours":"Weekdays, 9:00 to 17:00"}"#.to_owned()),
+        translations: Some(r#"{"ja":{"hours":"平日 9:00〜17:00"}}"#.to_owned()),
     })
     .await?;
 

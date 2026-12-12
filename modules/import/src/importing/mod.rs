@@ -21,6 +21,7 @@ use ts_rs::TS;
 use crate::models::{ContentImport, ContentImportLink, ContentImportRedirect};
 use cms_kernel::models::{Media, Page, PageStatus, User};
 use cms_kernel::support::content_checks::{self, Draft};
+use cms_kernel::support::content_types::{self, Action, ContentType};
 use cms_kernel::support::{content_cache, images, page_paths, tags};
 
 /// The disk uploaded import files wait on until their import has run.
@@ -42,10 +43,23 @@ pub enum ItemKind {
 
 impl ItemKind {
     fn content_type(self) -> &'static str {
+        self.kind().key
+    }
+
+    fn kind(self) -> &'static ContentType {
         match self {
-            Self::Page => "page",
-            Self::Post => "post",
+            Self::Page => &content_types::PAGE,
+            Self::Post => &content_types::POST,
         }
+    }
+}
+
+/// Who runs an import, and what they may do with what it brings in. From the console (`None`), it
+/// may do everything.
+async fn may(importer: Option<&User>, kind: ItemKind, action: Action) -> laravel::Result<bool> {
+    match importer {
+        Some(user) => kind.kind().allows(user, action).await,
+        None => Ok(true),
     }
 }
 
@@ -137,9 +151,13 @@ pub async fn summarise(plan: &Plan) -> laravel::Result<Summary> {
 
 /// Writes the plan: creates or updates each page and post, downloads its images into the media
 /// library, and remembers its old addresses. `fallback_author` writes what no user's email matches.
-/// `progress` is told after each item.
+/// `importer` (`None` from the console) needs the right to publish what's published and to change
+/// what an earlier import brought in; without it, items wait as drafts or are left as they are.
+/// Only an admin's import (or the console's) is credited to other people. `progress` is told after
+/// each item.
 pub async fn apply(
     plan: &Plan,
+    importer: Option<&User>,
     fallback_author: Option<u64>,
     mut progress: impl FnMut(usize) -> std::pin::Pin<Box<dyn Future<Output = laravel::Result<()>> + Send>>,
 ) -> laravel::Result<Summary> {
@@ -148,7 +166,10 @@ pub async fn apply(
 
     for (index, item) in plan.items.iter().enumerate() {
         count_kind(&mut summary, item.kind);
-        let author = author_of(item, fallback_author).await?;
+        let author = match importer {
+            Some(user) if !user.is_admin() => Some(user.id),
+            _ => author_of(item, fallback_author).await?,
+        };
 
         let (mut body, images) = body_of(item);
         for address in &images {
@@ -165,6 +186,16 @@ pub async fn apply(
         };
 
         let existing = linked_page(&plan.source, &item.external_id).await?;
+        if let Some(page) = &existing {
+            let live = page.status == PageStatus::Published;
+            if !may(importer, item.kind, Action::Edit).await?
+                || (live && !may(importer, item.kind, Action::Publish).await?)
+            {
+                summary.problem(format!("“{}” was left as it is: you may not change it.", page.title));
+                progress(index + 1).await?;
+                continue;
+            }
+        }
         let slug = free_slug(&clean_slug(item), existing.as_ref().map(|page| page.id)).await?;
         let title: String = item.title.chars().take(255).collect();
         let title = if title.trim().is_empty() { slug.clone() } else { title };
@@ -193,6 +224,10 @@ pub async fn apply(
                 summary.problem(format!(
                     "“{title}” was imported as a draft: the content checks found errors."
                 ));
+                PageStatus::Draft
+            }
+            PageStatus::Published if !may(importer, item.kind, Action::Publish).await? => {
+                summary.problem(format!("“{title}” was imported as a draft: you may not publish it."));
                 PageStatus::Draft
             }
             status => status,
@@ -528,7 +563,15 @@ async fn run(import: &ContentImport) -> laravel::Result<Summary> {
     let plan = read(&import.kind, &bytes).map_err(|error| laravel::Error::msg(error.to_string()))?;
     let id = import.id;
 
-    apply(&plan, import.fallback_author_id, move |processed| {
+    let importer = match import.user_id {
+        Some(id) => Some(
+            User::find(id)
+                .await?
+                .ok_or_else(|| laravel::Error::msg("The person who started the import is gone."))?,
+        ),
+        None => None,
+    };
+    apply(&plan, importer.as_ref(), import.fallback_author_id, move |processed| {
         Box::pin(async move {
             if let Some(mut import) = ContentImport::find(id).await? {
                 update!(import {

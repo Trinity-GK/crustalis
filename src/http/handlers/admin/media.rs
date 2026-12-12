@@ -167,6 +167,8 @@ pub async fn update(
     Valid(input): Valid<EditMedia>,
 ) -> laravel::Result<Redirect> {
     authorize(&user).await?;
+    // Another site's file gives 404 before anything on disk changes.
+    crate::support::sites::ensure_library_writable(media.site_id)?;
 
     update!(media {
         alt: input.alt.clone(),
@@ -181,6 +183,8 @@ pub async fn update(
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, media: Media) -> laravel::Result<Redirect> {
     authorize(&user).await?;
+    // Another site's file gives 404 before anything on disk changes.
+    crate::support::sites::ensure_library_writable(media.site_id)?;
 
     storage::disk(&media.disk)?
         .delete_directory(&format!("media/{}", media.directory))

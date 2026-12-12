@@ -72,6 +72,14 @@ pub struct PasswordChanged {
     pub user_id: u64,
 }
 
+/// Whatever a user signed in to other than this browser should stop working: the password
+/// changed, they signed out their other devices, or they turned on two-factor authentication.
+/// Modules that hand out tokens (API, AI assistants) revoke them.
+#[derive(Event)]
+pub struct SignedOutElsewhere {
+    pub user_id: u64,
+}
+
 #[derive(Event)]
 pub struct PasswordResetLinkSent {
     pub email: String,

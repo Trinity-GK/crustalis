@@ -44,8 +44,10 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     let key = format!("login:{email}|{}", login.request().ip());
     let account_key = format!("login:{email}");
 
-    let checked = match rate_limit::check(&key, limit).await? {
-        Ok(_) => rate_limit::check(&account_key, ACCOUNT_LIMIT).await?,
+    // Each try is counted before the password is checked, so tries sent all at once can't slip
+    // in under the limit; a right password clears the count.
+    let checked = match rate_limit::attempt(&key, limit).await? {
+        Ok(_) => rate_limit::attempt(&account_key, ACCOUNT_LIMIT).await?,
         locked => locked,
     };
     if let Err(error) = checked {
@@ -56,8 +58,6 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     }
 
     let Some(user) = auth.validate(&login.email, &login.password).await? else {
-        rate_limit::hit(&key, limit).await?;
-        rate_limit::hit(&account_key, ACCOUNT_LIMIT).await?;
         emit!(Failed {
             email: login.email.clone()
         });
@@ -88,7 +88,14 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     Ok(Redirect::intended(dashboard::show, ()))
 }
 
-pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
+pub async fn destroy(auth: Auth<User>, session: Session, inertia: Inertia) -> laravel::Result<Redirect> {
+    // Staff viewing the site as a customer: `logout` would sign the customer out on all their own
+    // devices, so the impersonation ends instead.
+    if super::impersonations::stop(&auth, &session).await? {
+        inertia.clear_history();
+        return Ok(Redirect::to("/"));
+    }
+
     let user_id = auth.id().await?;
 
     auth.logout().await?;

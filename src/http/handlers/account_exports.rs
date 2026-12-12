@@ -80,11 +80,14 @@ async fn activity(user: &User) -> laravel::Result<Value> {
         .await?
         .into_iter()
         .map(|entry| {
+            // Where someone else acted (staff, say), their address and browser are theirs, not this
+            // person's.
+            let theirs = entry.actor_id == Some(user.id);
             json!({
                 "event": entry.event,
                 "description": entry.description,
-                "ip_address": entry.ip_address,
-                "user_agent": entry.user_agent,
+                "ip_address": entry.ip_address.filter(|_| theirs),
+                "user_agent": entry.user_agent.filter(|_| theirs),
                 "at": entry.created_at,
             })
         })

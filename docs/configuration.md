@@ -20,6 +20,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | unset | With both set, sign-up and the contact form also need a Cloudflare Turnstile check (refused if Cloudflare can't be reached) |
 | `APP_LOCALE` / `APP_LOCALES` | `en` / `en,ja` | Default and offered languages |
 | `TRUSTED_PROXIES` | | Load balancer IPs/CIDRs (or `*`) whose forwarded headers are believed |
+| `APP_HOSTS` | | Host names the app also answers on (comma separated, such as `www.example.com`). Outside local development, a request for a host that isn't `APP_URL`'s, `SITE_URL`'s, `ADMIN_URL`'s, a site's or one of these gets `400`, so a forged `Host` header can't put another domain in emailed links. `/up` and `/health` answer any host |
 | `HEALTH_TOKEN` | | Bearer token for the detailed `/health` check |
 | `HEALTH_ALLOWED_IPS` | | IPs/CIDRs allowed to read `/health` without the token; with neither set, `/health` is 404. `/up` is always public. See [Operations](operations.md#uptime-and-health) |
 | `HEALTH_MAX_FAILED_JOBS` | `10` | Failed jobs above this mark the queue `degraded` on `/health` |

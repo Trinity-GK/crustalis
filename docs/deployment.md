@@ -175,6 +175,7 @@ In production the app logs a warning at startup for each single-server setting (
 - A queue worker and a scheduler running
 - A real `MAIL_MAILER`, or a provider under Admin → Settings → Email delivery
 - `TRUSTED_PROXIES` behind a load balancer: its addresses, not `*`
+- `APP_HOSTS` for any other name the app is reached on (`www.`, a platform's own domain): other hosts get `400`
 - App ports reachable only through your proxy (Compose publishes them on `127.0.0.1`)
 - `HEALTH_TOKEN` for monitoring
 - `BACKUP_DISK` off the server, in a private bucket

@@ -83,6 +83,7 @@
         "That recovery code is invalid or has already been used.": "このリカバリーコードは無効か、すでに使用されています。",
         "That code is invalid or has already been used.": "このコードは無効か、すでに使用されています。",
         "That code didn't match. Check your phone's clock and try the newest code.": "コードが一致しません。スマートフォンの時計を確認し、最新のコードを入力してください。",
+        "Sign in with your passkey first: this session signed in with the password alone.": "先にパスキーでログインしてください。このセッションはパスワードだけでログインしています。",
         "Built-in roles keep their key.": "組み込みロールのキーは変更できません。",
         "The admin role always has every permission.": "管理者ロールは常にすべての権限を持ちます。",
         "You can't change your own role.": "自分のロールは変更できません。",

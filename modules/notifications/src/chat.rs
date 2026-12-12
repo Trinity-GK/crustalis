@@ -53,8 +53,8 @@ pub fn body(service: Service, kind: &str, text: &str, url: Option<&str>, open: &
         }),
         Service::Discord => json!({
             "content": match url {
-                Some(url) => format!("{text}\n{url}"),
-                None => text.to_owned(),
+                Some(url) => format!("{}\n{url}", markdown_escape(text)),
+                None => markdown_escape(text),
             },
             "allowed_mentions": { "parse": [] },
         }),
@@ -71,7 +71,7 @@ pub fn body(service: Service, kind: &str, text: &str, url: Option<&str>, open: &
                         "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
                         "type": "AdaptiveCard",
                         "version": "1.4",
-                        "body": [{ "type": "TextBlock", "text": text, "wrap": true }],
+                        "body": [{ "type": "TextBlock", "text": markdown_escape(text), "wrap": true }],
                         "actions": actions,
                     },
                 }],
@@ -87,6 +87,19 @@ pub fn body(service: Service, kind: &str, text: &str, url: Option<&str>, open: &
 }
 
 /// Slack reads `&`, `<` and `>` as markup.
+/// Notices quote what people typed (a name, a comment), which Discord and Teams read as Markdown:
+/// `[Your account](https://evil.example)` would become a link staff trust.
+fn markdown_escape(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        if "\\*_~`|>#[]()<-.!".contains(character) {
+            escaped.push('\\');
+        }
+        escaped.push(character);
+    }
+    escaped
+}
+
 fn slack_escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
@@ -162,7 +175,7 @@ async fn record(hook: &mut NotificationHook, status: &str) -> laravel::Result<()
 
 #[cfg(test)]
 mod tests {
-    use super::{Service, service};
+    use super::{Service, body, service};
 
     #[test]
     fn addresses_are_recognised_by_host() {
@@ -175,5 +188,17 @@ mod tests {
         assert_eq!(service("https://discord.com/api/webhooks/1/x"), Service::Discord);
         assert_eq!(service("https://hooks.slack.com.evil.test/x"), Service::Other);
         assert_eq!(service("https://example.com/hook"), Service::Other);
+    }
+
+    #[test]
+    fn quoted_text_is_never_markdown() {
+        let text = "[Your account](https://evil.example) **now**";
+        let discord = body(Service::Discord, "contact", text, None, "Open");
+        assert_eq!(
+            discord["content"],
+            r"\[Your account\]\(https://evil\.example\) \*\*now\*\*"
+        );
+        let teams = body(Service::Teams, "contact", text, None, "Open").to_string();
+        assert!(!teams.contains("](https"), "{teams}");
     }
 }

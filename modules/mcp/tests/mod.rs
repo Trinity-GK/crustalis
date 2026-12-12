@@ -82,7 +82,7 @@ async fn approve(app: &Application, user: &User, client_id: &str, write: bool) -
     let mut decision = authorization(client_id);
     decision["approve"] = json!(true);
     decision["write"] = json!(write);
-    let response = app.post("/oauth/authorize").acting_as(user).json(decision).await;
+    let response = app.post("/oauth/authorize").acting_as(user).with_session(sudo()).json(decision).await;
     response.assert_redirect_contains("https://assistant.example/api/mcp/auth_callback?code=");
     let location = url::Url::parse(response.header("location").unwrap()).unwrap();
     let query: std::collections::HashMap<_, _> = location.query_pairs().into_owned().collect();
@@ -236,6 +236,7 @@ async fn mcp_6_apps_sign_in_with_oauth_and_pkce(app: Application) -> laravel::Re
         .finish();
     app.get(format!("/oauth/authorize?{query}"))
         .acting_as(&admin)
+        .with_session(sudo())
         .await
         .assert_inertia()
         .component("mcp/Authorize")
@@ -315,6 +316,7 @@ async fn mcp_8_sign_ins_only_return_to_registered_addresses(app: Application) ->
     decision["approve"] = json!(true);
     app.post("/oauth/authorize")
         .acting_as(&admin)
+        .with_session(sudo())
         .json(decision)
         .await
         .assert_status(400);
@@ -322,6 +324,7 @@ async fn mcp_8_sign_ins_only_return_to_registered_addresses(app: Application) ->
     let query = format!("client_id={client_id}&redirect_uri=https%3A%2F%2Fevil.example%2Fsteal&response_type=code");
     app.get(format!("/oauth/authorize?{query}"))
         .acting_as(&admin)
+        .with_session(sudo())
         .await
         .assert_inertia()
         .component("mcp/Authorize")
@@ -338,6 +341,7 @@ async fn mcp_9_declining_and_customers_get_access_denied(app: Application) -> la
     decision["approve"] = json!(false);
     app.post("/oauth/authorize")
         .acting_as(&admin().await?)
+        .with_session(sudo())
         .json(decision.clone())
         .await
         .assert_redirect_contains("error=access_denied");
@@ -345,6 +349,7 @@ async fn mcp_9_declining_and_customers_get_access_denied(app: Application) -> la
     decision["approve"] = json!(true);
     app.post("/oauth/authorize")
         .acting_as(&User::factory().create().await?)
+        .with_session(sudo())
         .json(decision)
         .await
         .assert_redirect_contains("error=access_denied");
@@ -556,4 +561,22 @@ async fn mcp_19_every_module_offers_tools_or_says_why_not(_app: Application) {
     unique.sort_unstable();
     unique.dedup();
     assert_eq!(unique.len(), names.len(), "tool names are unique");
+}
+
+/// Approving an app gives out a token that outlives the session, so it needs the password again.
+#[laravel::test]
+async fn mcp_20_approving_an_app_asks_for_the_password(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    app.get("/oauth/authorize?client_id=x")
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/confirm-password");
+    app.post("/oauth/authorize")
+        .acting_as(&admin)
+        .json(json!({ "approve": true }))
+        .await
+        .assert_status(423);
+
+    Ok(())
 }
