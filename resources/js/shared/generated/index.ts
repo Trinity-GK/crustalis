@@ -33,6 +33,8 @@ export type * from './EditableMenuItem';
 export type * from './EmailDraft';
 export type * from './EmailPreview';
 export type * from './EmailProblem';
+export type * from './EmailSendRow';
+export type * from './EmailSuppression';
 export type * from './EmailTemplate';
 export type * from './EmailTemplateRow';
 export type * from './EmailTemplateVersion';

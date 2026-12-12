@@ -128,12 +128,119 @@ pub struct Send {
     pub address_hash: String,
     pub kind: String,
     #[default]
-    /// `queued`, `sent` or `failed`.
+    /// `queued`, `sent`, `failed`, `suppressed` (not sent: the address is on the suppression list),
+    /// `bounced`, `soft_bounced` or `complained`.
     pub status: String,
     pub error: Option<String>,
+    /// The mail provider's id for it, which bounce reports name.
+    pub provider_message_id: Option<String>,
     pub sent_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
 
 cms_kernel::site_owned!(Send);
+
+/// An address the site doesn't email, kept as a hash so it outlives the address itself: someone who
+/// unsubscribed or complained isn't emailed again if the address comes back.
+#[model(table = "email_suppressions", hooks)]
+#[derive(TS)]
+#[ts(export, rename = "EmailSuppression")]
+#[serde(rename_all = "camelCase")]
+pub struct Suppression {
+    #[ts(type = "number")]
+    pub id: u64,
+    #[default]
+    #[ts(skip)]
+    pub site_id: u64,
+    pub address_hash: String,
+    /// `all` (no email at all), `marketing` (no marketing email) or `source:<source>` (no
+    /// marketing email from one sender, such as `source:newsletter`).
+    pub scope: String,
+    /// `unsubscribed`, `bounced`, `complained` or `manual`.
+    pub reason: String,
+    /// What added it: `unsubscribe`, a provider's name, `mailbox` or `admin`.
+    pub source: String,
+    #[ts(type = "string")]
+    pub created_at: Timestamp,
+    #[ts(skip)]
+    pub updated_at: Timestamp,
+}
+
+cms_kernel::site_owned!(Suppression);
+
+impl Suppression {
+    /// Whether the site keeps `kind` email from `source` away from the address with this hash.
+    pub async fn blocks(address_hash: &str, kind: Kind, source: &str) -> laravel::Result<Option<Suppression>> {
+        let scopes = match kind {
+            Kind::Transactional => vec!["all".to_owned()],
+            Kind::Marketing => vec!["all".to_owned(), "marketing".to_owned(), format!("source:{source}")],
+        };
+        Suppression::on_site()
+            .filter(Suppression::address_hash.eq(address_hash))
+            .filter(Suppression::scope.is_in(scopes))
+            .first()
+            .await
+    }
+
+    /// Adds the address to the site's list for `scope`, unless it's there already.
+    pub async fn add(address_hash: &str, scope: &str, reason: &str, source: &str) -> laravel::Result<bool> {
+        let exists = Suppression::on_site()
+            .filter(Suppression::address_hash.eq(address_hash))
+            .filter(Suppression::scope.eq(scope))
+            .count()
+            .await?
+            > 0;
+        if !exists {
+            create!(Suppression {
+                address_hash: address_hash,
+                scope: scope,
+                reason: reason,
+                source: source,
+            })
+            .await?;
+        }
+        Ok(!exists)
+    }
+}
+
+/// How bounces reach the installation, for every site: the mail provider's webhook secret, and an
+/// IMAP mailbox for delivery reports when email goes out over SMTP. One row, or none.
+#[model(table = "email_bounce_settings")]
+pub struct BounceSettings {
+    pub id: u64,
+    #[serde(skip)]
+    pub webhook_secret: Option<laravel::crypt::Encrypted<String>>,
+    #[default]
+    pub mailbox_host: String,
+    #[default]
+    pub mailbox_port: i64,
+    #[default]
+    pub mailbox_username: String,
+    #[serde(skip)]
+    pub mailbox_password: Option<laravel::crypt::Encrypted<String>>,
+    pub mailbox_checked_at: Option<Timestamp>,
+    pub mailbox_error: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+impl BounceSettings {
+    pub async fn current() -> laravel::Result<Option<BounceSettings>> {
+        BounceSettings::query().first().await
+    }
+
+    pub fn webhook_secret_text(&self) -> Option<String> {
+        self.webhook_secret
+            .as_ref()
+            .map(|secret| secret.as_ref().to_owned())
+            .filter(|secret| !secret.is_empty())
+    }
+
+    pub fn mailbox_password_text(&self) -> String {
+        self.mailbox_password
+            .as_ref()
+            .map(|password| password.as_ref().to_owned())
+            .unwrap_or_default()
+    }
+}

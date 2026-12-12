@@ -1,0 +1,138 @@
+<script setup lang="ts">
+import { useForm } from '@inertiajs/vue3';
+import PageMeta from '@/admin/components/PageMeta.vue';
+import { formatDate, useI18n } from '@/shared/i18n';
+import { route } from '@/shared/routes';
+
+// Server side: modules/email/src/admin/bounces.rs. For the whole installation, like the mail
+// provider; secrets are never sent back, so their fields start empty and empty keeps them.
+const props = defineProps<{
+    provider: string;
+    webhook: string | null;
+    settings: {
+        hasSecret: boolean;
+        mailboxHost: string;
+        mailboxPort: number;
+        mailboxUsername: string;
+        hasPassword: boolean;
+        checkedAt: string | null;
+        error: string | null;
+    };
+}>();
+
+const { t, locale } = useI18n();
+
+const form = useForm({
+    webhook_secret: '',
+    remove_secret: false,
+    mailbox_host: props.settings.mailboxHost,
+    mailbox_port: props.settings.mailboxPort,
+    mailbox_username: props.settings.mailboxUsername,
+    mailbox_password: '',
+});
+
+// What each provider calls the secret, and where it's found.
+const secretHelp: Record<string, string> = {
+    resend: 'The signing secret (whsec_…) of the webhook in Resend, for email.bounced and email.complained.',
+    postmark:
+        'A password you choose; in Postmark, add the webhook with Basic auth, any user name and this password, for bounces and spam complaints.',
+    mailgun:
+        'The HTTP webhook signing key under Sending → Webhooks in Mailgun, for permanent and temporary failures and complaints.',
+    sendgrid: 'The verification key of the signed Event Webhook in SendGrid, for bounce and spam report events.',
+    brevo: 'A token you choose; in Brevo, add the webhook with it as a Bearer token, for hard and soft bounces and spam.',
+};
+
+function save(): void {
+    form.put(route('email.admin.bounces.update'), {
+        preserveScroll: true,
+        onSuccess: () => form.reset('webhook_secret', 'mailbox_password', 'remove_secret'),
+    });
+}
+</script>
+
+<template>
+    <PageMeta :title="t('Bounces')" />
+
+    <form class="grid max-w-3xl gap-6" @submit.prevent="save">
+        <p class="text-sm text-muted">
+            {{
+                t(
+                    'A hard bounce or a spam complaint takes an address off every email; soft bounces do once they repeat (Admin → Settings → Email). These settings are for every site, like the mail provider.',
+                )
+            }}
+        </p>
+
+        <UCard v-if="webhook">
+            <p class="mb-1 font-medium">{{ t('Webhook') }}</p>
+            <p class="mb-3 text-sm text-muted">{{ t('Add this address in your provider’s webhook settings:') }}</p>
+            <code class="mb-4 block overflow-x-auto rounded bg-elevated p-2 text-sm">{{ webhook }}</code>
+            <UFormField :label="t('Secret')" :help="t(secretHelp[provider] ?? '')" :error="form.errors.webhook_secret">
+                <UInput
+                    v-model="form.webhook_secret"
+                    type="password"
+                    autocomplete="off"
+                    :placeholder="settings.hasSecret ? t('Saved; type to replace it') : ''"
+                    class="w-full"
+                />
+            </UFormField>
+            <UCheckbox
+                v-if="settings.hasSecret"
+                v-model="form.remove_secret"
+                :label="t('Remove the secret and stop accepting reports')"
+                class="mt-3"
+            />
+        </UCard>
+
+        <UCard>
+            <p class="mb-1 font-medium">{{ t('Bounce mailbox') }}</p>
+            <p class="mb-3 text-sm text-muted">
+                {{
+                    provider === 'smtp'
+                        ? t(
+                              'Email goes out over SMTP, which has no webhooks. Have bounce reports delivered to a mailbox, and the site reads it every 10 minutes over IMAP with TLS. Without one, bounces aren’t seen.',
+                          )
+                        : t('Only needed for email sent over SMTP. Your provider reports bounces through the webhook.')
+                }}
+            </p>
+            <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
+                <UFormField :label="t('IMAP server')" :error="form.errors.mailbox_host">
+                    <UInput v-model="form.mailbox_host" placeholder="imap.example.com" class="w-full" />
+                </UFormField>
+                <UFormField :label="t('Port')" :error="form.errors.mailbox_port">
+                    <UInput v-model="form.mailbox_port" type="number" class="w-full" />
+                </UFormField>
+                <UFormField :label="t('User name')" :error="form.errors.mailbox_username">
+                    <UInput v-model="form.mailbox_username" autocomplete="off" class="w-full" />
+                </UFormField>
+                <UFormField :label="t('Password')" :error="form.errors.mailbox_password">
+                    <UInput
+                        v-model="form.mailbox_password"
+                        type="password"
+                        autocomplete="off"
+                        :placeholder="settings.hasPassword ? t('Saved; type to replace it') : ''"
+                        class="w-full"
+                    />
+                </UFormField>
+            </div>
+            <p v-if="settings.checkedAt" class="mt-3 text-sm text-muted">
+                {{
+                    t('Last checked :when.', {
+                        when: formatDate(settings.checkedAt, locale, { dateStyle: 'medium', timeStyle: 'short' }),
+                    })
+                }}
+            </p>
+            <UAlert
+                v-if="settings.error"
+                class="mt-3"
+                color="error"
+                variant="subtle"
+                :title="t('The last check failed')"
+                :description="settings.error"
+            />
+        </UCard>
+
+        <div>
+            <UButton type="submit" :label="t('Save')" :loading="form.processing" />
+        </div>
+    </form>
+</template>

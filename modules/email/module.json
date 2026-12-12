@@ -1,9 +1,9 @@
 {
     "name": "email",
-    "description": "Email templates written in MJML, with versions, a preview and the site's email style, and the path every email is sent through.",
+    "description": "Email templates written in MJML, with versions, a preview and the site's email style; the path every email is sent through, with the suppression list, bounce handling and the sending log.",
     "version": "1.0.0",
     "cms": ">=1.7.0, <2.0.0",
-    "bundles": ["admin"],
+    "bundles": ["site", "admin"],
     "env": {
         "EMAIL_ENABLED": {
             "default": "true",
@@ -14,7 +14,13 @@
             "description": "Emails the queue sends per minute for each site, across everything that sends through the email module."
         }
     },
-    "tables": ["email_templates", "email_template_versions", "email_sends"],
+    "tables": [
+        "email_templates",
+        "email_template_versions",
+        "email_sends",
+        "email_suppressions",
+        "email_bounce_settings"
+    ],
     "guide": {
         "title": "Email templates",
         "path": "features/email.md"

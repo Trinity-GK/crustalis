@@ -41,7 +41,7 @@ pub async fn store(
         }
     }
 
-    sending::send(Outgoing {
+    let sent = sending::send(Outgoing {
         to: user.email.clone(),
         user_id: Some(user.id),
         template: template.key.clone(),
@@ -50,7 +50,13 @@ pub async fn store(
         source: "test".to_owned(),
     })
     .await?;
-    inertia::flash("toast", "Test sent to your email address.")?;
+    inertia::flash(
+        "toast",
+        match sent.status.as_str() {
+            "suppressed" => "Not sent: your address is on the suppression list.",
+            _ => "Test sent to your email address.",
+        },
+    )?;
 
     Ok(Redirect::back())
 }

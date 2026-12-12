@@ -2,7 +2,9 @@
 
 The `email` module keeps the site's email templates, written in [MJML](https://mjml.io/) and compiled to responsive HTML on the server, and is the one path template email is sent through. Every template uses the site's email style (logo, colours, font, buttons, footer), so changing the style restyles every email. Each save is a version in one language, and old versions can be restored.
 
-It's the first part of the [email plan](https://github.com/Trinity-GK/crustalis/pull/6): campaigns in the newsletter module, suppressions and bounces, and email from plugins build on it.
+Every send checks the site's **suppression list**: addresses that unsubscribed, bounced or marked an email as spam. Bounces come from the mail provider's webhooks, or from a bounce mailbox when email goes out over SMTP. Everything sent is in the **sending log**.
+
+It's part of the [email plan](../plans/email-plugins.md): campaigns in the newsletter module and email from plugins build on it.
 
 ## In the admin
 
@@ -35,6 +37,56 @@ Creating, saving, restoring and deleting templates are in the audit log.
 
 The `style.*` values go into the MJML before it's compiled, so sizes and colours work in any attribute. The others are filled into the compiled HTML, so put them in text, links and buttons; saving refuses a template whose placeholders the compiler dropped.
 
+### Suppressions and unsubscribing
+
+**Admin → Email → Suppressions** (permission `email.manage`, "See the sending log, manage the suppression list and bounces") lists the addresses the site doesn't email. They're kept as a SHA-256 hash of the lowercased address, not the address, so to find one, type the whole address: it's hashed before the lookup. **Add** puts an address on the list for all email or for marketing email; the delete button takes one off. Both are in the audit log, which names the hash.
+
+What an entry stops:
+
+| Entry | Added by | Stops |
+| --- | --- | --- |
+| All email | A hard bounce, a spam complaint, repeated soft bounces, or staff | Every email to the address, transactional too |
+| Marketing email | "All marketing email" on the unsubscribe page, or staff | Marketing email from anything on the site |
+| Marketing email from a sender | "Only emails like this one" on the unsubscribe page | Marketing email from that sender (`newsletter`, `plugin:<id>`) |
+
+A send to a suppressed address isn't sent; the sending log shows it as **Suppressed**, with the reason. Transactional email (a receipt, a reply to a message) still reaches someone who only unsubscribed from marketing.
+
+Marketing email always has an unsubscribe link. When the sender passes no `unsubscribe_url` of its own, the module adds one to its own page, `/email/unsubscribe/<token>`. The token holds the site, the address's hash and the sender, signed with `APP_KEY`, so nobody can make one for another address, and links keep working after the log is pruned. Opening the page only asks; a click unsubscribes, so link checkers in mail filters can't. Mail apps' one-click unsubscribe (`List-Unsubscribe-Post`, RFC 8058) posts to the same address. **Unsubscribe links offer** under Settings decides whether the page offers both choices or only "All marketing email"; one-click unsubscribing stops the first one offered.
+
+### Bounces
+
+**Admin → Email → Bounces** sets up how bounces arrive. The mail provider is chosen once for the whole installation (Admin → Settings → Email delivery), so these settings are too. A bounce or complaint is recorded on the site of the email it's about.
+
+**With a provider** (Resend, Postmark, Mailgun, SendGrid or Brevo), the page shows the webhook address to add in the provider's settings, `/email/webhooks/<provider>`, and asks for the secret that proves a report came from the provider:
+
+| Provider | Secret | Events to send |
+| --- | --- | --- |
+| Resend | The webhook's signing secret (`whsec_…`) | `email.bounced`, `email.complained` |
+| Postmark | A password you choose: add the webhook with Basic auth, any user name and this password | Bounce, Spam complaint |
+| Mailgun | The HTTP webhook signing key (Sending → Webhooks) | Permanent failure, Temporary failure, Spam complaint |
+| SendGrid | The verification key of the signed Event Webhook | Bounced, Spam reports |
+| Brevo | A token you choose: add the webhook with it as a Bearer token | Hard bounce, Soft bounce, Spam |
+
+Until a secret is saved, the address answers 404; a report that isn't signed with it gets 401. Signed reports older than five minutes are refused, so a captured one can't be replayed. Secrets are stored encrypted and never shown again; leave the field empty to keep the saved one.
+
+**Over SMTP**, which has no webhooks, set up a **bounce mailbox**: an IMAP mailbox (over TLS, usually port 993) that receives the delivery reports mail servers send back, for example by making it the sender's Return-Path or forwarding bounces to it. Every 10 minutes `email:bounces` reads its unread messages, records the delivery reports (RFC 3464) and spam complaints (RFC 5965) in them, and marks them read. The page shows when it last checked and the last error. Without a mailbox, bounces over SMTP aren't seen.
+
+What a report does:
+
+- A **hard bounce** (the address doesn't exist) or a **spam complaint** suppresses the address for all email at once.
+- A **soft bounce** (a full mailbox, a server that's down) is counted. Once an address has as many as **Soft bounces before an address is suppressed** (3 by default) in 30 days, it's suppressed for all email.
+- The email it's about, matched by the provider's message id, shows **Bounced**, **Soft bounce** or **Marked as spam** in the sending log.
+
+### The sending log
+
+**Admin → Email → Sending log** lists every email sent through a template, newest first: when, the template, the account it went to (if it went to one), what sent it, and its status (**Queued**, **Sent**, **Failed**, **Suppressed**, **Bounced**, **Soft bounce**, **Marked as spam**), with the error for failures. Filter by source, status and dates. Above it, the last 7 days: emails sent, and the share that bounced or was marked as spam. Mail providers start to act at around 5% bounces or 0.3% complaints. The admin overview shows the same week for staff with `email.manage`.
+
+The log names templates and accounts, never addresses. Entries older than **Days to keep the sending log** (90 by default) are deleted by `email:prune`, at the time of the kernel's `cms:prune` (`SCHEDULE_PRUNE`).
+
+### Your data
+
+A person's data export (Settings → Your data) includes, under `email`, what the log keeps about them (by their account or their verified address): date, sender, kind and status of each email. It also includes their address's suppressions. Deleting their account deletes their log entries. Their suppressions stay, because they hold only a hash, and they're what keeps an address that unsubscribed or complained from being emailed again if it comes back. This is the usual reading of keeping a suppression list under the GDPR.
+
 ## Settings
 
 Under **Admin → Settings → Email** (permission `settings.manage`), per site:
@@ -49,13 +101,16 @@ Under **Admin → Settings → Email** (permission `settings.manage`), per site:
 | **Button shape** | Rounded | Rounded, square or pill |
 | **Content width in pixels** | 600 | 480 to 760 |
 | **Footer text**, **Postal address** | empty | Shown in the starter templates' footers; marketing email shows the postal address, which laws such as CAN-SPAM require |
+| **Unsubscribe links offer** | Both | "Only emails like this one" and "All marketing email", or only "All marketing email", on the module's unsubscribe page |
+| **Soft bounces before an address is suppressed** | 3 | 1 to 10, counted over 30 days |
+| **Days to keep the sending log** | 90 | 7 to 730 |
 
 | `.env` | Default | Effect |
 | --- | --- | --- |
 | `EMAIL_ENABLED` | `true` | Serve Admin → Email and send template email. `false` turns the module off |
 | `EMAIL_PER_MINUTE` | `60` | Template emails sent per minute for each site, shared by everything that sends through the module, so together they stay within the mail provider's limit |
 
-Remove the module with `npm run module:remove email`; its tables (`email_templates`, `email_template_versions`, `email_sends`) stay.
+Remove the module with `npm run module:remove email`; its tables (`email_templates`, `email_template_versions`, `email_sends`, `email_suppressions`, `email_bounce_settings`) stay.
 
 ## AI assistant tools
 
@@ -83,14 +138,17 @@ sending::send(Outgoing {
 .await?;
 ```
 
-`send` renders the template for the recipient's language with the current site's style, writes a row to `email_sends` and queues a `DeliverEmail` job. The job waits for the site's rate (`email:<site>`, `EMAIL_PER_MINUTE`), sends with an HTML and a plain-text part, and marks the row `sent` or `failed`. The log keeps a SHA-256 of the lowercased address and the user id, never the address. A marketing template needs an `unsubscribe_url` value; its email carries it in `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribing (RFC 8058).
+`send` first checks the suppression list: a suppressed address gets a `suppressed` row in `email_sends` and no email, and `send` still returns `Ok` with that row, so a sender going through a list carries on. Otherwise it renders the template for the recipient's language with the current site's style, writes a `queued` row and queues a `DeliverEmail` job. The job waits for the site's rate (`email:<site>`, `EMAIL_PER_MINUTE`), sends with an HTML and a plain-text part, and marks the row `sent`, with the provider's message id for matching bounces, or `failed`. The log keeps a SHA-256 of the lowercased address and the user id, never the address.
+
+Marketing email carries an `unsubscribe_url`: the sender's own (the newsletter has one), or the module's page. It goes in the `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribing (RFC 8058). `source` decides what "Only emails like this one" stops, so give each sender its own (`newsletter`, `plugin:<id>`).
 
 MJML is compiled by [`mrml`](https://crates.io/crates/mrml), a Rust implementation of MJML 4, without loading `mj-include` files. It covers the components people use; one it doesn't support is refused with an error saying so. The examples module's **Email templates** demo (Admin → Examples) points at each part.
 
-Code: [modules/email/src/sending.rs](../../modules/email/src/sending.rs), [mjml.rs](../../modules/email/src/mjml.rs), [style.rs](../../modules/email/src/style.rs), [starters.rs](../../modules/email/src/starters.rs), [admin/](../../modules/email/src/admin).
+Code: [modules/email/src/sending.rs](../../modules/email/src/sending.rs), [mjml.rs](../../modules/email/src/mjml.rs), [style.rs](../../modules/email/src/style.rs), [starters.rs](../../modules/email/src/starters.rs), [unsubscribe.rs](../../modules/email/src/unsubscribe.rs), [bounces.rs](../../modules/email/src/bounces.rs) (webhooks), [mailbox.rs](../../modules/email/src/mailbox.rs) (the bounce mailbox), [admin/](../../modules/email/src/admin).
 
 ## Limits
 
-- The newsletter, contact form, comments and core mail don't send through templates yet; they move over in later steps of the plan, as do suppressions, bounces and the sending log screen.
+- The newsletter, contact form, comments and core mail don't send through templates yet; they move over in later steps of the plan. Until then their email isn't checked against the suppression list, and the newsletter's own unsubscribe page doesn't add to it.
+- The bounce mailbox speaks IMAP over TLS only (no STARTTLS on port 143), and finds the bounced address in the report, so a report that doesn't name it (a few old servers) is skipped.
 - The preview frame shows images from the site's own address and its media host; images from other hosts appear in the real email but not in the preview.
 - The plain-text part is made from the HTML, so check it with a test send if it matters.
