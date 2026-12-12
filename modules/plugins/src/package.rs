@@ -139,12 +139,36 @@ pub struct ToolDef {
     pub permission: Option<String>,
 }
 
-/// The events a plugin's code can hear: a page was created, saved, deleted, or went live
-/// (published now, or its scheduled time came).
-pub const EVENTS: &[&str] = &["page.created", "page.updated", "page.deleted", "page.went_live"];
+/// The events a plugin's code can hear, each with the capability it needs: `content` for pages
+/// (created, saved, deleted, or went live: published now, or its scheduled time came) and sent
+/// campaigns; `people` for events about a person, who reaches the plugin as an opaque token
+/// (docs/features/plugins.md#events).
+pub const EVENTS: &[(&str, &str)] = &[
+    ("page.created", "content"),
+    ("page.updated", "content"),
+    ("page.deleted", "content"),
+    ("page.went_live", "content"),
+    ("newsletter.campaign_sent", "content"),
+    ("comment.created", "people"),
+    ("comment.approved", "people"),
+    ("contact.received", "people"),
+    ("form.submitted", "people"),
+    ("user.registered", "people"),
+    ("user.verified", "people"),
+    ("newsletter.confirmed", "people"),
+    ("newsletter.unsubscribed", "people"),
+];
+
+/// The capability hearing `event` needs, if it's an event.
+pub fn event_capability(event: &str) -> Option<&'static str> {
+    EVENTS
+        .iter()
+        .find(|(name, _)| *name == event)
+        .map(|(_, capability)| *capability)
+}
 
 /// The capabilities a plugin's code may ask for.
-pub const CAPABILITIES: &[&str] = &["records", "content", "http", "write"];
+pub const CAPABILITIES: &[&str] = &["records", "content", "people", "http", "write"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -682,15 +706,20 @@ fn check_code(manifest: &Manifest, code: &CodeDef) -> Result<(), String> {
     }
 
     for (index, event) in code.events.iter().enumerate() {
-        if !EVENTS.contains(&event.as_str()) || code.events[..index].contains(event) {
+        let Some(needs) = event_capability(event).filter(|_| !code.events[..index].contains(event)) else {
+            let names: Vec<&str> = EVENTS.iter().map(|(name, _)| *name).collect();
             return Err(format!(
                 "\"{event}\" isn't an event a plugin can hear: {}.",
-                EVENTS.join(", ")
+                names.join(", ")
             ));
+        };
+        if !code.capabilities.iter().any(|capability| capability == needs) {
+            return Err(match needs {
+                "people" => "Hearing events about people needs the people capability.",
+                _ => "Hearing page and campaign events needs the content capability.",
+            }
+            .into());
         }
-    }
-    if !code.events.is_empty() && !code.capabilities.iter().any(|capability| capability == "content") {
-        return Err("Hearing page events needs the content capability.".into());
     }
 
     let permission_ok = |key: &Option<String>| {
@@ -725,7 +754,7 @@ fn check_code(manifest: &Manifest, code: &CodeDef) -> Result<(), String> {
     Ok(())
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 

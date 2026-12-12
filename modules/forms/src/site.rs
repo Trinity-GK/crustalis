@@ -11,6 +11,7 @@ use serde_json::{Map, Value, json};
 
 use crate::admin::is_email;
 use crate::models::{FieldKind, Form, FormField};
+use cms_kernel::events::{self, Person};
 use cms_kernel::support::i18n::{self};
 use cms_kernel::support::{honeypot, seo, settings, turnstile};
 use cms_module_contact::mail::ContactMessageEmail;
@@ -86,6 +87,19 @@ pub async fn store(Params(slug): Params<String>, Valid(input): Valid<Submission>
     })
     .await?;
     cms_module_contact::notify(&message).await;
+    // The answers go to plugins without the email ones: the sender is a person token instead.
+    let answers: Vec<Value> = answers
+        .iter()
+        .filter(|(field, _)| field.kind != FieldKind::Email)
+        .map(|(field, value)| json!({ "key": field.key, "label": field.label, "value": value }))
+        .collect();
+    let sender = (!email.is_empty()).then(|| ("sender", Person::Address(email.clone())));
+    events::announce(
+        "form.submitted",
+        json!({ "form": form.slug, "id": message.id, "answers": answers, "locale": message.locale }),
+        sender.into_iter().collect(),
+    )
+    .await;
 
     let recipients = form.notify_addresses();
     if !recipients.is_empty() {

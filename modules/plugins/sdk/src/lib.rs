@@ -86,7 +86,9 @@ pub trait Plugin {
 
     /// Hears an event it listed in `code.events`, such as `page.went_live`, from the queue after
     /// the change is saved. For a page, `data` has its `id`, `kind`, `slug`, `title`, `status`
-    /// (`draft` or `published`) and whether it's `live`.
+    /// (`draft` or `published`) and whether it's `live`. Events about people, such as
+    /// `contact.received`, name each person by an opaque token (`"sender": "p_…"`), never an
+    /// address (docs/features/plugins.md#events-about-people).
     fn on_event(name: &str, data: serde_json::Value) {
         let _ = (name, data);
     }

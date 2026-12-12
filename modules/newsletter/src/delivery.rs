@@ -8,9 +8,11 @@
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::queue::{Queueable, job};
+use serde_json::json;
 
 use crate::NewsletterConfig;
 use crate::models::{Audience, Campaign, Status, Subscriber, SubscriberTag};
+use cms_kernel::events::Announced;
 use cms_kernel::support::{markdown, sites};
 use cms_module_email::mjml::Values;
 use cms_module_email::models::{LinkCount, Send, Tracking};
@@ -71,6 +73,22 @@ impl SendCampaignBatch {
         })
         .await?;
 
+        if done {
+            // Plugins with the `content` capability may hear it; it names no one.
+            cms_kernel::emit!(Announced {
+                site_id: campaign.site_id,
+                name: "newsletter.campaign_sent",
+                data: json!({
+                    "id": campaign.id,
+                    "subject": campaign.subject,
+                    "recipients": campaign.recipients,
+                    "sent": campaign.sent_count,
+                    "failed": campaign.failed_count,
+                    "suppressed": campaign.suppressed_count,
+                }),
+                people: Vec::new(),
+            });
+        }
         if !done {
             SendCampaignBatch {
                 campaign_id: campaign.id,

@@ -41,6 +41,7 @@
         "The plugin has no code.": "プラグインにコードがありません。",
         "A plugin can add at most 10 admin screens.": "プラグインが追加できる管理画面は 10 個までです。",
         "The dashboard card's permission doesn't exist.": "ダッシュボードカードの権限が存在しません。",
-        "Hearing page events needs the content capability.": "ページのイベントを受け取るには content の権限が必要です。"
+        "Hearing page and campaign events needs the content capability.": "ページやキャンペーンのイベントを受け取るには content の権限が必要です。",
+        "Hearing events about people needs the people capability.": "人に関するイベントを受け取るには people の権限が必要です。"
     }
 }

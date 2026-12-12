@@ -11,6 +11,7 @@ pub mod console;
 pub mod events;
 pub mod models;
 pub mod package;
+pub mod people;
 pub mod registry;
 pub mod runtime;
 pub mod screen;
@@ -258,7 +259,7 @@ impl Module for Plugins {
                 .filter(models::PluginRecord::user_id.eq(user.id))
                 .delete()
                 .await?;
-            Ok(())
+            people::forget(user).await
         })
     }
 

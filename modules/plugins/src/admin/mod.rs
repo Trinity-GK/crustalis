@@ -364,6 +364,10 @@ pub async fn remove(user: &User, row: Plugin) -> laravel::Result<()> {
         .filter(PluginRecord::plugin_id.eq(id))
         .delete()
         .await?;
+    crate::models::PersonToken::query()
+        .filter(crate::models::PersonToken::plugin_id.eq(id))
+        .delete()
+        .await?;
     row.delete().await?;
 
     Entry::new("plugin.removed", format!("Removed the plugin {name}"))

@@ -1,12 +1,14 @@
-//! Page events for the plugins that listed them in `code.events`: each is queued, so a slow or
-//! failing plugin never holds up the change, and runs on the page's site.
+//! Events for the plugins that listed them in `code.events`: page events, and what modules
+//! announce (`Announced`). Each is queued, so a slow or failing plugin never holds up the change,
+//! and runs on the event's site. The people an announced event names reach each plugin as a person
+//! token of its own.
 
 use laravel::event::{Event, listener};
 use laravel::model::{Created, Deleted, Updated};
 use laravel::queue::{Queueable, job};
 use serde_json::json;
 
-use cms_kernel::events::PageWentLive;
+use cms_kernel::events::{Announced, PageWentLive};
 use cms_kernel::models::{Page, PageStatus};
 use cms_kernel::support::sites;
 
@@ -32,11 +34,57 @@ pub async fn plugins_page_went_live(event: Event<PageWentLive>) {
     heard("page.went_live", &event.page).await;
 }
 
-/// Queues `event` for each plugin on the page's site that hears it. Failures are reported, never
-/// passed on to the change that caused them.
-async fn heard(event: &str, page: &Page) {
+#[listener]
+pub async fn plugins_announced(event: Event<Announced>) {
+    for active in hearing(event.site_id, event.name) {
+        let mut data = event.data.clone();
+        for (field, person) in &event.people {
+            match crate::people::token_for(active.plugin.id, event.site_id, person).await {
+                Ok(token) => data[*field] = json!(token),
+                Err(error) => return laravel::report(error),
+            }
+        }
+        queue(&active, event.site_id, event.name, data.to_string()).await;
+    }
+}
+
+/// The plugins on `site` that hear `event`.
+fn hearing(site: u64, event: &str) -> Vec<registry::Active> {
     // The listeners stay registered while the module is switched off.
     if !laravel::config().section::<crate::PluginsConfig>().enabled {
+        return Vec::new();
+    }
+    registry::on(site)
+        .into_iter()
+        .filter(|active| {
+            active
+                .plugin
+                .manifest
+                .code
+                .as_ref()
+                .is_some_and(|code| code.events.iter().any(|name| name == event))
+        })
+        .collect()
+}
+
+/// Queues `event` for one plugin. Failures are reported, never passed on to the change that
+/// caused it.
+async fn queue(active: &registry::Active, site: u64, event: &str, data: String) {
+    let job = PluginEvent {
+        plugin: active.plugin.manifest.id.clone(),
+        site,
+        event: event.to_owned(),
+        data,
+    };
+    if let Err(error) = job.dispatch().await {
+        laravel::report(error);
+    }
+}
+
+/// Queues `event` for each plugin on the page's site that hears it.
+async fn heard(event: &str, page: &Page) {
+    let plugins = hearing(page.site_id, event);
+    if plugins.is_empty() {
         return;
     }
     let data = json!({
@@ -51,25 +99,8 @@ async fn heard(event: &str, page: &Page) {
         "live": page.is_live(),
     })
     .to_string();
-    for active in registry::on(page.site_id) {
-        let hears = active
-            .plugin
-            .manifest
-            .code
-            .as_ref()
-            .is_some_and(|code| code.events.iter().any(|name| name == event));
-        if !hears {
-            continue;
-        }
-        let job = PluginEvent {
-            plugin: active.plugin.manifest.id.clone(),
-            site: page.site_id,
-            event: event.to_owned(),
-            data: data.clone(),
-        };
-        if let Err(error) = job.dispatch().await {
-            laravel::report(error);
-        }
+    for active in &plugins {
+        queue(active, page.site_id, event, data.clone()).await;
     }
 }
 

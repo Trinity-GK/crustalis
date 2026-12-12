@@ -14,6 +14,7 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.5](#15-ecosystem) | Ecosystem | Released (`v1.5.0`) |
 | [1.6](#16-content-modelling-and-declarative-plugins) | Content modelling and declarative plugins | Released (`v1.6.0`) |
 | [1.7](#17-webassembly-plugins) | WebAssembly plugins | Released (`v1.7.0`) |
+| [1.8](#18-email) | Email | In progress |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Later |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with
@@ -142,6 +143,27 @@ memory budget per call, and fails without breaking the page.
 
 **Done when:** a third-party plugin built from the template is installed from a file, asks for and
 gets its capabilities, and its block, admin screen and scheduled job work on every server.
+
+## 1.8: Email
+
+Email templates in MJML, campaigns and automated email, in the `email` and `newsletter` modules and
+a first-party plugin ([plan](plans/email-plugins.md)).
+
+- **Done:** the `email` module: MJML templates compiled by `mrml` or the MJML API, versions per
+  language, a sandboxed preview, test sends, the email style, one sending path with its rate, the
+  send log, suppressions, unsubscribe pages and bounce handling with signed provider webhooks
+  ([guide](features/email.md)); the sender domain check
+  ([email delivery](features/email-delivery.md#sender-domain)); campaigns on templates, with tags,
+  saved audiences, scheduling, pausing, safety stops, tracking choices, full MJML, and campaigns kept
+  as templates; the member opt-in on the sign-up form and profile ([newsletter](features/newsletter.md));
+  the account emails on editable templates; events about people for plugins, with person tokens and
+  the `people` capability ([events](features/plugins.md#events-about-people)).
+- **Left:** the `mail` and `defer` host capabilities in `cms:plugin@1.1.0`, with limits, person
+  tokens as recipients and the approval screen; then the `auto-email` plugin, whose rules send a
+  template when something happens, now or later.
+
+**Done when:** an admin installs `auto-email` from a file and sets up "contact form → thank-you now"
+and "post went live → subscribers in its language after 30 minutes", and both arrive once.
 
 ## Ideas, by value
 

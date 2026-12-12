@@ -172,7 +172,7 @@ Each part runs only if `plugin.json`'s `code` says so:
 | `"tools": [...]` | `call-tool` answers the AI tools it lists: `{ "name", "description", "input"?, "permission"? }`, called through `plugins_call` |
 | `"schedule": ["hourly", "daily"]` | `on-schedule` runs at those times for each site it's on, on one server (`plugins:schedule hourly`) |
 | `"screens": [...]` | `admin-screen` draws its [admin screens](#admin-screens): `{ "path", "label", "icon"?, "under"?, "permission"? }`, each a sidebar link |
-| `"events": [...]` | `on-event` hears [page events](#events) from the queue: `page.created`, `page.updated`, `page.deleted` and `page.went_live`. Needs the `content` capability |
+| `"events": [...]` | `on-event` hears [events](#events) from the queue: about pages and campaigns (with the `content` capability) or about people (with `people`) |
 | `"dashboard": { "permission"? }` | `dashboard-card` returns a card for the admin's overview, or none |
 | `"section": true` | `page-section` returns HTML to show under a live page on the site, or none. See [page sections](#page-sections) |
 
@@ -182,7 +182,8 @@ And what it may use, each a `capabilities` entry the admin approves:
 | --- | --- |
 | (always) | Logging, the current site, the time, its own settings, and on admin screens, cards and AI tools the staff member using them |
 | `records` | Its own data on each site: text values by collection and key, up to 64 KB each, site-wide or [about one person](#records-about-people). Removing the plugin deletes them |
-| `content` | Reading the site's published pages, posts and entries |
+| `content` | Reading the site's published pages, posts and entries, and hearing their events |
+| `people` | Hearing [events about people](#events-about-people): comments, messages, forms, sign-ups and newsletter subscriptions, with names and answers, each person a token |
 | `http` | HTTPS requests to the `hosts` it lists, such as `api.example.com`, never to this server or a private network; responses up to 1 MB |
 | `write` | [Writing drafts](#writing-content) as the staff member using it, by their role's rules. It never publishes |
 
@@ -197,6 +198,22 @@ A plugin hears the events it lists, one queued call each, after the change is sa
 ```
 
 `page.went_live` comes when a page is published now or its scheduled time arrives; `page.updated` on every save, drafts included. An event isn't retried: a failure is logged like any other call. Read the page itself with `content::find` when it's live.
+
+| Event | When | `data` | Capability |
+| --- | --- | --- | --- |
+| `page.created`, `page.updated`, `page.deleted`, `page.went_live` | A page, post or entry changes | As above | `content` |
+| `newsletter.campaign_sent` | A newsletter campaign finishes sending | `id`, `subject`, `recipients`, `sent`, `failed`, `suppressed` | `content` |
+| `comment.created`, `comment.approved` | Someone comments (not spam), or a comment goes live | `id`, `page_id`, `page_title`, `page_url`, `name`, `locale`, `author` | `people` |
+| `contact.received` | Someone writes in through the contact form | `id`, `name`, `locale`, `sender` | `people` |
+| `form.submitted` | Someone sends a form | `form` (its slug), `id`, `answers` (`key`, `label`, `value`; email answers left out), `locale`, `sender` if it asked for an email | `people` |
+| `user.registered`, `user.verified` | Someone signs up, or confirms their email address | `id`, `name`, `locale`, `user` | `people` |
+| `newsletter.confirmed`, `newsletter.unsubscribed` | A subscription is confirmed (by link, or by an account that opted in), or ended | `id`, `locale`, `tags`, `subscriber` | `people` |
+
+#### Events about people
+
+The fields `author`, `sender`, `user` and `subscriber` are **person tokens**, such as `"p_3f9c…"`: never an address or an account id. A token is tied to the plugin and the site and lasts 30 days, so a plugin can name the person back to the CMS (to answer someone who wrote in, in 1.8) without learning who they are or being able to write to an address of its choosing. Tokens are dropped when the person's account is deleted and when the plugin is removed, and the expired ones every night.
+
+Modules announce these with the kernel's `Announced` event (`cms_kernel::events::announce(name, data, people)`), which works with or without the plugins module; to add an event, announce it and list it in [package.rs](../../modules/plugins/src/package.rs)'s `EVENTS` with its capability.
 
 ### Page sections
 
@@ -304,7 +321,7 @@ The module plugs into kernel hooks that answer while the application runs, rathe
 
 ## Limits
 
-- No writing content yet; they're planned for the rest of 1.7 ([roadmap](../roadmap.md)).
+- No sending email or running later yet; the `mail` and `defer` capabilities are planned for 1.8 ([plan](../plans/email-plugins.md)).
 - No `<head>` tags, top-level routes, middleware, SQL or migrations, by design ([design](../plugins.md)).
 - Templates can't use the core block's classes for other elements than theirs, or add classes of their own.
 - Each site that wants a plugin switches it on separately.

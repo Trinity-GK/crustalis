@@ -163,6 +163,41 @@ pub struct PageWentLive {
     pub page: crate::models::Page,
 }
 
+/// Something happened that plugins may hear, such as `contact.received`: the `plugins` module turns
+/// it into `on-event` calls for the plugins that list `name` (docs/features/plugins.md#events). The
+/// kernel keeps working with no listener, and modules that announce don't need to know about
+/// plugins. `people` names who it's about by a field of `data`; the host puts an opaque person
+/// token there, so a plugin never sees a person's address or account id.
+#[derive(Event)]
+pub struct Announced {
+    pub site_id: u64,
+    pub name: &'static str,
+    pub data: serde_json::Value,
+    pub people: Vec<(&'static str, Person)>,
+}
+
+/// Who an [`Announced`] event is about.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Person {
+    User(u64),
+    Address(String),
+}
+
+/// Announces `name` on the current site, without letting a failing listener fail the caller.
+pub async fn announce(name: &'static str, data: serde_json::Value, people: Vec<(&'static str, Person)>) {
+    if let Err(error) = (Announced {
+        site_id: crate::support::sites::current_id(),
+        name,
+        data,
+        people,
+    })
+    .dispatch()
+    .await
+    {
+        laravel::report(error);
+    }
+}
+
 /// Dispatches an event without letting a failing listener (for example, the audit log's database
 /// write) fail the request that triggered it...
 #[macro_export]

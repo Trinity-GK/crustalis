@@ -7,14 +7,17 @@ use laravel::mail;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::{InvalidInput, invalid};
+use serde_json::json;
 
 use crate::mail::NewCommentEmail;
 use crate::models::{Comment, CommentView, Status};
 use crate::{CommentPublished, MODERATE, NEW_COMMENT, ON_MINE, guests_allowed, open};
+use cms_kernel::events::{self, Person};
 use cms_kernel::models::{Page, User};
 use cms_kernel::modules::settings;
 use cms_kernel::notices::{self, Audience, Channel, Notice};
 use cms_kernel::support::i18n::{self};
+use cms_kernel::support::sites;
 use cms_kernel::support::{honeypot, turnstile};
 
 #[laravel::input]
@@ -92,6 +95,7 @@ pub async fn store(auth: Auth<User>, Valid(input): Valid<NewComment>) -> laravel
     }
     if status != Status::Spam {
         notify(&page, &comment).await?;
+        announce("comment.created", &comment, &page).await;
     }
 
     // A comment marked as spam reads like any other held comment, so a spammer learns nothing.
@@ -140,6 +144,7 @@ pub async fn publish(comment: &Comment) {
         Ok(None) => return,
         Err(error) => return laravel::report(error),
     };
+    announce("comment.approved", comment, &page).await;
     if let Some(author) = page.author_id {
         notices::send(
             Notice::new(ON_MINE, Audience::User(author), ":name commented on “:title”")
@@ -150,6 +155,29 @@ pub async fn publish(comment: &Comment) {
         )
         .await;
     }
+}
+
+/// For plugins that hear `name` (with the `people` capability): the comment, its page, and its
+/// author as a person token.
+async fn announce(name: &'static str, comment: &Comment, page: &Page) {
+    let site_url = sites::url_of(page.site_id).await.unwrap_or_default();
+    let author = match comment.user_id {
+        Some(id) => Person::User(id),
+        None => Person::Address(comment.email.clone()),
+    };
+    events::announce(
+        name,
+        json!({
+            "id": comment.id,
+            "page_id": page.id,
+            "page_title": page.title,
+            "page_url": format!("{site_url}{}", page.url_in(&comment.locale, page.address())),
+            "name": comment.name,
+            "locale": comment.locale,
+        }),
+        vec![("author", author)],
+    )
+    .await;
 }
 
 fn guest(input: &NewComment) -> laravel::Result<(String, String)> {
