@@ -1388,3 +1388,13 @@ async fn plugins_20_the_auto_email_example_sends_by_its_rules(app: Application) 
         .equals("cards.plugins.cards.0.card.sections.0.items.1.value", "3");
     Ok(())
 }
+
+/// Every request to a plugin's pages runs its code, so each visitor gets a limit there.
+#[laravel::test]
+async fn plugins_21_visitors_cant_run_plugin_pages_without_end(app: Application) {
+    for _ in 0..app::modules::plugins::PAGE_REQUESTS_PER_MINUTE {
+        app.get("/plugins/nothing-here").await.assert_header_missing("retry-after");
+    }
+    app.get("/plugins/nothing-here/a").await.assert_status(429);
+    app.get("/plugins/nothing-here").with_ip([203, 0, 113, 7]).await.assert_header_missing("retry-after");
+}

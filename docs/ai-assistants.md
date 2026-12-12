@@ -75,6 +75,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `magic_links` | Signing in. |
 | `mcp` | The connection itself. Its tokens are credentials. |
 | `og_images` | Drawn from each page automatically. |
+| `rate_limits` | Limits change who can reach the site; staff set them in the admin. |
 | `search` | The visitors' search; `content_list` searches for the assistant. |
 | `social_login` | Signing in. |
 | `web_app` | No content or settings of its own. |

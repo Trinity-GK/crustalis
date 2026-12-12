@@ -69,6 +69,7 @@ Each installed module has a switch that turns it off without removing it; `npm r
 | `PLUGINS_ALLOW_UNSIGNED` | `false` | Accept unsigned plugin packages, for writing plugins locally |
 | `PLUGINS_SIGNING_KEY` | | The private key `plugins:pack` signs packages with, from `plugins:keygen`. Only where packages are built, never on the server |
 | `PREVIEWS_ENABLED` | `true` | Let staff make preview links, and serve them |
+| `RATE_LIMITS_ENABLED` | `true` | Apply the limits staff set under Admin → Settings → Rate limits, and serve that screen |
 | `REDIRECTS_ENABLED` | `true` | Apply redirects, count 404s, and serve Admin → Redirects and Admin → 404 log |
 | `SEARCH_ENABLED` | `true` | Serve `/search` and show the search link in the site's header |
 | `WEB_APP_ENABLED` | `true` | Offer the site as an installable app, with an offline page |

@@ -48,6 +48,7 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | `email.manage` | The sending log, suppressions, bounce settings and the MJML compiler (the `email` module) |
 | `newsletter.manage` | Newsletter subscribers and campaigns (the `newsletter` module) |
 | `newsletter.export` | Importing and exporting subscribers, on top of `newsletter.manage` (the `newsletter` module) |
+| `rate_limits.manage` | Admin → Settings → Rate limits (the `rate_limits` module) |
 | `redirects.manage` | Redirects and the 404 log (the `redirects` module) |
 | `plugins.manage` | Switching plugins on and off for a site, and their settings (the `plugins` module) |
 | `plugins.install` | Installing and removing plugins on every site (the `plugins` module) |
@@ -86,5 +87,60 @@ Sign-ins, failures, lockouts, 2FA events and every admin change are recorded wit
 - CSP violation reports (the `csp_reports` module): the policy names `/csp-reports` on each service (`report-to` through `Reporting-Endpoints`, plus `report-uri` for older browsers). The endpoint takes `application/csp-report` and `application/reports+json`, needs no session or CSRF token, accepts 32 KB and 30 requests a minute per client, and keeps counts per directive, blocked origin and page path: no IP address, query string or full blocked URL. Staff with `csp_reports.view` read them at `/admin/csp-reports`; `csp-reports:prune` deletes those not seen for 30 days.
 - `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, COOP; HSTS when `APP_URL` is HTTPS.
 - CSRF protection, encrypted sessions, HttpOnly cookies; separate cookie names per service.
-- Rate limits on sign-in, sign-up, resets, 2FA, uploads and example endpoints.
+- Rate limits on every form and endpoint that sends mail, signs in, writes or costs work; see [Rate limits](#rate-limits) below.
 - `TRUSTED_PROXIES` decides whose `X-Forwarded-For` is believed.
+
+## Rate limits
+
+Each limit counts every signed-in person on their own, and every visitor who isn't signed in by their IP address (`TRUSTED_PROXIES` decides which address that is). Over the limit, the request is answered `429 Too Many Requests` with a `Retry-After` header and isn't handled; the count frees up as the period passes. The counts are kept in the cache store, so with several servers use a shared one (`CACHE_STORE=redis` or `database`).
+
+Staff add their own limits on any public address under Admin → Settings → Rate limits (the `rate_limits` module, [Rate limits](features/rate-limits.md)). These are the ones built into the code:
+
+| Requests | Limit |
+| --- | --- |
+| **Signing in and accounts** | |
+| Signing in with a password (`/login`) | 10 a minute |
+| Signing in with a passkey | 20 a minute |
+| Two-factor codes (`/two-factor-challenge`) | 10 a minute |
+| Signing up (`/register`) | 10 an hour |
+| Asking for a password reset link (`/forgot-password`) | 3 a minute |
+| Setting a new password from the link (`/reset-password`) | 5 a minute |
+| Resending and following the email verification link | 6 a minute each |
+| Confirming the password before a sensitive change | 6 a minute |
+| Saving the profile, the password or the sessions list | 6 a minute each |
+| Account choices, two-factor settings, passkeys | 10 a minute each |
+| Exporting the account | 3 a minute |
+| Deleting the account | 6 a minute |
+| Signing in as another person (impersonating) | 10 a minute |
+| Magic sign-in links: asking for one, using one (`magic_links`) | 3 and 10 a minute |
+| Social sign-in (`social_login`) | 20 a minute |
+| **Public forms and pages** | |
+| Contact form (`contact`), form entries (`forms`), comments (`comments`), newsletter sign-up (`newsletter`) | 5 a minute each |
+| Newsletter confirmation and unsubscribing, email unsubscribing, cookie choices | 10 a minute each |
+| Search (`search`) | 60 a minute |
+| Preview links (`previews`) | 60 a minute |
+| Plugins' pages, `/plugins/<id>/…`, all plugins together (`plugins`) | 60 a minute |
+| Share images (`og_images`) and the web app manifest (`web_app`) | 60 a minute |
+| Resized images (`/img`) | 300 a minute |
+| The health check (`/health`) | 60 a minute |
+| CSP violation reports (`csp_reports`) | 30 a minute |
+| Email open and click tracking (`email`) | 600 a minute |
+| Email providers' webhooks (`email`) | 300 a minute |
+| **The admin** | |
+| Page locks while editing | 30 a minute |
+| Markdown previews and content checks | 120 a minute each |
+| Uploading media | 30 a minute |
+| Checking the mail domain, sending a test email | 20 and 5 a minute |
+| Starting a backup | 2 a minute |
+| Starting an import (`import`), a link check (`link_checker`) | 10 and 2 a minute |
+| Compiling and previewing email templates (`email`) | 10 and 120 a minute |
+| Pinging a webhook (`webhooks`) | 6 a minute |
+| Notification hooks (`notifications`) | 10 a minute |
+| **The API and AI assistants** | |
+| The REST API (`api`): per token, and per address | 60 and 120 a minute |
+| Making a personal API token | 6 a minute |
+| The MCP server (`mcp`) | 600 a minute |
+| Its OAuth: registering an app, tokens, revoking, consent | 60 an hour, then 120, 60 and 10 a minute |
+| Making a personal assistant token | 6 a minute |
+| **The examples** (`examples`, off until `EXAMPLES_ENABLED=true`) | |
+| Clicks, messages, chat | 60, 30 and 30 a minute |

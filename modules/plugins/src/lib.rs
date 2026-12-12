@@ -23,6 +23,7 @@ pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use laravel::schedule::{self, Schedule};
 use serde_json::{Value, json};
@@ -35,6 +36,9 @@ use cms_kernel::modules::{BlockType, Card, Csp, Module, SectionFuture};
 use cms_kernel::support::blocks::Fields;
 use cms_kernel::support::content_checks::{Content, Problem};
 use cms_kernel::support::i18n::Bundle;
+
+/// Requests each visitor may make to plugins' pages (`/plugins/<id>/…`) a minute, all plugins together.
+pub const PAGE_REQUESTS_PER_MINUTE: u32 = 60;
 
 pub static MODULE: Plugins = Plugins;
 
@@ -99,9 +103,15 @@ impl Module for Plugins {
 
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
-            route.get("/plugins/{plugin}", site::index);
-            route.get("/plugins/{plugin}/{*path}", site::show);
-            route.post("/plugins/{plugin}/{*path}", site::store);
+            // Each request runs the plugin's code, so a visitor can't make it run without end.
+            route
+                .prefix("/plugins/{plugin}")
+                .middleware(Throttle::per_minute(PAGE_REQUESTS_PER_MINUTE).bucket("plugin-pages"))
+                .group(|route| {
+                    route.get("/", site::index);
+                    route.get("/{*path}", site::show);
+                    route.post("/{*path}", site::store);
+                });
         }
         if role.serves_admin() {
             // A plugin's own screens: each checks its own permission (admin::plugin_screens).
