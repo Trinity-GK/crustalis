@@ -5,9 +5,10 @@ import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { EmailDraft, EmailPreview, EmailTemplate, EmailVersionRow } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 // Server side: modules/email/src/admin/templates.rs. The preview is compiled on the server
 // (admin/previews.rs) and drawn in a sandboxed frame, so nothing in the email runs here.
@@ -287,7 +288,7 @@ useUnsavedChanges(form);
                         class="flex items-center justify-between gap-3 py-2"
                     >
                         <span>
-                            {{ formatDate(old.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' }) }}
+                            <LocalTime :value="old.createdAt" />
                             <span v-if="old.author" class="text-muted">· {{ old.author }}</span>
                             <span v-if="old.note" class="text-muted">· {{ old.note }}</span>
                         </span>

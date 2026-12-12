@@ -5,12 +5,13 @@ import { useI18n } from '@/shared/i18n';
 import { useRealtime } from '@/shared/realtime';
 import { route } from '@/shared/routes';
 import type { NotificationSummary, NotificationView } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 // The bell in the admin's top bar (modules/notifications/src/admin/notification_summary.rs). It
 // loads the unread count and latest notifications, and reloads when the server says the count
 // changed on this person's own channel.
 const page = usePage();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const enabled = computed(() => (page.props.modules.notifications as { enabled?: boolean } | undefined)?.enabled);
 const userId = computed(() => page.props.auth.user?.id);
@@ -91,9 +92,7 @@ const badge = computed(() => (summary.value.unread > 99 ? '99+' : String(summary
                                 <span class="block" :class="notification.read ? 'text-muted' : 'text-highlighted'">
                                     {{ notification.text }}
                                 </span>
-                                <span class="text-xs text-muted">
-                                    {{ new Date(notification.created_at).toLocaleString(locale) }}
-                                </span>
+                                <LocalTime :value="notification.created_at" class="text-xs text-muted" />
                             </span>
                         </button>
                     </li>

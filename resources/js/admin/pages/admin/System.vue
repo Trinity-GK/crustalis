@@ -5,6 +5,7 @@ import type { OffsiteStatus } from '@/shared/generated/OffsiteStatus';
 import { router } from '@inertiajs/vue3';
 import { route } from '@/shared/routes';
 import { useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 defineProps<{
     // `pending` is null when the queue isn't the database (Redis and SQS keep waiting jobs elsewhere).
@@ -88,9 +89,7 @@ function backupNow(): void {
             <li v-for="job in failed" :key="job.jobId" class="flex items-start gap-3 py-3">
                 <div class="min-w-0 flex-1">
                     <p class="text-sm text-highlighted">{{ job.error }}</p>
-                    <p class="text-xs text-muted">
-                        {{ job.queue }} · {{ new Date(job.failedAt).toLocaleString(locale) }}
-                    </p>
+                    <p class="text-xs text-muted">{{ job.queue }} · <LocalTime :value="job.failedAt" /></p>
                 </div>
                 <UButton
                     :label="t('Retry')"

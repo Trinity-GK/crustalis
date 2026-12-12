@@ -4,9 +4,10 @@ import type { TableColumn } from '@nuxt/ui';
 import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { EmailSuppression, Paginated } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 // Server side: modules/email/src/admin/suppressions.rs. Addresses are kept as hashes, so a search
 // types the whole address, which the server hashes.
@@ -15,7 +16,7 @@ const props = defineProps<{
     filters: { search: string; reason: string };
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const search = ref(props.filters.search);
 const reason = ref(props.filters.reason || 'all');
@@ -111,9 +112,11 @@ const columns = computed<TableColumn<EmailSuppression>[]>(() => [
         <template #scope-cell="{ row }">{{ scopeLabel(row.original.scope) }}</template>
         <template #reason-cell="{ row }">{{ reasonLabels[row.original.reason] ?? row.original.reason }}</template>
         <template #createdAt-cell="{ row }">
-            <span class="whitespace-nowrap text-muted">{{
-                formatDate(row.original.createdAt, locale, { dateStyle: 'medium' })
-            }}</span>
+            <LocalTime
+                :value="row.original.createdAt"
+                :options="{ dateStyle: 'medium' }"
+                class="whitespace-nowrap text-muted"
+            />
         </template>
         <template #actions-cell="{ row }">
             <ConfirmDelete

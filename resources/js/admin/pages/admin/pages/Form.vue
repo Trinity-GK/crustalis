@@ -17,6 +17,7 @@ import PendingChangePanel from '@/admin/components/PendingChangePanel.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
+import LocalTime from '@/shared/components/LocalTime.vue';
 import type {
     CmsPage,
     PageFieldSection,
@@ -437,7 +438,7 @@ useUnsavedChanges(form);
                 <div class="min-w-0">
                     <p class="truncate text-highlighted">{{ revision.title }}</p>
                     <p class="text-xs text-muted">
-                        {{ new Date(revision.created_at).toLocaleString(locale) }} ·
+                        <LocalTime :value="revision.created_at" /> ·
                         {{ revision.status === 'published' ? t('Published') : t('Draft') }}
                     </p>
                 </div>

@@ -7,10 +7,11 @@ import TurnstileWidget from '@/site/components/TurnstileWidget.vue';
 import { Button } from '@/site/components/ui/button';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import { usePublicRealtime } from '@/shared/realtime';
 import { route } from '@/shared/routes';
 import type { CommentView, Honeypot } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 // Comments under a page, from the comments module's `page_section` (modules/comments/src/lib.rs).
 // `html` is the server's sanitised Markdown subset. New approved comments arrive live.
@@ -24,7 +25,7 @@ const props = defineProps<{
     };
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const comments = ref<CommentView[]>([...props.data.comments]);
@@ -89,7 +90,7 @@ function send(): void {
                     <p class="text-sm">
                         <strong>{{ thread.comment.name }}</strong>
                         <span class="text-muted-foreground">
-                            · {{ formatDate(thread.comment.createdAt, locale, { dateStyle: 'medium' }) }}
+                            · <LocalTime :value="thread.comment.createdAt" :options="{ dateStyle: 'medium' }" utc />
                         </span>
                     </p>
                     <!-- eslint-disable-next-line vue/no-v-html -- sanitised on the server -->
@@ -107,7 +108,7 @@ function send(): void {
                         <p class="text-sm">
                             <strong>{{ answer.name }}</strong>
                             <span class="text-muted-foreground">
-                                · {{ formatDate(answer.createdAt, locale, { dateStyle: 'medium' }) }}
+                                · <LocalTime :value="answer.createdAt" :options="{ dateStyle: 'medium' }" utc />
                             </span>
                         </p>
                         <!-- eslint-disable-next-line vue/no-v-html -- sanitised on the server -->

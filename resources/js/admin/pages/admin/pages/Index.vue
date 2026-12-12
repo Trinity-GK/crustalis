@@ -9,6 +9,7 @@ import { useSiteUrl } from '@/admin/lib/site';
 import { route } from '@/shared/routes';
 import type { CmsPage, Paginated, PageStatus } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
+import LocalTime from '@/shared/components/LocalTime.vue';
 
 const props = defineProps<{
     pages: Paginated<CmsPage>;
@@ -121,7 +122,7 @@ const columns = computed<TableColumn<CmsPage>[]>(() => [
             </div>
         </template>
         <template #updated_at-cell="{ row }">
-            <span class="text-muted">{{ new Date(row.original.updated_at).toLocaleString(locale) }}</span>
+            <LocalTime :value="row.original.updated_at" class="text-muted" />
         </template>
         <template #actions-cell="{ row }">
             <div class="flex justify-end gap-1">

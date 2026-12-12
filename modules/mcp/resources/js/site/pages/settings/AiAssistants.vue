@@ -11,8 +11,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sit
 import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import type { McpConnection } from '@/shared/types';
+import LocalTime from '@/shared/components/LocalTime.vue';
+import Placeholders from '@/shared/components/Placeholders.vue';
 
 const props = defineProps<{
     connections: { connection: McpConnection; kind: 'app' | 'token' }[];
@@ -21,7 +23,7 @@ const props = defineProps<{
     createdToken: string | null;
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const copied = ref('');
 
 const form = useForm({ name: '', write: false, expires_in_days: 30 as string | number });
@@ -158,13 +160,22 @@ const authorization = (token: string): string => `Authorization: Bearer ${token}
                                 connection.scopes.includes('mcp:write') ? t(`Reads and makes changes`) : t(`Reads only`)
                             }}
                             ·
-                            {{
-                                connection.last_used_at
-                                    ? t(`Last used :date`, { date: formatDate(connection.last_used_at, locale) })
-                                    : t(`Never used`)
-                            }}
+                            <Placeholders v-if="connection.last_used_at" :text="t(`Last used :date`)">
+                                <template #date
+                                    ><LocalTime :value="connection.last_used_at" :options="{ dateStyle: 'medium' }" utc
+                                /></template>
+                            </Placeholders>
+                            <template v-else>{{ t(`Never used`) }}</template>
                             <template v-if="connection.expires_at">
-                                · {{ t(`Expires :date`, { date: formatDate(connection.expires_at, locale) }) }}
+                                ·
+                                <Placeholders :text="t(`Expires :date`)">
+                                    <template #date
+                                        ><LocalTime
+                                            :value="connection.expires_at"
+                                            :options="{ dateStyle: 'medium' }"
+                                            utc
+                                    /></template>
+                                </Placeholders>
                             </template>
                         </p>
                     </div>
