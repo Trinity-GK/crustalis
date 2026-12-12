@@ -18,10 +18,11 @@ use cms_module_email::models::{Kind, Template, Tracking};
 use cms_module_email::{sending, starters};
 
 /// Where subscribers can have signed up, for narrowing an audience.
-pub const SOURCES: [(&str, &str); 3] = [
+pub const SOURCES: [(&str, &str); 4] = [
     ("/newsletter", "The sign-up page"),
     ("block", "A sign-up block on a page"),
     ("import", "Imported"),
+    ("account", "Their account"),
 ];
 
 #[laravel::input]

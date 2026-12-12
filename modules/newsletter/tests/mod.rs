@@ -954,3 +954,98 @@ async fn newsletter_16_audiences_are_saved_to_reuse(app: Application) -> laravel
 
     Ok(())
 }
+
+/// With **Offer the newsletter to members** on, the sign-up form offers it unticked; ticking it
+/// subscribes once the address is confirmed, and the profile page switches it on and off.
+#[laravel::test]
+async fn newsletter_17_members_opt_in_from_their_account(app: Application) -> laravel::Result<()> {
+    set_module_setting("newsletter", "offer_members", "1").await?;
+    let mail = mail::fake();
+    let password = "Correct-Horse-42";
+
+    app.get("/register")
+        .await
+        .assert_inertia()
+        .equals("choices.0.key", "newsletter.news")
+        .equals("choices.0.on", false);
+
+    app.post("/register")
+        .json(json!({
+            "name": "Ada",
+            "email": "ada@example.com",
+            "password": password,
+            "password_confirmation": password,
+            "form_token": form_token(),
+            "choices": ["newsletter.news"],
+        }))
+        .await
+        .assert_redirect_to("/dashboard");
+    let pending = subscriber("ada@example.com").await?;
+    assert_eq!((pending.status.as_str(), pending.source.as_str()), ("pending", "account"));
+    // The account's own confirmation proves the address, so the newsletter sends none of its own.
+    mail.assert_queued_times::<ConfirmSubscriptionEmail>(0);
+
+    let mut user = User::query().filter(User::email.eq("ada@example.com")).first().await?.unwrap();
+    app::events::EmailVerified { user_id: user.id }.dispatch().await?;
+    assert_eq!(subscriber("ada@example.com").await?.status, "confirmed");
+
+    update!(user { email_verified_at: Some(laravel::now().timestamp()) }).await?;
+    app.get("/settings/profile")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("choices.0.on", true);
+
+    let choose = |on: Value| app.put("/settings/account-choices").acting_as(&user).json(json!({ "on": on }));
+    choose(json!([])).await.assert_redirect();
+    assert_eq!(subscriber("ada@example.com").await?.status, "unsubscribed");
+    assert_eq!(Suppression::on_site().count().await?, 1);
+
+    choose(json!(["newsletter.news"])).await.assert_redirect();
+    assert_eq!(subscriber("ada@example.com").await?.status, "confirmed");
+    assert_eq!(Suppression::on_site().count().await?, 0);
+
+    Ok(())
+}
+
+/// Off (the default), nothing is offered and a ticked choice sent anyway changes nothing.
+#[laravel::test]
+async fn newsletter_17_the_opt_in_is_off_by_default(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.get("/settings/profile").acting_as(&user).await.assert_inertia().equals("choices", json!([]));
+    app.put("/settings/account-choices")
+        .acting_as(&user)
+        .json(json!({ "on": ["newsletter.news"] }))
+        .await
+        .assert_redirect();
+    assert_eq!(Subscriber::on_site().count().await?, 0);
+
+    Ok(())
+}
+
+fn without_email_verification() -> Application {
+    app::testing::configure()
+        .with_env("REQUIRE_EMAIL_VERIFICATION", "false")
+        .create()
+}
+
+/// A site that doesn't confirm members' addresses: the newsletter's own confirmation email does.
+#[laravel::test(app = without_email_verification)]
+async fn newsletter_17_unconfirmed_members_get_the_confirmation_link(app: Application) -> laravel::Result<()> {
+    set_module_setting("newsletter", "offer_members", "1").await?;
+    let mail = mail::fake();
+    let mut user = User::factory().create().await?;
+    update!(user { email_verified_at: None::<laravel::time::Timestamp> }).await?;
+
+    app.put("/settings/account-choices")
+        .acting_as(&user)
+        .json(json!({ "on": ["newsletter.news"] }))
+        .await
+        .assert_redirect();
+
+    assert_eq!(subscriber(&user.email).await?.status, "pending");
+    mail.assert_queued_where::<ConfirmSubscriptionEmail>(|queued| queued.has_to(&user.email));
+
+    Ok(())
+}

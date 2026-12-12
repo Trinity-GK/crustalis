@@ -485,7 +485,8 @@
         "Removed the email provider; the first backup took its place": "メールプロバイダーを削除しました。1番目の予備が代わりになりました",
         "Added a backup email provider": "予備のメールプロバイダーを追加しました",
         "Changed a backup email provider": "予備のメールプロバイダーを変更しました",
-        "Removed a backup email provider": "予備のメールプロバイダーを削除しました"
+        "Removed a backup email provider": "予備のメールプロバイダーを削除しました",
+        "Your choices are saved.": "設定を保存しました。"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

@@ -143,6 +143,20 @@ sending::send(Outgoing {
                 shows all three records for each provider.
             </p>
         </UCard>
+
+        <UCard class="md:col-span-2">
+            <p class="mb-1 font-medium">Members who opt in</p>
+            <p class="text-sm text-muted">
+                Switch on <em>Offer the newsletter to members</em> under
+                <Link href="/admin/settings/modules/newsletter" class="underline underline-offset-4"
+                    >Admin → Settings → Newsletter</Link
+                >, then sign up on the site in a private window: the form has an unticked
+                <em>Email me news and offers</em> box. Tick it and confirm the address with the link the site sends, and
+                the subscriber shows up under Admin → Newsletter with the source <code>account</code>. The same switch
+                is under Settings → Profile. In the campaign editor, <em>Save this audience</em> keeps a language and
+                filters to pick again later.
+            </p>
+        </UCard>
     </div>
 
     <ExampleSource
@@ -153,6 +167,7 @@ sending::send(Outgoing {
             'modules/email/src/bounces.rs, mailbox.rs    (provider webhooks, the SMTP bounce mailbox)',
             'modules/email/src/tracking.rs               (opens, clicks and UTM tags)',
             'modules/newsletter/src/delivery.rs          (campaign batches, pause and resume, safety stops)',
+            'modules/newsletter/src/members.rs           (the opt-in on the sign-up form and the profile page)',
             'modules/email/src/mjml.rs                   (compiling, placeholders, the preview line)',
             'modules/email/src/style.rs, starters.rs     (the email style and the starter templates)',
             'modules/email/resources/js/admin/pages/admin/email/Template.vue',

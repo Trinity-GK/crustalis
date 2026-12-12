@@ -8,6 +8,7 @@ use laravel::mail;
 use laravel::prelude::*;
 use laravel::url::InvalidSignature;
 
+use crate::events::EmailVerified;
 use crate::http::handlers::dashboard;
 use crate::mail::VerifyEmailEmail;
 use crate::models::User;
@@ -34,7 +35,8 @@ pub async fn store(user: Authenticated<User>, verification: EmailVerification<Us
 }
 
 #[laravel::auth::page(verify_email)]
-pub async fn show(verification: EmailVerification<User>) -> laravel::Result<Redirect> {
+pub async fn show(user: Authenticated<User>, verification: EmailVerification<User>) -> laravel::Result<Redirect> {
+    let already = user.has_verified_email();
     if let Err(error) = verification.verify().await {
         if error.is::<InvalidSignature>() || error.is::<InvalidVerificationLink>() {
             return Ok(Redirect::to("/verify-email").with(
@@ -44,6 +46,9 @@ pub async fn show(verification: EmailVerification<User>) -> laravel::Result<Redi
         }
 
         return Err(error);
+    }
+    if !already {
+        crate::emit!(EmailVerified { user_id: user.id });
     }
 
     Ok(Redirect::intended(dashboard::show, ()).with("status", "Your email address is confirmed."))

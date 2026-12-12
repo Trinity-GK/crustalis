@@ -25,8 +25,10 @@ pub struct UpdateProfile {
     current_password: Password,
 }
 
-pub async fn edit(Authenticated(user): Authenticated<User>) -> Page {
-    inertia::render("settings/Profile", props! { user })
+pub async fn edit(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    let choices = crate::modules::account_choices(Some(&user)).await?;
+
+    Ok(inertia::render("settings/Profile", props! { user, choices }))
 }
 
 /// A new email address has to be confirmed again, and the old one hears about the change.
