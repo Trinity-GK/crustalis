@@ -68,6 +68,7 @@ impl Loaded {
             key: self.manifest.id.clone(),
             capabilities: code.capabilities,
             hosts: code.hosts,
+            recipients: code.mail.map(|mail| mail.to).unwrap_or_default(),
             settings: self
                 .settings
                 .iter()

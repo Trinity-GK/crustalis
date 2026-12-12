@@ -8,7 +8,9 @@
 
 pub mod admin;
 pub mod console;
+pub mod deferred;
 pub mod events;
+pub mod mail;
 pub mod models;
 pub mod package;
 pub mod people;
@@ -135,6 +137,7 @@ impl Module for Plugins {
                         .delete("/{plugin}", admin::plugins::destroy)
                         .middleware(require_permission(INSTALL));
                     route.put("/{plugin}/site", admin::plugin_sites::update);
+                    route.put("/{plugin}/mail-limits", admin::plugin_mail_limits::update);
                     route.get("/{plugin}/settings", admin::plugin_settings::edit);
                     route
                         .put("/{plugin}/settings", admin::plugin_settings::update)
@@ -227,7 +230,8 @@ impl Module for Plugins {
                 .order_by(models::PluginRecord::id)
                 .get()
                 .await?;
-            if records.is_empty() {
+            let waiting = deferred::about(user).await?;
+            if records.is_empty() && waiting.is_empty() {
                 return Ok(None);
             }
             let plugins = models::Plugin::query().get().await?;
@@ -248,6 +252,14 @@ impl Module for Plugins {
                         "value": record.value,
                         "updated_at": record.updated_at,
                     }))
+                    // Calls put off with data that names them, as they'll run.
+                    .chain(waiting.iter().map(|call| json!({
+                        "plugin": name(call.plugin_id),
+                        "site_id": call.site_id,
+                        "later": call.name,
+                        "data": call.data,
+                        "due_at": call.due_at,
+                    })))
                     .collect::<Vec<_>>()
             )))
         })
@@ -259,6 +271,9 @@ impl Module for Plugins {
                 .filter(models::PluginRecord::user_id.eq(user.id))
                 .delete()
                 .await?;
+            for call in deferred::about(user).await? {
+                call.delete().await?;
+            }
             people::forget(user).await
         })
     }
@@ -415,7 +430,8 @@ async fn holds(user: &User, key: Option<&str>) -> laravel::Result<bool> {
     }
 }
 
-/// Runs the plugins that asked for `hourly` or `daily` (`plugins:schedule`).
+/// Runs the plugins that asked for `hourly` or `daily` (`plugins:schedule`), and every minute the
+/// calls they put off (`plugins:deferred`).
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule, config: &Config) {
     if !config.section::<PluginsConfig>().enabled {
@@ -428,4 +444,9 @@ fn schedule(schedule: &mut Schedule, config: &Config) {
             .on_one_runner()
             .without_overlapping();
     }
+    schedule
+        .command("plugins:deferred")
+        .cron("* * * * *")
+        .on_one_runner()
+        .without_overlapping();
 }

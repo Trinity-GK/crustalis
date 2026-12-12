@@ -460,12 +460,13 @@ examples module's demos, and ships Japanese for every new string.
 
 Steps 2 to 4 don't depend on plugins, so they can start while 1.7 finishes.
 
-**Status:** steps 1, 2, 3, 4 and 7 are done; steps 5 and 6 are next.
+**Status:** steps 1, 2, 3, 4, 5 and 7 are done; step 6 is next.
 
 - **Step 1:** modules announce events with the kernel's `Announced`, and plugins with the `people` capability hear them with person tokens (docs/features/plugins.md#events-about-people).
 - **Step 2:** templates, the editor and preview, the email style, Settings and test sends are in (docs/features/email.md), with the MJML API as an option beside `mrml` under Admin → Email → MJML compiler, for the whole installation, cached, and falling back to `mrml` when the API can't be reached. The sender domain check is in the kernel, under Admin → Settings → Email delivery (docs/features/email-delivery.md#sender-domain), and campaigns warn before sending from a domain without DKIM or DMARC.
 - **Step 3:** suppressions, the send log, the unsubscribe page, bounce handling (Admin → Email → Bounces) with signed webhooks from each provider, and the soft-bounce limit, log retention and unsubscribe choices as settings under Admin → Settings → Email.
 - **Step 4:** campaigns with templates, tags, scheduling, pausing and the new counts (docs/features/newsletter.md); tracking, the UTM default and the safety stops as settings; saved audiences; the member opt-in, through a kernel hook, `Module::account_choices`, that shows a module's choices on the sign-up form and the profile page; and campaigns written in full MJML, or kept as templates.
+- **Step 5:** `cms:plugin@1.1.0` adds `send-mail`, `list-templates`, `list-audiences` and `defer`, behind the `mail`, `mail-anyone` and `defer` capabilities, with the limits, the approval screen and the `link` and `datetime` screen additions (docs/features/plugins.md#sending-email). The plugins module sends through a kernel hook (`support::template_mail`) that the email and newsletter modules answer, so it depends on neither. The mail record also takes the recipient's `locale`. Plugins built for 1.0.0 keep working.
 - **Step 7:** the account emails are on templates. The kernel's mailer asks the modules for an edited version before it sends, so account email doesn't depend on the `email` module.
 
 ## Decisions

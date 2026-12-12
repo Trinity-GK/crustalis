@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import type { PluginScreen } from '@/shared/types';
 import PluginScreenButton from './PluginScreenButton.vue';
 import PluginScreenForm from './PluginScreenForm.vue';
@@ -49,6 +50,10 @@ defineProps<{ screen: PluginScreen; base: string }>();
             <div v-else-if="section.type === 'actions'" class="flex flex-wrap gap-2">
                 <PluginScreenButton v-for="item in section.items" :key="item.action" :item="item" :base="base" />
             </div>
+            <p v-else-if="section.type === 'link'" class="text-sm">
+                <span v-if="section.text" class="text-muted">{{ section.text }} </span>
+                <Link :href="section.href" class="font-medium text-primary hover:underline">{{ section.label }}</Link>
+            </p>
         </template>
     </div>
 </template>

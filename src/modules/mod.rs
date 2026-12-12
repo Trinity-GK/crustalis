@@ -365,7 +365,35 @@ pub trait Module: Sync {
     fn restyle_mail<'a>(&'a self, _mail: &'a crate::support::core_mail::CoreMail) -> RestyleFuture<'a> {
         Box::pin(async { Ok(None) })
     }
+
+    /// The email templates it offers on the current site, for code that sends by key, such as
+    /// plugins (`support::template_mail`).
+    fn mail_templates(&self) -> TemplatesFuture<'_> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    /// The audiences of people who consented to marketing email it offers on the current site.
+    fn mail_audiences(&self) -> AudiencesFuture<'_> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    /// Sends a template email it can send, and how many emails that queues; `None` leaves it to
+    /// the next module.
+    fn send_template<'a>(&'a self, _mail: &'a crate::support::template_mail::TemplateMail) -> SendFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
 }
+
+/// What [`Module::mail_templates`] returns.
+pub type TemplatesFuture<'a> =
+    std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<crate::support::template_mail::Template>>> + Send + 'a>>;
+
+/// What [`Module::mail_audiences`] returns.
+pub type AudiencesFuture<'a> =
+    std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<crate::support::template_mail::Audience>>> + Send + 'a>>;
+
+/// What [`Module::send_template`] returns.
+pub type SendFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<u64>>> + Send + 'a>>;
 
 /// Something a module offers people about their account ([`Module::account_choices`]).
 #[derive(Debug, Clone, PartialEq, Eq)]

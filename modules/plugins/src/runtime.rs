@@ -1,5 +1,5 @@
-//! Plugin code: a WebAssembly component implementing `cms:plugin@1.0.0` (wit/plugin.wit), run in
-//! Wasmtime. A plugin has no files, network, clock or environment of its own; it only gets the
+//! Plugin code: a WebAssembly component implementing `cms:plugin@1.1.0` (wit/plugin.wit), or 1.0.0
+//! (a 1.x import is matched to the newest 1.x the CMS has), run in Wasmtime. A plugin has no files, network, clock or environment of its own; it only gets the
 //! host functions below, each behind a capability the admin approved. Every call gets a fresh
 //! instance with a fuel budget and a memory cap, so one call can't leak into the next, loop
 //! forever or take the server's memory, and a failing call is logged and treated as no answer.
@@ -29,7 +29,7 @@ wasmtime::component::bindgen!({
     exports: { default: async },
 });
 
-use cms::plugin::host;
+pub use cms::plugin::host;
 pub use cms::plugin::types;
 
 /// What a call may spend. Fuel is roughly one unit per WebAssembly instruction.
@@ -91,17 +91,17 @@ impl std::fmt::Debug for Code {
     }
 }
 
-/// Compiles `plugin.wasm`, refusing anything that isn't a component of `cms:plugin@1.0.0` or
+/// Compiles `plugin.wasm`, refusing anything that isn't a component of `cms:plugin@1.x` or
 /// that imports more than it offers.
 pub fn compile(bytes: &[u8]) -> Result<Code, String> {
     let component =
         Component::new(&ENGINE, bytes).map_err(|_| "plugin.wasm isn't a WebAssembly component.".to_owned())?;
     let pre = LINKER
         .instantiate_pre(&component)
-        .map_err(|error| format!("plugin.wasm doesn't fit the CMS plugin interface (cms:plugin@1.0.0): {error}"))?;
+        .map_err(|error| format!("plugin.wasm doesn't fit the CMS plugin interface (cms:plugin@1.x): {error}"))?;
     PluginPre::new(pre)
         .map(Code)
-        .map_err(|error| format!("plugin.wasm doesn't fit the CMS plugin interface (cms:plugin@1.0.0): {error}"))
+        .map_err(|error| format!("plugin.wasm doesn't fit the CMS plugin interface (cms:plugin@1.x): {error}"))
 }
 
 /// Who a call runs for: the plugin, its approvals and its settings on the current site.
@@ -111,6 +111,8 @@ pub struct Caller {
     pub key: String,
     pub capabilities: Vec<String>,
     pub hosts: Vec<String>,
+    /// The kinds of recipient its email may go to.
+    pub recipients: Vec<String>,
     /// The settings on the current site, as JSON.
     pub settings: Vec<(String, Value)>,
 }
@@ -120,6 +122,8 @@ pub struct Caller {
 /// Only someone acting lets the plugin write content, as them.
 pub enum Who {
     Nobody,
+    /// Anyone on the site: a request to the plugin's routes, or a section under a page.
+    Visitor,
     Viewing(host::User),
     Acting(host::User),
 }
@@ -132,6 +136,8 @@ pub struct State {
     user: Option<host::User>,
     /// Whether that staff member is acting, so the plugin may write as them.
     acting: bool,
+    /// Whether anyone on the site set this call off, so it may not send email or put calls off.
+    visitor: bool,
     /// While a block renders or a check runs, only the host functions that need no I/O answer.
     quick: bool,
     limits: StoreLimits,
@@ -151,6 +157,17 @@ impl State {
             Err(format!("The plugin wasn't given the {capability} capability."))
         }
     }
+
+    /// Like [`State::may`], for sending email and putting calls off, which no visitor may set off.
+    fn may_send(&self, capability: &str) -> Result<(), String> {
+        self.may(capability)?;
+        match self.visitor {
+            true => Err(format!(
+                "{capability} isn't available in the plugin's pages or page sections, which anyone can call."
+            )),
+            false => Ok(()),
+        }
+    }
 }
 
 /// Who's using the plugin, on its admin screens, its card and AI tools.
@@ -163,8 +180,9 @@ pub fn user(user: &cms_kernel::models::User) -> host::User {
 
 impl Code {
     fn store(&self, caller: &Arc<Caller>, budget: Budget, who: Who) -> Option<Store<State>> {
+        let visitor = matches!(who, Who::Visitor);
         let (user, acting) = match who {
-            Who::Nobody => (None, false),
+            Who::Nobody | Who::Visitor => (None, false),
             Who::Viewing(user) => (Some(user), false),
             Who::Acting(user) => (Some(user), true),
         };
@@ -173,6 +191,7 @@ impl Code {
             site: sites::current_id(),
             user,
             acting,
+            visitor,
             quick: budget == Budget::Quick,
             limits: StoreLimitsBuilder::new()
                 .memory_size(MEMORY_BYTES)
@@ -295,7 +314,7 @@ impl Code {
         self.run(
             caller,
             Budget::Request,
-            Who::Nobody,
+            Who::Visitor,
             "request",
             async |plugin, store| plugin.call_handle_request(store, &request).await,
         )
@@ -360,7 +379,7 @@ impl Code {
         self.run(
             caller,
             Budget::Card,
-            Who::Nobody,
+            Who::Visitor,
             "page section",
             async |plugin, store| plugin.call_page_section(store, &page).await,
         )
@@ -574,6 +593,26 @@ impl host::Host for State {
             .map_err(|error| explain(&error))?;
         self.audit(&user, &page, "Created the draft").await;
         Ok(page.id)
+    }
+
+    async fn send_mail(&mut self, mail: host::Mail) -> Result<u64, String> {
+        self.may_send("mail")?;
+        crate::mail::send(&self.caller, self.site, mail).await
+    }
+
+    async fn list_templates(&mut self) -> Result<Vec<(String, String)>, String> {
+        self.may_send("mail")?;
+        crate::mail::templates().await
+    }
+
+    async fn list_audiences(&mut self) -> Result<Vec<(String, String, u32)>, String> {
+        self.may_send("mail")?;
+        crate::mail::audiences().await
+    }
+
+    async fn defer(&mut self, seconds: u32, name: String, data: String) -> Result<(), String> {
+        self.may_send("defer")?;
+        crate::deferred::defer(&self.caller, self.site, seconds, &name, &data).await
     }
 
     async fn update_draft(&mut self, id: u64, draft: host::PageDraft) -> Result<host::Saved, String> {

@@ -157,10 +157,11 @@ a first-party plugin ([plan](plans/email-plugins.md)).
   saved audiences, scheduling, pausing, safety stops, tracking choices, full MJML, and campaigns kept
   as templates; the member opt-in on the sign-up form and profile ([newsletter](features/newsletter.md));
   the account emails on editable templates; events about people for plugins, with person tokens and
-  the `people` capability ([events](features/plugins.md#events-about-people)).
-- **Left:** the `mail` and `defer` host capabilities in `cms:plugin@1.1.0`, with limits, person
-  tokens as recipients and the approval screen; then the `auto-email` plugin, whose rules send a
-  template when something happens, now or later.
+  the `people` capability ([events](features/plugins.md#events-about-people)); `cms:plugin@1.1.0`,
+  where plugins send template email within limits the admin sets and run again later
+  ([sending email](features/plugins.md#sending-email)).
+- **Left:** the `auto-email` plugin, whose rules send a template when something happens, now or
+  later.
 
 **Done when:** an admin installs `auto-email` from a file and sets up "contact form → thank-you now"
 and "post went live → subscribers in its language after 30 minutes", and both arrive once.

@@ -7,4 +7,4 @@ export type PluginScreenSection = { "type": "text", text: string, } | { "type": 
 /**
  * Shown instead of an empty table.
  */
-empty: string | null, } | { "type": "form", action: string, submit: string, fields: Array<PluginScreenField>, } | { "type": "actions", items: Array<PluginScreenAction>, };
+empty: string | null, } | { "type": "form", action: string, submit: string, fields: Array<PluginScreenField>, } | { "type": "actions", items: Array<PluginScreenAction>, } | { "type": "link", label: string, href: string, text: string | null, };

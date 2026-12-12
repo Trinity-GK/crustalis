@@ -10,6 +10,7 @@
 //! Off with `NEWSLETTER_ENABLED=false`, removed with `npm run module:remove newsletter`.
 
 pub mod admin;
+pub mod audiences;
 pub mod delivery;
 pub mod mail;
 pub mod members;
@@ -210,6 +211,17 @@ impl Module for Newsletter {
     /// per site, as `sites` (the first is also the section itself, as before there were several).
     fn settings(&self) -> &'static [Setting] {
         SETTINGS
+    }
+
+    fn mail_audiences(&self) -> cms_kernel::modules::AudiencesFuture<'_> {
+        Box::pin(audiences::offered())
+    }
+
+    fn send_template<'a>(
+        &'a self,
+        mail: &'a cms_kernel::support::template_mail::TemplateMail,
+    ) -> cms_kernel::modules::SendFuture<'a> {
+        Box::pin(audiences::send(mail))
     }
 
     fn account_choices<'a>(&'a self, user: Option<&'a User>) -> ChoicesFuture<'a> {

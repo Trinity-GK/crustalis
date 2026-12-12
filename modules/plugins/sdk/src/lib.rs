@@ -35,7 +35,7 @@ pub mod bindings {
     });
 }
 
-pub use bindings::cms::plugin::host::{HttpRequest, HttpResponse, Page, PageDraft, Saved, Site, User};
+pub use bindings::cms::plugin::host::{HttpRequest, HttpResponse, Mail, Page, PageDraft, Recipient, Saved, Site, User};
 pub use bindings::cms::plugin::types::{AdminAnswer, Draft, Problem, Request, Response, Severity};
 pub use serde_json;
 
@@ -345,6 +345,73 @@ pub mod content {
     }
 }
 
+/// Template email through the site's email module (capability `mail`), to the kinds of recipient
+/// `plugin.json` declares in `"mail": { "to": [...] }`. Not while a block renders or a check runs,
+/// and not in the plugin's own pages or page sections.
+///
+/// ```ignore
+/// use cms_plugin::{mail, Recipient};
+///
+/// // Thank someone who wrote in, with the token from `contact.received`.
+/// mail::send(Recipient::Person(token), "contact-thanks", &json!({ "name": name }))
+///     .locale(&locale)
+///     .once("thanks")
+///     .go()?;
+/// ```
+pub mod mail {
+    use super::{Mail, Recipient, host};
+
+    /// A template email to send: [`send`], then [`Outgoing::go`].
+    #[must_use = "nothing is sent until you call .go()"]
+    pub struct Outgoing(Mail);
+
+    /// An email of the template `key` to `to`, with `data` for its variables.
+    pub fn send(to: Recipient, key: &str, data: &serde_json::Value) -> Outgoing {
+        Outgoing(Mail {
+            to,
+            template: key.to_owned(),
+            data: data.to_string(),
+            locale: None,
+            once: None,
+        })
+    }
+
+    impl Outgoing {
+        /// The recipient's language, such as an event's `locale`.
+        pub fn locale(mut self, locale: &str) -> Self {
+            self.0.locale = Some(locale.to_owned());
+            self
+        }
+
+        /// Sends with the same key reach each recipient once within 30 days.
+        pub fn once(mut self, key: &str) -> Self {
+            self.0.once = Some(key.to_owned());
+            self
+        }
+
+        /// Queues it, and returns the send's id.
+        pub fn go(self) -> Result<u64, String> {
+            host::send_mail(&self.0)
+        }
+    }
+
+    /// The site's email templates, as key and name.
+    pub fn templates() -> Result<Vec<(String, String)>, String> {
+        host::list_templates()
+    }
+
+    /// The audiences marketing templates may go to, as key, label and size.
+    pub fn audiences() -> Result<Vec<(String, String, u32)>, String> {
+        host::list_audiences()
+    }
+}
+
+/// Calls the plugin's `on_event` again in `seconds` (at most 30 days) as `later.<name>`, with `data`
+/// (capability `defer`). Not in the plugin's own pages or page sections.
+pub fn defer(seconds: u32, name: &str, data: &serde_json::Value) -> Result<(), String> {
+    host::defer(seconds, name, &data.to_string())
+}
+
 /// An HTTPS request to one of the hosts `plugin.json` declares (capability `http`).
 pub fn fetch(request: &HttpRequest) -> Result<HttpResponse, String> {
     host::fetch(request)
@@ -454,6 +521,13 @@ pub mod ui {
             self
         }
 
+        /// A link to another admin page, such as `/admin/email/templates`, with `text` before it.
+        pub fn link(mut self, text: &str, label: &str, href: &str) -> Self {
+            self.sections
+                .push(json!({ "type": "link", "text": text, "label": label, "href": href }));
+            self
+        }
+
         /// A row of buttons.
         pub fn buttons(mut self, buttons: Vec<Button>) -> Self {
             let items: Vec<Value> = buttons.into_iter().map(|button| Value::Object(button.0)).collect();
@@ -502,6 +576,11 @@ pub mod ui {
         /// A date, sent as `YYYY-MM-DD`.
         pub fn date(key: &str, label: &str) -> Self {
             Self::new("date", key, label)
+        }
+
+        /// A date and time, sent as `YYYY-MM-DDTHH:MM`.
+        pub fn datetime(key: &str, label: &str) -> Self {
+            Self::new("datetime", key, label)
         }
 
         /// One of `options`, each a value and its label.

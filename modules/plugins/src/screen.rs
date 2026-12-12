@@ -42,6 +42,14 @@ pub enum Section {
     },
     /// Buttons: each posts to its `action`, or opens it with `"method": "get"`.
     Actions { items: Vec<Action> },
+    /// A link to another admin page, such as a template in the email module: `href` is a path
+    /// under `/admin/`.
+    Link {
+        label: String,
+        href: String,
+        #[serde(default)]
+        text: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -58,7 +66,8 @@ pub struct Stat {
 pub struct Field {
     pub key: String,
     pub label: String,
-    /// `text`, `long_text`, `number`, `toggle`, `choice` or `date`.
+    /// `text`, `long_text`, `number`, `toggle`, `choice`, `date` or `datetime` (`2027-03-01T09:30`,
+    /// in the site's time).
     pub kind: String,
     #[serde(default)]
     #[ts(type = "string | number | boolean | null")]
@@ -97,7 +106,7 @@ pub struct Action {
     pub color: Option<String>,
 }
 
-const KINDS: &[&str] = &["text", "long_text", "number", "toggle", "choice", "date"];
+const KINDS: &[&str] = &["text", "long_text", "number", "toggle", "choice", "date", "datetime"];
 
 /// Reads what a plugin sent, refusing anything that isn't a screen the admin can draw. Cards
 /// (`form: false`) can't hold forms.
@@ -160,6 +169,23 @@ fn check(screen: &Screen, form: bool) -> Result<(), String> {
                             KINDS.join(", ")
                         ));
                     }
+                }
+            }
+            Section::Link { label, href, text } => {
+                let (route, query) = href.split_once('?').unwrap_or((href, ""));
+                let inside = route.starts_with("/admin/")
+                    && !route.contains("//")
+                    && !route.contains("..")
+                    && route
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '_'))
+                    && query
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '=' | '&' | '-' | '_' | '.' | '%'));
+                if !short(label) || href.len() > 300 || !inside || text.as_deref().is_some_and(|text| !short(text)) {
+                    return Err(format!(
+                        "Link \"{label}\" needs a label and a path under /admin/, such as /admin/email/templates."
+                    ));
                 }
             }
             Section::Actions { items } => {
@@ -227,6 +253,23 @@ mod tests {
 
         assert!(read(r#"{"title":"x","sections":[{"type":"script","src":"a.js"}]}"#, true).is_err());
         assert!(read(r#"{"title":"x","html":"<b>"}"#, true).is_err());
+        assert!(
+            read(
+                r#"{"title":"x","sections":[{"type":"link","label":"Templates","href":"/admin/email/templates"}]}"#,
+                false
+            )
+            .is_ok()
+        );
+        for href in [
+            "https://evil.example",
+            "/admin//evil",
+            "/pages/a",
+            "/admin/../logout",
+            "javascript:alert(1)",
+        ] {
+            let json = format!(r#"{{"title":"x","sections":[{{"type":"link","label":"Go","href":"{href}"}}]}}"#);
+            assert!(read(&json, false).is_err(), "{href}");
+        }
         assert!(read(r#"{"title":"x","sections":[{"type":"actions","items":[{"label":"Go","action":"https://evil.example"}]}]}"#, true).is_err());
         assert!(
             read(

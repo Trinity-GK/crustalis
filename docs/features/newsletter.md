@@ -130,6 +130,8 @@ Scheduled campaigns are started by `newsletter:send-scheduled`, every minute. Ca
 
 The module implements `personal_data` and `forget`. A person's subscription and its tags are in their data export and are deleted with their account, matched by their confirmed email address ([Your data](your-data.md)). Their campaign emails, and opens and clicks kept per person, are in the email module's part.
 
+**Audiences for other code.** `audiences.rs` offers the subscribers to code that sends by template key, such as [plugins](plugins.md#sending-email), through `Module::mail_audiences` and `send_template`: `newsletter` (every confirmed subscriber), `newsletter:<locale>`, and each saved audience as `newsletter:audience:<id>`. A send to one is queued as `SendToAudience` batches at `NEWSLETTER_PER_MINUTE`, each subscriber in their language with their own unsubscribe link.
+
 **Members.** `members.rs` implements `Module::account_choices` and `set_account_choice`. The `confirm_on_verification` listener confirms a pending `account` subscription when the kernel's `EmailVerified` event arrives.
 
 ## Limits and gotchas

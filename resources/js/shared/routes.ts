@@ -277,6 +277,7 @@ export const routes = {
     'password_resets.store': { methods: ['POST'], uri: '/reset-password' },
     'password.edit': { methods: ['GET'], uri: '/settings/password' },
     'password.update': { methods: ['PUT'], uri: '/settings/password' },
+    'plugins.admin.plugin_mail_limits.update': { methods: ['PUT'], uri: '/admin/plugins/{plugin}/mail-limits' },
     'plugins.admin.plugin_screens.index': { methods: ['GET'], uri: '/admin/plugins/{plugin}/screens' },
     'plugins.admin.plugin_screens.show': { methods: ['GET'], uri: '/admin/plugins/{plugin}/screens/{*path}' },
     'plugins.admin.plugin_screens.store': { methods: ['POST'], uri: '/admin/plugins/{plugin}/screens/{*path}' },

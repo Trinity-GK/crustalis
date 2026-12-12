@@ -194,6 +194,8 @@ MJML is compiled by `compiler::compile`, with the installation's compiler: [`mrm
 
 Account emails reach the module through the kernel's mailer, not through `sending::send`. Each of the kernel's account emails (`src/mail.rs`) carries its key and wording in a private header (`cms_kernel::support::core_mail`). The `cms` mailer reads it, asks the switched-on modules through `Module::restyle_mail`, sends the first answer or the built-in email, and removes the header before any provider sees it. So the kernel sends account email the same way with or without this module.
 
+Code that doesn't depend on this module, such as plugins, sends by template key through the kernel's `support::template_mail`: the module answers `Module::mail_templates` (every template but the account emails) and `Module::send_template` for an address, through `sending::send` ([template_mail.rs](../../modules/email/src/template_mail.rs)). See [plugins](plugins.md#sending-email).
+
 Code: [modules/email/src/sending.rs](../../modules/email/src/sending.rs), [account_mail.rs](../../modules/email/src/account_mail.rs), [tracking.rs](../../modules/email/src/tracking.rs), [mjml.rs](../../modules/email/src/mjml.rs), [compiler.rs](../../modules/email/src/compiler.rs), [style.rs](../../modules/email/src/style.rs), [starters.rs](../../modules/email/src/starters.rs), [unsubscribe.rs](../../modules/email/src/unsubscribe.rs), [bounces.rs](../../modules/email/src/bounces.rs) (webhooks), [mailbox.rs](../../modules/email/src/mailbox.rs) (the bounce mailbox), [admin/](../../modules/email/src/admin).
 
 ## Limits

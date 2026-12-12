@@ -17,6 +17,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
   - `web_middleware`, `dashboard`, `editor_panel`, `page_section`;
   - `personal_data`, `forget`, `reclaim`, `account_choices`, `set_account_choice`;
   - `share_image`, `restyle_mail` (see [Email templates](features/email.md#account-emails));
+  - `mail_templates`, `mail_audiences`, `send_template` (template email by key, for code that doesn't know which module sends it, such as plugins: `support::template_mail`);
   - `csp`, `csp_reports`, `head`;
   - `permissions`, `settings`, `page_fields`, `blocks`;
   - `checks`, `content_checks`, `tools`, `serves_home`;

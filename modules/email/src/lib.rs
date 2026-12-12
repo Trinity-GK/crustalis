@@ -22,6 +22,7 @@ pub mod models;
 pub mod sending;
 pub mod starters;
 pub mod style;
+pub mod template_mail;
 pub mod tools;
 pub mod tracking;
 pub mod unsubscribe;
@@ -339,6 +340,17 @@ impl Module for Email {
         mail: &'a cms_kernel::support::core_mail::CoreMail,
     ) -> cms_kernel::modules::RestyleFuture<'a> {
         Box::pin(account_mail::restyle(mail))
+    }
+
+    fn mail_templates(&self) -> cms_kernel::modules::TemplatesFuture<'_> {
+        Box::pin(template_mail::templates())
+    }
+
+    fn send_template<'a>(
+        &'a self,
+        mail: &'a cms_kernel::support::template_mail::TemplateMail,
+    ) -> cms_kernel::modules::SendFuture<'a> {
+        Box::pin(template_mail::send(mail))
     }
 
     /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.

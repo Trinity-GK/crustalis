@@ -42,6 +42,10 @@
         "A plugin can add at most 10 admin screens.": "プラグインが追加できる管理画面は 10 個までです。",
         "The dashboard card's permission doesn't exist.": "ダッシュボードカードの権限が存在しません。",
         "Hearing page and campaign events needs the content capability.": "ページやキャンペーンのイベントを受け取るには content の権限が必要です。",
-        "Hearing events about people needs the people capability.": "人に関するイベントを受け取るには people の権限が必要です。"
+        "Hearing events about people needs the people capability.": "人に関するイベントを受け取るには people の権限が必要です。",
+        "Email limits saved.": "メールの上限を保存しました。",
+        "The mail capability needs \"mail\": { \"to\": [...] }, the recipients it may email, and recipients need the mail capability.": "mail の権限には、送信先を指定する \"mail\": { \"to\": [...] } が必要です。送信先の指定には mail の権限が必要です。",
+        "Emailing any address needs both the mail-anyone capability and \"address\" among the recipients.": "任意のアドレスへの送信には、mail-anyone の権限と送信先の \"address\" の両方が必要です。",
+        "Let the plugin :name send :hour emails an hour and :day a day": "プラグイン :name のメール上限を 1 時間 :hour 通、1 日 :day 通にしました"
     }
 }

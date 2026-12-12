@@ -36,6 +36,11 @@ pub struct PluginSite {
     pub enabled: bool,
     /// The saved settings, a JSON object of stored values by key.
     pub settings: Option<String>,
+    /// Emails it may send here an hour and a day; `None` for the defaults.
+    #[default]
+    pub mail_per_hour: Option<i32>,
+    #[default]
+    pub mail_per_day: Option<i32>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -82,6 +87,38 @@ pub struct PersonToken {
     #[default]
     pub address_hash: String,
     pub expires_at: Timestamp,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// An email a plugin sent, or tried to: the limits are counted from these.
+#[model(table = "plugin_mails")]
+pub struct PluginMail {
+    pub id: u64,
+    pub plugin_id: u64,
+    pub site_id: u64,
+    pub template: String,
+    /// A hash of the address, or `audience:<key>`.
+    pub recipient: String,
+    /// How many emails it counts as: an audience's size.
+    pub count: i32,
+    pub once_key: Option<String>,
+    /// `sent` or `refused`.
+    pub status: String,
+    pub error: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// An `on-event` call a plugin asked for later (`defer`), as `later.<name>`.
+#[model(table = "plugin_deferred")]
+pub struct Deferred {
+    pub id: u64,
+    pub plugin_id: u64,
+    pub site_id: u64,
+    pub name: String,
+    pub data: String,
+    pub due_at: Timestamp,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
