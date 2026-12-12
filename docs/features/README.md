@@ -13,7 +13,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Approvals and checks](approvals.md) | Changes waiting for a publisher, and the Checks panel |
 | [Translations](translations.md) | A page in each of the site's languages |
 | [Trash](trash.md) | Deleting, restoring and purging pages |
-| [Markdown and blocks](markdown-and-blocks.md) | What a body may contain, and the hero, call to action and gallery blocks |
+| [Markdown and blocks](markdown-and-blocks.md) | The visual and Markdown editors, what a body may contain, and the hero, call to action and gallery blocks |
 | [Content types and fields](content-types.md) | Posts and other types, their fields, and module page fields |
 | [Page locks](page-locks.md) | Who is editing, taking over, and saves that would overwrite someone |
 | [Showcase mode](showcase.md) | A demo on made-up data where people can sign in and nothing is saved |
@@ -76,7 +76,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Broken links](link-checker.md) | Links in published pages that lead nowhere |
 | [AI assistants (MCP)](mcp.md) | AI assistants (MCP clients) working as you |
 | [Newsletter](newsletter.md) | Double opt-in sign-up and campaigns |
-| [Plugins](plugins.md) | Signed packages admins install and switch on per site: settings, permissions, blocks, links |
+| [Plugins](plugins.md) | Signed packages admins install and switch on per site: settings, permissions, blocks, links and sandboxed code |
 | [Preview links](previews.md) | Sharing a draft with someone without an account |
 | [Redirects and the 404 log](redirects.md) | Hand-made redirects, and the addresses that weren't found |
 | [Installable web app](web-app.md) | Manifest, icons and an offline page |

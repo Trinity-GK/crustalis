@@ -13,6 +13,7 @@ None. Events and listeners are code. A broadcast event (see below) needs the rea
 | Event | When |
 | --- | --- |
 | `Registered`, `Login`, `Logout`, `Failed`, `Lockout` | Accounts and sign-in (`Login` carries the method: password, 2FA, email link, linked account, passkey) |
+| `EmailVerified { user_id }` | A user confirmed their email address with the link they were sent |
 | `PasswordChanged { user_id }` | A password changed in any way: by the user, a reset link or an admin |
 | `PasswordUpdated`, `PasswordReset`, `PasswordResetLinkSent`, `PasswordConfirmed` | The individual password actions, for the audit log |
 | `OtherDeviceLogout`, `SessionRevoked` | Signing out other devices |
@@ -21,6 +22,7 @@ None. Events and listeners are code. A broadcast event (see below) needs the rea
 | `PageSaved { page_id, by, proposed }` | Someone saved, or proposed a change to, a page. Broadcast to its editors |
 | `PageLockTaken { page_id, from, by }` | Someone took over a page's editor ([Page locks](page-locks.md)) |
 | `PageWentLive { page }` | A scheduled page or entry's time came. Sent once per page by `pages:publish-scheduled` |
+| `Announced { site_id, name, data, people }` | Something happened that [plugins](plugins.md#events) may hear, such as `contact.received`. Code sends it with `events::announce`; the plugins module turns it into calls to the plugins that listen for `name` |
 
 Model events come from the framework for every model: `Created<Page>`, `Updated<Page>`, `Deleted<Page>`, and the same for `PageTranslation`, `PageChange` and the rest. Editing or publishing by hand fires `Updated<Page>`; only scheduled pages fire `PageWentLive`.
 
@@ -124,7 +126,7 @@ Use `broadcast::fake()` to assert broadcasts and `queue::fake()` to assert jobs 
 ## Limits and gotchas
 
 - A module's listeners stay registered while the module is switched off with its `*_ENABLED` setting. Check for yourself, as the webhooks module does (`if !crate::enabled() { return; }`).
-- Model events fire for every site's rows. Scheduled tasks and console commands run on the default site ([Multi-site](multi-site.md)).
+- Model events fire for every site's rows. Console commands run on the default site unless they choose one, but the core's scheduled tasks loop over every site: `cms:prune` and `pages:publish-scheduled` enter each site in turn, so `PageWentLive` fires with the page's own site current ([Multi-site](multi-site.md)).
 - `PageWentLive` is only sent by the scheduler. Without a running scheduler (`schedule:work`), scheduled pages still go live for visitors, but listeners never hear of it.
 - Broadcasts that update an open screen should be `immediately`; queued ones wait for the worker's next poll.
 - The account and content events are part of the stable module API; the others may change in a minor release ([The module API](../module-api.md#stable)).

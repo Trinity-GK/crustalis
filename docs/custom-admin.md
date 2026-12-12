@@ -45,7 +45,7 @@ in, staff land on `/admin`.
   module), permissions and roles, module settings and page fields, content types and globals,
   scheduled jobs, events and webhooks.
 
-The admin role is still a separate service (`CMS_ROLE=admin`). Your admin runs there, and the public
+The admin role is still a separate service (`APP_ROLE=admin`). Your admin runs there, and the public
 container still has no admin routes.
 
 ## Reaching the CMS from your admin

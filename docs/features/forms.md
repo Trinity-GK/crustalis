@@ -34,6 +34,8 @@ Permission: `forms.manage`. Remove the module with `npm run module:remove forms`
 
 ## For developers
 
+Plugins hear `form.submitted` ([plugin events](plugins.md#events)); events that name a person need the plugin's `people` capability and give it a token instead of the address.
+
 The block, in a page body:
 
 ````markdown

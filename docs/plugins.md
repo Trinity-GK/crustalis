@@ -1,6 +1,6 @@
 # Plugins installed at runtime (design)
 
-Status: phase 1, declarative plugins, is built in the `plugins` module ([guide](features/plugins.md)). Phase 2, WebAssembly plugins, is built: the interface, the runtime, blocks, checks, routes, AI tools, schedules, records, reading and writing content, HTTP, admin screens and overview cards as JSON, page events, page sections and fields, and a template (`npm run make:plugin`) ([guide](features/plugins.md#plugins-with-code)). Editor panels and a plugin registry are not built yet. [Modules](modules.md) stay the way to extend the CMS with compiled Rust and Vue; this page designs a second, sandboxed tier that admins install from Admin → Plugins without a rebuild, the way WordPress plugins are installed.
+Status: phase 1, declarative plugins, is built in the `plugins` module ([guide](features/plugins.md)). Phase 2, WebAssembly plugins, is built: the interface, the runtime, blocks, checks, routes, AI tools, schedules, records, reading and writing content, HTTP, admin screens and overview cards as JSON, page events, page sections and fields, and a template (`npm run make:plugin`) ([guide](features/plugins.md#plugins-with-code)). `cms:plugin@1.1.0` (1.8) adds events about people (as person tokens), template email through the email module, and calls put off until later (`defer`). Editor panels and a plugin registry are not built yet. [Modules](modules.md) stay the way to extend the CMS with compiled Rust and Vue; this page designs a second, sandboxed tier that admins install from Admin → System → Plugins without a rebuild, the way WordPress plugins are installed.
 
 ## Why not WordPress's way
 
@@ -22,7 +22,7 @@ What other systems do instead, and what we take from each:
 **A plugin is a signed package with a manifest, optionally a WebAssembly component, and UI described as data.** A `plugins` module (compiled in like any other) is the bridge: it loads packages, runs them in Wasmtime and plugs them into the same hooks modules use.
 
 ```
-plugin.json        id, name, version, cms: ">=1.6, <2", api: "cms:plugin@1.0.0",
+plugin.json        id, name, version, cms: ">=1.6, <2", code,
                    capabilities, settings, permissions, page_fields, blocks, nav, csp,
                    routes, schedules, tools
 plugin.wasm        optional; without it the plugin is declarative only
@@ -56,7 +56,7 @@ What a plugin can export, mapped to the module hooks:
 | `dashboard-card`, `editor-panel` → JSON UI | `dashboard`, `editor_panel` |
 | `call-tool(name, args)` | MCP `tools` |
 
-What the host offers, each behind a capability the admin approves: read content, write content (through the same editing path as the admin, so revisions, approvals, locks and the audit log apply, recorded as "via plugin X"), publish, read media, read its settings, its own key-value store and records, outbound HTTP to declared hosts only (through the SSRF guard), send mail with the core templates, send notices, translate, log.
+What the host offers, each behind a capability the admin approves: read content, write content (through the same editing path as the admin, so revisions, approvals, locks and the audit log apply, recorded as "via plugin X"), publish, read media, read its settings, its own key-value store and records, outbound HTTP to declared hosts only (through the SSRF guard), send template email through the email module, send notices, translate, log.
 
 Plugins get no SQL and no migrations. They store data as records: JSON rows per plugin, collection, site and, optionally, user. Because the bridge owns that table, it answers the data export (`personal_data`) and account deletion (`forget`) for every plugin without trusting plugin code.
 
@@ -68,7 +68,7 @@ Plugins get no SQL and no migrations. They store data as records: JSON rows per 
 
 ### 4. Installing, signing and many servers
 
-- **Install:** Admin → Plugins → upload a `.cmsplugin` file or pick one from a signed index. The admin sees what it asks for (capabilities, hosts, public routes) and approves. An update that asks for more asks again.
+- **Install:** Admin → System → Plugins → upload a `.cmsplugin` file or pick one from a signed index. The admin sees what it asks for (capabilities, hosts, public routes) and approves. An update that asks for more asks again.
 - **Signing:** every file's SHA-256 is in a signed manifest (Sigstore or minisign). Unsigned packages are refused unless `PLUGINS_ALLOW_UNSIGNED=true` for local development. A signature proves who published it, not that it's safe: the capability review is the real control.
 - **Many servers:** the package goes to the private bucket, and a `plugins` row records its hash, signature, approved capabilities and per-site state. A version key in the shared cache tells every site, admin and worker process to download, verify, compile (cached on disk by hash) and swap its plugin list. A kill switch disables a plugin everywhere at once.
 - **Versions:** the host keeps implementing older WIT worlds (`@1.0.0`, `@1.1.0`, …), so a plugin built for 1.0 keeps working. Breaking changes wait for CMS 2.0, as for modules.
@@ -95,6 +95,7 @@ Raw SQL and migrations, `<head>` tags, taking over the home page, arbitrary top-
 
 ## Phases
 
-1. **1.6, declarative plugins:** *done*, except page fields, which moved to 1.7 and are done there. The manifest, Admin → Plugins (upload, review, switch on per site, settings, remove), settings, permissions, template blocks, sidebar links, translations, CSP origins, ed25519-signed packages, `plugins:keygen` and `plugins:pack`, and every process reloading within seconds. Packages are stored in the database rather than the bucket, and the kernel gained hooks that answer while running (`permissions_now`, `block_now`, `translations_now`, `translate_now`) instead of the dynamic registries sketched above.
+1. **1.6, declarative plugins:** *done*, except page fields, which moved to 1.7 and are done there. The manifest, Admin → System → Plugins (upload, review, switch on per site, settings, remove), settings, permissions, template blocks, sidebar links, translations, CSP origins, ed25519-signed packages, `plugins:keygen` and `plugins:pack`, and every process reloading within seconds. Packages are stored in the database rather than the bucket, and the kernel gained hooks that answer while running (`permissions_now`, `block_now`, `translations_now`, `translate_now`) instead of the dynamic registries sketched above.
 2. **1.7, WebAssembly plugins:** `cms:plugin@1.0.0`, the Rust SDK and a template repository, the exports and host functions above, JSON UI, records with automatic data export and deletion. *Built so far:* the interface, the SDK and an example, `render-block`, `content-checks`, `handle-request` (under `/plugins/{id}/` only), `call-tool`, `on-schedule`, `admin-screen`, `dashboard-card`, `on-event`, `page-section`, page fields, and the host's log, site, time, settings, records (site-wide, and about a person with automatic data export and deletion), content reads and HTTP. Code is stored in the database next to the package rather than a bucket, compiled once per package, and run in a fresh instance per call with fuel (not epochs) as the budget, so blocks rendered inside synchronous Markdown can be run to completion without a runtime.
-3. **Later:** remote plugins, JavaScript authoring, trusted UI, content types from plugins (after content modelling), a hosted registry that builds plugins from source.
+3. **1.8, `cms:plugin@1.1.0`:** *done.* Events about people (`form.submitted`, `contact.received`, `comment.created`, `newsletter.confirmed` and others) with person tokens instead of addresses, template email through the email module (`mail`, `mail-anyone`) within per-site limits, and `defer` for calls up to 30 days later. Plugins built for 1.0.0 keep working.
+4. **Later:** remote plugins, JavaScript authoring, trusted UI, content types from plugins (after content modelling), a hosted registry that builds plugins from source.

@@ -47,7 +47,7 @@ What this base offers compared with [Nuxt](https://nuxt.com) (the frontend side)
 | Tasks (`cargo loco task`) | Console commands (`src/console`) | ✅ |
 | Workers (background jobs) | Queue on database or Redis, failed-job admin | ✅ |
 | Scheduler | `SCHEDULE_*` cron settings, one runner per task | ✅ |
-| Mailers with templates | Framework mail, localized password reset | ✅ |
+| Mailers with templates | Framework mail, plus the email module: MJML templates in the site's style with versions, a sending log, bounces and suppressions, and restyled account emails | ✅ |
 | Storage (local / S3, mirror) | Local or any S3-compatible disk for media and backups | ✅ |
 | Cache | Database, Redis or memory | ✅ |
 | Auth: sessions, JWT/API keys, verify, reset, magic link | Sessions, 2FA, passkeys, personal API tokens, verification, reset, email sign-in links | ✅ |
@@ -61,6 +61,6 @@ What this base offers compared with [Nuxt](https://nuxt.com) (the frontend side)
 | Health / ping | `/up`, `/health` with token | ✅ |
 | Deployment generators | Dockerfile, Compose, platform guide | ✅ |
 | Channels (WebSockets) | Reverb | ✅ |
-| Multi-tenancy | | ⬜ not planned |
+| Multi-tenancy | Several sites on one database, each by host name with its own content ([multi-site](multi-site.md)); a database per tenant isn't planned | 🟡 |
 
 See [roadmap.md](roadmap.md) for the ⬜ and 🟡 items.

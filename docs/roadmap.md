@@ -23,7 +23,7 @@ Japanese translations for every new string.
 
 ## 1.1: notifications and faster images
 
-Everything under **Unreleased** in the [CHANGELOG](../CHANGELOG.md). In short:
+Released in `v1.1.0` ([CHANGELOG](../CHANGELOG.md)). In short:
 
 - **Notifications:** a live bell in the admin, email, and each person's choices per kind
   ([Notifications](notifications.md)), with the `notices` module hooks.

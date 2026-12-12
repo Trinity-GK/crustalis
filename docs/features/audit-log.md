@@ -66,7 +66,7 @@ cargo run -- cms:prune
 
 ## Limits and gotchas
 
-- The log isn't per site yet on a [multi-site](multi-site.md) installation.
+- On a [multi-site](multi-site.md) installation each entry belongs to the site it was made on (`audit_logs.site_id`). The admin shows the log of the site being worked on, so switch sites to see another's.
 - Failed sign-ins record the email that was tried, even when no account has it.
 - Entries name the actor by id. When a user is deleted, their entries stay without naming them.
 - The page filters by kind and person only; there is no date range or free-text search.

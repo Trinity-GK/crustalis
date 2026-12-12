@@ -1,7 +1,7 @@
 # Business rules
 
 Each rule has an ID. The test that enforces it is named after the ID (`page_3_…`, `two_fa_4_…`), so
-`grep -rn "page_3" tests/` finds the proof. Rules marked *(design)* describe how the code is built and are
+`grep -rn "page_3" tests/ modules/ src/` finds the proof (a module's tests are in `modules/<name>/tests/`, a few unit tests sit beside their code in `src/`). Rules marked *(design)* describe how the code is built and are
 checked in review instead of by a test; every other rule without a test is a bug in this document.
 
 Run them all with `cargo test` (on Windows, `cargo test --target-dir target/test` while `npm run dev` is running).
@@ -38,7 +38,7 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **AUTH-5** Emails are stored lower-case, and an email can belong to only one account.
 - **AUTH-6** Changing your email, name or password requires your current password.
 - **AUTH-7** Changing a password signs out every other session of that user.
-- **AUTH-8** A suspended user can't log in, and any session they already have ends on their next request.
+- **AUTH-8** A suspended user can't log in, and any session they already have ends on their next request. A password reset link used on an account whose address was never confirmed takes it back for the address's owner first (as SOCIAL-3 describes).
 - **AUTH-9** With `REGISTRATION_ENABLED=false`, `/register` returns `404`. Admins can still create users.
 - **AUTH-10** The forgot-password response is identical whether or not the email exists.
 - **AUTH-11** With `REQUIRE_EMAIL_VERIFICATION` on (the default), a new account gets a signed link (valid 60 minutes, for that account and address only) and confirms it before the dashboard, API tokens or the admin panel; until then those redirect to `/verify-email` (JSON requests get `403`). Profile and password settings stay open, so a mistyped address can be fixed.
@@ -106,13 +106,12 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **PAGE-13** Someone with `pages.publish` approves waiting changes, which puts them live and keeps the replaced version as a revision, or rejects them; the author can withdraw their own. Approval re-checks the slug, and a slug taken in the meantime leaves the changes waiting. Saving again replaces waiting changes under a new id, so an approval only ever publishes the version the publisher looked at: approving an older one gets `404`. Publishers see the queue on the overview, and pages with waiting changes are marked in the page list.
 - **PAGE-14** What the public site builds from content (the home page list, a live page's rendered body and language links, the sitemap) is cached, and any change to a page or translation (edit, publish, unpublish, trash, translate, approve) shows on the next request. Staff previews of drafts are never cached.
 - **SVC-7** Visitors can choose system, light or dark; the choice is remembered per browser and applied before the page paints, by a script that carries the CSP nonce.
-- **SEO-2** Public pages carry a description, canonical URL and Open Graph/Twitter tags in the server-rendered HTML; drafts, account and sign-in pages are marked `noindex`. The document language matches the page's language.
 - **SEO-3** Search engines get structured data (JSON-LD): the home page describes the site (`WebSite`, `Organization`), each live page an `Article` (headline, description, dates, publisher) with its breadcrumb trail. Drafts previewed by staff get none.
 - **MEDIA-4** Images from the media library used in a page get a `srcset` of their thumbnail and large versions, their dimensions and lazy loading; other images get lazy loading.
 - **IMAGE-1** `/img/{media}/w{width}.{avif|webp|ext}` makes a copy at one of the fixed widths, never upscaled, as one of the formats `IMAGE_FORMATS` offers (WebP by default) or the image's own format; any other width or format is a `404`.
 - **IMAGE-2** Copies are made on the first request, kept on the media disk, and served as `immutable`.
 - **IMAGE-3** `IMAGE_PROVIDER` hands resizing to an image service a module adds: imgproxy (signed with `IMGPROXY_KEY`/`IMGPROXY_SALT`), Cloudflare, imgix (signed with `IMGIX_TOKEN`) or Bunny Optimizer, from the image_providers module. URLs are built on the server, and the provider's origin joins the CSP. If a signed provider has no key, or the provider is unknown (or its module isn't installed), images are resized locally and a startup warning names the missing setting.
-- **PAGE-15** The page editor previews Markdown exactly as the site renders it and can insert images from the media library; both are open to anyone who can write pages, and closed to everyone else.
+- **PAGE-15** The page editor previews Markdown exactly as the site renders it, can insert images from the media library, and lists the blocks the visual editor offers, each with its form (`/admin/block-types`). All three are open to anyone who can write pages, and closed to everyone else.
 - **PAGE-16** A publisher can schedule a page by giving it a publish time in the future. Until then it's hidden from visitors exactly like a draft (404, not in lists, menus, search, feeds or the sitemap) while staff can preview it; at that time it goes live by itself, and the site's caches refresh within a minute (`pages:publish-scheduled`, `SCHEDULE_PUBLISH`). Moving a live page's publish time to later takes it offline until then.
 - **PAGE-18** Anyone who can create pages can duplicate one that isn't in the trash: the copy is a draft with the same text, parent, tags and translations, titled "… (copy)", with the first free slug (`about-copy`, `about-copy-2`…) in each language. It opens in the editor and is in the audit log.
 - **PAGE-17** A page can sit under another page (8 levels at most); its address is its parents' slugs and its own (`/pages/about/team`), and translations use the parents' translated slugs where they exist. A page can't be put under itself or a page below it. Renaming or moving a page moves everything below it, and any earlier path redirects (`301`) to the current one. Live parents appear as a breadcrumb trail, on the page and in its structured data; a parent that isn't live is left out.
@@ -134,7 +133,6 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **MEDIA-1** Image uploads must decode as a JPEG, PNG, GIF or WebP no larger than 10 MB, 12,000 px a side and 40 megapixels in total (checked before decoding). They are re-encoded, which strips metadata such as GPS, and a 400 px thumbnail and 1,600 px large version are made. Anything else is refused.
 - **MEDIA-5** The media library also takes documents: PDF, DOCX, XLSX, PPTX, ODT, ODS, CSV, TXT and ZIP, up to 10 MB. The content must match the extension (PDFs start with `%PDF-`, office files are ZIP archives, CSV and text are UTF-8 without control characters); HTML, SVG and anything else are refused. They're stored once under a URL-safe version of their name.
 - **SET-1** Site name, tagline, contact email and footer text are edited in `/admin/settings` and take effect on the next request, with no deploy.
-- **SEO-1** `/sitemap.xml` lists the home page and published pages only, never drafts or trashed pages. `robots.txt` points to it.
 
 ## Audit log
 
@@ -164,6 +162,8 @@ These come from the `csp_reports` module; without it (or with `CSP_REPORTS_ENABL
 - **HTTP-1** Client IPs (audit log, per-IP rate limits) come from `X-Forwarded-For` only when the request arrives from a proxy listed in `TRUSTED_PROXIES`.
 - **HEALTH-1** `/health` returns `404` unless `HEALTH_TOKEN` is set and sent as a bearer token.
 - **HEALTH-2** With the token, it reports the database, cache, queue and media storage, and returns `503` if any check fails.
+## API tokens
+
 The API comes from the `api` module; it revokes tokens by listening for the core's `PasswordChanged` event.
 
 - **API-1** Users can create personal API tokens on the site. A token is shown once and stored only as a SHA-256 hash; it can be revoked and can expire. Requests to `/api` authenticate with `Authorization: Bearer cms_…`.
@@ -213,6 +213,120 @@ These come from the `contact` module; the forms module requires it.
 - **CONTACT-1** Anyone can send a message from `/contact` (name, email, 10 to 5,000 characters). It's kept for the admin inbox and, when Settings has a contact email, emailed there with the sender as the reply-to address. Five messages a minute per visitor.
 - **CONTACT-2** Submissions with the hidden field filled in, or sent within two seconds of the form appearing, are refused, as are invalid fields; nothing is kept.
 - **CONTACT-3** Only roles with `contact.read` (admins, and any role given it) can read and delete messages at `/admin/messages`; opening a message marks it read.
+
+## Forms
+
+These come from the `forms` module ([guide](features/forms.md)), which sends its submissions to the contact module's inbox; without it (or with `FORMS_ENABLED=false`) `/forms/…` and Admin → Forms are a `404`.
+
+- **FORMS-1** Staff with `forms.manage` create, edit and delete forms, and each change is in the audit log. Field keys are made from their labels, choice options are trimmed and empty ones dropped, and notification addresses are stored lower-case.
+- **FORMS-2** A form needs a slug unused on its site and at least one field. Each field needs a label and a known kind (text, long text, email, number, choice, checkbox), a choice needs options, and notification addresses must be valid.
+- **FORMS-3** Only staff with `forms.manage` (admins, and any role given it) reach forms; editors and customers get `403`, guests are sent to sign in.
+- **FORMS-4** A ```` ```form ```` block links a page to its form at `/forms/<slug>`. Its text is escaped and nothing else gets through.
+- **FORMS-5** Anyone can send a form at `/forms/<slug>` (a missing one is a `404`). The answers are kept in the inbox with their labels and the form's name, and emailed to each notification address.
+- **FORMS-6** Answers are checked against the fields: required ones, email addresses, choices from the options, numbers, and length (5,000 characters at most for long text). Nothing is kept when one fails.
+- **FORMS-7** Submissions with the hidden field filled in, or sent too fast, are refused, and so are ones without a token Cloudflare confirms when Turnstile is set up (BOT-3). Nothing is kept or sent.
+- **FORMS-8** The inbox shows which form each message came from, with its answers.
+- **FORMS-9** With `FORMS_ENABLED=false`, `/forms/…` and Admin → Forms are `404`. Each site has its own forms and inbox: the same slug on another site is another form, a submission belongs to the site it was sent on, and another site's forms and messages answer `404`.
+
+## Comments
+
+These come from the `comments` module ([guide](features/comments.md)); without it (or with `COMMENTS_ENABLED=false`) posts have no comment section, and `/comments` and Admin → Comments are a `404`.
+
+- **COMMENTS-1** Guests can comment on a live post with a name and email. A new comment waits for approval and isn't shown until then, and staff with `comments.moderate` are told about it, with the comment rendered from Markdown.
+- **COMMENTS-2** Moderators see the queue with counts by status, and approve or delete comments; both are in the audit log. An approved comment shows at once to everyone reading the page. Visitors get its sanitized HTML, with links marked `nofollow ugc`, and never the commenter's email.
+- **COMMENTS-3** Someone signed in whose comment was approved before is approved at once, unless the settings hold every comment. Anyone whose comment was marked spam stays spam, and moderators aren't told. A guest can type anyone's address, so a typed address never earns approval, and spam under it never follows the account it belongs to.
+- **COMMENTS-4** Comments with the hidden field filled in or sent too fast are refused, as are bodies under 2 characters and guests without a name and email; nothing is kept. Each visitor may send five a minute; more get `429`.
+- **COMMENTS-5** Comments are open on posts and closed on pages by default (both set in the module's settings), and never open on drafts; each page can switch them on or off for itself. With **Who may comment** set to signed-in people, guests are refused, and a signed-in comment carries the account's name.
+- **COMMENTS-6** Replies go one level deep: a reply to a reply goes under the top comment. A comment waiting for approval can't be answered. Comments show oldest first, each followed by its replies.
+- **COMMENTS-7** Only staff with `comments.moderate` reach the queue and approve, mark as spam or delete comments; editors and customers get `403`, guests are sent to sign in. The queue filters by status.
+- **COMMENTS-8** With `COMMENTS_ENABLED=false`, posts have no comment section, and `/comments` and Admin → Comments are `404`.
+
+## Notifications
+
+These come from the `notifications` module ([guide](notifications.md)); without it (or with `NOTIFICATIONS_ENABLED=false`) nothing is kept for the bell and Admin → Notifications is a `404`.
+
+- **NOTIFICATIONS-1** A notice reaches the staff who may act on it (publishers, for a change waiting for review), never the person who caused it: in the admin's bell, which updates at once, and by email with a link.
+- **NOTIFICATIONS-2** The bell and Admin → Notifications show notices in the reader's language, with the unread count. Customers get `403`.
+- **NOTIFICATIONS-3** Opening a notice marks it read and goes where it points, but only within the site: a stored address elsewhere leads back to the list. Someone else's notice is a `404`, and **Mark all as read** marks only your own.
+- **NOTIFICATIONS-4** Each person chooses, per kind of notice, whether it reaches them in the app and by email. Security notices (a password change) are emailed whatever was chosen. Only kinds the app declares, and channels that can be switched, are stored.
+- **NOTIFICATIONS-5** Account notices reach customers by email only, never in the app.
+- **NOTIFICATIONS-6** A proposed change tells the publishers, linking to the page's editor, and a scheduled page going live tells its author.
+- **NOTIFICATIONS-7** A module that sends its own email for a notice (a new comment) sends that one email, not a second. Switching that kind's email off stops it, while the bell still shows the notice.
+- **NOTIFICATIONS-8** Only its owner may listen on a person's notification channel.
+- **NOTIFICATIONS-9** A person's notices are in their data export and are deleted with their account.
+- **NOTIFICATIONS-10** `notifications:prune` deletes read notices older than `NOTIFICATIONS_KEEP_DAYS` (90) and unread ones older than a year.
+- **NOTIFICATIONS-11** With `NOTIFICATIONS_ENABLED=false`, no notices are kept and Admin → Notifications is a `404`.
+- **NOTIFICATIONS-12** Someone who proposed a change hears whether it was approved and published or turned down. Withdrawing their own change tells nobody.
+- **NOTIFICATIONS-13** A post's author hears about a comment once it shows, not while it waits for approval.
+- **NOTIFICATIONS-14** Someone who chooses the daily digest gets their notice emails together in one email from `notifications:digest`, and none when there's nothing new. Security notices still go at once, and the bell still shows everything.
+- **NOTIFICATIONS-15** Staff can have chosen kinds of notice posted to their chat through a webhook address: `https://` on a public host, stored encrypted and shown only by its host. Nothing is posted until a kind is ticked for chat, and removing the address stops it.
+
+## Email delivery
+
+The provider that carries the site's email is chosen at Admin → Settings → Email ([guide](features/email-delivery.md)), in place of `.env`. Its tests are `mail_<n>_…` in `tests/mail_settings.rs`.
+
+- **MAIL-1** Only roles with `settings.manage` open the email delivery page; others get `403`. Without a saved provider it shows the mailer `.env` sets.
+- **MAIL-2** Saving a provider needs a confirmed password and is in the audit log. Its key is stored encrypted and never sent back to the browser, and the sender address is stored lower-case.
+- **MAIL-3** Each provider needs its own key: saving the same provider again keeps its key, but switching to another needs that one's. Mailgun also needs its domain.
+- **MAIL-4** An SMTP server must be a public host (not `localhost` or a private address) on port 587, 465 (with TLS), 2525 or 25; local development allows any port.
+- **MAIL-5** Once a provider is saved, every email goes through it, from its sender name and address.
+- **MAIL-6** Without a saved provider, email goes out as `.env` says.
+- **MAIL-7** An admin can send a test email to themselves.
+- **MAIL-8** Removing the provider hands email back to `.env`.
+- **MAIL-9** When the main provider can't send (an error or a rate limit), the next backup takes the email at once, and the main one rests for 5 minutes, so the next emails go straight to the backup.
+- **MAIL-10** A recipient the provider refuses (an inactive or invalid address) isn't tried on the backups.
+- **MAIL-11** Once there's a main provider, up to three backups can be added, each with its own key (kept when saved again without one, never shown), and each can be sent a test. Removing the main provider makes the first backup the main one. Adding, changing and removing backups needs a confirmed password and is in the audit log.
+- **MAIL-12** The page checks the sender domain's SPF, DKIM and DMARC records over DNS over HTTPS and shows which are found or missing. Only roles with `settings.manage` can run the check.
+
+## Email
+
+These come from the `email` module ([guide](features/email.md)); without it (or with `EMAIL_ENABLED=false`) Admin → Email is a `404` and account emails go out as built in.
+
+- **EMAIL-1** Only staff with `email.templates` see and edit templates (`/admin/email`); other staff and customers get `403`, guests are sent to sign in.
+- **EMAIL-2** The first time a site's templates are opened, it gets a `message` template and a marketing `newsletter` template, once, in the starter look chosen in its settings.
+- **EMAIL-3** Templates are MJML. A save whose MJML doesn't compile, or whose key isn't 2 to 64 lowercase letters, digits, dashes and dots starting with a letter, is refused and nothing is kept.
+- **EMAIL-4** Each save keeps a new version of the template in its language, with an optional note, and is in the audit log. Restoring an old version saves a copy of it as the newest, so nothing is overwritten. The editor lists the history and the variables the template uses.
+- **EMAIL-5** The live preview renders a template in the site's email style with sample values, escaped, and shows the subject, the variables and any MJML problems.
+- **EMAIL-6** A test send goes only to the staff member who asked, without an unsubscribe link, and is in the send log as a test. Marketing email, tests included, goes out only once the site has a postal address.
+- **EMAIL-7** Marketing email carries an unsubscribe link and a `List-Unsubscribe` header. The send log keeps a hash of the address, never the address.
+- **EMAIL-8** With `EMAIL_ENABLED=false`, Admin → Email is a `404`.
+- **EMAIL-9** Marketing email stops at any suppression of its address: for its source (an unsubscribe from the newsletter stops only the newsletter), for all marketing, or for all email. Transactional email stops only at a suppression for all email (a bounce or a complaint), never at an unsubscribe. A stopped email is logged as suppressed, with the reason, and not sent.
+- **EMAIL-10** Opening an unsubscribe link only asks; choosing unsubscribes the address from that source, or from all marketing when the link offers it. A mail app's one-click `POST` unsubscribes at once. A link made for another address is a `404`.
+- **EMAIL-11** A provider's bounce report to `/email/webhooks/<provider>` counts only when signed with the secret saved for that provider: before one is saved the address is a `404`, and a wrong signature gets `401`. A hard bounce marks the email bounced and suppresses the address for all email.
+- **EMAIL-12** Soft bounces suppress an address only once it has had as many in 30 days as the site allows (3 by default).
+- **EMAIL-13** Staff with `email.manage` find an address on the suppression list by typing it, add one and take one off. The list keeps only hashes, and the audit log never names the address.
+- **EMAIL-14** Staff with `email.manage` see the send log, filtered by status, with the week's counts. Under bounce settings they save a webhook secret for each saved API provider (SMTP takes none), stored encrypted and never sent back to the browser; leaving one empty keeps it, and removing one deletes it. Changes are in the audit log.
+- **EMAIL-15** A person's sends and suppressions are in their data export. Deleting their account deletes their sends but keeps the suppression, which is only a hash. `email:prune` deletes log entries older than the site's setting (90 days by default).
+- **EMAIL-16** A provider that refuses the address itself (Postmark's inactive recipient, an SMTP `550`) is a hard bounce at once: the email is marked bounced, the address is suppressed, the job isn't retried, and nothing more is sent to it.
+- **EMAIL-17** Account emails (a password reset and the like) come in the site's email style and footer, with their own wording and link.
+- **EMAIL-18** With account emails set to editable, staff with `email.templates` can rewrite the four account templates (`core.*`), but a version without its link (`{{ url }}`) is refused, and no new `core.` key can be made. If a saved version can't be rendered, the built-in email goes out instead, so the person can still get in.
+- **EMAIL-19** Without the email module, account emails still go out, built in.
+- **EMAIL-20** A site may keep the built-in account emails instead of its own style.
+- **EMAIL-21** Each provider, backups included, reports bounces through its own webhook, checked with its own secret; another provider's secret doesn't work there.
+- **EMAIL-22** Staff with `email.manage` can have the MJML API compile templates instead; saving the choice checks the id and secret with the API, is in the audit log, and never shows the secret again. Then the API's errors refuse a save, and its HTML is what's sent, fetched once per source and then cached. When the API can't be reached, the built-in compiler takes over.
+
+## Newsletter
+
+These come from the `newsletter` module ([guide](features/newsletter.md)), which sends through the email module; without it (or with `NEWSLETTER_ENABLED=false`) `/newsletter` and Admin → Newsletter are a `404`.
+
+- **NEWSLETTER-1** Signing up at `/newsletter` keeps the address, lower-cased, as pending, with its source and language, and emails a confirmation link. Opening the link only asks; confirming subscribes. Signing up again gets the same answer whether or not the address is known, and a confirmed subscriber gets no new email. An unknown link says to sign up again.
+- **NEWSLETTER-2** Sign-up refuses a filled hidden field, a form sent too fast and an invalid address; nothing is kept or sent.
+- **NEWSLETTER-3** The unsubscribe link only asks when opened. A click, or a mail app's one-click `POST`, unsubscribes, suppresses the address for the newsletter in the email module (as a hash), and counts once for the campaign it came from if that campaign reached the subscriber. Signing up and confirming again is new consent and lifts the suppression.
+- **NEWSLETTER-4** Staff with `newsletter.manage` write campaigns in Markdown, for every subscriber or one language, in a marketing template; a transactional one is refused. The preview shows the rendered, sanitized email in each language and how many confirmed subscribers it will reach. A test goes only to the staff member, marked `[Test]` and untracked. A campaign never tracks more than the site's tracking setting allows, and creating one is in the audit log.
+- **NEWSLETTER-5** Sending a campaign counts its recipients, queues its first batch and is in the audit log. A sent campaign can't be sent again or edited.
+- **NEWSLETTER-6** Each batch emails the confirmed subscribers in the campaign's language, each with their own unsubscribe link and the postal address, logs each email, and marks the campaign sent when the list runs out.
+- **NEWSLETTER-7** Importing and exporting subscribers as CSV also needs `newsletter.export`, and both are in the audit log. Exported cells a spreadsheet would read as a formula get a leading `'`. An import takes each row's language, status and tags, skips invalid addresses and ones already on the list, falls back to the default language and to pending, and marks the new subscribers as imported.
+- **NEWSLETTER-8** Only staff with `newsletter.manage` (admins, and any role given it) see subscribers and campaigns; others get `403`, guests are sent to sign in. The list never shows unsubscribe tokens. Staff can delete a subscriber.
+- **NEWSLETTER-9** A ```` ```newsletter ```` block in a page links to the sign-up form, its text escaped.
+- **NEWSLETTER-10** With `NEWSLETTER_ENABLED=false`, `/newsletter` and Admin → Newsletter are `404`.
+- **NEWSLETTER-11** Each site has its own list: the same address signs up separately on each, with links to that site, a campaign goes only to its site's subscribers, and another site's subscribers answer `404`.
+- **NEWSLETTER-12** A campaign can be scheduled for a tagged audience. It starts at its time (`newsletter:send-scheduled`) and goes out in batches of `NEWSLETTER_PER_MINUTE` (60) a minute, skipping suppressed addresses. Pausing stops the next batch, resuming carries on after the last subscriber reached, and nobody is emailed twice. With tracking set to counts only, opens and clicks are counted through signed addresses and nothing is kept about who. The campaign's page shows how many were queued, suppressed, opened and clicked.
+- **NEWSLETTER-13** With tracking per person, where the site allows it, each open and click is kept against that email's send. UTM tags can be added to links to the site. A campaign pauses itself when more of its emails bounce than the site allows (5 in 100 by default), until staff resume it anyway. Cancelling stops it for good and is in the audit log.
+- **NEWSLETTER-14** Subscribers have tags, from staff, CSV imports and sign-up blocks. A block's tag applies only if the site already has it, so visitors can't make tags. A tag nobody has any more is deleted, and a deleted subscriber's tags go with them.
+- **NEWSLETTER-15** An address suppressed for all email (a hard bounce or a complaint) gets no confirmation email, and the visitor sees the usual answer. An address that only unsubscribed can sign up again.
+- **NEWSLETTER-16** Audiences (tags, sources, language) are saved by name to reuse in any campaign. Saving under the same name replaces one, only the site's own tags are kept, an unknown language is refused, and saving is in the audit log.
+- **NEWSLETTER-17** With **Offer the newsletter to members** on (it's off by default), sign-up and the profile page offer the newsletter, unticked. Ticking it at sign-up subscribes once the account's address is confirmed, with no confirmation email of the newsletter's own, and the profile switches it off (suppressing the address) and on again. Where the site doesn't confirm members' addresses, the newsletter sends its own confirmation link. With the option off nothing is offered and a ticked choice changes nothing.
+- **NEWSLETTER-18** A campaign can be written in MJML as the whole email: it must compile and keep its unsubscribe link (`{{ unsubscribe_url }}`), and switching the editor to MJML starts from the template with the Markdown in it. A campaign can be kept as a marketing template of the email module, under a key made from its name (`spring-sale`, `spring-sale-2`); Markdown campaigns can't use such a template, since it has no `{{ content }}`.
 
 ## Webhooks
 
@@ -284,7 +398,7 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 
 ## Search engines and old links
 
-- **SEO-1** Every public page's `<title>` (`Page · Site name`, or the site name on the home page) and description (the excerpt, else the site's tagline) are in the server's HTML, so crawlers and link previews see them without JavaScript. Drafts previewed by staff are marked `noindex`.
+- **SEO-1** Every public page's `<title>` (`Page · Site name`, or the site name on the home page) and description (the excerpt, else the site's tagline) are in the server's HTML, so crawlers and link previews see them without JavaScript. So are the canonical URL and Open Graph/Twitter tags, and the document's language is the page's. Drafts previewed by staff, account and sign-in pages are marked `noindex`. `/sitemap.xml` lists the home page and live pages only, never drafts or trashed pages, and `robots.txt` points to it.
 - **SEO-2** When a page's or translation's slug changes, by whatever route (saving, approving a change, restoring a revision), the old address answers with a permanent (`301`) redirect to the current one. Every earlier address points straight at the newest, a slug in use again serves its page, and redirects lead only to live pages: drafts and trashed pages stay `404`. A draft given a live page's old slug doesn't break that page's redirect: visitors still follow it, while staff previewing see the draft.
 
 - **SEO-4** A page's search title, meta description and share image replace its title, excerpt and generated `/og/` card (the og_images module) in the head when set; empty ones fall back. Translations fall back to their own title and excerpt.
@@ -330,22 +444,28 @@ These come from the `redirects` module; without it (or with `REDIRECTS_ENABLED=f
 
 ## Plugins
 
-These come from the `plugins` module ([guide](features/plugins.md)); without it (or with `PLUGINS_ENABLED=false`) Admin → Plugins is a `404` and no plugin applies.
+These come from the `plugins` module ([guide](features/plugins.md)); without it (or with `PLUGINS_ENABLED=false`) Admin → Plugins is a `404` and no plugin applies. Rule PLUGIN-n is proven by the test `plugins_<n>_…` in `modules/plugins/tests/mod.rs`. Every process picks up a plugin switched on, off, changed or removed elsewhere within 5 seconds.
 
-- **PLUGIN-1** A package installs only if it's signed by a key in `PLUGINS_TRUSTED_KEYS` and its files match the signature, or `PLUGINS_ALLOW_UNSIGNED` is on and it has no signature. It holds only `plugin.json`, block templates and translations, and every part of `plugin.json` is checked: its id, permission keys and block kinds can't be the core's or a module's, links go to a path or an `https://` address, origins are `https://`, and unknown keys are refused.
-- **PLUGIN-2** Staff with `plugins.install` upload, update and remove plugins, for every site; staff with `plugins.manage` see them, switch them on or off for the current site and change their settings there. All of it is in the audit log.
-- **PLUGIN-3** An installed plugin is off on every site. While it's on for a site, its blocks render in that site's pages, its permissions can be granted, its sidebar links show to those holding their permission, and its origins are added to that site's security policy. Switching it or saving its settings refreshes the site's cached pages.
-- **PLUGIN-4** A block template fills in the fence's lines and the plugin's settings, always escaped, and keeps or drops sections by whether a value is set; it can't loop, output raw HTML or include anything, and the result is sanitized like the rest of the page.
-- **PLUGIN-5** Settings are checked like a module's when saved, by the form or an AI tool. An update that adds a permission, sidebar link or origin is switched off on every site until it's switched on again; removing a plugin removes its settings everywhere.
-- **PLUGIN-6** Every process picks up a plugin switched on, off, changed or removed elsewhere within 5 seconds.
-- **PLUGIN-7** A plugin's code is a WebAssembly component of `cms:plugin@1.x` (1.0.0 or 1.1.0) with no other imports, checked at upload. It runs only where `plugin.json` says (blocks without a template, draft checks, `/plugins/<id>/…`, its AI tools, hourly or daily runs) and uses only the capabilities the admin approved: its own records, published content, HTTPS requests to the hosts it lists. Anything else returns an error to the plugin.
-- **PLUGIN-8** Every call runs in a fresh instance with a memory cap and a fuel and time budget; one that fails or runs out is logged and gives no answer (an empty block, no problems, a `503`), and the page around it still renders. Blocks and checks get no I/O.
-- **PLUGIN-9** A plugin's pages never see cookies or credentials and may answer only JSON, plain text or CSV. Its AI tools need the permission each names. Removing a plugin deletes its code and records.
-- **PLUGIN-10** A plugin's admin screens and cards are JSON the admin draws as text with its own components; no plugin HTML or script runs in the admin. A screen needs its permission, and its forms and buttons only reach the plugin's own screens.
-- **PLUGIN-11** A plugin hears page events only with the `content` capability, from the queue after the change is saved, and never more than once per event.
-- **PLUGIN-12** A plugin hears events about people only with the `people` capability, and never sees their address or account id: each person is a token tied to the plugin and the site, for 30 days.
-- **PLUGIN-13** A plugin emails only with the `mail` capability, to the kinds of recipient it declared, through the email module (suppressions, send log, unsubscribe links), within its limits per site (200 an hour and 1,000 a day by default, 5 a day per recipient). A marketing template goes only to an audience of subscribers, a transactional one never does, and an address of its own choosing needs `mail-anyone`. It can't send while a block renders or a check runs, or from its pages and page sections. Every refusal is logged.
-- **PLUGIN-14** A call a plugin puts off (`defer`) runs once, at most 30 days later, on the same site, and is dropped when the plugin is switched off there or removed, or with the account of a person its data names.
+- **PLUGIN-1** An installed plugin is off on every site: its blocks stay code, its permissions don't exist and its origins aren't added. While it's on for a site, its blocks render in that site's pages (the fence's values escaped, settings at their defaults until changed), its permissions can be granted in the roles editor, its sidebar links show to those holding their permission, in the viewer's language from its translations, and its origins join that site's security policy. Switching it refreshes the site's cached pages.
+- **PLUGIN-2** Settings are checked against their kind, choices and length when saved, and reach the plugin's blocks. An update that asks for more than the installed version (a permission, sidebar link or origin, or anything new for its code: a capability, host, event, route, check, schedule, tool, email recipient, admin screen, overview card or page section) is switched off on every site until someone switches it on again. Removing a plugin removes it and its settings from every site.
+- **PLUGIN-3** A package holds only `plugin.json`, block templates (`blocks/<kind>.html`), translations (`lang/<locale>.json`) and, optionally, its code (`plugin.wasm`) and `signature.json`. It installs only if it's signed by a key in `PLUGINS_TRUSTED_KEYS` and its files match the signature, or `PLUGINS_ALLOW_UNSIGNED` is on and it has no signature. Every part of `plugin.json` is checked: its id, permission keys and block kinds can't be the core's or a module's, its `cms` range must include this version, links go to a path or an `https://` address, origins are `https://`, and unknown keys are refused. A block template fills in the fence's lines and the plugin's settings, always escaped, and keeps or drops sections by whether a value is set; it can't loop, output raw HTML or include anything, and the result is sanitized like the rest of the page. A refused package installs nothing.
+- **PLUGIN-4** Staff with `plugins.install` upload, update and remove plugins, for every site; staff with `plugins.manage` see them, switch them on or off for the current site and change their settings there, but can't install or remove them. Other staff get `403` and guests are sent to sign in. All of it is in the audit log.
+- **PLUGIN-5** A plugin is switched on per site: its origins join only the security policy of the sites it's on.
+- **PLUGIN-6** AI assistants list plugins with their settings (`plugins_list`), change settings, checked as in the form (`plugins_configure`), and switch a plugin on or off for the current site (`plugins_switch`). A wrong value or an unknown plugin is an error.
+- **PLUGIN-7** With `PLUGINS_ENABLED=false`, Admin → Plugins is a `404`.
+- **PLUGIN-8** The example in `modules/plugins/examples/opening-notice` packs with `plugins:pack` (which warns that it's unsigned when no key is given), installs and renders its block, so it stays a working one to copy.
+- **PLUGIN-9** A plugin's page lists where its code runs before it's switched on: capabilities, events, routes, scheduled runs and AI tools. The countdown example renders blocks that have no template, reports problems in drafts, answers JSON at `/plugins/<id>/…`, answers AI assistants through `plugins_call`, hears the page events it named from the queue on the page's site, and keeps records from its daily run. Removing a plugin deletes its code and records, and its addresses answer `404`.
+- **PLUGIN-10** Every call runs in a fresh instance with a memory cap and a fuel and time budget. One that fails or runs out is logged and gives no answer (an empty block, no problems, a `503`), and the page around it still renders. Code uses only the capabilities and hosts it declared; anything else returns an error to the plugin (a `403` from its pages). Blocks and checks get no I/O. Its pages answer `404` while it's off, never see cookies or credentials, and may answer only JSON, plain text or CSV (HTML gets a `502`); page sections are sanitized. With `records` it keeps notes only about people who have an account, and with `write` it writes only while someone acts through it.
+- **PLUGIN-11** Code is checked at upload: `plugin.wasm` needs a `code` section in `plugin.json`, and the reverse, and must be a WebAssembly component of `cms:plugin@1.x` with no other imports. Code runs only where `plugin.json` says (blocks without a template, draft checks, `/plugins/<id>/…`, page sections, admin screens, an overview card, AI tools, events, hourly or daily runs) and asks only for known capabilities: `records`, `content`, `people`, `http` (which must list its hosts, all public), `write`, `mail` (which must declare its kinds of recipient), `mail-anyone` (needed to email an address of its own choosing) and `defer`. An unknown capability, recipient kind or event, an event without the capability it needs, and a badly named tool are refused.
+- **PLUGIN-12** A plugin's admin screens and overview card are JSON the admin draws as text with its own components; no plugin HTML or script runs in the admin. Its screens exist only while it's on, each needs its permission, and their forms and buttons only reach the plugin's own screens, which check what's sent. The card shows on the overview only while the plugin has something in it. Its page fields join the page form, checked like settings, and its page section shows under the pages where an editor turned it on. Records it keeps about a person are in that person's data export, and lose their link to them when the account is deleted.
+- **PLUGIN-13** With `write`, code drafts pages as the staff member using it, by their role's rules: someone who can't create pages gets an error, a writer gets a draft by them, the same page is saved again rather than copied, and once it's live even a publisher's changes through the plugin wait for approval. It never publishes, and each write is in the audit log.
+- **PLUGIN-14** What `npm run make:plugin` writes builds, packs, installs and works as it is: its block, its screen keeping notes, and its daily run.
+- **PLUGIN-15** A plugin hears events about people (a message, a sign-up) only with the `people` capability; a package naming such an event without it isn't installed. It never sees the person's address or account id: each person is a token that works only for that plugin and site, for 30 days. Deleting the account forgets its tokens, and removing the plugin forgets the rest.
+- **PLUGIN-16** A plugin emails only with the `mail` capability, to the kinds of recipient it declared (staff, the person an event is about, an audience), through the email module (suppressions, send log, unsubscribe links), within its limits per site: 200 an hour and 1,000 a day by default, which admins change on its page, and 5 a day per recipient. Its page shows whom it may email, its limits, and what it sent and had refused today. An address of its own choosing needs `mail-anyone`. A marketing template goes only to an audience of subscribers, and a transactional one never does. It can't send while a block renders or a check runs, or from its pages and page sections. Every refusal is logged. A call it puts off (`defer`) runs once when due, at most 30 days later, on the same site, and is dropped when the plugin is switched off there or removed.
+- **PLUGIN-17** A plugin built for the first version of the interface (`cms:plugin@1.0.0`) still installs and runs.
+- **PLUGIN-18** The countdown example emails staff once on the day a date comes, however often its daily run goes.
+- **PLUGIN-19** A call put off with data that names a person by token is in that person's data export, and is deleted with their account.
+- **PLUGIN-20** The auto-email example (`modules/plugins/examples/auto-email`) sends a template by the rules staff set on its screen: to the person an event is about at once, to staff after a delay (skipping a suppressed address, which the send log records), and to newsletter subscribers in a post's language when it goes live, once even if it went live twice; a rule for posts ignores pages. A rule waits at most 30 days, one switched off sends nothing, and the overview card counts the rules on and what was sent.
 
 ## Examples
 
@@ -376,7 +496,7 @@ These come from the `plugins` module ([guide](features/plugins.md)); without it 
 - **SITE-1** Each request belongs to one site: the admin panel to the site chosen with the switcher, everything else to the site whose host names include the request's host, or the default site. A single-site installation needs no setup.
 - **SITE-2** Pages, entries, menu links and settings belong to one site. Another site's rows can't be listed, opened, changed or deleted, including by naming their ID in the URL; such requests get `404`.
 - **SITE-3** New pages and menu links belong to the site they were created on.
-- **SITE-4** *(for now)* Only admins switch sites; per-site roles are planned (docs/multi-site.md).
+- **SITE-4** People switch only to sites they work on (staff there, by their role everywhere or a role for that site); admins work on every site.
 
 ## Validation
 

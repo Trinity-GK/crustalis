@@ -27,7 +27,7 @@ The current site comes from `sites::current_id()`, which reads the context value
 
 | Data | Per site | Notes |
 | --- | --- | --- |
-| Pages and entries of every content type | yes | `pages.site_id`; slugs are still unique across all sites |
+| Pages and entries of every content type | yes | `pages.site_id`; slugs are unique per site, so `/about` can exist on each |
 | Menus | yes | `menu_items.site_id` |
 | Settings (name, tagline, fonts, module settings…) | yes | `settings` is keyed by `(site_id, key)` |
 | Theme settings | yes | stored in settings |
@@ -50,11 +50,11 @@ The current site comes from `sites::current_id()`, which reads the context value
 
 ## Users and roles
 
-An account is shared by every site, so a person signs in once. What they may do is per site: `site_user` records a role for each site the user belongs to, and the user's role for the current site replaces the global `users.role` when checking permissions. A user with no membership in a site has no staff access to it. Admins (the built-in `admin` role on the default site) belong to every site.
+An account is shared by every site, so a person signs in once. What they may do is per site: `site_roles` records a person's role on one site where it differs from their role everywhere else (`users.role`). Permission checks use the role for the site the request is for: the `site_roles` row if there is one, or else `users.role`. So a person with no row for a site keeps their usual role there, and someone who is staff everywhere can be made a plain user on one site. Admins (`users.role` is `admin`) are admins on every site and never need a row.
 
 ## Admin site switcher
 
-The admin header shows a switcher when the user may work on more than one site. Choosing a site posts to `PUT /admin/current-site`, which checks the membership and stores the site in the session. Every admin screen then reads and writes that site only.
+The admin header shows a switcher when the user may work on more than one site. Choosing a site posts to `PUT /admin/current-site`, which checks that the person's role on that site opens the admin and stores the site in the session. Every admin screen then reads and writes that site only.
 
 ## Status
 
@@ -65,10 +65,10 @@ Built (the foundation):
 - Per-site content cache keys, so the home page, sitemap and feeds built through `content_cache` are per site.
 - Slugs per site: `/about` can exist on every site. Pages are unique by `(site_id, slug)`, translations and old addresses by `(site_id, locale, slug)`; both take their page's site.
 - Media per site: files and folders have a `site_id`, `null` meaning shared with every site (all files from before are shared). A site's library shows its own and the shared ones, and another site's own files can't be changed or deleted. `sites.shared_media` (on by default) chooses whether new uploads on a site are shared or its own.
+- Languages, tags and the audit log per site, and every other row the [table above](#what-each-site-has) marks per site. The core's scheduled tasks loop over every site.
 - Roles per site: Admin → Users → a person → **Roles on each site** (admins only) sets a role for one site, in place of their role everywhere else. Permission checks use the role on the site the request is for.
+- Admin → System → **Sites** (admins only): add sites and change their name, key, host names, languages and whether they share the media library. Each host name belongs to one site; the default site also answers on every host no other site lists. Sites can't be deleted from the admin.
 - A site switcher (`PUT /admin/current-site`) listing the sites each person works on, when there are two or more. The admin opens on the site chosen last, or the first one they work on.
-- Tests (`tests/multi_site.rs`): host resolution and the default-site fallback; another site's pages can't be opened, saved, deleted, locked or copied by ID in the admin, and its menu links can't be changed or deleted; settings and menus differ per host; the API lists only its host's pages; only admins switch sites; and no code queries content outside `on_site()`.
-
-- Admin › System › Sites (admins only): add sites and change their name, key, host names, languages and whether they share the media library. Each host name belongs to one site; the default site also answers on every host no other site lists. Sites can't be deleted from the admin.
+- Tests (`tests/multi_site.rs`): host resolution and the default-site fallback; another site's pages can't be opened, saved, deleted, locked or copied by ID in the admin, and its menu links can't be changed or deleted; settings and menus differ per host; the API lists only its host's pages; people switch only to sites they work on; and no code queries content outside `on_site()`.
 
 Nothing from the 1.2 plan remains.

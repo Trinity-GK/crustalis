@@ -18,7 +18,7 @@ Run `npm run make` for the list. Run generators from the repository root. Pass a
 | Asked for | Run |
 | --- | --- |
 | An add-on, optional feature, anything that should switch on and off, compiled into the site | `npm run make:module -- <name>` |
-| A plugin admins upload in Admin → Plugins, sandboxed, without a rebuild | `npm run make:plugin -- <id>` |
+| A plugin admins upload in Admin → System → Plugins, sandboxed, without a rebuild | `npm run make:plugin -- <id>` |
 | A public page at `/x` | `npm run make:page -- x` |
 | A staff page at `/admin/x` (dashboard, report, tool) | `npm run make:page -- admin/x` |
 | A content type staff create, edit and delete | `npm run make:resource -- <plural> field:type …` |
@@ -47,7 +47,7 @@ Neither `--site` nor `--admin` means both. Creates `modules/reviews/` (see docs/
 - `module.json` with a `REVIEWS_ENABLED` setting (on by default) and the CMS version range;
 - `src/lib.rs`: the `Module` with `ReviewsConfig`, the routes, an admin prop for the sidebar entry, the permission `reviews.manage` (`MANAGE`, admin half only) and a `heading` setting (`SETTINGS`);
 - `src/site.rs` → `/reviews`, page `reviews/Index`; `src/admin.rs` → `/admin/reviews`, page `admin/reviews/Index`, behind the core's admin guards plus `reviews.manage`; both show the heading setting;
-- with `--block`, a ```` ```reviews ```` page block (`BLOCKS`, `blocks()`): `title` and `text` lines rendered into `<div class="reviews-block">`, and a test that it renders escaped;
+- with `--block`, a ```` ```reviews ```` page block (`BLOCKS`, `blocks()`): `title` and `text` lines rendered into `<div class="reviews-block">`, and a test that it renders escaped (for a form in the admin's visual editor rather than plain text, also return a `BlockType` from `block_types()`; see `docs/features/markdown-and-blocks.md`);
 - the Vue pages, `resources/js/admin/nav.ts` (shown to holders of `reviews.manage`), `lang/<locale>/` (including `server.json` for the permission and setting labels) and `tests/mod.rs` (renders, needs the permission, switched off, heading changed in settings).
 
 Grant `reviews.manage` to roles in Admin → Roles; admins hold it already. Add settings to `SETTINGS` (`text`, `long_text`, `toggle`, `number`, `choice`; docs/modules.md has the API) and more permissions to `permissions()`; the admin forms follow. The scaffold also carries a commented `checks` stub: uncomment it to report configuration problems (`Check::warning`, `Check::error`) at startup, in `doctor` and on Admin → System; an error fails `doctor`. Page fields work the same way: return a `&[Setting]` from `page_fields()` and the page form gets a section for them. Blocks and page fields are documented in docs/modules.md.

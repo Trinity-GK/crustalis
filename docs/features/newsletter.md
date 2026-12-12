@@ -93,6 +93,8 @@ Permissions: `newsletter.manage` ("Manage the newsletter") and `newsletter.expor
 
 ## For developers
 
+Plugins hear `newsletter.confirmed`, `newsletter.unsubscribed` and `newsletter.campaign_sent` ([plugin events](plugins.md#events)); events that name a person need the plugin's `people` capability and give it a token instead of the address.
+
 The sign-up block, in a page body:
 
 ````markdown
