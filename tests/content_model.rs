@@ -119,6 +119,22 @@ async fn type_9_a_defined_type_works_like_a_declared_one(app: Application) -> la
     app.get("/questions/nothing-here").await.assert_not_found();
     app.get("/answers").await.assert_not_found();
 
+    // A stored value is checked again when shown: one that isn't a safe address isn't a link.
+    let mut item = item;
+    laravel::model::update!(item {
+        fields: Some(
+            json!({ "answer": "It depends.", "links": [{ "title": "Rates", "url": "javascript:alert(1)" }] })
+                .to_string()
+        ),
+    })
+    .await?;
+    app.get("/questions/shipping-time")
+        .await
+        .assert_inertia()
+        .satisfies("typeFields", |fields: Vec<serde_json::Value>| {
+            !serde_json::Value::from(fields).to_string().contains("javascript:")
+        });
+
     Ok(())
 }
 

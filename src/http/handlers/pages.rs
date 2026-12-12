@@ -258,8 +258,20 @@ async fn shown_value(
         FieldKind::Text { .. } => ("text", value.is_string().then_some(value.clone())),
         FieldKind::LongText { .. } => ("long_text", value.is_string().then_some(value.clone())),
         FieldKind::Date => ("date", value.is_string().then_some(value.clone())),
-        FieldKind::Link => ("link", value.is_string().then_some(value.clone())),
-        FieldKind::Colour => ("colour", value.is_string().then_some(value.clone())),
+        FieldKind::Link => (
+            "link",
+            value
+                .as_str()
+                .filter(|text| content_types::is_link(text))
+                .map(Into::into),
+        ),
+        FieldKind::Colour => (
+            "colour",
+            value
+                .as_str()
+                .filter(|text| content_types::is_colour(text))
+                .map(Into::into),
+        ),
         // Groups don't nest; a group is shown by `shown_group`.
         FieldKind::Group { .. } => ("group", None),
     };

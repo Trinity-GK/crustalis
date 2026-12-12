@@ -144,7 +144,7 @@ pub async fn import(
 
 /// A cell as CSV; cells a spreadsheet would run as a formula get a leading `'`.
 fn quote(cell: &str) -> String {
-    let cell = match cell.starts_with(['=', '+', '-', '@']) {
+    let cell = match cell.starts_with(['=', '+', '-', '@', '\t', '\r']) {
         true => format!("'{cell}"),
         false => cell.to_owned(),
     };
@@ -200,6 +200,7 @@ mod tests {
             [vec!["email", "locale"], vec!["a@b.co", "ja"], vec!["x, \"y\"", "en"]]
         );
         assert_eq!(quote("=SUM(A1)"), "'=SUM(A1)");
+        assert_eq!(quote("\t=1+1"), "'\t=1+1");
         assert_eq!(quote("a,b"), "\"a,b\"");
     }
 }

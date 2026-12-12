@@ -99,6 +99,14 @@ pub fn warnings(config: &Config) -> Vec<String> {
         ));
     }
 
+    if config.app.debug {
+        warnings.push(
+            "APP_DEBUG=true: error pages show stack traces and settings, and pages are sent without \
+             their Content-Security-Policy (it's off so Vite's dev server works). Set APP_DEBUG=false."
+                .to_owned(),
+        );
+    }
+
     warnings.extend(offsite_warnings(backups, filesystems, &bucket(&cms.media_disk)));
     warnings.extend(image_providers::warnings(config.section::<ImageConfig>()));
 

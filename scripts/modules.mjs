@@ -181,10 +181,11 @@ function apply(names, { check = true } = {}) {
  */
 function fetchIfRemote() {
     const listedInRegistry = registry(root).find((entry) => entry.name === name);
-    const source = isSource(name) ? name : !available(root).includes(name) ? listedInRegistry?.source : undefined;
+    const fromRegistry = !isSource(name) && !available(root).includes(name) ? listedInRegistry : undefined;
+    const source = isSource(name) ? name : fromRegistry?.source;
     if (!source) return () => {};
     console.log(`Fetching ${source}…`);
-    const fetched = fetchModule(root, source);
+    const fetched = fetchModule(root, source, { commit: fromRegistry?.commit, name: fromRegistry?.name });
     name = fetched.name;
     console.log(
         `Fetched "${name}" (commit ${fetched.commit.slice(0, 12)}) into modules/${name}. ` +
@@ -307,7 +308,7 @@ try {
             const source = extra ? `${from.source.split('#')[0]}#${extra}` : from.source;
             const before = manifest(root, name).version;
             console.log(`Fetching ${source}…`);
-            const { commit } = fetchModule(root, source, { replace: true });
+            const { commit } = fetchModule(root, source, { replace: true, name });
             try {
                 if (listed(root).includes(name)) apply(listed(root));
             } catch (error) {

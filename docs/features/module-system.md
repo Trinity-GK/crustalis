@@ -60,7 +60,7 @@ npm run module:update reviews v1.3.0                 # move to another tag
 npm run module:search gallery                        # search modules.registry.json
 ```
 
-The module is cloned into `modules/<name>/` and committed with the site. `modules/<name>/.source.json` records where it came from and which commit. `module:update` refuses while the folder has uncommitted changes. The registry, [modules.registry.json](../../modules.registry.json), is empty for now.
+The module is cloned into `modules/<name>/` and committed with the site. `modules/<name>/.source.json` records where it came from and which commit. `module:update` refuses while the folder has uncommitted changes, and refuses a repository whose module has another name. The registry, [modules.registry.json](../../modules.registry.json), pins each entry to a commit, and a module added from it must be that commit.
 
 **Write a module.** Start from the generator, then add hooks:
 
