@@ -146,8 +146,24 @@ const post = (name: CampaignRoute, data: Record<string, string | null> = {}, onF
 const remove = (name: CampaignRoute): void =>
     router.delete(route(name, { campaign: props.campaign.id }), { preserveScroll: true });
 
+const toast = useToast();
+
 function test(): void {
     post('newsletter.admin.deliveries.test', { locale: language.value || null });
+}
+
+// Keeps the campaign as a marketing template under Admin → Email (admin/campaign_templates.rs).
+function saveAsTemplate(): void {
+    const name = window.prompt(t('Name the template:'), props.campaign.subject)?.trim();
+    if (!name) return;
+    router.post(
+        route('newsletter.admin.campaign_templates.store', { campaign: props.campaign.id }),
+        { name },
+        {
+            preserveScroll: true,
+            onError: (errors) => toast.add({ title: Object.values(errors)[0], color: 'error' }),
+        },
+    );
 }
 
 function send(): void {
@@ -188,6 +204,13 @@ function send(): void {
                 :description="campaign.subject"
             />
         </template>
+        <UButton
+            :label="t('Save as template')"
+            icon="i-lucide-layout-template"
+            color="neutral"
+            variant="ghost"
+            @click="saveAsTemplate"
+        />
         <UButton
             v-if="status === 'scheduled'"
             :label="t('Unschedule')"

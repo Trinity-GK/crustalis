@@ -7,10 +7,10 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
-use crate::delivery::{self, unsubscribe_url, values};
+use crate::delivery::{self, content, unsubscribe_url, values};
 use crate::models::Campaign;
 use cms_kernel::models::User;
-use cms_kernel::support::{i18n, markdown};
+use cms_kernel::support::i18n;
 use cms_module_email::models::Tracking;
 use cms_module_email::sending::{self, NO_POSTAL_ADDRESS, Outgoing};
 
@@ -50,12 +50,13 @@ pub async fn test(
         locale,
         values: values(
             &campaign,
-            &markdown::to_safe_html(&campaign.body),
+            &content(&campaign),
             unsubscribe_url(campaign.site_id, "test", None).await?,
         ),
         source: "test".to_owned(),
         subject: Some(format!("[{}] {}", i18n::trans("Test"), campaign.subject)),
         tracking: Some(Tracking::Off),
+        mjml: campaign.is_mjml().then(|| campaign.body.clone()),
         ..Outgoing::default()
     })
     .await;

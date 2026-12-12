@@ -1,7 +1,7 @@
 //! The newsletter module: double opt-in sign-up, unsubscribing, campaigns, sending and CSV.
 
 use app::models::{Page, User};
-use app::modules::email::models::{Event, LinkCount, Send, Suppression};
+use app::modules::email::models::{Event, LinkCount, Send, Suppression, Template, Version};
 use app::modules::email::sending::{DeliverEmail, address_hash};
 use app::modules::email::starters;
 use app::modules::newsletter::delivery::SendCampaignBatch;
@@ -1046,6 +1046,95 @@ async fn newsletter_17_unconfirmed_members_get_the_confirmation_link(app: Applic
 
     assert_eq!(subscriber(&user.email).await?.status, "pending");
     mail.assert_queued_where::<ConfirmSubscriptionEmail>(|queued| queued.has_to(&user.email));
+
+    Ok(())
+}
+
+const MJML_CAMPAIGN: &str = r#"<mjml><mj-body><mj-section><mj-column>
+<mj-text>Our own layout for {{ subject }}</mj-text>
+<mj-button href="{{ unsubscribe_url }}">Unsubscribe</mj-button>
+</mj-column></mj-section></mj-body></mjml>"#;
+
+/// A campaign written in MJML is the whole email: it must compile and keep the unsubscribe link,
+/// and it goes out as written, through its template's kind and log.
+#[laravel::test]
+async fn newsletter_18_campaigns_can_be_written_in_mjml(app: Application) -> laravel::Result<()> {
+    ready_to_send().await?;
+    let queue = queue::fake();
+    let manager = manager().await?;
+    let save = |body: &str| {
+        app.post("/admin/newsletter/campaigns")
+            .acting_as(&manager)
+            .json(json!({ "subject": "Spring", "body": body, "format": "mjml" }))
+    };
+
+    save("<mjml><mj-body><mj-text>No way out</mj-text></mj-body></mjml>")
+        .await
+        .assert_invalid(&["body"]);
+    save("<mjml><mj-body><mj-section>{{ unsubscribe_url }}")
+        .await
+        .assert_invalid(&["body"]);
+    save(MJML_CAMPAIGN).await.assert_redirect();
+    let campaign = Campaign::query().first().await?.expect("it was created");
+    assert_eq!(campaign.format, "mjml");
+
+    app.get(format!("/admin/newsletter/campaigns/{}", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .satisfies("previews.0.html", |html: String| html.contains("Our own layout for Spring"));
+
+    app.post(format!("/admin/newsletter/campaigns/{}/test", campaign.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect();
+    let sent = deliveries(&queue);
+    assert_eq!(sent.len(), 1);
+    assert!(sent[0].html.contains("Our own layout for Spring"));
+    assert!(sent[0].html.contains("/newsletter/unsubscribe/test"));
+
+    // Switching the editor to MJML starts from the template with the Markdown in it.
+    app.post("/admin/newsletter/campaign-mjml")
+        .acting_as(&manager)
+        .json(json!({ "template": "newsletter", "body": "We **shipped**." }))
+        .await
+        .assert_ok()
+        .assert_json_path_where("mjml", |mjml: String| {
+            mjml.contains("<strong>shipped</strong>") && !mjml.contains("{{ content }}")
+        });
+
+    Ok(())
+}
+
+/// A campaign kept as a template becomes a marketing template of the email module, under a key
+/// made from its name. Markdown campaigns can't use it: it has no {{ content }}.
+#[laravel::test]
+async fn newsletter_18_a_campaign_is_kept_as_a_template(app: Application) -> laravel::Result<()> {
+    ready_to_send().await?;
+    let manager = manager().await?;
+    let campaign = Campaign::factory().create().await?;
+    let keep = |name: &str| {
+        app.post(format!("/admin/newsletter/campaigns/{}/template", campaign.id))
+            .acting_as(&manager)
+            .json(json!({ "name": name }))
+    };
+
+    keep("Spring sale").await.assert_redirect();
+    keep("Spring sale").await.assert_redirect();
+    keep("").await.assert_invalid(&["name"]);
+
+    let mut kept: Vec<String> = Template::on_site().pluck(Template::key).await?;
+    kept.retain(|key| key.starts_with("spring-sale"));
+    kept.sort();
+    assert_eq!(kept, ["spring-sale", "spring-sale-2"]);
+    let newest = Version::query().order_by(Version::id.desc()).first().await?.expect("saved");
+    assert!(newest.mjml.contains("<strong>three</strong>"), "the campaign's text is in it");
+
+    app.post("/admin/newsletter/campaigns")
+        .acting_as(&manager)
+        .json(json!({ "subject": "Hi", "body": "Hi", "template": "spring-sale" }))
+        .await
+        .assert_invalid(&["template"]);
 
     Ok(())
 }

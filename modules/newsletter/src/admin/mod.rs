@@ -2,6 +2,8 @@
 
 pub mod audience_counts;
 pub mod audiences;
+pub mod campaign_mjml;
+pub mod campaign_templates;
 pub mod campaigns;
 pub mod deliveries;
 pub mod pauses;

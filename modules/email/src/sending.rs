@@ -32,6 +32,17 @@ pub async fn render(version: &Version, values: &Values) -> laravel::Result<Resul
     Ok(render_source(&source, &subject, values))
 }
 
+/// Renders `source`, a whole MJML document written for one email (a campaign in MJML), in the
+/// site's style.
+pub async fn render_mjml(source: &str, subject: &str, values: &Values) -> laravel::Result<Result<Rendered, Problem>> {
+    let style = style::current().await?;
+    Ok(render_source(
+        &mjml::apply_style(source, &style),
+        &mjml::apply_style(subject, &style),
+        values,
+    ))
+}
+
 /// Renders MJML that already has the style in it.
 pub fn render_source(source: &str, subject: &str, values: &Values) -> Result<Rendered, Problem> {
     let compiled = mjml::compile(source)?;
@@ -69,6 +80,8 @@ pub struct Outgoing {
     pub tracking: Option<Tracking>,
     /// Adds UTM tags with this campaign name to links to the site.
     pub utm_campaign: Option<String>,
+    /// Sent instead of the template's MJML; the template still says what kind of email it is.
+    pub mjml: Option<String>,
 }
 
 /// Why marketing email can't go out yet.
@@ -129,8 +142,11 @@ pub async fn send(outgoing: Outgoing) -> laravel::Result<Send> {
         values = values.text("unsubscribe_url", link.url().await?);
     }
     let values = values.text("unsubscribe_label", i18n::translate(&outgoing.locale, "Unsubscribe"));
-    let mut rendered = render(&version, &values)
-        .await?
+    let rendered = match &outgoing.mjml {
+        Some(source) => render_mjml(source, &version.subject, &values).await?,
+        None => render(&version, &values).await?,
+    };
+    let mut rendered = rendered
         .map_err(|problem| laravel::Error::msg(format!("Email template “{}”: {}", template.key, problem.message)))?;
     if let Some(subject) = &outgoing.subject {
         rendered.subject = subject.clone();

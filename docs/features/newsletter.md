@@ -13,7 +13,9 @@ The module needs the `email` module, which `npm run module:add newsletter` adds 
 **Write and send a campaign**
 
 1. Open **Campaigns** and press **New campaign**.
-2. Fill in **Subject**, pick a **Template** (the site's marketing templates; the `newsletter` starter by default), and write the **Body** in Markdown. It goes where the template has `{{ content }}`.
+2. Fill in **Subject**, pick a **Template** (the site's marketing templates; the `newsletter` starter by default), and write the **Body** in Markdown. It goes where the template has `{{ content }}`; a template without that placeholder can't take a Markdown campaign.
+
+   For full control, set **Written in** to **MJML, the whole email**. The body becomes the template's MJML in its language, with your Markdown already in it, and you edit the whole email from there. It has to keep `{{ unsubscribe_url }}`; `{{ subject }}` and the style placeholders work too. The template then only says it's marketing email. The MJML is the same for every language. Switching back to Markdown clears the body.
 3. Under **Audience**, narrow down who gets it. The count at the top updates as you choose.
    - **Language**: one language, or **All languages**.
    - **Tags**: subscribers with any of the chosen tags. None chosen sends to everyone.
@@ -27,6 +29,8 @@ The module needs the `email` module, which `npm run module:add newsletter` adds 
 7. Press **Send**. In **Send this campaign?**, choose **Now** or **At a set time**, and confirm.
 
 The **Send** button is off until the site has a postal address (Admin → Settings → Email): marketing email has to show one (CAN-SPAM). While a campaign can still be sent, its page also checks the sender's domain and warns when it has no DKIM or DMARC record, which Gmail and Yahoo require of bulk senders ([Email delivery → Sender domain](email-delivery.md#sender-domain)).
+
+**Keep a campaign as a template.** **Save as template** on a campaign's page asks for a name and saves the campaign as a marketing template under **Admin → Email**: an MJML campaign as written, a Markdown one with its text in its template. Campaigns written in MJML can start from it; Markdown campaigns can't use it, since its text is no longer a `{{ content }}` placeholder.
 
 **While it sends.** A scheduled campaign shows when it goes out, and **Unschedule** makes it a draft again. A campaign that's sending has **Pause** and **Cancel sending**. A paused one has **Resume**, which carries on where it stopped and never emails anyone twice. **Cancel sending** stops it for good. Once sending has started, a campaign can't be edited or deleted.
 

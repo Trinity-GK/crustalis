@@ -4,7 +4,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::validation::invalid;
+use laravel::validation::{Validate, invalid};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -286,6 +286,49 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, template: Templat
 
 /// Refuses MJML that doesn't compile, with the line `mrml` points at, and an account email that
 /// would lose what it's for.
+/// Saves `mjml` as a new marketing template called `name`, with a key made from the name, such as
+/// a newsletter campaign kept to reuse. Its problems come back as errors on `name` or `mjml`.
+pub async fn create_marketing(
+    user: &User,
+    name: &str,
+    locale: &str,
+    subject: &str,
+    mjml: &str,
+) -> laravel::Result<Template> {
+    let words: Vec<String> = name
+        .to_lowercase()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_owned)
+        .collect();
+    let mut base = words.join("-");
+    if !base.starts_with(|c: char| c.is_ascii_lowercase()) || base.len() < 2 {
+        base = format!("campaign-{base}").trim_end_matches('-').to_owned();
+    }
+    base.truncate(56);
+    let mut key = base.clone();
+    let mut n = 2;
+    while Template::on_site()
+        .filter(Template::key.eq(key.as_str()))
+        .count()
+        .await?
+        > 0
+    {
+        key = format!("{base}-{n}");
+        n += 1;
+    }
+    let input: TemplateInput = serde_json::from_value(serde_json::json!({
+        "key": key,
+        "name": name,
+        "kind": Kind::Marketing.as_str(),
+        "locale": locale,
+        "subject": subject,
+        "mjml": mjml,
+    }))?;
+    input.validate().await?;
+    save(user, None, &input).await
+}
+
 async fn check(input: &TemplateInput, key: &str) -> laravel::Result<()> {
     if !super::locales().contains(&input.locale) {
         invalid!(locale => "Choose one of the site's languages.");
