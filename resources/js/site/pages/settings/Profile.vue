@@ -88,7 +88,7 @@ function toggle(key: string, on: boolean): void {
                 <Checkbox
                     :model-value="choicesForm.on.includes(choice.key)"
                     :disabled="choicesForm.processing"
-                    @update:model-value="(on: boolean) => toggle(choice.key, on)"
+                    @update:model-value="(on: boolean | 'indeterminate') => toggle(choice.key, on === true)"
                 />
                 {{ choice.label }}
             </Label>

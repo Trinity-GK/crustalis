@@ -109,10 +109,11 @@ function submit(): void {
                 <Checkbox
                     :model-value="form.choices.includes(choice.key)"
                     @update:model-value="
-                        (ticked: boolean) =>
-                            (form.choices = ticked
-                                ? [...form.choices, choice.key]
-                                : form.choices.filter((key) => key !== choice.key))
+                        (ticked: boolean | 'indeterminate') =>
+                            (form.choices =
+                                ticked === true
+                                    ? [...form.choices, choice.key]
+                                    : form.choices.filter((key) => key !== choice.key))
                     "
                 />
                 {{ choice.label }}
