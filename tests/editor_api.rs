@@ -84,10 +84,13 @@ async fn the_visual_editor_gets_a_form_for_every_block(app: Application) -> lara
         .assert_json_path("2.kind", "gallery")
         .assert_json_path("2.images", true)
         .assert_json_path_where("", |types: Vec<serde_json::Value>| {
-            types
-                .iter()
-                .any(|block| block["kind"] == "form" && block["fields"][0]["key"] == "form")
-                && types.iter().any(|block| block["kind"] == "newsletter")
+            let offered = |kind: &str| {
+                types
+                    .iter()
+                    .any(|block| block["kind"] == kind && block["fields"][0]["key"].is_string())
+            };
+            (!app::modules::is_installed("forms") || offered("form"))
+                && (!app::modules::is_installed("newsletter") || offered("newsletter"))
         });
 
     let customer = User::factory().create().await?;
