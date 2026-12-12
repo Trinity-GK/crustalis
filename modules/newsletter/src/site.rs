@@ -8,10 +8,12 @@ use laravel::mail;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
+use serde_json::json;
 
 use crate::delivery::confirm_url;
 use crate::mail::ConfirmSubscriptionEmail;
 use crate::models::{Campaign, Status, Subscriber, Tag};
+use cms_kernel::events::{self, Person};
 use cms_kernel::http::precognition::Form;
 use cms_kernel::support::i18n;
 use cms_kernel::support::{honeypot, seo, settings, turnstile};
@@ -186,7 +188,7 @@ pub(crate) async fn mark_confirmed(subscriber: &mut Subscriber) -> laravel::Resu
         .filter(Suppression::scope.is_in(["source:newsletter", "marketing"]))
         .delete()
         .await?;
-    Ok(())
+    announce("newsletter.confirmed", subscriber).await
 }
 
 /// Unsubscribes `subscriber`, and keeps the site's newsletter from the address from now on.
@@ -203,6 +205,22 @@ pub(crate) async fn mark_unsubscribed(subscriber: &mut Subscriber) -> laravel::R
         "newsletter",
     )
     .await?;
+    announce("newsletter.unsubscribed", subscriber).await
+}
+
+/// For plugins that hear `name` (with the `people` capability): the subscriber as a person token,
+/// their language and tags.
+async fn announce(name: &'static str, subscriber: &Subscriber) -> laravel::Result<()> {
+    events::announce(
+        name,
+        json!({
+            "id": subscriber.id,
+            "locale": subscriber.locale,
+            "tags": Tag::names_of(subscriber).await?,
+        }),
+        vec![("subscriber", Person::Address(subscriber.email.clone()))],
+    )
+    .await;
     Ok(())
 }
 

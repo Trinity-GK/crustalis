@@ -7,9 +7,10 @@ use laravel::model::{Created, Deleted, Updated};
 use serde_json::json;
 
 use crate::events::{
-    ContentChanged, Failed, Lockout, Login, LoginMethod, Logout, OtherDeviceLogout, PageWentLive, PasswordChanged,
-    PasswordConfirmed, PasswordReset, PasswordResetLinkSent, PasswordUpdated, RecoveryCodeUsed, RecoveryCodesGenerated,
-    Registered, SessionRevoked, TwoFactorChallengeFailed, TwoFactorDisabled, TwoFactorEnabled,
+    ContentChanged, EmailVerified, Failed, Lockout, Login, LoginMethod, Logout, OtherDeviceLogout, PageWentLive,
+    PasswordChanged, PasswordConfirmed, PasswordReset, PasswordResetLinkSent, PasswordUpdated, Person,
+    RecoveryCodeUsed, RecoveryCodesGenerated, Registered, SessionRevoked, TwoFactorChallengeFailed, TwoFactorDisabled,
+    TwoFactorEnabled,
 };
 use crate::models::{Page, PageChange, PageRedirect, PageTranslation};
 use crate::notices::{self, Audience, Notice};
@@ -24,6 +25,32 @@ pub async fn audit_registered(event: Event<Registered>) {
         .on("user", event.user_id)
         .record()
         .await;
+}
+
+/// Plugins that hear `user.registered` and `user.verified` (with the `people` capability) get the
+/// account as a person token.
+#[listener]
+pub async fn announce_registered(event: Event<Registered>) {
+    announce_user("user.registered", event.user_id).await;
+}
+
+#[listener]
+pub async fn announce_verified(event: Event<EmailVerified>) {
+    announce_user("user.verified", event.user_id).await;
+}
+
+async fn announce_user(name: &'static str, id: u64) {
+    let user = match crate::models::User::find(id).await {
+        Ok(Some(user)) => user,
+        Ok(None) => return,
+        Err(error) => return laravel::report(error),
+    };
+    crate::events::announce(
+        name,
+        json!({ "id": user.id, "name": user.name, "locale": user.locale }),
+        vec![("user", Person::User(user.id))],
+    )
+    .await;
 }
 
 #[listener]

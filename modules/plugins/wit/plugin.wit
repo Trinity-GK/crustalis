@@ -229,8 +229,9 @@ world plugin {
     /// The card it shows on the admin's overview, as JSON like a screen's; none shows nothing.
     export dashboard-card: func() -> option<string>;
 
-    /// Hears one of the events it listed, such as `page.went_live`, with what happened as JSON
-    /// (docs/features/plugins.md#events). Runs from the queue, after the change is saved.
+    /// Hears one of the events it listed, such as `page.went_live` or `contact.received`, with what
+    /// happened as JSON (docs/features/plugins.md#events). The people an event names are opaque
+    /// person tokens, never addresses. Runs from the queue, after the change is saved.
     export on-event: func(name: string, data: string);
 
     /// Runs one of the plugin's AI tools with its arguments as JSON, returning JSON.

@@ -951,3 +951,84 @@ async fn plugins_14_the_template_installs_and_runs_as_it_is(app: Application) ->
         .satisfies("screen.sections.0.items.0.value", |value: String| value != "Not yet");
     Ok(())
 }
+
+/// Events about people reach a plugin with the `people` capability, naming each person by a token
+/// of the plugin's own and never by their address; without the capability it isn't installed.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_15_events_about_people_carry_person_tokens(app: Application) -> laravel::Result<()> {
+    use app::events::Person;
+    use app::modules::plugins::people;
+
+    let admin = admin().await?;
+    let mut blind = greedy_manifest(&["content"]);
+    blind["code"]["events"] = json!(["contact.received"]);
+    app.post("/admin/plugins")
+        .acting_as(&admin)
+        .attach("file", Attachment::from_data(greedy_package(&blind), "plugin.cmsplugin"))
+        .await
+        .assert_redirect();
+    assert_eq!(Plugin::query().count().await?, 0);
+
+    let mut manifest = greedy_manifest(&["people"]);
+    manifest["code"]["events"] = json!(["contact.received", "user.registered"]);
+    let plugin = install_unsigned(&app, &admin, greedy_package(&manifest), "greedy").await?;
+    switch_on(&app, &admin, &plugin).await;
+
+    let queue = laravel::queue::fake();
+    let issued = laravel::now().timestamp().as_second() - 10;
+    app.post("/contact")
+        .json(json!({
+            "name": "Ada",
+            "email": "ada@example.com",
+            "message": "Hello, a question about prices.",
+            "website": "",
+            "form_token": laravel::crypt::encrypt_string(&issued.to_string())?,
+        }))
+        .await
+        .assert_redirect();
+    let user = User::factory().create().await?;
+    app::events::Registered { user_id: user.id }.dispatch().await?;
+
+    let pushed = queue.pushed::<PluginEvent>();
+    let events: Vec<&PluginEvent> = pushed.iter().map(|job| job.job()).collect();
+    assert_eq!(events.len(), 2);
+    let contact: serde_json::Value = serde_json::from_str(&events[0].data)?;
+    assert_eq!((events[0].event.as_str(), contact["name"].as_str()), ("contact.received", Some("Ada")));
+    assert!(!events[0].data.contains("ada@example.com"), "{}", events[0].data);
+    let token = contact["sender"].as_str().expect("a person token");
+    assert_eq!(
+        people::person(plugin.id, events[0].site, token).await?,
+        Some(Person::Address("ada@example.com".into()))
+    );
+    // Another plugin, or another site, can't use it.
+    assert_eq!(people::person(plugin.id + 1, events[0].site, token).await?, None);
+    assert_eq!(people::person(plugin.id, events[0].site + 1, token).await?, None);
+
+    let signed_up: serde_json::Value = serde_json::from_str(&events[1].data)?;
+    assert_eq!(events[1].event, "user.registered");
+    assert!(!events[1].data.contains(&user.email), "{}", events[1].data);
+    let user_token = signed_up["user"].as_str().expect("a person token");
+    assert_eq!(people::person(plugin.id, events[1].site, user_token).await?, Some(Person::User(user.id)));
+
+    // The plugin hears it from the queue.
+    app.job(PluginEvent {
+        plugin: events[0].plugin.clone(),
+        site: events[0].site,
+        event: events[0].event.clone(),
+        data: events[0].data.clone(),
+    })
+    .await
+    .assert_succeeded();
+    drop(queue);
+
+    // Deleting the account forgets its tokens; removing the plugin forgets the rest.
+    app::modules::forget(&user).await?;
+    assert_eq!(people::person(plugin.id, events[1].site, user_token).await?, None);
+    app.delete(format!("/admin/plugins/{}", plugin.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+    assert_eq!(app::modules::plugins::models::PersonToken::query().count().await?, 0);
+
+    Ok(())
+}

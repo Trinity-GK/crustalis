@@ -43,5 +43,15 @@
     "When a page is created": "ページが作成されたとき",
     "When a page is saved": "ページが保存されたとき",
     "When a page is deleted": "ページが削除されたとき",
-    "When a page goes live": "ページが公開されたとき"
+    "When a page goes live": "ページが公開されたとき",
+    "When a newsletter campaign is sent": "ニュースレターのキャンペーンが送信されたとき",
+    "When someone comments": "コメントが投稿されたとき",
+    "When a comment is approved": "コメントが承認されたとき",
+    "When someone writes in through the contact form": "お問い合わせフォームからメッセージが届いたとき",
+    "When someone sends a form": "フォームが送信されたとき",
+    "When someone signs up": "アカウントが登録されたとき",
+    "When someone confirms their email address": "メールアドレスが確認されたとき",
+    "When someone confirms their newsletter subscription": "ニュースレターの購読が確認されたとき",
+    "When someone unsubscribes from the newsletter": "ニュースレターの購読が解除されたとき",
+    "Hears events about people, with their names and what they sent, but never their address": "人に関するイベント（名前や送信内容を含み、メールアドレスは含まない）を受け取る"
 }

@@ -24,6 +24,15 @@ function eventLabel(event: string): string {
         'page.updated': t('When a page is saved'),
         'page.deleted': t('When a page is deleted'),
         'page.went_live': t('When a page goes live'),
+        'newsletter.campaign_sent': t('When a newsletter campaign is sent'),
+        'comment.created': t('When someone comments'),
+        'comment.approved': t('When a comment is approved'),
+        'contact.received': t('When someone writes in through the contact form'),
+        'form.submitted': t('When someone sends a form'),
+        'user.registered': t('When someone signs up'),
+        'user.verified': t('When someone confirms their email address'),
+        'newsletter.confirmed': t('When someone confirms their newsletter subscription'),
+        'newsletter.unsubscribed': t('When someone unsubscribes from the newsletter'),
     };
     return labels[event] ?? event;
 }
@@ -34,6 +43,8 @@ function capabilityLabel(capability: string): string {
             return t('Keeps its own data on each site');
         case 'content':
             return t('Reads published pages, posts and entries');
+        case 'people':
+            return t('Hears events about people, with their names and what they sent, but never their address');
         case 'write':
             return t('Writes drafts as the person using it, by their role, and never publishes');
         case 'http':

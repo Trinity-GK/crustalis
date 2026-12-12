@@ -6,9 +6,11 @@ use laravel::mail;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
+use serde_json::json;
 
 use crate::mail::ContactMessageEmail;
 use crate::models::ContactMessage;
+use cms_kernel::events::{self, Person};
 use cms_kernel::http::precognition::Form;
 use cms_kernel::support::i18n::{self};
 use cms_kernel::support::{honeypot, seo, settings, turnstile};
@@ -61,6 +63,13 @@ pub async fn store(Form(input): Form<NewContactMessage>) -> laravel::Result<Redi
     })
     .await?;
     crate::notify(&message).await;
+    // For plugins that answer people who wrote in; they get a person token, never the address.
+    events::announce(
+        "contact.received",
+        json!({ "id": message.id, "name": message.name, "locale": message.locale }),
+        vec![("sender", Person::Address(message.email.clone()))],
+    )
+    .await;
 
     let site = settings::current().await?;
     if !site.contact_email.is_empty() {

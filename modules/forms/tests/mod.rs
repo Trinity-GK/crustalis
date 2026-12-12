@@ -407,3 +407,27 @@ async fn forms_9_each_site_has_its_own_forms_and_inbox(app: Application) -> lara
 
     Ok(())
 }
+
+/// A submission is announced for plugins, the sender as a person and the answers without the
+/// email ones.
+#[laravel::test]
+async fn forms_submissions_are_announced_for_plugins(app: Application) -> laravel::Result<()> {
+    quote(&app).await?;
+    let events = laravel::event::fake();
+    app.post("/forms/quote/submissions")
+        .json(json!({
+            "values": { "your_name": "Ada", "email": "ADA@example.com", "budget": "Large" },
+            "website": "",
+            "form_token": form_token(),
+        }))
+        .await
+        .assert_redirect();
+    events.assert_dispatched_where::<app::events::Announced>(|event| {
+        event.name == "form.submitted"
+            && event.data["form"] == "quote"
+            && event.data["answers"][0]["value"] == "Ada"
+            && !event.data.to_string().to_lowercase().contains("ada@example.com")
+            && event.people == [("sender", app::events::Person::Address("ada@example.com".into()))]
+    });
+    Ok(())
+}

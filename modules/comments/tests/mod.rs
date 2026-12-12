@@ -481,3 +481,28 @@ async fn comments_tools_moderate_like_the_queue(app: Application) -> laravel::Re
 
     Ok(())
 }
+
+/// Comments are announced for plugins when they're posted and when they go live, the author as a
+/// person.
+#[laravel::test]
+async fn comments_are_announced_for_plugins(app: Application) -> laravel::Result<()> {
+    let post = post().await?;
+    let moderator = moderator().await?;
+    let events = laravel::event::fake();
+    app.post("/comments").json(guest_comment(&post, "Lovely post.")).await.assert_redirect();
+    let comment = Comment::query().first().await?.expect("kept");
+    app.put(format!("/admin/comments/{}", comment.id))
+        .acting_as(&moderator)
+        .json(json!({ "status": "approved" }))
+        .await
+        .assert_redirect();
+    for name in ["comment.created", "comment.approved"] {
+        events.assert_dispatched_where::<app::events::Announced>(|event| {
+            event.name == name
+                && event.data["id"] == comment.id
+                && event.data["page_title"] == post.title.as_str()
+                && event.people == [("author", app::events::Person::Address("ada@example.com".into()))]
+        });
+    }
+    Ok(())
+}

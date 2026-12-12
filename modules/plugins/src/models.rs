@@ -66,3 +66,22 @@ pub struct PluginRecord {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
+
+/// Who an event told a plugin about, behind an opaque token: an account or an address, for one
+/// plugin on one site, until `expires_at` (30 days). A plugin can name the person back to the host
+/// with it, never learn who they are.
+#[model(table = "plugin_people")]
+pub struct PersonToken {
+    pub id: u64,
+    pub token: String,
+    pub plugin_id: u64,
+    pub site_id: u64,
+    pub user_id: Option<u64>,
+    #[serde(skip)]
+    pub address: Option<laravel::crypt::Encrypted<String>>,
+    #[default]
+    pub address_hash: String,
+    pub expires_at: Timestamp,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}

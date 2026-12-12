@@ -1138,3 +1138,24 @@ async fn newsletter_18_a_campaign_is_kept_as_a_template(app: Application) -> lar
 
     Ok(())
 }
+
+/// Confirming and unsubscribing are announced for plugins, the subscriber as a person.
+#[laravel::test]
+async fn newsletter_confirming_and_unsubscribing_are_announced_for_plugins(app: Application) -> laravel::Result<()> {
+    let ada = create!(Subscriber::factory() { email: "ada@example.com", locale: "ja", status: "pending" }).await?;
+    let events = laravel::event::fake();
+    app.post(format!("/newsletter/confirm/{}", ada.token)).await.assert_redirect();
+    app.post(format!("/newsletter/unsubscribe/{}", ada.token))
+        .form([("List-Unsubscribe", "One-Click")])
+        .await
+        .assert_redirect();
+    for name in ["newsletter.confirmed", "newsletter.unsubscribed"] {
+        events.assert_dispatched_where::<app::events::Announced>(|event| {
+            event.name == name
+                && event.data["id"] == ada.id
+                && event.data["locale"] == "ja"
+                && event.people == [("subscriber", app::events::Person::Address("ada@example.com".into()))]
+        });
+    }
+    Ok(())
+}

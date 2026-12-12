@@ -1,6 +1,6 @@
 # Plan: email campaigns, automated email and MJML templates
 
-Status: **agreed plan**, nothing built yet. This page plans three email features and decides where each one
+Status: **agreed plan**, mostly built ([where it stands](#phasing)). This page plans three email features and decides where each one
 runs: in a WebAssembly plugin, in a compiled module, or in both. It ends with the
 [decisions](#decisions) on the questions it raised and the [options admins get](#admin-options). The
 plugin design is in [plugins.md](../plugins.md), what plugins can do today is in
@@ -460,7 +460,13 @@ examples module's demos, and ships Japanese for every new string.
 
 Steps 2 to 4 don't depend on plugins, so they can start while 1.7 finishes.
 
-**Status:** steps 2, 3, 4 and 7 are done (docs/features/email.md, docs/features/newsletter.md). Step 7's kernel hook is in the mailer: the account emails carry their wording in a private header, and the `cms` mailer asks the modules for their version before it sends, so account email doesn't depend on the `email` module. The domain check is under Admin → Settings → Email delivery, in the kernel (docs/features/email-delivery.md#sender-domain), and campaigns warn before sending from a domain without DKIM or DMARC. One part of step 2 is left for later: the MJML API option. Step 3's soft-bounce limit, log retention and unsubscribe choices are module settings under Admin → Settings → Email, and bounce handling is under Admin → Email → Bounces. Step 4's tracking, UTM default and safety stops are settings there too. Saved audiences, the member opt-in, campaigns in full MJML and campaigns kept as templates are in; the opt-in uses a kernel hook, `Module::account_choices`, that shows a module's choices on the sign-up form and the profile page. Step 4 is complete.
+**Status:** steps 1, 2, 3, 4 and 7 are done; steps 5 and 6 are next.
+
+- **Step 1:** modules announce events with the kernel's `Announced`, and plugins with the `people` capability hear them with person tokens (docs/features/plugins.md#events-about-people).
+- **Step 2:** templates, the editor and preview, the email style, Settings and test sends are in (docs/features/email.md), with the MJML API as an option beside `mrml` under Admin → Email → Compiler, falling back to `mrml` when the API can't be reached. The sender domain check is in the kernel, under Admin → Settings → Email delivery (docs/features/email-delivery.md#sender-domain), and campaigns warn before sending from a domain without DKIM or DMARC.
+- **Step 3:** suppressions, the send log, the unsubscribe page, bounce handling (Admin → Email → Bounces) with signed webhooks from each provider, and the soft-bounce limit, log retention and unsubscribe choices as settings under Admin → Settings → Email.
+- **Step 4:** campaigns with templates, tags, scheduling, pausing and the new counts (docs/features/newsletter.md); tracking, the UTM default and the safety stops as settings; saved audiences; the member opt-in, through a kernel hook, `Module::account_choices`, that shows a module's choices on the sign-up form and the profile page; and campaigns written in full MJML, or kept as templates.
+- **Step 7:** the account emails are on templates. The kernel's mailer asks the modules for an edited version before it sends, so account email doesn't depend on the `email` module.
 
 ## Decisions
 

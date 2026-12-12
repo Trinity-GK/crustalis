@@ -33,6 +33,9 @@ pub async fn schedule(
     console: &mut Console,
 ) -> laravel::Result<u8> {
     registry::load().await?;
+    if name == "daily" {
+        crate::people::prune().await?;
+    }
     let mut runs = 0;
     for site in registry::sites() {
         sites::enter(site);
