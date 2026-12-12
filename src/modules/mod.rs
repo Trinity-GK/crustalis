@@ -349,12 +349,36 @@ pub trait Module: Sync {
         &[]
     }
 
+    /// What it offers `user` about their account, such as a newsletter: an unticked box on the
+    /// sign-up form (`user` is `None` there) and a switch under Settings → Account, set as `on`.
+    fn account_choices<'a>(&'a self, _user: Option<&'a User>) -> ChoicesFuture<'a> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    /// Records `user`'s answer to its account choice `key`.
+    fn set_account_choice<'a>(&'a self, _user: &'a User, _key: &'a str, _on: bool) -> Task<'a> {
+        Box::pin(async { Ok(()) })
+    }
+
     /// Its own version of an account email (`support::core_mail`), or `None` to leave it to the
     /// next module or the built-in one. An error sends the built-in one.
     fn restyle_mail<'a>(&'a self, _mail: &'a crate::support::core_mail::CoreMail) -> RestyleFuture<'a> {
         Box::pin(async { Ok(None) })
     }
 }
+
+/// Something a module offers people about their account ([`Module::account_choices`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccountChoice {
+    /// Unique within the module.
+    pub key: &'static str,
+    /// In English; translated where it's shown.
+    pub label: &'static str,
+    pub on: bool,
+}
+
+/// What [`Module::account_choices`] returns.
+pub type ChoicesFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<AccountChoice>>> + Send + 'a>>;
 
 /// What [`Module::restyle_mail`] returns.
 pub type RestyleFuture<'a> =
@@ -751,6 +775,36 @@ pub fn share_image(page: Option<&LocalizedPage>) -> Option<String> {
     enabled(&laravel::config())
         .into_iter()
         .find_map(|module| module.share_image(page))
+}
+
+/// The switched-on modules' account choices for `user` (`None` on the sign-up form), keyed
+/// `<module>.<key>`, with their labels in the current language.
+pub async fn account_choices(user: Option<&User>) -> laravel::Result<Vec<Value>> {
+    let mut choices = Vec::new();
+    for module in enabled(&laravel::config()) {
+        for choice in module.account_choices(user).await? {
+            choices.push(serde_json::json!({
+                "key": format!("{}.{}", module.name(), choice.key),
+                "label": crate::support::i18n::trans(choice.label),
+                "on": choice.on,
+            }));
+        }
+    }
+    Ok(choices)
+}
+
+/// Sets each account choice offered to `user` on when `on` names it (`<module>.<key>`), and off
+/// otherwise; with `only_on`, as on the sign-up form, those not named are left alone.
+pub async fn set_account_choices(user: &User, on: &[String], only_on: bool) -> laravel::Result<()> {
+    for module in enabled(&laravel::config()) {
+        for choice in module.account_choices(Some(user)).await? {
+            let chosen = on.contains(&format!("{}.{}", module.name(), choice.key));
+            if chosen != choice.on && (chosen || !only_on) {
+                module.set_account_choice(user, choice.key, chosen).await?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Has every installed module remove the ways to sign in it keeps for `user` (`User::reclaim`).

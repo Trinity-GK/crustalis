@@ -11,6 +11,7 @@ use crate::emit;
 use crate::events::Registered;
 use crate::http::handlers::{dashboard, email_verifications};
 use crate::models::User;
+use crate::modules;
 use crate::support::breached_passwords::NotBreached;
 use crate::support::{honeypot, i18n, turnstile};
 
@@ -30,6 +31,10 @@ pub struct SignUp {
     form_token: Option<String>,
     #[serde(default)]
     captcha: Option<String>,
+    /// The account choices ticked (`<module>.<key>`), such as the newsletter.
+    #[serde(default)]
+    #[validate(max_items(20))]
+    choices: Vec<String>,
 }
 
 pub async fn create(cms: Section<Cms>) -> laravel::Result<Page> {
@@ -40,6 +45,7 @@ pub async fn create(cms: Section<Cms>) -> laravel::Result<Page> {
         props! {
             "honeypot" => honeypot::issue()?,
             "turnstile" => turnstile::site_key(),
+            "choices" => modules::account_choices(None).await?,
         },
     ))
 }
@@ -74,6 +80,11 @@ pub async fn store(
 
     if cms.require_email_verification {
         email_verifications::send_link(&user, &verification).await?;
+    }
+
+    // A choice that fails doesn't undo the account; it can be set again under Settings → Account.
+    if let Err(error) = modules::set_account_choices(&user, &form.choices, true).await {
+        laravel::report(error);
     }
 
     Ok(redirect!(dashboard::show))

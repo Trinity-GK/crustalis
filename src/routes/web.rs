@@ -5,11 +5,11 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    account_exports, accounts, admin, browser_sessions, content_lists, dashboard, email_verifications, health, home,
-    image_variants, impersonations, locales, page_translations, pages, passkey_challenges, passkey_logins,
-    passkey_registrations, passkeys, password, password_confirmations, password_reset_links, password_resets, posts,
-    profile, recovery_codes, registrations, seo, sessions, tags, two_factor, two_factor_challenges,
-    two_factor_confirmations,
+    account_choices, account_exports, accounts, admin, browser_sessions, content_lists, dashboard, email_verifications,
+    health, home, image_variants, impersonations, locales, page_translations, pages, passkey_challenges,
+    passkey_logins, passkey_registrations, passkeys, password, password_confirmations, password_reset_links,
+    password_resets, posts, profile, recovery_codes, registrations, seo, sessions, tags, two_factor,
+    two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{require_password, require_permission, require_staff_two_factor, require_verified_email};
 use crate::http::precognition::precognitive;
@@ -149,6 +149,9 @@ fn account(route: &mut Router) {
             route
                 .put("/settings/profile", profile::update)
                 .middleware(Throttle::per_minute(6).bucket("profile"));
+            route
+                .put("/settings/account-choices", account_choices::update)
+                .middleware(Throttle::per_minute(10).bucket("account-choices"));
             route.get("/settings/password", password::edit);
             route
                 .put("/settings/password", password::update)

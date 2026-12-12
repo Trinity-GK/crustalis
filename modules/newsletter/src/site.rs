@@ -119,23 +119,8 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
         Tag::add(&tagged, &[name.to_owned()]).await?;
     }
 
-    // An address that bounced hard or marked the site's email as spam gets no confirmation either;
-    // the visitor sees the same answer, so it doesn't tell whether the address is listed.
-    let blocked = match &subscriber {
-        Some(subscriber) => Suppression::blocks(&address_hash(&subscriber.email), Kind::Transactional, "newsletter")
-            .await?
-            .is_some(),
-        None => false,
-    };
-    if let Some(subscriber) = subscriber.filter(|_| !blocked) {
-        let site = settings::current().await?;
-        mail::to(subscriber.email.as_str())
-            .queue(ConfirmSubscriptionEmail {
-                url: confirm_url(subscriber.site_id, &subscriber.token).await?,
-                site_name: site.site_name.clone(),
-                locale: subscriber.locale.clone(),
-            })
-            .await?;
+    if let Some(subscriber) = subscriber {
+        ask_to_confirm(&subscriber).await?;
     }
 
     inertia::flash("toast", "Almost done: check your inbox for the confirmation link.")?;
@@ -160,22 +145,65 @@ pub async fn confirm(Params(token): Params<String>) -> laravel::Result<Redirect>
     if let Some(mut subscriber) = find(&token).await?
         && subscriber.has_status(Status::Pending)
     {
-        update!(subscriber {
-            status: Status::Confirmed.as_str(),
-            confirmed_at: Some(laravel::now().timestamp()),
-        })
-        .await?;
-        // Confirming is consent again, so an earlier unsubscribe no longer stands. Bounces and
-        // spam complaints do.
-        Suppression::on_site()
-            .filter(Suppression::address_hash.eq(address_hash(&subscriber.email)))
-            .filter(Suppression::reason.eq("unsubscribed"))
-            .filter(Suppression::scope.is_in(["source:newsletter", "marketing"]))
-            .delete()
-            .await?;
+        mark_confirmed(&mut subscriber).await?;
     }
 
     Ok(Redirect::to(format!("/newsletter/confirm/{token}")))
+}
+
+/// Emails `subscriber` the link that confirms their sign-up. An address that bounced hard or marked
+/// the site's email as spam gets none; whoever signed up sees the same answer, so it doesn't tell
+/// whether the address is listed.
+pub(crate) async fn ask_to_confirm(subscriber: &Subscriber) -> laravel::Result<()> {
+    if Suppression::blocks(&address_hash(&subscriber.email), Kind::Transactional, "newsletter")
+        .await?
+        .is_some()
+    {
+        return Ok(());
+    }
+    let site = settings::current().await?;
+    mail::to(subscriber.email.as_str())
+        .queue(ConfirmSubscriptionEmail {
+            url: confirm_url(subscriber.site_id, &subscriber.token).await?,
+            site_name: site.site_name.clone(),
+            locale: subscriber.locale.clone(),
+        })
+        .await
+}
+
+/// Confirms `subscriber`. Confirming is consent again, so an earlier unsubscribe no longer stands;
+/// bounces and spam complaints do.
+pub(crate) async fn mark_confirmed(subscriber: &mut Subscriber) -> laravel::Result<()> {
+    update!(subscriber {
+        status: Status::Confirmed.as_str(),
+        confirmed_at: Some(laravel::now().timestamp()),
+        unsubscribed_at: None,
+    })
+    .await?;
+    Suppression::on_site()
+        .filter(Suppression::address_hash.eq(address_hash(&subscriber.email)))
+        .filter(Suppression::reason.eq("unsubscribed"))
+        .filter(Suppression::scope.is_in(["source:newsletter", "marketing"]))
+        .delete()
+        .await?;
+    Ok(())
+}
+
+/// Unsubscribes `subscriber`, and keeps the site's newsletter from the address from now on.
+pub(crate) async fn mark_unsubscribed(subscriber: &mut Subscriber) -> laravel::Result<()> {
+    update!(subscriber {
+        status: Status::Unsubscribed.as_str(),
+        unsubscribed_at: Some(laravel::now().timestamp()),
+    })
+    .await?;
+    Suppression::add(
+        &address_hash(&subscriber.email),
+        "source:newsletter",
+        "unsubscribed",
+        "newsletter",
+    )
+    .await?;
+    Ok(())
 }
 
 /// The page a footer link opens: unsubscribing takes a click, so link scanners can't do it.
@@ -203,18 +231,7 @@ pub async fn unsubscribe(
     if let Some(mut subscriber) = find(&token).await?
         && !subscriber.has_status(Status::Unsubscribed)
     {
-        update!(subscriber {
-            status: Status::Unsubscribed.as_str(),
-            unsubscribed_at: Some(laravel::now().timestamp()),
-        })
-        .await?;
-        Suppression::add(
-            &address_hash(&subscriber.email),
-            "source:newsletter",
-            "unsubscribed",
-            "newsletter",
-        )
-        .await?;
+        mark_unsubscribed(&mut subscriber).await?;
 
         // The id comes from the link, so it only counts for a campaign that reached this subscriber.
         if let Some(id) = query.campaign

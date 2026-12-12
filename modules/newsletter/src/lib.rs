@@ -12,6 +12,7 @@
 pub mod admin;
 pub mod delivery;
 pub mod mail;
+pub mod members;
 pub mod models;
 pub mod site;
 pub mod tools;
@@ -28,12 +29,16 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Block, Fields, Module, SectionFuture, Task, escape};
+use cms_kernel::modules::{Block, ChoicesFuture, Fields, Module, SectionFuture, Setting, Task, escape};
 use cms_kernel::support::i18n::{self, Bundle};
 
 pub static MODULE: Newsletter = Newsletter;
 
 pub struct Newsletter;
+
+const SETTINGS: &[Setting] = &[Setting::toggle("offer_members", "Offer the newsletter to members").help(
+    "An unticked box on the sign-up form and a switch on the profile page. Members get it once their address is confirmed.",
+)];
 
 /// Subscribers and campaigns in the admin; grant it in Admin → Roles (admins hold it already).
 pub const MANAGE: Permission = Permission::Module("newsletter.manage");
@@ -201,6 +206,23 @@ impl Module for Newsletter {
 
     /// Their subscription, if their address is on the list, with its tags; with several sites, one
     /// per site, as `sites` (the first is also the section itself, as before there were several).
+    fn settings(&self) -> &'static [Setting] {
+        SETTINGS
+    }
+
+    fn account_choices<'a>(&'a self, user: Option<&'a User>) -> ChoicesFuture<'a> {
+        Box::pin(members::choices(user))
+    }
+
+    fn set_account_choice<'a>(&'a self, user: &'a User, key: &'a str, on: bool) -> Task<'a> {
+        Box::pin(async move {
+            match key {
+                members::NEWS => members::choose(user, on).await,
+                _ => Ok(()),
+            }
+        })
+    }
+
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
             let mut subscriptions = Vec::new();

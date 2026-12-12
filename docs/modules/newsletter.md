@@ -26,6 +26,14 @@ In `.env`, written to `.env.example` when the module is added:
 | `NEWSLETTER_ENABLED` | `true` | Serve sign-up on the site (/newsletter) and Admin → Newsletter. |
 | `NEWSLETTER_PER_MINUTE` | `60` | How many campaign emails the queue sends per minute. |
 
+## Settings
+
+Edited under Admin → Settings → the module by staff with `settings.manage`:
+
+| Key | Kind | Label |
+| --- | --- | --- |
+| `offer_members` | toggle | Offer the newsletter to members |
+
 ## Permissions
 
 Granted to roles under Admin → Roles; admins hold them all.
@@ -43,7 +51,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `site_scoped`, `enabled`, `tools`, `routes`, `permissions`, `blocks`, `personal_data`, `forget`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `site_scoped`, `enabled`, `tools`, `routes`, `permissions`, `blocks`, `settings`, `account_choices`, `set_account_choice`, `personal_data`, `forget`, `props`.
 
 ## Data
 

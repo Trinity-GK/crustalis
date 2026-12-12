@@ -8,6 +8,12 @@ pub struct Registered {
     pub user_id: u64,
 }
 
+/// A user confirmed their email address with the link they were sent.
+#[derive(Event)]
+pub struct EmailVerified {
+    pub user_id: u64,
+}
+
 #[derive(Event)]
 pub struct Login {
     pub user_id: u64,

@@ -8,7 +8,7 @@ The module needs the `email` module, which `npm run module:add newsletter` adds 
 
 ## In the admin
 
-**Subscribers.** **Admin → Newsletter** lists them with their **Status** (**Confirmed**, **Waiting for confirmation**, **Unsubscribed**), **Language**, **Tags** and **Consent** (when they agreed, and where: `/newsletter`, `block` or `import`). Filter by status (**Everyone** for all), by tag, and **Search by email**. The tag button on a row sets that subscriber's tags: type one and press Enter. A tag nobody has anymore is deleted. Deleting a subscriber erases them, their tags and their consent record.
+**Subscribers.** **Admin → Newsletter** lists them with their **Status** (**Confirmed**, **Waiting for confirmation**, **Unsubscribed**), **Language**, **Tags** and **Consent** (when they agreed, and where: `/newsletter`, `block`, `import` or `account`). Filter by status (**Everyone** for all), by tag, and **Search by email**. The tag button on a row sets that subscriber's tags: type one and press Enter. A tag nobody has anymore is deleted. Deleting a subscriber erases them, their tags and their consent record.
 
 **Write and send a campaign**
 
@@ -60,6 +60,14 @@ These are in the audit log:
 - sending, scheduling, unscheduling, pausing, resuming and cancelling them;
 - deleting subscribers;
 - imports and exports.
+
+## Members
+
+With **Offer the newsletter to members** on (**Admin → Settings → Newsletter**; off by default), the sign-up form shows an unticked **Email me news and offers** box, and **Settings → Profile** has the same switch under **Email from us**. The subscription's source is `account` (**Their account** in the audience filter).
+
+- Ticking it with a confirmed address subscribes at once: the account's own confirmation already proved the address.
+- Ticking it at sign-up subscribes once the member confirms their address with the link the site sends (`REQUIRE_EMAIL_VERIFICATION`). A site that doesn't ask for that sends the newsletter's own confirmation link instead.
+- Unticking it unsubscribes, and puts the address on the suppression list like the unsubscribe link does. Ticking it again lifts that.
 
 ## Unsubscribing and the suppression list
 
@@ -118,12 +126,13 @@ Scheduled campaigns are started by `newsletter:send-scheduled`, every minute. Ca
 
 The module implements `personal_data` and `forget`. A person's subscription and its tags are in their data export and are deleted with their account, matched by their confirmed email address ([Your data](your-data.md)). Their campaign emails, and opens and clicks kept per person, are in the email module's part.
 
+**Members.** `members.rs` implements `Module::account_choices` and `set_account_choice`. The `confirm_on_verification` listener confirms a pending `account` subscription when the kernel's `EmailVerified` event arrives.
+
 ## Limits and gotchas
 
 - Confirming and unsubscribing both open a page with a button, so a mail scanner that opens links can't confirm or unsubscribe anyone.
 - Signing up again never says whether an address is already on the list.
 - Campaigns sent before 1.8 keep their Markdown look and their counts; they have no template.
-- Members of the site can't yet opt in from their account settings; that comes later in the [email plan](../plans/email-plugins.md).
 - Exported cells that start with `=`, `+`, `-` or `@` get a leading `'`, so a spreadsheet doesn't run them.
 - Sign-up is limited to five a minute per visitor, with the honeypot and timing check of the contact form.
 

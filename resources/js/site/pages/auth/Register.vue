@@ -7,6 +7,7 @@ import ModuleLoginOptions from '@/site/components/ModuleLoginOptions.vue';
 import TurnstileWidget from '@/site/components/TurnstileWidget.vue';
 import AuthLayout from '@/site/layouts/AuthLayout.vue';
 import { Button } from '@/site/components/ui/button';
+import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
 import { useI18n } from '@/shared/i18n';
@@ -14,7 +15,12 @@ import type { Honeypot } from '@/shared/types';
 
 const { t } = useI18n();
 
-const props = defineProps<{ honeypot: Honeypot; turnstile: string | null }>();
+// What switched-on modules offer at sign-up (Module::account_choices), such as the newsletter: never ticked for them.
+const props = defineProps<{
+    honeypot: Honeypot;
+    turnstile: string | null;
+    choices: { key: string; label: string; on: boolean }[];
+}>();
 const captcha = ref<InstanceType<typeof TurnstileWidget>>();
 
 const form = useForm({
@@ -25,6 +31,7 @@ const form = useForm({
     website: '',
     form_token: props.honeypot.token,
     captcha: '',
+    choices: [] as string[],
 });
 
 function submit(): void {
@@ -97,6 +104,20 @@ function submit(): void {
                     required
                 />
             </div>
+
+            <Label v-for="choice in choices" :key="choice.key" class="font-normal">
+                <Checkbox
+                    :model-value="form.choices.includes(choice.key)"
+                    @update:model-value="
+                        (ticked: boolean | 'indeterminate') =>
+                            (form.choices =
+                                ticked === true
+                                    ? [...form.choices, choice.key]
+                                    : form.choices.filter((key) => key !== choice.key))
+                    "
+                />
+                {{ choice.label }}
+            </Label>
 
             <div v-if="turnstile" class="grid gap-2">
                 <TurnstileWidget ref="captcha" v-model="form.captcha" :site-key="turnstile" />

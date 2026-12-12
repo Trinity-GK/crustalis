@@ -117,8 +117,12 @@ const cards = computed(() => {
 });
 
 const sourceLabel = (source: string): string =>
-    ({ '/newsletter': t('The sign-up page'), block: t('A sign-up block on a page'), import: t('Imported') })[source] ??
-    source;
+    ({
+        '/newsletter': t('The sign-up page'),
+        block: t('A sign-up block on a page'),
+        import: t('Imported'),
+        account: t('Their account'),
+    })[source] ?? source;
 
 const audienceSummary = computed(() => {
     const parts = [props.campaign.locale ?? t('All languages')];
