@@ -336,7 +336,7 @@ async fn check_mjml(source: &str) -> laravel::Result<()> {
         invalid!(body => "Put {{ unsubscribe_url }} in the email: marketing email needs a working unsubscribe link.");
     }
     let style = style::current().await?;
-    if let Err(problem) = mjml::compile(&mjml::apply_style(source, &style)) {
+    if let Err(problem) = cms_module_email::compiler::compile(&mjml::apply_style(source, &style)).await? {
         match problem.line {
             Some(line) => invalid!(body => format!("Line {line}: {}", problem.message)),
             None => invalid!(body => problem.message),

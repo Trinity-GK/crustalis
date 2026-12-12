@@ -2,6 +2,7 @@
 //! list and bounce handling for staff with `email.manage` (the route groups check them).
 
 pub mod bounces;
+pub mod compiler;
 pub mod previews;
 pub mod restorations;
 pub mod sends;

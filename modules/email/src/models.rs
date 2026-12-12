@@ -296,6 +296,38 @@ impl Suppression {
     }
 }
 
+/// Which MJML compiler the whole installation uses: `builtin` (`mrml`) or `api`, the official MJML
+/// API with its application id and secret. One row, or none for the built-in one.
+#[model(table = "email_compiler_settings")]
+pub struct CompilerSettings {
+    pub id: u64,
+    #[default]
+    pub compiler: String,
+    #[default]
+    pub api_app_id: String,
+    #[serde(skip)]
+    pub api_secret: Option<laravel::crypt::Encrypted<String>>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+impl CompilerSettings {
+    pub async fn current() -> laravel::Result<Option<CompilerSettings>> {
+        CompilerSettings::query().first().await
+    }
+
+    /// The application id and secret, while the MJML API is chosen and both are set.
+    pub fn api(&self) -> Option<(String, String)> {
+        let secret = self
+            .api_secret
+            .as_ref()
+            .map(|secret| secret.as_ref().to_owned())
+            .unwrap_or_default();
+        (self.compiler == "api" && !self.api_app_id.is_empty() && !secret.is_empty())
+            .then(|| (self.api_app_id.clone(), secret))
+    }
+}
+
 /// The secret a mail provider's bounce webhook is checked with, one per provider name, for the
 /// whole installation: the main provider's and each backup's.
 #[model(table = "email_webhook_secrets")]
