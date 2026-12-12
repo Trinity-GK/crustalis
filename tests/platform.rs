@@ -298,6 +298,7 @@ async fn perm_2_nobody_can_grant_more_than_they_have(app: Application) -> larave
 
     app.post("/admin/users")
         .acting_as(&manager)
+        .with_session(sudo())
         .form([
             ("name", "Sneaky"),
             ("email", "sneaky@example.com"),
