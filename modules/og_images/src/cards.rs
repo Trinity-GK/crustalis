@@ -253,7 +253,7 @@ mod tests {
     fn og_1_renders_a_png_card() {
         let png = render(&Card {
             title: "About us",
-            site_name: "Rust CMS",
+            site_name: "Crustalis",
             detail: Some("Who we are"),
         })
         .unwrap();
@@ -265,7 +265,7 @@ mod tests {
     #[test]
     fn pwa_1_app_icons_are_square_pngs_of_the_asked_size() {
         for size in [180, 512] {
-            let image = image::load_from_memory(&app_icon("Rust CMS", size).unwrap()).unwrap();
+            let image = image::load_from_memory(&app_icon("Crustalis", size).unwrap()).unwrap();
 
             assert_eq!((image.width(), image.height()), (size, size));
         }

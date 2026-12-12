@@ -6,7 +6,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `APP_NAME`, `APP_KEY`, `APP_ENV`, `APP_DEBUG`, `APP_URL` | | Framework basics; `APP_KEY` encrypts sessions and 2FA secrets. `APP_URL`'s host is the passkey domain, so it must be a name (`localhost`), not an IP address |
+| `APP_NAME`, `APP_KEY`, `APP_ENV`, `APP_DEBUG`, `APP_URL` | | Framework basics; `APP_NAME` (Crustalis in `.env.example`) is the name in the admin and on email, and `APP_KEY` encrypts sessions and 2FA secrets. `APP_URL`'s host is the passkey domain, so it must be a name (`localhost`), not an IP address |
 | `APP_ROLE` | `site` | `site`, `admin` or `all` (tests) |
 | `SITE_URL` / `ADMIN_URL` | | How each service links to the other |
 | `REGISTRATION_ENABLED` | `true` | Public sign-up |
