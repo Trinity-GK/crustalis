@@ -62,6 +62,19 @@ function pinTo(cores) {
 process.env.CARGO_PROFILE_DEV_DEBUG ??= '0';
 process.env.CARGO_PROFILE_TEST_DEBUG ??= '0';
 
+// With sccache installed, every checkout, preset and worktree shares one cache of compiled crates, so
+// a fresh worktree or a preset compiles only what changed anywhere. Incremental builds can't be
+// cached, so they're off while it's on. CI_SCCACHE=0 builds without it.
+const sccache =
+    process.env.CI_SCCACHE !== '0' &&
+    !process.env.RUSTC_WRAPPER &&
+    spawnSync('sccache', ['--version'], { stdio: 'ignore', shell: process.platform === 'win32' }).status === 0;
+if (sccache) {
+    process.env.RUSTC_WRAPPER = 'sccache';
+    process.env.CARGO_INCREMENTAL = '0';
+    process.env.SCCACHE_CACHE_SIZE ??= '20G';
+}
+
 const args = process.argv.slice(2);
 const baseIndex = args.indexOf('--base');
 const base = baseIndex >= 0 ? args[baseIndex + 1] : null;
@@ -110,6 +123,25 @@ if (units.length === 1) {
     await parallel(units);
 }
 console.log(`\nCI passed: ${jobs.join(', ')} (${seconds(started)}s)`);
+if (sccache && unitIndex < 0) cacheStats();
+
+/** How much compiling the shared cache has saved. */
+function cacheStats() {
+    const result = spawnSync('sccache', ['--show-stats', '--stats-format', 'json'], {
+        encoding: 'utf8',
+        shell: process.platform === 'win32',
+    });
+    if (result.status !== 0) return;
+    try {
+        const { stats } = JSON.parse(result.stdout);
+        const total = (counts) => Object.values(counts).reduce((sum, n) => sum + n, 0);
+        console.log(
+            `sccache: ${total(stats.cache_hits.counts)} crates from the cache, ${total(stats.cache_misses.counts)} compiled, since its server started`,
+        );
+    } catch {
+        // Another sccache version's stats: nothing to report.
+    }
+}
 
 // The jobs grouped into what can run at the same time: e2e after the frontend build it shares, and
 // each preset on its own, since each has its own checkout.
