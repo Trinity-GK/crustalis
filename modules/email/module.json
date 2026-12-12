@@ -2,7 +2,7 @@
     "name": "email",
     "description": "Email templates written in MJML, with versions, a preview and the site's email style; the path every email is sent through, with the suppression list, bounce handling and the sending log.",
     "version": "1.0.0",
-    "cms": ">=1.7.0, <2.0.0",
+    "cms": ">=1.8.0, <2.0.0",
     "bundles": ["site", "admin"],
     "env": {
         "EMAIL_ENABLED": {
