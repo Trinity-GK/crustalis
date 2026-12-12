@@ -147,6 +147,7 @@ async fn mail_5_email_goes_through_the_saved_provider(app: Application) -> larav
         encryption: "",
         username: "",
         secret: Some("pm-secret-token".to_owned()),
+        position: 0_i64,
     })
     .await?;
 
@@ -210,7 +211,175 @@ async fn mail_8_removing_the_provider_hands_email_back_to_env(app: Application) 
         .assert_redirect();
 
     assert!(MailSetting::query().first().await?.is_none());
-    assert!(app::support::mail_providers::saved().await?.is_none());
+    assert!(app::support::mail_providers::saved().await?.is_empty());
+
+    Ok(())
+}
+
+async fn provider(name: &str, secret: &str, position: i64) -> laravel::Result<MailSetting> {
+    create!(MailSetting {
+        provider: name,
+        from_address: "",
+        from_name: "",
+        domain: "",
+        region: "",
+        host: "",
+        port: 0_i64,
+        encryption: "",
+        username: "",
+        secret: Some(secret.to_owned()),
+        position: position,
+    })
+    .await
+}
+
+#[laravel::test]
+async fn mail_9_a_backup_takes_over_at_once_when_the_main_provider_cant_send(app: Application) -> laravel::Result<()> {
+    let http = client::fake()
+        .with(
+            "api.postmarkapp.com/*",
+            client::response()
+                .status(429)
+                .json(json!({ "ErrorCode": 429, "Message": "Rate limit" })),
+        )
+        .with("api.resend.com/*", json!({ "id": "re-1" }));
+    provider("postmark", "pm-token", 0).await?;
+    provider("resend", "re_key", 1).await?;
+
+    laravel::mail::to("reader@example.com").send(Hello).await?;
+    http.assert_sent(|request| request.url() == "https://api.postmarkapp.com/email");
+    http.assert_sent(|request| {
+        request.url() == "https://api.resend.com/emails" && request.data()["to"][0] == "reader@example.com"
+    });
+
+    // The main provider rests for a while: the next email goes straight to the backup.
+    laravel::mail::to("reader@example.com").send(Hello).await?;
+    assert_eq!(
+        http.sent()
+            .iter()
+            .filter(|request| request.url().contains("postmarkapp"))
+            .count(),
+        1
+    );
+    assert_eq!(
+        http.sent()
+            .iter()
+            .filter(|request| request.url().contains("resend"))
+            .count(),
+        2
+    );
+    drop(app);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mail_10_a_refused_recipient_isnt_tried_on_the_backups(app: Application) -> laravel::Result<()> {
+    let http = client::fake()
+        .with(
+            "api.postmarkapp.com/*",
+            client::response()
+                .status(422)
+                .json(json!({ "ErrorCode": 406, "Message": "You tried to send to a recipient that has been marked as inactive." })),
+        )
+        .with("api.resend.com/*", json!({ "id": "re-1" }));
+    provider("postmark", "pm-token", 0).await?;
+    provider("resend", "re_key", 1).await?;
+
+    let error = laravel::mail::to("gone@example.com")
+        .send(Hello)
+        .await
+        .expect_err("refused");
+    assert!(app::support::mail_providers::recipient_refused(&error));
+    assert!(!http.sent().iter().any(|request| request.url().contains("resend")));
+    drop(app);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mail_11_backups_are_added_tested_and_take_over_when_the_main_one_goes(
+    app: Application,
+) -> laravel::Result<()> {
+    let mail = laravel::mail::fake();
+    let admin = admin().await?;
+    let add = |body: serde_json::Value| {
+        app.post("/admin/settings/email/backups")
+            .acting_as(&admin)
+            .with_session(sudo())
+            .json(body)
+    };
+
+    add(json!({ "provider": "resend", "secret": "re_key" }))
+        .await
+        .assert_invalid(&["provider"]);
+    provider("postmark", "pm-token", 0).await?;
+    add(json!({ "provider": "resend" })).await.assert_invalid(&["secret"]);
+    for _ in 0..3 {
+        add(json!({ "provider": "resend", "secret": "re_key" }))
+            .await
+            .assert_redirect();
+    }
+    add(json!({ "provider": "brevo", "secret": "xkeysib" }))
+        .await
+        .assert_invalid(&["provider"]);
+
+    let page = app.get("/admin/settings/email").acting_as(&admin).await;
+    assert!(!page.text().contains("re_key"));
+    page.assert_inertia()
+        .equals("setting.provider", "postmark")
+        .equals("backups.0.setting.provider", "resend")
+        .equals("backups.0.hasSecret", true)
+        .equals("backups.2.setting.position", 3);
+
+    let backup = MailSetting::query()
+        .filter(MailSetting::position.eq(1_i64))
+        .first()
+        .await?
+        .expect("a backup");
+    app.post("/admin/settings/email/test")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(json!({ "provider": backup.id }))
+        .await
+        .assert_redirect();
+    mail.assert_sent_where::<TestEmail>(|email| email.has_to(&admin.email));
+
+    app.put(format!("/admin/settings/email/backups/{}", backup.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(json!({ "provider": "resend", "from_name": "Backup" }))
+        .await
+        .assert_redirect();
+    let backup = MailSetting::find_or_fail(backup.id).await?;
+    assert_eq!(backup.from_name, "Backup");
+    assert_eq!(backup.secret.as_ref().expect("kept").as_ref(), "re_key");
+
+    app.delete("/admin/settings/email")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await
+        .assert_redirect();
+    let saved = app::support::mail_providers::saved().await?;
+    assert_eq!(saved.len(), 3);
+    assert_eq!(
+        saved[0].setting.id, backup.id,
+        "the first backup is the main provider now"
+    );
+    assert_eq!(saved[0].setting.position, 0);
+
+    app.delete(format!("/admin/settings/email/backups/{}", saved[1].setting.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await
+        .assert_redirect();
+    assert_eq!(MailSetting::query().count().await?, 2);
+    assert!(
+        AuditLog::query()
+            .filter(AuditLog::event.eq("mail_settings.backup_added"))
+            .exists()
+            .await?
+    );
 
     Ok(())
 }

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { router, useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useI18n } from '@/shared/i18n';
 
-// Admin → Settings → Email: the provider every email goes through (src/support/mail_providers.rs).
-// Without one, email goes out as the server's .env says.
+// Admin → Settings → Email: the provider every email goes through (src/support/mail_providers.rs),
+// and the backups tried in order when it can't send. Without one, email goes out as the server's
+// .env says. One form edits the provider of the chosen tab.
 interface MailSetting {
+    id: number;
     provider: string;
     from_address: string;
     from_name: string;
@@ -19,9 +21,16 @@ interface MailSetting {
     username: string;
 }
 
+interface Backup {
+    setting: MailSetting;
+    hasSecret: boolean;
+}
+
 const props = defineProps<{
     setting: MailSetting | null;
     hasSecret: boolean;
+    backups: Backup[];
+    maxBackups: number;
     providers: { value: string; label: string }[];
     envMailer: string | null;
     envFrom: string;
@@ -30,20 +39,56 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const form = useForm('put', '/admin/settings/email', {
-    provider: props.setting?.provider ?? 'resend',
-    from_address: props.setting?.from_address ?? '',
-    from_name: props.setting?.from_name ?? '',
-    domain: props.setting?.domain ?? '',
-    region: props.setting?.region || 'us',
-    host: props.setting?.host ?? '',
-    port: props.setting?.port || 587,
-    encryption: props.setting?.encryption || 'starttls',
-    username: props.setting?.username ?? '',
-    secret: '',
+// `main`, a backup's id, or `new` for a backup being added.
+const tab = ref<string>('main');
+
+const chosen = computed<{ setting: MailSetting | null; hasSecret: boolean }>(() => {
+    if (tab.value === 'main') return { setting: props.setting, hasSecret: props.hasSecret };
+    return (
+        props.backups.find((backup) => String(backup.setting.id) === tab.value) ?? { setting: null, hasSecret: false }
+    );
 });
 
-const test = useForm({});
+function valuesOf(setting: MailSetting | null) {
+    return {
+        provider: setting?.provider ?? 'resend',
+        from_address: setting?.from_address ?? '',
+        from_name: setting?.from_name ?? '',
+        domain: setting?.domain ?? '',
+        region: setting?.region || 'us',
+        host: setting?.host ?? '',
+        port: setting?.port || 587,
+        encryption: setting?.encryption || 'starttls',
+        username: setting?.username ?? '',
+        secret: '',
+    };
+}
+
+const form = useForm(valuesOf(props.setting));
+
+const tabs = computed(() => [
+    { label: t('Main provider'), value: 'main' },
+    ...props.backups.map((backup, index) => ({
+        label: t('Backup :number', { number: String(index + 1) }),
+        value: String(backup.setting.id),
+    })),
+    ...(props.setting && props.backups.length < props.maxBackups
+        ? [{ label: t('Add a backup'), value: 'new', icon: 'i-lucide-plus' }]
+        : []),
+]);
+
+// Switching tabs loads that provider into the form, after asking about unsaved changes.
+watch(tab, (next, previous) => {
+    if (form.isDirty && !window.confirm(t('You have unsaved changes. Leave this page anyway?'))) {
+        tab.value = previous;
+        return;
+    }
+    form.defaults(valuesOf(chosen.value.setting));
+    form.reset();
+    form.clearErrors();
+});
+
+const test = useForm<{ provider: number | null }>({ provider: null });
 const testing = computed(() => test.processing);
 
 // Each provider's key comes from a different place in its dashboard.
@@ -58,7 +103,7 @@ const keyHelp = computed(
         })[form.provider] ?? '',
 );
 
-const keepsSecret = computed(() => props.hasSecret && props.setting?.provider === form.provider);
+const keepsSecret = computed(() => chosen.value.hasSecret && chosen.value.setting?.provider === form.provider);
 const isSmtp = computed(() => form.provider === 'smtp');
 
 const regionItems = computed(() => [
@@ -71,16 +116,43 @@ const encryptionItems = computed(() => [
 ]);
 
 function save(): void {
-    form.submit({ preserveScroll: true, onSuccess: () => form.reset('secret') });
+    const options = { preserveScroll: true, onSuccess: () => form.reset('secret') };
+    if (tab.value === 'main') form.put('/admin/settings/email', options);
+    else if (tab.value === 'new')
+        form.post('/admin/settings/email/backups', {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset('secret');
+                form.defaults();
+                const added = props.backups.at(-1);
+                if (added) tab.value = String(added.setting.id);
+            },
+        });
+    else form.put(`/admin/settings/email/backups/${tab.value}`, options);
 }
 
 function sendTest(): void {
+    test.provider = chosen.value.setting?.id ?? null;
     test.post('/admin/settings/email/test', { preserveScroll: true });
 }
 
-function useServerSettings(): void {
-    if (window.confirm(t("Stop using this provider? Email then goes out as the server's settings (.env) say."))) {
-        router.delete('/admin/settings/email', { preserveScroll: true });
+function remove(): void {
+    if (tab.value === 'main') {
+        const question = props.backups.length
+            ? t('Stop using this provider? The first backup takes its place.')
+            : t("Stop using this provider? Email then goes out as the server's settings (.env) say.");
+        if (window.confirm(question)) router.delete('/admin/settings/email', { preserveScroll: true });
+        return;
+    }
+    if (window.confirm(t('Remove this backup provider?'))) {
+        router.delete(`/admin/settings/email/backups/${tab.value}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.defaults(valuesOf(props.setting));
+                form.reset();
+                tab.value = 'main';
+            },
+        });
     }
 }
 
@@ -106,6 +178,17 @@ useUnsavedChanges(form);
                       })
             "
         />
+
+        <div v-if="setting" class="space-y-3">
+            <p class="text-sm text-muted">
+                {{
+                    t(
+                        "Backups take over at once when the main provider can't send: a sending limit, an outage or a rejected key. It gets email again after five minutes.",
+                    )
+                }}
+            </p>
+            <UTabs v-model="tab" :items="tabs" :content="false" />
+        </div>
 
         <form class="space-y-5" @submit.prevent="save">
             <UFormField :label="t('Provider')" name="provider" required :error="form.errors.provider">
@@ -188,20 +271,30 @@ useUnsavedChanges(form);
             </p>
 
             <div class="flex flex-wrap gap-2">
-                <UButton type="submit" :label="t('Save settings')" :loading="form.processing" />
                 <UButton
-                    v-if="setting"
-                    :label="t('Use the server\'s settings')"
+                    type="submit"
+                    :label="tab === 'new' ? t('Add backup') : t('Save settings')"
+                    :loading="form.processing"
+                />
+                <UButton
+                    v-if="chosen.setting && (tab !== 'main' || setting)"
+                    :label="
+                        tab !== 'main'
+                            ? t('Remove backup')
+                            : backups.length
+                              ? t('Remove provider')
+                              : t('Use the server\'s settings')
+                    "
                     color="neutral"
                     variant="ghost"
-                    @click="useServerSettings"
+                    @click="remove"
                 />
             </div>
         </form>
 
         <USeparator />
 
-        <div class="space-y-2">
+        <div v-if="tab !== 'new'" class="space-y-2">
             <h2 class="font-semibold">{{ t('Send a test email') }}</h2>
             <p class="text-sm text-muted">
                 {{ t('Sends a short email to your own address with the saved settings.') }}

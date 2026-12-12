@@ -474,7 +474,18 @@
         "A global's key can't change.": "グローバルのキーは変更できません。",
         "Another global already uses this key.": "このキーは別のグローバルで使われています。",
         "Give the global at least one field.": "グローバルにフィールドを1つ以上追加してください。",
-        "Choose another of the site's languages.": "サイトの別の言語を選んでください。"
+        "Choose another of the site's languages.": "サイトの別の言語を選んでください。",
+        "Save the main provider first.": "先にメインのプロバイダーを保存してください。",
+        "There are three backups already. Remove one first.": "予備はすでに3つあります。先に1つ削除してください。",
+        "Backup provider added. Send it a test email to check it.": "予備のプロバイダーを追加しました。テストメールを送って確認してください。",
+        "Backup provider saved.": "予備のプロバイダーを保存しました。",
+        "Backup provider removed.": "予備のプロバイダーを削除しました。",
+        "Provider removed. The first backup sends email now.": "プロバイダーを削除しました。今後は1番目の予備がメールを送信します。",
+        "That provider doesn't exist anymore.": "そのプロバイダーはもう存在しません。",
+        "Removed the email provider; the first backup took its place": "メールプロバイダーを削除しました。1番目の予備が代わりになりました",
+        "Added a backup email provider": "予備のメールプロバイダーを追加しました",
+        "Changed a backup email provider": "予備のメールプロバイダーを変更しました",
+        "Removed a backup email provider": "予備のメールプロバイダーを削除しました"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

@@ -129,6 +129,27 @@ async fn newsletter_2_bots_are_turned_away(app: Application) -> laravel::Result<
     Ok(())
 }
 
+/// An address that bounced hard or complained gets no confirmation email, and the visitor sees the
+/// usual answer, so the form doesn't tell whether an address is on the list.
+#[laravel::test]
+async fn newsletter_15_a_suppressed_address_gets_no_confirmation(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    Suppression::add(&address_hash("gone@example.com"), "all", "bounced", "provider").await?;
+    Suppression::add(&address_hash("left@example.com"), "source:newsletter", "unsubscribed", "newsletter").await?;
+
+    for email in ["gone@example.com", "left@example.com"] {
+        app.post("/newsletter/subscriptions")
+            .json(json!({ "email": email, "form_token": form_token() }))
+            .await
+            .assert_redirect();
+    }
+
+    mail.assert_queued_times::<ConfirmSubscriptionEmail>(1);
+    mail.assert_queued_where::<ConfirmSubscriptionEmail>(|email| email.has_to("left@example.com"));
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn newsletter_3_one_click_unsubscribe_counts_for_the_campaign(app: Application) -> laravel::Result<()> {
     let ada = Subscriber::factory().create().await?;

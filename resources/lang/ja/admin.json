@@ -599,5 +599,14 @@
     ":filled of :fields": ":fields 個中 :filled 個",
     "No globals yet. They're defined in Admin → Content model.": "グローバルはまだありません。「管理 → コンテンツモデル」で定義します。",
     "Showcase: browse freely. Changes aren't saved.": "ショーケース：自由にご覧ください。変更は保存されません。",
-    "Everything here is made up, and every visitor sees the same data.": "ここにあるものはすべて架空のもので、訪問者全員が同じデータを見ています。"
+    "Everything here is made up, and every visitor sees the same data.": "ここにあるものはすべて架空のもので、訪問者全員が同じデータを見ています。",
+    "Main provider": "メインのプロバイダー",
+    "Backup :number": "予備 :number",
+    "Add a backup": "予備を追加",
+    "Add backup": "予備を追加",
+    "Remove backup": "予備を削除",
+    "Remove provider": "プロバイダーを削除",
+    "Stop using this provider? The first backup takes its place.": "このプロバイダーの使用をやめますか？1番目の予備が代わりになります。",
+    "Remove this backup provider?": "この予備のプロバイダーを削除しますか？",
+    "Backups take over at once when the main provider can't send: a sending limit, an outage or a rejected key. It gets email again after five minutes.": "メインのプロバイダーが送信できないとき（送信上限、障害、キーの拒否など）は、予備がすぐに引き継ぎます。メインのプロバイダーには5分後に再び送信します。"
 }

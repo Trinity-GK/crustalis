@@ -19,13 +19,23 @@ Every provider only sends from addresses on a domain you've verified with it. Th
 
 **Use the server's settings** removes the provider, and email goes back to `.env`'s mailer.
 
+## Backup providers
+
+Once a provider is saved, **Add a backup** adds up to three more, each with its own settings: another API provider, or an SMTP server. The tabs above the form switch between **Main provider**, **Backup 1** and so on.
+
+When the main provider can't send an email (a sending limit, an outage, a rejected key, a server that doesn't answer), the first backup sends it at once, in the same attempt, then the next backup if that one fails too. A provider that failed is passed over for five minutes and then tried first again. Nothing waits for a retry.
+
+A provider that refuses the recipient itself (an SMTP `550` for a mailbox that doesn't exist, Postmark's inactive recipient) isn't a reason to switch: no other provider can deliver to that address either. The [email module](email.md) then puts the address on its suppression list.
+
+Each tab's **Send test email** goes through that provider alone, so you know a backup works before it's needed. Removing the main provider makes the first backup the main one. Each backup must allow sending from its own **From address**: verify the domain with every provider you add.
+
 ## Settings
 
-Permission: **Change site settings** (`settings.manage`), plus a recent password confirmation for saving, removing and test emails. Changes are recorded in the [audit log](audit-log.md). One provider serves the whole installation, every site included.
+Permission: **Change site settings** (`settings.manage`), plus a recent password confirmation for saving, removing and test emails. Changes are recorded in the [audit log](audit-log.md). The providers serve the whole installation, every site included.
 
 ## For developers
 
-The app's default mailer is `cms` ([src/support/mail_providers.rs](../../src/support/mail_providers.rs)), set up in [src/app.rs](../../src/app.rs). While a provider is saved, it sends through that provider's API (or SMTP, with `lettre`). Otherwise it hands each email to `.env`'s mailer, kept under the name `env`. `mail::mailer("env")` still sends through `.env`'s mailer on purpose.
+The app's default mailer is `cms` ([src/support/mail_providers.rs](../../src/support/mail_providers.rs)), set up in [src/app.rs](../../src/app.rs). While providers are saved, it sends through the main one's API (or SMTP, with `lettre`) and goes down the backups on any error but a refused recipient (`mail_providers::recipient_refused`, an error holding `RecipientRefused`). Otherwise it hands each email to `.env`'s mailer, kept under the name `env`. `mail::mailer("env")` still sends through `.env`'s mailer on purpose.
 
 The key or password is stored in `mail_settings.secret`, encrypted with `APP_KEY`, and never sent to the browser: the page only knows that one is saved. Each process reads the settings at most every 30 seconds, so queue workers pick up a change within half a minute.
 
@@ -45,6 +55,8 @@ http.assert_sent(|request| request.url() == "https://api.postmarkapp.com/email")
 - Amazon SES isn't on the list: it needs the `ses` feature and AWS credentials, so it stays a `.env` setting (`MAIL_MAILER=ses`).
 - Provider-specific options in code, such as Resend templates and topics, only work with the `.env` mailer.
 - A failed test email shows the provider's error, so you can fix the key or domain right away.
+- Which providers failed lately is kept in each process: a queue worker and the admin each find out for themselves, after one failed attempt.
+- Bounce webhooks are set up for one provider (Admin → Email → Bounces). Bounces of email a backup sent are reported only if that provider's webhook points here too, or the SMTP bounce mailbox gets them.
 
 ## See also
 

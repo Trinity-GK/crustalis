@@ -15,7 +15,7 @@ use crate::models::{Campaign, Status, Subscriber, Tag};
 use cms_kernel::http::precognition::Form;
 use cms_kernel::support::i18n;
 use cms_kernel::support::{honeypot, seo, settings, turnstile};
-use cms_module_email::models::Suppression;
+use cms_module_email::models::{Kind, Suppression};
 use cms_module_email::sending::address_hash;
 
 #[laravel::input]
@@ -119,7 +119,15 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
         Tag::add(&tagged, &[name.to_owned()]).await?;
     }
 
-    if let Some(subscriber) = subscriber {
+    // An address that bounced hard or marked the site's email as spam gets no confirmation either;
+    // the visitor sees the same answer, so it doesn't tell whether the address is listed.
+    let blocked = match &subscriber {
+        Some(subscriber) => Suppression::blocks(&address_hash(&subscriber.email), Kind::Transactional, "newsletter")
+            .await?
+            .is_some(),
+        None => false,
+    };
+    if let Some(subscriber) = subscriber.filter(|_| !blocked) {
         let site = settings::current().await?;
         mail::to(subscriber.email.as_str())
             .queue(ConfirmSubscriptionEmail {
