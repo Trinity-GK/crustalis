@@ -23,6 +23,8 @@ The translation is live exactly when the original is. A writer's translation of 
 | `APP_LOCALE` | `en` | The language pages are written in, at `/pages/…` |
 | `APP_LOCALES` | `en,ja` | The languages offered. Each one besides `APP_LOCALE` gets a tab in the editor |
 
+`APP_LOCALES` is the list for the whole installation. On a [multi-site](multi-site.md) installation each site can offer fewer of them, and write its pages in another one first: Admin → System → Sites sets its languages (`sites.locales`) and default language (`sites.default_locale`). Code reads the current site's languages with `i18n::locales()`.
+
 To add a language, copy `resources/lang/ja` to `resources/lang/<code>` and translate it, add the code to `APP_LOCALES`, and add its name to `LANGUAGE_NAMES` in [i18n.ts](../../resources/js/shared/i18n.ts) ([Languages](../languages.md#adding-a-language)).
 
 ## For developers
@@ -39,12 +41,12 @@ let shown = LocalizedPage::best(page, &translations, &i18n::current());
 
 The address of a translation uses the parents' translated slugs where they have them. `Page::url_in(locale, address)` builds it for any content type, so posts get `/ja/blog/{slug}`.
 
-Writes go through `PUT /admin/pages/{page}/translations/{locale}` and `DELETE` on the same path ([page_translations.rs](../../src/http/handlers/admin/page_translations.rs)). The handler refuses the default language and anything not in `APP_LOCALES`, and a slug already used by another translation in that language.
+Writes go through `PUT /admin/pages/{page}/translations/{locale}` and `DELETE` on the same path ([page_translations.rs](../../src/http/handlers/admin/page_translations.rs)). The handler refuses the site's default language and any language the site doesn't offer, and a slug already used by another translation in that language.
 
 ## Limits and gotchas
 
 - A translation's slug is unique within its language only.
-- Translations have no [revisions](revisions.md) of their own.
+- Each translation keeps its own [revisions](revisions.md), listed under its language tab in the editor.
 - A translation uses its own title and excerpt for search results and link previews, not the original's search title and meta description. It shares the share image and the "Hide from search engines" switch.
 - The sitemap lists every version with `hreflang` alternates, and each version links to the others.
 - Removing a language from `APP_LOCALES` doesn't delete its translations. Remove them in the editor first if they shouldn't stay reachable.

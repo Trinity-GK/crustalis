@@ -58,7 +58,7 @@ const { t } = useI18n();
 - `<Link prefetch>` for internal links.
 - **SSR:** no `window`/`document`/`localStorage` during setup or render; use `onMounted` or `<ClientOnly>` with a `#fallback`. Times: `<LocalTime :value>`; dates: `formatDate(value, locale)`.
 - No inline `style` attributes (CSP); use Tailwind classes.
-- Icons: `@lucide/vue` components (until the icons module in `docs/roadmap.md` exists).
+- Icons: `<Icon name="lucide:house" />` from `@/shared/components/Icon.vue`, bundled at build time (`docs/frontend.md#icons`).
 
 ## Check it
 

@@ -85,7 +85,7 @@ Everything an assistant changes is in the audit log as its person's action, mark
 
 - **OAuth 2.1** as the MCP authorization spec asks:
   - discovery at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`;
-  - dynamic client registration at `/api/oauth/register` (public clients only, 20 an hour per address);
+  - dynamic client registration at `/api/oauth/register` (public clients only, 60 an hour per address);
   - the authorization-code grant with PKCE (S256 only);
   - a `resource` check, and `iss` in the redirect;
   - revocation at `/api/oauth/revoke`.

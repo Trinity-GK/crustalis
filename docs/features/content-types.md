@@ -65,38 +65,49 @@ let posts = Page::live()
 let kind = content_types::of(&posts[0]); // &POST
 ```
 
-**Adding a type** takes a few steps, all in the kernel today:
+**Adding a type in code** is a module's job. A site's editors can also define one without code in **Admin → Content model** ([above](#define-a-content-type)).
 
-1. Declare it in [src/support/content_types.rs](../../src/support/content_types.rs) and add it to `ALL`:
+1. Declare it in the module as a `ContentType` constant, with `ContentType::new` and its fields built with `Field::new`. The examples module's recipes ([modules/examples/src/lib.rs](../../modules/examples/src/lib.rs)):
 
    ```rust
-   pub const EVENT: ContentType = ContentType {
-       key: "event",
-       singular: "Event",
-       plural: "Events",
-       prefix: "events", // items live at /events/{slug}
-       permissions: [
-           Permission::EventsView,
-           Permission::EventsCreate,
-           Permission::EventsEdit,
-           Permission::EventsPublish,
-           Permission::EventsDelete,
-       ],
-       fields: &[
-           Field { key: "starts_on", label: "Starts on", kind: FieldKind::Date, required: true },
-           Field { key: "venue", label: "Venue", kind: FieldKind::Text { max: 120 }, required: false },
-       ],
-   };
+   use cms_kernel::models::Permission;
+   use cms_kernel::support::content_types::{ContentType, Field, FieldKind};
 
-   pub const ALL: [&ContentType; 3] = [&PAGE, &POST, &EVENT];
+   pub const RECIPE: ContentType = ContentType::new(
+       "recipe",
+       "Recipe",
+       "Recipes",
+       "recipes",           // items live at /recipes/{slug}
+       "i-lucide-chef-hat", // the admin sidebar's icon
+       [
+           Permission::Module("examples.recipes_view"),
+           Permission::Module("examples.recipes_create"),
+           Permission::Module("examples.recipes_edit"),
+           Permission::Module("examples.recipes_publish"),
+           Permission::Module("examples.recipes_delete"),
+       ],
+   )
+   .fields(&[
+       Field::new("serves", "Serves", FieldKind::Text { max: 40 }),
+       Field::new("minutes", "Minutes", FieldKind::Number { min: 1, max: 1440 }),
+       Field::new("tips", "Tips", FieldKind::Markdown { max: 5000 }),
+       // `.required()` makes a field required.
+   ]);
    ```
 
-2. Add the five `Permission` variants in [src/models/role.rs](../../src/models/role.rs): the enum, `CORE`, `key()` (`"events.view"`…) and `label()`. The roles editor lists them from there.
-3. Add a site handler like [posts.rs](../../src/http/handlers/posts.rs) (a list, and `pages::serve` / `page_translations::serve` with your type for one item) and its three routes in `site()` in [src/routes/web.rs](../../src/routes/web.rs): `/events`, `/events/{*path}` and `/{locale}/events/{*path}`. Add a Vue list page like `resources/js/site/pages/posts/Index.vue`; items render with `pages/Show`, which shows the type's fields.
-4. Add a sidebar entry next to **Posts** in [AdminLayout.vue](../../resources/js/admin/layouts/AdminLayout.vue), pointing at `/admin/content/event`. The admin's list and form at `/admin/content/{type}` are generic and need no new code.
-5. Add Japanese for the labels, then run `npm run types:generate`, `npm run routes:generate` and `npm run translations:check`.
+2. Return it from `Module::content_types`, and list its five permissions with labels in `Module::permissions` so the roles editor offers them:
 
-The sitemap, search, feeds, menus, webhooks, the Checks panel and redirects all go through `ALL` and `Page::url_in`, so the new type appears in them at its own address.
+   ```rust
+   fn content_types(&self) -> &'static [ContentType] {
+       &[RECIPE]
+   }
+   ```
+
+3. Add Japanese for the labels in the module's `lang/ja/*.json`, then run `npm run types:generate` and `npm run translations:check`.
+
+With the module switched on, the kernel does the rest. It serves `/recipes`, `/recipes/{slug}` and `/{locale}/recipes/{slug}` ([content_lists.rs](../../src/http/handlers/content_lists.rs)), and adds a sidebar entry with the type's icon for people who hold its view permission. The admin's list and form at `/admin/content/{type}` are generic and need no new code. The sitemap, search, feeds, menus, webhooks, the Checks panel and redirects go through `content_types::all()` and `Page::url_in`, so the new type appears in them at its own address.
+
+`content_types::CORE` holds the core's own types (pages and posts), and `all()` adds the switched-on modules' types and the current site's defined ones. The old `ALL` constant is deprecated: it lists the core's types only. Adding a core type is rarer; [the design](../content-types.md#adding-a-core-type) lists the steps.
 
 **Field kinds** are a closed enum (`FieldKind`): text, long text, Markdown, number, toggle, date, choice, media, reference, link, colour and group; [the design](../content-types.md#field-kinds) lists their rules. The server checks every value against its type's fields and refuses keys the type doesn't declare.
 

@@ -65,10 +65,12 @@ Roles are records with permissions: `user`, `editor` and `admin` are built in, a
 | Password confirmation before sensitive actions (3 hours) | `/confirm-password` |
 | Signed-in devices, sign out one or all others | `/settings/sessions` |
 | Personal API tokens (hashed, expiring) and `/api/me`, `/api/pages` (the `api` module) | `/settings/api-tokens` (site) |
-| Pages with Markdown, revisions, trash (30 days), and approval of changes to live pages for roles that can't publish | `/admin/pages` |
+| Pages in a visual block editor or Markdown, revisions, trash (30 days), and approval of changes to live pages for roles that can't publish | `/admin/pages` |
 | Image library: re-encoded, metadata stripped, thumbnail + large | `/admin/media` |
 | Users, roles and permissions, sign in as a customer | `/admin/users`, `/admin/roles` |
 | Site settings stored in the database | `/admin/settings` |
+| Email templates in MJML with the site's style, a sending log, bounces and suppressions, and newsletter campaigns to saved audiences (the `email` and `newsletter` modules) | `/admin/email`, `/admin/newsletter` |
+| Plugins admins install without a rebuild: signed packages with blocks, settings and sandboxed WebAssembly code (the `plugins` module) | `/admin/plugins` |
 | Webhooks: signed JSON on every content change, retried, public `https://` only (the `webhooks` module) | `/admin/webhooks` |
 | Analytics and marketing scripts behind a consent banner, allowed by the CSP only while active | `/admin/scripts` |
 | Installable as an app, with app icons and an offline page (the `web_app` module) | `/manifest.webmanifest`, `/icons/...` |
@@ -78,7 +80,7 @@ Roles are records with permissions: `user`, `editor` and `admin` are built in, a
 | Sitemap with `hreflang`, robots.txt, health check | `/sitemap.xml`, `/health` |
 | English and Japanese site, admin, messages and email; translated pages | `resources/lang` |
 
-Features marked as a module are optional, and so are forms, the newsletter, comments, the contact form, analytics, the broken-link checker, redirects and the 404 log, preview links, the content calendar, importing from WordPress and Markdown, CSP reports and the examples. The repository installs them all (the `everything` preset; `npm run setup` offers smaller ones). Switch one off with its `*_ENABLED` setting (`API_ENABLED=false`, say) or remove it with `npm run module:remove <name>`. See [the modules in this repository](docs/modules.md#the-modules-in-this-repository).
+Features marked as a module are optional, and so are menus, search, notifications, email templates, forms, the newsletter, comments, the contact form, plugins, analytics, the broken-link checker, redirects and the 404 log, preview links, the content calendar, feeds, fonts, image services, share images, magic links, social sign-in, the AI assistant server (MCP), importing from WordPress and Markdown, CSP reports and the examples: 28 modules in all. The repository installs them all (the `everything` preset; `npm run setup` offers smaller ones). Switch one off with its `*_ENABLED` setting (`API_ENABLED=false`, say) or remove it with `npm run module:remove <name>`. See [the modules in this repository](docs/modules.md#the-modules-in-this-repository).
 
 Authentication events (`Login`, `Failed`, `Lockout`, `PasswordReset`, `TwoFactorEnabled`, …) live in [src/events/mod.rs](src/events/mod.rs), named after the ones proposed upstream in laravel/rust-framework#269; the audit log listens to them, and you can add your own listeners.
 

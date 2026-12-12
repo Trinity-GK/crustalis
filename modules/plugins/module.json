@@ -1,13 +1,13 @@
 {
     "name": "plugins",
-    "description": "Plugins admins install from Admin → Plugins without rebuilding: settings, permissions, page blocks, sidebar links, translations and allowed origins, from a signed package.",
+    "description": "Plugins admins install from Admin → System → Plugins without rebuilding: settings, permissions, page blocks, sidebar links, translations and allowed origins, and sandboxed WebAssembly code (blocks, checks, routes, screens, events, email), from a signed package.",
     "version": "1.0.0",
     "cms": ">=1.8.0, <2.0.0",
     "bundles": ["admin"],
     "env": {
         "PLUGINS_ENABLED": {
             "default": "true",
-            "description": "Serve Admin → Plugins and use the plugins switched on for each site."
+            "description": "Serve Admin → System → Plugins and use the plugins switched on for each site."
         },
         "PLUGINS_TRUSTED_KEYS": {
             "default": "",

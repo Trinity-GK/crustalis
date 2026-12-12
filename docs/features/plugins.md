@@ -1,6 +1,6 @@
 # Plugins
 
-The `plugins` module lets admins add features from **Admin → Plugins** without rebuilding the site, the way WordPress plugins are installed. A plugin is a signed package that adds:
+The `plugins` module lets admins add features from **Admin → System → Plugins** without rebuilding the site, the way WordPress plugins are installed. A plugin is a signed package that adds:
 
 - settings, filled in per site;
 - permissions, granted in Admin → Roles;
@@ -8,7 +8,7 @@ The `plugins` module lets admins add features from **Admin → Plugins** without
 - sidebar links;
 - translations of its own labels;
 - origins the site's pages may load images, frames, fonts or requests from;
-- optionally, code: blocks that compute their HTML, checks on drafts before they're published, pages under `/plugins/<id>/`, AI tools and hourly or daily runs.
+- optionally, code: blocks that compute their HTML, checks on drafts before they're published, pages under `/plugins/<id>/`, admin screens, overview cards, sections under pages, AI tools, hourly or daily runs, answers to events (a form sent, a comment, a newsletter sign-up), template email and work run later.
 
 Without code, everything a plugin adds is data the CMS checks when it's uploaded, and its block templates can only fill in escaped values. A plugin's code is a WebAssembly component that runs in a sandbox: no files, network, database or clock of its own, a time and memory limit on every call, and only what the admin approved on top (see [Plugins with code](#plugins-with-code)). For anything a plugin can't do, write a [module](../modules.md).
 
@@ -46,7 +46,7 @@ Only packages signed by a key the site trusts can be installed:
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `PLUGINS_ENABLED` | `true` | Serve Admin → Plugins and use the switched-on plugins |
+| `PLUGINS_ENABLED` | `true` | Serve Admin → System → Plugins and use the switched-on plugins |
 | `PLUGINS_TRUSTED_KEYS` | | Base64 ed25519 public keys, comma-separated, whose signatures are accepted |
 | `PLUGINS_ALLOW_UNSIGNED` | `false` | Accept unsigned packages, for writing plugins locally. Never in production |
 
@@ -98,7 +98,6 @@ PLUGINS_SIGNING_KEY=<secret> cargo run -- plugins:pack modules/plugins/examples/
 | `blocks` | Up to 20 of `{ "kind", "label", "example"? }`. The kind is the id or `<id>-<what>`, and its template is `blocks/<kind>.html`. In the admin's visual editor the block gets a form with a text field for each `key:` line of its example |
 | `nav` | Up to 10 sidebar links: `{ "label", "url", "icon"?, "permission"?, "under"? }`. The url is a path (`/…`) or an `https://` address, the icon one of the [content type icons](../../src/support/content_model.rs) (bundled with the admin, so nothing is fetched while it runs), and `under` is `settings` or `system` |
 | `csp` | `{ "img": [], "frame": [], "font": [], "connect": [] }`, up to 20 origins in all, each `https://host`, `https://host:port` or `https://*.domain.tld` |
-
 | `code` | What its `plugin.wasm` does and may use; see [Plugins with code](#plugins-with-code) |
 
 Unknown keys are refused, so a plugin written for a later CMS doesn't install half-working. A package holds only `plugin.json`, `blocks/*.html`, `lang/<locale>.json`, `plugin.wasm` and `signature.json`, up to 5 MB in all, 256 KB per file and 8 MB for `plugin.wasm` unpacked.

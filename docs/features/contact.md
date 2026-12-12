@@ -23,6 +23,8 @@ Remove it with `npm run module:remove contact`, after removing [forms](forms.md)
 
 ## For developers
 
+Plugins hear `contact.received` ([plugin events](plugins.md#events)); events that name a person need the plugin's `people` capability and give it a token instead of the address.
+
 The form posts `name`, `email` and `message` (10–5,000 characters), plus the honeypot's `website` and `form_token` fields. It supports live validation (Precognition), and after a successful send it redirects back to the page the form was on, so a module can show the same form elsewhere.
 
 A test from the module, with mail faked:

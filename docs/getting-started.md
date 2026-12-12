@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Rust (stable, edition 2024), with the `wasm32-unknown-unknown` target for the plugin tests (`rustup target add wasm32-unknown-unknown`)
+- Rust 1.99 or newer (edition 2024), with the `wasm32-unknown-unknown` target for the plugin tests (`rustup target add wasm32-unknown-unknown`)
 - Node 22.18+ or 24.11+
 - For Postgres backups: `pg_dump` matching your server's major version (the Docker image includes it)
 
@@ -103,7 +103,7 @@ then run `npm run dev:reverb` in a second terminal next to `npm run dev`.
 | `npm run make:model -- projects title:string` | Migration, model and factory, no screens |
 | `npm run make:migration -- add_rating_to_reviews` | A migration |
 | `npm run make:module -- reviews` | A module with site and admin pages, an on/off setting and tests, installed |
-| `npm run make:plugin -- shop-notes` | A plugin to upload in Admin → Plugins: a block, an admin screen and a daily run in Rust (`--no-code` for a template block only) |
+| `npm run make:plugin -- shop-notes` | A plugin to upload in Admin → System → Plugins: a block, an admin screen and a daily run in Rust (`--no-code` for a template block only) |
 | `… --module=reviews` | `make:resource`, `make:model` and `make:migration` inside a module instead of the core |
 | `cargo run -- route:list` | All routes |
 | `cargo run -- schedule:list` | Scheduled tasks and next runs |

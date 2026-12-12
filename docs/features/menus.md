@@ -65,4 +65,4 @@ let first = menus.main.first().map(|link| link.url.clone());
 ## See also
 
 - [Content → Menus](../content.md#menus) and the MENU rules in [Business rules](../business-rules.md#menus)
-- [src/http/handlers/admin/menu_items.rs](../../src/http/handlers/admin/menu_items.rs), [resources/js/admin/pages/admin/Menus.vue](../../resources/js/admin/pages/admin/Menus.vue), [resources/js/site/layouts/SiteLayout.vue](../../resources/js/site/layouts/SiteLayout.vue)
+- [modules/menus/src/admin/menu_items.rs](../../modules/menus/src/admin/menu_items.rs), [modules/menus/…/Menus.vue](../../modules/menus/resources/js/admin/pages/admin/Menus.vue), [resources/js/site/layouts/SiteLayout.vue](../../resources/js/site/layouts/SiteLayout.vue)

@@ -17,7 +17,7 @@ TOTP (any authenticator app) with 8 single-use recovery codes. Codes can't be re
 
 ## Passkeys
 
-Settings → Passkeys adds a passkey (Face ID, Touch ID, Windows Hello, an Android phone or a security key) after a password confirmation; "Sign in with a passkey" on the login page then signs in without a password. Only the public key is stored, the browser only offers it on this site's own domain, and user verification (fingerprint, face or PIN) is required, so a passkey sign-in counts as two factors and skips the authenticator-app code. Staff still need an authenticator app set up before the admin opens (`REQUIRE_STAFF_2FA`); a passkey only spares them the code at sign-in.
+Settings → Passkeys adds a passkey (Face ID, Touch ID, Windows Hello, an Android phone or a security key) after a password confirmation; "Sign in with a passkey" on the login page then signs in without a password. Only the public key is stored, the browser only offers it on this site's own domain, and user verification (fingerprint, face or PIN) is required, so a passkey sign-in counts as two factors and skips the authenticator-app code. With `REQUIRE_STAFF_2FA`, staff who sign in with a passkey have their second factor; a password-only sign-in still needs an authenticator app before the admin opens.
 
 The relying party is the service's own `APP_URL`, never the request's `Host` header (a phishing proxy could set that). Browsers refuse IP addresses, so passkeys are hidden when `APP_URL` is like `http://127.0.0.1:8000`; use `http://localhost:8000` locally. Site and admin are separate relying parties: a passkey made on one isn't offered on the other.
 
@@ -33,7 +33,7 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | `media.manage` | Media library |
 | `users.manage`, `roles.manage` | Users and roles |
 | `users.impersonate` | View the site as a customer |
-| `menus.manage` | The site's main and footer menus |
+| `menus.manage` | The site's main and footer menus (the `menus` module) |
 | `contact.read` | The contact form inbox (the `contact` module) |
 | `settings.manage` | Site settings |
 | `globals.edit` | Fill in the site's globals in Admin → Globals |
@@ -44,6 +44,8 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | `analytics.view` | The "Site visits" card on the overview (the `analytics` module) |
 | `comments.moderate` | The comment moderation queue, and an email about each new comment (the `comments` module) |
 | `forms.manage` | Admin → Forms (the `forms` module) |
+| `email.templates` | Writing, previewing and restoring email templates and the site's email style (the `email` module) |
+| `email.manage` | The sending log, suppressions, bounce settings and the MJML compiler (the `email` module) |
 | `newsletter.manage` | Newsletter subscribers and campaigns (the `newsletter` module) |
 | `newsletter.export` | Importing and exporting subscribers, on top of `newsletter.manage` (the `newsletter` module) |
 | `redirects.manage` | Redirects and the 404 log (the `redirects` module) |

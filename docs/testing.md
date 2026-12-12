@@ -10,14 +10,17 @@ Tests run against SQLite, each in a transaction that's rolled back. `app::testin
 
 | File | Covers |
 | --- | --- |
-| `auth.rs`, `two_factor.rs`, `security.rs` | Sign-in, 2FA, throttles, CSP, sudo mode, proxies |
-| `pages.rs`, `approvals.rs`, `languages.rs`, `document.rs` | Pages, revisions, approvals, translations, Markdown |
-| `admin.rs`, `platform.rs` | Users, roles, audit log, media, settings, health, system |
-| `services.rs` | Site/admin separation |
-| `caching.rs`, `responsive_images.rs` | Page cache, image markup |
-| `api.rs`, `editor_api.rs`, `precognition.rs` | Token API, JSON endpoints, live validation |
-| `deployment.rs` | Object storage, CDN headers, startup checks, schedule |
+| `auth.rs`, `two_factor.rs`, `passkeys.rs`, `security.rs`, `turnstile.rs`, `privacy.rs` | Sign-in, 2FA, passkeys, throttles, CSP, sudo mode, proxies, bot checks, data export and account deletion |
+| `pages.rs`, `posts.rs`, `approvals.rs`, `languages.rs`, `document.rs`, `editing_locks.rs`, `content_checks.rs`, `content_model.rs`, `globals.rs`, `tags.rs` | Pages, posts and other types, revisions, approvals, translations, Markdown, locks, checks before publishing, fields, globals, tags |
+| `admin.rs`, `platform.rs`, `custom_admin.rs` | Users, roles, audit log, settings, health, system, a site's own admin |
+| `media_folders.rs`, `media_framing.rs`, `image_sizes.rs`, `image_extras.rs`, `responsive_images.rs` | The media library, focal points and crops, resized copies, image markup |
+| `services.rs`, `multi_site.rs` | Site/admin separation, several sites |
+| `caching.rs`, `seo.rs`, `page_seo.rs` | Page cache, sitemaps, meta tags and structured data |
+| `api.rs`, `editor_api.rs`, `precognition.rs`, `ai_tools.rs` | Token API, the editor's JSON endpoints (previews, block forms), live validation, AI tools |
+| `mail_settings.rs` | Email delivery: providers, backups, the sender domain |
+| `deployment.rs`, `doctor.rs`, `operations.rs` | Object storage, CDN headers, startup checks, `laravel doctor`, backups and the schedule |
 | `realtime.rs` | Channels and broadcasts |
+| `showcase.rs` | Showcase mode |
 | `modules.rs` | Every installed module's tests (`modules/<name>/tests/mod.rs`), such as the examples |
 | `audit_translations.rs`, `demo.rs` | Audit log translations, demo seeder |
 
@@ -44,12 +47,16 @@ Every test fails on a browser console error or uncaught exception (the `consoleE
 | `site.spec.ts` | Home, menus, server-rendered HTML, languages, search, contact form, 404 |
 | `account.spec.ts` | A customer's dashboard and account pages |
 | `admin.spec.ts` | Publishing a page, editing a menu, settings, each seen on the site |
+| `editing.spec.ts`, `content-checks.spec.ts` | A save over a newer version is refused and keeps the text; the checks panel and publishing with errors |
+| `block-editor.spec.ts` | The visual editor: a block added through its form, a body with a table kept in Markdown |
+| `modules.spec.ts` | Module settings, permissions, fields, screens and submenus |
+| `passkeys.spec.ts` | Adding a passkey and signing in with it |
 
 A failed run keeps a trace in `test-results/` (`npx playwright show-trace <file>`); CI uploads it as an artifact.
 
 ## CI
 
-CI runs on your machine: `npm run ci` ([scripts/ci.mjs](../scripts/ci.mjs)) runs these jobs in order and stops at the first failure. Run it before merging. Without arguments it runs only what the changes since `origin/main` need, down to the test files and modules they touch (`--plan` shows it, `--all` runs every job; see [Local CI](features/local-ci.md)).
+CI runs on your machine: `npm run ci` ([scripts/ci.mjs](../scripts/ci.mjs)) runs these jobs, independent ones at the same time (each logs to `target/ci/`), and the first failure stops the rest. Run it before merging. Without arguments it runs only what the changes since `origin/main` need, down to the test files and modules they touch (`--plan` shows it, `--all` runs every job; see [Local CI](features/local-ci.md)).
 
 - **rust:** `cargo fmt --check`, clippy (warnings fail) and the tests. The generated types and routes must also be up to date.
 - **frontend:** a build with SSR, then `npm run check`, `types:check` and `translations:check`.
@@ -58,6 +65,6 @@ CI runs on your machine: `npm run ci` ([scripts/ci.mjs](../scripts/ci.mjs)) runs
 
 Every `git push` first runs the quick checks (`npm run ci -- quick`: formatting, lint, translations and the generated types and routes, a minute or two). `npm install` turns this hook on (`.githooks/pre-push`); `git push --no-verify` skips it.
 
-`npm run ci -- rust frontend` runs only the jobs you name. `npm run ci -- --full` also checks the `make:resource` scaffold and every module preset, each in a throwaway worktree of `HEAD`. This takes much longer. On Windows, set `CARGO_TARGET_DIR=target/test` so a running dev server's locked exe doesn't block the build.
+`npm run ci -- rust frontend` runs only the jobs you name. `npm run ci -- --full` also checks the `make:resource` scaffold, every module preset, the other UI kits and the modules in `modules.registry.json`, each in a throwaway worktree of `HEAD`. This takes much longer. On Windows, set `CARGO_TARGET_DIR=target/test` so a running dev server's locked exe doesn't block the build.
 
 [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs the same jobs on GitHub, but only when started by hand (Actions → CI → Run workflow).
