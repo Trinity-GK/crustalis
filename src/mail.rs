@@ -1,8 +1,11 @@
-//! Email the application sends, written in the recipient's language.
+//! Email the application sends, written in the recipient's language. The account emails carry
+//! their wording for a module to restyle them (`support::core_mail`); the views here are what goes
+//! out when none does.
 
 use laravel::mail::{Mailable, Message};
 use laravel::view::{data, view};
 
+use crate::support::core_mail::CoreMail;
 use crate::support::i18n;
 
 /// Reset links expire after this many minutes (the framework's fixed lifetime for reset tokens).
@@ -19,25 +22,43 @@ impl Mailable for ResetPasswordEmail {
     fn build(&self) -> laravel::Result<Message> {
         let t = |text: &str| i18n::translate(&self.locale, text);
         let minutes = RESET_MINUTES.to_string();
+        let subject = t("Reset your password");
+        let intro = t(
+            "We received a request to reset the password for your account. Use the button below to choose a new password.",
+        );
+        let button = t("Reset password");
+        let expiry = i18n::translate_with(
+            &self.locale,
+            "This link expires in :minutes minutes. If you didn't ask to reset your password, you can ignore this email.",
+            &[("minutes", &minutes)],
+        );
+        let fallback = t("If the button doesn't work, paste this URL into your browser:");
+        let core = CoreMail::new(
+            "core.reset-password",
+            &self.locale,
+            &[
+                ("subject", subject.clone()),
+                ("heading", subject.clone()),
+                ("intro", intro.clone()),
+                ("button", button.clone()),
+                ("url", self.url.clone()),
+                ("expiry", expiry.clone()),
+                ("fallback", fallback.clone()),
+            ],
+        );
 
-        Ok(Message::new()
-            .subject(t("Reset your password"))
-            .view(view(
-                "mail.reset-password",
-                data! {
-                    url => self.url,
-                    lang => self.locale,
-                    heading => t("Reset your password"),
-                    intro => t("We received a request to reset the password for your account. Use the button below to choose a new password."),
-                    button => t("Reset password"),
-                    expiry => i18n::translate_with(
-                        &self.locale,
-                        "This link expires in :minutes minutes. If you didn't ask to reset your password, you can ignore this email.",
-                        &[("minutes", &minutes)],
-                    ),
-                    fallback => t("If the button doesn't work, paste this URL into your browser:"),
-                },
-            )))
+        Ok(core.mark(Message::new().subject(subject.clone()).view(view(
+            "mail.reset-password",
+            data! {
+                url => self.url,
+                lang => self.locale,
+                heading => subject,
+                intro => intro,
+                button => button,
+                expiry => expiry,
+                fallback => fallback,
+            },
+        ))))
     }
 }
 
@@ -49,18 +70,32 @@ pub struct TwoFactorAlertEmail {
 impl Mailable for TwoFactorAlertEmail {
     fn build(&self) -> laravel::Result<Message> {
         let t = |text: &str| i18n::translate(&self.locale, text);
+        let subject = t("Someone is trying to sign in to your account");
+        let intro = t(
+            "Your password was entered correctly, followed by many wrong two-factor codes. Two-factor sign-in is paused for your account for today.",
+        );
+        let advice =
+            t("If this wasn't you, someone knows your password. Change it now, and sign out your other devices.");
+        let core = CoreMail::new(
+            "core.two-factor-alert",
+            &self.locale,
+            &[
+                ("subject", subject.clone()),
+                ("heading", subject.clone()),
+                ("intro", intro.clone()),
+                ("advice", advice.clone()),
+            ],
+        );
 
-        Ok(Message::new()
-            .subject(t("Someone is trying to sign in to your account"))
-            .view(view(
-                "mail.two-factor-alert",
-                data! {
-                    lang => self.locale,
-                    heading => t("Someone is trying to sign in to your account"),
-                    intro => t("Your password was entered correctly, followed by many wrong two-factor codes. Two-factor sign-in is paused for your account for today."),
-                    advice => t("If this wasn't you, someone knows your password. Change it now, and sign out your other devices."),
-                },
-            )))
+        Ok(core.mark(Message::new().subject(subject.clone()).view(view(
+            "mail.two-factor-alert",
+            data! {
+                lang => self.locale,
+                heading => subject,
+                intro => intro,
+                advice => advice,
+            },
+        ))))
     }
 }
 
@@ -73,21 +108,39 @@ pub struct VerifyEmailEmail {
 impl Mailable for VerifyEmailEmail {
     fn build(&self) -> laravel::Result<Message> {
         let t = |text: &str| i18n::translate(&self.locale, text);
+        let subject = t("Confirm your email address");
+        let intro = t("Use the button below to confirm that this address is yours.");
+        let button = t("Confirm email address");
+        let expiry = t(
+            "This link expires in 60 minutes. If you didn't create an account or change your email address, you can ignore this email.",
+        );
+        let fallback = t("If the button doesn't work, paste this URL into your browser:");
+        let core = CoreMail::new(
+            "core.verify-email",
+            &self.locale,
+            &[
+                ("subject", subject.clone()),
+                ("heading", subject.clone()),
+                ("intro", intro.clone()),
+                ("button", button.clone()),
+                ("url", self.url.clone()),
+                ("expiry", expiry.clone()),
+                ("fallback", fallback.clone()),
+            ],
+        );
 
-        Ok(Message::new()
-            .subject(t("Confirm your email address"))
-            .view(view(
-                "mail.verify-email",
-                data! {
-                    url => self.url,
-                    lang => self.locale,
-                    heading => t("Confirm your email address"),
-                    intro => t("Use the button below to confirm that this address is yours."),
-                    button => t("Confirm email address"),
-                    expiry => t("This link expires in 60 minutes. If you didn't create an account or change your email address, you can ignore this email."),
-                    fallback => t("If the button doesn't work, paste this URL into your browser:"),
-                },
-            )))
+        Ok(core.mark(Message::new().subject(subject.clone()).view(view(
+            "mail.verify-email",
+            data! {
+                url => self.url,
+                lang => self.locale,
+                heading => subject,
+                intro => intro,
+                button => button,
+                expiry => expiry,
+                fallback => fallback,
+            },
+        ))))
     }
 }
 
@@ -101,22 +154,33 @@ pub struct EmailChangedEmail {
 impl Mailable for EmailChangedEmail {
     fn build(&self) -> laravel::Result<Message> {
         let t = |text: &str| i18n::translate(&self.locale, text);
+        let subject = t("Your email address was changed");
+        let intro = i18n::translate_with(
+            &self.locale,
+            "The email address of your account was changed to :email.",
+            &[("email", &self.new_email)],
+        );
+        let advice = t("If you didn't do this, reset your password from the login page right away and contact us.");
+        let core = CoreMail::new(
+            "core.email-changed",
+            &self.locale,
+            &[
+                ("subject", subject.clone()),
+                ("heading", subject.clone()),
+                ("intro", intro.clone()),
+                ("advice", advice.clone()),
+            ],
+        );
 
-        Ok(Message::new()
-            .subject(t("Your email address was changed"))
-            .view(view(
-                "mail.email-changed",
-                data! {
-                    lang => self.locale,
-                    heading => t("Your email address was changed"),
-                    intro => i18n::translate_with(
-                        &self.locale,
-                        "The email address of your account was changed to :email.",
-                        &[("email", &self.new_email)],
-                    ),
-                    advice => t("If you didn't do this, reset your password from the login page right away and contact us."),
-                },
-            )))
+        Ok(core.mark(Message::new().subject(subject.clone()).view(view(
+            "mail.email-changed",
+            data! {
+                lang => self.locale,
+                heading => subject,
+                intro => intro,
+                advice => advice,
+            },
+        ))))
     }
 }
 

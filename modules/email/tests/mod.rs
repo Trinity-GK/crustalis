@@ -636,6 +636,142 @@ async fn email_16_a_refused_recipient_is_suppressed_at_once(app: Application) ->
     Ok(())
 }
 
+/// The main provider, faked: what it was asked to send.
+async fn postmark() -> laravel::Result<laravel::http::client::HttpFake> {
+    let http = laravel::http::client::fake().with("api.postmarkapp.com/*", json!({ "MessageID": "pm-1" }));
+    create!(app::models::MailSetting {
+        provider: "postmark",
+        from_address: "",
+        from_name: "",
+        domain: "",
+        region: "",
+        host: "",
+        port: 0_i64,
+        encryption: "",
+        username: "",
+        secret: Some("pm-token".to_owned()),
+        position: 0_i64,
+    })
+    .await?;
+    Ok(http)
+}
+
+const RESET_URL: &str = "https://example.com/reset-password/secret-token?email=ada%40example.com";
+
+/// Sends a password reset and returns what the provider received.
+async fn reset_email(http: &laravel::http::client::HttpFake) -> laravel::Result<serde_json::Value> {
+    mail::to("ada@example.com")
+        .send(app::mail::ResetPasswordEmail {
+            url: RESET_URL.to_owned(),
+            token: "secret-token".to_owned(),
+            locale: "en".to_owned(),
+        })
+        .await?;
+    let sent = http.sent();
+    let request = sent.last().expect("sent to the provider");
+    let body = request.data().clone();
+    let headers = body["Headers"].to_string();
+    assert!(!headers.contains("X-Cms-Core-Mail"), "the marker never leaves: {headers}");
+    assert!(!headers.contains("secret-token"));
+    Ok(body)
+}
+
+#[laravel::test]
+async fn email_17_account_emails_come_in_the_site_style(app: Application) -> laravel::Result<()> {
+    let http = postmark().await?;
+    set_module_setting("email", "footer", "Sent by the Example Society").await?;
+
+    let body = reset_email(&http).await?;
+    assert_eq!(body["Subject"], "Reset your password");
+    let html = body["HtmlBody"].as_str().unwrap_or_default();
+    assert!(html.contains("Sent by the Example Society"), "the site's footer");
+    assert!(html.contains("Reset password") && html.contains(RESET_URL), "the wording and the link");
+    assert!(body["TextBody"].as_str().unwrap_or_default().contains(RESET_URL));
+    drop(app);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn email_20_a_site_may_keep_the_built_in_account_emails(app: Application) -> laravel::Result<()> {
+    let http = postmark().await?;
+    set_module_setting("email", "footer", "Sent by the Example Society").await?;
+    set_module_setting("email", "core_mail", "builtin").await?;
+
+    let body = reset_email(&http).await?;
+    let html = body["HtmlBody"].as_str().unwrap_or_default();
+    assert!(!html.contains("Sent by the Example Society"));
+    assert!(html.contains(RESET_URL));
+    drop(app);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn email_18_staff_may_rewrite_account_emails_but_not_lose_the_link(app: Application) -> laravel::Result<()> {
+    let http = postmark().await?;
+    set_module_setting("email", "core_mail", "editable").await?;
+    let editor = editor().await?;
+
+    app.get("/admin/email").acting_as(&editor).await.assert_ok();
+    let reset = Template::first_where(Template::key.eq("core.reset-password")).await?.expect("seeded");
+    assert_eq!(Template::query().filter(Template::key.like("core.%")).count().await?, 4);
+
+    let rewritten = MJML.replace("Hello {{ name }}", "Forgot it again? {{ intro }}");
+    let save = |mjml: String| {
+        app.put(format!("/admin/email/templates/{}", reset.id))
+            .acting_as(&editor)
+            .json(json!({
+                "name": reset.name, "kind": "transactional", "locale": "en",
+                "subject": "New password for {{ style.site }}", "mjml": mjml,
+            }))
+    };
+    save(rewritten.replace("{{ url }}", "https://example.com")).await.assert_invalid(&["mjml"]);
+    save(rewritten.clone()).await.assert_redirect();
+    app.post("/admin/email/templates")
+        .acting_as(&editor)
+        .json(json!({
+            "key": "core.welcome", "name": "Welcome", "kind": "transactional", "locale": "en",
+            "subject": "Hi", "mjml": MJML,
+        }))
+        .await
+        .assert_invalid(&["key"]);
+
+    let body = reset_email(&http).await?;
+    let html = body["HtmlBody"].as_str().unwrap_or_default();
+    assert!(html.contains("Forgot it again?") && html.contains(RESET_URL));
+    assert!(body["Subject"].as_str().unwrap_or_default().starts_with("New password for"));
+
+    // A version that can't be rendered still lets the person in, with the built-in email.
+    create!(Version {
+        template_id: reset.id,
+        locale: "en",
+        subject: "Broken",
+        preheader: "",
+        mjml: "<mjml><mj-body><mj-section foo=></mj-section></mj-body></mjml>",
+        note: "",
+        created_by: None::<u64>,
+    })
+    .await?;
+    let body = reset_email(&http).await?;
+    assert_eq!(body["Subject"], "Reset your password");
+    assert!(body["HtmlBody"].as_str().unwrap_or_default().contains(RESET_URL));
+
+    Ok(())
+}
+
+#[laravel::test(app = email_off)]
+async fn email_19_account_emails_need_no_email_module(app: Application) -> laravel::Result<()> {
+    let http = postmark().await?;
+
+    let body = reset_email(&http).await?;
+    assert_eq!(body["Subject"], "Reset your password");
+    assert!(body["HtmlBody"].as_str().unwrap_or_default().contains(RESET_URL));
+    drop(app);
+
+    Ok(())
+}
+
 #[laravel::test(app = email_off)]
 async fn email_8_the_module_can_be_switched_off(app: Application) {
     app.get("/admin/email").await.assert_not_found();

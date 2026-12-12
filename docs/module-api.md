@@ -16,7 +16,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
   - `name`, `enabled`, `routes`, `api_routes`, `channels`, `props`, `shared_props`;
   - `web_middleware`, `dashboard`, `editor_panel`, `page_section`;
   - `personal_data`, `forget`, `reclaim`;
-  - `share_image`;
+  - `share_image`, `restyle_mail` (see [Email templates](features/email.md#account-emails));
   - `csp`, `csp_reports`, `head`;
   - `permissions`, `settings`, `page_fields`, `blocks`;
   - `checks`, `content_checks`, `tools`, `serves_home`;
@@ -27,7 +27,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 
 **Kernel items** (`cms_kernel::…`)
-- The types the hooks use: `modules::{Setting, Check, Level, Csp, Block, Fields, escape, Content, Problem, SectionFuture, Task, Card}`, `modules::settings::{Kind, ModuleSettings, of}` and `modules::page_fields::of`.
+- The types the hooks use: `modules::{Setting, Check, Level, Csp, Block, Fields, escape, Content, Problem, SectionFuture, Task, Card, RestyleFuture}`, `support::core_mail::{CoreMail, Restyled}`, `modules::settings::{Kind, ModuleSettings, of}` and `modules::page_fields::of`.
 - **Core models:** `User`, `Role`, `Permission`, `Site`, `Page`, `PageStatus`, `Media`, `Tag` and `AuditLog`, their factories and policies, and the columns they have in 1.0. `User::verified_email()` is how a module matches data it keeps by email address. `models::page_path` gives a page's path.
 - **Notices:** `notices::{Notice, Kind, Channel, Audience, send, recipients, wants}` and the kernel's kind keys (`notices::CHANGE_PROPOSED` and the others), how the kernel and modules tell people about something. See [Notifications](notifications.md).
 - **Events:** the account events (`Registered`, `Login`, `Logout`, `PasswordChanged` and the others in [src/events/mod.rs](../src/events/mod.rs)), and the content events `ContentChanged`, `PageSaved` and `PageWentLive`. Also the `emit!` macro.

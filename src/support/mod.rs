@@ -7,6 +7,7 @@ pub mod content_cache;
 pub mod content_checks;
 pub mod content_model;
 pub mod content_types;
+pub mod core_mail;
 pub mod deployment_checks;
 pub mod documents;
 pub mod editing;

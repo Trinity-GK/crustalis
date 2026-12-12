@@ -67,14 +67,27 @@ pub fn mjml(look: &str, key: &str) -> String {
         "newsletter" => NEWSLETTER_CONTENT,
         _ => MESSAGE_CONTENT,
     };
+    let footer = match key {
+        "newsletter" => MARKETING_FOOTER,
+        _ => FOOTER,
+    };
+    page(look, content, footer)
+}
+
+/// An account email's MJML in `look` (`account_mail`), with a button and the link when it has one.
+pub fn account_mjml(look: &str, with_link: bool) -> String {
+    let content = match with_link {
+        true => ACCOUNT_LINK_CONTENT,
+        false => ACCOUNT_NOTICE_CONTENT,
+    };
+    page(look, content, FOOTER)
+}
+
+fn page(look: &str, content: &str, footer: &str) -> String {
     let header = match look {
         "newsletter" => NEWSLETTER_HEADER,
         "announcement" => ANNOUNCEMENT_HEADER,
         _ => PLAIN_HEADER,
-    };
-    let footer = match key {
-        "newsletter" => MARKETING_FOOTER,
-        _ => FOOTER,
     };
     format!(
         "<mjml>\n{HEAD}\n  <mj-body background-color=\"{{{{ style.background }}}}\" width=\"{{{{ style.width }}}}\">\n{header}\n{content}\n{footer}\n  </mj-body>\n</mjml>\n"
@@ -123,6 +136,24 @@ const NEWSLETTER_CONTENT: &str = r#"    <mj-section background-color="{{ style.b
       </mj-column>
     </mj-section>"#;
 
+const ACCOUNT_LINK_CONTENT: &str = r#"    <mj-section background-color="{{ style.body }}" padding="32px 24px">
+      <mj-column>
+        <mj-text font-size="24px" font-weight="bold">{{ heading }}</mj-text>
+        <mj-text>{{ intro }}</mj-text>
+        <mj-button href="{{ url }}">{{ button }}</mj-button>
+        <mj-text>{{ expiry }}</mj-text>
+        <mj-text font-size="13px">{{ fallback }}<br /><a href="{{ url }}">{{ url }}</a></mj-text>
+      </mj-column>
+    </mj-section>"#;
+
+const ACCOUNT_NOTICE_CONTENT: &str = r#"    <mj-section background-color="{{ style.body }}" padding="32px 24px">
+      <mj-column>
+        <mj-text font-size="24px" font-weight="bold">{{ heading }}</mj-text>
+        <mj-text>{{ intro }}</mj-text>
+        <mj-text>{{ advice }}</mj-text>
+      </mj-column>
+    </mj-section>"#;
+
 const FOOTER: &str = r#"    <mj-section padding="16px 24px">
       <mj-column>
         <mj-text font-size="12px" align="center">{{ style.footer }}</mj-text>
@@ -150,6 +181,13 @@ mod tests {
                 let source = mjml::apply_style(&mjml(look, key), &BTreeMap::from([("width", "600px".to_owned())]));
                 let html = mjml::compile(&source).unwrap_or_else(|problem| panic!("{look}/{key}: {problem:?}"));
                 assert!(!html.contains("style."), "{look}/{key} left a style placeholder");
+            }
+            for with_link in [true, false] {
+                let source = mjml::apply_style(
+                    &account_mjml(look, with_link),
+                    &BTreeMap::from([("width", "600px".to_owned())]),
+                );
+                mjml::compile(&source).unwrap_or_else(|problem| panic!("{look}/account: {problem:?}"));
             }
         }
     }

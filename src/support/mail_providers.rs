@@ -17,6 +17,7 @@ use laravel::mail::{Address, Attachment, Email, Mailable, Message, SentMessage, 
 use serde_json::{Map, Value, json};
 
 use crate::models::MailSetting;
+use crate::support::core_mail::{self, CoreMail, Restyled};
 
 /// The mailer `.env` chose, kept under this name for when no provider is saved.
 pub const ENV_MAILER: &str = "env";
@@ -191,9 +192,19 @@ impl Transport for CmsTransport {
         let email = email.clone();
         let only = ONLY.try_with(|id| *id).ok();
         laravel::task::spawn(async move {
+            // An account email: sent again, restyled by a module or as built, without its marker.
+            if let Some(core) = CoreMail::of(&email) {
+                let restyled = core_mail::restyle(&core).await;
+                let message = message(&email, restyled).await?;
+                let resend = async { laravel::mail::mailer(MAILER).send(Forward(message)).await };
+                return match only {
+                    Some(id) => only_through(id, resend).await,
+                    None => resend.await,
+                };
+            }
             let providers = saved().await?;
             if providers.is_empty() {
-                let message = message(&email).await?;
+                let message = message(&email, None).await?;
                 return laravel::mail::mailer(ENV_MAILER).send(Forward(message)).await;
             }
             send_through(providers, only, &email).await
@@ -211,22 +222,35 @@ impl Mailable for Forward {
     }
 }
 
-async fn message(email: &Email) -> laravel::Result<Message> {
+/// `email` as a message to send again, with `restyled`'s subject and body in place of its own.
+async fn message(email: &Email, restyled: Option<Restyled>) -> laravel::Result<Message> {
     let mut message = Message::new()
         .from(email.from().clone())
         .to(email.to().to_vec())
         .cc(email.cc().to_vec())
         .bcc(email.bcc().to_vec())
-        .reply_to(email.reply_to().to_vec())
-        .subject(email.subject());
-    if let Some(html) = email.html() {
-        message = message.html(html.to_owned());
-    }
-    if let Some(text) = email.text() {
-        message = message.text(text.to_owned());
+        .reply_to(email.reply_to().to_vec());
+    match restyled {
+        Some(restyled) => {
+            message = message
+                .subject(restyled.subject)
+                .html(restyled.html)
+                .text(restyled.text);
+        }
+        None => {
+            message = message.subject(email.subject());
+            if let Some(html) = email.html() {
+                message = message.html(html.to_owned());
+            }
+            if let Some(text) = email.text() {
+                message = message.text(text.to_owned());
+            }
+        }
     }
     for (name, value) in email.headers() {
-        message = message.header(name, value);
+        if !name.eq_ignore_ascii_case(core_mail::HEADER) {
+            message = message.header(name, value);
+        }
     }
     for (name, value) in email.tags() {
         message = message.tag(name, value);
