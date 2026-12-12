@@ -70,7 +70,7 @@ pub async fn record(bounce: &Bounce, source: &str) -> laravel::Result<()> {
     result
 }
 
-async fn apply(bounce: &Bounce, hash: &str, send: Option<Send>, source: &str) -> laravel::Result<()> {
+pub(crate) async fn apply(bounce: &Bounce, hash: &str, send: Option<Send>, source: &str) -> laravel::Result<()> {
     let (status, reason) = match bounce.severity {
         Severity::Hard => ("bounced", "bounced"),
         Severity::Soft => ("soft_bounced", "bounced"),

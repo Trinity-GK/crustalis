@@ -1,8 +1,11 @@
-//! Email through a provider chosen in the admin (Admin → Settings → Email), without touching
-//! `.env`. The app's default mailer is `cms` (wired up in `app.rs`): while a provider is saved, it
-//! sends there; otherwise it hands each email to the mailer `.env` names (`MAIL_MAILER`), kept as
-//! `env`, so nothing changes until someone picks a provider.
+//! Email through providers chosen in the admin (Admin → Settings → Email), without touching
+//! `.env`. The app's default mailer is `cms` (wired up in `app.rs`): while providers are saved, it
+//! sends through the main one, and through the backups in order when it can't (a rate limit, an
+//! outage, a rejected key); otherwise it hands each email to the mailer `.env` names
+//! (`MAIL_MAILER`), kept as `env`, so nothing changes until someone picks a provider.
 
+use std::collections::HashMap;
+use std::fmt;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -32,6 +35,34 @@ pub const PROVIDERS: [(&str, &str); 6] = [
 
 /// How long a process trusts what it read: a worker picks up a change within this time.
 const FRESH_FOR: Duration = Duration::from_secs(30);
+/// How long a provider that failed is passed over while a backup is available.
+const REST_FOR: Duration = Duration::from_secs(5 * 60);
+/// SMTP replies that refuse the recipient itself: no such mailbox, not allowed, a bad address.
+const REFUSED_RECIPIENT_CODES: [&str; 3] = ["550", "551", "553"];
+/// Postmark's error codes for an invalid address and for a recipient it has deactivated.
+const POSTMARK_REFUSED_RECIPIENT: [i64; 2] = [300, 406];
+
+/// The provider refused the recipient for good, such as an SMTP `550` for a mailbox that doesn't
+/// exist: no other attempt or provider can deliver to that address.
+#[derive(Debug)]
+pub struct RecipientRefused(pub String);
+
+impl fmt::Display for RecipientRefused {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for RecipientRefused {}
+
+/// Whether sending failed because the provider refused the recipient for good.
+pub fn recipient_refused(error: &laravel::Error) -> bool {
+    error.chain().any(|source| source.is::<RecipientRefused>())
+}
+
+fn refused_recipient(message: String) -> laravel::Error {
+    laravel::Error::new(500, RecipientRefused(message))
+}
 
 /// Makes `cms` the default mailer, keeping `.env`'s choice as `env`.
 pub fn configure(mail: &mut Mail) {
@@ -46,41 +77,108 @@ pub fn configure(mail: &mut Mail) {
     }
 }
 
-/// The saved provider with its secret, as the transport uses it.
+/// A saved provider with its secret, as the transport uses it.
 #[derive(Clone)]
 pub struct Provider {
     pub setting: MailSetting,
     pub secret: String,
 }
 
-/// What this application read last, and when (registered in `app.rs`).
-#[derive(Default)]
-pub struct Saved(Mutex<Option<(Instant, Option<Arc<Provider>>)>>);
+type Providers = Vec<Arc<Provider>>;
 
-/// The provider saved in the admin, if any; read from the database at most every 30 seconds.
-pub async fn saved() -> laravel::Result<Option<Arc<Provider>>> {
-    let cache = laravel::resolve::<Saved>().await?;
-    if let Some((read_at, provider)) = cache.0.lock().expect("not poisoned").as_ref()
-        && read_at.elapsed() < FRESH_FOR
-    {
-        return Ok(provider.clone());
-    }
-    let provider = MailSetting::query().first().await?.map(|setting| {
-        let secret = setting
-            .secret
-            .as_ref()
-            .map(|secret| secret.as_ref().to_owned())
-            .unwrap_or_default();
-        Arc::new(Provider { setting, secret })
-    });
-    *cache.0.lock().expect("not poisoned") = Some((Instant::now(), provider.clone()));
-    Ok(provider)
+/// What this application read last and when, and which providers failed lately (registered in
+/// `app.rs`).
+#[derive(Default)]
+pub struct Saved {
+    read: Mutex<Option<(Instant, Providers)>>,
+    resting: Mutex<HashMap<u64, Instant>>,
 }
 
-/// Forgets what this process read, after a change in the admin.
+/// The providers saved in the admin, the main one first; read from the database at most every 30
+/// seconds.
+pub async fn saved() -> laravel::Result<Providers> {
+    let cache = laravel::resolve::<Saved>().await?;
+    if let Some((read_at, providers)) = cache.read.lock().expect("not poisoned").as_ref()
+        && read_at.elapsed() < FRESH_FOR
+    {
+        return Ok(providers.clone());
+    }
+    let providers: Providers = MailSetting::query()
+        .order_by(MailSetting::position.asc())
+        .order_by(MailSetting::id.asc())
+        .get()
+        .await?
+        .into_iter()
+        .map(|setting| {
+            let secret = setting
+                .secret
+                .as_ref()
+                .map(|secret| secret.as_ref().to_owned())
+                .unwrap_or_default();
+            Arc::new(Provider { setting, secret })
+        })
+        .collect();
+    *cache.read.lock().expect("not poisoned") = Some((Instant::now(), providers.clone()));
+    Ok(providers)
+}
+
+/// Forgets what this process read, and which providers failed, after a change in the admin.
 pub async fn forget() -> laravel::Result<()> {
-    *laravel::resolve::<Saved>().await?.0.lock().expect("not poisoned") = None;
+    let cache = laravel::resolve::<Saved>().await?;
+    *cache.read.lock().expect("not poisoned") = None;
+    cache.resting.lock().expect("not poisoned").clear();
     Ok(())
+}
+
+tokio::task_local! {
+    /// Set by the admin's test email: send through this provider only.
+    static ONLY: u64;
+}
+
+/// Runs `send` with email going through the saved provider `id` alone, without falling back.
+pub async fn only_through<T>(id: u64, send: impl Future<Output = T>) -> T {
+    ONLY.scope(id, send).await
+}
+
+/// Sends through the providers in order, from the first that hasn't failed lately: a provider
+/// that fails rests for a while, and the next one takes the email at once. A refused recipient
+/// isn't the provider's fault, so it ends there.
+async fn send_through(providers: Providers, only: Option<u64>, email: &Email) -> laravel::Result<SentMessage> {
+    let cache = laravel::resolve::<Saved>().await?;
+    let mut order: Providers = match only {
+        Some(id) => providers
+            .into_iter()
+            .filter(|provider| provider.setting.id == id)
+            .collect(),
+        None => providers,
+    };
+    {
+        let mut resting = cache.resting.lock().expect("not poisoned");
+        resting.retain(|_, since| since.elapsed() < REST_FOR);
+        // Stable: the providers that are up keep their order, then the resting ones keep theirs.
+        order.sort_by_key(|provider| resting.contains_key(&provider.setting.id));
+    }
+
+    let mut last = None;
+    for provider in order {
+        match provider.send(email).await {
+            Ok(sent) => {
+                cache.resting.lock().expect("not poisoned").remove(&provider.setting.id);
+                return Ok(sent);
+            }
+            Err(error) if recipient_refused(&error) || only.is_some() => return Err(error),
+            Err(error) => {
+                tracing::warn!(provider = %provider.setting.provider, %error, "the email provider couldn't send; trying the next one");
+                cache
+                    .resting
+                    .lock()
+                    .expect("not poisoned")
+                    .insert(provider.setting.id, Instant::now());
+                last = Some(error);
+            }
+        }
+    }
+    Err(last.unwrap_or_else(|| laravel::Error::msg("no email provider to send with")))
 }
 
 /// The `cms` mailer's transport.
@@ -91,14 +189,14 @@ impl Transport for CmsTransport {
         // A task of its own, with a fresh stack: an email sent from inside a request already sits
         // deep in one, too deep in a debug build for a database read and a second mail pipeline.
         let email = email.clone();
+        let only = ONLY.try_with(|id| *id).ok();
         laravel::task::spawn(async move {
-            match saved().await? {
-                Some(provider) => provider.send(&email).await,
-                None => {
-                    let message = message(&email).await?;
-                    laravel::mail::mailer(ENV_MAILER).send(Forward(message)).await
-                }
+            let providers = saved().await?;
+            if providers.is_empty() {
+                let message = message(&email).await?;
+                return laravel::mail::mailer(ENV_MAILER).send(Forward(message)).await;
             }
+            send_through(providers, only, &email).await
         })
         .await?
     }
@@ -254,8 +352,18 @@ impl Provider {
             .header("X-Postmark-Server-Token", &self.secret)
             .accept_json()
             .json(body)
-            .await?
-            .ensure_successful()?;
+            .await?;
+        if response.status() == 422 {
+            let answer: Value = response.json().unwrap_or_default();
+            let code = answer.get("ErrorCode").and_then(Value::as_i64).unwrap_or_default();
+            if POSTMARK_REFUSED_RECIPIENT.contains(&code) {
+                return Err(refused_recipient(format!(
+                    "Postmark refused the recipient: {}",
+                    id_in(&answer, "Message")
+                )));
+            }
+        }
+        let response = response.ensure_successful()?;
         Ok(SentMessage::new(id_in(&response.json()?, "MessageID")))
     }
 
@@ -457,7 +565,13 @@ impl Provider {
         }
         .build();
 
-        transport.send(message).await.map_err(|error| fail(&error))?;
+        transport.send(message).await.map_err(|error| {
+            let code = error.status().map(|code| code.to_string()).unwrap_or_default();
+            match error.is_permanent() && REFUSED_RECIPIENT_CODES.contains(&code.as_str()) {
+                true => refused_recipient(format!("SMTP: {error}")),
+                false => fail(&error),
+            }
+        })?;
         Ok(SentMessage::new(email.id()))
     }
 }

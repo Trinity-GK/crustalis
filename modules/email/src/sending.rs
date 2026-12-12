@@ -8,12 +8,13 @@ use laravel::rate_limit::{self, Limit};
 use sha2::{Digest, Sha256};
 
 use crate::EmailConfig;
+use crate::bounces::{self, Bounce, Severity};
 use crate::mjml::{self, Problem, Values};
 use crate::models::{Kind, Send, Suppression, Template, Tracking, Version};
 use crate::style;
 use crate::tracking::{self, Mark};
 use crate::unsubscribe::Link;
-use cms_kernel::support::{i18n, sites};
+use cms_kernel::support::{i18n, mail_providers, sites};
 
 /// An email, rendered for one recipient.
 #[derive(Debug, Clone)]
@@ -230,12 +231,23 @@ impl DeliverEmail {
             }
             Err(error) => {
                 let message: String = error.to_string().chars().take(250).collect();
+                let refused = mail_providers::recipient_refused(&error);
                 update!(log {
                     status: "failed",
                     error: Some(message),
                 })
                 .await?;
-                Err(error)
+                if !refused {
+                    return Err(error);
+                }
+                // The provider refused the address itself (no such mailbox): a hard bounce, told
+                // at once. Retrying can't help, and nothing is sent to it again.
+                let bounce = Bounce {
+                    address: to,
+                    message_id: None,
+                    severity: Severity::Hard,
+                };
+                bounces::apply(&bounce, &log.address_hash.clone(), Some(log), "provider").await
             }
         }
     }

@@ -591,6 +591,51 @@ async fn email_15_the_log_is_exported_forgotten_and_pruned(app: Application) -> 
     Ok(())
 }
 
+/// A provider that refuses the address itself (Postmark's inactive recipient, an SMTP 550) is a
+/// hard bounce at once: the address is suppressed, the job isn't retried, and nothing more is sent.
+#[laravel::test]
+async fn email_16_a_refused_recipient_is_suppressed_at_once(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let http = laravel::http::client::fake().with(
+        "api.postmarkapp.com/*",
+        laravel::http::client::response()
+            .status(422)
+            .json(serde_json::json!({ "ErrorCode": 406, "Message": "Inactive recipient" })),
+    );
+    create!(app::models::MailSetting {
+        provider: "postmark",
+        from_address: "",
+        from_name: "",
+        domain: "",
+        region: "",
+        host: "",
+        port: 0_i64,
+        encryption: "",
+        username: "",
+        secret: Some("pm-token".to_owned()),
+        position: 0_i64,
+    })
+    .await?;
+    template("receipt", "transactional").await?;
+
+    let log = sending::send(to_ada("receipt", "core")).await?;
+    let job = queue.pushed::<DeliverEmail>().first().expect("queued").job().clone();
+    app.job(job).await.assert_succeeded();
+
+    let log = Send::find_or_fail(log.id).await?;
+    assert_eq!(log.status, "bounced");
+    assert!(log.error.unwrap_or_default().contains("Inactive recipient"));
+    let suppression = Suppression::query().first().await?.expect("suppressed");
+    assert_eq!((suppression.scope.as_str(), suppression.reason.as_str()), ("all", "bounced"));
+
+    let next = sending::send(to_ada("receipt", "core")).await?;
+    assert_eq!(next.status, "suppressed");
+    assert_eq!(queue.pushed::<DeliverEmail>().len(), 1, "nothing more goes to the address");
+    http.assert_sent_count(1);
+
+    Ok(())
+}
+
 #[laravel::test(app = email_off)]
 async fn email_8_the_module_can_be_switched_off(app: Application) {
     app.get("/admin/email").await.assert_not_found();

@@ -2,8 +2,9 @@ use laravel::crypt::Encrypted;
 use laravel::model::model;
 use laravel::time::Timestamp;
 
-/// The email provider chosen under Admin → Settings → Email (see `support::mail_providers`): one
-/// row for the whole installation, or none while email goes out as `.env` says.
+/// An email provider chosen under Admin → Settings → Email (see `support::mail_providers`), for
+/// the whole installation: the main one (the lowest `position`) and the backups tried after it, or
+/// none while email goes out as `.env` says.
 #[model]
 pub struct MailSetting {
     pub id: u64,
@@ -18,6 +19,7 @@ pub struct MailSetting {
     pub username: String,
     #[serde(skip)]
     pub secret: Option<Encrypted<String>>,
+    pub position: i64,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

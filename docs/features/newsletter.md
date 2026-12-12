@@ -63,7 +63,7 @@ These are in the audit log:
 
 Every campaign email has the subscriber's own unsubscribe link, and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribing in mail apps (RFC 8058). Unsubscribing also puts the address on the email module's suppression list for the newsletter, as a hash (`source:newsletter`). Signing up and confirming again is new consent, so it takes that entry off, and an "all marketing email" one made by unsubscribing elsewhere too. Suppressions from bounces and spam complaints stay.
 
-Campaign sends check the suppression list, so an address that bounced or complained isn't emailed. The campaign counts it under **Not sent: on the suppression list**.
+Campaign sends check the suppression list, so an address that bounced, was refused by the provider or complained isn't emailed again. The campaign counts it under **Not sent: on the suppression list**. Signing up with such an address sends no confirmation email either; the visitor sees the usual answer.
 
 ## Settings
 

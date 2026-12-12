@@ -1,5 +1,6 @@
-//! Admin → Settings → Email: the provider every email goes through (see `support::mail_providers`).
-//! Saving one takes over from `.env`; removing it hands email back to `.env`.
+//! Admin → Settings → Email: the main provider every email goes through (see
+//! `support::mail_providers`), and its backups (`mail_backups`). Saving one takes over from `.env`;
+//! removing the last one hands email back to `.env`.
 
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
@@ -42,9 +43,28 @@ pub struct MailSettingInput {
     secret: Option<String>,
 }
 
+/// The most backups after the main provider.
+pub const MAX_BACKUPS: usize = 3;
+
+/// The saved providers, the main one first.
+pub async fn providers() -> laravel::Result<Vec<MailSetting>> {
+    MailSetting::query()
+        .order_by(MailSetting::position.asc())
+        .order_by(MailSetting::id.asc())
+        .get()
+        .await
+}
+
 pub async fn edit() -> laravel::Result<Page> {
-    let setting = MailSetting::query().first().await?;
+    let mut saved = providers().await?.into_iter();
+    let setting = saved.next();
     let has_secret = setting.as_ref().is_some_and(|setting| setting.secret.is_some());
+    let backups: Vec<_> = saved
+        .map(|backup| {
+            let has_secret = backup.secret.is_some();
+            json!({ "setting": backup, "hasSecret": has_secret })
+        })
+        .collect();
     let mail = &laravel::config().mail;
 
     Ok(inertia::render(
@@ -52,6 +72,8 @@ pub async fn edit() -> laravel::Result<Page> {
         props! {
             "setting" => setting,
             "hasSecret" => has_secret,
+            "backups" => backups,
+            "maxBackups" => MAX_BACKUPS,
             "providers" => PROVIDERS.iter().map(|(value, label)| json!({ "value": value, "label": label })).collect::<Vec<_>>(),
             "envMailer" => mail.mailers.get(ENV_MAILER).map(|mailer| mailer.driver().to_owned()),
             "envFrom" => mail.from.to_string(),
@@ -63,7 +85,20 @@ pub async fn update(
     Authenticated(user): Authenticated<User>,
     Form(input): Form<MailSettingInput>,
 ) -> laravel::Result<Redirect> {
-    let current = MailSetting::query().first().await?;
+    let current = providers().await?.into_iter().next();
+    save(input, current, 0).await?;
+
+    Entry::new("mail_settings.updated", "Changed the email provider")
+        .by(user.id)
+        .record()
+        .await;
+    inertia::flash("toast", "Email settings saved. Send a test email to check them.")?;
+
+    Ok(Redirect::back())
+}
+
+/// Checks a provider's settings and saves them over `current`, or as a new provider at `position`.
+pub(crate) async fn save(input: MailSettingInput, current: Option<MailSetting>, position: i64) -> laravel::Result<()> {
     let text = |value: Option<String>| value.map(|value| value.trim().to_owned()).unwrap_or_default();
     let domain = text(input.domain).to_ascii_lowercase();
     let host = text(input.host).to_ascii_lowercase();
@@ -142,34 +177,47 @@ pub async fn update(
                 encryption,
                 username,
                 secret,
+                position,
             })
             .await?;
         }
     }
-    mail_providers::forget().await?;
-
-    Entry::new("mail_settings.updated", "Changed the email provider")
-        .by(user.id)
-        .record()
-        .await;
-    inertia::flash("toast", "Email settings saved. Send a test email to check them.")?;
-
-    Ok(Redirect::back())
+    mail_providers::forget().await
 }
 
-/// Hands email back to `.env`.
+/// Removes the main provider: the first backup takes its place, or without one email goes out as
+/// `.env` says again.
 pub async fn destroy(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
-    MailSetting::query().delete().await?;
+    let mut saved = providers().await?.into_iter();
+    if let Some(main) = saved.next() {
+        main.delete().await?;
+    }
+    let promoted = match saved.next() {
+        Some(mut backup) => {
+            update!(backup { position: 0_i64 }).await?;
+            true
+        }
+        None => false,
+    };
     mail_providers::forget().await?;
 
     Entry::new(
         "mail_settings.removed",
-        "Removed the email provider; email goes out as .env says",
+        match promoted {
+            true => "Removed the email provider; the first backup took its place",
+            false => "Removed the email provider; email goes out as .env says",
+        },
     )
     .by(user.id)
     .record()
     .await;
-    inertia::flash("toast", "Email goes out as the server's settings say again.")?;
+    inertia::flash(
+        "toast",
+        match promoted {
+            true => "Provider removed. The first backup sends email now.",
+            false => "Email goes out as the server's settings say again.",
+        },
+    )?;
 
     Ok(Redirect::back())
 }
