@@ -490,7 +490,12 @@ function git(gitArgs, cwd = '.', quiet = false) {
 
 function run(command, commandArgs, cwd = '.') {
     console.log(`\n$ ${command} ${commandArgs.join(' ')}${cwd === '.' ? '' : `   (in ${cwd})`}`);
-    const env = targets.has(cwd) ? { ...process.env, CARGO_TARGET_DIR: targets.get(cwd) } : process.env;
+    // Both the target and the build folder: the build folder otherwise sits in the throwaway checkout,
+    // in the temp folder, and every run would rebuild everything there.
+    const target = targets.get(cwd);
+    const env = target
+        ? { ...process.env, CARGO_TARGET_DIR: target, CARGO_BUILD_BUILD_DIR: join(target, 'build') }
+        : process.env;
     // Windows needs a shell to find npm.cmd and npx.cmd. Node warns (DEP0190) about passing an
     // argument list with a shell, so there it gets one quoted command line instead.
     const result =
