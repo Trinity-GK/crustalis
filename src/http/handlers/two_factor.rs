@@ -3,6 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::emit;
@@ -41,6 +42,9 @@ pub async fn show(Authenticated(user): Authenticated<User>, session: Session) ->
     ))
 }
 
+/// Why staff who signed in with only the password can't add a second factor (`owes_passkey_sign_in`).
+pub const PASSKEY_FIRST: &str = "Sign in with your passkey first: this session signed in with the password alone.";
+
 /// Starts setup with a fresh secret. 2FA stays off until a code is confirmed.
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
@@ -48,6 +52,9 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     if user.has_two_factor() {
         return Ok(Redirect::back());
+    }
+    if user.owes_passkey_sign_in().await? {
+        invalid!(current_password => PASSKEY_FIRST);
     }
 
     update!(user {

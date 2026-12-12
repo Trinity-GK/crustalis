@@ -195,6 +195,13 @@ impl User {
         Ok(!(passkey_session && self.has_passkey().await?))
     }
 
+    /// Staff whose second factor is a passkey, in a session that signed in with the password alone.
+    /// The password mustn't be enough to add another second factor (an authenticator app, another
+    /// passkey) or a token: they sign in with their passkey first.
+    pub async fn owes_passkey_sign_in(&self) -> laravel::Result<bool> {
+        Ok(self.owes_two_factor().await? && self.has_passkey().await?)
+    }
+
     pub async fn has_passkey(&self) -> laravel::Result<bool> {
         crate::models::Passkey::query()
             .filter(crate::models::Passkey::user_id.eq(self.id))

@@ -64,6 +64,8 @@ pub async fn store(
     Valid(input): Valid<NewToken>,
 ) -> laravel::Result<Redirect> {
     laravel::abort_unless(user.can_do(Permission::AdminAccess).await?, 403)?;
+    // A token outlives the session, so it needs what the admin needs: a second factor.
+    laravel::abort_if(user.owes_two_factor().await?, 403)?;
     let personal = McpConnection::query()
         .filter(McpConnection::user_id.eq(user.id) & McpConnection::mcp_client_id.is_null())
         .count()

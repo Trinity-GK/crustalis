@@ -68,10 +68,14 @@ impl Module for Mcp {
             route
                 .middleware((Authenticate, forbid_while_impersonating, require_verified_email))
                 .group(|route| {
-                    route.get("/oauth/authorize", authorizations::show);
+                    // Approving gives out a token that outlives the session, like the tokens made
+                    // below: confirm the password first.
+                    route
+                        .get("/oauth/authorize", authorizations::show)
+                        .middleware(require_password);
                     route
                         .post("/oauth/authorize", authorizations::store)
-                        .middleware(Throttle::per_minute(10).bucket("mcp-consent"));
+                        .middleware((require_password, Throttle::per_minute(10).bucket("mcp-consent")));
                     route.get("/settings/ai-assistants", connections::index);
                     route
                         .post("/settings/ai-assistants", connections::store)
