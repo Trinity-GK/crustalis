@@ -105,7 +105,7 @@ impl Module for Feedback {
                 .middleware((
                     Authenticate,
                     require_permission(Permission::AdminAccess),
-                    require_permission(Permission::PagesView),
+                    require_permission(cms_module_pages::permissions::PAGES_VIEW),
                     require_verified_email,
                     require_staff_two_factor,
                 ))

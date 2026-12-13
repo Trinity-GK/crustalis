@@ -457,3 +457,25 @@ async fn menu_tools_add_and_remove_links(_app: Application) -> laravel::Result<(
 
     Ok(())
 }
+
+/// Upgrading to 2.0: the menus module's migrations that took over parts of the kernel's
+/// (`add_page_hierarchy`, `create_sites_table`) do nothing where those already ran.
+#[laravel::test]
+async fn menu_8_migrations_taken_from_the_kernel_skip_what_an_older_install_has(
+    app: Application,
+) -> laravel::Result<()> {
+    use laravel::db::{self, col};
+
+    let taken = ["2026_12_10_000000_add_submenus", "2026_12_16_000002_menus_per_site"];
+    db::table("migrations").filter(col("migration").is_in(taken)).delete().await?;
+
+    app.command("migrate").await.assert_successful();
+
+    let ran: Vec<String> = db::table("migrations")
+        .filter(col("migration").is_in(taken))
+        .pluck("migration")
+        .await?;
+    assert_eq!(ran.len(), taken.len(), "ran: {ran:?}");
+
+    Ok(())
+}

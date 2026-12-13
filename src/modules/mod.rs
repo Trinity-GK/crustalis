@@ -293,6 +293,13 @@ pub trait Module: Sync {
         &[]
     }
 
+    /// Other names the module's permission keys may start with, besides its own, for keys it took
+    /// over from the core and kept so roles keep their grants: the pages module's `posts`,
+    /// `content_model` and `globals`. One that's another installed module's name is ignored.
+    fn permission_prefixes(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// Permissions known only while the application runs, such as those of plugins switched on
     /// for the current site, each with its label. A key the core or a module already uses is left
     /// out. Asked whenever permissions are listed or checked, so answer from memory.
@@ -607,7 +614,7 @@ fn declared_permissions(modules: &[&dyn Module]) -> Vec<ModulePermission> {
     let mut declared: Vec<ModulePermission> = Vec::new();
     for module in modules {
         for &(permission, label) in module.permissions() {
-            let valid = matches!(permission, Permission::Module(key) if is_module_key(module.name(), key))
+            let valid = matches!(permission, Permission::Module(key) if owns_key(*module, modules, key))
                 && !declared.iter().any(|other| other.permission == permission);
             if valid {
                 declared.push(ModulePermission {
@@ -625,6 +632,16 @@ fn declared_permissions(modules: &[&dyn Module]) -> Vec<ModulePermission> {
         }
     }
     declared
+}
+
+/// Whether `key` is named for `module`: after its name, or after one of its
+/// `permission_prefixes` that no other module among `modules` is named.
+fn owns_key(module: &dyn Module, modules: &[&dyn Module], key: &str) -> bool {
+    is_module_key(module.name(), key)
+        || module
+            .permission_prefixes()
+            .iter()
+            .any(|prefix| is_module_key(prefix, key) && !modules.iter().any(|other| other.name() == *prefix))
 }
 
 /// `reviews.manage` for the module `reviews`: its name, a dot, then lowercase letters, digits, `_`.
@@ -1117,7 +1134,7 @@ mod tests {
                 (Permission::Module("pages.delete"), "Someone else's prefix"),
                 (Permission::Module("reviewsx.manage"), "Not a dot"),
                 (Permission::Module("reviews.Manage"), "Not lowercase"),
-                (Permission::PagesDelete, "A core permission"),
+                (Permission::SettingsManage, "A core permission"),
             ]
         }
     }
@@ -1129,6 +1146,36 @@ mod tests {
         assert_eq!(declared.len(), 1);
         assert_eq!(declared[0].permission.key(), "reviews.manage");
         assert_eq!(declared[0].module, "reviews");
+    }
+
+    struct Shop;
+
+    impl Module for Shop {
+        fn name(&self) -> &'static str {
+            "shop"
+        }
+
+        fn permissions(&self) -> &'static [(Permission, &'static str)] {
+            &[
+                (Permission::Module("shop.manage"), "Its own name"),
+                (Permission::Module("orders.view"), "A prefix it took over"),
+                (Permission::Module("reviews.reply"), "Another installed module's name"),
+                (Permission::Module("refunds.issue"), "A prefix it didn't claim"),
+            ]
+        }
+
+        fn permission_prefixes(&self) -> &'static [&'static str] {
+            &["orders", "reviews"]
+        }
+    }
+
+    #[test]
+    fn module_5_a_module_may_keep_keys_under_prefixes_no_other_module_is_named() {
+        let declared = declared_permissions(&[&Reviews, &Shop]);
+        let keys: Vec<_> = declared.iter().map(|declared| declared.permission.key()).collect();
+
+        assert_eq!(keys, ["reviews.manage", "shop.manage", "orders.view"]);
+        assert!(declared[2].module == "shop");
     }
 
     struct Broken(bool);

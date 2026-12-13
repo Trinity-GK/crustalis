@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use crate::models::ContentGlobal;
 use crate::support::globals::{self, Definition};
-use cms_kernel::models::{Permission, User};
+use cms_kernel::models::User;
 use cms_kernel::tools::{Effect, Tool, ToolFuture, args};
 
 pub const TOOLS: &[Tool] = &[
@@ -25,7 +25,7 @@ pub const TOOLS: &[Tool] = &[
         description: "Saves a global's values by its key: send every field you want kept as {field: value}, in the shape its kind takes (as content fields do). With `locale` (another of the site's languages), sends only that language's text, long-text and Markdown fields instead; fields left out show the original's.",
         input: r#"{"type":"object","properties":{"key":{"type":"string"},"locale":{"type":"string","description":"Another of the site's languages; leave out for the original."},"fields":{"type":"object"}},"required":["key","fields"]}"#,
         effect: Effect::Write,
-        permission: Some(Permission::GlobalsEdit),
+        permission: Some(crate::permissions::GLOBALS_EDIT),
         run: update,
     },
     Tool {
@@ -34,7 +34,7 @@ pub const TOOLS: &[Tool] = &[
         description: "Adds a global to the site, or replaces the fields of one added earlier (by its key): a name and fields of the same kinds content_types_define takes. Templates read it as globals.{key}.{field}; globals_update fills it in. Its key never changes.",
         input: r#"{"type":"object","properties":{"key":{"type":"string","description":"2-40 lowercase letters, digits and underscores, starting with a letter"},"name":{"type":"string","maxLength":60},"fields":{"type":"array","maxItems":50,"items":{"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string","maxLength":80},"kind":{"type":"string","enum":["text","long_text","markdown","number","toggle","date","date_time","choice","media","reference","link","colour","location","phone","money","address","hours","group"]},"required":{"type":"boolean"}},"required":["key","label","kind"]}}},"required":["key","name","fields"]}"#,
         effect: Effect::Write,
-        permission: Some(Permission::ContentModelManage),
+        permission: Some(crate::permissions::CONTENT_MODEL_MANAGE),
         run: define,
     },
     Tool {
@@ -43,7 +43,7 @@ pub const TOOLS: &[Tool] = &[
         description: "Removes a global and its values, by its key. Templates that show it show nothing in its place.",
         input: r#"{"type":"object","properties":{"key":{"type":"string"}},"required":["key"]}"#,
         effect: Effect::Remove,
-        permission: Some(Permission::ContentModelManage),
+        permission: Some(crate::permissions::CONTENT_MODEL_MANAGE),
         run: remove,
     },
 ];

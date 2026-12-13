@@ -22,7 +22,7 @@ use laravel::{broadcast, mail};
 fn change(title: &str) -> Notice {
     Notice::new(
         notices::CHANGE_PROPOSED,
-        Audience::Permission(Permission::PagesPublish),
+        Audience::Permission(Permission::Module("pages.publish")),
         "A change to “:title” waits for review",
     )
     .with("title", title)

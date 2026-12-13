@@ -8,5 +8,18 @@
         "path": "content.md"
     },
     "bundles": ["site", "admin"],
-    "env": {}
+    "env": {},
+    "tables": [
+        "pages",
+        "page_revisions",
+        "page_translations",
+        "page_changes",
+        "page_redirects",
+        "page_fields",
+        "page_locks",
+        "tags",
+        "page_tag",
+        "content_models",
+        "content_globals"
+    ]
 }

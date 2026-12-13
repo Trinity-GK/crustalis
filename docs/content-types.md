@@ -116,7 +116,7 @@ live at once and recorded in the audit log. AI assistants use `globals_list`, `g
 | Type registry, field kinds, field validation | `modules/pages/src/support/content_types.rs` |
 | Field inputs in the admin, fields on the site | `modules/pages/resources/js/admin/components/ContentFields.vue`, `modules/pages/resources/js/site/components/TypeFields.vue` |
 | Storage | `pages.content_type`, `pages.fields` (migration `2026_12_14_000002_add_content_types_to_pages`) |
-| Permissions | `Permission::Posts*` in `src/models/role.rs`; `PagePolicy` asks the item's type |
+| Permissions | `POSTS_*` in `modules/pages/src/permissions.rs`; `PagePolicy` asks the item's type |
 | Admin CRUD | `modules/pages/src/admin/entries.rs`, `/admin/content/{type}`, `modules/pages/resources/js/admin/pages/admin/entries/` |
 | Site | `modules/pages/src/site/posts.rs`: `/blog`, `/blog/{slug}`, `/{locale}/blog/{slug}` |
 
@@ -239,7 +239,7 @@ also at their `/pages/…` address) and the admin.
 ### Adding a core type
 
 1. Add a `ContentType` constant to `modules/pages/src/support/content_types.rs` and list it in `CORE`.
-2. Add its five `Permission` variants.
+2. Add its five permissions to `modules/pages/src/permissions.rs`: constants, `DECLARED` with their labels, and the keys' prefix in `PREFIXES`.
 3. Add a site handler like `posts.rs` (in `modules/pages/src/site/`) and its three routes (list,
    item, translated item) in the pages module's `site_routes`. `content_lists` serves modules'
    and defined types only.

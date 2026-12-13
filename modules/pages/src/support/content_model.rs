@@ -276,7 +276,8 @@ pub fn schema(key: &str, name: &str, fields: &[FieldDef]) -> &'static ContentTyp
     }
     let (key, name) = (intern(key), intern(name));
     let kind: &'static ContentType = Box::leak(Box::new(
-        ContentType::new(key, name, name, "", ICONS[0], [Permission::GlobalsEdit; 5]).fields(leak_fields(fields)),
+        ContentType::new(key, name, name, "", ICONS[0], [crate::permissions::GLOBALS_EDIT; 5])
+            .fields(leak_fields(fields)),
     ));
     built.insert(identity, kind);
     kind

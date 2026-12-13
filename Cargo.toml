@@ -155,6 +155,8 @@ path = "app/main.rs"
 cms-kernel.workspace = true
 laravel-rust.workspace = true
 mimalloc.workspace = true
+# Modules' migrations are compiled into this crate (build.rs), and the pages module's use it.
+serde_json.workspace = true
 # Modules (kept in step with cms.modules.json by `npm run module:add/remove`).
 # modules-begin
 cms-module-pages = { path = "modules/pages" }

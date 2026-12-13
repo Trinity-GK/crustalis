@@ -1,0 +1,16 @@
+{
+    "messages": {
+        "Create pages": "ページを作成",
+        "Create posts": "投稿の作成",
+        "Define content types and globals": "コンテンツタイプとグローバルの定義",
+        "Delete and restore pages": "ページの削除・復元",
+        "Delete and restore posts": "投稿の削除・復元",
+        "Edit globals": "グローバルの編集",
+        "Edit pages": "ページを編集",
+        "Edit posts": "投稿の編集",
+        "Publish and unpublish pages": "ページの公開・非公開",
+        "Publish and unpublish posts": "投稿の公開・非公開",
+        "View all pages, including drafts": "下書きを含むすべてのページを閲覧",
+        "View all posts, including drafts": "下書きを含むすべての投稿の閲覧"
+    }
+}

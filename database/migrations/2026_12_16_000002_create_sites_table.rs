@@ -25,15 +25,6 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
         .insert([values! { id: 1, key: "default", name: "Default site", hosts: "[]", created_at: now, updated_at: now }])
         .await?;
 
-    for content in ["pages", "menu_items"] {
-        tx.schema()
-            .alter(content, |table| {
-                table.big_integer("site_id").default(1);
-                table.index(["site_id"]);
-            })
-            .await?;
-    }
-
     // Settings were keyed by name alone; now by site and name.
     let settings: Vec<Setting> = db::table("settings").get().await?;
     tx.schema().drop("settings").await?;

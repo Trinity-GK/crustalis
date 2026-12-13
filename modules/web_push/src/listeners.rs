@@ -98,7 +98,13 @@ async fn announce_later(page: &Page) {
         return;
     }
     // A minute's wait: the editor saves a new post's tags after the post itself.
-    let queued = AnnouncePost { page_id: page.id }.dispatch().delay(1.minutes()).await;
+    let queued = AnnouncePost {
+        page_id: page.id,
+        site_id: page.site_id,
+    }
+    .dispatch()
+    .delay(1.minutes())
+    .await;
     if let Err(error) = queued {
         laravel::report(error);
     }
@@ -108,19 +114,21 @@ async fn announce_later(page: &Page) {
 #[derive(Queueable)]
 pub struct AnnouncePost {
     pub page_id: u64,
+    pub site_id: u64,
 }
 
 #[job(tries = 1, timeout = 5.minutes())]
 impl AnnouncePost {
     async fn handle(self) -> laravel::Result<()> {
+        sites::enter(self.site_id);
         announce(self.page_id).await.map(|_| ())
     }
 }
 
-/// Queues the pushes for post `page_id`, returning how many browsers get one: none if it isn't
-/// live, was announced before, or the keys aren't set.
+/// Queues the pushes for the current site's post `page_id`, returning how many browsers get one:
+/// none if it isn't live, was announced before, or the keys aren't set.
 pub async fn announce(page_id: u64) -> laravel::Result<usize> {
-    let Some(page) = Page::query().find(page_id).await? else {
+    let Some(page) = Page::on_site().find(page_id).await? else {
         return Ok(0);
     };
     if !page.is_live() || Keys::configured().is_none() || !offered(page.site_id).await? {

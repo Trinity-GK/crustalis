@@ -231,7 +231,7 @@ async fn events_5_an_event_page_has_its_dates_calendar_links_and_structured_data
         .equals("sections.events.dates.0.starts", "2027-01-11T18:00:00Z")
         .equals("sections.events.timeZone", "Europe/Amsterdam")
         .equals("sections.events.repeats", "weekly")
-        .equals("sections.events.calendar.ics", &format!("/events.ics?event={}", run.id))
+        .equals("sections.events.calendar.ics", format!("/events.ics?event={}", run.id))
         .satisfies("sections.events.calendar.google", |link: String| {
             link.starts_with("https://calendar.google.com/") && link.contains("20270111T180000Z")
         })

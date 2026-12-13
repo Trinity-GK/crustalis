@@ -51,7 +51,7 @@ impl Module for LinkChecker {
                 .middleware((
                     Authenticate,
                     require_permission(Permission::AdminAccess),
-                    require_permission(Permission::PagesView),
+                    require_permission(cms_module_pages::permissions::PAGES_VIEW),
                     require_verified_email,
                     require_staff_two_factor,
                 ))
@@ -71,7 +71,7 @@ impl Module for LinkChecker {
     fn dashboard(&self, user: &User) -> Option<Card> {
         let user = user.clone();
         Some(Box::pin(async move {
-            if !user.can_do(Permission::PagesView).await? {
+            if !user.can_do(cms_module_pages::permissions::PAGES_VIEW).await? {
                 return Ok(None);
             }
             let broken = Link::broken().count().await?;
@@ -102,7 +102,7 @@ pub async fn notify_broken(broken: u64) {
     notices::send(
         Notice::new(
             BROKEN_LINKS,
-            Audience::Permission(Permission::PagesEdit),
+            Audience::Permission(cms_module_pages::permissions::PAGES_EDIT),
             "The link checker found broken links: :count in all",
         )
         .with("count", broken.to_string())

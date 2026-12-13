@@ -8,7 +8,7 @@ use cms_module_pages::models::{Page, PageStatus, Tag};
 use cms_module_web_push::MODULE;
 use cms_module_web_push::models::{Announcement, NOTICES, POSTS, Subscription};
 use cms_module_web_push::push::{Keys, Message};
-use app::models::{Permission, User};
+use app::models::User;
 use app::modules::Module;
 use app::notices::{self, Audience, Notice};
 use app::testing::{set_module_setting, staff_with};
@@ -62,7 +62,7 @@ impl Browser {
 fn change(title: &str) -> Notice {
     Notice::new(
         notices::CHANGE_PROPOSED,
-        Audience::Permission(Permission::PagesPublish),
+        Audience::Permission(cms_module_pages::permissions::PAGES_PUBLISH),
         "A change to “:title” waits for review",
     )
     .with("title", title)

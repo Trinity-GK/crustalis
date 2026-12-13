@@ -23,3 +23,4 @@ mod seeding;
 mod seo;
 mod tags;
 mod trash_and_revisions;
+mod upgrades;

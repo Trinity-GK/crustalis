@@ -16,7 +16,7 @@ Roles are rows in the `roles` table, each with a set of permissions. Three are b
 | `editor` | `admin.access`, `pages.view`, `pages.create`, `pages.edit`, `pages.publish`, `pages.delete`, `posts.view`, `posts.create`, `posts.edit`, `posts.publish`, `posts.delete`, `media.manage` |
 | `admin` | Every permission, always (`*`) |
 
-The other core permissions are `users.manage`, `users.impersonate`, `roles.manage`, `menus.manage`, `settings.manage`, `audit.view` and `system.manage`; installed modules add their own (see [Users and security](users-and-security.md#roles-and-permissions)). Admins can add roles (for example a writer with `pages.create` and `pages.edit` but not `pages.publish`) at `/admin/roles`. Guests can read published pages, and register only while `REGISTRATION_ENABLED=true`.
+The other core permissions are `users.manage`, `users.impersonate`, `roles.manage`, `settings.manage`, `audit.view` and `system.manage`. The pages module adds `pages.*`, `posts.*`, `content_model.manage` and `globals.edit` (the keys they had in the core before 2.0), and other installed modules add their own (see [Users and security](users-and-security.md#roles-and-permissions)). Admins can add roles (for example a writer with `pages.create` and `pages.edit` but not `pages.publish`) at `/admin/roles`. Guests can read published pages, and register only while `REGISTRATION_ENABLED=true`.
 
 - **ROLE-1** *(design)* Permissions are enforced on the server for every request. Hiding a button is never the check.
 - **ROLE-2** A regular user gets `403` on every `/admin` route.
@@ -129,6 +129,7 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **PAGE-11** A translation's slug is unique within its language and site. Only staff who can edit the page can translate it, and only into supported languages other than the default.
 - **PAGE-19** An item's address with the default language's code in front (`/en/pages/about`) redirects (`301`) to its address without it, for every content type; a first part that names no language is a `404`.
 - **PAGE-20** The editor suggests a slug for each title from the server, by the site's slug rules: accented Latin letters spelled out (`Crème` → `creme`), full-width letters and digits made plain, other scripts left out. A title with nothing left gets the fallback, the type and eight random letters (`post-k3x9q2ab`), marked as one so the editor keeps the fallback it already shows. Only staff who can list pages may ask, 240 times a minute.
+- **PAGE-21** The page tables' migrations are the pages module's, under the names they always had. The page parts of five kernel migrations became the module's own migrations named right after them, which do nothing where the table or column is already there, so upgrading from 1.x never makes a page table twice.
 
 - **TAG-1** Tag names are trimmed and their inner spaces collapsed; names with the same address (`Release notes`, `release  NOTES`) are one tag, and an existing tag keeps its name. A page has at most 10 tags, each up to 40 characters.
 - **TAG-2** Saving a page with a list of tags sets exactly those tags; tags left out are removed from the page.
@@ -387,6 +388,7 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **MOD-2** A module can widen the content security policy only with `https://` origins for images, connections, fonts and frames; anything else is dropped and logged.
 - **MOD-3** *(design)* Module props are only under `modules.<name>`, and a module's translations never replace the core's wording.
 - **MOD-4** A module from the registry is pinned to the commit it was listed at: `module:add` refuses a clone that isn't that commit. `module:update` refuses a repository whose module has another name.
+- **MOD-5** A module's permission keys start with its name, or with a prefix it took over from the core (`Module::permission_prefixes`) that no installed module is named. Any other key is left out with a warning, so one module can't declare another's permissions.
 
 ## Content types
 
@@ -428,6 +430,7 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **MENU-4** A top-level menu item can have a submenu of items from the same menu, one level deep: an item in a submenu can't have one of its own, and an item with a submenu stays at the top. Moving an item to the other menu takes its submenu along; removing it removes the submenu.
 - **MENU-5** A menu link can show an icon before its label. Only icons from the menus module's `content_icons.json` are accepted (the list the build bundles and the admin's picker offers); anything else is refused, and an empty choice removes the icon.
 - **MENU-3** A menu link is a page that exists or a URL that's a path on the site, `http(s)` or `mailto`; `javascript:`, protocol-relative `//` links and anything else are refused. Links that leave the site, or open in a new tab, are plain links with `rel="noopener noreferrer"` for new tabs.
+- **MENU-8** The menu tables' migrations are the menus module's. The two that took over the menu parts of kernel migrations (submenus, menus per site) do nothing where those already ran.
 
 ## Search engines and old links
 

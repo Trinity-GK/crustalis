@@ -477,6 +477,9 @@ fn with_countries() -> Application {
 }
 
 #[cfg(module = "pages")]
+/// A view's country and campaign: `country`, `utm_source`, `utm_medium`, `utm_campaign`.
+type Visit = (Option<String>, Option<String>, Option<String>, Option<String>);
+
 #[laravel::test(app = with_countries)]
 async fn analytics_10_views_keep_the_country_and_campaign_never_the_address(app: Application) -> laravel::Result<()> {
     published_page().await?;
@@ -497,7 +500,7 @@ async fn analytics_10_views_keep_the_country_and_campaign_never_the_address(app:
         .await
         .assert_ok();
 
-    let rows: Vec<(Option<String>, Option<String>, Option<String>, Option<String>)> = db::table("page_views")
+    let rows: Vec<Visit> = db::table("page_views")
         .select(["country", "utm_source", "utm_medium", "utm_campaign"])
         .order_by("id")
         .get()
