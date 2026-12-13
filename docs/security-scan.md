@@ -61,6 +61,7 @@ Ignored advisories have their reason next to them in `deny.toml` and in `scripts
 | RUSTSEC-2023-0071 (Marvin attack) | `rsa` 0.9, through `webauthn_rp` | It is a timing side channel in decryption and signing with an RSA private key. `webauthn_rp` only verifies RS256 passkey signatures with public keys, and this app never holds an RSA private key. No fixed `rsa` release exists. |
 | RUSTSEC-2026-0387 | `crypto-bigint` 0.5, through `p256`/`p384` and `webauthn_rp` | Some constant-time operations can branch on secret values. Passkey checks only verify signatures with public keys and public data. The fix (0.7) can't be reached from the 0.13 elliptic-curve crates. |
 | RUSTSEC-2026-0620 | `curve25519-dalek` 4.1, through `ed25519-dalek` and `webauthn_rp` | It gives wrong results on the AVX-512 backend, which 4.x only selects on nightly Rust. Releases build on stable. |
+| RUSTSEC-2026-0194, RUSTSEC-2026-0195 | `quick-xml` 0.38, through `citationberg`, `hayagriva` and `typst` (the `pdf` module) | Hostile XML can make parsing slow or use a lot of memory. Typst reads XML through it only for citation styles, which only template code can ask for: staff with `pdf.manage` write that, and page text is escaped before it reaches Typst. `citationberg` 0.7.0, the latest, still pins 0.38; the app's own `quick-xml` is 0.42. |
 | GHSA-mrhx-c7xc-m3w5 | `zod` <4.6.6, through `shadcn-vue` | It is only in the shadcn-vue CLI, a dev tool for adding components that is pinned by an override in `package.json`. It never ships in the site or admin bundles. |
 
 ## CSP violation reports
