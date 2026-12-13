@@ -7,7 +7,7 @@ Shareable links to a page's draft, lasting 1, 7 or 30 days.
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Preview links](../features/previews.md) |
 | In the presets | `blog`, `site` |
 

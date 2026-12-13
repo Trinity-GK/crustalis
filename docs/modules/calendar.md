@@ -7,7 +7,7 @@ A content calendar: scheduled and published items by day, rescheduled by draggin
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Calendar](../features/calendar.md) |
 | In the presets | `blog`, `site` |
 

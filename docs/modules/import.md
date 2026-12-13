@@ -7,7 +7,7 @@ Imports pages, posts and media from a WordPress export or Markdown files.
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Import](../features/import.md) |
 | In the presets | `blog` |
 

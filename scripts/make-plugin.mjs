@@ -11,7 +11,8 @@
 // Inside this checkout the code uses the SDK by path; elsewhere, from this CMS version's tag on
 // GitHub. --dry-run lists what would be written and changes nothing.
 
-import { relative, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { cmsVersion } from './lib/modules.mjs';
 import { create, fail, parseArgs, pascal, refuseExisting, title } from './lib/scaffold.mjs';
 
@@ -38,7 +39,12 @@ const Type = pascal(id);
 refuseExisting([dir]);
 
 const version = cmsVersion(process.cwd());
-const [major, minor] = version.split('.').map(Number);
+// Plugins name the plugin API's version, which stays 1.x while the plugin API doesn't break.
+const api = readFileSync(join(process.cwd(), 'modules/plugins/src/package.rs'), 'utf8').match(
+    /pub const PLUGIN_API: &str = "(\d+)\.(\d+)\.\d+";/,
+);
+if (!api) throw new Error('modules/plugins/src/package.rs has no PLUGIN_API');
+const [major, minor] = [Number(api[1]), Number(api[2])];
 const cms = `>=${major}.${minor}, <${major + 1}`;
 
 const manifest = {

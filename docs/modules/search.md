@@ -7,7 +7,7 @@ Site search at /search (the magnifier in the header) over live pages and posts, 
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.3.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Search](../features/search.md) |
 | In the presets | `blog`, `site` |
 

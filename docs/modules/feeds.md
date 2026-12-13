@@ -7,7 +7,7 @@ Atom feeds of the newest pages, for the whole site and for each tag.
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Feeds](../features/feeds.md) |
 | In the presets | `blog`, `site` |
 

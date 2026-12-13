@@ -7,7 +7,7 @@ Notifications for staff and members: in the admin under a live bell, by email, a
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Notifications](../notifications.md) |
 | In the presets | none (add it yourself) |
 

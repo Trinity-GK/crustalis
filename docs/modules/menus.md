@@ -7,7 +7,7 @@ The site's main and footer menus, with a label per language and submenus, edited
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.3.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Menus](../features/menus.md) |
 | In the presets | `blog`, `site` |
 

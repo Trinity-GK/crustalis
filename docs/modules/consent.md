@@ -7,7 +7,7 @@ Third-party scripts (analytics, marketing) behind a consent banner, listed under
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.3.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Third-party scripts](../features/third-party-scripts.md) |
 | In the presets | `blog`, `site` |
 

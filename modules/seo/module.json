@@ -2,7 +2,7 @@
     "name": "seo",
     "description": "What search engines read besides the pages: /sitemap.xml with every live page and its translations, /robots.txt, and structured data (JSON-LD) on the home page and live pages.",
     "version": "1.0.0",
-    "cms": ">=1.10.0, <2.0.0",
+    "cms": ">=2.0.0, <3.0.0",
     "guide": {
         "title": "Search engines",
         "path": "features/seo.md"

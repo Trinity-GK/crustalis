@@ -7,7 +7,7 @@ Lets AI assistants (MCP clients) work with the CMS as you: an MCP server with OA
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.9.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [AI assistants (MCP)](../features/mcp.md) |
 | In the presets | none (add it yourself) |
 

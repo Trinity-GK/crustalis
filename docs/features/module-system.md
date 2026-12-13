@@ -79,7 +79,7 @@ cargo test --test modules reviews
     "name": "reviews",
     "description": "Reader reviews under each page.",
     "version": "1.0.0",
-    "cms": ">=1.0.0, <2.0.0",
+    "cms": ">=2.0.0, <3.0.0",
     "bundles": ["site", "admin"],
     "env": { "REVIEWS_ENABLED": { "default": "true", "description": "Show reviews and Admin → Reviews." } },
     "tables": ["reviews"],

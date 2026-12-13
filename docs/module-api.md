@@ -98,7 +98,7 @@ If you need one of these, ask for a hook instead.
    - one test with the module on, and one with `with_module("reviews", false)` showing its routes return 404;
    - a test that `personal_data` and `forget` cover what you store.
 6. **Run the checks** in [testing.md](testing.md). Then run `npm run module:remove reviews` and check that the site still builds and passes its tests without it. Add the module back afterwards.
-7. **Set `cms`** to the major version you built against (`>=1.0.0, <2.0.0`; the generator fills this in). The build refuses a CMS version outside it.
+7. **Set `cms`** to the major version you built against (`>=2.0.0, <3.0.0`; the generator fills this in). The build refuses a CMS version outside it.
 
 8. **Publish it**, if other sites should use it: put the contents of `modules/reviews/` at the root of a repository of its own and tag releases (`v1.0.0`). Sites add it with `npm run module:add github:you/cms-reviews#v1.0.0`. Its `Cargo.toml` keeps the workspace settings (`version.workspace = true`, `cms-kernel.workspace = true` and so on), since it builds inside each site's workspace. To list it in `modules.registry.json`, open a pull request on the CMS.
 

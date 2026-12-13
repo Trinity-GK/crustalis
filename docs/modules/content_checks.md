@@ -7,7 +7,7 @@ The editor's built-in checks in the Checks panel: missing alt text, skipped head
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.10.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Content checks](../content.md#checks-before-publishing) |
 | In the presets | `blog`, `site` |
 

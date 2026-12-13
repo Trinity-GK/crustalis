@@ -7,7 +7,7 @@ Redirects staff add by hand, and a log of the 404s they can turn into redirects.
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Redirects and the 404 log](../features/redirects.md) |
 | In the presets | `blog`, `site` |
 

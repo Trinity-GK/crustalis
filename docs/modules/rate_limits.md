@@ -7,7 +7,7 @@ Limits staff set on how often each visitor may ask for an address on the site, o
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.9.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Rate limits](../features/rate-limits.md) |
 | In the presets | `blog`, `site` |
 

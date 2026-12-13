@@ -7,7 +7,7 @@ Link-preview images (og:image): a 1200×630 card for the site and every live pag
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.3.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [SEO](../features/seo.md) |
 | In the presets | `blog`, `site` |
 | Required by | [`web_app`](web_app.md) |

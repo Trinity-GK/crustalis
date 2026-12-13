@@ -7,7 +7,7 @@ Image services that resize media-library images instead of this server: imgproxy
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.3.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Responsive images](../features/responsive-images.md) |
 | In the presets | `blog`, `site` |
 

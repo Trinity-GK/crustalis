@@ -7,7 +7,7 @@ Finds broken links in published pages, daily or on demand, under Admin → Broke
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Broken links](../features/link-checker.md) |
 | In the presets | `blog`, `site` |
 
