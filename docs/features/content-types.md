@@ -26,7 +26,7 @@ The key can't change once the type exists, and the address can't change while it
 
 ### Globals
 
-A global is one set of fields for the whole site, such as **Company details** with a phone number and opening hours. Define it in **Admin → Content model** with **New global**: a **Name**, a **Key** and fields, as for a type. Then fill it in under **Admin → Globals**; with more than one language, each language's tab has its own text fields, and those left empty show the original's. Every page of the site can show it: a template reads `page.props.globals.company?.phone`, and Markdown fields arrive as sanitized HTML.
+A global is one set of fields for the whole site, such as **Company details** with a phone number and opening hours. Define it in **Admin → Content model** with **New global**: a **Name**, a **Key** and fields, as for a type. Then fill it in under **Admin → Globals**; with more than one language, each language's tab has its own text fields, and those left empty show the original's. Every page of the site can show it: a template reads `page.props.modules.pages.globals.company?.phone`, and Markdown fields arrive as sanitized HTML.
 
 ### Module page fields
 

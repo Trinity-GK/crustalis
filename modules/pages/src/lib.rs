@@ -15,8 +15,12 @@ use laravel::prelude::*;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
-use cms_kernel::models::Permission;
-use cms_kernel::modules::{Module, installed};
+use cms_kernel::models::{Permission, User};
+use cms_kernel::modules::{Module, SectionFuture, installed};
+use cms_kernel::support::content_types::{self, Action};
+use cms_kernel::support::globals;
+use cms_kernel::support::i18n::Bundle;
+use serde_json::json;
 
 use site::{content_lists, home, page_translations, pages, posts, tags};
 
@@ -31,6 +35,32 @@ impl Module for Pages {
 
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         &tools::TOOLS
+    }
+
+    /// Site templates read the site's globals (Admin → Globals) as `modules.pages.globals.{key}.{field}`.
+    fn shared_props<'a>(&'a self, bundle: Bundle, locale: &'a str) -> SectionFuture<'a> {
+        Box::pin(async move {
+            if bundle != Bundle::Site {
+                return Ok(None);
+            }
+            Ok(Some(json!({ "globals": globals::shown(locale).await? })))
+        })
+    }
+
+    /// The modules' content types this person may view, for the admin sidebar.
+    fn props_for<'a>(&'a self, bundle: Bundle, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            if bundle != Bundle::Admin {
+                return Ok(None);
+            }
+            let mut visible = Vec::new();
+            for kind in content_types::added() {
+                if kind.allows(user, Action::View).await? {
+                    visible.push(kind);
+                }
+            }
+            Ok(Some(json!({ "content_types": visible })))
+        })
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

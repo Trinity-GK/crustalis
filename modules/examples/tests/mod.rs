@@ -663,13 +663,13 @@ async fn ex_7_a_module_adds_a_content_type(app: Application) -> laravel::Result<
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("auth.content_types.0.key", "recipe");
+        .equals("modules.pages.content_types.0.key", "recipe");
     let editor = staff().await?;
     app.get("/admin")
         .acting_as(&editor)
         .await
         .assert_inertia()
-        .has_count("auth.content_types", 0);
+        .has_count("modules.pages.content_types", 0);
     app.get("/admin/content/recipe").acting_as(&editor).await.assert_forbidden();
 
     // Its site addresses: the list and the item; its page address leads there.

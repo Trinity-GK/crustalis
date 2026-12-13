@@ -108,7 +108,7 @@ const columns = computed<TableColumn<DefinedType>[]>(() => [
         <ul v-if="definedGlobals.length" class="divide-y divide-default rounded-lg border border-default text-sm">
             <li v-for="item in definedGlobals" :key="item.id" class="flex items-center gap-3 p-2 ps-3">
                 <span class="font-medium text-highlighted">{{ item.name }}</span>
-                <code class="text-xs text-muted">globals.{{ item.key }}</code>
+                <code class="text-xs text-muted">modules.pages.globals.{{ item.key }}</code>
                 <span class="text-xs text-muted">{{ t(':count fields', { count: String(item.fields) }) }}</span>
                 <span class="ms-auto flex gap-1">
                     <UButton

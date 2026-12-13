@@ -73,7 +73,7 @@ async fn type_13_globals_reach_every_site_page(app: Application) -> laravel::Res
     app.get("/")
         .await
         .assert_inertia()
-        .satisfies("globals", |globals: serde_json::Value| {
+        .satisfies("modules.pages.globals", |globals: serde_json::Value| {
             let company = &globals["company"];
             company["phone"] == "+31 20 123 4567"
                 && company["hours"]
@@ -134,7 +134,7 @@ async fn type_14_globals_are_translated(app: Application) -> laravel::Result<()>
         .header("accept-language", "ja")
         .await
         .assert_inertia()
-        .satisfies("globals", |globals: serde_json::Value| {
+        .satisfies("modules.pages.globals", |globals: serde_json::Value| {
             let company = &globals["company"];
             company["hours"].as_str().is_some_and(|html| html.contains("9時〜17時"))
                 && company["phone"] == "+31 20 123 4567"
@@ -143,7 +143,7 @@ async fn type_14_globals_are_translated(app: Application) -> laravel::Result<()>
     app.get("/")
         .await
         .assert_inertia()
-        .satisfies("globals", |globals: serde_json::Value| {
+        .satisfies("modules.pages.globals", |globals: serde_json::Value| {
             globals["company"]["hours"]
                 .as_str()
                 .is_some_and(|html| html.contains("9 to 5"))
@@ -209,7 +209,7 @@ async fn type_15_globals_belong_to_their_site_and_permissions(app: Application) 
         .header("host", "shop.test")
         .await
         .assert_inertia()
-        .equals("globals", json!({}));
+        .equals("modules.pages.globals", json!({}));
     app.post("/admin/content-model/globals")
         .acting_as(&admin)
         .with_session(json!({ "admin_site": shop.id }))
@@ -224,7 +224,7 @@ async fn type_15_globals_belong_to_their_site_and_permissions(app: Application) 
     app.get("/")
         .await
         .assert_inertia()
-        .satisfies("globals", |globals: serde_json::Value| globals.get("company").is_none());
+        .satisfies("modules.pages.globals", |globals: serde_json::Value| globals.get("company").is_none());
 
     Ok(())
 }

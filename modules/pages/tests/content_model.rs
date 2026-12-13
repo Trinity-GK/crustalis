@@ -72,7 +72,7 @@ async fn type_9_a_defined_type_works_like_a_declared_one(app: Application) -> la
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .satisfies("auth.content_types", |kinds: Vec<serde_json::Value>| {
+        .satisfies("modules.pages.content_types", |kinds: Vec<serde_json::Value>| {
             kinds.iter().any(|kind| kind["key"] == "faq")
         });
     let mut unanswered = question("shipping-time");

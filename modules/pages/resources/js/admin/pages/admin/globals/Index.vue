@@ -51,7 +51,7 @@ const columns = computed<TableColumn<GlobalSummary>[]>(() => [
             <div class="space-y-3 py-6 text-center text-sm text-muted">
                 <p>{{ t("No globals yet. They're defined in Admin → Content model.") }}</p>
                 <UButton
-                    v-if="$page.props.auth.can.manageContentModel"
+                    v-if="$page.props.auth.permissions.includes('content_model.manage')"
                     :label="t('Define a global')"
                     icon="i-lucide-plus"
                     color="neutral"

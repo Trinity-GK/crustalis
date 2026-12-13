@@ -67,7 +67,11 @@ useUnsavedChanges(form, fieldsChanged);
                 :label="t('Key')"
                 name="key"
                 required
-                :help="global ? t('A global\'s key can\'t change.') : t('Templates read it as globals.key.field.')"
+                :help="
+                    global
+                        ? t('A global\'s key can\'t change.')
+                        : t('Templates read it as modules.pages.globals.key.field.')
+                "
                 :error="form.errors.key"
             >
                 <UInput v-model="form.key" class="w-full font-mono" maxlength="40" :disabled="global !== null" />
