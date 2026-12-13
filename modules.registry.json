@@ -3,14 +3,14 @@
         {
             "name": "readability",
             "description": "Readability checks in the page editor: overlong sentences and paragraphs, and long bodies without subheadings.",
-            "source": "github:michael-trinity/cms-readability#v2.0.0",
-            "commit": "cc257ec6a4e6b21758f5940b755effb932dcb36b"
+            "source": "github:michael-trinity/cms-readability#v2.0.1",
+            "commit": "519f7b45ed2eb654094e693c8b00cf5d068b66e4"
         },
         {
             "name": "share_links",
             "description": "Share links under posts and pages: X, Bluesky, LinkedIn, Facebook, email and copy link, with no third-party scripts.",
-            "source": "github:michael-trinity/cms-share-links#v2.0.0",
-            "commit": "120c48d84ab02a05b17746dd534c6bd00a7e7b7d"
+            "source": "github:michael-trinity/cms-share-links#v2.0.1",
+            "commit": "30d027af349646b22c0234da01f782b136d490a7"
         }
     ]
 }
