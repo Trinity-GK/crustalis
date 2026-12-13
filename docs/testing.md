@@ -8,21 +8,24 @@ cargo test --target-dir target/test   # on Windows while npm run dev holds the m
 
 Tests run against SQLite, each in a transaction that's rolled back. `app::testing::configure()` sets the testing environment (`APP_ROLE=all`); add `.with_env(...)` for a variant app and use it with `#[laravel::test(app = my_app)]`. Don't rely on `.env`: CI copies `.env.example`, so set any flag a test depends on explicitly.
 
+The kernel's tests are in `tests/`; they pass with no modules installed (the `minimal` preset):
+
 | File | Covers |
 | --- | --- |
-| `auth.rs`, `two_factor.rs`, `passkeys.rs`, `security.rs`, `turnstile.rs`, `privacy.rs` | Sign-in, 2FA, passkeys, throttles, CSP, sudo mode, proxies, bot checks, data export and account deletion |
-| `pages.rs`, `posts.rs`, `approvals.rs`, `languages.rs`, `document.rs`, `editing_locks.rs`, `content_checks.rs`, `content_model.rs`, `globals.rs`, `tags.rs` | Pages, posts and other types, revisions, approvals, translations, Markdown, locks, checks before publishing, fields, globals, tags |
+| `auth.rs`, `two_factor.rs`, `security.rs`, `turnstile.rs`, `privacy.rs` | Sign-in, 2FA, throttles, CSP, sudo mode, proxies, bot checks, data export and account deletion |
+| `document.rs` | Markdown and its sanitizing |
 | `admin.rs`, `platform.rs`, `custom_admin.rs` | Users, roles, audit log, settings, health, system, a site's own admin |
 | `media_folders.rs`, `media_framing.rs`, `image_sizes.rs`, `image_extras.rs`, `responsive_images.rs` | The media library, focal points and crops, resized copies, image markup |
-| `services.rs`, `multi_site.rs` | Site/admin separation, several sites |
-| `caching.rs`, `seo.rs`, `page_seo.rs` | Page cache, sitemaps, meta tags and structured data |
-| `api.rs`, `editor_api.rs`, `precognition.rs`, `ai_tools.rs` | Token API, the editor's JSON endpoints (previews, block forms), live validation, AI tools |
+| `services.rs` | Site/admin separation |
+| `api.rs`, `precognition.rs` | The token API's framework, live validation |
 | `mail_settings.rs` | Email delivery: providers, backups, the sender domain |
 | `deployment.rs`, `doctor.rs`, `operations.rs` | Object storage, CDN headers, startup checks, `laravel doctor`, backups and the schedule |
 | `realtime.rs` | Channels and broadcasts |
 | `showcase.rs` | Showcase mode |
-| `modules.rs` | Every installed module's tests (`modules/<name>/tests/mod.rs`), such as the examples |
+| `modules.rs` | Every installed module's tests (`modules/<name>/tests/mod.rs`) |
 | `audit_translations.rs`, `demo.rs` | Audit log translations, demo seeder |
+
+Each module's tests are in `modules/<name>/tests/`. The pages module's ([modules/pages/tests](../modules/pages/tests)) cover pages, posts and other types (`page_screens.rs`, `posts.rs`, `content_model.rs`, `globals.rs`, `tags.rs`), revisions, the trash and approvals (`trash_and_revisions.rs`, `approvals.rs`), translations (`languages.rs`), locks and live updates (`editing_locks.rs`, `live_updates.rs`), checks before publishing (`content_checks.rs`), the page cache and SEO (`caching.rs`, `seo.rs`, `page_seo.rs`), several sites (`multi_site.rs`), the editor's JSON endpoints and live validation (`editor_api.rs`, `live_validation.rs`), and the content AI tools (`ai_tools.rs`). Run one module's with `cargo test --test modules -- pages::`.
 
 Fakes: `storage::fake("s3")`, `broadcast::fake()`, `mail::fake()`, `queue::fake()`. Inertia pages: `.assert_inertia().component(..).equals(..)`; server head: `.assert_head().title(..)`.
 

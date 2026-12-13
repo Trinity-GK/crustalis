@@ -511,7 +511,7 @@ These come from the `rate_limits` module; without it (or with `RATE_LIMITS_ENABL
 
 - **ADMIN-1** An admin can't remove their own admin role, suspend themselves, or delete themselves, so there's always at least one admin who can log in.
 - **ADMIN-2** Setting a new password for another user signs that user out everywhere.
-- **ADMIN-4** The admin's command palette (Ctrl+K / ⌘K) lists the screens the user may open, a few common actions, and pages whose title or slug matches what they type (`/admin/page-search`), which only people who may see the pages list can search; trashed pages aren't listed.
+- **ADMIN-4** The admin's command palette (Ctrl+K / ⌘K) lists the screens the user may open, a few common actions, and pages whose title or slug matches what they type (`/admin/page-search`, from the pages module's `commands.ts`), which only people who may see the pages list can search; trashed pages aren't listed.
 - **ADMIN-5** *(design)* Admin forms ask before leaving with unsaved changes, whether by a link, back/forward or closing the tab; saving resets that. Media uploads accept several files at once, dropped or chosen, each checked like a single upload.
 - **ADMIN-3** *(design)* The first admin is created from the command line (`user:create-admin`), never through a web form.
 

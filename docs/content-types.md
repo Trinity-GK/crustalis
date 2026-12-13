@@ -117,7 +117,7 @@ live at once and recorded in the audit log. AI assistants use `globals_list`, `g
 | Field inputs in the admin, fields on the site | `modules/pages/resources/js/admin/components/ContentFields.vue`, `modules/pages/resources/js/site/components/TypeFields.vue` |
 | Storage | `pages.content_type`, `pages.fields` (migration `2026_12_14_000002_add_content_types_to_pages`) |
 | Permissions | `Permission::Posts*` in `src/models/role.rs`; `PagePolicy` asks the item's type |
-| Admin CRUD | `modules/pages/src/admin/entries.rs`, `/admin/content/{type}`, `resources/js/admin/pages/admin/entries/` |
+| Admin CRUD | `modules/pages/src/admin/entries.rs`, `/admin/content/{type}`, `modules/pages/resources/js/admin/pages/admin/entries/` |
 | Site | `modules/pages/src/site/posts.rs`: `/blog`, `/blog/{slug}`, `/{locale}/blog/{slug}` |
 
 ### Field kinds
@@ -214,10 +214,10 @@ impl PageHooks for Examples {
 // List the five permissions in `Module::permissions` too, so the roles editor offers them.
 ```
 
-With the module switched on, the kernel does the rest:
+With the module switched on, the pages module does the rest:
 
 - **Admin:** the list and editor at `/admin/content/{key}`, and a sidebar entry for people who hold
-  the type's view permission (the shared prop `auth.content_types`).
+  the type's view permission (the pages module's shared prop `modules.pages.content_types`).
 - **Site:** `/{prefix}` lists the newest 50 live items (`entries/Index`), `/{prefix}/{slug}` and
   `/{locale}/{prefix}/{slug}` show one ([content_lists.rs](../modules/pages/src/site/content_lists.rs)).
 - Everything items share with pages: revisions, translations, tags, search, the sitemap, the calendar
@@ -230,7 +230,9 @@ also at their `/pages/…` address) and the admin.
 
 1. Add a `ContentType` constant to `src/support/content_types.rs` and list it in `CORE`.
 2. Add its five `Permission` variants.
-3. Add a site handler like `posts.rs` and its three routes (list, item, translated item) in
-   `site()`. `content_lists` serves modules' and defined types only.
-4. Add a sidebar entry next to **Posts** in `AdminLayout.vue`, pointing at `/admin/content/{key}`.
+3. Add a site handler like `posts.rs` (in `modules/pages/src/site/`) and its three routes (list,
+   item, translated item) in the pages module's `site_routes`. `content_lists` serves modules'
+   and defined types only.
+4. Add a sidebar entry next to **Posts** in the pages module's `resources/js/admin/nav.ts`,
+   pointing at `/admin/content/{key}`.
 5. Add Japanese for its labels.

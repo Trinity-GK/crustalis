@@ -19,9 +19,9 @@ In Docker Compose: `site`, `admin`, `worker`, `scheduler`, `ssr` (Node, renders 
 | Path | Contents |
 | --- | --- |
 | `src/app.rs` | Application setup: migrations, auth, routing, views, middleware, startup checks |
-| `src/routes/` | `web.rs` (pages), `api.rs` (token API), `channels.rs` (who may listen to which WebSocket channel) |
+| `src/routes/` | `web.rs` (the kernel's pages), `api.rs` (token API), `channels.rs` (who may listen to which WebSocket channel) |
 | `src/http/handlers/` | Request handlers by resource; `admin/` for the panel |
-| `src/modules/`, `modules/` | The module system and the optional modules it compiles in, listed in `cms.modules.json` ([modules](modules.md)) |
+| `src/modules/`, `modules/` | The module system and the modules it compiles in, listed in `cms.modules.json` ([modules](modules.md)). Pages are one: `modules/pages` has the site's pages, posts and tags, the admin's editors and the content AI tools; their models and support code are still in `src/` while 2.0 moves them ([the plan](plans/everything-a-module.md)) |
 | `src/http/middleware/` | Permissions, staff 2FA, sudo mode, security headers, shared Inertia props |
 | `src/http/precognition.rs` | Live form validation (`Form<T>` and the `precognitive` middleware) |
 | `src/models/` | Models with their factories and policies |
@@ -34,7 +34,7 @@ In Docker Compose: `site`, `admin`, `worker`, `scheduler`, `ssr` (Node, renders 
 | `resources/js/shared` | Code both use: i18n, realtime, theme, transitions, generated types and routes |
 | `resources/lang/<locale>/` | `site.json`, `admin.json`, `server.json` |
 | `resources/views/` | Root HTML for each bundle |
-| `tests/` | Feature tests, one file per area |
+| `tests/` | The kernel's feature tests, one file per area; each module's are in `modules/<name>/tests/` |
 | `scripts/` | Code generators and checks |
 
 ## A request

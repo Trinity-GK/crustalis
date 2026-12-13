@@ -77,7 +77,7 @@ impl Module for Comments {
 
 Translate the label in the module's `lang/<locale>/server.json`. A key not named for the module is dropped with a warning.
 
-In Vue, hide what the user can't use with the shared `auth` prop. `auth.permissions` holds the keys; `auth.can` has shortcuts such as `managePages`:
+In Vue, hide what the user can't use with the shared `auth` prop. `auth.permissions` holds the keys; `auth.can` has shortcuts for the kernel's screens, such as `manageMedia` and `manageUsers`:
 
 ```ts
 import { usePage } from '@inertiajs/vue3';
