@@ -151,7 +151,7 @@ async fn sms_2_the_monthly_limit_holds_texts_back_and_tells_admins(app: Applicat
         .equals("sent", 1)
         .equals("limit", 1)
         .equals("provider", "laravel")
-        .has_count("messages", 1);
+        .has_count("texts", 1);
     app.get("/admin/sms").acting_as(&admin).await.assert_forbidden();
 
     Ok(())

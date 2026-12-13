@@ -7,7 +7,7 @@ import { useI18n } from '@/shared/i18n';
 import type { SmsMessage } from '@/shared/types';
 
 // Server side: modules/sms/src/admin/messages.rs. The limit is under Admin → Settings → Sms.
-const props = defineProps<{ sent: number; limit: number; provider: string; messages: SmsMessage[] }>();
+const props = defineProps<{ sent: number; limit: number; provider: string; texts: SmsMessage[] }>();
 
 const { t } = useI18n();
 
@@ -54,7 +54,7 @@ const columns = computed<TableColumn<SmsMessage>[]>(() => [
         />
     </UCard>
 
-    <UTable :data="messages" :columns="columns" class="rounded-lg border border-default">
+    <UTable :data="texts" :columns="columns" class="rounded-lg border border-default">
         <template #empty>{{ t('No texts this month.') }}</template>
         <template #created_at-cell="{ row }"><LocalTime :value="row.original.created_at" /></template>
         <template #purpose-cell="{ row }">{{ purposes[row.original.purpose] ?? row.original.purpose }}</template>

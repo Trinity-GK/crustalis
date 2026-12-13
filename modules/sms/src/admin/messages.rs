@@ -21,7 +21,8 @@ pub async fn index() -> laravel::Result<Page> {
             "sent" => sent_this_month().await?,
             "limit" => limit().await?,
             "provider" => Provider::of(config.section::<crate::SmsConfig>()).name(),
-            "messages" => messages,
+            // Not `messages`: that's the shared prop holding the interface's translations.
+            "texts" => messages,
         },
     ))
 }
