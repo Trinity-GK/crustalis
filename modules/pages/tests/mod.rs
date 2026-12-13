@@ -1,5 +1,6 @@
 //! The pages module: the site's pages, posts, tags and content types, and the admin's editors.
 
+mod ai_tools;
 mod approvals;
 mod caching;
 mod content_checks;

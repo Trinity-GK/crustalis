@@ -6,14 +6,14 @@ use laravel::time::Timestamp;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use super::{Effect, Tool, ToolFuture, args, limit};
-use crate::models::{Page, PageChange, PageStatus, PageTranslation, User};
-use crate::pages::fields as page_fields;
-use crate::support::content_checks;
-use crate::support::content_checks::saved_draft;
-use crate::support::content_types::{self, Action, ContentType};
-use crate::support::editing::{self, Changes, Saved};
-use crate::support::queries::escape_like;
+use cms_kernel::models::{Page, PageChange, PageStatus, PageTranslation, User};
+use cms_kernel::pages::fields as page_fields;
+use cms_kernel::support::content_checks;
+use cms_kernel::support::content_checks::saved_draft;
+use cms_kernel::support::content_types::{self, Action, ContentType};
+use cms_kernel::support::editing::{self, Changes, Saved};
+use cms_kernel::support::queries::escape_like;
+use cms_kernel::tools::{Effect, Tool, ToolFuture, args, limit};
 
 pub const TOOLS: &[Tool] = &[
     Tool {

@@ -25,4 +25,4 @@ npm run module:remove pages
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `routes`.
+What it implements of [`Module`](../modules.md#the-rust-half): `tools`, `routes`.

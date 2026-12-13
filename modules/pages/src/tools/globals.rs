@@ -4,9 +4,9 @@
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use super::{Effect, Tool, ToolFuture, args};
-use crate::models::{ContentGlobal, Permission, User};
-use crate::support::globals::{self, Definition};
+use cms_kernel::models::{ContentGlobal, Permission, User};
+use cms_kernel::support::globals::{self, Definition};
+use cms_kernel::tools::{Effect, Tool, ToolFuture, args};
 
 pub const TOOLS: &[Tool] = &[
     Tool {
@@ -49,7 +49,7 @@ pub const TOOLS: &[Tool] = &[
 
 fn list(_user: &User, _input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
-        let languages = crate::support::i18n::locales();
+        let languages = cms_kernel::support::i18n::locales();
         let mut listed = Vec::new();
         for row in ContentGlobal::on_site().order_by(ContentGlobal::key).get().await? {
             let translations: Map<String, Value> = languages

@@ -6,6 +6,7 @@
 
 pub mod admin;
 pub mod site;
+mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::http::middleware::{PreventRequestForgery, Throttle};
@@ -26,6 +27,10 @@ pub struct Pages;
 impl Module for Pages {
     fn name(&self) -> &'static str {
         "pages"
+    }
+
+    fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
+        &tools::TOOLS
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {
