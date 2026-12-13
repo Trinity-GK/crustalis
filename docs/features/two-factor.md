@@ -11,7 +11,7 @@ The page is **Settings → Two-factor authentication** on the site, and **My acc
 1. Press **Turn on** and enter your **Current password**.
 2. Under **Scan, then confirm**, scan the **QR code for your authenticator app**, or type the **Setup key**.
 3. Enter the **Code from your app** to confirm. 2FA stays off until you do.
-4. **Save these recovery codes now**: 8 codes, each working once if you lose your phone. They aren't shown again.
+4. **Save these recovery codes now**: 8 codes, each working once if you lose your phone. They aren't shown again: **Copy** or **Download** them (a text file made in your browser) and keep them somewhere safe.
 
 Turning it on signs out every other session and ends every "remember me" cookie.
 

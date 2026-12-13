@@ -73,7 +73,16 @@ function limit(rule: RateLimit): string {
             </div>
         </template>
         <template #empty>
-            <p class="py-6 text-center text-sm text-muted">{{ t('No rate limits yet.') }}</p>
+            <div class="space-y-3 py-6 text-center text-sm text-muted">
+                <p>{{ t('No rate limits yet.') }}</p>
+                <UButton
+                    :label="t('Limit the contact form')"
+                    icon="i-lucide-plus"
+                    color="neutral"
+                    variant="outline"
+                    to="/admin/rate-limits/create?path=/contact"
+                />
+            </div>
         </template>
     </UTable>
 </template>

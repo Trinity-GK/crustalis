@@ -88,7 +88,10 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
         });
     }
 
-    Ok(inertia::render("admin/roles/Index", props! { roles }))
+    Ok(inertia::render(
+        "admin/roles/Index",
+        props! { roles, "permissions" => options() },
+    ))
 }
 
 pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {

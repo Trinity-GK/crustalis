@@ -3,7 +3,11 @@ import type { Can } from "./Can";
 import type { ContentType } from "./ContentType";
 import type { User } from "./User";
 
-export type SharedAuth = { user: User | null, permissions: Array<string>, can: Can, 
+export type SharedAuth = { user: User | null, 
+/**
+ * The signed-in user's role as people know it ("Editor"), for the sidebar.
+ */
+role_name: string | null, permissions: Array<string>, can: Can, 
 /**
  * The modules' content types this user may view, for the admin sidebar.
  */

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { router, useForm } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
@@ -31,7 +32,11 @@ function save(): void {
     form.submit({ preserveScroll: true, onSuccess: () => (form.new_secret = false) });
 }
 
+// The old secret stops working at once: the receiving end must be given the new one.
+const confirmingSecret = ref(false);
+
 function newSecret(): void {
+    confirmingSecret.value = false;
     form.new_secret = true;
     save();
 }
@@ -44,12 +49,18 @@ async function copySecret(): Promise<void> {
     toast.add({ title: t('Secret copied.'), icon: 'i-lucide-clipboard-check', color: 'success' });
 }
 
+const pinging = ref(false);
+
 function ping(): void {
     if (props.webhook) {
         router.post(
             route('webhooks.admin.webhook_pings.store', { webhook: props.webhook.id }),
             {},
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onStart: () => (pinging.value = true),
+                onFinish: () => (pinging.value = false),
+            },
         );
     }
 }
@@ -108,6 +119,7 @@ useUnsavedChanges(form);
                     color="neutral"
                     variant="outline"
                     :disabled="!webhook.active"
+                    :loading="pinging"
                     @click="ping"
                 />
                 <UButton
@@ -115,11 +127,28 @@ useUnsavedChanges(form);
                     icon="i-lucide-key-round"
                     color="neutral"
                     variant="outline"
-                    :loading="form.processing"
-                    @click="newSecret"
+                    :loading="form.processing && form.new_secret"
+                    @click="confirmingSecret = true"
                 />
             </template>
             <UButton :label="t('Back')" color="neutral" variant="ghost" :to="route('webhooks.admin.webhooks.index')" />
         </div>
     </form>
+
+    <UModal
+        v-model:open="confirmingSecret"
+        :title="t('Make a new signing secret?')"
+        :description="
+            t(
+                'The current secret stops working at once. Deliveries fail their signature check until the receiving end has the new one.',
+            )
+        "
+    >
+        <template #footer>
+            <div class="flex w-full justify-end gap-2">
+                <UButton :label="t('Cancel')" color="neutral" variant="outline" @click="confirmingSecret = false" />
+                <UButton :label="t('Make a new secret')" @click="newSecret" />
+            </div>
+        </template>
+    </UModal>
 </template>

@@ -61,7 +61,7 @@ The server checks every action (route middleware plus `#[policy]` structs); the 
 
 ## Sudo mode
 
-Sensitive actions (changing another user's role, password or suspension, deleting users, resetting 2FA, signing in as someone, editing roles, backups, API tokens) need the password confirmed within 3 hours. Browsers go to `/confirm-password` and back; JSON clients get `423`. Screens whose saving needs the confirmation (users, roles, sites, the email provider, bounce settings, third-party scripts, new webhooks, System and Your data) ask for it when they open, so nothing typed is lost on the way and the downloads on them (backups, the data export) aren't interrupted.
+Sensitive actions (changing another user's role, password or suspension, deleting users, resetting 2FA, signing in as someone, editing roles, backups, API tokens) need the password confirmed within 3 hours. Browsers go to `/confirm-password` and back (**Cancel** returns to the page before, and **Forgot password?** leads to a reset link); JSON clients get `423`. Screens whose saving needs the confirmation (users, roles, sites, the email provider, bounce settings, third-party scripts, new webhooks, System and Your data) ask for it when they open, so nothing typed is lost on the way and the downloads on them (backups, the data export) aren't interrupted.
 
 ## Signing in as a customer
 

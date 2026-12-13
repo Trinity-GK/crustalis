@@ -22,7 +22,13 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
   - Menus: switching to another item with unsaved changes asks first, the item being edited is highlighted, and the page picker says what each item is (page, post…).
   - Comments: a reply shows what it answers; moderation buttons show they're working.
   - Import: a Back link, a spinner on Start, and links to the pages and images once it's done. The calendar shows times in the viewer's time zone. The link checker opens entries in their own editor.
-- **Upgrade notes:** a test that opens one of those screens now needs a confirmed password in its session (`.with_session(sudo())`), and one that creates a page, entry or user is sent to its editor (`/admin/pages/<id>/edit`), not the list. A new shared prop `notice` carries a message to act on; `require_staff_two_factor` sends its message there instead of `status`. The redirects list's `redirects` prop is now paginated (`redirects.data`), and a media upload sent with `batch: true` doesn't flash its own toast.
+- People and settings screens, from the same review:
+  - Audit log: the kind menu lists every kind of event in the log, modules' included; **Their activity** on a user's screen filters it to that person, shown as a removable "By" chip; entries with details open them.
+  - Users: a 2FA badge, and the name opens the account. Roles: permissions by name, the user count opens those users, and a role still held says why it can't be deleted. The sidebar shows the role's name ("Editor"), not its key.
+  - The password confirmation page has **Cancel** and **Forgot password?**. Recovery codes can be copied or downloaded. Passkeys rename in a dialog and ask before removal; the profile links to confirming an unconfirmed address.
+  - System: failed jobs say what they were ("Send newsletter"), **Discard** asks first, and the buttons show they're working. Webhooks ask before making a new secret. Removing the chat hook from notifications asks first.
+  - Sites show language names. The email test says which address it sends to and why it's off with unsaved changes. Rate limits check the address as it's typed, have a Back button, and the empty list offers to limit the contact form.
+- **Upgrade notes:** a test that opens one of those screens now needs a confirmed password in its session (`.with_session(sudo())`), and one that creates a page, entry or user is sent to its editor (`/admin/pages/<id>/edit`), not the list. A new shared prop `notice` carries a message to act on; `require_staff_two_factor` sends its message there instead of `status`. The redirects list's `redirects` prop is now paginated (`redirects.data`), and a media upload sent with `batch: true` doesn't flash its own toast. Shared props gain `auth.role_name`; the roles list gets `permissions` and the audit log `kinds` and `filters.actorName`.
 
 ## [1.9.0] - 2026-12-13
 

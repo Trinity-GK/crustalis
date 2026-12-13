@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
@@ -40,8 +41,19 @@ function saveHook(): void {
     });
 }
 
+// Removing the address can't be undone here: it has to be pasted again from the chat app.
+const confirmingRemoval = ref(false);
+const removing = ref(false);
+
 function removeHook(): void {
-    router.delete(route('notifications.admin.notification_hooks.destroy'), { preserveScroll: true });
+    router.delete(route('notifications.admin.notification_hooks.destroy'), {
+        preserveScroll: true,
+        onStart: () => (removing.value = true),
+        onFinish: () => {
+            removing.value = false;
+            confirmingRemoval.value = false;
+        },
+    });
 }
 
 function readAll(): void {
@@ -180,7 +192,24 @@ function open(notification: NotificationView): void {
                             · {{ t('Last answer: :status', { status: hook.last_status }) }}
                         </span>
                     </p>
-                    <UButton :label="t('Remove')" size="sm" color="neutral" variant="outline" @click="removeHook" />
+                    <UModal
+                        v-model:open="confirmingRemoval"
+                        :title="t('Stop sending notices to chat?')"
+                        :description="t('To start again, paste the webhook address from your chat app here.')"
+                    >
+                        <UButton :label="t('Remove')" size="sm" color="neutral" variant="outline" />
+                        <template #footer>
+                            <div class="flex w-full justify-end gap-2">
+                                <UButton
+                                    :label="t('Cancel')"
+                                    color="neutral"
+                                    variant="outline"
+                                    @click="confirmingRemoval = false"
+                                />
+                                <UButton :label="t('Remove')" color="error" :loading="removing" @click="removeHook" />
+                            </div>
+                        </template>
+                    </UModal>
                 </div>
                 <form class="flex items-start gap-2" @submit.prevent="saveHook">
                     <UFormField name="address" :error="hookForm.errors.address" class="flex-1">

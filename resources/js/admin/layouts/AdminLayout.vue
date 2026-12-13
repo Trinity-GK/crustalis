@@ -145,7 +145,7 @@ const menuUi = {
                         <UAvatar :alt="user?.name" size="sm" />
                         <div v-if="!collapsed" class="min-w-0 flex-1">
                             <p class="truncate text-sm font-medium">{{ user?.name }}</p>
-                            <p class="truncate text-xs text-muted capitalize">{{ user?.role }}</p>
+                            <p class="truncate text-xs text-muted">{{ $page.props.auth.role_name ?? user?.role }}</p>
                         </div>
                         <UButton
                             icon="i-lucide-log-out"

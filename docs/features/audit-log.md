@@ -6,18 +6,11 @@ The audit log records who did what, to what, and from where: sign-ins and failur
 
 Open **Admin → Audit log** (permission `audit.view`). The newest entries come first, 50 to a page, with **When**, **Who**, **What** and **IP**.
 
-**Filter by kind** with the menu at the top:
+**Filter by kind** with the menu at the top. It lists every kind of event in this site's log, modules' included: **Sign-ins and security** (`auth.`: sign-ins, failures, lockouts, 2FA, sessions), **Pages**, **Entries**, **Users**, **Roles**, **Media**, **Impersonation** (signing in as a customer, and stopping), **System** (backups, failed jobs), **Redirects**, **Webhooks** and so on. A kind the admin has no name for shows its prefix.
 
-| Choice | Shows events starting with |
-| --- | --- |
-| **All events** | everything |
-| **Sign-ins and security** | `auth.` (sign-ins, failures, lockouts, 2FA, sessions) |
-| **Pages** | `page.` |
-| **Users**, **Roles**, **Media** | `user.`, `role.`, `media.` |
-| **Impersonation** | `impersonation.` (signing in as a customer, and stopping) |
-| **System** | `system.` (backups, failed jobs) |
+**Filter by person.** **Their activity** on a user's edit screen lists only what they did (`/admin/audit?actor=<user id>`); **By :name** at the top says so, and its cross shows everyone again. The two filters combine.
 
-**Filter by person.** The address takes `?actor=<user id>`, for example `/admin/audit?actor=3`, to list only what one person did. `?event=redirect.` works for any prefix, including modules' events.
+**Details.** An entry that recorded more (the old and new address of a redirect, what an AI assistant did) has a **Details** line that opens it.
 
 **Recent activity** on **Admin → Overview** shows the latest entries too; each links to the page, entry, user or role it's about while that still exists and you may open it. The count tiles above it open their lists.
 

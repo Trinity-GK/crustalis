@@ -77,7 +77,12 @@ const roleColors: Record<string, 'neutral' | 'info' | 'primary'> = {
         <template #name-cell="{ row }">
             <div class="flex items-center gap-2">
                 <UAvatar :alt="row.original.name" size="xs" />
-                <span class="font-medium text-highlighted">{{ row.original.name }}</span>
+                <ULink
+                    :to="`/admin/users/${row.original.id}/edit`"
+                    class="font-medium text-highlighted hover:underline"
+                >
+                    {{ row.original.name }}
+                </ULink>
             </div>
         </template>
         <template #role-cell="{ row }">
@@ -90,6 +95,14 @@ const roleColors: Record<string, 'neutral' | 'info' | 'primary'> = {
         <template #suspended_at-cell="{ row }">
             <UBadge v-if="row.original.suspended_at" color="error" variant="subtle" :label="t('Suspended')" />
             <UBadge v-else color="success" variant="subtle" :label="t('Active')" />
+            <UBadge
+                v-if="row.original.two_factor_confirmed_at"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-shield-check"
+                :label="t('2FA')"
+                class="ms-1"
+            />
         </template>
         <template #actions-cell="{ row }">
             <div class="flex justify-end gap-1">

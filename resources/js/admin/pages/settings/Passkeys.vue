@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
@@ -21,17 +22,32 @@ async function add(): Promise<void> {
     if (!passkey.failed.value) name.value = '';
 }
 
-function rename(item: Passkey): void {
-    const next = window.prompt(t('New name'), item.name)?.trim();
-    if (next && next !== item.name) {
-        router.put(`/settings/passkeys/${item.id}`, { name: next }, { preserveScroll: true });
-    }
+const renaming = ref<Passkey | null>(null);
+const newName = ref('');
+const saving = ref(false);
+
+function startRenaming(item: Passkey): void {
+    renaming.value = item;
+    newName.value = item.name;
 }
 
-function remove(item: Passkey): void {
-    if (confirm(t(`Remove “:name”? You won't be able to sign in with it any more.`, { name: item.name }))) {
-        router.delete(`/settings/passkeys/${item.id}`, { preserveScroll: true });
+function rename(): void {
+    const item = renaming.value;
+    const next = newName.value.trim();
+    if (!item || !next || next === item.name) {
+        renaming.value = null;
+        return;
     }
+    router.put(
+        `/settings/passkeys/${item.id}`,
+        { name: next },
+        {
+            preserveScroll: true,
+            onStart: () => (saving.value = true),
+            onFinish: () => (saving.value = false),
+            onSuccess: () => (renaming.value = null),
+        },
+    );
 }
 </script>
 
@@ -102,18 +118,35 @@ function remove(item: Passkey): void {
                     variant="ghost"
                     size="sm"
                     :aria-label="t('Rename')"
-                    @click="rename(item)"
+                    @click="startRenaming(item)"
                 />
-                <UButton
-                    :label="t('Remove')"
-                    icon="i-lucide-trash-2"
-                    color="neutral"
-                    variant="ghost"
-                    size="sm"
-                    @click="remove(item)"
+                <ConfirmDelete
+                    :url="`/settings/passkeys/${item.id}`"
+                    :title="t('Remove “:name”?', { name: item.name })"
+                    :description="t(`You won't be able to sign in with it any more.`)"
                 />
             </li>
             <li v-if="passkeys.length === 0" class="p-3 text-sm text-muted">{{ t('No passkeys yet.') }}</li>
         </ul>
     </div>
+
+    <UModal
+        :open="renaming !== null"
+        :title="t('Rename the passkey')"
+        @update:open="(open: boolean) => !open && (renaming = null)"
+    >
+        <template #body>
+            <form id="rename-passkey" @submit.prevent="rename">
+                <UFormField :label="t('Name')">
+                    <UInput v-model="newName" maxlength="100" class="w-full" autofocus />
+                </UFormField>
+            </form>
+        </template>
+        <template #footer>
+            <div class="flex w-full justify-end gap-2">
+                <UButton :label="t('Cancel')" color="neutral" variant="outline" @click="renaming = null" />
+                <UButton type="submit" form="rename-passkey" :label="t('Save')" :loading="saving" />
+            </div>
+        </template>
+    </UModal>
 </template>

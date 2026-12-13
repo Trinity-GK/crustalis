@@ -3,7 +3,7 @@ import type { TableColumn } from '@nuxt/ui';
 import { computed } from 'vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { useI18n } from '@/shared/i18n';
+import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { SiteDetails } from '@/shared/types';
 
@@ -49,7 +49,11 @@ const columns = computed<TableColumn<SiteDetails>[]>(() => [
         </template>
         <template #locales-cell="{ row }">
             <span class="text-sm">
-                {{ row.original.locales.length > 0 ? row.original.locales.join(', ') : t('All') }}
+                {{
+                    row.original.locales.length > 0
+                        ? row.original.locales.map((code) => LANGUAGE_NAMES[code] ?? code).join(', ')
+                        : t('All')
+                }}
             </span>
         </template>
         <template #actions-cell="{ row }">

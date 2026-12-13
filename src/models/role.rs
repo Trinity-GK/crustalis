@@ -215,6 +215,12 @@ pub async fn permissions_for(role_key: String) -> laravel::Result<Arc<BTreeSet<P
     Ok(Arc::new(role.map(|role| role.permission_set()).unwrap_or_default()))
 }
 
+/// A role key's display name, cached for the rest of the request.
+#[laravel::once]
+pub async fn name_of(role_key: String) -> laravel::Result<Option<String>> {
+    Ok(Role::first_where(Role::key.eq(&role_key)).await?.map(|role| role.name))
+}
+
 pub fn encode(permissions: &BTreeSet<Permission>) -> String {
     serde_json::to_string(
         &permissions

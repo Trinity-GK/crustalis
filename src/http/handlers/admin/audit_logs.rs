@@ -57,9 +57,29 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<AuditFilters
         log: log.translated(),
     });
 
+    // The menu offers the kinds of event this site's log holds: modules add their own.
+    let events: Vec<String> = laravel::db::table("audit_logs")
+        .filter(laravel::db::col("site_id").eq(crate::support::sites::current_id()))
+        .select(["event"])
+        .distinct()
+        .pluck("event")
+        .await?;
+    let kinds: std::collections::BTreeSet<String> = events
+        .iter()
+        .filter_map(|event| event.split_once('.').map(|(kind, _)| kind.to_owned()))
+        .collect();
+    let actor_name = match filters.actor {
+        Some(id) => User::find(id).await?.map(|actor| actor.name),
+        None => None,
+    };
+
     Ok(inertia::render(
         "admin/AuditLog",
-        props! { logs, "filters" => json!({ "event": event, "actor": filters.actor }) },
+        props! {
+            logs,
+            kinds,
+            "filters" => json!({ "event": event, "actor": filters.actor, "actorName": actor_name }),
+        },
     ))
 }
 

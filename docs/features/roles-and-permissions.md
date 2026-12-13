@@ -4,7 +4,7 @@ A role is a named list of permissions, and every user has one role. The server c
 
 ## In the admin
 
-The built-in roles are `user` (no permissions), `editor` (pages, posts and media) and `admin` (every permission, always). The list marks them **Built-in** and shows how many users hold each role.
+The built-in roles are `user` (no permissions), `editor` (pages, posts and media) and `admin` (every permission, always). The list marks them **Built-in**, names each role's permissions, and shows how many users hold each role; the number opens those users.
 
 **Add a role**, for example a writer whose edits to live pages need approval:
 
@@ -15,7 +15,7 @@ The built-in roles are `user` (no permissions), `editor` (pages, posts and media
 
 Give the role to people under **Admin → Users** → **Edit** → **Role**.
 
-**Change or delete a role** with **Edit** or the delete action on its row. Built-in roles keep their key and can't be deleted, the admin role's permissions can't be changed, and a role still held by users can't be deleted.
+**Change or delete a role** with **Edit** or the delete action on its row. Built-in roles keep their key and can't be deleted, the admin role's permissions can't be changed, and a role still held by users can't be deleted: its delete button is greyed out and says how many to move first.
 
 | Permission | Allows |
 | --- | --- |

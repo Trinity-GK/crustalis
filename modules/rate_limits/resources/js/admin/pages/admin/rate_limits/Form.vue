@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useI18n } from '@/shared/i18n';
@@ -13,7 +13,8 @@ const form = useForm(
     props.rateLimit ? 'put' : 'post',
     props.rateLimit ? `/admin/rate-limits/${props.rateLimit.id}` : '/admin/rate-limits',
     {
-        path: props.rateLimit?.path ?? '',
+        // A link can suggest the address (`?path=/contact`, from the empty list).
+        path: props.rateLimit?.path ?? new URLSearchParams(usePage().url.split('?')[1] ?? '').get('path') ?? '',
         method: props.rateLimit?.method ?? 'any',
         max_requests: props.rateLimit?.max_requests ?? 60,
         per: props.rateLimit?.per ?? 'minute',
@@ -51,7 +52,13 @@ useUnsavedChanges(form);
             "
             :error="form.errors.path"
         >
-            <UInput v-model="form.path" class="w-full font-mono" maxlength="255" placeholder="/contact" />
+            <UInput
+                v-model="form.path"
+                class="w-full font-mono"
+                maxlength="255"
+                placeholder="/contact"
+                @blur="form.validate('path')"
+            />
         </UFormField>
         <UFormField :label="t('Requests')" name="method" :error="form.errors.method">
             <USelect v-model="form.method" :items="methods" class="w-full" />
@@ -74,6 +81,9 @@ useUnsavedChanges(form);
         <UFormField :label="t('Note')" name="note" :error="form.errors.note">
             <UTextarea v-model="form.note" class="w-full" :rows="2" maxlength="500" />
         </UFormField>
-        <UButton type="submit" :label="t('Save rate limit')" :loading="form.processing" />
+        <div class="flex gap-2">
+            <UButton type="submit" :label="t('Save rate limit')" :loading="form.processing" />
+            <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/rate-limits" />
+        </div>
     </form>
 </template>

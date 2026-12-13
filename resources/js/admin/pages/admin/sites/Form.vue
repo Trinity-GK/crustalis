@@ -3,7 +3,7 @@ import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { useI18n } from '@/shared/i18n';
+import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { SiteDetails } from '@/shared/types';
 
@@ -26,11 +26,15 @@ const form = useForm(
     },
 );
 
-const languageItems = computed(() => props.languages.map((code) => ({ value: code, label: code })));
+const languageName = (code: string) => (LANGUAGE_NAMES[code] ? `${LANGUAGE_NAMES[code]} (${code})` : code);
+const languageItems = computed(() => props.languages.map((code) => ({ value: code, label: languageName(code) })));
 // The main language comes from the ones the site offers (all of the app's when none are ticked).
 const mainItems = computed(() => [
     { value: APP_DEFAULT, label: t("The app's default") },
-    ...(form.locales.length > 0 ? form.locales : props.languages).map((code) => ({ value: code, label: code })),
+    ...(form.locales.length > 0 ? form.locales : props.languages).map((code) => ({
+        value: code,
+        label: languageName(code),
+    })),
 ]);
 
 form.transform((data) => ({

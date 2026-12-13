@@ -16,16 +16,46 @@ use crate::support::audit::Entry;
 use crate::support::{backups, deployment_checks, queue_info};
 use ts_rs::TS;
 
-#[derive(FromRow, Serialize)]
+#[derive(FromRow)]
+struct FailedJobRow {
+    job_id: String,
+    queue: String,
+    payload: String,
+    error: String,
+    failed_at: Timestamp,
+}
+
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-#[derive(TS)]
 #[ts(export)]
 struct FailedJob {
     job_id: String,
+    /// What the job was, for people: "Send email" for `app::jobs::SendEmail`.
+    name: Option<String>,
     queue: String,
     error: String,
     #[ts(type = "string")]
     failed_at: Timestamp,
+}
+
+/// The job's name from its payload: the queue's display name, or the last part of its type,
+/// split into words.
+fn job_name(payload: &str) -> Option<String> {
+    let payload: serde_json::Value = serde_json::from_str(payload).ok()?;
+    if let Some(name) = payload["display_name"].as_str() {
+        return Some(name.to_owned());
+    }
+    let job = payload["job"].as_str()?.rsplit("::").next()?;
+    let mut words = String::new();
+    for (index, letter) in job.chars().enumerate() {
+        if letter.is_uppercase() && index > 0 {
+            words.push(' ');
+            words.extend(letter.to_lowercase());
+        } else {
+            words.push(letter);
+        }
+    }
+    Some(words.replace('_', " "))
 }
 
 /// Off-site backup at a glance: where to, whether encrypted, and how the last upload went.
@@ -48,7 +78,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     let pending = queue_info::pending().await?;
     let failed_count = queue_info::failed().await?;
 
-    let failed: Vec<FailedJob> = db::table("failed_jobs")
+    let failed: Vec<FailedJobRow> = db::table("failed_jobs")
         .order_by(db::col("failed_at").desc())
         .limit(50)
         .get()
@@ -56,9 +86,12 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
 
     let failed: Vec<FailedJob> = failed
         .into_iter()
-        .map(|mut job| {
-            job.error = job.error.lines().next().unwrap_or_default().chars().take(300).collect();
-            job
+        .map(|job| FailedJob {
+            name: job_name(&job.payload),
+            error: job.error.lines().next().unwrap_or_default().chars().take(300).collect(),
+            job_id: job.job_id,
+            queue: job.queue,
+            failed_at: job.failed_at,
         })
         .collect();
 
@@ -163,4 +196,22 @@ async fn run_queue_command(command: &str, job_id: &str) -> laravel::Result<()> {
         .ensure_successful()?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::job_name;
+
+    #[test]
+    fn failed_jobs_are_named_for_people() {
+        assert_eq!(
+            job_name(r#"{"job":"app::jobs::SendNewsletter","data":{}}"#).as_deref(),
+            Some("Send newsletter")
+        );
+        assert_eq!(
+            job_name(r#"{"job":"x::Y","display_name":"Publish workflow","data":{}}"#).as_deref(),
+            Some("Publish workflow")
+        );
+        assert_eq!(job_name("not json"), None);
+    }
 }
