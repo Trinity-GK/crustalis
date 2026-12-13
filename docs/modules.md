@@ -71,6 +71,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`rate_limits`](modules/rate_limits.md) | Limits staff set on how often each visitor may ask for an address on the site, on top of the ones built in. | [Rate limits](features/rate-limits.md) |
 | [`redirects`](modules/redirects.md) | Redirects staff add by hand, and a log of the 404s they can turn into redirects. | [Redirects and the 404 log](features/redirects.md) |
 | [`search`](modules/search.md) | Site search at /search (the magnifier in the header) over live pages and posts, in the visitor's language. | [Search](features/search.md) |
+| [`seo`](modules/seo.md) | What search engines read besides the pages: /sitemap.xml with every live page and its translations, /robots.txt, and structured data (JSON-LD) on the home page and live pages. | [Search engines](features/seo.md) |
 | [`social_login`](modules/social_login.md) | Signing in and signing up with Google, GitHub or Microsoft, offered on the site's and the admin's login pages. | [Social sign-in](features/social-sign-in.md) |
 | [`web_app`](modules/web_app.md) | Makes the site an installable web app with an offline page. | [Installable web app](features/web-app.md) |
 | [`webhooks`](modules/webhooks.md) | Posts page and entry changes as signed JSON to the addresses staff add. | [Webhooks](features/webhooks.md) |

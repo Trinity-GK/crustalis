@@ -139,7 +139,7 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
     search.noindex |= preview;
     seo::describe(&search.title, search.description.as_deref()).await?;
     if page.page.is_live() && !preview {
-        seo::describe_article(&page, &rendered.ancestors).await?;
+        crate::modules::describe_page(Some(&page), &rendered.ancestors).await?;
     }
     if search.noindex || preview {
         seo::hide_from_search();

@@ -213,7 +213,6 @@ async fn page_17_pages_nest_under_parents(app: Application) -> laravel::Result<(
         .equals("page.url", "/pages/about/team")
         .equals("ancestors", json!([{ "title": "About", "url": "/pages/about" }]));
     app.get("/pages/team").await.assert_redirect_to("/pages/about/team");
-    app.get("/sitemap.xml").await.assert_see("/pages/about/team");
 
     // Renaming the parent moves the child; the old address still leads there.
     app.put(format!("/admin/pages/{}", about.id))

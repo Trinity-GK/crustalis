@@ -44,7 +44,6 @@ async fn page_14_edits_publishing_and_translations_show_at_once(app: Application
     let page = create!(Page::factory().published() { title: "First", slug: "news", body: "one" }).await?;
 
     app.get("/pages/news").await.assert_ok();
-    app.get("/sitemap.xml").await.assert_ok();
 
     app.put(format!("/admin/pages/{}", page.id))
         .acting_as(&editor)
@@ -69,7 +68,6 @@ async fn page_14_edits_publishing_and_translations_show_at_once(app: Application
         .await
         .assert_inertia()
         .satisfies("alternates", |alternates: Vec<serde_json::Value>| alternates.len() == 2);
-    assert!(app.get("/sitemap.xml").await.text().contains("/ja/pages/nyusu"));
 
     app.delete(format!("/admin/pages/{}/translations/ja", page.id))
         .acting_as(&editor)
@@ -80,7 +78,6 @@ async fn page_14_edits_publishing_and_translations_show_at_once(app: Application
             .await?
             .is_none()
     );
-    assert!(!app.get("/sitemap.xml").await.text().contains("/ja/pages/nyusu"));
 
     // Unpublishing takes it off the site straight away.
     app.put(format!("/admin/pages/{}", page.id))
@@ -90,7 +87,6 @@ async fn page_14_edits_publishing_and_translations_show_at_once(app: Application
         .assert_redirect();
     app.get("/pages/news").await.assert_not_found();
     app.get("/").await.assert_inertia().has_count("pages", 0);
-    assert!(!app.get("/sitemap.xml").await.text().contains("/pages/news"));
 
     Ok(())
 }
@@ -129,7 +125,6 @@ async fn page_16_scheduled_pages_go_live_at_their_time(app: Application) -> lara
     app.get("/pages/launch").await.assert_not_found();
     app.get("/pages/launch").acting_as(&editor).await.assert_ok();
     app.get("/").await.assert_inertia().equals("pages", json!([]));
-    app.get("/sitemap.xml").await.assert_ok().assert_dont_see("launch");
     app.command("pages:publish-scheduled").await.assert_successful();
 
     app.travel(3.hours());
@@ -137,7 +132,6 @@ async fn page_16_scheduled_pages_go_live_at_their_time(app: Application) -> lara
     app.get("/pages/launch").await.assert_ok();
     app.command("pages:publish-scheduled").await.assert_successful();
     app.get("/").await.assert_inertia().equals("pages.0.title", "Launch");
-    app.get("/sitemap.xml").await.assert_ok().assert_see("launch");
 
     Ok(())
 }

@@ -576,29 +576,6 @@ async fn set_1_site_settings_change_the_site(app: Application) -> laravel::Resul
 }
 
 #[laravel::test]
-async fn seo_1_the_sitemap_lists_only_live_pages(app: Application) -> laravel::Result<()> {
-    let live = Page::factory().published().create().await?;
-    let draft = Page::factory().create().await?;
-    let trashed = Page::factory().published().trashed().create().await?;
-
-    app.get("/sitemap.xml")
-        .await
-        .assert_ok()
-        .assert_header_contains("content-type", "application/xml")
-        .assert_see(&format!("/pages/{}", live.slug))
-        .assert_dont_see(&format!("/pages/{}", draft.slug))
-        .assert_dont_see(&format!("/pages/{}", trashed.slug));
-
-    app.get("/robots.txt")
-        .await
-        .assert_ok()
-        .assert_see("Sitemap:")
-        .assert_see("Disallow: /settings");
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn health_1_is_hidden_without_a_token(app: Application) {
     app.get("/health").await.assert_not_found();
 }

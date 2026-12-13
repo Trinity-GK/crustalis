@@ -92,7 +92,7 @@ async fn seo_4_set_values_replace_the_fallbacks(app: Application) -> laravel::Re
 }
 
 #[laravel::test]
-async fn seo_5_hidden_pages_get_noindex_and_leave_the_sitemap(app: Application) -> laravel::Result<()> {
+async fn seo_5_hidden_pages_get_noindex(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
 
     app.post("/admin/pages")
@@ -100,15 +100,9 @@ async fn seo_5_hidden_pages_get_noindex_and_leave_the_sitemap(app: Application) 
         .json(page_input(json!({ "noindex": true })))
         .await
         .assert_redirect();
-    create!(Page::factory().published() { slug: "listed" }).await?;
 
     // Visitors can still open it; search engines are asked not to index it.
     app.get("/pages/about").await.assert_ok().assert_head().has("robots");
-    app.get("/sitemap.xml")
-        .await
-        .assert_ok()
-        .assert_see("/pages/listed")
-        .assert_dont_see("/pages/about");
 
     Ok(())
 }

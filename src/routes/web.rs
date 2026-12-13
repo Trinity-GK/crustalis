@@ -7,8 +7,8 @@ use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
     account_choices, account_exports, accounts, admin, browser_sessions, content_lists, dashboard, email_verifications,
     health, home, image_variants, impersonations, locales, page_translations, pages, password, password_confirmations,
-    password_reset_links, password_resets, posts, profile, recovery_codes, registrations, seo, sessions, tags,
-    two_factor, two_factor_challenges, two_factor_confirmations,
+    password_reset_links, password_resets, posts, profile, recovery_codes, registrations, sessions, tags, two_factor,
+    two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{
     require_password, require_permission, require_permission_everywhere, require_staff_two_factor,
@@ -75,8 +75,6 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
         }
     }
     route.get("/tags/{slug}", tags::show);
-    route.get("/sitemap.xml", seo::sitemap);
-    route.get("/robots.txt", seo::robots);
 
     route
         .get("/impersonate/{token}", impersonations::show)

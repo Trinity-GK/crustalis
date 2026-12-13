@@ -1,6 +1,6 @@
 # SEO and sitemaps
 
-Search engines and link previews read the server's HTML and don't run JavaScript. So every public page's title, description, canonical address, Open Graph and Twitter tags and structured data (JSON-LD) are rendered on the server. The site also serves `/sitemap.xml`, `/robots.txt`, a generated share card for each page (the **og_images** module, installed by default), and keeps renamed pages' old addresses working.
+Search engines and link previews read the server's HTML and don't run JavaScript. So every public page's title, description, canonical address, Open Graph and Twitter tags and structured data (JSON-LD) are rendered on the server. The **seo** module, installed by default, serves `/sitemap.xml` and `/robots.txt` and adds the structured data. The site also has a generated share card for each page (the **og_images** module, installed by default), and keeps renamed pages' old addresses working.
 
 ## In the admin
 
@@ -29,6 +29,7 @@ With the [redirects](redirects.md) module, these show under **Admin → Redirect
 | --- | --- |
 | `SITE_URL` | The site's public address, used for canonical links, the sitemap and structured data; falls back to `APP_URL` |
 | `APP_LOCALES` | Each language version is in the sitemap with `hreflang` alternates |
+| `SEO_ENABLED` | `true`. Off, `/sitemap.xml` and `/robots.txt` answer `404` and pages carry no structured data; titles, descriptions, `noindex` and share tags stay |
 
 The site name and tagline come from [Site settings](site-settings.md).
 
@@ -59,8 +60,6 @@ Other helpers in [src/support/seo.rs](../../src/support/seo.rs):
 | Function | Use |
 | --- | --- |
 | `seo::hide_from_search()` | Adds `noindex` (search results, previews of drafts) |
-| `seo::describe_site()` | `WebSite` and `Organization` JSON-LD, on the home page |
-| `seo::describe_article(&page, &ancestors)` | An `Article` with dates and a breadcrumb trail, on live pages |
 | `seo::page_seo(&page)` | The resolved title, description, image and noindex for a page, sent as its `seo` prop |
 
 The search handler, for example, keeps its result pages out of search engines:
@@ -72,7 +71,7 @@ seo::hide_from_search();
 
 Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../../resources/js/site/components/SeoHead.vue) on the site, from the page's `seo` prop.
 
-**Sitemap and robots.** `/sitemap.xml` lists the home page, live pages and posts (with `hreflang`), `/blog`, and tags that have live pages. It's built through the [page cache](page-cache.md). `/robots.txt` points at it.
+**Sitemap, robots and structured data** are the [seo module](../modules/seo.md) ([modules/seo](../../modules/seo/src/lib.rs)). `/sitemap.xml` lists the home page, live pages and posts (with `hreflang`), `/blog`, and tags that have live pages. It's built through the [page cache](page-cache.md). `/robots.txt` points at it. The structured data (`WebSite` and `Organization` on the home page, an `Article` with dates and a breadcrumb trail on live pages) comes through the `Module::describe_page` hook, which the kernel asks for the home page and live pages, never for drafts staff preview. Any module can add to those pages' head the same way.
 
 **Share cards.** `/og/site.png` and `/og/pages/{page}/card.png` are drawn on the server by the og_images module ([modules/og_images/src/cards.rs](../../modules/og_images/src/cards.rs)). It offers them through `Module::share_image`: a page's own share image wins, then the first switched-on module's card. Without the module, a page with no share image of its own has no `og:image`, the Checks panel asks for one, and the server doesn't link resvg.
 
@@ -86,4 +85,4 @@ Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../../resources/j
 ## See also
 
 - [Content → SEO](../content.md#seo) and [Old addresses](../content.md#old-addresses), the SEO rules in [Business rules](../business-rules.md#search-engines-and-old-links)
-- [src/support/seo.rs](../../src/support/seo.rs), [src/http/handlers/seo.rs](../../src/http/handlers/seo.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [resources/js/admin/components/SeoFields.vue](../../resources/js/admin/components/SeoFields.vue)
+- [src/support/seo.rs](../../src/support/seo.rs), [modules/seo/src/sitemap.rs](../../modules/seo/src/sitemap.rs), [modules/seo/src/structured_data.rs](../../modules/seo/src/structured_data.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [resources/js/admin/components/SeoFields.vue](../../resources/js/admin/components/SeoFields.vue)
