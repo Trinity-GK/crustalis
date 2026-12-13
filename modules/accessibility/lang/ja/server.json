@@ -1,0 +1,19 @@
+{
+    "messages": {
+        "Accessibility": "アクセシビリティ",
+        "An image has no alt text: :src": "画像に代替テキストがありません: :src",
+        "Describe what it shows in the brackets: ![What it shows](…). Screen readers read it out.": "角かっこの中に写っているものを書いてください: ![写っているもの](…)。スクリーンリーダーが読み上げます。",
+        "A link has no text: :href": "リンクに文字がありません: :href",
+        "Write where it leads in the brackets: [Opening hours](:href). Screen readers announce links by their text.": "リンク先を角かっこの中に書いてください: [営業時間](:href)。スクリーンリーダーはリンクを文字で読み上げます。",
+        "A button has no text": "ボタンに文字がありません",
+        "Give the button words, or an aria-label, so it can be told apart.": "区別できるよう、ボタンに文字か aria-label を付けてください。",
+        "A second h1: “:text”": "2 つ目の h1:「:text」",
+        "The title is the page’s h1. Start the body’s headings at ## (h2).": "タイトルがページの h1 です。本文の見出しは ##（h2）から始めてください。",
+        "A heading skips from h:from to h:to: “:text”": "見出しが h:from から h:to に飛んでいます:「:text」",
+        "Use one more # than the heading above it, so the outline has no gaps.": "構成に抜けがないよう、上の見出しより # を 1 つだけ増やしてください。",
+        "A form field has no label: :name": "フォームの項目にラベルがありません: :name",
+        "Put a <label> before it with a for matching its id, or wrap it in one.": "id に合う for を持つ <label> を前に置くか、<label> で囲んでください。",
+        "Checking every page. The list updates when it’s done.": "すべてのページをチェックしています。終わると一覧が更新されます。",
+        "Started an accessibility check": "アクセシビリティのチェックを開始しました"
+    }
+}

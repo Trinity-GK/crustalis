@@ -1,0 +1,23 @@
+{
+    "name": "accessibility",
+    "description": "Checks every live page as the site renders it (alt text, links and buttons without words, heading levels, form labels, the page language) and the theme's colour contrast, under Admin → Accessibility.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "requires": ["pages"],
+    "guide": {
+        "title": "Accessibility",
+        "path": "features/accessibility.md"
+    },
+    "bundles": ["admin"],
+    "env": {
+        "ACCESSIBILITY_ENABLED": {
+            "default": "true",
+            "description": "Check live pages (SCHEDULE_ACCESSIBILITY, and each save) and serve Admin → Accessibility."
+        },
+        "SCHEDULE_ACCESSIBILITY": {
+            "default": "\"30 4 * * *\"",
+            "description": "When accessibility:check runs (cron, UTC), or off."
+        }
+    },
+    "tables": ["accessibility_problems", "accessibility_runs"]
+}
