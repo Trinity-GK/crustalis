@@ -27,7 +27,6 @@ pub mod media_search;
 pub mod media_usage;
 pub mod menus;
 pub mod page_paths;
-pub mod passkeys;
 pub mod public_urls;
 pub mod queue_info;
 pub mod realtime;

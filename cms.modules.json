@@ -25,6 +25,7 @@
         "consent",
         "fonts",
         "image_providers",
+        "passkeys",
         "magic_links",
         "social_login",
         "plugins",

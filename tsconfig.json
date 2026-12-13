@@ -71,6 +71,8 @@
         "modules/image_providers/resources/js/**/*.vue",
         "modules/magic_links/resources/js/**/*.ts",
         "modules/magic_links/resources/js/**/*.vue",
+        "modules/passkeys/resources/js/**/*.ts",
+        "modules/passkeys/resources/js/**/*.vue",
         "modules/social_login/resources/js/**/*.ts",
         "modules/social_login/resources/js/**/*.vue",
         "modules/plugins/resources/js/**/*.ts",

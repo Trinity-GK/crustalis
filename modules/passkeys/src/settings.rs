@@ -1,4 +1,4 @@
-//! The passkeys on someone's account: listing them, adding one (after `passkey_registrations`
+//! The passkeys on someone's account: listing them, adding one (after `registrations`
 //! handed the browser its options), and removing one.
 
 use laravel::inertia::{self, Page, props};
@@ -6,9 +6,10 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::{Passkey, User};
-use crate::support::audit::Entry;
-use crate::support::passkeys::{self, MAX_PASSKEYS};
+use crate::models::Passkey;
+use crate::webauthn::{self as passkeys, MAX_PASSKEYS};
+use cms_kernel::models::User;
+use cms_kernel::support::audit::Entry;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -46,7 +47,7 @@ pub async fn store(
     Valid(input): Valid<NewPasskey>,
 ) -> laravel::Result<Redirect> {
     if user.owes_passkey_sign_in().await? {
-        invalid!(credential => super::two_factor::PASSKEY_FIRST);
+        invalid!(credential => cms_kernel::http::handlers::two_factor::PASSKEY_FIRST);
     }
     let count = Passkey::query().filter(Passkey::user_id.eq(user.id)).count().await?;
     if count >= MAX_PASSKEYS {

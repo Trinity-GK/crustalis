@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import Icon from '@/shared/components/Icon.vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import InputError from '@/site/components/InputError.vue';
 import ModuleLoginOptions from '@/site/components/ModuleLoginOptions.vue';
 import AuthLayout from '@/site/layouts/AuthLayout.vue';
@@ -10,9 +9,6 @@ import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
 import { useI18n } from '@/shared/i18n';
-import { usePasskeys } from '@/shared/passkeys';
-
-defineProps<{ passkeys: boolean }>();
 
 const { t } = useI18n();
 
@@ -29,14 +25,6 @@ function useAccount(email: string, password: string): void {
 
 function submit(): void {
     form.post('/login', { onFinish: () => form.reset('password') });
-}
-
-const passkey = usePasskeys();
-const passkeyError = ref<string | undefined>();
-
-function signInWithPasskey(): Promise<void> {
-    passkeyError.value = undefined;
-    return passkey.signIn((errors) => (passkeyError.value = errors.credential));
 }
 </script>
 
@@ -98,15 +86,6 @@ function signInWithPasskey(): Promise<void> {
 
             <Button type="submit" class="w-full" :disabled="form.processing">{{ t(`Log in`) }}</Button>
         </form>
-
-        <template v-if="passkeys && passkey.available.value">
-            <Button variant="outline" class="mt-2 w-full" :disabled="passkey.busy.value" @click="signInWithPasskey">
-                <Icon name="lucide:fingerprint" />
-                {{ t(`Sign in with a passkey`) }}
-            </Button>
-            <InputError :message="passkeyError" class="mt-1" />
-            <InputError v-if="passkey.failed.value" :message="t(`That didn't work. Try again.`)" class="mt-1" />
-        </template>
 
         <ModuleLoginOptions on="login" />
 

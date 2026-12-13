@@ -6,10 +6,9 @@ use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
     account_choices, account_exports, accounts, admin, browser_sessions, content_lists, dashboard, email_verifications,
-    health, home, image_variants, impersonations, locales, page_translations, pages, passkey_challenges,
-    passkey_logins, passkey_registrations, passkeys, password, password_confirmations, password_reset_links,
-    password_resets, posts, profile, recovery_codes, registrations, seo, sessions, tags, two_factor,
-    two_factor_challenges, two_factor_confirmations,
+    health, home, image_variants, impersonations, locales, page_translations, pages, password, password_confirmations,
+    password_reset_links, password_resets, posts, profile, recovery_codes, registrations, seo, sessions, tags,
+    two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{
     require_password, require_permission, require_permission_everywhere, require_staff_two_factor,
@@ -103,13 +102,6 @@ fn sign_in(route: &mut Router, role: AppRole) {
                 .middleware(Throttle::per_hour(10).bucket("register"));
         }
 
-        route
-            .middleware(Throttle::per_minute(20).bucket("passkey-login"))
-            .group(|route| {
-                route.post("/login/passkey/options", passkey_challenges::store);
-                route.post("/login/passkey", passkey_logins::store);
-            });
-
         route.get("/forgot-password", password_reset_links::create);
         route
             .post("/forgot-password", password_reset_links::store)
@@ -185,16 +177,6 @@ fn account(route: &mut Router) {
             route
                 .delete("/settings/account", accounts::destroy)
                 .middleware((Throttle::per_minute(6).bucket("account-delete"), password_guesses()));
-
-            route
-                .middleware((require_password, Throttle::per_minute(10).bucket("passkeys")))
-                .group(|route| {
-                    route.get("/settings/passkeys", passkeys::index);
-                    route.post("/settings/passkeys/options", passkey_registrations::store);
-                    route.post("/settings/passkeys", passkeys::store);
-                    route.put("/settings/passkeys/{passkey}", passkeys::update);
-                    route.delete("/settings/passkeys/{passkey}", passkeys::destroy);
-                });
 
             route.get("/settings/sessions", browser_sessions::index);
             route

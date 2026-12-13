@@ -1,7 +1,8 @@
 //! Passkeys: adding and removing them in settings, and the sign-in ceremony's guard rails. The
 //! full ceremony with a real (virtual) authenticator runs in the browser tests.
 
-use app::models::{Passkey, User};
+use app::models::User;
+use app::modules::passkeys::Passkey;
 use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -145,7 +146,7 @@ async fn passkey_6_an_ip_address_app_url_offers_no_passkeys(app: Application) ->
         .json(json!({}))
         .await
         .assert_not_found();
-    app.get("/login").await.assert_inertia().equals("passkeys", false);
+    app.get("/login").await.assert_inertia().missing("modules.passkeys");
 
     Ok(())
 }
@@ -215,6 +216,34 @@ async fn passkey_8_the_password_alone_adds_no_second_factor(app: Application) ->
         .await
         .assert_redirect();
     assert!(editor.fresh().await?.unwrap().two_factor_secret.is_some());
+
+    Ok(())
+}
+
+#[laravel::test(app = app_on_localhost)]
+async fn passkey_9_the_login_pages_offer_them_on_a_domain_name(app: Application) -> laravel::Result<()> {
+    app.get("/login")
+        .await
+        .assert_inertia()
+        .equals("modules.passkeys", json!({ "enabled": true }));
+
+    Ok(())
+}
+
+/// Whoever made an account with someone else's address loses their passkey when the owner takes
+/// the account back (`User::reclaim`), and the data export lists the owner's own.
+#[laravel::test]
+async fn passkey_10_reclaiming_an_account_removes_them_and_the_export_lists_them(_app: Application) -> laravel::Result<()> {
+    let mut squatted = User::factory().unverified().create().await?;
+    passkey_for(&squatted, "Squatter's laptop").await?;
+
+    squatted.reclaim().await?;
+    assert_eq!(Passkey::query().filter(Passkey::user_id.eq(squatted.id)).count().await?, 0);
+
+    let owner = User::factory().create().await?;
+    passkey_for(&owner, "Phone").await?;
+    let data = app::modules::personal_data(&owner).await?;
+    assert_eq!(data["passkeys"][0]["name"], "Phone");
 
     Ok(())
 }

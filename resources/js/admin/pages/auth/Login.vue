@@ -1,13 +1,8 @@
 <script setup lang="ts">
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
 import ModuleLoginOptions from '@/admin/components/ModuleLoginOptions.vue';
 import { useI18n } from '@/shared/i18n';
-import { usePasskeys } from '@/shared/passkeys';
-
-defineProps<{ passkeys: boolean }>();
-
 const form = useForm({ email: '', password: '', remember: false });
 
 function submit(): void {
@@ -15,14 +10,6 @@ function submit(): void {
 }
 
 const { t } = useI18n();
-
-const passkey = usePasskeys();
-const passkeyError = ref<string | undefined>();
-
-function signInWithPasskey(): Promise<void> {
-    passkeyError.value = undefined;
-    return passkey.signIn((errors) => (passkeyError.value = errors.credential));
-}
 </script>
 
 <template>
@@ -45,19 +32,5 @@ function signInWithPasskey(): Promise<void> {
 
         <UButton type="submit" :label="t('Sign in')" block :loading="form.processing" />
     </form>
-    <template v-if="passkeys && passkey.available.value">
-        <UButton
-            :label="t('Sign in with a passkey')"
-            icon="i-lucide-fingerprint"
-            color="neutral"
-            variant="outline"
-            block
-            class="mt-2"
-            :loading="passkey.busy.value"
-            @click="signInWithPasskey"
-        />
-        <p v-if="passkeyError" class="mt-1 text-sm text-error">{{ passkeyError }}</p>
-        <p v-else-if="passkey.failed.value" class="mt-1 text-sm text-error">{{ t(`That didn't work. Try again.`) }}</p>
-    </template>
     <ModuleLoginOptions on="login" />
 </template>

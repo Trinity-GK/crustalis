@@ -3,7 +3,7 @@
 
 use laravel::prelude::*;
 
-use crate::support::passkeys;
+use crate::webauthn as passkeys;
 
 pub async fn store(session: Session) -> laravel::Result<Json<serde_json::Value>> {
     laravel::abort_unless(passkeys::available(), 404)?;

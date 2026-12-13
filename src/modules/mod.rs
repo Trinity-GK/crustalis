@@ -172,6 +172,13 @@ pub trait Module: Sync {
         Box::pin(async { Ok(()) })
     }
 
+    /// Whether `user` has a way in that proves two factors on its own, such as a passkey (the
+    /// device, and the fingerprint or PIN that unlocks it). Staff with one don't owe an authenticator
+    /// app in a session that signed in with it (`User::owes_two_factor`). Asked of switched-on modules.
+    fn key_sign_in<'a>(&'a self, _user: &'a User) -> FlagFuture<'a> {
+        Box::pin(async { Ok(false) })
+    }
+
     /// A share image (`og:image`) the module draws, as a path or URL: for `page`, a live page with
     /// no image of its own, or for the site with `None`. The first switched-on module that answers
     /// wins; with none, pages without their own image have none.
@@ -423,6 +430,9 @@ pub type ChoicesFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Resu
 /// What [`Module::restyle_mail`] returns.
 pub type RestyleFuture<'a> =
     std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<crate::support::core_mail::Restyled>>> + Send + 'a>>;
+
+/// What [`Module::key_sign_in`] returns.
+pub type FlagFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<bool>> + Send + 'a>>;
 
 /// Work a hook does that yields nothing, such as [`Module::forget`].
 pub type Task<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<()>> + Send + 'a>>;
@@ -858,6 +868,16 @@ pub async fn set_account_choices(user: &User, on: &[String], only_on: bool) -> l
         }
     }
     Ok(())
+}
+
+/// Whether a switched-on module gives `user` a way in that proves two factors (`Module::key_sign_in`).
+pub async fn key_sign_in(user: &User) -> laravel::Result<bool> {
+    for module in running() {
+        if module.key_sign_in(user).await? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Has every installed module remove the ways to sign in it keeps for `user` (`User::reclaim`).

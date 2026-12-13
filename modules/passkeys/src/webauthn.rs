@@ -23,7 +23,8 @@ use webauthn_rp::{
     RegistrationServerState,
 };
 
-use crate::models::{Passkey, User};
+use crate::models::Passkey;
+use cms_kernel::models::User;
 
 const REGISTRATION: &str = "passkey_registration";
 const SIGN_IN: &str = "passkey_sign_in";

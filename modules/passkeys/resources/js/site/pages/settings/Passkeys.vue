@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/site/components/ui/c
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
 import { useI18n } from '@/shared/i18n';
-import { usePasskeys } from '@/shared/passkeys';
+import { usePasskeys } from '../../../passkeys';
 import type { Passkey } from '@/shared/types';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import Placeholders from '@/shared/components/Placeholders.vue';

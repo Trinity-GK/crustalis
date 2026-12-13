@@ -1,0 +1,22 @@
+[package]
+name = "cms-module-passkeys"
+description = "Signing in with a passkey (WebAuthn), managed under account settings."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+# The module's tests run inside the site (tests/modules.rs), where the app with every module exists.
+autotests = false
+
+[dependencies]
+cms-kernel.workspace = true
+hex.workspace = true
+laravel-rust.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+ts-rs.workspace = true
+url.workspace = true
+webauthn_rp.workspace = true

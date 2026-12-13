@@ -65,6 +65,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`newsletter`](modules/newsletter.md) | A newsletter: double opt-in sign-up, tagged subscribers, and campaigns on email templates, sent to an audience in batches, now or later, with counts and optional tracking. | [Newsletter](features/newsletter.md) |
 | [`notifications`](modules/notifications.md) | Notifications for staff and members: in the admin under a live bell, by email, and each person's choice per kind. | [Notifications](notifications.md) |
 | [`og_images`](modules/og_images.md) | Link-preview images (og:image): a 1200×630 card for the site and every live page, drawn on the server. | [SEO](features/seo.md) |
+| [`passkeys`](modules/passkeys.md) | Signing in with a passkey (WebAuthn) on the site's and the admin's login pages, managed under account settings. A passkey counts as the second factor for staff. | [Passkeys](features/passkeys.md) |
 | [`plugins`](modules/plugins.md) | Plugins admins install from Admin → System → Plugins without rebuilding: settings, permissions, page blocks, sidebar links, translations and allowed origins, and sandboxed WebAssembly code (blocks, checks, routes, screens, events, email), from a signed package. | [Plugins](features/plugins.md) |
 | [`previews`](modules/previews.md) | Shareable links to a page's draft, lasting 1, 7 or 30 days. | [Preview links](features/previews.md) |
 | [`rate_limits`](modules/rate_limits.md) | Limits staff set on how often each visitor may ask for an address on the site, on top of the ones built in. | [Rate limits](features/rate-limits.md) |
@@ -326,11 +327,11 @@ Migrations in `database/migrations/` run with the core's, in name order, once th
 
 A module can add an item to the site's footer with `resources/js/site/FooterItem.vue` (no props; it reads what it needs from the shared props and decides itself whether to show). The consent module's **Privacy choices** link and banner are one.
 
-A module can offer another way to sign in under the login form with `resources/js/site/LoginOption.vue` and `resources/js/admin/LoginOption.vue` (no props; each decides from the module's shared props whether to show). Each gets `on` (`login`, or `register` on the site's sign-up page) to decide where it belongs. The magic_links module's **Email me a sign-in link instead** and the social_login module's **Continue with …** buttons are two.
+A module can offer another way to sign in under the login form with `resources/js/site/LoginOption.vue` and `resources/js/admin/LoginOption.vue` (no props; each decides from the module's shared props whether to show). Each gets `on` (`login`, or `register` on the site's sign-up page) to decide where it belongs. The passkeys module's **Sign in with a passkey**, the magic_links module's **Email me a sign-in link instead** and the social_login module's **Continue with …** buttons are three. They show in install order.
 
 A module whose editors pick icons for content lists the names they may pick in `content_icons.json` at the module's root (`["lucide:house", …]`). The build bundles every installed module's list, so the icons exist even though no code names them; the module's own code checks a chosen name against it, and the admin's `<IconPicker :icons>` offers it. The menus module's is the example.
 
-A module can list its own pages in the site's account settings with `resources/js/site/settings-nav.ts`, which default-exports a `ModuleSettingsNav` (see [resources/js/site/modules.ts](../resources/js/site/modules.ts)): given the translator and the shared props, the entries to show. The api module's "API tokens" is one.
+A module can list its own pages in the account settings with `resources/js/site/settings-nav.ts` and `resources/js/admin/settings-nav.ts`, which default-export a `ModuleSettingsNav` (see [resources/js/site/modules.ts](../resources/js/site/modules.ts) and [resources/js/admin/modules.ts](../resources/js/admin/modules.ts); the admin's entries also take an `icon`): given the translator and the shared props, the entries to show, after two-factor. The passkeys module's "Passkeys" and the api module's "API tokens" are two.
 
 ## Testing a module
 

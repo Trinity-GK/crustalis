@@ -4,7 +4,7 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from '@/shared/i18n';
-import { usePasskeys } from '@/shared/passkeys';
+import { usePasskeys } from '../../../passkeys';
 import type { Passkey } from '@/shared/types';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import Placeholders from '@/shared/components/Placeholders.vue';

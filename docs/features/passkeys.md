@@ -24,15 +24,19 @@ If the page says "Passkeys aren't available on this address", the service runs o
 | --- | --- | --- |
 | `APP_URL` | | Its host is the passkey domain (the relying party). It must be a name: use `http://localhost:8000` locally, not `http://127.0.0.1:8000` |
 
-There is no switch to turn passkeys off; with an IP address in `APP_URL` they're hidden and their endpoints answer `404`.
+| `PASSKEYS_ENABLED` | `true` | Off, the login pages and account settings don't offer passkeys and their routes answer `404`. Staff whose only second factor is a passkey then sign in with an authenticator app |
+
+Passkeys are the [passkeys module](../modules/passkeys.md), installed by default and in the `blog` and `site` presets. `npm run module:remove passkeys` takes them out; the `passkeys` table stays. With an IP address in `APP_URL` they're hidden and their endpoints answer `404`.
 
 ## For developers
 
-The ceremonies live in [src/support/passkeys.rs](../../src/support/passkeys.rs): `start_registration` / `finish_registration` and `start_sign_in` / `finish_sign_in`, each keeping its challenge in the session for 5 minutes. `passkeys::available()` says whether this service can offer them.
+The ceremonies live in [modules/passkeys/src/webauthn.rs](../../modules/passkeys/src/webauthn.rs): `start_registration` / `finish_registration` and `start_sign_in` / `finish_sign_in`, each keeping its challenge in the session for 5 minutes. `webauthn::available()` says whether this service can offer them.
+
+The kernel doesn't know about passkeys. The module tells it through hooks: `key_sign_in` (a passkey counts as the second factor, see `User::owes_two_factor`), `reclaim` (an account taken back loses the passkeys someone else added), `personal_data` (the data export lists them), the login pages' `LoginOption.vue` and the account menus' `settings-nav.ts`.
 
 The routes are `POST /login/passkey/options` and `POST /login/passkey` for signing in, and `/settings/passkeys` (behind `require_password`) for managing them.
 
-Tests run as `localhost`, since browsers only accept passkeys for a domain name ([tests/passkeys.rs](../../tests/passkeys.rs)):
+Tests run as `localhost`, since browsers only accept passkeys for a domain name ([modules/passkeys/tests/mod.rs](../../modules/passkeys/tests/mod.rs)):
 
 ```rust
 fn app_on_localhost() -> Application {
@@ -69,4 +73,4 @@ async fn registration_options_name_this_site(app: Application) -> laravel::Resul
 ## See also
 
 - [Users and security](../users-and-security.md#passkeys) and the PASSKEY rules in [Business rules](../business-rules.md#accounts-and-authentication)
-- [src/http/handlers/passkeys.rs](../../src/http/handlers/passkeys.rs), [src/http/handlers/passkey_logins.rs](../../src/http/handlers/passkey_logins.rs), [src/http/handlers/passkey_registrations.rs](../../src/http/handlers/passkey_registrations.rs)
+- The module: [modules/passkeys/src/lib.rs](../../modules/passkeys/src/lib.rs) (routes and hooks), [settings.rs](../../modules/passkeys/src/settings.rs), [logins.rs](../../modules/passkeys/src/logins.rs), [registrations.rs](../../modules/passkeys/src/registrations.rs), and the browser side in [passkeys.ts](../../modules/passkeys/resources/js/passkeys.ts)

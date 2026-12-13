@@ -16,10 +16,10 @@ const sections = computed(() => [
     { label: t('Profile'), href: '/settings/profile' },
     { label: t('Password'), href: '/settings/password' },
     { label: t('Two-factor authentication'), href: '/settings/two-factor' },
-    { label: t('Passkeys'), href: '/settings/passkeys' },
+    // Entries installed modules add, such as passkeys and API tokens.
+    ...settingsNav.flatMap((nav) => nav({ t, props: page.props as unknown as SharedProps })),
     { label: t('Sessions and devices'), href: '/settings/sessions' },
     { label: t('Your data'), href: '/settings/account' },
-    ...settingsNav.flatMap((nav) => nav({ t, props: page.props as unknown as SharedProps })),
 ]);
 </script>
 

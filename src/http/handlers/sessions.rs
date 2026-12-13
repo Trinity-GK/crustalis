@@ -10,7 +10,6 @@ use crate::events::{Failed, Lockout, Login as LoggedIn, LoginMethod, Logout};
 use crate::http::handlers::dashboard;
 use crate::http::handlers::two_factor_challenges::{self, PendingLogin};
 use crate::models::User;
-use crate::support::passkeys;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -26,12 +25,7 @@ pub struct Login {
 
 #[laravel::auth::page(login)]
 pub async fn create() -> Page {
-    inertia::render(
-        "auth/Login",
-        props! {
-            "passkeys" => passkeys::available(),
-        },
-    )
+    inertia::render("auth/Login", props! {})
 }
 
 /// Wrong passwords allowed per account per hour from all addresses together, on top of the
