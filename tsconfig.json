@@ -90,6 +90,8 @@
         "modules/insights/resources/js/**/*.vue",
         "modules/routes/resources/js/**/*.ts",
         "modules/routes/resources/js/**/*.vue",
+        "modules/ai/resources/js/**/*.ts",
+        "modules/ai/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

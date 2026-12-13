@@ -1,0 +1,20 @@
+{
+    "Search description": "検索用の説明",
+    "Headline": "見出し",
+    "Summary": "要約",
+    "Shorter": "短く",
+    "Plainer": "やさしく",
+    "Fix spelling": "誤字を直す",
+    "search description": "検索用の説明",
+    "title": "タイトル",
+    "excerpt": "抜粋",
+    "body": "本文",
+    "Writing assistant": "執筆アシスタント",
+    "Sends this page’s title and body to the AI service when you press a button. Nothing changes until you take a suggestion and save the page.": "ボタンを押すと、このページのタイトルと本文をAIサービスに送ります。提案を採用してページを保存するまで、何も変わりません。",
+    "That didn’t work. Wait a minute and try again.": "うまくいきませんでした。1分ほど待ってからもう一度お試しください。",
+    "Suggested :field": "提案された:field",
+    "Use this": "これを使う",
+    "Discard": "破棄",
+    ":used of :limit tokens used this month": "今月の使用量: :limitトークン中:usedトークン",
+    ":used tokens used this month": "今月の使用量: :usedトークン"
+}

@@ -49,6 +49,9 @@ pub async fn update(
             settings::Kind::Toggle => Value::Bool(false),
             _ => Value::Null,
         });
+        if setting.keeps(&sent) {
+            continue;
+        }
         match setting.accept(&sent) {
             Ok(value) => {
                 accepted.insert(setting.key, value);

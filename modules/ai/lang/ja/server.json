@@ -1,0 +1,25 @@
+{
+    "messages": {
+        "Use the AI writing assistant": "AI執筆アシスタントを使う",
+        "Provider": "プロバイダー",
+        "Anthropic (Claude)": "Anthropic (Claude)",
+        "OpenAI": "OpenAI",
+        "Another OpenAI-compatible service, such as Ollama": "OpenAI互換の別のサービス(Ollamaなど)",
+        "API key": "APIキー",
+        "Stored encrypted. A local service such as Ollama needs none.": "暗号化して保存します。Ollamaなどのローカルサービスには不要です。",
+        "Address": "アドレス",
+        "Only for another service: its address, such as http://localhost:11434. Leave empty for Anthropic and OpenAI.": "別のサービスの場合のみ、そのアドレス(例: http://localhost:11434)を入力します。AnthropicとOpenAIでは空欄のままにします。",
+        "Model for rewriting": "書き直し用のモデル",
+        "Empty means Claude Sonnet 5.5 with Anthropic. OpenAI and other services need a model name.": "空欄の場合、AnthropicではClaude Sonnet 5.5を使います。OpenAIなどのサービスではモデル名が必要です。",
+        "Model for short texts": "短い文章用のモデル",
+        "Search descriptions, headlines and summaries. Empty means Claude Haiku 5.5 with Anthropic, or the model for rewriting.": "検索用の説明、見出し、要約に使います。空欄の場合、AnthropicではClaude Haiku 5.5、それ以外では書き直し用のモデルを使います。",
+        "Tokens a month": "月間トークン数",
+        "The most the site may use each month, counting what is sent and received. 0 means no limit.": "サイトが毎月使える上限で、送信分と受信分を合わせて数えます。0は無制限です。",
+        "Write something first.": "先に何か書いてください。",
+        "This month’s AI budget is used up. An admin can raise it under Settings → AI.": "今月のAIの予算を使い切りました。管理者が「設定 → AI」で上限を上げられます。",
+        "The AI declined this one. Edit the text, or try another action.": "AIがこの依頼を断りました。文章を編集するか、別の操作をお試しください。",
+        "The AI service didn’t answer. Try again in a minute.": "AIサービスが応答しませんでした。1分ほどしてからもう一度お試しください。",
+        "Enter the key.": "キーを入力してください。",
+        "This couldn’t be saved. Is APP_KEY set?": "保存できませんでした。APP_KEYは設定されていますか?"
+    }
+}

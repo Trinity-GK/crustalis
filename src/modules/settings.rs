@@ -54,6 +54,9 @@ pub enum Kind {
     ChoiceFrom {
         options: fn() -> Vec<(String, String)>,
     },
+    /// A key or password: stored encrypted with `APP_KEY`, never sent back to the browser (the form
+    /// only learns whether one is saved), and kept when the field is left blank. Module settings only.
+    Secret,
 }
 
 impl Setting {
@@ -110,6 +113,11 @@ impl Setting {
         Self::new(key, label, Kind::ChoiceFrom { options }, default)
     }
 
+    /// A key or password, stored encrypted; read it with [`ModuleSettings::secret`].
+    pub const fn secret(key: &'static str, label: &'static str) -> Self {
+        Self::new(key, label, Kind::Secret, "")
+    }
+
     pub const fn default(self, value: &'static str) -> Self {
         Self { default: value, ..self }
     }
@@ -122,9 +130,28 @@ impl Setting {
         }
     }
 
-    /// The stored value for what staff sent, or the message to show them.
+    /// Whether what staff sent leaves the stored value as it is: a secret field left blank (or sent
+    /// back as `true`, meaning "one is saved").
+    pub fn keeps(&self, value: &Value) -> bool {
+        matches!(self.kind, Kind::Secret)
+            && match value {
+                Value::Null | Value::Bool(true) => true,
+                Value::String(text) => text.trim().is_empty(),
+                _ => false,
+            }
+    }
+
+    /// The stored value for what staff sent, or the message to show them. A secret is encrypted
+    /// here, and `false` removes it.
     pub fn accept(&self, value: &Value) -> Result<String, &'static str> {
         match self.kind {
+            Kind::Secret => match value {
+                Value::Bool(false) => Ok(String::new()),
+                Value::String(text) if !text.trim().is_empty() && text.len() <= 4096 => {
+                    laravel::crypt::encrypt_string(text.trim()).map_err(|_| "This couldn’t be saved. Is APP_KEY set?")
+                }
+                _ => Err("Enter the key."),
+            },
             Kind::Text { max } | Kind::LongText { max } => {
                 let text = match value {
                     Value::Null => "",
@@ -161,6 +188,7 @@ impl Setting {
     pub fn json(&self, stored: &str) -> Value {
         match self.kind {
             Kind::Toggle => Value::Bool(stored == "1"),
+            Kind::Secret => Value::Bool(!stored.is_empty()),
             Kind::Number { .. } => stored.parse::<i64>().map(Value::from).unwrap_or(Value::Null),
             _ => Value::String(stored.to_owned()),
         }
@@ -174,6 +202,7 @@ impl Setting {
             Kind::Toggle => ("toggle", None, None),
             Kind::Number { min, max } => ("number", Some(min), Some(max)),
             Kind::Choice { .. } | Kind::ChoiceFrom { .. } => ("choice", None, None),
+            Kind::Secret => ("secret", None, None),
         };
         let options = match self.kind {
             Kind::Choice { options } => options
@@ -208,7 +237,8 @@ pub struct SettingField {
     pub key: String,
     pub label: String,
     pub help: Option<String>,
-    /// `text`, `longText`, `toggle`, `number` or `choice`.
+    /// `text`, `longText`, `toggle`, `number`, `choice` or `secret` (whose value is only whether one is
+    /// saved).
     pub kind: String,
     #[ts(type = "number | null")]
     pub min: Option<i64>,
@@ -242,8 +272,9 @@ impl ModuleSettings {
             let Some(setting) = declared.iter().find(|setting| setting.key == key) else {
                 continue;
             };
-            // A value saved under older rules (a narrowed range, a removed option) falls back to the default.
-            if setting.accept(&setting.json(&value)).is_ok() {
+            // A value saved under older rules (a narrowed range, a removed option) falls back to the
+            // default. A secret is checked when it's read.
+            if matches!(setting.kind, Kind::Secret) || setting.accept(&setting.json(&value)).is_ok() {
                 values.insert(setting.key, value);
             }
         }
@@ -261,6 +292,18 @@ impl ModuleSettings {
 
     pub fn number(&self, key: &str) -> i64 {
         self.raw(key).parse().unwrap_or_default()
+    }
+
+    /// A secret setting's value, or `None` when none is saved or it can't be read (`APP_KEY`
+    /// changed since it was saved).
+    pub fn secret(&self, key: &str) -> Option<String> {
+        let stored = self.raw(key);
+        if stored.is_empty() {
+            return None;
+        }
+        laravel::crypt::decrypt_string(stored)
+            .inspect_err(|_| tracing::warn!(key, "a module secret couldn't be decrypted; was APP_KEY changed?"))
+            .ok()
     }
 
     fn raw(&self, key: &str) -> &str {

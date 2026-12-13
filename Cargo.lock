@@ -1225,6 +1225,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-ai"
+version = "2.0.0-dev"
+dependencies = [
+ "cms-kernel",
+ "cms-module-pages",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-analytics"
 version = "2.0.0-dev"
 dependencies = [
@@ -2166,6 +2180,7 @@ dependencies = [
  "ammonia",
  "base64 0.23.1",
  "cms-kernel",
+ "cms-module-ai",
  "cms-module-analytics",
  "cms-module-api",
  "cms-module-calendar",

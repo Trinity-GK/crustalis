@@ -730,5 +730,6 @@
     "The release list sent something unexpected.": "リリース一覧から想定外の応答がありました。",
     "The release list named no release.": "リリース一覧にリリースがありませんでした。",
     "General": "一般",
-    "All pages": "すべてのページ"
+    "All pages": "すべてのページ",
+    "Saved. Type a new one to replace it.": "保存済みです。置き換えるには新しい値を入力してください。"
 }

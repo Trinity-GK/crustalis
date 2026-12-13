@@ -1,0 +1,23 @@
+{
+    "name": "ai",
+    "description": "A writing assistant in the page editor: search descriptions, headlines, summaries and plainer text, from Anthropic, OpenAI or a local model.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "guide": {
+        "title": "AI writing assistant",
+        "path": "features/ai.md"
+    },
+    "bundles": ["admin"],
+    "requires": ["pages"],
+    "env": {
+        "AI_ENABLED": {
+            "default": "true",
+            "description": "Offer the writing assistant in the page editor once a provider is set up under Admin → Settings → AI."
+        },
+        "AI_PER_MINUTE": {
+            "default": "10",
+            "description": "Suggestions each person may ask for per minute."
+        }
+    },
+    "tables": ["ai_usage"]
+}

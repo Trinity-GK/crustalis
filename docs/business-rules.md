@@ -453,6 +453,21 @@ These come from the `link_checker` module.
 - **LINKS-6** `links:check` is scheduled (`SCHEDULE_LINKS`, daily by default).
 - **LINKS-7** With `LINK_CHECKER_ENABLED=false`, Admin → Broken links is a 404, the overview has no broken-links card and `links:check` isn't scheduled.
 
+## AI writing assistant
+
+These come from the `ai` module; without it (or with `AI_ENABLED=false`, or with no provider set up) the editor shows no assistant.
+
+- **AI-1** Nothing shows, and nothing can be asked, until the provider under Settings → AI has what it needs (test `ai_1`).
+- **AI-2** Only staff with `ai.use` who may edit the page ask for suggestions (test `ai_2`).
+- **AI-3** A suggestion is returned, never saved; only what the editor's form holds is sent. Taking one and saving the page is a normal save with a revision (tests `ai_3`, `ai_4`).
+- **AI-4** Short texts go to the quicker model and rewrites to the writing model; Anthropic gets `anthropic-version: 2026-10-21` and no sampling settings (tests `ai_3`, `ai_4`).
+- **AI-5** Once the month's `monthly_tokens` are used, nothing more is sent (test `ai_5`).
+- **AI-6** Each person may ask `AI_PER_MINUTE` times a minute (test `ai_6`).
+- **AI-7** An OpenAI-compatible service at the configured address works without a key (test `ai_7`).
+- **AI-8** Refusals and provider failures are told plainly, as a message on the action (test `ai_8`).
+- **AI-9** Each request is in the audit log with the page and the action, never the text (test `ai_3`).
+- **AI-10** The API key is stored encrypted, never sent back to the browser, kept when the field is left blank, and removed with `false` (test `ai_9`).
+
 ## AI assistants (MCP)
 
 These come from the `mcp` module ([ai-assistants.md](ai-assistants.md)); without it (or with `MCP_ENABLED=false`) `/api/mcp`, the OAuth endpoints and Settings → AI assistants answer 404.
