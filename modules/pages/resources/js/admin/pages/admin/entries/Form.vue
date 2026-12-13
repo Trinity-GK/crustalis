@@ -11,7 +11,8 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import PageTranslationForm from '@modules/pages/resources/js/admin/components/PageTranslationForm.vue';
 import type { TabsItem } from '@nuxt/ui';
 import { router, useForm } from '@inertiajs/vue3';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, provide, ref, useTemplateRef } from 'vue';
+import { editorForm } from '@modules/pages/resources/js/admin/lib/editor-form';
 import MarkdownEditor from '@modules/pages/resources/js/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
@@ -74,6 +75,7 @@ const form = useForm(props.entry ? 'put' : 'post', props.entry ? `${base}/${prop
         ]),
     ) as Record<string, FieldValue>,
 });
+provide(editorForm, form);
 
 // `datetime-local` shows and edits the time in the editor's own zone; the server gets UTC.
 function toLocalInput(value: string | null): string {

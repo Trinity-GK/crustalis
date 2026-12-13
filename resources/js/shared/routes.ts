@@ -57,6 +57,7 @@ export const routes = {
     'admin.users.index': { methods: ['GET'], uri: '/admin/users' },
     'admin.users.store': { methods: ['POST'], uri: '/admin/users' },
     'admin.users.update': { methods: ['PUT'], uri: '/admin/users/{user}' },
+    'ai.suggestions.store': { methods: ['POST'], uri: '/admin/ai/suggestions' },
     'api.docs.index': { methods: ['GET'], uri: '/api/openapi.json' },
     'api.docs.show': { methods: ['GET'], uri: '/api/docs' },
     'api.endpoints.me': { methods: ['GET'], uri: '/api/me' },

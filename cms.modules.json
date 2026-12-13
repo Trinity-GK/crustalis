@@ -33,6 +33,7 @@
         "social_login",
         "plugins",
         "rate_limits",
-        "insights"
+        "insights",
+        "ai"
     ]
 }
