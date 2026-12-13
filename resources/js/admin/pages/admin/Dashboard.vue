@@ -11,7 +11,7 @@ const props = defineProps<{
     stats: { users: number; pages: number; published: number; media: number };
     activity: AuditEntry[];
     /** Where each activity row leads, by its id. */
-    links: Record<number, string>;
+    activityLinks: Record<number, string>;
     approvals: Approval[];
     /** Data for the cards installed modules add, by module name. */
     cards: Record<string, unknown>;
@@ -103,7 +103,11 @@ const tiles = computed(() => [
         </template>
         <ul v-if="activity.length" class="divide-y divide-default">
             <li v-for="entry in activity" :key="entry.id" class="flex items-center justify-between gap-4 py-2 text-sm">
-                <ULink v-if="links[entry.id]" :to="links[entry.id]" class="text-highlighted hover:underline">
+                <ULink
+                    v-if="activityLinks[entry.id]"
+                    :to="activityLinks[entry.id]"
+                    class="text-highlighted hover:underline"
+                >
                     {{ entry.description }}
                 </ULink>
                 <span v-else>{{ entry.description }}</span>

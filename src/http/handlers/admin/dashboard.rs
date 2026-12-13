@@ -41,7 +41,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
         props! {
             stats => inertia::lazy(stats).live(inertia::on(&ContentChanged {})?),
             activity,
-            links,
+            "activityLinks" => links,
             approvals => inertia::lazy(async move || match can_approve {
                 true => approvals().await,
                 false => Ok(Vec::new()),

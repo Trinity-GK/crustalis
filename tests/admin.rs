@@ -206,10 +206,10 @@ async fn admin_3_overview_activity_links_to_what_it_is_about(app: Application) -
         .await
         .assert_inertia()
         .equals(
-            &format!("links.{}", about_post.id),
+            &format!("activityLinks.{}", about_post.id),
             format!("/admin/content/post/{}/edit", post.id),
         )
-        .missing(&format!("links.{}", about_gone.id));
+        .missing(&format!("activityLinks.{}", about_gone.id));
 
     Ok(())
 }
