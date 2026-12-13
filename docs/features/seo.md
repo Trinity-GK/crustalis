@@ -35,7 +35,7 @@ The site name and tagline come from [Site settings](site-settings.md).
 
 ## For developers
 
-**Set the title and description in every public handler** with `seo::describe`. A Vue `<Head>` alone is invisible to crawlers. From the blog's list ([src/http/handlers/posts.rs](../../src/http/handlers/posts.rs)):
+**Set the title and description in every public handler** with `seo::describe`. A Vue `<Head>` alone is invisible to crawlers. From the blog's list ([modules/pages/src/site/posts.rs](../../modules/pages/src/site/posts.rs)):
 
 ```rust
 use crate::support::{content_cache, i18n, seo};
@@ -85,4 +85,4 @@ Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../../resources/j
 ## See also
 
 - [Content → SEO](../content.md#seo) and [Old addresses](../content.md#old-addresses), the SEO rules in [Business rules](../business-rules.md#search-engines-and-old-links)
-- [src/support/seo.rs](../../src/support/seo.rs), [modules/seo/src/sitemap.rs](../../modules/seo/src/sitemap.rs), [modules/seo/src/structured_data.rs](../../modules/seo/src/structured_data.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [resources/js/admin/components/SeoFields.vue](../../resources/js/admin/components/SeoFields.vue)
+- [src/support/seo.rs](../../src/support/seo.rs), [modules/seo/src/sitemap.rs](../../modules/seo/src/sitemap.rs), [modules/seo/src/structured_data.rs](../../modules/seo/src/structured_data.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [modules/pages/resources/js/admin/components/SeoFields.vue](../../modules/pages/resources/js/admin/components/SeoFields.vue)

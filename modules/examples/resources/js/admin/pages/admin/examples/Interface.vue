@@ -82,8 +82,8 @@ const pressed = ref(0);
             <p class="mb-1 font-medium">Typed routes</p>
             <ul class="space-y-1 text-sm text-muted">
                 <li>
-                    <code>route('admin.pages.edit', { page: 3 })</code> →
-                    <code>{{ route('admin.pages.edit', { page: 3 }) }}</code>
+                    <code>route('pages.admin.pages.edit', { page: 3 })</code> →
+                    <code>{{ route('pages.admin.pages.edit', { page: 3 }) }}</code>
                 </li>
                 <li><code>route('examples.admin.index')</code> → <code>{{ route('examples.admin.index') }}</code></li>
             </ul>

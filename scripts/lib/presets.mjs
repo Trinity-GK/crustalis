@@ -6,13 +6,14 @@
 export const PRESETS = {
     minimal: {
         description:
-            'The kernel alone: pages, media, users and the admin, no optional modules (sign-in with a password and an authenticator app).',
+            'The kernel alone: media, users and the admin, with no pages and no optional modules (sign-in with a password and an authenticator app).',
         modules: [],
     },
     blog: {
         description:
-            'A blog: passkeys, menus, search, consent for third-party scripts, comments, feeds, a sitemap, content checks, scheduling, preview links, analytics, redirects, rate limits and importing from WordPress.',
+            'A blog: pages and posts, passkeys, menus, search, consent for third-party scripts, comments, feeds, a sitemap, content checks, scheduling, preview links, analytics, redirects, rate limits and importing from WordPress.',
         modules: [
+            'pages',
             'menus',
             'search',
             'consent',
@@ -38,8 +39,9 @@ export const PRESETS = {
     },
     site: {
         description:
-            'A company or marketing site: passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, a sitemap, content checks, preview links, analytics, redirects and rate limits.',
+            'A company or marketing site: pages, passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, a sitemap, content checks, preview links, analytics, redirects and rate limits.',
         modules: [
+            'pages',
             'menus',
             'search',
             'consent',

@@ -5,7 +5,7 @@
 // `…/admin/EditorPanel.vue` and items in the admin's top bar from `…/admin/HeaderItem.vue`; for the site, the sections they show under pages from
 // `modules/<name>/resources/js/site/PageSection.vue` and items in its footer from `…/site/FooterItem.vue`. Nothing of a module reaches a bundle it doesn't serve.
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { LIST, installed, pages } from '../../../scripts/lib/modules.mjs';
 
@@ -17,6 +17,12 @@ export default function modules(): Plugin {
 
     return {
         name: 'cms-modules',
+        // `@modules/<name>/…` for a module's code that another module requires uses.
+        config: () => ({
+            resolve: {
+                alias: [{ find: /^@modules\//, replacement: `${join(root, 'modules').split(sep).join('/')}/` }],
+            },
+        }),
         resolveId(id) {
             return id.startsWith(PREFIX) ? `\0${id}` : undefined;
         },

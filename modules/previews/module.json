@@ -8,6 +8,7 @@
         "path": "features/previews.md"
     },
     "bundles": ["admin"],
+    "requires": ["pages"],
     "env": {
         "PREVIEWS_ENABLED": {
             "default": "true",

@@ -23,7 +23,7 @@ const { set: setTheme } = useTheme();
 const searchTerm = ref('');
 const typed = refDebounced(searchTerm, 200);
 const hits = ref<PageHit[]>([]);
-const search = useHttp<{ search: string }, PageHit[]>('get', route('admin.page_search.index'), { search: '' });
+const search = useHttp<{ search: string }, PageHit[]>('get', route('pages.admin.page_search.index'), { search: '' });
 
 const can = computed(() => page.props.auth.can);
 const may = (permission: string) => page.props.auth.permissions.includes(permission);
@@ -54,8 +54,8 @@ const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [
             onSelect: () =>
                 go(
                     hit.content_type === 'page'
-                        ? route('admin.pages.edit', { page: hit.id })
-                        : route('admin.entries.edit', { content_type: hit.content_type, page: hit.id }),
+                        ? route('pages.admin.pages.edit', { page: hit.id })
+                        : route('pages.admin.entries.edit', { content_type: hit.content_type, page: hit.id }),
                 ),
         })),
     },
@@ -68,7 +68,7 @@ const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [
                       {
                           label: t('New page'),
                           icon: 'i-lucide-file-plus',
-                          onSelect: () => go(route('admin.pages.create')),
+                          onSelect: () => go(route('pages.admin.pages.create')),
                       },
                   ]
                 : []),

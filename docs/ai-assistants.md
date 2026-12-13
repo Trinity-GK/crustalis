@@ -76,6 +76,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `magic_links` | Signing in. |
 | `mcp` | The connection itself. Its tokens are credentials. |
 | `og_images` | Drawn from each page automatically. |
+| `pages` | Its pages, posts and content types are what the kernel's content tools (`content_list`, `content_create` and the rest) already read and write; those tools move into it in a later 2.0 step. |
 | `passkeys` | Signing in. Passkeys are credentials; an assistant never adds or sees them. |
 | `rate_limits` | Limits change who can reach the site; staff set them in the admin. |
 | `search` | The visitors' search; `content_list` searches for the assistant. |

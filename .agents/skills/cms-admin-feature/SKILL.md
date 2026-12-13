@@ -5,7 +5,7 @@ description: Recipe for adding a staff screen or CRUD resource to the admin pane
 
 # Adding an admin feature
 
-Follow `cms-conventions` throughout. Model a real example on `src/http/handlers/admin/settings.rs` (form) and `admin/pages.rs` (list + CRUD), with pages in `resources/js/admin/pages/admin/`.
+Follow `cms-conventions` throughout. Model a real example on `src/http/handlers/admin/settings.rs` (form) and `admin/users.rs` (list + CRUD), with pages in `resources/js/admin/pages/admin/`.
 
 ## 1. Permission and policy
 

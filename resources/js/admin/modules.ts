@@ -31,6 +31,8 @@ export interface ModuleNavEntry extends ModuleNavLink {
      * that entry isn't shown (its module is off, say), this one is a main entry after all.
      */
     under?: NavSection | `/admin/${string}`;
+    /** Content editors work on (pages, posts): shown at the top of the sidebar, before Media. */
+    content?: boolean;
 }
 
 /** Given the translator and the shared props, the entries to show (permissions are checked again on the server). */
@@ -70,19 +72,21 @@ export function navItem(entry: ModuleNavEntry, url: string): NavigationMenuItem 
     };
 }
 
-/** The modules' entries, split into main entries and those filed under another entry or group. */
+/** The modules' entries: content entries, other main entries, and those filed under another entry or group. */
 export function moduleEntries(
     navs: ModuleNav[],
     context: Parameters<ModuleNav>[0],
-): { main: ModuleNavEntry[]; under: Map<string, ModuleNavEntry[]> } {
+): { content: ModuleNavEntry[]; main: ModuleNavEntry[]; under: Map<string, ModuleNavEntry[]> } {
+    const content: ModuleNavEntry[] = [];
     const main: ModuleNavEntry[] = [];
     const under = new Map<string, ModuleNavEntry[]>();
     for (const entry of navs.flatMap((nav) => nav(context))) {
         if (entry.under) under.set(entry.under, [...(under.get(entry.under) ?? []), entry]);
+        else if (entry.content) content.push(entry);
         else main.push(entry);
     }
 
-    return { main, under };
+    return { content, main, under };
 }
 
 /**

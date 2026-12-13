@@ -61,7 +61,7 @@ this order:
    sharing under System › Sites.
 
 **Done when:** two sites on one installation have their own editors, slugs, media and languages, and
-`tests/multi_site.rs` proves no screen or ID reaches across.
+`modules/pages/tests/multi_site.rs` proves no screen or ID reaches across.
 
 ## 1.3: editorial workflow
 

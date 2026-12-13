@@ -88,12 +88,14 @@ async fn showcase_3_people_sign_in_and_browse_but_nothing_is_saved(app: Applicat
         .json(json!({ "name": "Wren" }))
         .await
         .assert_status(204);
-    let page = create!(Page::factory() { slug: "locked" }).await?;
-    app.post(format!("/admin/pages/{}/lock", page.id))
-        .acting_as(&admin)
-        .header("accept", "application/json")
-        .await
-        .assert_successful();
+    if app::modules::is_installed("pages") {
+        let page = create!(Page::factory() { slug: "locked" }).await?;
+        app.post(format!("/admin/pages/{}/lock", page.id))
+            .acting_as(&admin)
+            .header("accept", "application/json")
+            .await
+            .assert_successful();
+    }
 
     Ok(())
 }
@@ -105,12 +107,14 @@ async fn showcase_4_a_real_site_never_shares_the_demo_logins(app: Application) -
         .assert_inertia()
         .equals("showcase", serde_json::Value::Null);
 
+    // A real site's admin still saves.
     let admin = User::factory().admin().with_two_factor().create().await?;
-    let page = create!(Page::factory() { slug: "kept" }).await?;
-    app.delete(format!("/admin/pages/{}", page.id))
+    app.put("/admin/settings")
         .acting_as(&admin)
+        .with_session(app::testing::sudo())
+        .json(json!({ "site_name": "Kept" }))
         .await
         .assert_redirect();
-    assert!(Page::find(page.id).await?.unwrap().deleted_at.is_some());
+    assert_eq!(app::support::settings::current().await?.site_name, "Kept");
     Ok(())
 }

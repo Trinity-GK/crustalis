@@ -105,7 +105,7 @@ let kind = content_types::of(&posts[0]); // &POST
 
 3. Add Japanese for the labels in the module's `lang/ja/*.json`, then run `npm run types:generate` and `npm run translations:check`.
 
-With the module switched on, the kernel does the rest. It serves `/recipes`, `/recipes/{slug}` and `/{locale}/recipes/{slug}` ([content_lists.rs](../../src/http/handlers/content_lists.rs)), and adds a sidebar entry with the type's icon for people who hold its view permission. The admin's list and form at `/admin/content/{type}` are generic and need no new code. The sitemap, search, feeds, menus, webhooks, the Checks panel and redirects go through `content_types::all()` and `Page::url_in`, so the new type appears in them at its own address.
+With the module switched on, the kernel does the rest. It serves `/recipes`, `/recipes/{slug}` and `/{locale}/recipes/{slug}` ([content_lists.rs](../../modules/pages/src/site/content_lists.rs)), and adds a sidebar entry with the type's icon for people who hold its view permission. The admin's list and form at `/admin/content/{type}` are generic and need no new code. The sitemap, search, feeds, menus, webhooks, the Checks panel and redirects go through `content_types::all()` and `Page::url_in`, so the new type appears in them at its own address.
 
 `content_types::CORE` holds the core's own types (pages and posts), and `all()` adds the switched-on modules' types and the current site's defined ones. The old `ALL` constant is deprecated: it lists the core's types only. Adding a core type is rarer; [the design](../content-types.md#adding-a-core-type) lists the steps.
 
@@ -145,4 +145,4 @@ The site's page component gets them as the `fields` prop, `{ module: { key: valu
 ## See also
 
 - [Content types: the design](../content-types.md), [Modules: page fields](../modules.md#page-fields), the TYPE rules in [Business rules](../business-rules.md#content-types)
-- [src/support/content_types.rs](../../src/support/content_types.rs), [src/http/handlers/admin/entries.rs](../../src/http/handlers/admin/entries.rs), [src/modules/page_fields.rs](../../src/modules/page_fields.rs)
+- [src/support/content_types.rs](../../src/support/content_types.rs), [modules/pages/src/admin/entries.rs](../../modules/pages/src/admin/entries.rs), [src/modules/page_fields.rs](../../src/modules/page_fields.rs)

@@ -10,6 +10,7 @@ Shareable links to a page's draft, lasting 1, 7 or 30 days.
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Preview links](../features/previews.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add previews

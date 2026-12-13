@@ -86,4 +86,4 @@ let binned = Page::factory().trashed().create().await?;
 ## See also
 
 - [Content](../content.md#pages) and the PAGE, TAG and SEO rules in [Business rules](../business-rules.md#pages-content)
-- [src/models/page.rs](../../src/models/page.rs), [src/http/handlers/admin/pages.rs](../../src/http/handlers/admin/pages.rs), [src/support/page_paths.rs](../../src/support/page_paths.rs), [src/support/tags.rs](../../src/support/tags.rs)
+- [src/models/page.rs](../../src/models/page.rs), [modules/pages/src/admin/pages.rs](../../modules/pages/src/admin/pages.rs), [src/support/page_paths.rs](../../src/support/page_paths.rs), [src/support/tags.rs](../../src/support/tags.rs)

@@ -8,7 +8,7 @@
         "path": "features/newsletter.md"
     },
     "bundles": ["site", "admin"],
-    "requires": ["email"],
+    "requires": ["pages", "email"],
     "env": {
         "NEWSLETTER_ENABLED": {
             "default": "true",

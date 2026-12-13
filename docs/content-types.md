@@ -114,11 +114,11 @@ live at once and recorded in the audit log. AI assistants use `globals_list`, `g
 | Piece | Where |
 | --- | --- |
 | Type registry, field kinds, field validation | `src/support/content_types.rs` |
-| Field inputs in the admin, fields on the site | `resources/js/admin/components/ContentFields.vue`, `resources/js/site/components/TypeFields.vue` |
+| Field inputs in the admin, fields on the site | `modules/pages/resources/js/admin/components/ContentFields.vue`, `modules/pages/resources/js/site/components/TypeFields.vue` |
 | Storage | `pages.content_type`, `pages.fields` (migration `2026_12_14_000002_add_content_types_to_pages`) |
 | Permissions | `Permission::Posts*` in `src/models/role.rs`; `PagePolicy` asks the item's type |
-| Admin CRUD | `src/http/handlers/admin/entries.rs`, `/admin/content/{type}`, `resources/js/admin/pages/admin/entries/` |
-| Site | `src/http/handlers/posts.rs`: `/blog`, `/blog/{slug}`, `/{locale}/blog/{slug}` |
+| Admin CRUD | `modules/pages/src/admin/entries.rs`, `/admin/content/{type}`, `resources/js/admin/pages/admin/entries/` |
+| Site | `modules/pages/src/site/posts.rs`: `/blog`, `/blog/{slug}`, `/{locale}/blog/{slug}` |
 
 ### Field kinds
 
@@ -219,7 +219,7 @@ With the module switched on, the kernel does the rest:
 - **Admin:** the list and editor at `/admin/content/{key}`, and a sidebar entry for people who hold
   the type's view permission (the shared prop `auth.content_types`).
 - **Site:** `/{prefix}` lists the newest 50 live items (`entries/Index`), `/{prefix}/{slug}` and
-  `/{locale}/{prefix}/{slug}` show one ([content_lists.rs](../src/http/handlers/content_lists.rs)).
+  `/{locale}/{prefix}/{slug}` show one ([content_lists.rs](../modules/pages/src/site/content_lists.rs)).
 - Everything items share with pages: revisions, translations, tags, search, the sitemap, the calendar
   and the content checks.
 

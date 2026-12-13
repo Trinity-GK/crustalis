@@ -21,7 +21,7 @@ pub use content_model::ContentModel;
 pub use mail_setting::MailSetting;
 pub use media::{ImageSources, Media, MediaUrls};
 pub use media_folder::MediaFolder;
-pub use page::{Page, PageFactory, PagePolicy, PageStatus};
+pub use page::{Page, PageFactory, PagePolicy, PageStatus, TRASH_DAYS};
 pub use page_change::{Conflict, PageChange, Proposal};
 pub use page_lock::{LOCK_TTL_SECONDS, LockClaim, LockHolder, PageLock};
 pub use page_redirect::PageRedirect;

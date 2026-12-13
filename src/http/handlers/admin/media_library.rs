@@ -6,9 +6,9 @@ use laravel::prelude::*;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::http::handlers::admin::markdown_previews::may_write_pages;
 use crate::http::handlers::admin::media::MediaItem;
 use crate::models::{MediaFolder, User};
+use crate::support::editing::may_write_pages;
 use crate::support::media_search::MediaFilters;
 use crate::support::media_usage;
 

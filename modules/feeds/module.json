@@ -8,6 +8,7 @@
         "path": "features/feeds.md"
     },
     "bundles": ["site"],
+    "requires": ["pages"],
     "env": {
         "FEEDS_ENABLED": {
             "default": "true",

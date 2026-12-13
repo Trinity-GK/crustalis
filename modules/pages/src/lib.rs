@@ -1,0 +1,167 @@
+//! Pages: the site's pages, posts, tags and content type addresses, and the admin's page and entry
+//! editors, trash, content model and globals. The models and what other modules add to pages
+//! ([`cms_kernel::pages::PageHooks`]) are still in the kernel; they move here next
+//! (docs/plans/everything-a-module.md). Removed with `npm run module:remove pages`, the site has no
+//! pages and the admin no editors.
+
+pub mod admin;
+pub mod site;
+
+use laravel::auth::Authenticate;
+use laravel::http::middleware::{PreventRequestForgery, Throttle};
+use laravel::prelude::*;
+
+use cms_kernel::config::cms::AppRole;
+use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
+use cms_kernel::http::precognition::precognitive;
+use cms_kernel::models::Permission;
+use cms_kernel::modules::{Module, installed};
+
+use site::{content_lists, home, page_translations, pages, posts, tags};
+
+pub static MODULE: Pages = Pages;
+
+pub struct Pages;
+
+impl Module for Pages {
+    fn name(&self) -> &'static str {
+        "pages"
+    }
+
+    fn routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            site_routes(route);
+        }
+        if role.serves_admin() {
+            admin_routes(route);
+        }
+    }
+}
+
+fn site_routes(route: &mut Router) {
+    // A module that serves the home page itself (`PageHooks::serves_home`) takes `/`.
+    if !cms_kernel::pages::home_served(installed()) {
+        route.get("/", home::show);
+    }
+    route.get("/pages/{*path}", pages::show);
+    route.get("/{locale}/pages/{*path}", page_translations::show);
+    route.get("/blog", posts::index);
+    route.get("/blog/{*path}", posts::show);
+    route.get("/{locale}/blog/{*path}", posts::translated);
+    // The modules' content types (`PageHooks::content_types`); a switched-off module's answer 404.
+    for kind in cms_kernel::pages::content_types(installed()) {
+        route.get(&format!("/{}", kind.prefix), content_lists::index);
+        route.get(&format!("/{}/{{*path}}", kind.prefix), content_lists::show);
+        route.get(
+            &format!("/{{locale}}/{}/{{*path}}", kind.prefix),
+            content_lists::translated,
+        );
+    }
+    route.get("/tags/{slug}", tags::show);
+
+    // Types defined in the admin have no routes of their own (see `content_lists::defined`).
+    route
+        .fallback(content_lists::defined)
+        .without_middleware::<PreventRequestForgery>();
+}
+
+/// Behind the same guards as the core's admin pages.
+fn admin_routes(route: &mut Router) {
+    route
+        .prefix("/admin")
+        .middleware((
+            Authenticate,
+            require_permission(Permission::AdminAccess),
+            require_verified_email,
+            require_staff_two_factor,
+        ))
+        .group(|route| {
+            route.get("/pages", admin::pages::index);
+            route.get("/pages/create", admin::pages::create);
+            route.post("/pages", admin::pages::store).middleware(precognitive);
+            route.get("/pages/trash", admin::trashed_pages::index);
+            route.put("/pages/trash/{page}", admin::trashed_pages::update);
+            route.delete("/pages/trash/{page}", admin::trashed_pages::destroy);
+            route.get("/pages/{page}/edit", admin::pages::edit);
+            route
+                .put("/pages/{page}", admin::pages::update)
+                .middleware(precognitive);
+            route.delete("/pages/{page}", admin::pages::destroy);
+            route.post("/pages/{page}/copies", admin::page_copies::store);
+            route
+                .post("/pages/{page}/lock", admin::page_locks::store)
+                .middleware(Throttle::per_minute(30).bucket("page-locks"));
+            route.delete("/pages/{page}/lock", admin::page_locks::destroy);
+            route.put("/pages/{page}/revisions/{revision}", admin::page_revisions::update);
+            route
+                .put("/pages/{page}/translations/{locale}", admin::page_translations::update)
+                .middleware(precognitive);
+            route.delete("/pages/{page}/translations/{locale}", admin::page_translations::destroy);
+            route.post(
+                "/page-changes/{page_change}/approval",
+                admin::page_change_approvals::store,
+            );
+            route.delete("/page-changes/{page_change}", admin::page_changes::destroy);
+            route.get("/block-types", admin::block_types::index);
+            route
+                .post("/markdown-previews", admin::markdown_previews::store)
+                .middleware(Throttle::per_minute(120).bucket("markdown-previews"));
+            route
+                .post("/content-checks", admin::content_checks::store)
+                .middleware(Throttle::per_minute(120).bucket("content-checks"));
+            route.get("/page-search", admin::page_search::index);
+            route.get("/content/{content_type}", admin::entries::index);
+            route.get("/content/{content_type}/create", admin::entries::create);
+            route
+                .post("/content/{content_type}", admin::entries::store)
+                .middleware(precognitive);
+            route.get("/content/{content_type}/{page}/edit", admin::entries::edit);
+            route
+                .put("/content/{content_type}/{page}", admin::entries::update)
+                .middleware(precognitive);
+            route.delete("/content/{content_type}/{page}", admin::entries::destroy);
+
+            route
+                .middleware(require_permission(Permission::ContentModelManage))
+                .group(|route| {
+                    route.get("/content-model", admin::content_models::index);
+                    route.get("/content-model/create", admin::content_models::create);
+                    route
+                        .post("/content-model", admin::content_models::store)
+                        .middleware(precognitive);
+                    route.get("/content-model/{content_model}/edit", admin::content_models::edit);
+                    route
+                        .put("/content-model/{content_model}", admin::content_models::update)
+                        .middleware(precognitive);
+                    route.delete("/content-model/{content_model}", admin::content_models::destroy);
+                    route.get("/content-model/globals/create", admin::global_definitions::create);
+                    route
+                        .post("/content-model/globals", admin::global_definitions::store)
+                        .middleware(precognitive);
+                    route.get(
+                        "/content-model/globals/{content_global}/edit",
+                        admin::global_definitions::edit,
+                    );
+                    route
+                        .put(
+                            "/content-model/globals/{content_global}",
+                            admin::global_definitions::update,
+                        )
+                        .middleware(precognitive);
+                    route.delete(
+                        "/content-model/globals/{content_global}",
+                        admin::global_definitions::destroy,
+                    );
+                });
+
+            route
+                .middleware(require_permission(Permission::GlobalsEdit))
+                .group(|route| {
+                    route.get("/globals", admin::globals::index);
+                    route.get("/globals/{content_global}/edit", admin::globals::edit);
+                    route
+                        .put("/globals/{content_global}", admin::globals::update)
+                        .middleware(precognitive);
+                });
+        });
+}

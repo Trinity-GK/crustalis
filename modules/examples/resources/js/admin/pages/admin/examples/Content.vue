@@ -8,7 +8,7 @@ import { route } from '@/shared/routes';
 // What a module adds to content, each a constant or a hook in modules/examples/src/lib.rs. The demos
 // are the real screens: this page says where each one shows up and how to try it.
 const siteUrl = useSiteUrl();
-const recipes = route('admin.entries.index', { content_type: 'recipe' });
+const recipes = route('pages.admin.entries.index', { content_type: 'recipe' });
 
 const kinds = [
     ['Text', 'Serves'],
@@ -73,8 +73,9 @@ const kinds = [
             <p class="mb-1 font-medium">Fields on every page</p>
             <p class="text-sm text-muted">
                 <code>PageHooks::page_fields</code> adds an Examples section to
-                <Link :href="route('admin.pages.index')" class="underline underline-offset-4">each page's form</Link>:
-                Featured, Subtitle and Tone. A writer's change to them waits for approval with the rest of the page.
+                <Link :href="route('pages.admin.pages.index')" class="underline underline-offset-4"
+                    >each page's form</Link
+                >: Featured, Subtitle and Tone. A writer's change to them waits for approval with the rest of the page.
             </p>
         </UCard>
 

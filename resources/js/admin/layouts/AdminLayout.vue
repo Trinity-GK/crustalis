@@ -41,25 +41,13 @@ const items = computed<NavigationMenuItem[][]>(() => {
     const modules = moduleEntries(moduleNav, { t, props: page.props });
     const main: ModuleNavEntry[] = [
         ...entry(t('Overview'), 'i-lucide-layout-dashboard', '/admin'),
-        ...entry(t('Pages'), 'i-lucide-file-text', '/admin/pages', can.value.managePages).map((pages) => ({
-            ...pages,
-            ownLabel: t('All pages'),
-        })),
-        ...entry(t('Posts'), 'i-lucide-newspaper', '/admin/content/post', can.value.managePosts),
-        // Content types modules add, those this person may view (PageHooks::content_types).
-        ...page.props.auth.content_types.map((kind) => ({
-            label: t(kind.plural),
-            icon: kind.icon,
-            to: `/admin/content/${kind.key}`,
-        })),
-        ...entry(t('Globals'), 'i-lucide-globe', '/admin/globals', can.value.editGlobals),
+        ...modules.content,
         ...entry(t('Media'), 'i-lucide-image', '/admin/media', can.value.manageMedia),
         ...entry(t('Users'), 'i-lucide-users', '/admin/users', can.value.manageUsers),
         ...entry(t('Roles'), 'i-lucide-shield', '/admin/roles', can.value.manageRoles),
         ...modules.main,
         ...group(t('Settings'), 'i-lucide-settings', [
             ...link(t('General'), '/admin/settings', can.value.manageSettings),
-            ...link(t('Content model'), '/admin/content-model', can.value.manageContentModel),
             ...link(t('Email delivery'), '/admin/settings/email', can.value.manageMailDelivery),
             ...(modules.under.get('settings') ?? []),
         ]),

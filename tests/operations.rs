@@ -251,7 +251,7 @@ async fn ops_2_no_heartbeat_url_means_no_ping(app: Application) {
 
 #[laravel::test(app = reported)]
 async fn ops_3_browsers_may_report_to_the_dsn_origin_only_when_configured(app: Application) {
-    let response = app.get("/").await;
+    let response = app.get("/login").await;
 
     response.assert_header_contains("content-security-policy", "https://errors.example.test");
     // The page's props carry the endpoint (JSON in HTML escapes its slashes).
@@ -261,7 +261,7 @@ async fn ops_3_browsers_may_report_to_the_dsn_origin_only_when_configured(app: A
 
 #[laravel::test(app = reported_by_the_server_only)]
 async fn ops_3_without_frontend_reporting_the_csp_is_unchanged(app: Application) {
-    let response = app.get("/").await;
+    let response = app.get("/login").await;
 
     let csp = response
         .header("content-security-policy")

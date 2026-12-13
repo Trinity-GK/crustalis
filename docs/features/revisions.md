@@ -30,7 +30,7 @@ PageRevision::snapshot(&page, Some(user.id)).await?; // keeps the newest 50
 update!(page { body: &new_body }).await?;
 ```
 
-Restoring is `PUT /admin/pages/{page}/revisions/{revision}` ([page_revisions.rs](../../src/http/handlers/admin/page_revisions.rs)), for the original and for translations alike. It checks `PagePolicy::update`, sends the old version for approval when `PagePolicy::edits_need_approval` says so, and keeps the current slug if another page has taken the old one since.
+Restoring is `PUT /admin/pages/{page}/revisions/{revision}` ([page_revisions.rs](../../modules/pages/src/admin/page_revisions.rs)), for the original and for translations alike. It checks `PagePolicy::update`, sends the old version for approval when `PagePolicy::edits_need_approval` says so, and keeps the current slug if another page has taken the old one since.
 
 ## Limits and gotchas
 
@@ -42,4 +42,4 @@ Restoring is `PUT /admin/pages/{page}/revisions/{revision}` ([page_revisions.rs]
 ## See also
 
 - PAGE-9 in [Business rules](../business-rules.md#pages-content)
-- [src/models/page_revision.rs](../../src/models/page_revision.rs), [src/http/handlers/admin/page_revisions.rs](../../src/http/handlers/admin/page_revisions.rs)
+- [src/models/page_revision.rs](../../src/models/page_revision.rs), [modules/pages/src/admin/page_revisions.rs](../../modules/pages/src/admin/page_revisions.rs)

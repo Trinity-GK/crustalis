@@ -42,7 +42,7 @@ cargo run -- cms:prune
 cargo run -- schedule:list
 ```
 
-`cms:prune` deletes pages and posts trashed more than 30 days ago (`TRASH_DAYS` in [trashed_pages.rs](../../src/http/handlers/admin/trashed_pages.rs)). Deleting a page for good also deletes its revisions and translations.
+`cms:prune` deletes pages and posts trashed more than 30 days ago (`TRASH_DAYS` in [trashed_pages.rs](../../modules/pages/src/admin/trashed_pages.rs)). Deleting a page for good also deletes its revisions and translations.
 
 ## Limits and gotchas
 
@@ -55,4 +55,4 @@ cargo run -- schedule:list
 ## See also
 
 - PAGE-8 in [Business rules](../business-rules.md#pages-content), [Content](../content.md#pages)
-- [src/http/handlers/admin/trashed_pages.rs](../../src/http/handlers/admin/trashed_pages.rs), [resources/js/admin/pages/admin/pages/Trash.vue](../../resources/js/admin/pages/admin/pages/Trash.vue), [src/console/maintenance.rs](../../src/console/maintenance.rs)
+- [modules/pages/src/admin/trashed_pages.rs](../../modules/pages/src/admin/trashed_pages.rs), [modules/pages/resources/js/admin/pages/admin/pages/Trash.vue](../../modules/pages/resources/js/admin/pages/admin/pages/Trash.vue), [src/console/maintenance.rs](../../src/console/maintenance.rs)
