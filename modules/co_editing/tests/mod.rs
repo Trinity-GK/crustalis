@@ -496,3 +496,18 @@ async fn co_editing_7_sessions_unchanged_for_14_days_are_deleted(app: Applicatio
 
     Ok(())
 }
+
+#[laravel::test]
+async fn co_editing_audit_entries_are_translated(_app: Application) {
+    for description in [
+        "Discarded unsaved changes to “About”",
+        "Published changes by Wren to “About”",
+        "Saved “About” from a shared session",
+        "Saved “About” with Wren",
+        "Sent changes to “About” from a shared session",
+        "Sent changes to “About” with Wren",
+    ] {
+        let translated = app::support::i18n::translate("ja", description);
+        assert_ne!(translated, description, "no Japanese pattern for “{description}”");
+    }
+}

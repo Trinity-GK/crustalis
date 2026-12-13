@@ -105,12 +105,6 @@ const DESCRIPTIONS: &[&str] = &[
     "Updated user casey@example.test",
     "Suspended casey@example.test",
     "Unsuspended casey@example.test",
-    "Discarded unsaved changes to “About”",
-    "Published changes by Wren to “About”",
-    "Saved “About” from a shared session",
-    "Saved “About” with Wren",
-    "Sent changes to “About” from a shared session",
-    "Sent changes to “About” with Wren",
 ];
 
 #[laravel::test]
