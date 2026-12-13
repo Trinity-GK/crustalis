@@ -56,7 +56,7 @@ Some things belong to the whole installation, not one site, so a role for one si
 
 ## Admin site switcher
 
-The admin header shows a switcher when the user may work on more than one site. Choosing a site posts to `PUT /admin/current-site`, which checks that the person's role on that site opens the admin and stores the site in the session. Every admin screen then reads and writes that site only.
+The admin header shows a switcher when the user may work on more than one site. Choosing a site posts to `PUT /admin/current-site`, which checks that the person's role on that site opens the admin and stores the site in the session. Every admin screen then reads and writes that site only. The switcher keeps the person in the same section (from a page's editor they land on the other site's pages, since that page belongs to the first site) and asks first when a form on the screen has unsaved changes.
 
 ## Status
 

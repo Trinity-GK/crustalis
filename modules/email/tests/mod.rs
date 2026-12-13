@@ -584,7 +584,7 @@ async fn email_14_the_sending_log_and_bounce_settings(app: Application) -> larav
         .json(json!({ "webhook_secrets": { "resend": "whsec_c2VjcmV0" }, "mailbox_host": "", "mailbox_port": 993 }))
         .await
         .assert_redirect();
-    let page = app.get("/admin/email/bounces").acting_as(&manager).await;
+    let page = app.get("/admin/email/bounces").acting_as(&manager).with_session(sudo()).await;
     page.assert_inertia()
         .equals("webhooks.0.provider", "resend")
         .equals("webhooks.0.main", true)

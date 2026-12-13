@@ -148,11 +148,12 @@ async fn consent_9_scripts_belong_to_their_site(app: Application) -> laravel::Re
 
     app.get(format!("/admin/scripts/{}/edit", script.id))
         .acting_as(&admin)
+        .with_session(sudo())
         .await
         .assert_not_found();
     app.get(format!("/admin/scripts/{}/edit", script.id))
         .acting_as(&admin)
-        .with_session(json!({ "admin_site": shop.id }))
+        .with_session(json!({ "admin_site": shop.id, "auth": sudo()["auth"] }))
         .await
         .assert_ok();
     app.get("/admin/scripts")

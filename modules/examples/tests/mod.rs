@@ -281,6 +281,7 @@ async fn ex_8_the_roles_editor_offers_the_modules_permission(app: Application) -
 
     app.get("/admin/roles/create")
         .acting_as(&admin)
+        .with_session(sudo())
         .await
         .assert_inertia()
         .contains(
@@ -386,6 +387,7 @@ async fn ex_10_demos_without_debug_are_flagged_by_doctor_and_on_system(app: Appl
     let admin = User::factory().admin().with_two_factor().create().await?;
     app.get("/admin/system")
         .acting_as(&admin)
+        .with_session(sudo())
         .await
         .assert_inertia()
         .satisfies("checks", |checks: Vec<serde_json::Value>| {
@@ -654,7 +656,7 @@ async fn ex_7_a_module_adds_a_content_type(app: Application) -> laravel::Result<
         .acting_as(&admin)
         .json(recipe("miso-soup"))
         .await
-        .assert_redirect_to("/admin/content/recipe");
+        .assert_redirect_contains("/admin/content/recipe/");
     let item = Page::first_where(Page::slug.eq("miso-soup")).await?.unwrap();
     assert_eq!(item.content_type, "recipe");
     app.get("/admin/content/recipe")
@@ -733,7 +735,7 @@ async fn ex_16_field_kinds_are_checked_stored_and_shown(app: Application) -> lar
         .acting_as(&admin)
         .json(input.clone())
         .await
-        .assert_redirect_to("/admin/content/recipe");
+        .assert_redirect_contains("/admin/content/recipe/");
 
     let item = Page::first_where(Page::slug.eq("miso-soup")).await?.unwrap();
     let stored: serde_json::Value = serde_json::from_str(item.fields.as_deref().unwrap())?;
@@ -828,7 +830,7 @@ async fn ex_18_group_fields_hold_checked_entries(app: Application) -> laravel::R
         .acting_as(&admin)
         .json(input.clone())
         .await
-        .assert_redirect_to("/admin/content/recipe");
+        .assert_redirect_contains("/admin/content/recipe/");
 
     // The blank entry left in the form is dropped; empty values aren't stored.
     let item = Page::first_where(Page::slug.eq("miso-soup")).await?.unwrap();

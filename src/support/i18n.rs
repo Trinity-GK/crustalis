@@ -24,9 +24,9 @@ use crate::models::User;
 pub const SESSION_KEY: &str = "locale";
 
 /// Session keys that carry messages to the next page: validation errors (the framework's and
-/// Inertia's), `status` notices, and Inertia flash data, whose `toast` is a message.
+/// Inertia's), `status` and `notice` messages, and Inertia flash data, whose `toast` is a message.
 const FLASHED_ERRORS: [&str; 2] = ["errors", "inertia.errors"];
-const FLASHED_STATUS: &str = "status";
+const FLASHED_MESSAGES: [&str; 2] = ["status", "notice"];
 const FLASHED_DATA: &str = "inertia.flash_data";
 
 const MAX_ERROR_BODY: usize = 1024 * 1024;
@@ -146,8 +146,10 @@ pub async fn translate_messages(session: Session, request: Request, next: Next) 
         }
     }
 
-    if let Some(status) = session.get::<String>(FLASHED_STATUS) {
-        session.put(FLASHED_STATUS, catalog.translate(&status));
+    for key in FLASHED_MESSAGES {
+        if let Some(message) = session.get::<String>(key) {
+            session.put(key, catalog.translate(&message));
+        }
     }
 
     if let Some(mut data) = session.get::<Value>(FLASHED_DATA)

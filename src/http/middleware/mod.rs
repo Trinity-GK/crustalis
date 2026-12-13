@@ -66,7 +66,7 @@ pub async fn require_staff_two_factor(auth: Auth<User>, request: Request, next: 
             false => "Set up two-factor authentication to use the admin panel.",
         };
         return Ok(Redirect::to("/settings/two-factor")
-            .with("status", status)
+            .with("notice", status)
             .into_response());
     }
 

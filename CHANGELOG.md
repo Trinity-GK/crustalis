@@ -4,6 +4,15 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Admin flows, from a review of every admin screen against the tasks people come to it for:
+  - Screens that ask for the password before saving (users, roles, sites, the email provider, bounce settings, third-party scripts, new webhooks) now ask when they open, so what was typed is no longer lost on the way to the confirmation. System and Your data ask when they open too, so backups and the data export download after confirming instead of failing (SUDO-5).
+  - A new page, entry or user opens in its editor after it's created, where translations, the preview link, copies, roles for each site and 2FA are.
+  - Restoring a revision or an email template version, switching site, and changing a template's language ask first when a form has unsaved changes. Switching site keeps you in the same section (SITE-4).
+  - The contact inbox, forms and newsletter campaigns have pages: everything past the first page was out of reach.
+  - "Set up two-factor authentication to use the admin panel" stays on the two-factor page as a notice instead of passing as a green toast.
+  - The error page offers to go back, and on an expired page (419) to reload it.
+- **Upgrade notes:** a test that opens one of those screens now needs a confirmed password in its session (`.with_session(sudo())`), and one that creates a page, entry or user is sent to its editor (`/admin/pages/<id>/edit`), not the list. A new shared prop `notice` carries a message to act on; `require_staff_two_factor` sends its message there instead of `status`.
+
 ## [1.9.0] - 2026-12-13
 
 The visual editor, rate limits per address, and the fixes from a security review. **Before upgrading, read the upgrade notes under the security fixes:** a site reached on a host name besides `APP_URL`, `SITE_URL`, `ADMIN_URL` and its sites' own (such as `www.`) needs it in `APP_HOSTS`, or requests for it get `400`. The api, email, examples, forms, magic_links, mcp, newsletter, plugins and rate_limits modules now require CMS 1.9.

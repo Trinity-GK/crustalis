@@ -9,10 +9,7 @@ test('a save over a newer version is refused and keeps the text', async ({ brows
     await page.getByRole('textbox', { name: /^Body\*?$/ }).fill('First version.');
     await page.getByRole('button', { name: 'Create page', exact: true }).click();
     await expect(page.getByText('Page created.', { exact: true })).toBeVisible();
-    await page
-        .getByRole('row', { name: /Edited twice/ })
-        .getByRole('link', { name: 'Edit' })
-        .click();
+    // A new page opens in its editor.
     await expect(page).toHaveURL(/\/admin\/pages\/\d+\/edit$/);
     const editUrl = page.url();
 

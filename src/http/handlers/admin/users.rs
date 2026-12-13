@@ -109,7 +109,8 @@ pub async fn store(Authenticated(admin): Authenticated<User>, Form(input): Form<
 
     inertia::flash("toast", "User created.")?;
 
-    Ok(redirect!(index))
+    // Roles for each site, 2FA and signing in as them are on the edit screen.
+    Ok(redirect!(edit, &user))
 }
 
 pub async fn edit(Authenticated(admin): Authenticated<User>, user: User) -> laravel::Result<Page> {

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import ListPagination from '@/admin/components/ListPagination.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
-import type { ContactMessage } from '@/shared/types';
+import type { ContactMessage, Paginated } from '@/shared/types';
 
-defineProps<{ inbox: { data: ContactMessage[] }; unread: number }>();
+defineProps<{ inbox: Paginated<ContactMessage>; unread: number }>();
 
 const { t } = useI18n();
 </script>
@@ -52,4 +53,5 @@ const { t } = useI18n();
             </li>
         </ul>
     </UCard>
+    <ListPagination :list="inbox" :per-page="25" class="max-w-4xl" />
 </template>

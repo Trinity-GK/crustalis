@@ -35,7 +35,12 @@ const roleItems =
         : props.roles;
 
 function submit(): void {
-    form.submit({ preserveScroll: true, onFinish: () => form.reset('password', 'password_confirmation') });
+    form.submit({
+        preserveScroll: true,
+        // A new user opens in their editor, the same component: it starts from the saved user.
+        ...(props.user ? {} : { preserveState: 'errors' as const }),
+        onFinish: () => form.reset('password', 'password_confirmation'),
+    });
 }
 
 const resetOpen = ref(false);

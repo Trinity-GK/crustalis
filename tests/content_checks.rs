@@ -167,7 +167,7 @@ async fn checks_5_errors_dont_block_publishing_by_default(app: Application) -> l
         .acting_as(&editor)
         .json(page("published", "![](/cat.png)"))
         .await
-        .assert_redirect_to("/admin/pages");
+        .assert_redirect_contains("/admin/pages/");
 
     assert!(Page::first_where(Page::slug.eq("about")).await?.unwrap().is_published());
 
@@ -191,7 +191,7 @@ async fn checks_6_the_setting_blocks_publishing_with_errors(app: Application) ->
         .acting_as(&editor)
         .json(page("draft", "![](/cat.png)"))
         .await
-        .assert_redirect_to("/admin/pages");
+        .assert_redirect_contains("/admin/pages/");
     let saved = Page::first_where(Page::slug.eq("about")).await?.unwrap();
 
     app.put(format!("/admin/pages/{}", saved.id))

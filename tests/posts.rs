@@ -27,7 +27,7 @@ async fn type_1_fields_are_checked_against_the_schema(app: Application) -> larav
         .acting_as(&editor)
         .json(post("hello"))
         .await
-        .assert_redirect_to("/admin/content/post");
+        .assert_redirect_contains("/admin/content/post/");
 
     let item = Page::first_where(Page::slug.eq("hello")).await?.unwrap();
     assert_eq!(item.content_type, "post");
@@ -227,7 +227,7 @@ async fn type_1_optional_fields_can_be_left_empty(app: Application) -> laravel::
         .acting_as(&editor().await?)
         .json(input)
         .await
-        .assert_redirect_to("/admin/content/post");
+        .assert_redirect_contains("/admin/content/post/");
 
     let item = Page::first_where(Page::slug.eq("empty-fields")).await?.unwrap();
     assert_eq!(item.fields, None);

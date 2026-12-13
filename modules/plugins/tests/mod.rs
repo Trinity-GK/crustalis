@@ -10,6 +10,7 @@ use app::modules::plugins::package;
 use app::testing::{staff_with, with_module};
 use laravel::http::client::Attachment;
 use laravel::model::create;
+use app::testing::sudo;
 use laravel::testing::prelude::*;
 
 /// A fixed test key (32 bytes of 7), so the app below trusts it.
@@ -117,6 +118,7 @@ async fn plugins_1_an_installed_plugin_adds_its_block_permission_links_and_origi
     // Its permission can be granted, and its sidebar link shows to those who hold it.
     app.get("/admin/roles/create")
         .acting_as(&admin)
+        .with_session(sudo())
         .await
         .assert_inertia()
         .satisfies("permissions", |options: Vec<serde_json::Value>| {

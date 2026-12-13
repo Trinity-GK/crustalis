@@ -190,10 +190,10 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let kind = kind(&key)?;
     authorize(&user, kind, Action::Create).await?;
-    editing::create(&user, kind, input.into()).await?;
+    let entry = editing::create(&user, kind, input.into()).await?;
     inertia::flash("toast", "Saved.")?;
 
-    Ok(Redirect::to(index_path(kind)))
+    Ok(pages::editor(&entry))
 }
 
 pub async fn edit(

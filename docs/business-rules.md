@@ -75,6 +75,7 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **SUDO-2** A confirmation lasts three hours.
 - **SUDO-3** A live-validation (Precognition) request never stands in for the password: without a recent confirmation it gets an empty answer and the action doesn't run.
 - **SUDO-4** The forms that ask for the current password (confirming it, profile, password, two-factor, deleting the account, signing out other devices) share a limit of 30 an hour per person, on top of each one's own.
+- **SUDO-5** The screens whose saving asks for the password ask when they open instead (users, roles, sites, the email provider, bounce settings, third-party scripts, new webhooks, System and Your data), so nothing typed is lost on the way to the confirmation, and downloads behind it (backups, the data export) aren't interrupted.
 
 ## Sessions and devices
 
@@ -526,7 +527,7 @@ These come from the `rate_limits` module; without it (or with `RATE_LIMITS_ENABL
 - **SITE-1** Each request belongs to one site: the admin panel to the site chosen with the switcher, everything else to the site whose host names include the request's host, or the default site. A single-site installation needs no setup.
 - **SITE-2** Pages, entries, menu links and settings belong to one site. Another site's rows can't be listed, opened, changed or deleted, including by naming their ID in the URL; such requests get `404`.
 - **SITE-3** New pages and menu links belong to the site they were created on.
-- **SITE-4** People switch only to sites they work on (staff there, by their role everywhere or a role for that site); admins work on every site.
+- **SITE-4** People switch only to sites they work on (staff there, by their role everywhere or a role for that site); admins work on every site. Switching keeps them in the same section (from a page's editor, the other site's pages), and asks first when a form has unsaved changes.
 - **SITE-5** What's shared by the whole installation needs its permission on every site: the email provider (`settings.manage`), the bounce and MJML compiler settings (`email.manage`), backups and failed jobs (`system.manage`), installing, updating and removing plugins (`plugins.install`), and editing or deleting roles (`roles.manage`). A role given for one site gives none of these. Creating a user asks for the password, as other changes to accounts do.
 - **SITE-6** Media, media folders and imports belong to a site like pages do: another site's (named by ID) get `404` before anything on disk or in the library changes, and the pages list shows only this site's waiting changes.
 - **SITE-7** Outside local development and tests, a request for a host that isn't the installation's own (`APP_URL`'s, `SITE_URL`'s, `ADMIN_URL`'s, a site's, or one in `APP_HOSTS`) gets `400`, so a forged `Host` header can't put another domain in links built from the request. `/up` and `/health` answer any host.

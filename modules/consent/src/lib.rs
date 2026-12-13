@@ -66,11 +66,13 @@ impl Module for Consent {
                 ))
                 .group(|route| {
                     route.get("/", admin::index);
-                    route.get("/create", admin::create);
+                    route.get("/create", admin::create).middleware(require_password);
                     route
                         .post("/", admin::store)
                         .middleware((require_password, precognitive));
-                    route.get("/{third_party_script}/edit", admin::edit);
+                    route
+                        .get("/{third_party_script}/edit", admin::edit)
+                        .middleware(require_password);
                     route
                         .put("/{third_party_script}", admin::update)
                         .middleware((require_password, precognitive));
