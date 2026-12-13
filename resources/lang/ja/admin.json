@@ -728,5 +728,6 @@
     "The release list didn't answer.": "リリース一覧から応答がありませんでした。",
     "The release list answered with an error.": "リリース一覧がエラーを返しました。",
     "The release list sent something unexpected.": "リリース一覧から想定外の応答がありました。",
-    "The release list named no release.": "リリース一覧にリリースがありませんでした。"
+    "The release list named no release.": "リリース一覧にリリースがありませんでした。",
+    "General": "一般"
 }
