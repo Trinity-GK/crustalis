@@ -1,4 +1,4 @@
-//! The core's AI tools for the editorial workflow (`src/tools/editorial.rs`): translations,
+//! The pages module's AI tools for the editorial workflow (`src/tools/editorial.rs`): translations,
 //! revisions, approvals, the trash and tags, through the same rules as the admin screens.
 
 use app::models::{Page, PageChange, Role, User};

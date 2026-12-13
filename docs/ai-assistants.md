@@ -23,6 +23,16 @@ The tools are listed in `tools/list`. Each assistant only gets the tools its per
 | Tool | What it does | Needs |
 | --- | --- | --- |
 | `site_overview` | The site, content types, installed modules and what you may do | staff |
+| `media_list`, `media_update` | The media library (for example images missing alt text), and alt text and captions | `media.manage` |
+| `users_list` | People and their roles | `users.manage` |
+| `audit_log` | Recent audit entries | `audit.view` |
+| `settings_get` | The site's settings | `settings.manage` |
+| `system_status` | Jobs, backups and module checks | `system.manage` |
+
+Modules add their own, offered only while the module is switched on. The pages module offers the content tools:
+
+| Tool | What it does | Needs |
+| --- | --- | --- |
 | `content_list`, `content_get` | Find pages, posts and other types; read one with its fields, translations, pending changes and content checks | staff |
 | `content_create`, `content_update`, `content_trash` | Write and save content. A draft is the default; publishing follows the same rules and approvals as the editor | write, and the type's permissions |
 | `content_translate` | Add or replace a translation, with the type's text fields in that language | write, and the type's edit permission |
@@ -33,13 +43,8 @@ The tools are listed in `tools/list`. Each assistant only gets the tools its per
 | `content_types_define`, `content_types_remove` | Add, change or remove a content type of this site, as Admin → Content model does | `content_model.manage` |
 | `globals_list`, `globals_update` | The site's globals (company details, footer text…) with their values per language, and filling them in | staff; `globals.edit` to fill in |
 | `globals_define`, `globals_remove` | Add, change or remove a global | `content_model.manage` |
-| `media_list`, `media_update` | The media library (for example images missing alt text), and alt text and captions | `media.manage` |
-| `users_list` | People and their roles | `users.manage` |
-| `audit_log` | Recent audit entries | `audit.view` |
-| `settings_get` | The site's settings | `settings.manage` |
-| `system_status` | Jobs, backups and module checks | `system.manage` |
 
-Modules add their own, offered only while the module is switched on:
+The other modules:
 
 | Module | Tools |
 | --- | --- |
@@ -76,7 +81,6 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `magic_links` | Signing in. |
 | `mcp` | The connection itself. Its tokens are credentials. |
 | `og_images` | Drawn from each page automatically. |
-| `pages` | Its pages, posts and content types are what the kernel's content tools (`content_list`, `content_create` and the rest) already read and write; those tools move into it in a later 2.0 step. |
 | `passkeys` | Signing in. Passkeys are credentials; an assistant never adds or sees them. |
 | `rate_limits` | Limits change who can reach the site; staff set them in the admin. |
 | `search` | The visitors' search; `content_list` searches for the assistant. |

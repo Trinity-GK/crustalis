@@ -1,17 +1,12 @@
 //! Tools an AI assistant can call to work with the CMS, as the person who connected it. The mcp
-//! module serves them over the Model Context Protocol; the kernel adds the core's (content and its
-//! translations, revisions, approvals and trash; tags, media, people, settings, the audit log,
-//! system status) and each switched-on module its own
-//! (`Module::tools`).
+//! module serves them over the Model Context Protocol; the kernel adds the core's (the site overview, media, people,
+//! settings, the audit log, system status) and each switched-on module its own (`Module::tools`):
+//! the pages module's are content, tags, the content model and globals.
 //!
 //! A tool does what the admin screens do, through the same code: the same permissions and
 //! policies, the current site only, the same checks before publishing, and the same audit entries.
 //! Tools that change things are only offered to connections allowed to write.
 
-mod content;
-mod content_model;
-mod editorial;
-mod globals;
 mod site;
 
 use std::future::Future;
@@ -39,8 +34,10 @@ pub enum Effect {
     Remove,
 }
 
+#[derive(Clone)]
 pub struct Tool {
-    /// `snake_case`, unique. A module's tools start with its name: `comments_moderate`.
+    /// `snake_case`, unique. A module's tools start with its name (`comments_moderate`); the pages
+    /// module's keep the names they had in the kernel (`content_list`, `tags_list`).
     pub name: &'static str,
     pub title: &'static str,
     /// What it does and when to use it, for the assistant.
@@ -77,12 +74,7 @@ impl Tool {
 
 /// The core's tools and every switched-on module's.
 pub fn all(config: &Config) -> Vec<&'static Tool> {
-    let core = content::TOOLS
-        .iter()
-        .chain(content_model::TOOLS.iter())
-        .chain(editorial::TOOLS.iter())
-        .chain(globals::TOOLS.iter())
-        .chain(site::TOOLS.iter());
+    let core = site::TOOLS.iter();
     let from_modules = modules::enabled(config)
         .into_iter()
         .flat_map(|module| module.tools().iter());
