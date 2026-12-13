@@ -32,7 +32,7 @@ async fn preview_1_staff_create_and_revoke_links(app: Application) -> laravel::R
         .unwrap();
     assert_eq!(preview.created_by, Some(editor.id));
 
-    // The editor's panel (Module::editor_panel) lists it, with who made it.
+    // The editor's panel (PageHooks::editor_panel) lists it, with who made it.
     app.get(format!("/admin/pages/{}/edit", draft.id))
         .acting_as(&editor)
         .await

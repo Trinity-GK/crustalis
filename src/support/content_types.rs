@@ -152,7 +152,7 @@ pub const POST: ContentType = ContentType {
     ],
 };
 
-/// The core's own types. Modules add theirs with `Module::content_types`.
+/// The core's own types. Modules add theirs with `PageHooks::content_types`.
 pub const CORE: [&ContentType; 2] = [&PAGE, &POST];
 
 /// The core's own types, as before modules could add theirs (1.2 and earlier).
@@ -176,10 +176,7 @@ pub fn added() -> Vec<&'static ContentType> {
 
 /// The switched-on modules' types, which the kernel gives their site addresses and sidebar entries.
 pub fn from_modules() -> Vec<&'static ContentType> {
-    crate::modules::enabled(&laravel::config())
-        .into_iter()
-        .flat_map(|module| module.content_types().iter())
-        .collect()
+    crate::pages::content_types(&crate::modules::enabled(&laravel::config()))
 }
 
 pub fn find(key: &str) -> Option<&'static ContentType> {
@@ -199,11 +196,7 @@ pub fn by_prefix(prefix: &str) -> Option<&'static ContentType> {
 /// The types declared in code: the core's and every installed module's, switched on or not.
 pub fn declared() -> Vec<&'static ContentType> {
     CORE.into_iter()
-        .chain(
-            crate::modules::installed()
-                .iter()
-                .flat_map(|module| module.content_types().iter()),
-        )
+        .chain(crate::pages::content_types(crate::modules::installed()))
         .collect()
 }
 

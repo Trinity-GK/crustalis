@@ -13,25 +13,29 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 
 **The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
 - Its methods and their signatures:
-  - `name`, `enabled`, `routes`, `api_routes`, `channels`, `props`, `shared_props`;
-  - `web_middleware`, `dashboard`, `editor_panel`, `page_section`;
+  - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`;
+  - `web_middleware`, `dashboard`;
   - `personal_data`, `forget`, `reclaim`, `key_sign_in`, `account_choices`, `set_account_choice`;
-  - `share_image`, `describe_page`, `restyle_mail` (see [Email templates](features/email.md#account-emails));
+  - `restyle_mail` (see [Email templates](features/email.md#account-emails));
   - `mail_templates`, `mail_audiences`, `send_template` (template email by key, for code that doesn't know which module sends it, such as plugins: `support::template_mail`);
   - `csp`, `csp_reports`, `head`;
-  - `permissions`, `settings`, `page_fields`, `blocks`;
-  - `checks`, `content_checks`, `tools`, `serves_home`;
+  - `permissions`, `settings`, `checks`, `tools`;
   - `notices`, `notice_choice` (see [Notifications](notifications.md));
   - `csp_now` (origins the CSP allows for this request, read from the database);
-  - `content_types` (see [Content types](content-types.md#a-modules-own-type));
   - `configure`, `booted`, `showcase`, `site_scoped`, `image_providers`;
-  - `block_types` (the visual editor's form for a block);
-  - the hooks that answer while running: `permissions_now`, `translations_now`, `translate_now`, `block_now`, `is_block_now`, `block_types_now`, `page_fields_now`.
+  - the hooks that answer while running: `permissions_now`, `translations_now`, `translate_now`.
+- `modules::{Extensions, hooks}`: how a module registers hooks that another module defines, and how that module asks for them ([src/modules/extensions.rs](../src/modules/extensions.rs)).
+
+**The `PageHooks` trait** ([src/pages/mod.rs](../src/pages/mod.rs)), registered with `extensions.add::<dyn PageHooks>(self)` ([Page hooks](modules.md#page-hooks)):
+- `serves_home`, `content_types` (see [Content types](content-types.md#a-modules-own-type)), `page_fields`, `blocks`, `block_types` (the visual editor's form for a block), `content_checks`, `editor_panel`, `page_section`, `share_image`, `describe_page`;
+- the hooks that answer while running: `block_now`, `is_block_now`, `block_types_now`, `page_fields_now`.
+
+For both traits:
 - New methods may be added in a minor release, always with a default that does nothing. So a module that implements only what it needs keeps compiling.
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 
 **Kernel items** (`cms_kernel::…`)
-- The types the hooks use: `modules::{Setting, Check, Level, Csp, Block, BlockType, BlockInput, Fields, escape, Content, Problem, SectionFuture, Task, FlagFuture, Card, RestyleFuture, AccountChoice, ChoiceFuture, ChoicesFuture, TemplatesFuture, AudiencesFuture, SendFuture}`, `support::core_mail::{CoreMail, Restyled}`, `support::template_mail::{Template, Audience, To, TemplateMail}`, `modules::settings::{Kind, ModuleSettings, of}` and `modules::page_fields::of`.
+- The types the hooks use: `modules::{Setting, Check, Level, Csp, escape, SectionFuture, Task, FlagFuture, Card, RestyleFuture, AccountChoice, ChoiceFuture, ChoicesFuture, TemplatesFuture, AudiencesFuture, SendFuture}`, `pages::{Block, BlockType, BlockInput, Fields, Content, Problem}`, `support::core_mail::{CoreMail, Restyled}`, `support::template_mail::{Template, Audience, To, TemplateMail}`, `modules::settings::{Kind, ModuleSettings, of}` and `pages::fields::of` (`modules::page_fields::of` before 2.0).
 - **Core models:** `User`, `Role`, `Permission`, `Site`, `Page`, `PageStatus`, `Media`, `Tag` and `AuditLog`, their factories and policies, and the columns they have in 1.0. `User::verified_email()` is how a module matches data it keeps by email address. `models::page_path` gives a page's path.
 - **Notices:** `notices::{Notice, Kind, Channel, Audience, send, recipients, wants}` and the kernel's kind keys (`notices::CHANGE_PROPOSED` and the others), how the kernel and modules tell people about something. See [Notifications](notifications.md).
 - **Events:** the account events (`Registered`, `EmailVerified`, `Login`, `Logout`, `PasswordChanged` and the others in [src/events/mod.rs](../src/events/mod.rs)), and the content events `ContentChanged`, `PageSaved` and `PageWentLive`. Also the `emit!` macro, and `Announced` with `announce(name, data, people)`, which tells plugins that something happened, naming people only as `Person::User` or `Person::Address` so plugins get a token instead ([events about people](features/plugins.md#events-about-people)).

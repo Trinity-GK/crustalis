@@ -4,7 +4,7 @@
 
 use scraper::{ElementRef, Selector};
 
-use cms_kernel::modules::{Content, Problem};
+use cms_kernel::pages::{Content, Problem};
 
 /// Search results cut titles and descriptions at about these lengths.
 pub const TITLE_LIMIT: usize = 60;

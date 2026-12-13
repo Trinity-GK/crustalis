@@ -31,7 +31,7 @@ const kinds = [
         <UCard class="md:col-span-2">
             <p class="mb-1 font-medium">A content type with its own fields</p>
             <p class="text-sm text-muted">
-                <code>RECIPE</code> is a <code>ContentType</code> listed in <code>Module::content_types</code>. The
+                <code>RECIPE</code> is a <code>ContentType</code> listed in <code>PageHooks::content_types</code>. The
                 kernel gives it <Link :href="recipes" class="underline underline-offset-4">its list and editor</Link>, a
                 sidebar entry, five permissions and its pages on the site at
                 <a :href="siteUrl('/recipes')" target="_blank" class="underline underline-offset-4">/recipes</a>. Its
@@ -72,7 +72,7 @@ const kinds = [
         <UCard>
             <p class="mb-1 font-medium">Fields on every page</p>
             <p class="text-sm text-muted">
-                <code>Module::page_fields</code> adds an Examples section to
+                <code>PageHooks::page_fields</code> adds an Examples section to
                 <Link :href="route('admin.pages.index')" class="underline underline-offset-4">each page's form</Link>:
                 Featured, Subtitle and Tone. A writer's change to them waits for approval with the rest of the page.
             </p>
@@ -81,7 +81,7 @@ const kinds = [
         <UCard>
             <p class="mb-1 font-medium">A content check</p>
             <p class="text-sm text-muted">
-                <code>Module::content_checks</code> warns about "lorem ipsum" left in a body. Type it into a page and
+                <code>PageHooks::content_checks</code> warns about "lorem ipsum" left in a body. Type it into a page and
                 the editor's checks panel shows the warning before you publish.
             </p>
         </UCard>
@@ -89,7 +89,7 @@ const kinds = [
         <UCard>
             <p class="mb-1 font-medium">A block</p>
             <p class="text-sm text-muted">
-                <code>Module::blocks</code> turns a <code>```testimonial</code> fence (<code>quote:</code> and
+                <code>PageHooks::blocks</code> turns a <code>```testimonial</code> fence (<code>quote:</code> and
                 <code>author:</code> lines) in a page body into a quote, rendered and escaped on the server.
             </p>
         </UCard>

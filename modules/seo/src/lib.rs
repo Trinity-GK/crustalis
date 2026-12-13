@@ -12,7 +12,8 @@ use laravel::prelude::*;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::handlers::pages::Crumb;
 use cms_kernel::models::LocalizedPage;
-use cms_kernel::modules::{Module, Task};
+use cms_kernel::modules::{Extensions, Module, Task};
+use cms_kernel::pages::PageHooks;
 
 pub static MODULE: Seo = Seo;
 
@@ -34,13 +35,19 @@ impl Module for Seo {
         config.section::<SeoConfig>().enabled
     }
 
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn PageHooks>(self);
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route.get("/sitemap.xml", sitemap::sitemap);
             route.get("/robots.txt", sitemap::robots);
         }
     }
+}
 
+impl PageHooks for Seo {
     fn describe_page<'a>(&'a self, page: Option<&'a LocalizedPage>, trail: &'a [Crumb]) -> Task<'a> {
         Box::pin(async move {
             match page {

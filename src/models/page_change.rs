@@ -105,7 +105,7 @@ impl PageChange {
                 })
                 .await?;
                 if let Some(module_fields) = &self.module_fields {
-                    crate::modules::page_fields::restore(page.id, module_fields, false).await?;
+                    crate::pages::fields::restore(page.id, module_fields, false).await?;
                 }
             } else {
                 let taken = PageTranslation::query()

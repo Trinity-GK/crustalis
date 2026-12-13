@@ -75,8 +75,9 @@ const imports = [
         'use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};',
     admin && 'use cms_kernel::models::Permission;',
     block
-        ? 'use cms_kernel::modules::{Block, Fields, Module, Setting, escape};'
+        ? 'use cms_kernel::modules::{Extensions, Module, Setting, escape};'
         : 'use cms_kernel::modules::{Module, Setting};',
+    block && 'use cms_kernel::pages::{Block, Fields, PageHooks};',
     admin && 'use cms_kernel::support::i18n::Bundle;',
 ].filter((line) => line !== false);
 
@@ -197,7 +198,16 @@ impl Module for ${Name} {
     fn enabled(&self, config: &Config) -> bool {
         config.section::<${Name}Config>().enabled
     }
-
+${
+    block
+        ? `
+    /// Registers the module's page hooks (its block, below).
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn PageHooks>(self);
+    }
+`
+        : ''
+}
     fn routes(&self, route: &mut Router, role: AppRole) {
 ${routes}
     }
@@ -224,16 +234,8 @@ ${
     //     }
     // }
 ${
-    block
+    admin
         ? `
-    fn blocks(&self) -> &'static [Block] {
-        BLOCKS
-    }
-`
-        : ''
-}${
-        admin
-            ? `
     /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
     fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
         match bundle {
@@ -242,9 +244,19 @@ ${
         }
     }
 `
-            : ''
-    }}
-`,
+        : ''
+}}
+${
+    block
+        ? `
+impl PageHooks for ${Name} {
+    fn blocks(&self) -> &'static [Block] {
+        BLOCKS
+    }
+}
+`
+        : ''
+}`,
 );
 
 if (site) {

@@ -581,7 +581,7 @@ pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>, has_code: bo
                 .strip_prefix(id)
                 .is_some_and(|rest| rest.starts_with('-') && rest.len() > 1);
         let taken = cms_kernel::support::blocks::KINDS.contains(&kind)
-            || cms_kernel::modules::block(kind).is_some()
+            || cms_kernel::pages::block(kind).is_some()
             || manifest.blocks[..index].iter().any(|other| other.kind == kind);
         if !named || taken || kind.len() > 60 || !is_name(&block.label, 60) || block.example.len() > 2000 {
             return Err(format!(

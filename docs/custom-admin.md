@@ -61,7 +61,7 @@ checks, approvals and audit entries.
 | Content types and their fields | `support::content_types::{all, find}`, `ContentType::check`; defining them `support::content_model::define` |
 | Globals | `support::globals::{values, save, define}` |
 | Site settings | `support::settings::{current, save}` |
-| Module settings and page fields | `modules::settings::{of, save}`, `modules::page_fields::{sections, accept, save, of}` |
+| Module settings and page fields | `modules::settings::{of, save}`, `pages::fields::{sections, accept, save, of}` |
 | Permissions | `Permission::all()` (the core's, modules' and defined types'), `user.can_do(permission)` |
 | Which modules are on | `modules::enabled(&config)`, `modules::all_with_settings()` |
 

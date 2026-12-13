@@ -143,6 +143,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `configure(config)` | Adds to each application's configuration as it's built, on or off: state the module keeps per application, with `config.set(…)`, read back with `laravel::config().get::<T>()`. Tests build many applications in one process, so per-application state belongs here rather than in a `static`. The plugins module keeps its copy of the installed plugins this way. |
 | `booted()` | A future run once the application has booted, while the module is on: load what the module keeps in memory, or start a task that keeps it current. Its tables may not exist before `migrate`, so log errors rather than return them. |
 | `enabled(config)` | Whether it's switched on in this configuration. Off adds no routes or channels. Default: on. |
+| `extend(extensions)` | Registers the module's hooks into other modules once, when the modules are installed: `extensions.add::<dyn PageHooks>(self)` for what it adds to pages (below). |
 | `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. A site with [its own admin](custom-admin.md) has `serves_admin()` false, so your screens are left out and the rest of the module still works. |
 | `channels(channels)` | Who may listen to its private and presence broadcast channels. |
 | `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
@@ -150,7 +151,6 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `shared_props(bundle, locale)` | Like `props`, but a future, for props that read the database or depend on the visitor's language; merged into `modules.<name>`. Asked only while the module is on, on every page, so cache what it reads. The menus module's site menus are one. |
 | `web_middleware()` | Middleware for every web request, as a `MiddlewareGroup`, run right after the site is resolved, so it wraps the account check, imported redirects, the locale, Inertia and the handler (and sees their response). Added whether the module is on or not, so the middleware checks for itself. |
 | `dashboard(user)` | A card on the admin overview: a future yielding the data (or `None`, to leave it out), shown by the module's `resources/js/admin/DashboardCard.vue` as its `data` prop. Check permissions here. |
-| `editor_panel(page, user)` | A panel in the page and entry editors: a future yielding the data (or `None`, to leave it off that page), shown by the module's `resources/js/admin/EditorPanel.vue` with `data` and `page-id` props. Check permissions here. The previews module's links are one. |
 | `personal_data(user)` | What the module keeps about a person (by id, or by email through `user.verified_email()`, never the unconfirmed address), added to their data export under the module's name; `None` when nothing. Leave out secrets. Asked of every installed module, on or off. |
 | `forget(user)` | Deletes what the module keeps about a person when their account is deleted, by them or by an admin, in the same transaction as the account (an error leaves everything as it was). Asked of every installed module, on or off. A module that stores anything about people should implement both. |
 | `showcase()` | Fills the module's tables with made-up data in [showcase mode](features/showcase.md), after the kernel's posts and people. Default: nothing. |
@@ -161,31 +161,61 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `csp(bundle)` | Origins its pages need in the content security policy (`img`, `connect`, `font`, `frame`). Only `https://host`, `https://host:port` and `https://*.domain.tld` are accepted, and only while the module is on; the core drops anything else (a bare `*` included) and logs a warning. |
 | `permissions()` | Permissions it adds to the roles editor, as `(Permission::Module("<module>.<what>"), "Label")`. Shown under the module's name in Admin → Roles; admins hold them all. Keys not named for the module are dropped with a warning. |
 | `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `cms_kernel::modules::settings::of("<module>".to_owned())`, which takes a `String`. |
-| `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
-| `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
-| `block_types()` | How the admin's visual editor offers the module's blocks: a menu name, an icon and a form (`BlockType`). A block left out is edited as its fence's text. |
-| `block_types_now()` | The same for the blocks known only while running. The plugins module lists each plugin's blocks, with a form from their example. |
-| `block_now(kind, source)` | The HTML of a block known only while running, such as a plugin's, or `None`. Core and `blocks()` kinds win. |
-| `is_block_now(kind)` | Whether `kind` is one of those blocks. Asked for every fence that isn't a core or module block, so answer from memory; by default it calls `block_now(kind, "")`. |
 | `permissions_now()` | Permissions known only while running, such as those of the plugins switched on for the current site, with their labels. A key the core or a module already uses is left out. |
 | `translations_now(locale, bundle)`, `translate_now(locale, text)` | Interface strings known only while running: all of them for a bundle's frontend, or one for the server's messages. The files' translations win. |
-| `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_kernel::modules::page_fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
-| `page_fields_now()` | Groups of page fields added while running, each `page_fields::Group { name, title, fields }` stored and read like a module's (the plugins module adds one per plugin on the site). Restoring a revision leaves the values of groups not declared at the time alone. |
-| `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
-| `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |
-| `share_image(page)` | A share image (`og:image`) the module draws for a live page with none of its own, or for the site with `None`. The first switched-on module that answers wins. The og_images module's cards are the example. |
 | `account_choices(user)`, `set_account_choice(user, key, on)` | What the module offers people about their account, such as a newsletter (`AccountChoice`: a key, an English label and whether it's on). The sign-up form shows each as an unticked box (`user` is `None` there), and **Settings → Profile** as a switch; the kernel calls `set_account_choice` with the answer. A choice that fails at sign-up doesn't stop the account. The newsletter's `members.rs` is the example. |
 | `restyle_mail(mail)` | Its own version of one of the kernel's account emails (`CoreMail`: the key, such as `core.reset-password`, the site, the language and the translated wording), as a subject, HTML and plain text, or `None` to leave it. The kernel's `cms` mailer asks the switched-on modules before it sends one; the first answer wins, and an error sends the built-in email. The email module's `account_mail.rs` is the example. |
 | `image_providers()` | Image services that resize media-library images, chosen by name with `IMAGE_PROVIDER`. Each implements `ImageProvider`: `name`, `check` (why its settings can't work), `url(&Resize)` (crop, focal point and source come with it) and `origin` (for the CSP). The image_providers module's are the examples. |
 | `tools()` | Tools an AI assistant may call through the mcp module, as the person who connected it. Names start with the module's name; they're offered only while the module is on. See [AI tools](module-api.md#ai-tools). |
 | `notices()` | The kinds of notice the module sends with `notices::send` (keys like `comments.new`), listed in each person's notification settings. See [Notifications](notifications.md). |
 | `notice_choice(user, kind, channel)` | A person's own choice of whether to get notices of `kind` by `channel`, from the module that stores choices (notifications); `None` leaves the kind's default. Asked only while the module is on. |
-| `content_types()` | Content types the module adds, stored like pages, with an admin list and editor at `/admin/content/{key}` and served under their prefix. See [Content types](content-types.md#a-modules-own-type). |
 | `site_scoped()` | Route parameters naming rows of the module's per-site tables (`Scoped::Site(param, table)` or `Scoped::Page(param, table)`). A request naming another site's row gets `404` before any handler runs. |
 | `mail_templates()` | The email templates the module offers on the current site (`template_mail::Template`: key, name, whether it's marketing), for code that sends by key, such as plugins. |
 | `mail_audiences()` | Audiences of people on the current site who agreed to marketing email (`template_mail::Audience`: key, label, size). The newsletter's are `newsletter`, `newsletter:<locale>` and `newsletter:audience:<id>`. |
 | `send_template(mail)` | Sends a template email the module can send and says how many emails it queued, or `None` to leave it to the next module. The email module answers for addresses, the newsletter for audiences. |
 | `checks(config)` | Problems in the module's configuration, as `Check::warning` or `Check::error`: logged at startup, listed by `laravel doctor` (an error fails it) and on Admin → System. Only asked while the module is on. See [Checks](#checks). |
+
+### Page hooks
+
+What a module adds to pages is a second trait, `cms_kernel::pages::PageHooks`, which the module implements and registers in `extend`:
+
+```rust
+use cms_kernel::modules::{Extensions, Module};
+use cms_kernel::pages::{Block, PageHooks};
+
+impl Module for Reviews {
+    // name, enabled, routes, …
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn PageHooks>(self);
+    }
+}
+
+impl PageHooks for Reviews {
+    fn blocks(&self) -> &'static [Block] {
+        BLOCKS
+    }
+}
+```
+
+Every method has a default. Pages are still part of the kernel; in 2.0 they become a module, and `PageHooks` moves with them ([the plan](plans/everything-a-module.md)).
+
+| Method | What pages do with it |
+| --- | --- |
+| `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
+| `content_types()` | Content types the module adds, stored like pages, with an admin list and editor at `/admin/content/{key}` and served under their prefix. See [Content types](content-types.md#a-modules-own-type). |
+| `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_kernel::pages::fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
+| `page_fields_now()` | Groups of page fields added while running, each `page_fields::Group { name, title, fields }` stored and read like a module's (the plugins module adds one per plugin on the site). Restoring a revision leaves the values of groups not declared at the time alone. |
+| `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
+| `block_types()` | How the admin's visual editor offers the module's blocks: a menu name, an icon and a form (`BlockType`). A block left out is edited as its fence's text. |
+| `block_types_now()` | The same for the blocks known only while running. The plugins module lists each plugin's blocks, with a form from their example. |
+| `block_now(kind, source)` | The HTML of a block known only while running, such as a plugin's, or `None`. Core and `blocks()` kinds win. |
+| `is_block_now(kind)` | Whether `kind` is one of those blocks. Asked for every fence that isn't a core or module block, so answer from memory; by default it calls `block_now(kind, "")`. |
+| `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |
+| `editor_panel(page, user)` | A panel in the page and entry editors: a future yielding the data (or `None`, to leave it off that page), shown by the module's `resources/js/admin/EditorPanel.vue` with `data` and `page-id` props. Check permissions here. The previews module's links are one. |
+| `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
+| `share_image(page)` | A share image (`og:image`) the module draws for a live page with none of its own, or for the site with `None`. The first switched-on module that answers wins. The og_images module's cards are the example. |
+| `describe_page(page, trail)` | Adds to the head of the home page (`page` is `None`) or a live page, through `laravel::head`; never asked for drafts staff preview. The seo module's structured data is the example. |
 
 ### Permissions
 
@@ -234,6 +264,8 @@ Staff with `system.manage` see every installed module on Admin → Modules: its 
 
 ### Blocks
 
+Blocks, page fields, page sections and content checks are [page hooks](#page-hooks): they go in the module's `impl PageHooks`.
+
 ```rust
 const BLOCKS: &[Block] = &[Block {
     kind: "reviews",
@@ -268,7 +300,7 @@ const PAGE_FIELDS: &[Setting] = &[
 ];
 
 // In a handler:
-let fields = cms_kernel::modules::page_fields::of(page.id, "reviews").await?;
+let fields = cms_kernel::pages::fields::of(page.id, "reviews").await?;
 let featured = fields.toggle("featured");
 ```
 

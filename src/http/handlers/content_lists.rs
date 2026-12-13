@@ -1,4 +1,4 @@
-//! The site's addresses for the content types modules add (`Module::content_types`) and the ones
+//! The site's addresses for the content types modules add (`PageHooks::content_types`) and the ones
 //! the site defines in the admin (`content_model`): `/{prefix}` lists the newest items,
 //! `/{prefix}/{slug}` and `/{locale}/{prefix}/{slug}` show one. Which type is found by the
 //! address's prefix. The core's posts have their own (`posts.rs`).

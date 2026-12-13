@@ -55,7 +55,7 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
 }
 
 fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
-    if !modules.iter().any(|module| module.serves_home()) {
+    if !crate::pages::home_served(modules) {
         route.get("/", home::show);
     }
     route.get("/pages/{*path}", pages::show);
@@ -63,16 +63,14 @@ fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
     route.get("/blog", posts::index);
     route.get("/blog/{*path}", posts::show);
     route.get("/{locale}/blog/{*path}", posts::translated);
-    // The modules' content types (`Module::content_types`).
-    for module in modules {
-        for kind in module.content_types() {
-            route.get(&format!("/{}", kind.prefix), content_lists::index);
-            route.get(&format!("/{}/{{*path}}", kind.prefix), content_lists::show);
-            route.get(
-                &format!("/{{locale}}/{}/{{*path}}", kind.prefix),
-                content_lists::translated,
-            );
-        }
+    // The modules' content types (`PageHooks::content_types`).
+    for kind in crate::pages::content_types(modules) {
+        route.get(&format!("/{}", kind.prefix), content_lists::index);
+        route.get(&format!("/{}/{{*path}}", kind.prefix), content_lists::show);
+        route.get(
+            &format!("/{{locale}}/{}/{{*path}}", kind.prefix),
+            content_lists::translated,
+        );
     }
     route.get("/tags/{slug}", tags::show);
 

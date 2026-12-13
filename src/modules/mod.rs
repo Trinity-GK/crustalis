@@ -5,13 +5,15 @@
 //! (`app/`) installs the modules it lists with [`install`]. Each hands the kernel a [`Module`], and
 //! the kernel asks every installed module for its routes, broadcast channels, web middleware, shared
 //! props, overview cards, the origins its pages need in the content security policy and where
-//! violations are reported, its version of the account emails, the permissions it adds to the roles editor and the settings staff edit
-//! under Admin → Settings, the blocks it adds to page bodies, the fields it adds to pages and the
-//! sections it shows under them. Anything else (events, commands, schedules, config sections,
-//! ts-rs types) is discovered like the kernel's own. The frontend half (pages, admin navigation, translations) is
-//! wired up by resources/js/vite/modules.ts from the same list.
+//! violations are reported, its version of the account emails, the permissions it adds to the roles
+//! editor and the settings staff edit under Admin → Settings. What a module adds to pages (blocks,
+//! page fields, sections, checks, content types) goes through [`PageHooks`](crate::pages::PageHooks),
+//! which it registers in [`Module::extend`] (see [`Extensions`]). Anything else (events, commands,
+//! schedules, config sections, ts-rs types) is discovered like the kernel's own. The frontend half
+//! (pages, admin navigation, translations) is wired up by resources/js/vite/modules.ts from the
+//! same list.
 
-pub mod page_fields;
+mod extensions;
 pub mod settings;
 
 use std::sync::OnceLock;
@@ -23,12 +25,11 @@ use laravel::prelude::*;
 use serde_json::{Map, Value};
 
 use crate::config::cms::AppRole;
-use crate::http::handlers::pages::Crumb;
-use crate::models::{LocalizedPage, Permission, User};
+use crate::models::{Permission, User};
 use crate::support::i18n::Bundle;
 
-pub use crate::support::blocks::{Block, BlockInput, BlockType, Fields, escape};
-pub use crate::support::content_checks::{Content, Problem};
+pub use crate::support::blocks::escape;
+pub use extensions::{Extensions, hooks};
 pub use settings::Setting;
 
 /// The modules compiled into the site, handed over by the app crate before the application starts
@@ -62,6 +63,7 @@ pub fn install(registry: Registry) {
         );
     }
     let _ = REGISTRY.set(registry);
+    extensions::register(installed());
 }
 
 fn registry() -> &'static Registry {
@@ -87,6 +89,11 @@ pub trait Module: Sync {
     /// `laravel::config().get::<T>()`. Tests build many applications in one process, so state
     /// kept here stays apart where a `static` would be shared.
     fn configure(&self, _config: &mut Config) {}
+
+    /// Registers the module's hooks into other modules, such as its blocks and page fields:
+    /// `extensions.add::<dyn PageHooks>(self)` for [`PageHooks`](crate::pages::PageHooks). Asked
+    /// once, when the modules are installed; see [`Extensions`].
+    fn extend(&'static self, _extensions: &mut Extensions) {}
 
     /// Runs once the application has booted, while the module is on: load what it keeps in
     /// memory, or start a task that keeps it current (`laravel::task::spawn`). Before `migrate`
@@ -138,13 +145,6 @@ pub trait Module: Sync {
         None
     }
 
-    /// The data for the module's panel in the page and entry editors, which its
-    /// `resources/js/admin/EditorPanel.vue` gets as its `data` prop, with the page's id as
-    /// `page-id`. `None` leaves it off that page. Check permissions here.
-    fn editor_panel<'a>(&'a self, _page: &'a crate::models::Page, _user: &'a User) -> SectionFuture<'a> {
-        Box::pin(async { Ok(None) })
-    }
-
     /// What the module keeps about `user` (by their id or email address), added to their data
     /// export (Settings → Your data) under the module's name. `None` when it keeps nothing. Never
     /// include secrets such as tokens. Asked of every installed module, switched on or not, since
@@ -178,19 +178,6 @@ pub trait Module: Sync {
     /// app in a session that signed in with it (`User::owes_two_factor`). Asked of switched-on modules.
     fn key_sign_in<'a>(&'a self, _user: &'a User) -> FlagFuture<'a> {
         Box::pin(async { Ok(false) })
-    }
-
-    /// A share image (`og:image`) the module draws, as a path or URL: for `page`, a live page with
-    /// no image of its own, or for the site with `None`. The first switched-on module that answers
-    /// wins; with none, pages without their own image have none.
-    fn share_image(&self, _page: Option<&LocalizedPage>) -> Option<String> {
-        None
-    }
-
-    /// Adds to the head of the home page (`page` is `None`) or of a live page, whose `trail` is the
-    /// pages above it: structured data for search results, say. Not asked for drafts staff preview.
-    fn describe_page<'a>(&'a self, _page: Option<&'a LocalizedPage>, _trail: &'a [Crumb]) -> Task<'a> {
-        Box::pin(async { Ok(()) })
     }
 
     /// The path browsers should report policy violations to (`report-uri`, and `report-to` through
@@ -257,70 +244,9 @@ pub trait Module: Sync {
         &[]
     }
 
-    /// Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Each kind is
-    /// lowercase letters, digits, `_` and `-`, and may not reuse a core or another module's kind.
-    /// The HTML goes through the page sanitizer; see [`Block`].
-    fn blocks(&self) -> &'static [Block] {
-        &[]
-    }
-
-    /// The HTML of a block known only while the application runs, such as a plugin's, for a fence
-    /// named `kind`; `None` when the module has no such block. Core and [`blocks`](Self::blocks)
-    /// kinds win. The HTML goes through the page sanitizer.
-    fn block_now(&self, _kind: &str, _source: &str) -> Option<String> {
-        None
-    }
-
-    /// How the admin's visual editor offers the module's [`blocks`](Self::blocks): a menu name, an
-    /// icon and a form per block. A block left out is still offered, edited as its fence's text.
-    fn block_types(&self) -> Vec<BlockType> {
-        Vec::new()
-    }
-
-    /// Like [`block_types`](Self::block_types), for the [`block_now`](Self::block_now) blocks known
-    /// only while running.
-    fn block_types_now(&self) -> Vec<BlockType> {
-        Vec::new()
-    }
-
-    /// Whether `kind` is one of the module's [`block_now`](Self::block_now) blocks. Asked for every
-    /// fence that isn't a core or module block, so answer from memory; by default it renders the
-    /// block with no lines to find out.
-    fn is_block_now(&self, kind: &str) -> bool {
-        self.block_now(kind, "").is_some()
-    }
-
-    /// Extra fields on every page, edited in a section of the page form under the module's name
-    /// and read with [`page_fields::of`]. The same kinds and keys as [`Module::settings`].
-    fn page_fields(&self) -> &'static [Setting] {
-        &[]
-    }
-
-    /// Groups of page fields added while the application runs, such as each plugin's: a name that
-    /// is stored and read like a module's (it mustn't be one), the form section's title, and the
-    /// fields. Asked whenever the page form, a save or the site needs them.
-    fn page_fields_now(&self) -> Vec<page_fields::Group> {
-        Vec::new()
-    }
-
-    /// The data for the module's section under `page` on the site, which the module's
-    /// `resources/js/site/PageSection.vue` gets as its `data` prop (comments, for example). `None`
-    /// leaves it off that page. Asked on every view of a live page and never cached; the section
-    /// reads who's signed in from the shared props.
-    fn page_section<'a>(&'a self, _page: &'a crate::models::Page) -> SectionFuture<'a> {
-        Box::pin(async { Ok(None) })
-    }
-
     /// Configuration problems, reported like the core's own: logged at startup, listed by `doctor`
     /// and on Admin → System. An error makes `doctor` fail. Only asked while the module is on.
     fn checks(&self, _config: &Config) -> Vec<Check> {
-        Vec::new()
-    }
-
-    /// Problems in a page or entry before it's published, listed in the editor's Checks panel with
-    /// the core's (see `support::content_checks`). `content.html` is the body as the site renders
-    /// it; put the module's message and hint in its `lang/<locale>/server.json`.
-    fn content_checks(&self, _content: &Content) -> Vec<Problem> {
         Vec::new()
     }
 
@@ -337,14 +263,6 @@ pub trait Module: Sync {
         &[]
     }
 
-    /// Content types the module adds (docs/content-types.md). Each is stored as pages are, gets an
-    /// admin list and editor at `/admin/content/{key}` and a sidebar entry for people who may view
-    /// it, and is served on the site at `/{prefix}`, `/{prefix}/{slug}` and
-    /// `/{locale}/{prefix}/{slug}`.
-    fn content_types(&self) -> &'static [crate::support::content_types::ContentType] {
-        &[]
-    }
-
     /// `user`'s own choice of whether to get notices of `kind` by `channel`, for the module that
     /// stores people's choices (the notifications module). `None` when it has none, and the kind's
     /// default applies. Only asked while the module is on.
@@ -355,12 +273,6 @@ pub trait Module: Sync {
         _channel: crate::notices::Channel,
     ) -> ChoiceFuture<'a> {
         Box::pin(async { Ok(None) })
-    }
-
-    /// Whether the module serves the site's home page. The core then leaves `/` out, and the module
-    /// adds it in [`Module::routes`] where `role.serves_site()`. Only one enabled module should.
-    fn serves_home(&self) -> bool {
-        false
     }
 
     /// Route parameters naming rows of this module's per-site tables. A request on one site naming
@@ -447,7 +359,7 @@ pub type Task<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<()>> +
 /// What [`Module::notice_choice`] returns.
 pub type ChoiceFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<bool>>> + Send + 'a>>;
 
-/// What [`Module::page_section`] and other data hooks return: `Box::pin(async move { … })`.
+/// What [`PageHooks::page_section`] and other data hooks return: `Box::pin(async move { … })`.
 pub type SectionFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<Value>>> + Send + 'a>>;
 
 /// A problem a module finds in its configuration, such as `Check::error("REVIEWS_API_KEY is empty")`.
@@ -499,15 +411,6 @@ impl std::fmt::Display for ModuleCheck {
     }
 }
 
-/// What the enabled modules' [`Module::content_checks`] find in a page or entry.
-pub fn content_problems(content: &Content, config: &Config) -> Vec<Problem> {
-    installed()
-        .iter()
-        .filter(|module| module.enabled(config))
-        .flat_map(|module| module.content_checks(content))
-        .collect()
-}
-
 /// Every installed module's checks; a switched-off module gets one note instead.
 pub fn checks(config: &Config) -> Vec<ModuleCheck> {
     checks_of(installed(), config)
@@ -531,73 +434,6 @@ fn checks_of(modules: &[&dyn Module], config: &Config) -> Vec<ModuleCheck> {
         }));
     }
     found
-}
-
-/// The module block whose fence is named `kind`, if an installed module adds one.
-pub fn block(kind: &str) -> Option<&'static Block> {
-    declared_blocks()
-        .iter()
-        .find(|(_, block)| block.kind == kind)
-        .map(|(_, block)| block)
-}
-
-/// The classes module blocks may keep, per element, for the sanitizer.
-pub fn block_classes() -> &'static [(&'static str, Vec<&'static str>)] {
-    static CLASSES: OnceLock<Vec<(&'static str, Vec<&'static str>)>> = OnceLock::new();
-    CLASSES.get_or_init(|| {
-        let mut classes: Vec<(&'static str, Vec<&'static str>)> = Vec::new();
-        for (module, block) in declared_blocks() {
-            for &(element, names) in block.classes {
-                let prefix = format!("{module}-");
-                let names = names.iter().copied().filter(|name| {
-                    let valid = name.starts_with(&prefix);
-                    if !valid {
-                        tracing::warn!(
-                            module,
-                            class = name,
-                            "a module block class must start with `<module>-`; ignored"
-                        );
-                    }
-                    valid
-                });
-                match classes.iter_mut().find(|(name, _)| *name == element) {
-                    Some((_, list)) => list.extend(names),
-                    None => classes.push((element, names.collect())),
-                }
-            }
-        }
-        classes
-    })
-}
-
-fn declared_blocks() -> &'static [(&'static str, Block)] {
-    static BLOCKS: OnceLock<Vec<(&'static str, Block)>> = OnceLock::new();
-    BLOCKS.get_or_init(|| collect_blocks(installed()))
-}
-
-fn collect_blocks(modules: &[&dyn Module]) -> Vec<(&'static str, Block)> {
-    let mut declared: Vec<(&'static str, Block)> = Vec::new();
-    for module in modules {
-        for block in module.blocks() {
-            let valid = !block.kind.is_empty()
-                && block
-                    .kind
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
-                && !crate::support::blocks::KINDS.contains(&block.kind)
-                && !declared.iter().any(|(_, other)| other.kind == block.kind);
-            if valid {
-                declared.push((module.name(), *block));
-            } else {
-                tracing::warn!(
-                    module = module.name(),
-                    kind = block.kind,
-                    "a module block needs a lowercase kind no other block uses; ignored"
-                );
-            }
-        }
-    }
-    declared
 }
 
 /// A permission an installed module adds.
@@ -642,7 +478,7 @@ pub fn permissions_now() -> Vec<ModulePermission> {
 }
 
 /// The switched-on modules, or none outside an application (Markdown rendered in a unit test).
-fn running() -> Vec<&'static dyn Module> {
+pub fn running() -> Vec<&'static dyn Module> {
     match laravel::context::Context::current() {
         Some(_) => enabled(&laravel::config()),
         None => Vec::new(),
@@ -654,29 +490,6 @@ pub fn permission_now(key: &str) -> Option<ModulePermission> {
     permissions_now()
         .into_iter()
         .find(|declared| declared.permission.key() == key)
-}
-
-/// The HTML of a block a switched-on module knows while running (`Module::block_now`).
-pub fn block_now(kind: &str, source: &str) -> Option<String> {
-    running().into_iter().find_map(|module| module.block_now(kind, source))
-}
-
-/// The kinds of every installed module's [`Module::blocks`].
-pub fn block_kinds() -> impl Iterator<Item = &'static str> {
-    declared_blocks().iter().map(|(_, block)| block.kind)
-}
-
-/// The blocks switched-on modules describe while running (`Module::block_types_now`).
-pub fn block_types_now() -> Vec<BlockType> {
-    running()
-        .into_iter()
-        .flat_map(|module| module.block_types_now())
-        .collect()
-}
-
-/// Whether a switched-on module has a block named `kind` while running (`Module::is_block_now`).
-pub fn is_block_now(kind: &str) -> bool {
-    running().into_iter().any(|module| module.is_block_now(kind))
 }
 
 /// A string a switched-on module translates while running (`Module::translate_now`).
@@ -818,17 +631,6 @@ pub async fn dashboard_cards(user: &User) -> laravel::Result<Map<String, Value>>
     Ok(cards)
 }
 
-/// Every switched-on module's editor panel for `page`, by module name.
-pub async fn editor_panels(page: &crate::models::Page, user: &User) -> laravel::Result<Map<String, Value>> {
-    let mut panels = Map::new();
-    for module in enabled(&laravel::config()) {
-        if let Some(data) = module.editor_panel(page, user).await? {
-            panels.insert(module.name().to_owned(), data);
-        }
-    }
-    Ok(panels)
-}
-
 /// What every installed module keeps about `user`, by module name, for their data export.
 pub async fn personal_data(user: &User) -> laravel::Result<Map<String, Value>> {
     let mut data = Map::new();
@@ -838,21 +640,6 @@ pub async fn personal_data(user: &User) -> laravel::Result<Map<String, Value>> {
         }
     }
     Ok(data)
-}
-
-/// Has every switched-on module add to the head of the home page or a live page (`Module::describe_page`).
-pub async fn describe_page(page: Option<&LocalizedPage>, trail: &[Crumb]) -> laravel::Result<()> {
-    for module in running() {
-        module.describe_page(page, trail).await?;
-    }
-    Ok(())
-}
-
-/// The share image a switched-on module draws for `page`, or for the site with `None`.
-pub fn share_image(page: Option<&LocalizedPage>) -> Option<String> {
-    enabled(&laravel::config())
-        .into_iter()
-        .find_map(|module| module.share_image(page))
 }
 
 /// The switched-on modules' account choices for `user` (`None` on the sign-up form), keyed
@@ -931,18 +718,6 @@ pub fn enabled(config: &Config) -> Vec<&'static dyn Module> {
         .copied()
         .filter(|module| module.enabled(config))
         .collect()
-}
-
-/// The switched-on modules' sections under `page`, keyed by module name.
-pub async fn page_sections(page: &crate::models::Page) -> laravel::Result<Map<String, Value>> {
-    let config = laravel::config();
-    let mut sections = Map::new();
-    for module in enabled(&config) {
-        if let Some(data) = module.page_section(page).await? {
-            sections.insert(module.name().to_owned(), data);
-        }
-    }
-    Ok(sections)
 }
 
 pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn Module]) {
@@ -1159,50 +934,6 @@ mod tests {
                 (Permission::PagesDelete, "A core permission"),
             ]
         }
-    }
-
-    struct Blocks;
-
-    impl Module for Blocks {
-        fn name(&self) -> &'static str {
-            "blocks"
-        }
-
-        fn blocks(&self) -> &'static [Block] {
-            fn render(_: &str) -> String {
-                String::new()
-            }
-            &[
-                Block {
-                    kind: "quote",
-                    render,
-                    classes: &[],
-                },
-                Block {
-                    kind: "quote",
-                    render,
-                    classes: &[],
-                },
-                Block {
-                    kind: "hero",
-                    render,
-                    classes: &[],
-                },
-                Block {
-                    kind: "Bad kind",
-                    render,
-                    classes: &[],
-                },
-            ]
-        }
-    }
-
-    #[test]
-    fn module_4_block_kinds_are_unique_and_never_the_cores() {
-        let declared = collect_blocks(&[&Blocks]);
-
-        assert_eq!(declared.len(), 1);
-        assert_eq!(declared[0].1.kind, "quote");
     }
 
     #[test]

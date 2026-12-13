@@ -95,7 +95,7 @@ let kind = content_types::of(&posts[0]); // &POST
    ]);
    ```
 
-2. Return it from `Module::content_types`, and list its five permissions with labels in `Module::permissions` so the roles editor offers them:
+2. Return it from `PageHooks::content_types` (the module registers its [page hooks](../modules.md#page-hooks) in `extend`), and list its five permissions with labels in `Module::permissions` so the roles editor offers them:
 
    ```rust
    fn content_types(&self) -> &'static [ContentType] {
@@ -122,13 +122,13 @@ const PAGE_FIELDS: &[Setting] = &[
     Setting::choice("tone", "Tone", &[("calm", "Calm"), ("bold", "Bold")]),
 ];
 
-// In the module's `impl Module`:
+// In the module's `impl PageHooks`:
 fn page_fields(&self) -> &'static [Setting] {
     PAGE_FIELDS
 }
 
 // Reading them, in a handler or a hook:
-let fields = cms_kernel::modules::page_fields::of(page.id, "examples").await?;
+let fields = cms_kernel::pages::fields::of(page.id, "examples").await?;
 let featured = fields.toggle("featured");
 ```
 

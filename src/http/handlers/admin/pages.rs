@@ -8,7 +8,7 @@ use crate::http::precognition::Form;
 use crate::models::{
     Page as CmsPage, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, User,
 };
-use crate::modules::page_fields;
+use crate::pages::fields as page_fields;
 use crate::support::content_checks::{self, Draft};
 use crate::support::editing::{self, Changes, Saved};
 use crate::support::{content_types, seo, settings};
@@ -244,7 +244,7 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
             "fieldSections" => page_fields::sections(),
             "fieldValues" => page_fields::json(page.id).await?,
             "seoImage" => seo::share_image_thumb(page.seo_image_id).await?,
-            "panels" => crate::modules::editor_panels(&page, &user).await?,
+            "panels" => crate::pages::editor_panels(&page, &user).await?,
             "checks" => content_checks::run(saved_draft(&page)).await?,
             "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
             page,

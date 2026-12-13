@@ -56,7 +56,8 @@ let html = markdown::to_safe_html("Hello **world**\n\n<script>alert(1)</script>"
 A module adds a block with `blocks()`. This one, from the examples module, renders a ```` ```testimonial ```` fence:
 
 ```rust
-use cms_kernel::modules::{Block, Fields, escape};
+use cms_kernel::modules::escape;
+use cms_kernel::pages::{Block, Fields};
 
 const BLOCKS: &[Block] = &[Block {
     kind: "testimonial",
@@ -78,10 +79,10 @@ fn testimonial(source: &str) -> String {
 }
 ```
 
-Return `BLOCKS` from the module's `fn blocks(&self) -> &'static [Block]`. Give the visual editor a form for it with `block_types()`; a block without one is edited as its fence's text:
+Return `BLOCKS` from `fn blocks(&self) -> &'static [Block]` in the module's [page hooks](../modules.md#page-hooks) (`impl PageHooks`, registered in `extend`). Give the visual editor a form for it with `block_types()`; a block without one is edited as its fence's text:
 
 ```rust
-use cms_kernel::modules::{BlockInput, BlockType};
+use cms_kernel::pages::{BlockInput, BlockType};
 
 fn block_types(&self) -> Vec<BlockType> {
     vec![

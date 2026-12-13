@@ -8,7 +8,7 @@ use laravel::db::Builder;
 pub async fn show() -> laravel::Result<Page> {
     let locale = i18n::current();
     seo::describe("", None).await?;
-    crate::modules::describe_page(None, &[]).await?;
+    crate::pages::describe_page(None, &[]).await?;
 
     let pages = content_cache::remember(&format!("home-pages:{locale}"), async || {
         laravel::Result::Ok(serde_json::to_value(latest(None, &locale, 20).await?)?)
