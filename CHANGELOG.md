@@ -35,6 +35,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
   - Templates: switching language asks only when something was edited, and stays put on "no" (it asked every time before); **Send a test to me** is off while there are unsaved changes.
   - Admin toasts show once: every saved/sent message appeared twice.
   - Plugins: plain on/off wording, links to a plugin's own screens, **Switch on** after the review of what it adds, a pointer to its settings once it's on, a confirmation dialog for **Remove**, and the settings page says when it's still off.
+- An admin sidebar entry that another module files screens under (Messages, with Forms under it) keeps its icon on its own submenu item.
 - **Upgrade notes:** a test that opens one of those screens now needs a confirmed password in its session (`.with_session(sudo())`), and one that creates a page, entry or user is sent to its editor (`/admin/pages/<id>/edit`), not the list. A new shared prop `notice` carries a message to act on; `require_staff_two_factor` sends its message there instead of `status`. The redirects list's `redirects` prop is now paginated (`redirects.data`), and a media upload sent with `batch: true` doesn't flash its own toast. Shared props gain `auth.role_name`; the roles list gets `permissions` and the audit log `kinds` and `filters.actorName`. The sending log takes `?address=` and its rows gain `templateId`; plugin settings pages get `plugin.enabled`.
 
 ## [1.9.0] - 2026-12-13
