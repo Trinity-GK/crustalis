@@ -11,7 +11,7 @@ const nav: ModuleNav = ({ t, props }) =>
                   icon: 'i-lucide-corner-up-right',
                   to: '/admin/redirects',
                   children: [
-                      { label: t('Redirects'), to: '/admin/redirects' },
+                      { label: t('Rules'), to: '/admin/redirects' },
                       { label: t('404 log'), to: '/admin/not-found' },
                   ],
               },

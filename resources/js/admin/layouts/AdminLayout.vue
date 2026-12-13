@@ -41,7 +41,10 @@ const items = computed<NavigationMenuItem[][]>(() => {
     const modules = moduleEntries(moduleNav, { t, props: page.props });
     const main: ModuleNavEntry[] = [
         ...entry(t('Overview'), 'i-lucide-layout-dashboard', '/admin'),
-        ...entry(t('Pages'), 'i-lucide-file-text', '/admin/pages', can.value.managePages),
+        ...entry(t('Pages'), 'i-lucide-file-text', '/admin/pages', can.value.managePages).map((pages) => ({
+            ...pages,
+            ownLabel: t('All pages'),
+        })),
         ...entry(t('Posts'), 'i-lucide-newspaper', '/admin/content/post', can.value.managePosts),
         // Content types modules add, those this person may view (Module::content_types).
         ...page.props.auth.content_types.map((kind) => ({

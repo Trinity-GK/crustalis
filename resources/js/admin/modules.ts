@@ -17,9 +17,14 @@ export interface ModuleNavEntry extends ModuleNavLink {
     icon: string;
     /**
      * Screens shown as a submenu under this entry, which then only opens and closes it: list the
-     * entry's own screen here too, usually first.
+     * entry's own screen here too, usually first, by a name other than the entry's.
      */
     children?: ModuleNavLink[];
+    /**
+     * What its own screen is called in the submenu it gets when other entries are filed `under` it
+     * (Pages → All pages), so the submenu doesn't open with the entry's name again. Defaults to `label`.
+     */
+    ownLabel?: string;
     /**
      * Shown in a submenu instead of as a main entry: a core group's, or the entry at that address
      * (a core screen such as `/admin/pages`, or another module's), which then gets a submenu. If
@@ -88,7 +93,7 @@ export function fileUnder(main: ModuleNavEntry[], under: Map<string, ModuleNavEn
     const filed = main.map((entry) => {
         const extra = under.get(entry.to);
         if (!extra) return entry;
-        const own = entry.children ?? [{ label: entry.label, icon: entry.icon, to: entry.to }];
+        const own = entry.children ?? [{ label: entry.ownLabel ?? entry.label, icon: entry.icon, to: entry.to }];
         return { ...entry, children: [...own, ...extra] };
     });
     const targets = new Set(main.map((entry) => entry.to));

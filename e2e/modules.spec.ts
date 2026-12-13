@@ -171,7 +171,7 @@ test('modules with several screens get one sidebar entry with a submenu', async 
 
     // Open on the page shown: the redirects module's two screens sit under one entry.
     await expect(sidebar.getByRole('link', { name: '404 log', exact: true })).toBeVisible();
-    await sidebar.getByRole('link', { name: 'Redirects', exact: true }).click();
+    await sidebar.getByRole('link', { name: 'Rules', exact: true }).click();
     await expect(page).toHaveURL(`${ADMIN_URL}/admin/redirects`);
 
     // Modules can also file an entry under the core's groups, such as System.
@@ -184,7 +184,7 @@ test('modules with several screens get one sidebar entry with a submenu', async 
     await sidebar.getByRole('link', { name: 'Forms', exact: true }).click();
     await expect(page).toHaveURL(`${ADMIN_URL}/admin/forms`);
     await sidebar.getByRole('button', { name: 'Pages' }).click();
-    await sidebar.getByRole('link', { name: 'Pages', exact: true }).click();
+    await sidebar.getByRole('link', { name: 'All pages', exact: true }).click();
     await expect(page).toHaveURL(`${ADMIN_URL}/admin/pages`);
     await expect(sidebar.getByRole('link', { name: 'Broken links', exact: true })).toBeVisible();
 });

@@ -5,7 +5,7 @@ import type { ModuleNav } from '@/admin/modules';
 const nav: ModuleNav = ({ t, props }) =>
     (props.modules.contact as { enabled?: boolean } | undefined)?.enabled &&
     props.auth.permissions.includes('contact.read')
-        ? [{ label: t('Messages'), icon: 'i-lucide-inbox', to: '/admin/messages' }]
+        ? [{ label: t('Messages'), ownLabel: t('Inbox'), icon: 'i-lucide-inbox', to: '/admin/messages' }]
         : [];
 
 export default nav;

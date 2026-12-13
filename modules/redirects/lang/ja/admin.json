@@ -17,5 +17,6 @@
     "Save redirect": "リダイレクトを保存",
     "Temporary (302)": "一時的 (302)",
     "To": "転送先",
-    "Visitors to that address will get a 404 again.": "そのアドレスへの訪問者には再び 404 が表示されます。"
+    "Visitors to that address will get a 404 again.": "そのアドレスへの訪問者には再び 404 が表示されます。",
+    "Rules": "ルール"
 }
