@@ -486,6 +486,16 @@ These come from the `events` module; without it (or with `EVENTS_ENABLED=false`)
 - **EVENTS-8** Only staff with `events.manage` see and cancel sign-ups; each cancel is audited, and the list exports with its filters (test `events_7`).
 - **EVENTS-9** A start must be a real date and time and the time zone one offered; times are kept to the minute (test `events_8`).
 
+## Maps
+
+These come from the `maps` module; without it (or with `MAPS_ENABLED=false`) the map block isn't drawn, `/maps/places.json` and address search are 404 and no tile host is allowed. Location fields are the pages module's and keep working.
+
+- **MAPS-1** A place needs both coordinates in range; they're rounded to six decimals, and the name (200) and address (300) are trimmed. A type's places reach its pages, `/maps/places.json?type=` (live items only, linked) and the `map` block, which lists its places as escaped text (test `maps_1` and the field's unit test).
+- **MAPS-2** Address search is for staff, on the server only: Nominatim at most once a second for the whole site, with a User-Agent naming the site and not a person, and the same search answered from the cache for 30 days (test `maps_2`).
+- **MAPS-3** Staff can choose Photon or Google, or switch search off, when no request is made (test `maps_3`).
+- **MAPS-4** The content security policy allows a tile host only when it's chosen: OpenFreeMap by default, none for a map file on the site, and only `https://` hosts for another style (test `maps_4` and the tiles' unit tests).
+- **MAPS-5** Switched off, maps serve nothing and allow no host (test `maps_5`).
+
 ## AI writing assistant
 
 These come from the `ai` module; without it (or with `AI_ENABLED=false`, or with no provider set up) the editor shows no assistant.

@@ -1,0 +1,18 @@
+{
+    "name": "maps",
+    "description": "Places on a map: a location field picked on a map, map blocks and lists of places, with tiles that need no key or can be self-hosted, and address search from the server.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "bundles": ["site", "admin"],
+    "env": {
+        "MAPS_ENABLED": {
+            "default": "true",
+            "description": "Serve maps: the map block, places for it and address search in the editor."
+        }
+    },
+    "tables": [],
+    "guide": {
+        "title": "Maps",
+        "path": "features/maps.md"
+    }
+}

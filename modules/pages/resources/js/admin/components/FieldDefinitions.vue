@@ -36,6 +36,7 @@ const KIND_LABELS: Record<string, string> = {
     reference: 'Other items',
     link: 'Link',
     colour: 'Colour',
+    location: 'Place on a map',
     group: 'Repeating group',
 };
 

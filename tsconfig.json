@@ -98,6 +98,8 @@
         "modules/exports/resources/js/**/*.vue",
         "modules/events/resources/js/**/*.ts",
         "modules/events/resources/js/**/*.vue",
+        "modules/maps/resources/js/**/*.ts",
+        "modules/maps/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

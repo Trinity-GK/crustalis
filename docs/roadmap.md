@@ -236,7 +236,7 @@ Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we d
 3. feature flags with A/B tests: done, [Feature flags](features/feature-flags.md)
 4. exports to CSV and Excel: done, [Exports](features/exports.md) (pages, entries and the queue to follow)
 5. events with calendar feeds: done, [Events](features/events.md) (map locations with `maps`)
-6. maps
+6. maps: done, [Maps](features/maps.md) (Google Maps and Mapbox styles to follow)
 7. phone, money, address and opening-hours fields
 8. browser push
 9. countries, goals and Web Vitals in analytics

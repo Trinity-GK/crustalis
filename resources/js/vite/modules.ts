@@ -3,8 +3,9 @@
 // modules add (loaded on demand, like core pages) and, for the admin, their sidebar entries from
 // `modules/<name>/resources/js/admin/nav.ts`, their command palette entries from `…/admin/commands.ts`, and their overview cards from `…/admin/DashboardCard.vue`, editor panels from
 // `…/admin/EditorPanel.vue` and items in the admin's top bar from `…/admin/HeaderItem.vue`; for the site, the sections they show under pages from
-// `modules/<name>/resources/js/site/PageSection.vue` and items in its footer from `…/site/FooterItem.vue`; and each bundle's styles from `modules/<name>/resources/css/<bundle>.css`. Nothing of a module reaches a bundle it doesn't serve.
-import { existsSync } from 'node:fs';
+// `modules/<name>/resources/js/site/PageSection.vue` and items in its footer from `…/site/FooterItem.vue`; for both, how a
+// content field kind is edited or shown from `…/<bundle>/fields/<kind>.vue` (the first module that has one wins); and each bundle's styles from `modules/<name>/resources/css/<bundle>.css`. Nothing of a module reaches a bundle it doesn't serve.
+import { existsSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { LIST, installed, pages } from '../../../scripts/lib/modules.mjs';
@@ -45,6 +46,7 @@ export default function modules(): Plugin {
             const panels: string[] = [];
             const headerItems: string[] = [];
             const footerItems: string[] = [];
+            const fields = new Map<string, string>();
             const settingsNavs: string[] = [];
             const loginOptions: string[] = [];
 
@@ -98,6 +100,17 @@ export default function modules(): Plugin {
                     const file = loginOption.replaceAll('\\', '/');
                     loginOptions.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
                 }
+                const fieldDir = join(module.dir, 'resources', 'js', bundle, 'fields');
+                if (existsSync(fieldDir)) {
+                    for (const file of readdirSync(fieldDir)
+                        .filter((name) => name.endsWith('.vue'))
+                        .sort()) {
+                        const kind = file.slice(0, -'.vue'.length);
+                        if (fields.has(kind)) continue;
+                        const path = join(fieldDir, file).replaceAll('\\', '/');
+                        fields.set(kind, `    ${JSON.stringify(kind)}: () => import(${JSON.stringify(path)}),`);
+                    }
+                }
                 const section = join(module.dir, 'resources', 'js', 'site', 'PageSection.vue');
                 if (bundle === 'site' && existsSync(section)) {
                     const file = section.replaceAll('\\', '/');
@@ -108,6 +121,7 @@ export default function modules(): Plugin {
             lines.push(`export const pages = {\n${loaders.join('\n')}\n};`);
             lines.push(`export const loginOptions = {\n${loginOptions.join('\n')}\n};`);
             lines.push(`export const settingsNav = [${settingsNavs.join(', ')}];`);
+            lines.push(`export const fields = {\n${[...fields.values()].join('\n')}\n};`);
             if (bundle === 'admin') {
                 lines.push(`export const nav = [${navs.join(', ')}];`);
                 lines.push(`export const commands = [${commands.join(', ')}];`);

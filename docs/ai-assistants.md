@@ -84,6 +84,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `insights` | How the site is running is for staff and monitors to read; it holds no content or settings an assistant would change. |
 | `import` | Reads uploaded export files; `content_create` brings in content one item at a time. |
 | `magic_links` | Signing in. |
+| `maps` | Places are a field of content types, so the content tools already read and write them (`{"lat": …, "lng": …}`); the map block is written like any block. Its tile and search settings are under Settings. |
 | `mcp` | The connection itself. Its tokens are credentials. |
 | `og_images` | Drawn from each page automatically. |
 | `passkeys` | Signing in. Passkeys are credentials; an assistant never adds or sees them. |

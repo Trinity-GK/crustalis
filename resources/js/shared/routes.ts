@@ -184,6 +184,8 @@ export const routes = {
     'magic_links.links.store': { methods: ['POST'], uri: '/login/link' },
     'magic_links.logins.show': { methods: ['GET'], uri: '/login/link/{token}' },
     'magic_links.logins.store': { methods: ['POST'], uri: '/login/link/{token}' },
+    'maps.places.index': { methods: ['GET'], uri: '/maps/places.json' },
+    'maps.places.search': { methods: ['GET'], uri: '/admin/maps/places' },
     'mcp.handlers.access_tokens.store': { methods: ['POST'], uri: '/api/oauth/token' },
     'mcp.handlers.authorizations.show': { methods: ['GET'], uri: '/oauth/authorize' },
     'mcp.handlers.authorizations.store': { methods: ['POST'], uri: '/oauth/authorize' },

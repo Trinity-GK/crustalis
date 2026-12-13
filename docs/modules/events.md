@@ -8,6 +8,7 @@ Events with dates, repeats and time zones: a list and calendar grid, iCalendar f
 | --- | --- |
 | Version | 1.0.0 |
 | CMS | `>=2.0.0, <3.0.0` |
+| Guide | [Events](../features/events.md) |
 | In the presets | none (add it yourself) |
 
 ```shell

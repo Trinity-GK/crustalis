@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- New `maps` module ([Maps](docs/features/maps.md)): a location field for content types, picked on a map or found by address, a `map` block for places or every item of a type (with a text list beside it), and maps drawn with MapLibre GL from OpenFreeMap (no key, no cookies), a `.pmtiles` file on the site or another MapLibre style. Address search runs on the server with Nominatim (one request a second, cached for 30 days), Photon or Google. Tile hosts are in the content security policy only when chosen.
+- Content types: a `Location` field kind, and modules can give a field kind its own admin input and site view with `resources/js/<bundle>/fields/<kind>.vue`.
 - New `events` module ([Events](docs/features/events.md)): an Event content type with a start, end and time zone, all-day events, weekly or monthly repeats with skipped dates, a place, an online link and places. `/events` lists what's coming (past events below) or shows a month or week grid, filtered by tag. `/events.ics` is an iCalendar feed (one event per entry, with its repeat rule and skipped dates), and each event page has its next dates, Google, Outlook and `.ics` links, `Event` structured data and an optional sign-up form with a waiting list, emails, a reminder the day before and a cancel link. Staff see and cancel sign-ups under **Event sign-ups** and export them. An "upcoming events" block lists the next dates.
 - Content types: a `DateTime` field kind (a wall-clock date and time), `ContentType::own_list()` for a type whose module serves its own list at `/{prefix}`, and `own_fields()` for one whose module shows its fields on the item's page.
 

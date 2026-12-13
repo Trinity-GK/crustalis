@@ -55,6 +55,9 @@ pub enum FieldKind {
     Link,
     /// A colour, `#rrggbb`.
     Colour,
+    /// A place: coordinates (`lat`, `lng`), with a name and an address when it has them. The maps
+    /// module picks it on a map and shows it on one.
+    Location,
     /// A list of up to `max` entries, each with its own values for `fields`, such as a recipe's
     /// ingredients. Its fields can be of any kind but another group: groups don't nest.
     Group {
@@ -662,6 +665,10 @@ fn accept(field: &Field, value: &Value) -> Result<Option<Value>, String> {
             Some(text) if is_colour(text) => Ok(Some(Value::from(text.to_ascii_lowercase()))),
             _ => wrong("The :field must be a colour like #1e40af."),
         },
+        FieldKind::Location => match location(value) {
+            Ok(place) => Ok(place),
+            Err(NotAPlace) => wrong("The :field must be a place with a latitude and a longitude."),
+        },
         // Checked entry by entry in `check_field`.
         FieldKind::Group { .. } => wrong("The :field must be a list of entries."),
     }
@@ -673,6 +680,59 @@ fn accept(field: &Field, value: &Value) -> Result<Option<Value>, String> {
 pub fn wall_clock(text: &str) -> Option<String> {
     let moment = text.parse::<laravel::time::civil::DateTime>().ok()?;
     (text.len() >= 16 && text.as_bytes()[10] == b'T').then(|| moment.strftime("%Y-%m-%dT%H:%M").to_string())
+}
+
+/// A value that isn't a place: coordinates missing or out of range, or text too long.
+#[derive(Debug, PartialEq, Eq)]
+pub struct NotAPlace;
+
+/// A place as stored: `{lat, lng}` rounded to about 10 cm, with `name` (up to 200 characters) and
+/// `address` (up to 300) when given. Nothing when every part is empty.
+pub fn location(value: &Value) -> Result<Option<Value>, NotAPlace> {
+    let Value::Object(place) = value else {
+        return if value.is_null() || value.as_str() == Some("") {
+            Ok(None)
+        } else {
+            Err(NotAPlace)
+        };
+    };
+    let coordinate = |key: &str| match place.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) if text.trim().is_empty() => Ok(None),
+        Some(Value::Number(number)) => number.as_f64().map(Some).ok_or(NotAPlace),
+        Some(Value::String(text)) => text.trim().parse::<f64>().map(Some).map_err(|_| NotAPlace),
+        Some(_) => Err(NotAPlace),
+    };
+    let text = |key: &str, max: usize| match place.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) => {
+            let text = text.trim();
+            match text.chars().count() {
+                0 => Ok(None),
+                count if count > max || text.chars().any(char::is_control) => Err(NotAPlace),
+                _ => Ok(Some(text.to_owned())),
+            }
+        }
+        Some(_) => Err(NotAPlace),
+    };
+    let (lat, lng) = (coordinate("lat")?, coordinate("lng")?);
+    let (name, address) = (text("name", 200)?, text("address", 300)?);
+    let (lat, lng) = match (lat, lng) {
+        (None, None) if name.is_none() && address.is_none() => return Ok(None),
+        (Some(lat), Some(lng)) if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lng) => (lat, lng),
+        _ => return Err(NotAPlace),
+    };
+    let round = |degrees: f64| (degrees * 1_000_000.0).round() / 1_000_000.0;
+    let mut stored = serde_json::Map::new();
+    stored.insert("lat".into(), Value::from(round(lat)));
+    stored.insert("lng".into(), Value::from(round(lng)));
+    if let Some(name) = name {
+        stored.insert("name".into(), Value::from(name));
+    }
+    if let Some(address) = address {
+        stored.insert("address".into(), Value::from(address));
+    }
+    Ok(Some(Value::Object(stored)))
 }
 
 pub fn is_colour(text: &str) -> bool {
@@ -794,5 +854,33 @@ impl ContentType {
             }
         }
         Ok(previews)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{NotAPlace, location};
+
+    #[test]
+    fn a_place_needs_both_coordinates_in_range() {
+        assert_eq!(
+            location(&json!({ "lat": "52.3600001", "lng": 4.8852, "name": " Vondelpark ", "address": "" })),
+            Ok(Some(json!({ "lat": 52.36, "lng": 4.8852, "name": "Vondelpark" })))
+        );
+        assert_eq!(location(&json!({ "lat": "", "lng": null, "name": "" })), Ok(None));
+        assert_eq!(location(&json!(null)), Ok(None));
+        for wrong in [
+            json!({ "lat": 52.36 }),
+            json!({ "name": "Somewhere" }),
+            json!({ "lat": 91, "lng": 0 }),
+            json!({ "lat": 0, "lng": -181 }),
+            json!({ "lat": "north", "lng": 0 }),
+            json!({ "lat": 0, "lng": 0, "name": "a".repeat(201) }),
+            json!("52.36, 4.88"),
+        ] {
+            assert_eq!(location(&wrong), Err(NotAPlace), "{wrong}");
+        }
     }
 }

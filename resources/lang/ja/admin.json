@@ -735,5 +735,9 @@
     "Export": "エクスポート",
     "Excel (.xlsx)": "Excel (.xlsx)",
     "CSV": "CSV",
-    "Date and time": "日付と時刻"
+    "Date and time": "日付と時刻",
+    "Place on a map": "地図上の場所",
+    "Name of the place": "場所の名前",
+    "Latitude": "緯度",
+    "Longitude": "経度"
 }

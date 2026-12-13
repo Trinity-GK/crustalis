@@ -28,6 +28,7 @@ export const FIELD_KINDS = [
     'reference',
     'link',
     'colour',
+    'location',
     'group',
 ] as const;
 

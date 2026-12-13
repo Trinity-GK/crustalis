@@ -132,6 +132,7 @@ async fn shown_value(
                 .filter(|text| content_types::is_colour(text))
                 .map(Into::into),
         ),
+        FieldKind::Location => ("location", content_types::location(value).ok().flatten()),
         // Groups don't nest; a group is shown by `shown_group`.
         FieldKind::Group { .. } => ("group", None),
     };

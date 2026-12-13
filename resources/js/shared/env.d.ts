@@ -12,6 +12,8 @@ declare module 'virtual:cms-modules/site' {
     export const settingsNav: import('@/site/modules').ModuleSettingsNav[];
     export const footerItems: Record<string, () => Promise<{ default: import('vue').Component }>>;
     export const loginOptions: Record<string, () => Promise<{ default: import('vue').Component }>>;
+    /** How a module shows a content field kind on the site, by kind (`fields/<kind>.vue`). */
+    export const fields: Record<string, () => Promise<{ default: import('vue').Component }>>;
 }
 
 declare module 'virtual:cms-modules/admin' {
@@ -23,6 +25,8 @@ declare module 'virtual:cms-modules/admin' {
     export const headerItems: Record<string, () => Promise<{ default: import('vue').Component }>>;
     export const settingsNav: import('@/admin/modules').ModuleSettingsNav[];
     export const loginOptions: Record<string, () => Promise<{ default: import('vue').Component }>>;
+    /** How a module edits a content field kind, by kind (`fields/<kind>.vue`). */
+    export const fields: Record<string, () => Promise<{ default: import('vue').Component }>>;
 }
 
 declare module 'virtual:cms-icons' {
