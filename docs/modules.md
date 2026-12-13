@@ -59,6 +59,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`forms`](modules/forms.md) | A form builder: forms editors make in the admin and put on pages with a block. | [Forms](features/forms.md) |
 | [`image_providers`](modules/image_providers.md) | Image services that resize media-library images instead of this server: imgproxy, Cloudflare, imgix and Bunny Optimizer, chosen with IMAGE_PROVIDER. | [Responsive images](features/responsive-images.md) |
 | [`import`](modules/import.md) | Imports pages, posts and media from a WordPress export or Markdown files. | [Import](features/import.md) |
+| [`insights`](modules/insights.md) | How the site is running: slow requests and queries, the queue, scheduled tasks, errors and the log, plus Prometheus metrics. | [Insights](features/insights.md) |
 | [`link_checker`](modules/link_checker.md) | Finds broken links in published pages, daily or on demand, under Admin → Broken links. | [Broken links](features/link-checker.md) |
 | [`magic_links`](modules/magic_links.md) | Signing in with a one-time link by email, offered on the site's and the admin's login pages. | [Magic links](features/magic-links.md) |
 | [`mcp`](modules/mcp.md) | Lets AI assistants (MCP clients) work with the CMS as you: an MCP server with OAuth sign-in and personal tokens. | [AI assistants (MCP)](features/mcp.md) |
