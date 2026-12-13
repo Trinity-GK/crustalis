@@ -2,7 +2,9 @@
 import { Head, usePage } from '@inertiajs/vue3';
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { computed } from 'vue';
+import { settingsNav } from 'virtual:cms-modules/admin';
 import { useI18n } from '@/shared/i18n';
+import type { SharedProps } from '@/shared/types';
 
 // Sits inside AdminLayout on account pages (named layout `account`); pages set its heading through <PageMeta>.
 defineProps<{ title?: string; description?: string }>();
@@ -29,12 +31,10 @@ const sections = computed<NavigationMenuItem[]>(() => [
         to: '/settings/two-factor',
         active: page.url.startsWith('/settings/two-factor'),
     },
-    {
-        label: t('Passkeys'),
-        icon: 'i-lucide-fingerprint',
-        to: '/settings/passkeys',
-        active: page.url.startsWith('/settings/passkeys'),
-    },
+    // Entries installed modules add, such as passkeys.
+    ...settingsNav
+        .flatMap((nav) => nav({ t, props: page.props as unknown as SharedProps }))
+        .map((entry) => ({ ...entry, active: page.url.startsWith(entry.to) })),
     {
         label: t('Sessions'),
         icon: 'i-lucide-monitor-smartphone',

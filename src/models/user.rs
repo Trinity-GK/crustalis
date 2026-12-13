@@ -202,11 +202,10 @@ impl User {
         Ok(self.owes_two_factor().await? && self.has_passkey().await?)
     }
 
+    /// Whether they have a passkey, or another way in a module counts as two factors
+    /// (`Module::key_sign_in`).
     pub async fn has_passkey(&self) -> laravel::Result<bool> {
-        crate::models::Passkey::query()
-            .filter(crate::models::Passkey::user_id.eq(self.id))
-            .exists()
-            .await
+        crate::modules::key_sign_in(self).await
     }
 
     /// Whether this user may manage `other`'s account (their details, password, 2FA, suspension):
@@ -264,10 +263,6 @@ impl User {
             email_verified_at: laravel::now(),
         })
         .await?;
-        crate::models::Passkey::query()
-            .filter(crate::models::Passkey::user_id.eq(self.id))
-            .delete()
-            .await?;
         crate::modules::reclaim(self).await?;
         laravel::db::table("sessions")
             .filter(laravel::db::col("user_id").eq(self.id))

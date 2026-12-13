@@ -65,8 +65,8 @@ export default function modules(): Plugin {
                     const file = headerItem.replaceAll('\\', '/');
                     headerItems.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
                 }
-                const settingsNav = join(module.dir, 'resources', 'js', 'site', 'settings-nav.ts');
-                if (bundle === 'site' && existsSync(settingsNav)) {
+                const settingsNav = join(module.dir, 'resources', 'js', bundle, 'settings-nav.ts');
+                if (existsSync(settingsNav)) {
                     lines.push(
                         `import settings_nav_${module.name} from ${JSON.stringify(settingsNav.replaceAll('\\', '/'))};`,
                     );
@@ -91,6 +91,7 @@ export default function modules(): Plugin {
 
             lines.push(`export const pages = {\n${loaders.join('\n')}\n};`);
             lines.push(`export const loginOptions = {\n${loginOptions.join('\n')}\n};`);
+            lines.push(`export const settingsNav = [${settingsNavs.join(', ')}];`);
             if (bundle === 'admin') {
                 lines.push(`export const nav = [${navs.join(', ')}];`);
                 lines.push(`export const cards = {\n${cards.join('\n')}\n};`);
@@ -98,7 +99,6 @@ export default function modules(): Plugin {
                 lines.push(`export const headerItems = {\n${headerItems.join('\n')}\n};`);
             } else {
                 lines.push(`export const sections = {\n${sections.join('\n')}\n};`);
-                lines.push(`export const settingsNav = [${settingsNavs.join(', ')}];`);
                 lines.push(`export const footerItems = {\n${footerItems.join('\n')}\n};`);
             }
             return lines.join('\n');

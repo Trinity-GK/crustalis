@@ -117,3 +117,13 @@ export function flatten(items: NavigationMenuItem[]): NavigationMenuItem[] {
             : [item],
     );
 }
+
+/** An account settings entry a module adds (`resources/js/admin/settings-nav.ts`), after two-factor. */
+export interface ModuleSettingsEntry {
+    label: string;
+    icon: string;
+    to: string;
+}
+
+/** Given the translator and the shared props, the entries to show (the server still checks access). */
+export type ModuleSettingsNav = (context: { t: (text: string) => string; props: SharedProps }) => ModuleSettingsEntry[];

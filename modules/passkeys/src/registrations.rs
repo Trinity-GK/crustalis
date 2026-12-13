@@ -3,8 +3,8 @@
 
 use laravel::prelude::*;
 
-use crate::models::User;
-use crate::support::passkeys;
+use crate::webauthn as passkeys;
+use cms_kernel::models::User;
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,

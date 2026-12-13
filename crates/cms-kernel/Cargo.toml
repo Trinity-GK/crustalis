@@ -36,6 +36,5 @@ totp-rs.workspace = true
 tracing.workspace = true
 ts-rs.workspace = true
 url.workspace = true
-webauthn_rp.workspace = true
 futures-util.workspace = true
 scraper.workspace = true

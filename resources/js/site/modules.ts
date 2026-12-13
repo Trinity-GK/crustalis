@@ -1,4 +1,4 @@
-// Account settings entries from installed modules. A module adds them in
+// Account settings entries from installed modules, listed after two-factor. A module adds them in
 // `modules/<name>/resources/js/site/settings-nav.ts`, which default-exports a `ModuleSettingsNav`.
 import type { SharedProps } from '@/shared/types';
 

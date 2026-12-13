@@ -1224,7 +1224,6 @@ dependencies = [
  "tracing",
  "ts-rs",
  "url",
- "webauthn_rp",
  "webp",
 ]
 
@@ -1531,6 +1530,22 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "cms-module-passkeys"
+version = "1.9.0"
+dependencies = [
+ "cms-kernel",
+ "hex",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tracing",
+ "ts-rs",
+ "url",
+ "webauthn_rp",
 ]
 
 [[package]]
@@ -2091,6 +2106,7 @@ dependencies = [
  "cms-module-newsletter",
  "cms-module-notifications",
  "cms-module-og_images",
+ "cms-module-passkeys",
  "cms-module-plugins",
  "cms-module-previews",
  "cms-module-rate_limits",
@@ -2124,7 +2140,6 @@ dependencies = [
  "tracing",
  "ts-rs",
  "url",
- "webauthn_rp",
  "zip",
 ]
 

@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use crate::models::{AuditLog, Media, Page, Passkey, User};
+use crate::models::{AuditLog, Media, Page, User};
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Download> {
     let export = json!({
@@ -33,7 +33,6 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<D
             "updated_at": user.updated_at,
         },
         "sessions": sessions(&user).await?,
-        "passkeys": passkeys(&user).await?,
         "activity": activity(&user).await?,
         "pages_written": pages(&user).await?,
         "media_uploaded": media(&user).await?,
@@ -55,16 +54,6 @@ async fn sessions(user: &User) -> laravel::Result<Value> {
     Ok(rows
         .into_iter()
         .map(|(ip, agent, last_activity)| json!({ "ip_address": ip, "user_agent": agent, "last_activity": last_activity }))
-        .collect())
-}
-
-async fn passkeys(user: &User) -> laravel::Result<Value> {
-    Ok(Passkey::query()
-        .filter(Passkey::user_id.eq(user.id))
-        .get()
-        .await?
-        .into_iter()
-        .map(|passkey| json!({ "name": passkey.name, "last_used_at": passkey.last_used_at, "created_at": passkey.created_at }))
         .collect())
 }
 

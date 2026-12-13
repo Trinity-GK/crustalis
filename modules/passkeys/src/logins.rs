@@ -7,11 +7,11 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::emit;
-use crate::events::{Login as LoggedIn, LoginMethod};
-use crate::http::handlers::dashboard;
-use crate::models::User;
-use crate::support::passkeys;
+use crate::webauthn as passkeys;
+use cms_kernel::emit;
+use cms_kernel::events::{Login as LoggedIn, LoginMethod};
+use cms_kernel::http::handlers::dashboard;
+use cms_kernel::models::User;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -41,7 +41,7 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(input): Valid<Passk
     auth.login(&user).await?;
     // A passkey proves two factors at once, so it stands in for 2FA in this session (see
     // `User::owes_two_factor`).
-    session.put(crate::models::PASSKEY_SESSION, user.id);
+    session.put(cms_kernel::models::PASSKEY_SESSION, user.id);
     emit!(LoggedIn {
         user_id: user.id,
         remember: false,

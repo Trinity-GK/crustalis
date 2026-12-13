@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Passkeys become the passkeys module (step 1 of [the 2.0 plan](docs/plans/everything-a-module.md)), installed by default and in the `blog` and `site` presets, with `PASSKEYS_ENABLED` to switch them off. The kernel learns about a way in that counts as two factors through the new `Module::key_sign_in` hook, and admin modules can add account settings entries with `resources/js/admin/settings-nav.ts`. Module entries in both account menus now sit after two-factor.
+  - **Upgrade notes:** `app::models::Passkey` is now `app::modules::passkeys::Passkey` (it was provisional). In the data export, passkeys moved from `passkeys` to `modules.passkeys`. The login pages no longer get a `passkeys` prop; the module's shared props (`modules.passkeys`) say whether to offer them.
 - No sidebar submenu opens with its own name again: Settings → **General**, System → **Status**, Pages → **All pages**, Messages → **Inbox**, Redirects → **Rules**. Module entries that get a submenu name their own screen with `ownLabel`.
 - Update notices: the installation checks daily for a newer CMS release (`cms:check-updates`, `SCHEDULE_UPDATE_CHECK`, `UPDATE_CHECK_URL`). Admin → System shows it with its release notes, how to update and **Check now**; the overview shows it to staff who manage the system; staff with `system.manage` get one notice per release (`system.update_available`). Only the CMS version is sent.
 - Admin flows, from a review of every admin screen against the tasks people come to it for:

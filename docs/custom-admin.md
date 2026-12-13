@@ -31,7 +31,7 @@ Your routes are mounted at `/admin` behind the same guards as the built-in admin
 - their email address is verified;
 - staff have two-factor authentication.
 
-Sign-in and account pages, including 2FA, passkeys and sessions, are still the kernel's. After signing
+Sign-in and account pages, including 2FA and sessions, are still the kernel's (passkeys are the passkeys module's). After signing
 in, staff land on `/admin`.
 
 ## What changes

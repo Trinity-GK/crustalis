@@ -1,5 +1,5 @@
 use app::mail::ResetPasswordEmail;
-use app::models::{Passkey, User};
+use app::models::User;
 use app::support::honeypot;
 use laravel::mail;
 use laravel::model::create;
@@ -521,15 +521,6 @@ async fn auth_13_an_outage_never_blocks_a_password_change(app: Application) -> l
 async fn auth_8_a_reset_link_takes_back_an_unconfirmed_account(app: Application) -> laravel::Result<()> {
     let mail = mail::fake();
     let squatted = create!(User::factory().unverified() { email: "owner@example.com", password: PASSWORD }).await?;
-    create!(Passkey {
-        user_id: squatted.id,
-        name: "Squatter's laptop",
-        credential_id: laravel::str::random(32),
-        user_handle: "00".repeat(64),
-        static_state: "00",
-        dynamic_state: "00000000000000",
-    })
-    .await?;
 
     let token = honeypot::issue()?.token;
     app.travel(3.seconds());
@@ -564,7 +555,6 @@ async fn auth_8_a_reset_link_takes_back_an_unconfirmed_account(app: Application)
 
     let owner = squatted.fresh().await?.unwrap();
     assert!(owner.email_verified_at.is_some());
-    assert_eq!(Passkey::query().filter(Passkey::user_id.eq(owner.id)).count().await?, 0);
     app.post("/login")
         .form([("email", "owner@example.com"), ("password", "Another-Horse-77")])
         .await

@@ -5,18 +5,20 @@
 /** @type {Record<string, { description: string, modules: string[] }>} */
 export const PRESETS = {
     minimal: {
-        description: 'The kernel alone: pages, media, users and the admin, no optional modules.',
+        description:
+            'The kernel alone: pages, media, users and the admin, no optional modules (sign-in with a password and an authenticator app).',
         modules: [],
     },
     blog: {
         description:
-            'A blog: menus, search, consent for third-party scripts, comments, feeds, scheduling, preview links, analytics, redirects, rate limits and importing from WordPress.',
+            'A blog: passkeys, menus, search, consent for third-party scripts, comments, feeds, scheduling, preview links, analytics, redirects, rate limits and importing from WordPress.',
         modules: [
             'menus',
             'search',
             'consent',
             'fonts',
             'image_providers',
+            'passkeys',
             'magic_links',
             'social_login',
             'og_images',
@@ -34,13 +36,14 @@ export const PRESETS = {
     },
     site: {
         description:
-            'A company or marketing site: menus, search, consent for third-party scripts, forms, email templates, a newsletter, preview links, analytics, redirects and rate limits.',
+            'A company or marketing site: passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, preview links, analytics, redirects and rate limits.',
         modules: [
             'menus',
             'search',
             'consent',
             'fonts',
             'image_providers',
+            'passkeys',
             'magic_links',
             'social_login',
             'og_images',
