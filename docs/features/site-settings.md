@@ -54,7 +54,7 @@ impl Module for Examples {
 }
 ```
 
-Kinds: `Setting::text`, `long_text`, `toggle`, `number(key, label, min, max, default)` `choice(key, label, &[(value, label)])` and `choice_from(key, label, options, default)`, where `options` is a `fn() -> Vec<(String, String)>` asked each time the form is drawn or saved (labels as shown, so translate them there), with `.default(…)` and `.help(…)`. Read them with `settings::of`, which takes a `String`:
+Kinds: `Setting::text`, `long_text`, `toggle`, `number(key, label, min, max, default)` `choice(key, label, &[(value, label)])` `choice_from(key, label, options, default)` and `secret(key, label)` (stored encrypted, never sent back to the browser, read with `.secret(key)`), where `options` is a `fn() -> Vec<(String, String)>` asked each time the form is drawn or saved (labels as shown, so translate them there), with `.default(…)` and `.help(…)`. Read them with `settings::of`, which takes a `String`:
 
 ```rust
 let settings = cms_kernel::modules::settings::of("examples".to_owned()).await?;

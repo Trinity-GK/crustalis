@@ -3,6 +3,7 @@ import type { SettingOption } from "./SettingOption";
 
 export type SettingField = { key: string, label: string, help: string | null, 
 /**
- * `text`, `longText`, `toggle`, `number` or `choice`.
+ * `text`, `longText`, `toggle`, `number`, `choice` or `secret` (whose value is only whether one is
+ * saved).
  */
 kind: string, min: number | null, max: number | null, options: Array<SettingOption>, };

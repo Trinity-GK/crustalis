@@ -9,7 +9,8 @@ import ModuleFields from '@/admin/components/ModuleFields.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import type { TabsItem } from '@nuxt/ui';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, provide, ref, useTemplateRef } from 'vue';
+import { editorForm } from '@modules/pages/resources/js/admin/lib/editor-form';
 import EditorPresence from '@modules/pages/resources/js/admin/components/EditorPresence.vue';
 import MarkdownEditor from '@modules/pages/resources/js/admin/components/MarkdownEditor.vue';
 import PageTranslationForm from '@modules/pages/resources/js/admin/components/PageTranslationForm.vue';
@@ -83,6 +84,7 @@ const form = useForm(props.page ? 'put' : 'post', props.page ? `/admin/pages/${p
         Object.entries(props.fieldValues).map(([module, values]) => [module, { ...values }]),
     ) as Record<string, Record<string, string | number | boolean | null>>,
 });
+provide(editorForm, form);
 
 // The page itself and the pages below it can't become its parent. `0` stands for none: a select
 // item can't hold null.

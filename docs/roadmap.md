@@ -232,7 +232,7 @@ Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we d
 ([plan](plans/popular-modules.md)), in this order:
 
 1. insights (monitoring, errors, logs): done, [Insights](features/insights.md)
-2. an AI writing assistant
+2. an AI writing assistant: done, [AI writing assistant](features/ai.md) (alt text, translations and a content check to follow)
 3. feature flags with A/B tests
 4. exports to CSV and Excel
 5. events with calendar feeds

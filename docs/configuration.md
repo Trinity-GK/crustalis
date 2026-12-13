@@ -42,6 +42,8 @@ Each installed module has a switch that turns it off without removing it; `npm r
 | `ANALYTICS_ENABLED` | `true` | Count page views and show them on the overview. Staff can also pause counting in Admin → Settings → Analytics. See [Operations](operations.md#analytics) |
 | `ANALYTICS_BATCH_SIZE` / `ANALYTICS_FLUSH_SECONDS` | `25` / `10` | Page views kept in memory before they're written together, and the most seconds one waits. `1` writes each view at once |
 | `SCHEDULE_ANALYTICS` | `*/10 * * * *` | When `analytics:aggregate` rolls page views up into daily totals and deletes old raw views (cron, UTC, or `off`) |
+| `AI_ENABLED` | `true` | Offer the writing assistant in the page editor once a provider is set up under Admin → Settings → AI ([AI writing assistant](features/ai.md)) |
+| `AI_PER_MINUTE` | `10` | Suggestions each person may ask for per minute |
 | `API_ENABLED` | `true` | Serve the API under `/api`, its docs and Settings → API tokens |
 | `CALENDAR_ENABLED` | `true` | Serve Admin → Calendar |
 | `COMMENTS_ENABLED` | `true` | Show comments under pages, and Admin → Comments |

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '@/shared/i18n';
 import type { SettingField } from '@/shared/types';
 
 type FieldValue = string | number | boolean | null;
@@ -13,12 +14,21 @@ const props = defineProps<{
 
 const values = defineModel<Record<string, FieldValue>>({ required: true });
 
+const { t } = useI18n();
+
 function error(key: string): string | undefined {
     return props.errors[`${props.prefix}.${key}`];
 }
 
 function set(key: string, value: FieldValue | undefined): void {
     values.value[key] = value ?? null;
+}
+
+// A secret's value is `true` while one is saved (the server never sends it back), text once
+// someone types a new one, and `false` to remove it. Left as `true` or blank, it's kept.
+function typed(key: string): string {
+    const value = values.value[key];
+    return typeof value === 'string' ? value : '';
 }
 </script>
 
@@ -66,6 +76,23 @@ function set(key: string, value: FieldValue | undefined): void {
                 :min="field.min ?? undefined"
                 :max="field.max ?? undefined"
             />
+            <div v-else-if="field.kind === 'secret'" class="flex w-full items-center gap-2">
+                <UInput
+                    type="password"
+                    autocomplete="off"
+                    :model-value="typed(field.key)"
+                    @update:model-value="(value: string | null | undefined) => set(field.key, value || true)"
+                    class="w-full"
+                    :placeholder="values[field.key] === true ? t('Saved. Type a new one to replace it.') : ''"
+                />
+                <UButton
+                    v-if="values[field.key] === true"
+                    :label="t('Remove')"
+                    color="neutral"
+                    variant="outline"
+                    @click="set(field.key, false)"
+                />
+            </div>
             <USelect
                 v-else-if="field.kind === 'choice'"
                 :model-value="values[field.key] as string"

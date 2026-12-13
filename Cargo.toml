@@ -41,6 +41,7 @@ default-members = [
     "modules/plugins",
     "modules/rate_limits",
     "modules/insights",
+    "modules/ai",
 ]
 
 [workspace.package]
@@ -165,6 +166,7 @@ cms-module-social_login = { path = "modules/social_login" }
 cms-module-plugins = { path = "modules/plugins" }
 cms-module-rate_limits = { path = "modules/rate_limits" }
 cms-module-insights = { path = "modules/insights" }
+cms-module-ai = { path = "modules/ai" }
 # modules-end
 
 [dev-dependencies]

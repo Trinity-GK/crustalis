@@ -22,7 +22,7 @@ Status in the table:
 
 | # | Feature | The popular packages (monthly downloads) | Here |
 | --- | --- | --- | --- |
-| 1 | AI in the app | `@ai-sdk/react` 58.6M, `laravel/ai` 4.4M, `openai-php/laravel` 1.2M, `prism-php/prism` 0.95M | 🆕 [ai](#2-ai-a-writing-assistant-in-the-editor) (MCP lets outside assistants in; nothing in the admin calls a model yet) |
+| 1 | AI in the app | `@ai-sdk/react` 58.6M, `laravel/ai` 4.4M, `openai-php/laravel` 1.2M, `prism-php/prism` 0.95M | ✅ [ai](../features/ai.md) (alt text, translations and a content check to follow) |
 | 2 | Email templates | `@react-email/components` 47.3M | ✅ email module |
 | 3 | Rich text editor | `@lexical/react` 36.2M | ✅ Markdown and the visual editor |
 | 4 | Maps | `@googlemaps/js-api-loader` 35.7M, `@nuxtjs/leaflet` 68k | 🆕 [maps](#6-maps-places-on-a-map) |
@@ -132,6 +132,8 @@ Outside the admin:
 **Done when:** a slow query on a test route shows on the screen, a failing scheduled task sends a notice, and with the module removed the kernel still builds and the failed jobs screen is back where it was.
 
 ### 2. `ai`: a writing assistant in the editor
+
+**Done:** [AI writing assistant](../features/ai.md): writing help, the provider settings, the budget, rate limit and audit, and `complete` for other modules. Still to do: alt text for media-library images, draft translations, an AI content check, and a plugin capability.
 
 **Like:** Laravel AI, the Vercel AI SDK, Prism and openai-php.
 
