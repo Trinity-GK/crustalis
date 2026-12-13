@@ -118,7 +118,7 @@ docker compose --env-file docker/compose.env up --build
 docker compose --env-file docker/compose.env run --rm -it admin app user:create-admin
 ```
 
-Site at http://localhost:8000, admin at http://admin.localhost:8001/admin. Services: `db`, `redis`, `migrate` (one-off), `site`, `admin`, `worker`, `scheduler`, `ssr`, `reverb`, and optional `pgbouncer` (profile). It uses the same ports as `npm run dev`, so run one or the other.
+Site at http://localhost:8000, admin at http://admin.localhost:8001/admin. Services: `db`, `redis`, `migrate` (one-off), `site`, `admin`, `worker`, `scheduler`, `ssr`, `reverb`, and optional `pgbouncer` and `meilisearch` with its `search-setup` step (profiles; see [Search](features/search.md#meilisearch)). It uses the same ports as `npm run dev`, so run one or the other.
 
 ## Prebuilt images
 

@@ -140,6 +140,10 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `SEARCH_ENGINE` | `database` | `database`, `meilisearch`, `typesense`, `turbopuffer` or `discard` |
 | `SEARCH_QUEUE` | `false` | Sync a dedicated engine's index from the queue |
 | `SEARCH_PREFIX` | | Prefix index names on a shared search service |
+| `MEILISEARCH_HOST` | `http://localhost:7700` | Where Meilisearch answers, with `SEARCH_ENGINE=meilisearch` |
+| `MEILISEARCH_KEY` | | Its master key; 16 characters or more in production |
+
+With a dedicated engine, `search:setup` creates and fills the indexes ([Search](features/search.md#meilisearch)).
 
 ## Rendering
 

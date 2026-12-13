@@ -165,3 +165,35 @@ async fn search_7_switched_off_there_is_no_search_page(app: Application) {
 fn search_off() -> Application {
     with_module("search", false).create()
 }
+
+#[laravel::test]
+async fn search_8_setup_has_nothing_to_do_without_a_dedicated_engine(app: Application) {
+    app.command("search:setup")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("nothing to set up");
+}
+
+#[laravel::test(app = meilisearch_down)]
+async fn search_9_setup_stops_when_meilisearch_does_not_answer(app: Application) {
+    let http = laravel::http::client::fake().with("search.test:7700/*", 503);
+
+    app.command("search:setup")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("didn't answer");
+
+    // It asked the health endpoint and stopped there, before creating or filling any index.
+    http.assert_sent(|request| request.url().ends_with("search.test:7700/health"));
+    http.assert_not_sent(|request| request.url().contains("/indexes"));
+}
+
+fn meilisearch_down() -> Application {
+    with_module("search", true)
+        .with_envs([
+            ("SEARCH_ENGINE", "meilisearch"),
+            ("MEILISEARCH_HOST", "http://search.test:7700"),
+            ("MEILISEARCH_KEY", "a-long-random-master-key"),
+        ])
+        .create()
+}

@@ -19,13 +19,27 @@ Staff have a separate search: the admin's command palette (Ctrl+K, or ⌘K on a 
 | `SEARCH_QUEUE` | `false` | Sync a dedicated engine's index from the queue |
 | `SEARCH_PREFIX` | | Prefix index names on a shared search service |
 
-`database` uses a case-insensitive `LIKE`. For typo tolerance or many thousands of pages, switch to Meilisearch or Typesense; the code doesn't change. Their connection settings come from the framework, for example:
+`database` uses a case-insensitive `LIKE`. For typo tolerance or many thousands of pages, switch to Meilisearch or Typesense; the code doesn't change.
 
-```ini
-SEARCH_ENGINE=meilisearch
-MEILISEARCH_HOST=http://127.0.0.1:7700
-MEILISEARCH_KEY=masterKey
-```
+### Meilisearch
+
+1. **Run Meilisearch.** With Docker Compose, start the bundled one with `COMPOSE_PROFILES=meilisearch` ([compose.yaml](../../compose.yaml)). Locally, `docker run -p 7700:7700 getmeili/meilisearch:v1.60.1` is enough. In production, give it a master key of 16 characters or more (`openssl rand -hex 32`).
+2. **Point the CMS at it:**
+
+   ```ini
+   SEARCH_ENGINE=meilisearch
+   MEILISEARCH_HOST=http://meilisearch:7700   # http://127.0.0.1:7700 locally
+   MEILISEARCH_KEY=                           # its master key
+   SEARCH_QUEUE=true                          # optional: saves update the index from the queue
+   ```
+
+3. **Set it up:** `cargo run -- search:setup` (`app search:setup` in a container). It checks that Meilisearch answers, creates the indexes with the filters `/search` needs, and fills them with the live pages. It's safe on every deploy. Compose's `search-setup` service runs it after each migration, so with the profile on there's nothing to run by hand.
+
+From then on, saves keep the index in step. Admin → System and `doctor` warn when the setup would expose the index: no key or a key shorter than 16 characters in production, or a key sent over plain `http://` to a public address.
+
+Other hosts work the same way: a Meilisearch the app reaches over a private network (on Railway, its template and the `.railway.internal` address) or over HTTPS, the variables on every app service, and `app search:setup` run on the admin service after the migrations, once and after any deploy that changes what's searchable.
+
+### Typesense
 
 ```ini
 SEARCH_ENGINE=typesense
@@ -55,14 +69,15 @@ The handler searches translations in the visitor's language first, then pages in
 let originals = CmsPage::search(q).limit(LIMIT).get().await?;
 ```
 
-After switching to a dedicated engine, create its indexes and fill them with what's already in the database:
+After switching to a dedicated engine, `search:setup` ([modules/search/src/setup.rs](../../modules/search/src/setup.rs)) creates the indexes and fills them with what's already in the database. It runs the framework's own commands, so the index settings come from the models' `#[search]` marks:
 
 ```sh
-cargo run -- search:index
-cargo run -- search:import
+cargo run -- search:index                      # indexes and their settings
+cargo run -- search:import Page                # then each searchable model's rows
+cargo run -- search:import PageTranslation
 ```
 
-From then on, saves keep the index in step (through the queue with `SEARCH_QUEUE=true`).
+From then on, saves keep the index in step (through the queue with `SEARCH_QUEUE=true`). A module with a searchable model of its own adds it to `setup::STEPS`.
 
 ## Limits and gotchas
 
