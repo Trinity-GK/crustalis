@@ -154,17 +154,18 @@ const bodyHelp = computed(() =>
 
 const slugTouched = ref(props.page !== null);
 
-const suggestSlug = useSlugSuggestion('page', (slug) => {
+const slugs = useSlugSuggestion('page', (slug) => {
     if (!slugTouched.value) form.slug = slug;
 });
 
 function onTitleInput(): void {
     if (!slugTouched.value) {
-        suggestSlug(form.title);
+        slugs.suggest(form.title);
     }
 }
 
-function onTitleBlur(): void {
+async function onTitleBlur(): Promise<void> {
+    await slugs.settled();
     form.validate({ only: slugTouched.value ? ['title'] : ['title', 'slug'] });
 }
 
@@ -205,7 +206,8 @@ const saveConflict = computed(() => {
 const problems = ref<Problem[]>(props.checks);
 const checksPanel = useTemplateRef<InstanceType<typeof ContentChecks>>('checksPanel');
 
-function submit(): void {
+async function submit(): Promise<void> {
+    await slugs.settled();
     const save = () =>
         form
             .transform((data) => ({

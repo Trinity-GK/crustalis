@@ -98,12 +98,12 @@ const scheduled = computed(
 
 const slugTouched = ref(props.entry !== null);
 
-const suggestSlug = useSlugSuggestion(props.contentType.key, (slug) => {
+const slugs = useSlugSuggestion(props.contentType.key, (slug) => {
     if (!slugTouched.value) form.slug = slug;
 });
 
 function onTitleInput(): void {
-    if (!slugTouched.value) suggestSlug(form.title);
+    if (!slugTouched.value) slugs.suggest(form.title);
 }
 
 function languageName(code: string): string {
@@ -165,7 +165,13 @@ const saveConflict = computed(() => {
 const problems = ref<Problem[]>(props.checks);
 const checksPanel = useTemplateRef<InstanceType<typeof ContentChecks>>('checksPanel');
 
-function submit(): void {
+async function onTitleBlur(): Promise<void> {
+    await slugs.settled();
+    form.validate({ only: slugTouched.value ? ['title'] : ['title', 'slug'] });
+}
+
+async function submit(): Promise<void> {
+    await slugs.settled();
     const save = () =>
         form
             .transform((data) => ({
@@ -249,7 +255,7 @@ useUnsavedChanges(form);
                     class="w-full"
                     maxlength="255"
                     @update:model-value="onTitleInput"
-                    @blur="form.validate({ only: slugTouched ? ['title'] : ['title', 'slug'] })"
+                    @blur="onTitleBlur"
                 />
             </UFormField>
 
