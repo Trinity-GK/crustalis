@@ -1,6 +1,7 @@
 //! Changes to live pages by people who can't publish wait for a publisher's approval.
 
-use app::models::{Page, PageChange, PageRevision, PageTranslation, Role, User};
+use app::models::{Role, User};
+use cms_module_pages::models::{Page, PageChange, PageRevision, PageTranslation};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 

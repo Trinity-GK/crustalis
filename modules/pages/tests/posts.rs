@@ -1,6 +1,7 @@
 //! Posts: the first content type besides pages (see `docs/content-types.md`).
 
-use app::models::{AuditLog, Page, PageRevision, PageStatus, PageTranslation, Role, User};
+use app::models::{AuditLog, Role, User};
+use cms_module_pages::models::{Page, PageRevision, PageStatus, PageTranslation};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 

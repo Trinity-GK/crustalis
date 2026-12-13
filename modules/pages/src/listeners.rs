@@ -4,11 +4,12 @@
 use laravel::event::{Event, listener};
 use laravel::model::{Created, Deleted, Updated};
 
-use cms_kernel::events::{ContentChanged, PageWentLive};
-use cms_kernel::models::{Page, PageChange, PageRedirect, PageTranslation};
+use crate::events::PageWentLive;
+use crate::models::{Page, PageChange, PageRedirect, PageTranslation};
+use crate::support::content_types::{self, Action};
+use cms_kernel::events::ContentChanged;
 use cms_kernel::notices::{self, Audience, Notice};
 use cms_kernel::support::content_cache;
-use cms_kernel::support::content_types::{self, Action};
 
 use crate::support::page_paths;
 

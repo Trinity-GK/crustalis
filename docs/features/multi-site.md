@@ -46,7 +46,7 @@ create!(Site {
 **Query through the current site.** Every per-site model has `on_site()`, a query already filtered to the current site. `Page::live()`, `settings::current` and `settings::put` start from it:
 
 ```rust
-use cms_kernel::models::Page;
+use cms_module_pages::models::Page;
 use cms_kernel::support::sites;
 
 let pages = Page::on_site().filter(Page::deleted_at.is_null()).count().await?;

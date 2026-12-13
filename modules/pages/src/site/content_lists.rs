@@ -11,8 +11,8 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::site::{home, page_translations, pages};
+use crate::support::content_types::{self, ContentType};
 use cms_kernel::models::User;
-use cms_kernel::support::content_types::{self, ContentType};
 use cms_kernel::support::{content_cache, i18n, seo};
 
 /// How many items the list shows; older ones stay reachable from search, tags and the sitemap.
@@ -57,7 +57,7 @@ pub async fn defined(auth: Auth<User>, request: Request) -> laravel::Result<Resp
     let path = request.path().trim_matches('/').to_owned();
     let segments: Vec<&str> = path.splitn(3, '/').collect();
     let defined = |prefix: &str| {
-        cms_kernel::support::content_model::here()
+        crate::support::content_model::here()
             .iter()
             .copied()
             .find(|kind| kind.prefix == prefix)

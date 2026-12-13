@@ -4,11 +4,12 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
+use crate::models::{Page as CmsPage, PagePolicy};
 use crate::support::editing;
-use cms_kernel::models::{Page as CmsPage, PagePolicy, User};
+use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
 
-pub use cms_kernel::models::TRASH_DAYS;
+pub use crate::models::TRASH_DAYS;
 
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
     user.authorize(PagePolicy::view_any, ()).await?;
@@ -23,7 +24,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
         .items()
         .iter()
         .map(|page| {
-            let kind = cms_kernel::support::content_types::of(page);
+            let kind = crate::support::content_types::of(page);
             (
                 page.id,
                 serde_json::json!({ "type": kind.singular, "address": page.url_in("", page.address()) }),

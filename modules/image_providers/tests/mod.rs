@@ -1,7 +1,9 @@
 //! Image services: every size of a media-library image is the service's URL, built on the server,
 //! with the editor's crop and focal point, and the service's origin in the content security policy.
 
-use app::models::{Media, Page};
+use app::models::Media;
+#[cfg(module = "pages")]
+use cms_module_pages::models::Page;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 
@@ -18,6 +20,7 @@ async fn photo(directory: &str) -> laravel::Result<Media> {
     .await
 }
 
+#[cfg(module = "pages")]
 /// A page showing a 3200×1600 banner from the library.
 async fn banner() -> laravel::Result<Media> {
     let media = create!(Media {
@@ -97,6 +100,7 @@ fn unsigned_imgix() -> Application {
     with("imgix", &[("IMGIX_URL", "https://example.imgix.net")])
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = imgproxy)]
 async fn image_3_imgproxy_serves_signed_sizes(app: Application) -> laravel::Result<()> {
     use base64::Engine;
@@ -162,6 +166,7 @@ async fn image_4_imgproxy_urls_carry_the_crop_and_focus_point(_app: Application)
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = cloudflare)]
 async fn image_3_cloudflare_resizes_on_the_sites_own_zone(app: Application) -> laravel::Result<()> {
     banner().await?;
@@ -209,6 +214,7 @@ async fn image_4_cloudflare_urls_trim_to_the_crop_with_gravity(_app: Application
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = imgix)]
 async fn image_9_imgix_serves_signed_sizes_with_the_crop(app: Application) -> laravel::Result<()> {
     use md5::{Digest, Md5};
@@ -235,6 +241,7 @@ async fn image_9_imgix_serves_signed_sizes_with_the_crop(app: Application) -> la
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = bunny)]
 async fn image_9_bunny_optimizer_crops_then_resizes(app: Application) -> laravel::Result<()> {
     banner().await?;
@@ -255,6 +262,7 @@ async fn image_9_bunny_optimizer_crops_then_resizes(app: Application) -> laravel
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = unsigned_imgproxy)]
 async fn image_3_imgproxy_without_a_key_falls_back_to_local(app: Application) -> laravel::Result<()> {
     let media = banner().await?;

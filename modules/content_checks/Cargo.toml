@@ -11,6 +11,7 @@ autotests = false
 
 [dependencies]
 cms-kernel.workspace = true
+cms-module-pages = { path = "../pages" }
 laravel-rust.workspace = true
 scraper.workspace = true
 serde.workspace = true

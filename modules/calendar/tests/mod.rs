@@ -1,6 +1,7 @@
 //! The content calendar: scheduled and published items by day, rescheduled by dragging.
 
-use app::models::{AuditLog, Page, PageStatus, User};
+use app::models::{AuditLog, User};
+use cms_module_pages::models::{Page, PageStatus};
 use app::testing::staff_with;
 use laravel::model::create;
 use laravel::testing::prelude::*;

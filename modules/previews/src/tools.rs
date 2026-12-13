@@ -4,8 +4,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::admin::page_previews::share;
-use cms_kernel::models::{Page, User};
+use cms_kernel::models::User;
 use cms_kernel::tools::{Effect, Tool, ToolFuture, args};
+use cms_module_pages::models::Page;
 
 pub const TOOLS: &[Tool] = &[Tool {
     name: "preview_link_create",

@@ -1,7 +1,8 @@
 //! Tags on pages: set in the editor, shown on the page, each with its own list. Their feeds are
 //! tested in modules/feeds.
 
-use app::models::{Page, Tag, User};
+use app::models::User;
+use cms_module_pages::models::{Page, Tag};
 use laravel::testing::prelude::*;
 use serde_json::json;
 

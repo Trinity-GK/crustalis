@@ -4,7 +4,7 @@
 use laravel::prelude::*;
 
 use crate::models::PagePreview;
-use cms_kernel::models::Page as CmsPage;
+use cms_module_pages::models::Page as CmsPage;
 use cms_module_pages::site::pages;
 
 pub async fn show(Params(token): Params<String>) -> laravel::Result<Response> {

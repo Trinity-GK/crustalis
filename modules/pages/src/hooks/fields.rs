@@ -3,7 +3,7 @@
 //! `page_fields`. A module reads a page's values with [`of`]:
 //!
 //! ```ignore
-//! let fields = crate::pages::fields::of(page.id, "reviews").await?;
+//! let fields = crate::hooks::fields::of(page.id, "reviews").await?;
 //! let show_stars = fields.toggle("show_stars");
 //! ```
 //!
@@ -18,8 +18,8 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use crate::modules::settings::{ModuleSettings, Setting, SettingField};
-use crate::modules::{installed, title};
+use cms_kernel::modules::settings::{ModuleSettings, Setting, SettingField};
+use cms_kernel::modules::{installed, title};
 
 /// One module's section of the page form.
 #[derive(Debug, Serialize, TS)]
@@ -229,5 +229,5 @@ pub async fn restore(page_id: u64, json: &str, replace: bool) -> laravel::Result
     }
     save(page_id, &accepted).await?;
     // The page row may not change at all, so its own events can't be relied on to clear the cache.
-    crate::support::content_cache::changed().await
+    cms_kernel::support::content_cache::changed().await
 }

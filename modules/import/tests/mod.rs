@@ -3,7 +3,8 @@
 
 use std::io::{Cursor, Write};
 
-use app::models::{Media, Page, PageStatus, User};
+use app::models::{Media, User};
+use cms_module_pages::models::{Page, PageStatus};
 use app::modules::import::importing::{self, ImportError, RunImport, markdown_files, wxr};
 use app::modules::import::models::ContentImport;
 use laravel::http::client::{self, Attachment};

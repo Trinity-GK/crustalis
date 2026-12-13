@@ -13,10 +13,11 @@ use serde_json::json;
 use crate::NewsletterConfig;
 use crate::models::{Audience, Campaign, Status, Subscriber, SubscriberTag};
 use cms_kernel::events::Announced;
-use cms_kernel::support::{markdown, sites};
+use cms_kernel::support::sites;
 use cms_module_email::mjml::Values;
 use cms_module_email::models::{LinkCount, Send, Tracking};
 use cms_module_email::sending::{self, Outgoing};
+use cms_module_pages::support::markdown;
 
 /// A campaign pauses itself once it has sent this many emails and too many bounced or were marked
 /// as spam (Admin → Settings → Email sets how many).

@@ -1,6 +1,6 @@
 //! Showcase mode (`SHOWCASE_MODE=true`): fake data, and nothing a visitor does is saved.
 
-use app::models::{Page, User};
+use app::models::User;
 use app::seeders::DEMO_PASSWORD;
 use app::support::showcase::REFUSED;
 use laravel::model::create;
@@ -89,8 +89,9 @@ async fn showcase_3_people_sign_in_and_browse_but_nothing_is_saved(app: Applicat
         .json(json!({ "name": "Wren" }))
         .await
         .assert_status(204);
-    if app::modules::is_installed("pages") {
-        let page = create!(Page::factory() { slug: "locked" }).await?;
+    #[cfg(module = "pages")]
+    {
+        let page = create!(cms_module_pages::models::Page::factory() { slug: "locked" }).await?;
         app.post(format!("/admin/pages/{}/lock", page.id))
             .acting_as(&admin)
             .header("accept", "application/json")

@@ -10,6 +10,7 @@ Link-preview images (og:image): a 1200×630 card for the site and every live pag
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [SEO](../features/seo.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`pages`](pages.md) |
 | Required by | [`web_app`](web_app.md) |
 
 ```shell
@@ -19,6 +20,6 @@ npm run module:remove og_images
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `routes`.
+What it implements of [`Module`](../modules.md#the-rust-half): `share_image`, `routes`.
 
 Of [`PageHooks`](../modules.md#page-hooks): `share_image`.

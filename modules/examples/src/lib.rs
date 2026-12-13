@@ -19,10 +19,10 @@ use cms_kernel::http::middleware::{require_permission, require_staff_two_factor,
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{Check, Extensions, Module, Setting, escape};
-use cms_kernel::pages::{Block, BlockInput, BlockType, Content, Fields, PageHooks, Problem};
 use cms_kernel::routes::channels::is_staff;
-use cms_kernel::support::content_types::{ContentType, Field as ContentField, FieldKind};
 use cms_kernel::support::i18n::Bundle;
+use cms_module_pages::hooks::{Block, BlockInput, BlockType, Content, Fields, PageHooks, Problem};
+use cms_module_pages::support::content_types::{ContentType, Field as ContentField, FieldKind};
 
 pub static MODULE: Examples = Examples;
 

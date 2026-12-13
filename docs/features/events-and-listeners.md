@@ -22,7 +22,7 @@ None. Events and listeners are code. A broadcast event (see below) needs the rea
 | `ContentChanged {}` | Pages, translations or waiting changes were written. Broadcast to staff screens, no data |
 | `PageSaved { page_id, by, proposed }` | Someone saved, or proposed a change to, a page. Broadcast to its editors |
 | `PageLockTaken { page_id, from, by }` | Someone took over a page's editor ([Page locks](page-locks.md)) |
-| `PageWentLive { page }` | A scheduled page or entry's time came. Sent once per page by `pages:publish-scheduled` |
+| `PageWentLive { page }` | A scheduled page or entry's time came. Sent once per page by `pages:publish-scheduled`. The pages module's (`cms_module_pages::events`) |
 | `Announced { site_id, name, data, people }` | Something happened that [plugins](plugins.md#events) may hear, such as `contact.received`. Code sends it with `events::announce`; the plugins module turns it into calls to the plugins that listen for `name` |
 
 Model events come from the framework for every model: `Created<Page>`, `Updated<Page>`, `Deleted<Page>`, and the same for `PageTranslation`, `PageChange` and the rest. Editing or publishing by hand fires `Updated<Page>`; only scheduled pages fire `PageWentLive`.
@@ -33,8 +33,8 @@ Model events come from the framework for every model: `Created<Page>`, `Updated<
 use laravel::event::{Event, listener};
 use laravel::model::{Created, Updated};
 
-use cms_kernel::events::PageWentLive;
-use cms_kernel::models::Page;
+use cms_module_pages::events::PageWentLive;
+use cms_module_pages::models::Page;
 
 #[listener]
 pub async fn webhook_page_created(event: Event<Created<Page>>) {

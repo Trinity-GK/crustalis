@@ -52,8 +52,8 @@ Page permissions grant nothing on posts, and the reverse. The built-in `editor` 
 **Reading a type's items.** Items of every type are rows in `pages` with a `content_type` column, so the usual page queries work. Filter by type when you want one:
 
 ```rust
-use cms_kernel::models::Page;
-use cms_kernel::support::content_types::{self, POST};
+use cms_module_pages::models::Page;
+use cms_module_pages::support::content_types::{self, POST};
 
 let posts = Page::live()
     .filter(Page::content_type.eq(POST.key))
@@ -71,7 +71,7 @@ let kind = content_types::of(&posts[0]); // &POST
 
    ```rust
    use cms_kernel::models::Permission;
-   use cms_kernel::support::content_types::{ContentType, Field, FieldKind};
+   use cms_module_pages::support::content_types::{ContentType, Field, FieldKind};
 
    pub const RECIPE: ContentType = ContentType::new(
        "recipe",
@@ -111,7 +111,7 @@ With the module switched on, the kernel does the rest. It serves `/recipes`, `/r
 
 **Field kinds** are a closed enum (`FieldKind`): text, long text, Markdown, number, toggle, date, choice, media, reference, link, colour and group; [the design](../content-types.md#field-kinds) lists their rules. The server checks every value against its type's fields and refuses keys the type doesn't declare.
 
-**Types defined in the admin** are rows in `content_models`, built into `ContentType`s by [src/support/content_model.rs](../../src/support/content_model.rs). `content_types::find`, `of` and `all` include the current site's, so code that goes through them needs nothing new.
+**Types defined in the admin** are rows in `content_models`, built into `ContentType`s by [modules/pages/src/support/content_model.rs](../../modules/pages/src/support/content_model.rs). `content_types::find`, `of` and `all` include the current site's, so code that goes through them needs nothing new.
 
 **Page fields from a module** use the same `Setting` declarations as module settings:
 
@@ -128,7 +128,7 @@ fn page_fields(&self) -> &'static [Setting] {
 }
 
 // Reading them, in a handler or a hook:
-let fields = cms_kernel::pages::fields::of(page.id, "examples").await?;
+let fields = cms_module_pages::hooks::fields::of(page.id, "examples").await?;
 let featured = fields.toggle("featured");
 ```
 
@@ -145,4 +145,4 @@ The site's page component gets them as the `fields` prop, `{ module: { key: valu
 ## See also
 
 - [Content types: the design](../content-types.md), [Modules: page fields](../modules.md#page-fields), the TYPE rules in [Business rules](../business-rules.md#content-types)
-- [src/support/content_types.rs](../../src/support/content_types.rs), [modules/pages/src/admin/entries.rs](../../modules/pages/src/admin/entries.rs), [src/modules/page_fields.rs](../../src/modules/page_fields.rs)
+- [modules/pages/src/support/content_types.rs](../../modules/pages/src/support/content_types.rs), [modules/pages/src/admin/entries.rs](../../modules/pages/src/admin/entries.rs), [src/modules/page_fields.rs](../../src/modules/page_fields.rs)

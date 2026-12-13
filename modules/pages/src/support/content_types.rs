@@ -11,9 +11,10 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use crate::models::role::Permission;
-use crate::models::{Media, Page, User, page_path};
-use crate::support::i18n;
+use crate::models::{Page, page_path};
+use cms_kernel::models::role::Permission;
+use cms_kernel::models::{Media, User};
+use cms_kernel::support::i18n;
 
 /// What a field holds. Each kind has one validator here and one input in the admin
 /// (`ContentFields.vue`), and is shown on the site by `Show.vue`; nothing else is ever stored.
@@ -176,7 +177,7 @@ pub fn added() -> Vec<&'static ContentType> {
 
 /// The switched-on modules' types, which the kernel gives their site addresses and sidebar entries.
 pub fn from_modules() -> Vec<&'static ContentType> {
-    crate::pages::content_types(&crate::modules::enabled(&laravel::config()))
+    crate::hooks::content_types(&cms_kernel::modules::enabled(&laravel::config()))
 }
 
 pub fn find(key: &str) -> Option<&'static ContentType> {
@@ -196,7 +197,7 @@ pub fn by_prefix(prefix: &str) -> Option<&'static ContentType> {
 /// The types declared in code: the core's and every installed module's, switched on or not.
 pub fn declared() -> Vec<&'static ContentType> {
     CORE.into_iter()
-        .chain(crate::pages::content_types(crate::modules::installed()))
+        .chain(crate::hooks::content_types(cms_kernel::modules::installed()))
         .collect()
 }
 
@@ -252,7 +253,7 @@ impl ContentType {
             return page_path(locale, address);
         }
 
-        let default = crate::support::i18n::locales().content_default();
+        let default = cms_kernel::support::i18n::locales().content_default();
         match locale.is_empty() || locale == default {
             true => format!("/{}/{address}", self.prefix),
             false => format!("/{locale}/{}/{address}", self.prefix),

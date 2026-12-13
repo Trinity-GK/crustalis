@@ -10,6 +10,7 @@ Redirects staff add by hand, and a log of the 404s they can turn into redirects.
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Redirects and the 404 log](../features/redirects.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add redirects

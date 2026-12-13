@@ -19,4 +19,4 @@ pub struct ContentGlobal {
     pub updated_at: laravel::time::Timestamp,
 }
 
-crate::site_owned!(ContentGlobal);
+cms_kernel::site_owned!(ContentGlobal);

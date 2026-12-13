@@ -16,9 +16,10 @@ use serde_json::json;
 
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
-use cms_kernel::models::{Page, PagePolicy, Permission, User};
+use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{Extensions, Module, SectionFuture, Task};
-use cms_kernel::pages::PageHooks;
+use cms_module_pages::hooks::PageHooks;
+use cms_module_pages::models::{Page, PagePolicy};
 
 pub static MODULE: Previews = Previews;
 

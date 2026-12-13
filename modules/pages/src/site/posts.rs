@@ -5,8 +5,8 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::site::{home, page_translations, pages};
+use crate::support::content_types::POST;
 use cms_kernel::models::User;
-use cms_kernel::support::content_types::POST;
 use cms_kernel::support::{content_cache, i18n, seo};
 
 /// How many posts the list shows; older ones stay reachable from search, tags and the sitemap.

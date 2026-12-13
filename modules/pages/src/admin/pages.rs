@@ -3,16 +3,16 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::json;
 
+use crate::hooks::fields as page_fields;
+use crate::models::{Page as CmsPage, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation};
+use crate::support::content_checks::{self, saved_draft};
+use crate::support::content_types;
 use crate::support::editing::{self, Changes, Saved};
 use cms_kernel::events::ContentChanged;
 use cms_kernel::http::precognition::Form;
-use cms_kernel::models::{
-    Page as CmsPage, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, User,
-};
-use cms_kernel::pages::fields as page_fields;
-use cms_kernel::support::content_checks::{self, saved_draft};
+use cms_kernel::models::User;
 use cms_kernel::support::queries::escape_like;
-use cms_kernel::support::{content_types, seo, settings};
+use cms_kernel::support::{seo, settings};
 use ts_rs::TS;
 
 #[laravel::input(fills = CmsPage)]
@@ -220,7 +220,7 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
             "fieldSections" => page_fields::sections(),
             "fieldValues" => page_fields::json(page.id).await?,
             "seoImage" => seo::share_image_thumb(page.seo_image_id).await?,
-            "panels" => cms_kernel::pages::editor_panels(&page, &user).await?,
+            "panels" => crate::hooks::editor_panels(&page, &user).await?,
             "checks" => content_checks::run(saved_draft(&page)).await?,
             "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
             page,

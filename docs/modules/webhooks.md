@@ -10,6 +10,7 @@ Posts page and entry changes as signed JSON to the addresses staff add.
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Webhooks](../features/webhooks.md) |
 | In the presets | none (add it yourself) |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add webhooks

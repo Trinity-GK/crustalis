@@ -1,7 +1,8 @@
 //! The api module: personal access tokens, the token-authenticated endpoints, and their OpenAPI
 //! document and reference page.
 
-use app::models::{Page, Site, User};
+use app::models::{Site, User};
+use cms_module_pages::models::Page;
 use app::modules::api::models::PersonalAccessToken;
 use app::testing::sudo;
 use laravel::model::create;

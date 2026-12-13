@@ -10,7 +10,7 @@ Pages, posts, content types and entries, tags, globals and the content model: th
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Content](../content.md) |
 | In the presets | `blog`, `site` |
-| Required by | [`examples`](examples.md), [`feeds`](feeds.md), [`import`](import.md), [`newsletter`](newsletter.md), [`plugins`](plugins.md), [`previews`](previews.md) |
+| Required by | [`api`](api.md), [`calendar`](calendar.md), [`comments`](comments.md), [`content_checks`](content_checks.md), [`examples`](examples.md), [`feeds`](feeds.md), [`forms`](forms.md), [`import`](import.md), [`link_checker`](link_checker.md), [`menus`](menus.md), [`newsletter`](newsletter.md), [`og_images`](og_images.md), [`plugins`](plugins.md), [`previews`](previews.md), [`redirects`](redirects.md), [`search`](search.md), [`seo`](seo.md), [`webhooks`](webhooks.md) |
 
 ```shell
 npm run module:add pages
@@ -23,7 +23,3 @@ npm run module:remove pages
 - 5 site pages
 - Entries in the admin sidebar
 - A card on the admin overview
-
-## Hooks
-
-What it implements of [`Module`](../modules.md#the-rust-half): `configure`, `booted`, `permissions_now`, `permission_text`, `seed`, `demo`, `showcase`, `site_overview`, `tools`, `shared_props`, `props_for`, `channels`, `dashboard`, `overview_tiles`, `activity_link`, `media_uses`, `personal_data`, `routes`.

@@ -1,6 +1,6 @@
 //! Link-preview images: a card per live page and one for the site.
 
-use app::models::Page;
+use cms_module_pages::models::Page;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 

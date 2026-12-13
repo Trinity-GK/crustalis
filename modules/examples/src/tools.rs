@@ -7,9 +7,10 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::RECIPE;
-use cms_kernel::models::{Page, Permission, User};
-use cms_kernel::support::content_types::Action;
+use cms_kernel::models::{Permission, User};
 use cms_kernel::tools::{Effect, Tool, ToolFuture, args, limit};
+use cms_module_pages::models::Page;
+use cms_module_pages::support::content_types::Action;
 
 pub const TOOLS: &[Tool] = &[Tool {
     name: "examples_recipes_find",

@@ -10,6 +10,7 @@ The site's main and footer menus, with a label per language and submenus, edited
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Menus](../features/menus.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add menus

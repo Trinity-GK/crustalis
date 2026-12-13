@@ -1,6 +1,7 @@
 //! The site's main and footer menus: who may edit them, what visitors see, and which links are allowed.
 
-use app::models::{Page, Site, User};
+use app::models::{Site, User};
+use cms_module_pages::models::Page;
 use app::modules::menus::models::MenuItem;
 use app::testing::with_module;
 use laravel::model::create;

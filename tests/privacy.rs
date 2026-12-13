@@ -1,7 +1,7 @@
 //! People can take their data with them and delete their account themselves (GDPR articles 15, 17
 //! and 20).
 
-use app::models::{Page, User};
+use app::models::User;
 use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -11,7 +11,8 @@ const PASSWORD: &str = "Correct-Horse-42";
 #[laravel::test]
 async fn gdpr_1_people_can_download_their_data(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { email: "ada@example.com" }).await?;
-    create!(Page::factory() { author_id: user.id, title: "My page" }).await?;
+    #[cfg(module = "pages")]
+    create!(cms_module_pages::models::Page::factory() { author_id: user.id, title: "My page" }).await?;
 
     // A fresh password confirmation first: the file holds personal data.
     app.get("/settings/account/export")
@@ -28,9 +29,8 @@ async fn gdpr_1_people_can_download_their_data(app: Application) -> laravel::Res
 
     let data: serde_json::Value = serde_json::from_str(&response.text())?;
     assert_eq!(data["account"]["email"], "ada@example.com");
-    if app::modules::is_installed("pages") {
-        assert_eq!(data["modules"]["pages"]["pages_written"][0]["title"], "My page");
-    }
+    #[cfg(module = "pages")]
+    assert_eq!(data["modules"]["pages"]["pages_written"][0]["title"], "My page");
 
     let text = response.text();
     for secret in ["password", "two_factor_secret", "token_hash", "remember_token"] {
@@ -72,7 +72,8 @@ async fn gdpr_3_the_export_leaves_out_other_peoples_addresses(app: Application) 
 #[laravel::test]
 async fn gdpr_2_people_can_delete_their_account(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { email: "ada@example.com", password: PASSWORD }).await?;
-    let page = create!(Page::factory() { author_id: user.id }).await?;
+    #[cfg(module = "pages")]
+    let page = create!(cms_module_pages::models::Page::factory() { author_id: user.id }).await?;
 
     app.delete("/settings/account")
         .acting_as(&user)
@@ -89,6 +90,7 @@ async fn gdpr_2_people_can_delete_their_account(app: Application) -> laravel::Re
         .assert_guest();
 
     assert!(User::find(user.id).await?.is_none());
+    #[cfg(module = "pages")]
     assert_eq!(
         page.fresh().await?.unwrap().author_id,
         None,

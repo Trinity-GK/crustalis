@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use app::models::{Page, Permission, Site, User};
+use app::models::{Permission, Site, User};
+use cms_module_pages::models::Page;
 use app::modules::plugins::models::Plugin;
 use app::modules::plugins::events::PluginEvent;
 use app::modules::plugins::package;
@@ -490,7 +491,7 @@ async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule
                 && html.contains("It's here!</p>")
         });
 
-    let problems = app::support::content_checks::run(app::support::content_checks::Draft {
+    let problems = cms_module_pages::support::content_checks::run(cms_module_pages::support::content_checks::Draft {
         title: "Sale".into(),
         body: "```countdown\ntitle: Soon\n```\n\n```countdown\ndate: 2000-01-01\n```".into(),
         ..Default::default()
@@ -522,7 +523,7 @@ async fn plugins_9_the_code_example_runs_its_block_check_route_tool_and_schedule
     // Page events are queued for the plugins that hear them, and run on the page's site.
     let queue = laravel::queue::fake();
     let launch = Page::on_site().filter(Page::slug.eq("launch")).first().await?.unwrap();
-    app::events::PageWentLive { page: launch.clone() }.dispatch().await?;
+    cms_module_pages::events::PageWentLive { page: launch.clone() }.dispatch().await?;
     create!(Page::factory() { title: "Draft", slug: "draft" }).await?;
     queue.assert_pushed_times::<PluginEvent>(1);
     let pushed = queue.pushed::<PluginEvent>();
@@ -850,7 +851,8 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
 /// draft first, the same page again later, and once it's live, changes that wait for approval.
 #[laravel::test(app = unsigned_allowed)]
 async fn plugins_13_code_writes_drafts_through_the_editing_rules(app: Application) -> laravel::Result<()> {
-    use app::models::{AuditLog, PageChange, PageStatus};
+    use app::models::AuditLog;
+use cms_module_pages::models::{PageChange, PageStatus};
 
     let bytes = countdown_package(&app, "13").await?;
     let admin = admin().await?;
@@ -1384,10 +1386,10 @@ async fn plugins_20_the_auto_email_example_sends_by_its_rules(app: Application) 
     create!(Page::factory().published() { title: "About", slug: "about" }).await?;
     let mut news = create!(Page::factory().published() { title: "News", slug: "news", content_type: "post" }).await?;
     update!(news { title: "News!" }).await?;
-    app::events::PageWentLive { page: news.clone() }.dispatch().await?;
+    cms_module_pages::events::PageWentLive { page: news.clone() }.dispatch().await?;
     let mut later = create!(Page::factory() { title: "Later", slug: "later", content_type: "post" }).await?;
     update!(later {
-        status: app::models::PageStatus::Published,
+        status: cms_module_pages::models::PageStatus::Published,
         published_at: Some(laravel::now().timestamp()),
     })
     .await?;

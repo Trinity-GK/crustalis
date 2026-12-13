@@ -4,8 +4,8 @@
 
 use laravel::prelude::*;
 
-use cms_kernel::models::{LocalizedPage, Page, PageTranslation};
 use cms_kernel::support::settings;
+use cms_module_pages::models::{LocalizedPage, Page, PageTranslation};
 
 use crate::cards::{self, Card};
 

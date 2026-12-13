@@ -1,7 +1,8 @@
 //! The content_checks module: its rules in the editor's Checks panel, in the editor's language, and
 //! before publishing when the site's settings block publishing with errors.
 
-use app::models::{Page, PageStatus, User};
+use app::models::User;
+use cms_module_pages::models::{Page, PageStatus};
 use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;

@@ -1,6 +1,7 @@
 //! The example pages (`EXAMPLES_ENABLED`): off by default, staff-only in the admin, and each demo works.
 
-use app::models::{Media, Page, PageChange, PageRevision, User};
+use app::models::{Media, User};
+use cms_module_pages::models::{Page, PageChange, PageRevision};
 use app::modules::examples::{ExampleAnnouncement, ExampleChatMessage, ExampleClicked, ExampleMessage};
 use app::testing::{set_module_setting, staff_with, sudo, with_module};
 use laravel::broadcast;

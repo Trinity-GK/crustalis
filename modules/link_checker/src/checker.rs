@@ -20,9 +20,10 @@ use laravel::stream::{self, StreamExt};
 use sha2::{Digest, Sha256};
 
 use cms_kernel::config::cms::Cms;
-use cms_kernel::models::{Page, PageRedirect, PageTranslation, Tag};
 use cms_kernel::support::public_urls::{PublicOnly, is_public};
-use cms_kernel::support::{markdown, settings};
+use cms_kernel::support::settings;
+use cms_module_pages::models::{Page, PageRedirect, PageTranslation, Tag};
+use cms_module_pages::support::markdown;
 
 use crate::models::Link;
 use cms_kernel::support::sites;

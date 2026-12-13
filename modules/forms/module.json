@@ -8,7 +8,7 @@
         "path": "features/forms.md"
     },
     "bundles": ["site", "admin"],
-    "requires": ["contact"],
+    "requires": ["pages", "contact"],
     "env": {
         "FORMS_ENABLED": {
             "default": "true",

@@ -1,7 +1,8 @@
 //! Outgoing webhooks: managed in the admin, told about content changes, signed, and never sent to
 //! private addresses.
 
-use app::models::{AuditLog, Page, User};
+use app::models::{AuditLog, User};
+use cms_module_pages::models::Page;
 use app::modules::webhooks::delivery::{self as webhooks, DeliverWebhook};
 use app::modules::webhooks::models::Webhook;
 use app::testing::sudo;

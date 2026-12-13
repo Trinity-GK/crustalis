@@ -95,9 +95,10 @@ use laravel::config::{Config, Section};
 use laravel::prelude::*;
 use serde_json::json;
 
-use cms_kernel::models::{Page, Permission, User};
+use cms_kernel::models::{Permission, User};
+use cms_module_pages::models::Page;
 use cms_kernel::modules::{Card, Check, Csp, Extensions, Module, SectionFuture, Setting, Task, escape};
-use cms_kernel::pages::{Block, Fields, PageHooks};
+use cms_module_pages::hooks::{Block, Fields, PageHooks};
 use cms_kernel::support::i18n::Bundle;
 
 use crate::models::Review;
@@ -219,7 +220,7 @@ Read settings and page fields in handlers:
 let settings = cms_kernel::modules::settings::of("reviews".to_owned()).await?;
 let per_page = settings.number("per_page");
 
-let fields = cms_kernel::pages::fields::of(page.id, "reviews").await?;
+let fields = cms_module_pages::hooks::fields::of(page.id, "reviews").await?;
 let shown = fields.toggle("reviews");
 ```
 

@@ -3,8 +3,8 @@
 use laravel::prelude::*;
 
 use super::markdown_previews::may_write_pages;
+use crate::support::blocks::{self, BlockType};
 use cms_kernel::models::User;
-use cms_kernel::support::blocks::{self, BlockType};
 
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Json<Vec<BlockType>>> {
     laravel::abort_unless(may_write_pages(&user).await?, 403)?;

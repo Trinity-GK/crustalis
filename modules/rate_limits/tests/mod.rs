@@ -1,6 +1,8 @@
 //! Rate limits staff set on the site's addresses (docs/features/rate-limits.md).
 
-use app::models::{Page, User};
+use app::models::User;
+#[cfg(module = "pages")]
+use cms_module_pages::models::Page;
 use app::modules::rate_limits::models::RateLimit;
 use app::testing::{staff_with, with_module};
 use laravel::model::create;
@@ -14,6 +16,7 @@ fn rule(path: &str, method: &str, max: i64, per: &str) -> serde_json::Value {
     json!({ "path": path, "method": method, "max_requests": max, "per": per, "note": "Busy page" })
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn rate_limits_1_visitors_over_a_limit_are_turned_away_until_it_frees_up(app: Application) -> laravel::Result<()> {
     create!(Page::factory().published() { title: "About", slug: "about" }).await?;
@@ -69,6 +72,7 @@ async fn rate_limits_2_the_screen_needs_the_modules_permission(app: Application)
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn rate_limits_3_the_most_specific_limit_applies_to_its_requests(app: Application) -> laravel::Result<()> {
     create!(Page::factory().published() { title: "About", slug: "about" }).await?;
@@ -130,6 +134,7 @@ async fn rate_limits_5_a_whole_site_limit_passes_the_admin_and_page_files_by(app
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn rate_limits_6_changes_apply_at_once(app: Application) -> laravel::Result<()> {
     create!(Page::factory().published() { title: "About", slug: "about" }).await?;

@@ -10,6 +10,7 @@ Site search at /search (the magnifier in the header) over live pages and posts, 
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Search](../features/search.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add search

@@ -1,6 +1,7 @@
 //! The forms module: staff build forms, editors put them on pages, visitors send them to the inbox.
 
-use app::models::{Page, User};
+use app::models::User;
+use cms_module_pages::models::Page;
 use app::modules::contact::mail::ContactMessageEmail;
 use app::modules::contact::models::ContactMessage;
 use app::modules::forms::models::Form;

@@ -1,6 +1,6 @@
 //! Media folders, moving files, search and filters, and where files are used.
 
-use app::models::{Media, MediaFolder, Page, PageTranslation, Role, User};
+use app::models::{Media, MediaFolder, Role, User};
 use laravel::db::{self, values};
 use laravel::http::client::Attachment;
 use laravel::model::{create, update};
@@ -323,74 +323,20 @@ async fn media_folders_5_search_filters_and_sort(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn media_folders_6_unused_finds_files_no_page_setting_or_share_image_uses(
-    app: Application,
-) -> laravel::Result<()> {
+async fn media_folders_6_unused_finds_files_no_setting_uses(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
-    let in_body = file("in body.jpg", "image/jpeg", (10, 10), 100, None).await?;
-    let shared = file("shared.jpg", "image/jpeg", (10, 10), 100, None).await?;
-    let translated = file("translated.jpg", "image/jpeg", (10, 10), 100, None).await?;
     let in_setting = file("setting.jpg", "image/jpeg", (10, 10), 100, None).await?;
     let unused = file("unused.jpg", "image/jpeg", (10, 10), 100, None).await?;
-
-    let page = create!(Page::factory().published() {
-        title: "About",
-        slug: "about",
-        body: format!("![Team](/storage/media/{}/large.jpg)", in_body.directory),
-        seo_image_id: Some(shared.id),
-    })
-    .await?;
-    create!(PageTranslation {
-        page_id: page.id,
-        locale: "ja",
-        title: "概要",
-        slug: "gaiyo",
-        body: format!("<img src=\"/img/{}/w640.avif\">", translated.id),
-    })
-    .await?;
     db::table("settings")
         .insert(values! { key: "footer_text", value: format!("/storage/media/{}/thumb.jpg", in_setting.directory) })
         .await?;
-
-    // Without the pages module, nothing reports the page's files as used.
-    if !app::modules::is_installed("pages") {
-        app.get("/admin/media?unused=true")
-            .acting_as(&editor)
-            .await
-            .assert_inertia()
-            .has_count("media.data", 4);
-        app.get("/admin/media?search=setting")
-            .acting_as(&editor)
-            .await
-            .assert_inertia()
-            .equals("media.data.0.usages.0.label", "Setting: footer_text");
-        return Ok(());
-    }
 
     app.get("/admin/media?unused=true")
         .acting_as(&editor)
         .await
         .assert_inertia()
         .has_count("media.data", 1)
-        .equals("media.data.0.id", unused.id)
-        .has_count("media.data.0.usages", 0);
-
-    app.get("/admin/media?search=in%20body")
-        .acting_as(&editor)
-        .await
-        .assert_inertia()
-        .equals("media.data.0.usages.0.label", "About")
-        .equals("media.data.0.usages.0.url", format!("/admin/pages/{}/edit", page.id));
-    app.get("/admin/media?search=shared")
-        .acting_as(&editor)
-        .await
-        .assert_inertia()
-        .equals("media.data.0.usages.0.label", "About (share image)");
-    app.get("/admin/media?search=translated")
-        .acting_as(&editor)
-        .await
-        .assert_inertia()
-        .equals("media.data.0.usages.0.label", "概要 (ja)");
+        .equals("media.data.0.id", unused.id);
     app.get("/admin/media?search=setting")
         .acting_as(&editor)
         .await

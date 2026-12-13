@@ -8,9 +8,10 @@ use laravel::model::{Created, Deleted, Updated};
 use laravel::queue::{Queueable, job};
 use serde_json::json;
 
-use cms_kernel::events::{Announced, PageWentLive};
-use cms_kernel::models::{Page, PageStatus};
+use cms_kernel::events::Announced;
 use cms_kernel::support::sites;
+use cms_module_pages::events::PageWentLive;
+use cms_module_pages::models::{Page, PageStatus};
 
 use crate::registry;
 

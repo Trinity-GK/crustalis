@@ -35,10 +35,10 @@ use cms_kernel::http::middleware::{
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{Card, Csp, Extensions, Module, SectionFuture};
-use cms_kernel::pages::{BlockType, PageHooks};
-use cms_kernel::support::blocks::Fields;
-use cms_kernel::support::content_checks::{Content, Problem};
 use cms_kernel::support::i18n::Bundle;
+use cms_module_pages::hooks::{BlockType, PageHooks};
+use cms_module_pages::support::blocks::Fields;
+use cms_module_pages::support::content_checks::{Content, Problem};
 
 /// Requests each visitor may make to plugins' pages (`/plugins/<id>/…`) a minute, all plugins together.
 pub const PAGE_REQUESTS_PER_MINUTE: u32 = 60;
@@ -373,10 +373,10 @@ impl Module for Plugins {
 
 impl PageHooks for Plugins {
     /// The page fields of the plugins on for this site, each under the plugin's id.
-    fn page_fields_now(&self) -> Vec<cms_kernel::pages::fields::Group> {
+    fn page_fields_now(&self) -> Vec<cms_module_pages::hooks::fields::Group> {
         registry::here()
             .iter()
-            .map(|active| cms_kernel::pages::fields::Group {
+            .map(|active| cms_module_pages::hooks::fields::Group {
                 name: registry::intern(&active.plugin.manifest.id),
                 title: registry::translate(&active.plugin, &active.plugin.manifest.name),
                 fields: active.plugin.page_fields,
@@ -385,7 +385,7 @@ impl PageHooks for Plugins {
     }
 
     /// The sections of the plugins on for this site that show one under `page`, sanitized.
-    fn page_section<'a>(&'a self, page: &'a cms_kernel::models::Page) -> SectionFuture<'a> {
+    fn page_section<'a>(&'a self, page: &'a cms_module_pages::models::Page) -> SectionFuture<'a> {
         Box::pin(async move {
             let mut sections = Vec::new();
             for active in registry::here() {
@@ -396,7 +396,7 @@ impl PageHooks for Plugins {
                 let Some(html) = code.page_section(&active.caller, page.clone()).await else {
                     continue;
                 };
-                let html = cms_kernel::support::markdown::clean(&html);
+                let html = cms_module_pages::support::markdown::clean(&html);
                 if !html.trim().is_empty() {
                     sections.push(json!({ "key": active.plugin.manifest.id, "html": html }));
                 }

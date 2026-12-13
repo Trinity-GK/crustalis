@@ -3,9 +3,10 @@
 use laravel::auth::Auth;
 use laravel::prelude::*;
 
+use crate::models::{Page as CmsPage, PagePolicy, PageTranslation};
 use crate::site::pages;
-use cms_kernel::models::{Page as CmsPage, PagePolicy, PageTranslation, User};
-use cms_kernel::support::content_types::{self, ContentType};
+use crate::support::content_types::{self, ContentType};
+use cms_kernel::models::User;
 
 pub async fn show(auth: Auth<User>, Params((locale, path)): Params<(String, String)>) -> laravel::Result<Response> {
     serve(auth, &content_types::PAGE, &locale, &path).await

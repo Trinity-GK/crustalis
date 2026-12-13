@@ -55,4 +55,4 @@ The admin's [EditLock.vue](../../modules/pages/resources/js/admin/components/Edi
 ## See also
 
 - LOCK-1 to LOCK-5 in [Business rules](../business-rules.md#editing-locks), [Realtime](../realtime.md)
-- [src/models/page_lock.rs](../../src/models/page_lock.rs), [modules/pages/src/admin/page_locks.rs](../../modules/pages/src/admin/page_locks.rs), [modules/pages/resources/js/admin/components/EditorPresence.vue](../../modules/pages/resources/js/admin/components/EditorPresence.vue)
+- [modules/pages/src/models/page_lock.rs](../../modules/pages/src/models/page_lock.rs), [modules/pages/src/admin/page_locks.rs](../../modules/pages/src/admin/page_locks.rs), [modules/pages/resources/js/admin/components/EditorPresence.vue](../../modules/pages/resources/js/admin/components/EditorPresence.vue)

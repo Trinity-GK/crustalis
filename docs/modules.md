@@ -162,6 +162,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `seed()` | What the default seeder (`laravel db:seed`) adds, such as the pages module's welcome page. Runs on every seed, so skip what's there. Default: nothing. |
 | `demo()` | Demo content for `laravel db:seed demo` and the start of a showcase, after the demo accounts exist (look them up by email, such as `demo-admin@example.test`). Asked in install order; refused in production. The pages module adds its pages, a global and the menus' links. Default: nothing. |
 | `showcase()` | Fills the module's tables with made-up data in [showcase mode](features/showcase.md), after the people and every module's `demo` content, in install order (the pages module's blog comes before the comments on it). Default: nothing. |
+| `share_image()` | The site's share image (`og:image`) the module draws, for pages with none of their own: the site's other pages, and live pages no module draws one for. The first switched-on module that answers wins. The og_images module's site card is the example. |
 | `site_overview(user)` | An object whose keys join the AI assistants' `site_overview` (the pages module's `content_types`). It can't replace the core's keys (`site`, `languages`, `modules`, `you`). Check permissions here. |
 | `permission_text(key)` | How the roles editor shows one of the module's `permissions_now` when a plain translation of its label isn't enough: the label in the current language and the heading it goes under. The pages module names each content type's permissions this way, under "Content types". |
 | `reclaim(user)` | Removes the ways to sign in the module keeps for a person (linked accounts, say) when the owner of an address takes back an account someone else made with it and never confirmed. Asked of every installed module, on or off. |
@@ -187,11 +188,11 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 
 ### Page hooks
 
-What a module adds to pages is a second trait, `cms_kernel::pages::PageHooks`, which the module implements and registers in `extend`:
+What a module adds to pages is a second trait, the pages module's `cms_module_pages::hooks::PageHooks`, which the module implements and registers in `extend`. The module depends on the pages module: `cms-module-pages = { path = "../pages" }` in its Cargo.toml and `"requires": ["pages"]` in `module.json` (`npm run make:module -- reviews --block` writes both).
 
 ```rust
 use cms_kernel::modules::{Extensions, Module};
-use cms_kernel::pages::{Block, PageHooks};
+use cms_module_pages::hooks::{Block, PageHooks};
 
 impl Module for Reviews {
     // name, enabled, routes, …
@@ -214,7 +215,7 @@ Every method has a default. Pages are still part of the kernel; in 2.0 they beco
 | --- | --- |
 | `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
 | `content_types()` | Content types the module adds, stored like pages, with an admin list and editor at `/admin/content/{key}` and served under their prefix. See [Content types](content-types.md#a-modules-own-type). |
-| `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_kernel::pages::fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
+| `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_module_pages::hooks::fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
 | `page_fields_now()` | Groups of page fields added while running, each `page_fields::Group { name, title, fields }` stored and read like a module's (the plugins module adds one per plugin on the site). Restoring a revision leaves the values of groups not declared at the time alone. |
 | `blocks()` | Blocks authors write in page bodies as fenced blocks, like the core's `hero`. Rendered on the server and sanitized with the rest of the body. |
 | `block_types()` | How the admin's visual editor offers the module's blocks: a menu name, an icon and a form (`BlockType`). A block left out is edited as its fence's text. |
@@ -224,7 +225,7 @@ Every method has a default. Pages are still part of the kernel; in 2.0 they beco
 | `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |
 | `editor_panel(page, user)` | A panel in the page and entry editors: a future yielding the data (or `None`, to leave it off that page), shown by the module's `resources/js/admin/EditorPanel.vue` with `data` and `page-id` props. Check permissions here. The previews module's links are one. |
 | `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
-| `share_image(page)` | A share image (`og:image`) the module draws for a live page with none of its own, or for the site with `None`. The first switched-on module that answers wins. The og_images module's cards are the example. |
+| `share_image(page)` | A share image (`og:image`) the module draws for a live page with none of its own. The first switched-on module that answers wins; with none, the page gets the site's (`Module::share_image`). The og_images module's cards are the example. |
 | `describe_page(page, trail)` | Adds to the head of the home page (`page` is `None`) or a live page, through `laravel::head`; never asked for drafts staff preview. The seo module's structured data is the example. |
 
 ### Permissions
@@ -299,7 +300,7 @@ fn block_types(&self) -> Vec<BlockType> {
 
 An author writes ```` ```reviews ```` … ```` ``` ```` in a page body, and the editor preview, the site and the feeds show what `render` returns in its place. `render` gets the fence's text and runs while the page renders, so it's synchronous and can't read the database; put what it needs in the fence, or in a [page field](#page-fields). Escape every value with `escape`.
 
-The output goes through the same allowlist sanitizer as the rest of the body ([src/support/markdown.rs](../src/support/markdown.rs)), so scripts, event handlers, inline styles, `javascript:` links and unknown tags are dropped whatever the module writes, and the CSP nonce model is untouched. Classes are dropped too, except those the block lists in `classes`, per element, each starting with the module's name and a dash. Images get `srcset` from the media library like any other. A kind is lowercase letters, digits, `_` and `-`; one the core or an earlier module uses is ignored with a warning. Once the module is removed its fences show as code samples.
+The output goes through the same allowlist sanitizer as the rest of the body ([modules/pages/src/support/markdown.rs](../modules/pages/src/support/markdown.rs)), so scripts, event handlers, inline styles, `javascript:` links and unknown tags are dropped whatever the module writes, and the CSP nonce model is untouched. Classes are dropped too, except those the block lists in `classes`, per element, each starting with the module's name and a dash. Images get `srcset` from the media library like any other. A kind is lowercase letters, digits, `_` and `-`; one the core or an earlier module uses is ignored with a warning. Once the module is removed its fences show as code samples.
 
 ### Page fields
 
@@ -310,7 +311,7 @@ const PAGE_FIELDS: &[Setting] = &[
 ];
 
 // In a handler:
-let fields = cms_kernel::pages::fields::of(page.id, "reviews").await?;
+let fields = cms_module_pages::hooks::fields::of(page.id, "reviews").await?;
 let featured = fields.toggle("featured");
 ```
 

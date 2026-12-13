@@ -23,7 +23,7 @@ None. The newest 50 revisions of each page, and of each of its translations, are
 A revision is a `PageRevision` row: a snapshot of the title, slug, excerpt, body, status, the type's own fields (`fields`) and the module page fields (`module_fields`), with the id of whoever saved it. `locale` is empty for the original page; a translation's revisions carry its language and come from `PageRevision::snapshot_translation`. Revisions from before fields were kept have `fields` empty (`None`), and restoring them leaves the fields as they are. The editor's saves take one through `support::editing::update`. Code that writes a page directly and wants the same safety net takes one first:
 
 ```rust
-use cms_kernel::models::PageRevision;
+use cms_module_pages::models::PageRevision;
 use laravel::model::update;
 
 PageRevision::snapshot(&page, Some(user.id)).await?; // keeps the newest 50
@@ -42,4 +42,4 @@ Restoring is `PUT /admin/pages/{page}/revisions/{revision}` ([page_revisions.rs]
 ## See also
 
 - PAGE-9 in [Business rules](../business-rules.md#pages-content)
-- [src/models/page_revision.rs](../../src/models/page_revision.rs), [modules/pages/src/admin/page_revisions.rs](../../modules/pages/src/admin/page_revisions.rs)
+- [modules/pages/src/models/page_revision.rs](../../modules/pages/src/models/page_revision.rs), [modules/pages/src/admin/page_revisions.rs](../../modules/pages/src/admin/page_revisions.rs)

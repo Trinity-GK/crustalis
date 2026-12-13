@@ -9,9 +9,9 @@ use laravel::prelude::*;
 use serde::Serialize;
 use ts_rs::TS;
 
-use cms_kernel::models::{LocalizedPage, Page as CmsPage, PageTranslation};
 use cms_kernel::support::i18n::{self};
 use cms_kernel::support::{seo, sites};
+use cms_module_pages::models::{LocalizedPage, Page as CmsPage, PageTranslation};
 
 const LIMIT: u64 = 20;
 const MIN_LENGTH: usize = 2;

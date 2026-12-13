@@ -12,6 +12,7 @@ autotests = false
 [dependencies]
 ammonia.workspace = true
 cms-kernel.workspace = true
+cms-module-pages = { path = "../pages" }
 laravel-rust.workspace = true
 pulldown-cmark.workspace = true
 serde.workspace = true

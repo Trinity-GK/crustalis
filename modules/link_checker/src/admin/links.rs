@@ -6,7 +6,7 @@ use laravel::inertia::{self, Page, props};
 use serde::Serialize;
 use ts_rs::TS;
 
-use cms_kernel::models::Page as CmsPage;
+use cms_module_pages::models::Page as CmsPage;
 
 use crate::models::Link;
 

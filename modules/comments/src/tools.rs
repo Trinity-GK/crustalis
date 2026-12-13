@@ -7,8 +7,9 @@ use serde_json::{Value, json};
 use crate::MODERATE;
 use crate::admin::{counts, here, moderate, on_site, parents_of, row};
 use crate::models::{Comment, Status};
-use cms_kernel::models::{Page, User};
+use cms_kernel::models::User;
 use cms_kernel::tools::{Effect, Tool, ToolFuture, args, limit};
+use cms_module_pages::models::Page;
 
 pub const TOOLS: &[Tool] = &[
     Tool {

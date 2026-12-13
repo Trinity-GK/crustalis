@@ -4,9 +4,10 @@
 use laravel::model::create;
 use laravel::prelude::*;
 
-use cms_kernel::models::{ContentGlobal, Page, PageChange, PageRevision, PageStatus, PageTranslation, Proposal, User};
+use crate::models::{ContentGlobal, Page, PageChange, PageRevision, PageStatus, PageTranslation, Proposal};
+use crate::support::tags;
+use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
-use cms_kernel::support::tags;
 
 /// The default seeder's page, added once.
 pub async fn seed() -> laravel::Result<()> {

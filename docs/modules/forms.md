@@ -10,7 +10,7 @@ A form builder: forms editors make in the admin and put on pages with a block.
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Forms](../features/forms.md) |
 | In the presets | `site` |
-| Requires | [`contact`](contact.md) |
+| Requires | [`pages`](pages.md), [`contact`](contact.md) |
 
 ```shell
 npm run module:add forms

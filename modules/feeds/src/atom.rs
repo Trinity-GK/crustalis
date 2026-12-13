@@ -1,7 +1,7 @@
 //! Writes an Atom feed. Each entry carries the page's sanitized HTML, with links made absolute.
 
-use cms_kernel::models::LocalizedPage;
-use cms_kernel::support::markdown;
+use cms_module_pages::models::LocalizedPage;
+use cms_module_pages::support::markdown;
 
 pub const ENTRIES: u64 = 20;
 

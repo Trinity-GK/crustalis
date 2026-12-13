@@ -5,7 +5,8 @@ use laravel::prelude::*;
 use serde::Serialize;
 use ts_rs::TS;
 
-use cms_kernel::models::{Page, PagePolicy, PageStatus, User};
+use crate::models::{Page, PagePolicy, PageStatus};
+use cms_kernel::models::User;
 use cms_kernel::support::queries::escape_like;
 
 #[laravel::query]

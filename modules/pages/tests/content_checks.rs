@@ -1,7 +1,8 @@
 //! Content checks before publishing: the editor's Checks panel and the setting that blocks
 //! publishing with errors (see `docs/content.md`).
 
-use app::models::{Page, PageStatus, User};
+use app::models::User;
+use cms_module_pages::models::{Page, PageStatus};
 use app::testing::{staff_with, sudo};
 use laravel::model::create;
 use laravel::testing::prelude::*;

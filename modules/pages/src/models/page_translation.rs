@@ -70,7 +70,7 @@ pub async fn site_of(page_id: u64) -> laravel::Result<u64> {
         .value("site_id")
         .await?;
 
-    Ok(site.map_or(crate::models::DEFAULT_SITE, |site| site as u64))
+    Ok(site.map_or(cms_kernel::models::DEFAULT_SITE, |site| site as u64))
 }
 
 impl PageTranslation {
@@ -177,7 +177,7 @@ impl From<LocalizedPage> for PublicPage {
 
 impl LocalizedPage {
     pub fn original(page: Page) -> Self {
-        let locale = crate::support::i18n::locales().content_default();
+        let locale = cms_kernel::support::i18n::locales().content_default();
         let url = page.url_in(&locale, page.address());
 
         Self { page, locale, url }
@@ -213,7 +213,7 @@ impl LocalizedPage {
 
 /// `/pages/{path}` in the default language, `/{locale}/pages/{path}` in the others.
 pub fn page_path(locale: &str, path: &str) -> String {
-    if locale.is_empty() || locale == crate::support::i18n::locales().content_default() {
+    if locale.is_empty() || locale == cms_kernel::support::i18n::locales().content_default() {
         format!("/pages/{path}")
     } else {
         format!("/{locale}/pages/{path}")

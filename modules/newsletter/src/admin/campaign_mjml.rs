@@ -5,9 +5,10 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::{Value, json};
 
-use cms_kernel::support::{i18n, markdown};
+use cms_kernel::support::i18n;
 use cms_module_email::mjml;
 use cms_module_email::models::{Kind, Template};
+use cms_module_pages::support::markdown;
 
 #[laravel::input]
 #[validate(authenticated)]

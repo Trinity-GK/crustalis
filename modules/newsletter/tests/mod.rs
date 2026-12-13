@@ -1,6 +1,7 @@
 //! The newsletter module: double opt-in sign-up, unsubscribing, campaigns, sending and CSV.
 
-use app::models::{Page, User};
+use app::models::User;
+use cms_module_pages::models::Page;
 use app::modules::email::models::{Event, LinkCount, Send, Suppression, Template, Version};
 use app::modules::email::sending::{DeliverEmail, address_hash};
 use app::modules::email::starters;

@@ -1,7 +1,8 @@
 //! Editing locks: one editor at a time per page, take-overs, lapsing locks and version checks.
 
 use app::events::PageLockTaken;
-use app::models::{Page, PageLock, PageRevision, PageTranslation, User};
+use app::models::User;
+use cms_module_pages::models::{Page, PageLock, PageRevision, PageTranslation};
 use laravel::broadcast;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -106,7 +107,7 @@ async fn lock_3_locks_lapse_when_the_editor_leaves_or_goes_idle(app: Application
         .assert_json_path("held", true);
 
     // No heartbeat for longer than the TTL: the lock lapses and anyone may claim it.
-    app.travel((app::models::LOCK_TTL_SECONDS + 1).seconds());
+    app.travel((cms_module_pages::models::LOCK_TTL_SECONDS + 1).seconds());
     app.post(&lock)
         .acting_as(&first)
         .json(json!({}))

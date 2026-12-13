@@ -10,15 +10,16 @@ use laravel::validation::{Validate, invalid};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use cms_kernel::events::PageSaved;
-use cms_kernel::models::{
-    Page, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, TranslationText, User,
+use crate::hooks::fields as page_fields;
+use crate::models::{
+    Page, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, TranslationText,
 };
-use cms_kernel::pages::fields as page_fields;
+use crate::support::content_checks::{self, Draft};
+use crate::support::content_types::{self, Action, ContentType, PAGE};
+use crate::support::tags;
+use cms_kernel::events::PageSaved;
+use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
-use cms_kernel::support::content_checks::{self, Draft};
-use cms_kernel::support::content_types::{self, Action, ContentType, PAGE};
-use cms_kernel::support::tags;
 use cms_kernel::support::{content_cache, seo};
 
 use crate::support::page_paths;
@@ -537,12 +538,9 @@ async fn announce(page: &Page, user: &User, proposed: bool) {
 /// Edits to a live item of another type by someone who can't publish it are refused: only pages
 /// have the approval workflow so far (see [`update`]).
 pub async fn refuse_unapprovable(user: &User, page: &Page) -> laravel::Result<()> {
-    let needs_approval = user
-        .can(cms_kernel::models::PagePolicy::edits_need_approval, page)
-        .await?;
+    let needs_approval = user.can(crate::models::PagePolicy::edits_need_approval, page).await?;
     laravel::abort_if(
-        needs_approval
-            && cms_kernel::support::content_types::of(page).key != cms_kernel::support::content_types::PAGE.key,
+        needs_approval && crate::support::content_types::of(page).key != crate::support::content_types::PAGE.key,
         403,
     )
 }

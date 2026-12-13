@@ -4,9 +4,9 @@ use laravel::prelude::*;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::support::content_checks::{self, Draft, Problem};
+use crate::support::content_types::{self, Action};
 use cms_kernel::models::User;
-use cms_kernel::support::content_checks::{self, Draft, Problem};
-use cms_kernel::support::content_types::{self, Action};
 
 #[laravel::input]
 #[validate(authenticated)]

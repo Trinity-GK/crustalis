@@ -13,9 +13,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use cms_kernel::models::{ContentGlobal, User};
-use cms_kernel::support::content_model::{self, FieldDef, MAX_FIELDS};
-use cms_kernel::support::content_types::{self, ContentType};
+use crate::models::ContentGlobal;
+use crate::support::content_model::{self, FieldDef, MAX_FIELDS};
+use crate::support::content_types::{self, ContentType};
+use cms_kernel::models::User;
 
 /// A global's definition as submitted in the admin or by an AI tool.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]

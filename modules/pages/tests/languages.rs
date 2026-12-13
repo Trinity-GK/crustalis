@@ -1,5 +1,6 @@
 use app::mail::ResetPasswordEmail;
-use app::models::{Page, PageTranslation, User};
+use app::models::User;
+use cms_module_pages::models::{Page, PageTranslation};
 use app::support::honeypot;
 use laravel::model::create;
 use laravel::testing::prelude::*;

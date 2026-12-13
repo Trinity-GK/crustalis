@@ -4,9 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use cms_kernel::models::{Page, PageTranslation};
 use cms_kernel::support::content_cache;
 use cms_kernel::support::menus::{MenuLink, SiteMenus};
+use cms_module_pages::models::{Page, PageTranslation};
 
 use crate::models::MenuItem;
 

@@ -4,7 +4,7 @@
 
 use scraper::{ElementRef, Selector};
 
-use cms_kernel::pages::{Content, Problem};
+use cms_module_pages::hooks::{Content, Problem};
 
 /// Search results cut titles and descriptions at about these lengths.
 pub const TITLE_LIMIT: usize = 60;
@@ -237,7 +237,7 @@ pub fn share_image(content: &Content) -> Vec<Problem> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cms_kernel::support::content_checks::{Draft, Severity};
+    use cms_module_pages::support::content_checks::{Draft, Severity};
 
     fn content(body: &str) -> Content {
         Content::new(Draft {

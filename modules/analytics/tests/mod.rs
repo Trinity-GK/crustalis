@@ -1,6 +1,8 @@
 //! Page-view analytics: what counts, what's never stored, and how views roll up for the overview.
 
-use app::models::{Page, User};
+use app::models::User;
+#[cfg(module = "pages")]
+use cms_module_pages::models::Page;
 use app::modules::analytics::page_views as analytics;
 use laravel::db::{self, values};
 use laravel::model::create;
@@ -31,10 +33,12 @@ async fn raw_views() -> laravel::Result<Vec<RawView>> {
         .await
 }
 
+#[cfg(module = "pages")]
 async fn published_page() -> laravel::Result<Page> {
     create!(Page::factory().published() { title: "Hello", slug: "hello" }).await
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = counted)]
 async fn analytics_1_a_page_view_is_counted_with_the_referring_site(app: Application) -> laravel::Result<()> {
     published_page().await?;
@@ -63,6 +67,7 @@ async fn analytics_1_a_page_view_is_counted_with_the_referring_site(app: Applica
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = counted)]
 async fn analytics_2_no_address_or_browser_is_stored(app: Application) -> laravel::Result<()> {
     published_page().await?;
@@ -116,6 +121,7 @@ async fn analytics_2_no_address_or_browser_is_stored(app: Application) -> larave
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = counted)]
 async fn analytics_3_bots_staff_and_non_pages_are_skipped(app: Application) -> laravel::Result<()> {
     published_page().await?;
@@ -168,6 +174,7 @@ async fn analytics_3_bots_staff_and_non_pages_are_skipped(app: Application) -> l
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = counted)]
 async fn analytics_4_switching_it_off_in_settings_stops_counting(app: Application) -> laravel::Result<()> {
     published_page().await?;
@@ -291,6 +298,7 @@ async fn analytics_6_the_overview_shows_totals_to_those_allowed(app: Application
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn analytics_7_views_are_batched_until_flushed(app: Application) -> laravel::Result<()> {
     published_page().await?;
@@ -318,6 +326,7 @@ fn switched_off() -> Application {
         .create()
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = switched_off)]
 async fn analytics_9_switched_off_nothing_is_counted_or_shown(app: Application) -> laravel::Result<()> {
     published_page().await?;
@@ -372,6 +381,7 @@ async fn analytics_tools_summarize_any_number_of_days(_app: Application) -> lara
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test(app = counted)]
 async fn analytics_9_each_site_counts_its_own_views(app: Application) -> laravel::Result<()> {
     let shop = create!(app::models::Site { key: "shop", name: "Shop", hosts: r#"["shop.test"]"# }).await?;

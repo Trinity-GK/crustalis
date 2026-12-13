@@ -8,7 +8,7 @@ pub mod rules;
 use laravel::config::{Config, Section};
 
 use cms_kernel::modules::{Extensions, Module};
-use cms_kernel::pages::{Content, PageHooks, Problem};
+use cms_module_pages::hooks::{Content, PageHooks, Problem};
 
 pub static MODULE: ContentChecks = ContentChecks;
 

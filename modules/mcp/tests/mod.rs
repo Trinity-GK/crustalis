@@ -1,7 +1,9 @@
 //! The mcp module: the MCP server at /api/mcp, OAuth 2.1 sign-in for AI apps, and personal tokens
 //! under Settings → AI assistants.
 
-use app::models::{AuditLog, Page, Site, User};
+use app::models::{AuditLog, Site, User};
+#[cfg(module = "pages")]
+use cms_module_pages::models::Page;
 use app::modules::mcp::models::{McpClient, McpConnection, McpToken};
 use app::modules::mcp::tokens::{self, Kind};
 use app::testing::{sudo, with_module};
@@ -120,6 +122,7 @@ async fn mcp_1_apps_discover_where_to_sign_in(app: Application) {
         .assert_json_path("token_endpoint_auth_methods_supported", json!(["none"]));
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn mcp_2_an_assistant_works_with_the_cms_as_its_person(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -138,7 +141,7 @@ async fn mcp_2_an_assistant_works_with_the_cms_as_its_person(app: Application) -
     .await;
     assert_eq!(created["result"]["isError"], false, "{created}");
     let page = Page::first_where(Page::title.eq("From an assistant")).await?.expect("the page was created");
-    assert_eq!(page.status, app::models::PageStatus::Draft);
+    assert_eq!(page.status, cms_module_pages::models::PageStatus::Draft);
 
     let entry = AuditLog::query()
         .filter(AuditLog::actor_id.eq(admin.id))
@@ -151,6 +154,7 @@ async fn mcp_2_an_assistant_works_with_the_cms_as_its_person(app: Application) -
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn mcp_3_read_only_connections_cant_change_anything(app: Application) -> laravel::Result<()> {
     let token = token(&admin().await?, false).await?;
@@ -422,6 +426,7 @@ fn mcp_off() -> Application {
     with_module("mcp", false).create()
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn mcp_14_titles_without_latin_letters_still_get_a_slug(app: Application) -> laravel::Result<()> {
     let token = token(&admin().await?, true).await?;

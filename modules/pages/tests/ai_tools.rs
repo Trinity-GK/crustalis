@@ -1,7 +1,8 @@
 //! The pages module's AI tools for the editorial workflow (`src/tools/editorial.rs`): translations,
 //! revisions, approvals, the trash and tags, through the same rules as the admin screens.
 
-use app::models::{Page, PageChange, Role, User};
+use app::models::{Role, User};
+use cms_module_pages::models::{Page, PageChange};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::Value;

@@ -10,7 +10,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 
 use super::{Body, ImportError, Item, ItemKind, Plan};
-use cms_kernel::models::PageStatus;
+use cms_module_pages::models::PageStatus;
 
 /// The largest export accepted.
 pub const MAX_BYTES: usize = 50 * 1024 * 1024;

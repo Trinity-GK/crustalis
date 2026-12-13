@@ -32,7 +32,7 @@ To add a language, copy `resources/lang/ja` to `resources/lang/<code>` and trans
 A page's translations are `PageTranslation` rows. `LocalizedPage::best` picks the visitor's language when there's a translation and the original otherwise; the home page, search and menus use it:
 
 ```rust
-use cms_kernel::models::{LocalizedPage, PageTranslation};
+use cms_module_pages::models::{LocalizedPage, PageTranslation};
 use cms_kernel::support::i18n;
 
 let translations = PageTranslation::of(&page).await?;
@@ -54,4 +54,4 @@ Writes go through `PUT /admin/pages/{page}/translations/{locale}` and `DELETE` o
 ## See also
 
 - [Content: translations](../content.md#translations), [Languages](../languages.md), PAGE-10 and PAGE-11 in [Business rules](../business-rules.md#pages-content)
-- [src/models/page_translation.rs](../../src/models/page_translation.rs), [modules/pages/resources/js/admin/components/PageTranslationForm.vue](../../modules/pages/resources/js/admin/components/PageTranslationForm.vue)
+- [modules/pages/src/models/page_translation.rs](../../modules/pages/src/models/page_translation.rs), [modules/pages/resources/js/admin/components/PageTranslationForm.vue](../../modules/pages/resources/js/admin/components/PageTranslationForm.vue)

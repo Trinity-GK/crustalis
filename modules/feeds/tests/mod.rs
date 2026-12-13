@@ -1,6 +1,7 @@
 //! The site and each tag have an Atom feed, and pages point readers at them.
 
-use app::models::{Page, Tag, User};
+use app::models::User;
+use cms_module_pages::models::{Page, Tag};
 use app::testing::with_module;
 use laravel::model::create;
 use laravel::testing::prelude::*;

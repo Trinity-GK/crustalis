@@ -39,7 +39,7 @@ See the framework's search docs (`~/.cargo/registry/src/*/laravel-rust-0.2.0/doc
 
 ## For developers
 
-`Page` and `PageTranslation` are searchable models. Only published, untrashed pages are indexed ([src/models/page.rs](../../src/models/page.rs)):
+`Page` and `PageTranslation` are searchable models. Only published, untrashed pages are indexed ([modules/pages/src/models/page.rs](../../modules/pages/src/models/page.rs)):
 
 ```rust
 impl Searchable for Page {

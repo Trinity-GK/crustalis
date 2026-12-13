@@ -10,6 +10,7 @@ What search engines read besides the pages: /sitemap.xml with every live page an
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Search engines](../features/seo.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add seo

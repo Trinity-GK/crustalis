@@ -10,7 +10,7 @@ We considered two designs:
 
 - **(a) Admin-defined types** stored in the database, with field schemas edited in the admin, as in a
   headless CMS.
-- **(b) Code-defined types** declared in Rust (`src/support/content_types.rs`), with a generic admin
+- **(b) Code-defined types** declared in Rust (`modules/pages/src/support/content_types.rs`), with a generic admin
   screen and site rendering.
 
 We chose **(b)**, and store every item of every type as a row in the `pages` table with a
@@ -113,7 +113,7 @@ live at once and recorded in the audit log. AI assistants use `globals_list`, `g
 
 | Piece | Where |
 | --- | --- |
-| Type registry, field kinds, field validation | `src/support/content_types.rs` |
+| Type registry, field kinds, field validation | `modules/pages/src/support/content_types.rs` |
 | Field inputs in the admin, fields on the site | `modules/pages/resources/js/admin/components/ContentFields.vue`, `modules/pages/resources/js/site/components/TypeFields.vue` |
 | Storage | `pages.content_type`, `pages.fields` (migration `2026_12_14_000002_add_content_types_to_pages`) |
 | Permissions | `Permission::Posts*` in `src/models/role.rs`; `PagePolicy` asks the item's type |
@@ -228,7 +228,7 @@ also at their `/pages/…` address) and the admin.
 
 ### Adding a core type
 
-1. Add a `ContentType` constant to `src/support/content_types.rs` and list it in `CORE`.
+1. Add a `ContentType` constant to `modules/pages/src/support/content_types.rs` and list it in `CORE`.
 2. Add its five `Permission` variants.
 3. Add a site handler like `posts.rs` (in `modules/pages/src/site/`) and its three routes (list,
    item, translated item) in the pages module's `site_routes`. `content_lists` serves modules'

@@ -10,6 +10,7 @@ The editor's built-in checks in the Checks panel: missing alt text, skipped head
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Content checks](../content.md#checks-before-publishing) |
 | In the presets | `blog`, `site` |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add content_checks
