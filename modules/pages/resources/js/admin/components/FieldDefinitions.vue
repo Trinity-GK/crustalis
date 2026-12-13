@@ -3,7 +3,13 @@
 // (`nested`, where groups aren't offered: they don't nest). Errors come back under `name`, as
 // `fields.2.max` or `fields.4.fields.0.key`.
 import { computed } from 'vue';
-import { type EditableField, FIELD_KINDS, blankField, keyFrom, switchKind } from '@/admin/lib/field-definitions';
+import {
+    type EditableField,
+    FIELD_KINDS,
+    blankField,
+    keyFrom,
+    switchKind,
+} from '@modules/pages/resources/js/admin/lib/field-definitions';
 import { useI18n } from '@/shared/i18n';
 
 const props = defineProps<{

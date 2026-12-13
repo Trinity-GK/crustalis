@@ -6,7 +6,13 @@ import { computed, ref } from 'vue';
 import FieldDefinitions from '@modules/pages/resources/js/admin/components/FieldDefinitions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { CONTENT_ICONS } from '@modules/pages/resources/js/admin/lib/content-icons';
-import { type EditableField, definition, editable, keyFrom, slug } from '@/admin/lib/field-definitions';
+import {
+    type EditableField,
+    definition,
+    editable,
+    keyFrom,
+    slug,
+} from '@modules/pages/resources/js/admin/lib/field-definitions';
 import { useSiteUrl } from '@/admin/lib/site';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useI18n } from '@/shared/i18n';
