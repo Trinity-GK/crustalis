@@ -846,3 +846,80 @@ fn camel(snake: &str) -> String {
     }
     out
 }
+
+#[laravel::test]
+async fn audit_4_the_log_is_filtered_by_any_kind_of_event_and_by_person(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let other = User::factory().create().await?;
+    for (event, actor) in [
+        ("redirect.created", admin.id),
+        ("webhook.created", other.id),
+        ("page.created", admin.id),
+    ] {
+        create!(AuditLog {
+            actor_id: Some(actor),
+            event: event,
+            description: event,
+            properties: Some(json!({ "from": "/old" })),
+            created_at: laravel::now(),
+        })
+        .await?;
+    }
+
+    app.get(format!("/admin/audit?actor={}", admin.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .contains("kinds", "redirect")
+        .contains("kinds", "webhook")
+        .has_count("logs.data", 2)
+        .equals("filters.actorName", admin.name.clone())
+        .equals("logs.data.0.properties.from", "/old");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sys_2_failed_jobs_say_what_they_were(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    laravel::db::table("failed_jobs")
+        .insert(laravel::db::values! {
+            job_id: "a1",
+            connection: "database",
+            queue: "default",
+            payload: r#"{"version":1,"id":"a1","job":"app::jobs::SendNewsletter","data":{}}"#,
+            error: "Connection refused\nat line 3",
+            failed_at: laravel::now().timestamp(),
+        })
+        .await?;
+
+    app.get("/admin/system")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await
+        .assert_inertia()
+        .equals("failed.0.name", "Send newsletter")
+        .equals("failed.0.error", "Connection refused");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn role_4_the_roles_list_names_permissions_and_the_sidebar_names_the_role(
+    app: Application,
+) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    app.get("/admin/roles")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("permissions", |permissions: Vec<serde_json::Value>| {
+            permissions
+                .iter()
+                .any(|p| p["key"] == "pages.edit" && p["label"].as_str().is_some_and(|l| !l.is_empty()))
+        })
+        .equals("auth.role_name", "Admin");
+
+    Ok(())
+}

@@ -9,7 +9,7 @@ The `webhooks` module tells other services when content changes: a static-site r
 1. Open **Admin → Webhooks** and press **New webhook**. Confirm your password if asked.
 2. Give it a **Name** and an **Address**: an `https://` address on the internet. Private networks and this server are refused.
 3. Leave **Active** ticked (paused webhooks are sent nothing) and press **Save**.
-4. On the edit screen, copy the **Signing secret** for the receiving service. **New secret** replaces it.
+4. On the edit screen, copy the **Signing secret** for the receiving service. **New secret** replaces it, after asking: the old one stops working at once.
 5. Press **Send a test** to post a `ping`.
 
 The list shows each webhook's **Last delivery** (its HTTP status, or "Couldn't connect"), or **Paused**. Adding, changing, viewing the secret and removing all need a recently confirmed password ([Sudo mode](sudo-mode.md)), and each change is in the audit log.

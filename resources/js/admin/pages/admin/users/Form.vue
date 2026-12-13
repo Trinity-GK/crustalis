@@ -181,6 +181,14 @@ useUnsavedChanges(form);
         <div class="flex gap-2">
             <UButton type="submit" :label="user ? t('Save') : t('Create user')" :loading="form.processing" />
             <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/users" />
+            <UButton
+                v-if="user && $page.props.auth.can.viewAudit"
+                :label="t('Their activity')"
+                icon="i-lucide-history"
+                color="neutral"
+                variant="ghost"
+                :to="`/admin/audit?actor=${user.id}`"
+            />
         </div>
     </form>
 

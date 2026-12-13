@@ -6,6 +6,7 @@ import { router } from '@inertiajs/vue3';
 import { route } from '@/shared/routes';
 import { useI18n } from '@/shared/i18n';
 import LocalTime from '@/shared/components/LocalTime.vue';
+import { ref } from 'vue';
 
 defineProps<{
     // `pending` is null when the queue isn't the database (Redis and SQS keep waiting jobs elsewhere).
@@ -31,16 +32,32 @@ function when(at: string): string {
     return new Date(at).toLocaleString(locale.value);
 }
 
+// Which action is running ("retry:<id>", "forget:<id>", "backup"), for its spinner.
+const busy = ref<string | null>(null);
+const working = (action: string) => ({
+    preserveScroll: true,
+    onStart: () => (busy.value = action),
+    onFinish: () => (busy.value = null),
+});
+
 function retry(id: string): void {
-    router.post(route('admin.system.retry', { job: id }), {}, { preserveScroll: true });
+    router.post(route('admin.system.retry', { job: id }), {}, working(`retry:${id}`));
 }
 
-function forget(id: string): void {
-    router.delete(route('admin.system.forget', { job: id }), { preserveScroll: true });
+// A discarded job is gone for good: whatever it was doing (an email, a newsletter) won't happen.
+const discarding = ref<FailedJob | null>(null);
+
+function forget(): void {
+    const job = discarding.value;
+    if (!job) return;
+    router.delete(route('admin.system.forget', { job: job.jobId }), {
+        ...working(`forget:${job.jobId}`),
+        onSuccess: () => (discarding.value = null),
+    });
 }
 
 function backupNow(): void {
-    router.post(route('admin.system.backup'), {}, { preserveScroll: true });
+    router.post(route('admin.system.backup'), {}, working('backup'));
 }
 </script>
 
@@ -88,7 +105,8 @@ function backupNow(): void {
         <ul v-if="failed.length" class="divide-y divide-default">
             <li v-for="job in failed" :key="job.jobId" class="flex items-start gap-3 py-3">
                 <div class="min-w-0 flex-1">
-                    <p class="text-sm text-highlighted">{{ job.error }}</p>
+                    <p v-if="job.name" class="text-sm font-medium text-highlighted">{{ job.name }}</p>
+                    <p class="text-sm" :class="job.name ? 'text-muted' : 'text-highlighted'">{{ job.error }}</p>
                     <p class="text-xs text-muted">{{ job.queue }} · <LocalTime :value="job.failedAt" /></p>
                 </div>
                 <UButton
@@ -97,6 +115,7 @@ function backupNow(): void {
                     size="xs"
                     color="neutral"
                     variant="outline"
+                    :loading="busy === `retry:${job.jobId}`"
                     @click="retry(job.jobId)"
                 />
                 <UButton
@@ -105,12 +124,35 @@ function backupNow(): void {
                     size="xs"
                     color="error"
                     variant="ghost"
-                    @click="forget(job.jobId)"
+                    @click="discarding = job"
                 />
             </li>
         </ul>
         <p v-else class="text-sm text-muted">{{ t('Nothing has failed.') }}</p>
     </UCard>
+
+    <UModal
+        :open="discarding !== null"
+        :title="t('Discard this job?')"
+        :description="
+            t(
+                'It won\'t run again: whatever it was doing, such as sending an email, won\'t happen. Retry it instead if it should.',
+            )
+        "
+        @update:open="(open: boolean) => !open && (discarding = null)"
+    >
+        <template #footer>
+            <div class="flex w-full justify-end gap-2">
+                <UButton :label="t('Cancel')" color="neutral" variant="outline" @click="discarding = null" />
+                <UButton
+                    :label="t('Discard')"
+                    color="error"
+                    :loading="busy === `forget:${discarding?.jobId}`"
+                    @click="forget"
+                />
+            </div>
+        </template>
+    </UModal>
 
     <UCard class="mt-6">
         <template #header>
@@ -121,7 +163,12 @@ function backupNow(): void {
                         {{ t('Daily at 03:30, plus any you start here. Downloads need your password.') }}
                     </p>
                 </div>
-                <UButton :label="t('Back up now')" icon="i-lucide-database-backup" @click="backupNow" />
+                <UButton
+                    :label="t('Back up now')"
+                    icon="i-lucide-database-backup"
+                    :loading="busy === 'backup'"
+                    @click="backupNow"
+                />
             </div>
         </template>
         <UAlert

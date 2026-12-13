@@ -3,7 +3,7 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { useForm } from '@inertiajs/vue3';
 import { useI18n } from '@/shared/i18n';
 
-defineProps<{
+const props = defineProps<{
     enabled: boolean;
     setup: { qrCode: string; setupKey: string } | null;
     recoveryCodes: string[] | null;
@@ -18,6 +18,22 @@ const disable = useForm({ current_password: '' });
 const keep = { preserveScroll: true };
 
 const { t } = useI18n();
+const toast = useToast();
+
+async function copyCodes(): Promise<void> {
+    await navigator.clipboard.writeText((props.recoveryCodes ?? []).join('\n'));
+    toast.add({ title: t('Recovery codes copied.'), icon: 'i-lucide-clipboard-check', color: 'success' });
+}
+
+// A text file made here in the browser: the codes never travel again.
+function downloadCodes(): void {
+    const file = new Blob([`${(props.recoveryCodes ?? []).join('\n')}\n`], { type: 'text/plain' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = `recovery-codes-${window.location.hostname}.txt`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
 </script>
 
 <template>
@@ -39,6 +55,24 @@ const { t } = useI18n();
                 <ul class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm">
                     <li v-for="code in recoveryCodes" :key="code">{{ code }}</li>
                 </ul>
+                <div class="mt-3 flex gap-2">
+                    <UButton
+                        :label="t('Copy')"
+                        icon="i-lucide-clipboard"
+                        size="xs"
+                        color="neutral"
+                        variant="outline"
+                        @click="copyCodes"
+                    />
+                    <UButton
+                        :label="t('Download')"
+                        icon="i-lucide-download"
+                        size="xs"
+                        color="neutral"
+                        variant="outline"
+                        @click="downloadCodes"
+                    />
+                </div>
             </template>
         </UAlert>
 

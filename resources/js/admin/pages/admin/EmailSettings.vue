@@ -414,7 +414,14 @@ function statusLabel(status: DnsRecord['status']): string {
         <div v-if="tab !== 'new'" class="space-y-2">
             <h2 class="font-semibold">{{ t('Send a test email') }}</h2>
             <p class="text-sm text-muted">
-                {{ t('Sends a short email to your own address with the saved settings.') }}
+                {{
+                    t('Sends a short email to :email with the saved settings.', {
+                        email: $page.props.auth.user?.email ?? '',
+                    })
+                }}
+            </p>
+            <p v-if="form.isDirty" class="text-sm text-warning">
+                {{ t('Save your changes first: the test uses the saved settings.') }}
             </p>
             <UAlert
                 v-if="errors?.test"

@@ -12,7 +12,7 @@ The page is **Settings → Passkeys** on the site, and **My account → Passkeys
 2. Give it a **Name** (for example "Work laptop") and press **Add a passkey**.
 3. Follow your browser's prompt.
 
-Each passkey shows when it was added and last used. **Rename** and **Remove** change only your own.
+Each passkey shows when it was added and last used. **Rename** opens a small form; **Remove** asks first. Both change only your own.
 
 **Sign in with it.** On the sign-in page press **Sign in with a passkey** and use your device. No password and no authenticator-app code are asked: the device check is two factors already.
 

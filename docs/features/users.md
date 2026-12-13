@@ -24,7 +24,7 @@ The password needs 12+ characters with upper and lower case letters and a number
 
 **Delete a user.** Use the delete action on their row and confirm. Their pages stay without an author. See [Your data](your-data.md) for what goes with the account.
 
-**Find a user.** The list searches name or email and filters by role and status (**Active**, **Suspended**).
+**Find a user.** The list searches name or email and filters by role and status (**Active**, **Suspended**). A **2FA** badge marks who has two-factor turned on; the name opens the account.
 
 **Sign in as a customer**
 

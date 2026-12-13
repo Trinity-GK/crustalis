@@ -124,6 +124,10 @@ impl inertia::Middleware for HandleInertiaRequests {
                     .into_iter()
                     .filter(|kind| has(kind.permission(crate::support::content_types::Action::View)))
                     .collect(),
+                role_name: match &user {
+                    Some(user) => crate::models::role::name_of(user.role.clone()).await?,
+                    None => None,
+                },
                 user,
                 permissions,
             },
@@ -270,6 +274,8 @@ pub struct SharedLinks {
 #[ts(export)]
 pub struct SharedAuth {
     user: Option<User>,
+    /// The signed-in user's role as people know it ("Editor"), for the sidebar.
+    role_name: Option<String>,
     permissions: Vec<&'static str>,
     can: Can,
     /// The modules' content types this user may view, for the admin sidebar.

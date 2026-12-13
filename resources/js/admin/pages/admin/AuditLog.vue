@@ -7,7 +7,12 @@ import type { AuditEntry, Paginated } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 import LocalTime from '@/shared/components/LocalTime.vue';
 
-const props = defineProps<{ logs: Paginated<AuditEntry>; filters: { event: string; actor: number | null } }>();
+const props = defineProps<{
+    logs: Paginated<AuditEntry>;
+    /** The kinds of event (`page`, `user`…) this site's log holds. */
+    kinds: string[];
+    filters: { event: string; actor: number | null; actorName: string | null };
+}>();
 
 const { t } = useI18n();
 // Select options can't have an empty value, so "all events" is `all` here and no filter on the server.
@@ -21,23 +26,64 @@ const columns = computed<TableColumn<AuditEntry>[]>(() => [
     { accessorKey: 'ip_address', header: t('IP') },
 ]);
 
+const names: Record<string, string> = {
+    auth: 'Sign-ins and security',
+    page: 'Pages',
+    entry: 'Entries',
+    user: 'Users',
+    role: 'Roles',
+    media: 'Media',
+    media_folder: 'Media folders',
+    impersonation: 'Impersonation',
+    system: 'System',
+    site: 'Sites',
+    settings: 'Settings',
+    mail_settings: 'Email delivery',
+    passkey: 'Passkeys',
+    api_token: 'API tokens',
+    webhook: 'Webhooks',
+    redirect: 'Redirects',
+    script: 'Scripts',
+    rate_limit: 'Rate limits',
+    plugin: 'Plugins',
+    import: 'Imports',
+    content_type: 'Content model',
+    global: 'Globals',
+    email: 'Email',
+    comment: 'Comments',
+};
+
+// Every kind of event in the log, named where the admin knows the name.
 const groups = computed(() => [
     { label: t('All events'), value: 'all' },
-    { label: t('Sign-ins and security'), value: 'auth.' },
-    { label: t('Pages'), value: 'page.' },
-    { label: t('Users'), value: 'user.' },
-    { label: t('Roles'), value: 'role.' },
-    { label: t('Media'), value: 'media.' },
-    { label: t('Impersonation'), value: 'impersonation.' },
-    { label: t('System'), value: 'system.' },
+    ...props.kinds
+        .map((kind) => ({ label: names[kind] ? t(names[kind]) : kind.replace(/_/g, ' '), value: `${kind}.` }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
 ]);
 
+function query(page?: number): Record<string, string> {
+    return {
+        ...(eventFilter.value ? { event: eventFilter.value } : {}),
+        ...(props.filters.actor ? { actor: String(props.filters.actor) } : {}),
+        ...(page ? { page: String(page) } : {}),
+    };
+}
+
+function pageUrl(page: number): string {
+    return `/admin/audit?${new URLSearchParams(query(page))}`;
+}
+
 function filter(): void {
-    router.get(
-        '/admin/audit',
-        { event: eventFilter.value || undefined },
-        { preserveState: true, preserveScroll: true },
-    );
+    router.get('/admin/audit', query(), { preserveState: true, preserveScroll: true });
+}
+
+function showEveryone(): void {
+    router.get('/admin/audit', eventFilter.value ? { event: eventFilter.value } : {}, { preserveScroll: true });
+}
+
+function details(entry: AuditEntry): string | null {
+    if (entry.properties === null || entry.properties === undefined) return null;
+    return JSON.stringify(entry.properties, null, 2);
 }
 </script>
 
@@ -45,6 +91,17 @@ function filter(): void {
     <PageMeta :title="t('Audit log')" />
     <div class="mb-4 flex items-center gap-2">
         <USelect v-model="event" :items="groups" class="w-64" @update:model-value="filter" />
+        <UBadge v-if="filters.actor" color="neutral" variant="subtle" size="lg">
+            {{ t('By :name', { name: filters.actorName ?? `#${filters.actor}` }) }}
+            <UButton
+                icon="i-lucide-x"
+                color="neutral"
+                variant="link"
+                size="xs"
+                :aria-label="t('Show everyone')"
+                @click="showEveryone"
+            />
+        </UBadge>
         <span class="text-sm text-muted">{{ t(':count entries · kept for one year', { count: logs.total }) }}</span>
     </div>
 
@@ -64,6 +121,12 @@ function filter(): void {
             <div>
                 <p class="text-highlighted">{{ row.original.description }}</p>
                 <p class="font-mono text-xs text-muted">{{ row.original.event }}</p>
+                <details v-if="details(row.original)" class="mt-1 text-xs">
+                    <summary class="cursor-pointer text-muted">{{ t('Details') }}</summary>
+                    <pre class="mt-1 max-w-xl overflow-x-auto rounded bg-elevated p-2 whitespace-pre-wrap">{{
+                        details(row.original)
+                    }}</pre>
+                </details>
             </div>
         </template>
         <template #ip_address-cell="{ row }">
@@ -74,14 +137,6 @@ function filter(): void {
     </UTable>
 
     <div v-if="logs.last_page > 1" class="mt-4 flex justify-center">
-        <UPagination
-            :page="logs.current_page"
-            :total="logs.total"
-            :items-per-page="50"
-            :to="
-                (page: number) =>
-                    `/admin/audit?page=${page}${eventFilter ? `&event=${encodeURIComponent(eventFilter)}` : ''}`
-            "
-        />
+        <UPagination :page="logs.current_page" :total="logs.total" :items-per-page="50" :to="pageUrl" />
     </div>
 </template>
