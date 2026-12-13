@@ -11,7 +11,7 @@ use laravel::prelude::*;
 use laravel::validation::{ValidRequest, invalid};
 use serde_json::{Value, json};
 
-use cms_kernel::models::{Permission, User};
+use cms_kernel::models::User;
 use cms_kernel::support::{fingerprint, honeypot, i18n, turnstile};
 use cms_module_pages::models::Page;
 
@@ -43,7 +43,7 @@ async fn live_page(id: u64) -> laravel::Result<Page> {
 
 async fn sees_all_results(user: Option<&User>) -> laravel::Result<bool> {
     match user {
-        Some(user) => user.can_do(Permission::PagesView).await,
+        Some(user) => user.can_do(cms_module_pages::permissions::PAGES_VIEW).await,
         None => Ok(false),
     }
 }

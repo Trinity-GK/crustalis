@@ -547,6 +547,5 @@ pub async fn refuse_unapprovable(user: &User, page: &Page) -> laravel::Result<()
 
 /// Whether `user` writes content, the condition for the editor's helpers (previews, block types).
 pub async fn may_write_pages(user: &User) -> laravel::Result<bool> {
-    Ok(user.can_do(cms_kernel::models::Permission::PagesEdit).await?
-        || user.can_do(cms_kernel::models::Permission::PagesCreate).await?)
+    Ok(user.can_do(crate::permissions::PAGES_EDIT).await? || user.can_do(crate::permissions::PAGES_CREATE).await?)
 }

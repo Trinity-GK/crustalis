@@ -15,7 +15,7 @@
             "description": "Share pages between the people editing them; off, every page uses its lock."
         },
         "SCHEDULE_CO_EDITING_PRUNE": {
-            "default": "10 4 * * *",
+            "default": "\"10 4 * * *\"",
             "description": "When co_editing:prune deletes sessions unchanged for 14 days (cron, UTC; off stops it)."
         }
     },

@@ -19,7 +19,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
   - `restyle_mail` (see [Email templates](features/email.md#account-emails));
   - `mail_templates`, `mail_audiences`, `send_template` (template email by key, for code that doesn't know which module sends it, such as plugins: `support::template_mail`);
   - `csp`, `csp_reports`, `head`;
-  - `permissions`, `settings`, `checks`, `tools`;
+  - `permissions`, `permission_prefixes`, `settings`, `checks`, `tools`;
   - `notices`, `notice_choice` (see [Notifications](notifications.md));
   - `csp_now` (origins the CSP allows for this request, read from the database);
   - `configure`, `booted`, `seed`, `demo`, `showcase`, `site_scoped`, `image_providers`, `site_overview`, `permission_text`;

@@ -32,7 +32,7 @@ pub async fn accessibility_translation_updated(event: Event<Updated<PageTranslat
 }
 
 async fn recheck_translated(translation: &PageTranslation) {
-    match Page::query().find(translation.page_id).await {
+    match Page::on_site().find(translation.page_id).await {
         Ok(Some(page)) => recheck(&page).await,
         Ok(None) => {}
         Err(error) => laravel::report(error),

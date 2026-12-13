@@ -12,6 +12,7 @@ mod listeners;
 mod media_uses;
 pub mod models;
 mod overview;
+pub mod permissions;
 mod seeding;
 pub mod site;
 pub mod support;
@@ -32,6 +33,7 @@ use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{Card, LinkFuture, MediaUsesFuture, Module, SectionFuture, Task, TilesFuture, installed};
 use cms_kernel::support::i18n::{self, Bundle};
+use cms_kernel::support::sites::Scoped;
 use serde_json::json;
 
 use site::{content_lists, home, page_translations, pages, posts, tags};
@@ -65,6 +67,24 @@ impl Module for Pages {
                 content_model::keep_loaded();
             }
         })
+    }
+
+    fn permissions(&self) -> &'static [(Permission, &'static str)] {
+        permissions::DECLARED
+    }
+
+    fn permission_prefixes(&self) -> &'static [&'static str] {
+        permissions::PREFIXES
+    }
+
+    fn site_scoped(&self) -> &'static [Scoped] {
+        &[
+            Scoped::Site("content_model", "content_models"),
+            Scoped::Site("content_global", "content_globals"),
+            Scoped::Site("page", "pages"),
+            Scoped::Page("page_change", "page_changes"),
+            Scoped::Page("revision", "page_revisions"),
+        ]
     }
 
     fn permissions_now(&self) -> Vec<(Permission, &'static str)> {
@@ -264,7 +284,7 @@ fn admin_routes(route: &mut Router) {
             route.delete("/content/{content_type}/{page}", admin::entries::destroy);
 
             route
-                .middleware(require_permission(Permission::ContentModelManage))
+                .middleware(require_permission(crate::permissions::CONTENT_MODEL_MANAGE))
                 .group(|route| {
                     route.get("/content-model", admin::content_models::index);
                     route.get("/content-model/create", admin::content_models::create);
@@ -297,7 +317,7 @@ fn admin_routes(route: &mut Router) {
                 });
 
             route
-                .middleware(require_permission(Permission::GlobalsEdit))
+                .middleware(require_permission(crate::permissions::GLOBALS_EDIT))
                 .group(|route| {
                     route.get("/globals", admin::globals::index);
                     route.get("/globals/{content_global}/edit", admin::globals::edit);

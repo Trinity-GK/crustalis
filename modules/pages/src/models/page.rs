@@ -10,7 +10,6 @@ use ts_rs::TS;
 use crate::models::Tag;
 use crate::support::content_types::{self, Action};
 use cms_kernel::models::User;
-use cms_kernel::models::role::Permission;
 use cms_kernel::support::sites;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum, TS)]
@@ -191,11 +190,11 @@ impl PagePolicy {
     }
 
     pub async fn view_any(user: &User) -> laravel::Result<bool> {
-        user.can_do(Permission::PagesView).await
+        user.can_do(crate::permissions::PAGES_VIEW).await
     }
 
     pub async fn create(user: &User) -> laravel::Result<bool> {
-        user.can_do(Permission::PagesCreate).await
+        user.can_do(crate::permissions::PAGES_CREATE).await
     }
 
     pub async fn update(user: &User, page: &Page) -> laravel::Result<Access> {
@@ -210,7 +209,7 @@ impl PagePolicy {
     }
 
     pub async fn publish(user: &User) -> laravel::Result<bool> {
-        user.can_do(Permission::PagesPublish).await
+        user.can_do(crate::permissions::PAGES_PUBLISH).await
     }
 
     /// Whether `user`'s edits to `page` wait for approval instead of going live: the page is

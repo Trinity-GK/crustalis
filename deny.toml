@@ -21,4 +21,11 @@ ignore = [
     # curve25519-dalek 4.1 (through ed25519-dalek, through webauthn_rp): wrong results on the
     # AVX-512 backend, which 4.x only selects when built with nightly Rust. Releases build on stable.
     { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend only, which curve25519-dalek 4.x enables on nightly builds; this app builds on stable" },
+    # quick-xml 0.38 (through citationberg, hayagriva and typst, for the pdf module): slow or
+    # memory-hungry parsing of hostile XML. Typst reads XML through it only for citation styles,
+    # and only template code can ask for one: staff with `pdf.manage` write that, and page text is
+    # escaped before it reaches Typst. citationberg 0.7.0, the latest, still pins 0.38; our own
+    # quick-xml is 0.42.
+    { id = "RUSTSEC-2026-0194", reason = "only citation styles in pdf templates reach quick-xml 0.38, and only pdf.manage staff write templates; no citationberg release uses 0.41+" },
+    { id = "RUSTSEC-2026-0195", reason = "only citation styles in pdf templates reach quick-xml 0.38, and only pdf.manage staff write templates; no citationberg release uses 0.41+" },
 ]

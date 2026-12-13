@@ -13,16 +13,6 @@ use ts_rs::TS;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Permission {
     AdminAccess,
-    PagesView,
-    PagesCreate,
-    PagesEdit,
-    PagesPublish,
-    PagesDelete,
-    PostsView,
-    PostsCreate,
-    PostsEdit,
-    PostsPublish,
-    PostsDelete,
     MediaManage,
     UsersManage,
     UsersImpersonate,
@@ -30,10 +20,6 @@ pub enum Permission {
     SettingsManage,
     AuditView,
     SystemManage,
-    /// Defining content types in the admin (Admin → Content model).
-    ContentModelManage,
-    /// Editing the values of the site's globals (Admin → Globals).
-    GlobalsEdit,
     /// A permission an installed module adds, by its key, such as `Permission::Module("reviews.manage")`.
     /// The module lists it in `Module::permissions`; a key no module lists is held by no one but admins.
     Module(&'static str),
@@ -45,19 +31,47 @@ impl Permission {
     #[allow(non_upper_case_globals)]
     pub const MenusManage: Self = Self::Module("menus.manage");
 
+    // The pages module's permissions, moved out of the core in 2.0 with the same keys.
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::PAGES_VIEW`")]
+    #[allow(non_upper_case_globals)]
+    pub const PagesView: Self = Self::Module("pages.view");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::PAGES_CREATE`")]
+    #[allow(non_upper_case_globals)]
+    pub const PagesCreate: Self = Self::Module("pages.create");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::PAGES_EDIT`")]
+    #[allow(non_upper_case_globals)]
+    pub const PagesEdit: Self = Self::Module("pages.edit");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::PAGES_PUBLISH`")]
+    #[allow(non_upper_case_globals)]
+    pub const PagesPublish: Self = Self::Module("pages.publish");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::PAGES_DELETE`")]
+    #[allow(non_upper_case_globals)]
+    pub const PagesDelete: Self = Self::Module("pages.delete");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::POSTS_VIEW`")]
+    #[allow(non_upper_case_globals)]
+    pub const PostsView: Self = Self::Module("posts.view");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::POSTS_CREATE`")]
+    #[allow(non_upper_case_globals)]
+    pub const PostsCreate: Self = Self::Module("posts.create");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::POSTS_EDIT`")]
+    #[allow(non_upper_case_globals)]
+    pub const PostsEdit: Self = Self::Module("posts.edit");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::POSTS_PUBLISH`")]
+    #[allow(non_upper_case_globals)]
+    pub const PostsPublish: Self = Self::Module("posts.publish");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::POSTS_DELETE`")]
+    #[allow(non_upper_case_globals)]
+    pub const PostsDelete: Self = Self::Module("posts.delete");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::CONTENT_MODEL_MANAGE`")]
+    #[allow(non_upper_case_globals)]
+    pub const ContentModelManage: Self = Self::Module("content_model.manage");
+    #[deprecated(since = "2.0.0", note = "use `cms_module_pages::permissions::GLOBALS_EDIT`")]
+    #[allow(non_upper_case_globals)]
+    pub const GlobalsEdit: Self = Self::Module("globals.edit");
+
     /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
-    pub const CORE: [Self; 20] = [
+    pub const CORE: [Self; 8] = [
         Self::AdminAccess,
-        Self::PagesView,
-        Self::PagesCreate,
-        Self::PagesEdit,
-        Self::PagesPublish,
-        Self::PagesDelete,
-        Self::PostsView,
-        Self::PostsCreate,
-        Self::PostsEdit,
-        Self::PostsPublish,
-        Self::PostsDelete,
         Self::MediaManage,
         Self::UsersManage,
         Self::UsersImpersonate,
@@ -65,23 +79,11 @@ impl Permission {
         Self::SettingsManage,
         Self::AuditView,
         Self::SystemManage,
-        Self::ContentModelManage,
-        Self::GlobalsEdit,
     ];
 
     pub fn key(self) -> &'static str {
         match self {
             Self::AdminAccess => "admin.access",
-            Self::PagesView => "pages.view",
-            Self::PagesCreate => "pages.create",
-            Self::PagesEdit => "pages.edit",
-            Self::PagesPublish => "pages.publish",
-            Self::PagesDelete => "pages.delete",
-            Self::PostsView => "posts.view",
-            Self::PostsCreate => "posts.create",
-            Self::PostsEdit => "posts.edit",
-            Self::PostsPublish => "posts.publish",
-            Self::PostsDelete => "posts.delete",
             Self::MediaManage => "media.manage",
             Self::UsersManage => "users.manage",
             Self::UsersImpersonate => "users.impersonate",
@@ -89,8 +91,6 @@ impl Permission {
             Self::SettingsManage => "settings.manage",
             Self::AuditView => "audit.view",
             Self::SystemManage => "system.manage",
-            Self::ContentModelManage => "content_model.manage",
-            Self::GlobalsEdit => "globals.edit",
             Self::Module(key) => key,
         }
     }
@@ -98,16 +98,6 @@ impl Permission {
     pub fn label(self) -> &'static str {
         match self {
             Self::AdminAccess => "Open the admin panel",
-            Self::PagesView => "View all pages, including drafts",
-            Self::PagesCreate => "Create pages",
-            Self::PagesEdit => "Edit pages",
-            Self::PagesPublish => "Publish and unpublish pages",
-            Self::PagesDelete => "Delete and restore pages",
-            Self::PostsView => "View all posts, including drafts",
-            Self::PostsCreate => "Create posts",
-            Self::PostsEdit => "Edit posts",
-            Self::PostsPublish => "Publish and unpublish posts",
-            Self::PostsDelete => "Delete and restore posts",
             Self::MediaManage => "Upload and manage media",
             Self::UsersManage => "Manage users",
             Self::UsersImpersonate => "View the site as another user",
@@ -115,8 +105,6 @@ impl Permission {
             Self::SettingsManage => "Change site settings",
             Self::AuditView => "View the audit log",
             Self::SystemManage => "Jobs, backups and system health",
-            Self::ContentModelManage => "Define content types and globals",
-            Self::GlobalsEdit => "Edit globals",
             Self::Module(key) => crate::modules::permission(key)
                 .map(|declared| declared.label)
                 .or_else(|| crate::modules::permission_now(key).map(|declared| declared.label))

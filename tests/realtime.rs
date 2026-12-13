@@ -90,10 +90,9 @@ async fn live_3_browsers_get_the_public_address_and_key_but_never_the_secret(app
 
 #[laravel::test(app = with_reverb_in_production_mode)]
 async fn live_3_the_content_security_policy_allows_the_websocket(app: Application) {
-    app.get("/login").await.assert_header_contains(
-        "content-security-policy",
-        "connect-src 'self' wss://ws.example.com:443;",
-    );
+    app.get("/login")
+        .await
+        .assert_header_contains("content-security-policy", "connect-src 'self' wss://ws.example.com:443");
 }
 
 #[laravel::test(app = with_reverb)]

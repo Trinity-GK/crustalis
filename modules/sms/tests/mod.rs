@@ -151,7 +151,7 @@ async fn sms_2_the_monthly_limit_holds_texts_back_and_tells_admins(app: Applicat
         .equals("sent", 1)
         .equals("limit", 1)
         .equals("provider", "laravel")
-        .has_count("messages", 1);
+        .has_count("texts", 1);
     app.get("/admin/sms").acting_as(&admin).await.assert_forbidden();
 
     Ok(())
@@ -206,7 +206,7 @@ async fn sms_3_staff_check_their_number_and_get_notices_by_text(app: Application
     let notice = || {
         Notice::new(
             notices::CHANGE_PROPOSED,
-            Audience::Permission(Permission::PagesPublish),
+            Audience::Permission(Permission::Module("pages.publish")),
             "A change to “:title” waits for review",
         )
         .with("title", "About")

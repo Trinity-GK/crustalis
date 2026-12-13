@@ -39,6 +39,10 @@ impl Module for Menus {
         "menus"
     }
 
+    fn site_scoped(&self) -> &'static [cms_kernel::support::sites::Scoped] {
+        &[cms_kernel::support::sites::Scoped::Site("menu_item", "menu_items")]
+    }
+
     fn enabled(&self, config: &Config) -> bool {
         config.section::<MenusConfig>().enabled
     }

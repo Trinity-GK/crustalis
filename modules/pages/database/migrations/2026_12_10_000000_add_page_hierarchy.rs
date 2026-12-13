@@ -16,13 +16,6 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
         })
         .await?;
 
-    tx.schema()
-        .alter("menu_items", |table| {
-            // A link may open a submenu of the links under it (one level deep).
-            table.foreign_id("parent_id").nullable().references("menu_items").cascade_on_delete();
-        })
-        .await?;
-
     tx.query("UPDATE pages SET path = slug").statement().await?;
     tx.query("UPDATE page_translations SET path = slug").statement().await?;
 

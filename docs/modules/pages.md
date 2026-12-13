@@ -23,3 +23,9 @@ npm run module:remove pages
 - 5 site pages
 - Entries in the admin sidebar
 - A card on the admin overview
+
+## Data
+
+Tables: `pages`, `page_revisions`, `page_translations`, `page_changes`, `page_redirects`, `page_fields`, `page_locks`, `tags`, `page_tag`, `content_models`, `content_globals`. They stay when the module is removed, since migrations only go forward.
+
+Translations: `ja`.

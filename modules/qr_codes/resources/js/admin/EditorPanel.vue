@@ -17,12 +17,14 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const form = reactive({ campaign: '', locale: '' });
+// The select can't offer an empty value, so the page's own language is `OWN` here and `''` sent.
+const OWN = 'own';
+const form = reactive({ campaign: '', locale: OWN });
 const errors = ref<Record<string, string>>({});
 const making = ref(false);
 
 const languages = computed(() => [
-    { label: t('The page’s own language'), value: '' },
+    { label: t('The page’s own language'), value: OWN },
     ...props.data.locales.map((locale) => ({ label: locale.toUpperCase(), value: locale })),
 ]);
 
@@ -33,7 +35,7 @@ function image(code: QrCodeRow, format: 'svg' | 'png'): string {
 function make(): void {
     router.post(
         route('qr_codes.admin.store'),
-        { page_id: props.pageId, campaign: form.campaign, locale: form.locale },
+        { page_id: props.pageId, campaign: form.campaign, locale: form.locale === OWN ? '' : form.locale },
         {
             preserveScroll: true,
             preserveState: true,

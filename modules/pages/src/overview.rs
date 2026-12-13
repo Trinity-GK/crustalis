@@ -6,12 +6,12 @@ use ts_rs::TS;
 
 use crate::models::{Page, PageChange};
 use crate::support::content_types::{self, Action};
-use cms_kernel::models::{Permission, User};
+use cms_kernel::models::User;
 use cms_kernel::modules::Tile;
 use serde_json::{Value, json};
 
 pub async fn tiles(user: &User) -> laravel::Result<Vec<Tile>> {
-    let may_view = user.can_do(Permission::PagesView).await?;
+    let may_view = user.can_do(crate::permissions::PAGES_VIEW).await?;
     Ok(vec![
         Tile {
             label: "Pages",
@@ -55,7 +55,7 @@ pub struct Approval {
 
 /// The approval queue, for publishers: `None` for everyone else and when nothing waits.
 pub async fn approvals(user: User) -> laravel::Result<Option<serde_json::Value>> {
-    if !user.can_do(Permission::PagesPublish).await? {
+    if !user.can_do(crate::permissions::PAGES_PUBLISH).await? {
         return Ok(None);
     }
 

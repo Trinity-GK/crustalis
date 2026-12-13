@@ -15,11 +15,5 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").index();
             table.index(["subject_type", "subject_id"]);
         })
-        .await?;
-
-    tx.schema()
-        .alter("pages", |table| {
-            table.timestamp("deleted_at").nullable().index();
-        })
         .await
 }

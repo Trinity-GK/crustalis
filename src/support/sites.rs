@@ -32,24 +32,13 @@ impl ResolvedSite {
 pub const ADMIN_SITE: &str = "admin_site";
 
 /// A route parameter naming a row of a per-site table: one with its own `site_id`, or one that
-/// belongs to a page (`page_id`) and so to the page's site.
+/// belongs to a page (`page_id`) and so to the page's site, for the pages module and those that
+/// require it.
 #[derive(Debug, Clone, Copy)]
 pub enum Scoped {
     Site(&'static str, &'static str),
     Page(&'static str, &'static str),
 }
-
-/// The kernel's per-site route parameters; modules add theirs with `Module::site_scoped`. A request
-/// naming another site's row is answered as if the row didn't exist, before any handler sees it.
-const SCOPED_PARAMETERS: [Scoped; 7] = [
-    Scoped::Site("content_model", "content_models"),
-    Scoped::Site("content_global", "content_globals"),
-    Scoped::Site("page", "pages"),
-    Scoped::Site("menu_item", "menu_items"),
-    Scoped::Site("third_party_script", "third_party_scripts"),
-    Scoped::Page("page_change", "page_changes"),
-    Scoped::Page("revision", "page_revisions"),
-];
 
 /// The current request's site, or the default site outside a request.
 pub fn current_id() -> u64 {
@@ -266,10 +255,10 @@ pub async fn resolve_api_site(request: Request, next: Next) -> laravel::Result<R
 }
 
 async fn refuse_other_sites_rows(request: &Request) -> laravel::Result<()> {
+    // Each module names its per-site route parameters (`Module::site_scoped`). A request naming
+    // another site's row is answered as if the row didn't exist, before any handler sees it.
     let modules = crate::modules::enabled(&laravel::config());
-    let scoped = SCOPED_PARAMETERS
-        .iter()
-        .chain(modules.iter().flat_map(|module| module.site_scoped()));
+    let scoped = modules.iter().flat_map(|module| module.site_scoped());
 
     for scope in scoped {
         let (Scoped::Site(parameter, _) | Scoped::Page(parameter, _)) = *scope;

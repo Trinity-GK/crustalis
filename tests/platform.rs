@@ -759,7 +759,7 @@ async fn role_4_the_roles_list_names_permissions_and_the_sidebar_names_the_role(
         .satisfies("permissions", |permissions: Vec<serde_json::Value>| {
             permissions
                 .iter()
-                .any(|p| p["key"] == "pages.edit" && p["label"].as_str().is_some_and(|l| !l.is_empty()))
+                .any(|p| p["key"] == "media.manage" && p["label"].as_str().is_some_and(|l| !l.is_empty()))
         })
         .equals("auth.role_name", "Admin");
 

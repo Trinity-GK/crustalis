@@ -59,7 +59,7 @@ async fn pdf_1_a_page_of_a_chosen_type_becomes_a_pdf_kept_until_it_changes(app: 
         .await
         .assert_inertia()
         .missing("sections.pdf");
-    app.get(&format!("/pdf/pages/{}", page.id)).await.assert_not_found();
+    app.get(format!("/pdf/pages/{}", page.id)).await.assert_not_found();
 
     set_module_setting("pdf", "types", "page, menu").await?;
     app.get("/pages/lunch-menu")
@@ -67,7 +67,7 @@ async fn pdf_1_a_page_of_a_chosen_type_becomes_a_pdf_kept_until_it_changes(app: 
         .assert_inertia()
         .equals("sections.pdf.url", format!("/pdf/pages/{}", page.id));
 
-    let first = app.get(&format!("/pdf/pages/{}", page.id)).await;
+    let first = app.get(format!("/pdf/pages/{}", page.id)).await;
     first
         .assert_ok()
         .assert_header("content-type", "application/pdf")
@@ -80,12 +80,12 @@ async fn pdf_1_a_page_of_a_chosen_type_becomes_a_pdf_kept_until_it_changes(app: 
     assert!(kept[0].starts_with(&format!("pdf/pages/{}/", page.id)), "{kept:?}");
 
     // Asked again, it's the kept file.
-    let again = app.get(&format!("/pdf/pages/{}", page.id)).await;
+    let again = app.get(format!("/pdf/pages/{}", page.id)).await;
     assert_eq!(again.text(), first);
 
     // Saving the page makes the next request build a new one, in place of the old.
     update!(page { body: format!("{BODY}\nNow with bread.\n") }).await?;
-    let changed = app.get(&format!("/pdf/pages/{}", page.id)).await.text();
+    let changed = app.get(format!("/pdf/pages/{}", page.id)).await.text();
     assert!(is_pdf(changed.as_bytes()));
     assert_ne!(changed, first);
     let kept_now: Vec<String> = disk.all_files("pdf").try_collect().await?;
@@ -103,8 +103,8 @@ async fn pdf_2_drafts_and_types_not_chosen_have_no_pdf(app: Application) -> lara
     let draft = create!(Page::factory() { slug: "draft", body: "Not yet." }).await?;
     set_module_setting("pdf", "types", "page").await?;
 
-    app.get(&format!("/pdf/pages/{}", draft.id)).await.assert_not_found();
-    app.get(&format!("/pdf/pages/{}", page.id)).await.assert_ok();
+    app.get(format!("/pdf/pages/{}", draft.id)).await.assert_not_found();
+    app.get(format!("/pdf/pages/{}", page.id)).await.assert_ok();
     app.get("/pdf/pages/999999").await.assert_not_found();
 
     Ok(())

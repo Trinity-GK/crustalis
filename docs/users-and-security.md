@@ -30,8 +30,8 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | Permission | Allows |
 | --- | --- |
 | `admin.access` | Open the admin panel |
-| `pages.view`, `pages.create`, `pages.edit`, `pages.publish`, `pages.delete` | Page work; without `publish`, edits to live pages need approval |
-| `posts.view`, `posts.create`, `posts.edit`, `posts.publish`, `posts.delete` | The same for posts (see [Content types](content-types.md)) |
+| `pages.view`, `pages.create`, `pages.edit`, `pages.publish`, `pages.delete` | Page work; without `publish`, edits to live pages need approval (the `pages` module) |
+| `posts.view`, `posts.create`, `posts.edit`, `posts.publish`, `posts.delete` | The same for posts (the `pages` module; see [Content types](content-types.md)) |
 | `media.manage` | Media library |
 | `users.manage`, `roles.manage` | Users and roles |
 | `users.impersonate` | View the site as a customer |

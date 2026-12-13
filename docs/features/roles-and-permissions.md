@@ -20,11 +20,11 @@ Give the role to people under **Admin → Users** → **Edit** → **Role**.
 | Permission | Allows |
 | --- | --- |
 | `admin.access` | Open the admin panel |
-| `pages.view`, `.create`, `.edit`, `.publish`, `.delete` | Page work; without `publish`, edits to live pages wait for approval |
-| `posts.view`, `.create`, `.edit`, `.publish`, `.delete` | The same for posts |
-| `content_model.manage` | Define content types and globals in **Admin → Content model** |
-| `globals.edit` | Fill in the site's globals in **Admin → Globals** |
-| `content.{key}.view` … `.delete` | The same five for each type defined in the admin, listed under **Content types** |
+| `pages.view`, `.create`, `.edit`, `.publish`, `.delete` | Page work; without `publish`, edits to live pages wait for approval (pages module) |
+| `posts.view`, `.create`, `.edit`, `.publish`, `.delete` | The same for posts (pages module) |
+| `content_model.manage` | Define content types and globals in **Admin → Content model** (pages module) |
+| `globals.edit` | Fill in the site's globals in **Admin → Globals** (pages module) |
+| `content.{key}.view` … `.delete` | The same five for each type defined in the admin, listed under **Content types** (pages module) |
 | `media.manage` | Upload, move and delete media |
 | `users.manage`, `users.impersonate`, `roles.manage` | Users, signing in as a customer, roles |
 | `settings.manage` | Site settings, scripts and webhooks |
@@ -56,7 +56,7 @@ Inside a handler, ask the user:
 ```rust
 laravel::abort_unless(user.can_do(Permission::AuditView).await?, 403)?;
 
-let can_approve = user.can_do(Permission::PagesPublish).await?;
+let can_approve = user.can_do(cms_module_pages::permissions::PAGES_PUBLISH).await?;
 ```
 
 `can_do` is always true for admins. For a single record, use the model's policy, as handlers do with `user.authorize(PagePolicy::update, &page).await?`.
@@ -75,7 +75,9 @@ impl Module for Comments {
 }
 ```
 
-Translate the label in the module's `lang/<locale>/server.json`. A key not named for the module is dropped with a warning.
+Translate the label in the module's `lang/<locale>/server.json`. A key not named for the module is dropped with a warning. A module that took permissions over from the core keeps their keys and lists their other prefixes in `permission_prefixes()`, as the pages module does for `posts`, `content_model` and `globals`; a prefix that's another installed module's name is ignored.
+
+The page, post, content model and globals permissions are the pages module's constants (`cms_module_pages::permissions::PAGES_VIEW` and so on). Before 2.0 they were `Permission` variants; those names still work but are deprecated.
 
 In Vue, hide what the user can't use with the shared `auth` prop. `auth.permissions` holds the keys; `auth.can` has shortcuts for the kernel's screens, such as `manageMedia` and `manageUsers`:
 

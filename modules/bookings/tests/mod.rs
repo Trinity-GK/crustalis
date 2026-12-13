@@ -79,7 +79,7 @@ async fn bookings_1_free_slots_follow_the_hours_and_a_booking_takes_one(app: App
         .json(booking("2027-01-04T08:30:00Z", "Ann@Example.com"))
         .await;
     let token = token_of("ann@example.com").await?;
-    response.assert_redirect_to(&format!("/bookings/manage/{token}"));
+    response.assert_redirect_to(format!("/bookings/manage/{token}"));
 
     mail.assert_queued_where::<BookingEmail>(|queued| {
         let email = queued.mailable();

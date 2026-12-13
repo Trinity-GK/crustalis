@@ -40,6 +40,13 @@ impl Module for Consent {
         "consent"
     }
 
+    fn site_scoped(&self) -> &'static [cms_kernel::support::sites::Scoped] {
+        &[cms_kernel::support::sites::Scoped::Site(
+            "third_party_script",
+            "third_party_scripts",
+        )]
+    }
+
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
     }
