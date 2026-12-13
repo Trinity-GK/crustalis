@@ -3,8 +3,8 @@
 
 use laravel::prelude::*;
 
-use crate::models::{LocalizedPage, Page as CmsPage, PageTranslation, Tag};
-use crate::support::{content_cache, content_types};
+use cms_kernel::models::{LocalizedPage, Page as CmsPage, PageTranslation, Tag};
+use cms_kernel::support::{content_cache, content_types};
 
 pub async fn sitemap() -> laravel::Result<Response> {
     let xml = content_cache::remember("sitemap", build_sitemap).await?;

@@ -11,7 +11,7 @@ export const PRESETS = {
     },
     blog: {
         description:
-            'A blog: passkeys, menus, search, consent for third-party scripts, comments, feeds, scheduling, preview links, analytics, redirects, rate limits and importing from WordPress.',
+            'A blog: passkeys, menus, search, consent for third-party scripts, comments, feeds, a sitemap, scheduling, preview links, analytics, redirects, rate limits and importing from WordPress.',
         modules: [
             'menus',
             'search',
@@ -24,6 +24,7 @@ export const PRESETS = {
             'og_images',
             'comments',
             'feeds',
+            'seo',
             'calendar',
             'previews',
             'analytics',
@@ -36,7 +37,7 @@ export const PRESETS = {
     },
     site: {
         description:
-            'A company or marketing site: passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, preview links, analytics, redirects and rate limits.',
+            'A company or marketing site: passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, a sitemap, preview links, analytics, redirects and rate limits.',
         modules: [
             'menus',
             'search',
@@ -51,6 +52,7 @@ export const PRESETS = {
             'email',
             'newsletter',
             'feeds',
+            'seo',
             'calendar',
             'previews',
             'analytics',

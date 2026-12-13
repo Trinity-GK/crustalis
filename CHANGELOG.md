@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- The sitemap, robots.txt and structured data become the seo module (step 2 of [the 2.0 plan](docs/plans/everything-a-module.md)), installed by default and in the `blog` and `site` presets, with `SEO_ENABLED` to switch them off. A page's own search title, description, share image and `noindex` stay in the kernel. The new `Module::describe_page` hook lets any module add to the head of the home page and live pages.
+  - **Upgrade notes:** `seo::describe_site` and `seo::describe_article` are gone from `support::seo` (they were provisional); the seo module's `structured_data::{site, article}` replace them. A site without the module serves no `/sitemap.xml` or `/robots.txt`.
+
 ## [1.10.0] - 2026-12-13
 
 Update notices, admin flows from a review of every screen, and the first step of 2.0: passkeys become a module.

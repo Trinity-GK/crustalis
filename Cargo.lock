@@ -1625,6 +1625,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-seo"
+version = "1.10.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cms-module-social_login"
 version = "1.10.0"
 dependencies = [
@@ -2112,6 +2122,7 @@ dependencies = [
  "cms-module-rate_limits",
  "cms-module-redirects",
  "cms-module-search",
+ "cms-module-seo",
  "cms-module-social_login",
  "cms-module-web_app",
  "cms-module-webhooks",

@@ -1,6 +1,6 @@
 # Plan: 2.0, everything is a module
 
-Status: step 1 (passkeys) done; step 2 next. The roadmap entry is [2.0: everything is a module](../roadmap.md#20-everything-is-a-module); the background is [Kernel and modules](../module-plan.md#kernel-and-modules-everything-optional).
+Status: steps 1 (passkeys) and 2 (seo) done; step 3 next. 1.10.0 is released. The roadmap entry is [2.0: everything is a module](../roadmap.md#20-everything-is-a-module); the background is [Kernel and modules](../module-plan.md#kernel-and-modules-everything-optional).
 
 ## Goal
 

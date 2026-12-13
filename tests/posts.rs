@@ -151,19 +151,6 @@ async fn type_3_posts_live_on_the_blog(app: Application) -> laravel::Result<()> 
 }
 
 #[laravel::test]
-async fn type_4_live_posts_are_in_the_sitemap(app: Application) -> laravel::Result<()> {
-    create!(Page::factory().post().published() { slug: "launch", title: "Launch day", body: "We launched." }).await?;
-    create!(Page::factory().post() { slug: "secret", title: "Secret launch", body: "Not yet." }).await?;
-
-    let sitemap = app.get("/sitemap.xml").await.assert_ok().text();
-    assert!(sitemap.contains("/blog/launch</loc>"));
-    assert!(sitemap.contains("/blog</loc>"));
-    assert!(!sitemap.contains("secret"));
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn type_5_changes_are_audited_and_live_posts_need_a_publisher(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
 

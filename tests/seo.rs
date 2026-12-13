@@ -201,33 +201,3 @@ async fn seo_2_a_draft_cant_take_over_a_live_pages_old_address(app: Application)
 }
 
 // --- Structured data -----------------------------------------------------------------------------
-
-#[laravel::test]
-async fn seo_3_search_engines_get_structured_data(app: Application) -> laravel::Result<()> {
-    let editor = editor().await?;
-    create!(Page::factory().published() { slug: "about", title: "About us", excerpt: "Who we are." }).await?;
-    let draft = create!(Page::factory() { slug: "plans" }).await?;
-
-    app.get("/")
-        .await
-        .assert_head()
-        .schema("WebSite")
-        .schema("Organization");
-
-    let response = app.get("/pages/about").await;
-    response.assert_head().schema("Article").schema("BreadcrumbList");
-    let html = response.text();
-    assert!(html.contains(r#""headline":"About us""#), "{html}");
-    assert!(html.contains(r#""description":"Who we are.""#));
-    assert!(html.contains("/pages/about"));
-
-    // Drafts previewed by staff describe nothing.
-    let preview = app
-        .get(format!("/pages/{}", draft.slug))
-        .acting_as(&editor)
-        .await
-        .text();
-    assert!(!preview.contains("application/ld+json"));
-
-    Ok(())
-}

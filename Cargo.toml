@@ -34,6 +34,7 @@ default-members = [
     "modules/image_providers",
     "modules/magic_links",
     "modules/passkeys",
+    "modules/seo",
     "modules/social_login",
     "modules/plugins",
     "modules/rate_limits",
@@ -154,6 +155,7 @@ cms-module-fonts = { path = "modules/fonts" }
 cms-module-image_providers = { path = "modules/image_providers" }
 cms-module-magic_links = { path = "modules/magic_links" }
 cms-module-passkeys = { path = "modules/passkeys" }
+cms-module-seo = { path = "modules/seo" }
 cms-module-social_login = { path = "modules/social_login" }
 cms-module-plugins = { path = "modules/plugins" }
 cms-module-rate_limits = { path = "modules/rate_limits" }

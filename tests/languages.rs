@@ -214,12 +214,6 @@ async fn page_10_pages_can_be_read_in_each_language(app: Application) -> laravel
         .equals("pages.0.title", "ようこそ")
         .equals("pages.0.url", "/ja/pages/youkoso");
 
-    let sitemap = app.get("/sitemap.xml").await;
-    sitemap.assert_ok();
-    let xml = sitemap.text();
-    assert!(xml.contains("/ja/pages/youkoso</loc>"));
-    assert!(xml.contains(r#"hreflang="en" href=""#) && xml.contains(r#"/pages/welcome"/>"#));
-
     Ok(())
 }
 
@@ -243,10 +237,6 @@ async fn page_10_translations_follow_the_pages_status(app: Application) -> larav
     app.get("/ja/pages/shitagaki").acting_as(&editor).await.assert_ok();
     app.get("/ja/pages/sakujo").await.assert_not_found();
     app.get("/ja/pages/missing").await.assert_not_found();
-
-    let sitemap = app.get("/sitemap.xml").await.text();
-    assert!(!sitemap.contains("shitagaki"));
-    assert!(!sitemap.contains("sakujo"));
 
     Ok(())
 }

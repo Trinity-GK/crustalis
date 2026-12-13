@@ -78,6 +78,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `passkeys` | Signing in. Passkeys are credentials; an assistant never adds or sees them. |
 | `rate_limits` | Limits change who can reach the site; staff set them in the admin. |
 | `search` | The visitors' search; `content_list` searches for the assistant. |
+| `seo` | The sitemap and structured data are made from the content the content tools already reach. |
 | `social_login` | Signing in. |
 | `web_app` | No content or settings of its own. |
 

@@ -23,6 +23,7 @@ use laravel::prelude::*;
 use serde_json::{Map, Value};
 
 use crate::config::cms::AppRole;
+use crate::http::handlers::pages::Crumb;
 use crate::models::{LocalizedPage, Permission, User};
 use crate::support::i18n::Bundle;
 
@@ -184,6 +185,12 @@ pub trait Module: Sync {
     /// wins; with none, pages without their own image have none.
     fn share_image(&self, _page: Option<&LocalizedPage>) -> Option<String> {
         None
+    }
+
+    /// Adds to the head of the home page (`page` is `None`) or of a live page, whose `trail` is the
+    /// pages above it: structured data for search results, say. Not asked for drafts staff preview.
+    fn describe_page<'a>(&'a self, _page: Option<&'a LocalizedPage>, _trail: &'a [Crumb]) -> Task<'a> {
+        Box::pin(async { Ok(()) })
     }
 
     /// The path browsers should report policy violations to (`report-uri`, and `report-to` through
@@ -831,6 +838,14 @@ pub async fn personal_data(user: &User) -> laravel::Result<Map<String, Value>> {
         }
     }
     Ok(data)
+}
+
+/// Has every switched-on module add to the head of the home page or a live page (`Module::describe_page`).
+pub async fn describe_page(page: Option<&LocalizedPage>, trail: &[Crumb]) -> laravel::Result<()> {
+    for module in running() {
+        module.describe_page(page, trail).await?;
+    }
+    Ok(())
 }
 
 /// The share image a switched-on module draws for `page`, or for the site with `None`.
