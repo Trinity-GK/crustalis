@@ -472,6 +472,20 @@ These come from the `feature_flags` module; without it (or with `FEATURE_FLAGS_E
 - **EXPORT-4** CSV cells that start like a formula stay text (test `exports_1` and the writer's unit tests).
 - **EXPORT-5** With the module off, the downloads are gone and no list is offered (test `exports_4`).
 
+## Events
+
+These come from the `events` module; without it (or with `EVENTS_ENABLED=false`) events, `/events` and its feeds are 404.
+
+- **EVENTS-1** An event's dates follow its repeat (weekly or monthly, until a date, at most 500 dates or two years ahead) in its own time zone, minus its skipped dates; a monthly event on the 31st skips shorter months. The grid and the feed show the same dates (tests `events_1` and the schedule's unit tests).
+- **EVENTS-2** The feed has one entry per event with its repeat rule (`RRULE` ending at its last date) and skipped dates (`EXDATE`), in its time zone; all-day events are dates (test `events_1`).
+- **EVENTS-3** `/events` lists what's coming soonest first, with a repeating event at its next date, and past events below; drafts don't show; a tag narrows it, and an unknown tag is a 404 (test `events_4`).
+- **EVENTS-4** People sign up only for an event that takes sign-ups and a date that hasn't started, past the honeypot. Past the event's places they go on the waiting list; each date has its own places (tests `events_2`, `events_5`).
+- **EVENTS-5** Signing up again with the same email for the same date changes nothing and resends that sign-up's email, so the form never says who has signed up (test `events_2`).
+- **EVENTS-6** When someone with a place cancels (their own link, or staff), the longest waiting gets the place and an email (tests `events_3`, `events_7`).
+- **EVENTS-7** `events:send-reminders` (hourly) emails people with a place once, in the day before their date, never those waiting (test `events_6`).
+- **EVENTS-8** Only staff with `events.manage` see and cancel sign-ups; each cancel is audited, and the list exports with its filters (test `events_7`).
+- **EVENTS-9** A start must be a real date and time and the time zone one offered; times are kept to the minute (test `events_8`).
+
 ## AI writing assistant
 
 These come from the `ai` module; without it (or with `AI_ENABLED=false`, or with no provider set up) the editor shows no assistant.

@@ -54,6 +54,7 @@ Each installed module has a switch that turns it off without removing it; `npm r
 | `EMAIL_PER_MINUTE` | `60` | Template emails sent per minute for each site, by everything that sends through the email module |
 | `EXAMPLES_ENABLED` | `false` (`true` in `.env.example`) | Serve `/examples` and `/admin/examples`. Leave it off in production |
 | `EXPORTS_ENABLED` | `true` | Admin lists can be downloaded as Excel or CSV ([Exports](features/exports.md)) |
+| `EVENTS_ENABLED` | `true` | The event type, `/events`, its calendar feeds and sign-ups ([Events](features/events.md)) |
 | `FEATURE_FLAGS_ENABLED` | `true` | Flags and experiments work; off, every flag is off and each experiment block shows its first version ([Feature flags](features/feature-flags.md)) |
 | `FEEDS_ENABLED` | `true` | Serve `/feed.xml` and each tag's feed, and link the site feed from every page |
 | `FONTS_ENABLED` | `true` | Use the fonts chosen under Admin → Settings → Fonts. Off, pages use the visitor's system fonts |

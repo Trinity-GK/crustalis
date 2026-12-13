@@ -1,0 +1,13 @@
+/* The `upcoming-events` block (modules/events/src/pages.rs), filled in by resources/js/site/FooterItem.vue. */
+.events-upcoming .events-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.events-upcoming .events-list time {
+    font-size: 0.875rem;
+    opacity: 0.8;
+}

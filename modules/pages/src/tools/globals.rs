@@ -32,7 +32,7 @@ pub const TOOLS: &[Tool] = &[
         name: "globals_define",
         title: "Add or change a global",
         description: "Adds a global to the site, or replaces the fields of one added earlier (by its key): a name and fields of the same kinds content_types_define takes. Templates read it as globals.{key}.{field}; globals_update fills it in. Its key never changes.",
-        input: r#"{"type":"object","properties":{"key":{"type":"string","description":"2-40 lowercase letters, digits and underscores, starting with a letter"},"name":{"type":"string","maxLength":60},"fields":{"type":"array","maxItems":50,"items":{"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string","maxLength":80},"kind":{"type":"string","enum":["text","long_text","markdown","number","toggle","date","choice","media","reference","link","colour","group"]},"required":{"type":"boolean"}},"required":["key","label","kind"]}}},"required":["key","name","fields"]}"#,
+        input: r#"{"type":"object","properties":{"key":{"type":"string","description":"2-40 lowercase letters, digits and underscores, starting with a letter"},"name":{"type":"string","maxLength":60},"fields":{"type":"array","maxItems":50,"items":{"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string","maxLength":80},"kind":{"type":"string","enum":["text","long_text","markdown","number","toggle","date","date_time","choice","media","reference","link","colour","group"]},"required":{"type":"boolean"}},"required":["key","label","kind"]}}},"required":["key","name","fields"]}"#,
         effect: Effect::Write,
         permission: Some(Permission::ContentModelManage),
         run: define,

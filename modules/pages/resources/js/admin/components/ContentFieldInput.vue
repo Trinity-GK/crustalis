@@ -143,6 +143,14 @@ function choose(hit: PageHit): void {
         class="w-48"
         :disabled
     />
+    <UInput
+        v-else-if="field.kind === 'date_time'"
+        :model-value="text()"
+        @update:model-value="(next: string) => set(next)"
+        type="datetime-local"
+        class="w-60"
+        :disabled
+    />
     <USelect
         v-else-if="field.kind === 'choice'"
         :model-value="text() || undefined"

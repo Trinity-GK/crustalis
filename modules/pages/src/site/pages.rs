@@ -209,6 +209,9 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
 
 async fn shown_fields(page: &CmsPage) -> laravel::Result<Vec<ShownField>> {
     let kind = content_types::of(page);
+    if kind.own_fields {
+        return Ok(Vec::new());
+    }
     shown(kind.fields, &kind.values(page)).await
 }
 

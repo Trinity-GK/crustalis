@@ -37,6 +37,7 @@
         "routes",
         "ai",
         "feature_flags",
-        "exports"
+        "exports",
+        "events"
     ]
 }

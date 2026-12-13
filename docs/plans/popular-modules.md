@@ -32,7 +32,7 @@ Status in the table:
 | 8 | Sign-in and API tokens | `laravel/sanctum` 17.8M, `@clerk/nextjs` 16.8M, `laravel/fortify` 9M | ✅ |
 | 9 | MCP server | `laravel/mcp` 14M | ✅ mcp module |
 | 10 | CAPTCHA | `@marsidev/react-turnstile` 15.5M, `@hcaptcha/react-hcaptcha` 7.7M | ✅ Turnstile (other providers under [smaller additions](#smaller-additions)) |
-| 11 | Event calendars | `@fullcalendar/react` 12.6M, `spatie/icalendar-generator` 1M, `spatie/calendar-links` 381k | 🆕 [events](#5-events-dates-people-can-come-to) (the calendar module is the editorial schedule) |
+| 11 | Event calendars | `@fullcalendar/react` 12.6M, `spatie/icalendar-generator` 1M, `spatie/calendar-links` 381k | ✅ [events](../features/events.md) (the calendar module is the editorial schedule) |
 | 12 | Payments | `stripe/stripe-php` 11.3M, `laravel/cashier` 3.1M, `@polar-sh/sdk` 2.1M, `@lemonsqueezy/lemonsqueezy.js` 617k | 📋 [building blocks](building-blocks.md) (payments, memberships) |
 | 13 | Roles and permissions | `spatie/laravel-permission` 11M | ✅ |
 | 14 | Error tracking | `sentry/sentry-laravel` 10.7M, `bugsnag/bugsnag-laravel` 1M | 🟡 traces export to Sentry. ✅ [insights](../features/insights.md) |
@@ -203,6 +203,8 @@ The framework already has [feature flags](https://laravel.com/rust/docs/feature-
 **Done when:** an editor exports the filtered submissions of one form as Excel, the file opens with the right headers in Japanese, and someone without the form permission gets a 403.
 
 ### 5. `events`: dates people can come to
+
+**Done:** [Events](../features/events.md). Sign-ups use the module's own short form (name and email, with the forms module's honeypot) rather than a form from the forms module, because a date, places left and a waiting list don't fit a general form. The place is text until `maps` adds locations.
 
 **Like:** FullCalendar, iCalendar Generator, Calendar Links and Google Calendar.
 

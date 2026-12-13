@@ -34,6 +34,9 @@ pub enum FieldKind {
     Toggle,
     /// A calendar day, `YYYY-MM-DD`.
     Date,
+    /// A day and a time of day on the wall clock, `YYYY-MM-DDTHH:MM`, with no time zone: the
+    /// type's own fields say where, as an event's time zone does.
+    DateTime,
     /// One of `options`, as `(value, label)`.
     Choice {
         #[ts(type = "Array<[string, string]>")]
@@ -116,6 +119,16 @@ pub struct ContentType {
     #[ts(skip)]
     permissions: [Permission; 5],
     pub fields: &'static [Field],
+    /// The module serves `/{prefix}` itself, as the events module's calendar does; the items'
+    /// own addresses stay the pages module's.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub own_list: bool,
+    /// The module shows the fields on the item's page itself, so the site's generic list of them
+    /// is left out.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub own_fields: bool,
 }
 
 pub const PAGE: ContentType = ContentType {
@@ -132,6 +145,8 @@ pub const PAGE: ContentType = ContentType {
         Permission::PagesDelete,
     ],
     fields: &[],
+    own_list: false,
+    own_fields: false,
 };
 
 pub const POST: ContentType = ContentType {
@@ -151,6 +166,8 @@ pub const POST: ContentType = ContentType {
         Field::new("byline", "Byline", FieldKind::Text { max: 120 }),
         Field::new("reviewed_on", "Last reviewed", FieldKind::Date),
     ],
+    own_list: false,
+    own_fields: false,
 };
 
 /// The core's own types. Modules add theirs with `PageHooks::content_types`.
@@ -231,11 +248,26 @@ impl ContentType {
             icon,
             permissions,
             fields: &[],
+            own_list: false,
+            own_fields: false,
         }
     }
 
     pub const fn fields(mut self, fields: &'static [Field]) -> Self {
         self.fields = fields;
+        self
+    }
+
+    /// The module serves the type's list at `/{prefix}` itself.
+    pub const fn own_list(mut self) -> Self {
+        self.own_list = true;
+        self
+    }
+
+    /// The module shows the type's fields itself (in its page section), so an item's page on the
+    /// site doesn't list them.
+    pub const fn own_fields(mut self) -> Self {
+        self.own_fields = true;
         self
     }
 
@@ -586,6 +618,10 @@ fn accept(field: &Field, value: &Value) -> Result<Option<Value>, String> {
             Some(text) if text.parse::<Date>().is_ok() => Ok(Some(Value::from(text))),
             _ => wrong("The :field must be a date."),
         },
+        FieldKind::DateTime => match text.and_then(wall_clock) {
+            Some(text) => Ok(Some(Value::from(text))),
+            None => wrong("The :field must be a date and a time."),
+        },
         FieldKind::Choice { options } => match text {
             Some(text) if options.iter().any(|(option, _)| *option == text) => Ok(Some(Value::from(text))),
             _ => wrong("Choose one of the options for the :field."),
@@ -632,6 +668,13 @@ fn accept(field: &Field, value: &Value) -> Result<Option<Value>, String> {
 }
 
 /// `#rrggbb`.
+/// `text` as `YYYY-MM-DDTHH:MM`, when it's a date and time: seconds, which some browsers send, are
+/// dropped.
+pub fn wall_clock(text: &str) -> Option<String> {
+    let moment = text.parse::<laravel::time::civil::DateTime>().ok()?;
+    (text.len() >= 16 && text.as_bytes()[10] == b'T').then(|| moment.strftime("%Y-%m-%dT%H:%M").to_string())
+}
+
 pub fn is_colour(text: &str) -> bool {
     text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
 }

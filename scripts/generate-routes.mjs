@@ -27,9 +27,17 @@ const json = execFileSync(
 
 const routes = new Map();
 
+// These serve every content type modules add (`/recipes`, `/events`…), one address per type, so
+// no one name fits; pages link to items by their URL.
+const PER_CONTENT_TYPE = new Set([
+    'pages.site.content_lists.index',
+    'pages.site.content_lists.show',
+    'pages.site.content_lists.translated',
+]);
+
 for (const route of JSON.parse(json)) {
     const name = routeName(route.handler);
-    if (!name) continue;
+    if (!name || PER_CONTENT_TYPE.has(name)) continue;
     const methods = route.methods.filter((method) => method !== 'HEAD');
     const uri = route.uri.replace(/\{(\w+):\w+\}/g, '{$1}');
 

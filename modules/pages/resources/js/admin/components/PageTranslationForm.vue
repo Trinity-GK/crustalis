@@ -129,7 +129,7 @@ useUnsavedChanges(form);
                 v-model="form.slug"
                 class="w-full"
                 maxlength="255"
-                :ui="{ base: 'ps-20' }"
+                :style="{ paddingInlineStart: `calc(${locale.length + prefix.length + 3}ch + 0.75rem)` }"
                 @blur="form.validate('slug')"
             >
                 <template #leading>
