@@ -67,6 +67,7 @@ pub const RECIPE: ContentType = ContentType::new(
     ),
     ContentField::new("source", "Source", FieldKind::Link),
     ContentField::new("colour", "Card colour", FieldKind::Colour),
+    ContentField::new("cost", "Cost per serving", FieldKind::Money),
     ContentField::new("tips", "Tips", FieldKind::Markdown { max: 5000 }),
     ContentField::new(
         "ingredients",

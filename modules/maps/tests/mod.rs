@@ -208,3 +208,51 @@ fn production_mode() -> Application {
 fn maps_off() -> Application {
     with_module("maps", false).with_env("APP_DEBUG", "false").create()
 }
+
+/// MAPS-6: an address field that's been put on the map shows its venue in a `map` block for the
+/// type, with the address as the marker's text; one that hasn't isn't on the map.
+#[laravel::test]
+async fn maps_6_addresses_on_the_map_reach_the_map_block(app: Application) -> laravel::Result<()> {
+    set_module_setting("pages", "country", "NL").await?;
+    let admin = admin().await?;
+    app.post("/admin/content-model")
+        .acting_as(&admin)
+        .json(json!({
+            "key": "venue",
+            "singular": "Venue",
+            "plural": "Venues",
+            "prefix": "venues",
+            "icon": "i-lucide-map-pin",
+            "fields": [{ "key": "address", "label": "Address", "kind": "address" }],
+        }))
+        .await
+        .assert_redirect();
+    let venue = |slug: &str, address: serde_json::Value| {
+        json!({ "title": slug, "slug": slug, "body": "A venue.", "status": "published", "fields": { "address": address } })
+    };
+    for (slug, address) in [
+        ("placed", json!({ "street": "Damrak 1", "postal_code": "1012 LG", "city": "Amsterdam", "lat": 52.3731, "lng": 4.8926 })),
+        ("unplaced", json!({ "street": "Coolsingel 40", "city": "Rotterdam" })),
+    ] {
+        app.post("/admin/content/venue")
+            .acting_as(&admin)
+            .json(venue(slug, address))
+            .await
+            .assert_redirect_contains("/admin/content/venue/");
+    }
+    app.post("/admin/content/venue")
+        .acting_as(&admin)
+        .json(venue("off-the-map", json!({ "city": "Amsterdam", "lat": 95, "lng": 4 })))
+        .await
+        .assert_invalid(&["fields.address"]);
+
+    app.get("/maps/places.json?type=venue")
+        .await
+        .assert_ok()
+        .assert_json_path("places.0.name", "placed")
+        .assert_json_path("places.0.address", "Damrak 1, 1012 LG Amsterdam")
+        .assert_json_path("places.0.lat", 52.3731)
+        .assert_json_path("places.0.url", "/venues/placed")
+        .assert_json_count_at("places", 1);
+    Ok(())
+}

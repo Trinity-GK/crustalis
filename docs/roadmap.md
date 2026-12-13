@@ -237,7 +237,7 @@ Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we d
 4. exports to CSV and Excel: done, [Exports](features/exports.md) (pages, entries and the queue to follow)
 5. events with calendar feeds: done, [Events](features/events.md) (map locations with `maps`)
 6. maps: done, [Maps](features/maps.md) (Google Maps and Mapbox styles to follow)
-7. phone, money, address and opening-hours fields
+7. phone, money, address and opening-hours fields: done, [Content types](features/content-types.md#phone-numbers-money-addresses-and-opening-hours)
 8. browser push
 9. countries, goals and Web Vitals in analytics
 10. PDFs

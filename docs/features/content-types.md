@@ -19,10 +19,25 @@ The list filters by status and searches the title or slug, like **Admin → Page
 
 1. Open **Admin → Content model** and press **New content type**.
 2. Type the **Plural name** (such as *Questions*); the **Key** and **Address** follow it until you change them. Fill in the **Singular name** and pick an **Icon** for the sidebar.
-3. Press **Add a field** for each extra field: its **Label**, **Key** and **Kind** (text, long text, Markdown, number, yes or no, date, choice, files from the library, other items, link, colour or a repeating group), its limits, and whether it's **Required**. A **Repeating group** has its own fields; add them under **Fields of each entry**.
+3. Press **Add a field** for each extra field: its **Label**, **Key** and **Kind** (text, long text, Markdown, number, yes or no, date, date and time, choice, files from the library, other items, link, colour, place on a map, phone number, money, postal address, opening hours or a repeating group), its limits, and whether it's **Required**. A **Repeating group** has its own fields; add them under **Fields of each entry**.
 4. Press **Save content type**. The type appears in the sidebar with its own list and editor, its items are at `/{address}/{slug}`, and the roles editor lists its five permissions under **Content types**.
 
 The key can't change once the type exists, and the address can't change while it has items. To remove a type, delete its items, including those in the trash; until then its bin is greyed out and says how many are left.
+
+### Phone numbers, money, addresses and opening hours
+
+Set the site's **Country** and **Time zone** first, in **Admin → Settings → Pages**.
+
+| Kind | In the editor | On the site |
+| --- | --- | --- |
+| **Phone number** | Typed as people write it: `020 123 4567`, or `+31 20 123 4567`. Without a `+`, it's read as a number in the site's country. | The number in the country's own format, such as `020 123 4567` for a Dutch site, or `+31 20 123 4567` for a site elsewhere. Tapping it calls it. |
+| **Money** | An amount (`19.99` or `19,99`) and a currency. | The amount in the reader's language, such as `€19.99` or `19,99 €`. Nothing is converted. |
+| **Postal address** | Street and number (up to three lines), postal code, city, region or state, and a country. | The lines in that country's order: a Japanese address starts with `〒` and its postal code, an American one ends `City, ST 12345`. The country is named only when it isn't the site's. With the [maps](maps.md) module, **Put it on the map** finds the address and the page shows a map. |
+| **Opening hours** | Times for each day of the week (up to four, so a lunch break is two), and **Dates that differ**, such as a holiday that's closed. **Copy Monday to Tuesday–Friday** saves typing. | **Open now** or **Closed now** with when that changes (`Closes at 17:00`, `Opens tomorrow at 09:00`), the week, and the coming dates that differ. |
+
+Times that end before they start go on past midnight: a Friday from `22:00` to `02:00` is still open at 01:00 on Saturday. A closing time of `00:00` is midnight at the end of the day. "Open now" is worked out on the server in the site's time zone, whatever time zone the reader is in.
+
+An item with opening hours tells search engines it's a local business, with its hours, its address, its phone number and, once it's on the map, its coordinates (`LocalBusiness` structured data).
 
 ### Globals
 
@@ -109,7 +124,7 @@ With the module switched on, the kernel does the rest. It serves `/recipes`, `/r
 
 `content_types::CORE` holds the core's own types (pages and posts), and `all()` adds the switched-on modules' types and the current site's defined ones. The old `ALL` constant is deprecated: it lists the core's types only. Adding a core type is rarer; [the design](../content-types.md#adding-a-core-type) lists the steps.
 
-**Field kinds** are a closed enum (`FieldKind`): text, long text, Markdown, number, toggle, date, choice, media, reference, link, colour and group; [the design](../content-types.md#field-kinds) lists their rules. The server checks every value against its type's fields and refuses keys the type doesn't declare.
+**Field kinds** are a closed enum (`FieldKind`): text, long text, Markdown, number, toggle, date, date and time, choice, media, reference, link, colour, location, phone, money, address, hours and group; [the design](../content-types.md#field-kinds) lists their rules. The server checks every value against its type's fields and refuses keys the type doesn't declare.
 
 **Types defined in the admin** are rows in `content_models`, built into `ContentType`s by [modules/pages/src/support/content_model.rs](../../modules/pages/src/support/content_model.rs). `content_types::find`, `of` and `all` include the current site's, so code that goes through them needs nothing new.
 
@@ -134,6 +149,8 @@ let featured = fields.toggle("featured");
 
 The site's page component gets them as the `fields` prop, `{ module: { key: value } }`, with defaults for anything never saved.
 
+**The site's country and time zone** are the pages module's settings. Read them with `cms_module_pages::support::local::local().await?`: a `Local` with `country` (from the `phonenumber` crate) and `zone`. The field kinds' own rules are in `support::phones`, `support::money`, `support::postal` and `support::opening_hours`, for modules that take the same values, such as `opening_hours::Hours::parse(&value)?.status(now, &zone)`.
+
 ## Limits and gotchas
 
 - Slugs are unique across every type: a post and a page can't both use `about`.
@@ -141,6 +158,9 @@ The site's page component gets them as the `fields` prop, `{ module: { key: valu
 - An item asked for under another type's address (`/pages/my-post`) redirects (`301`) to its own.
 - A defined type's address can't be one of the site's own paths (`admin`, `blog`, `search`…), a language code or another type's.
 - Changing a defined type's fields keeps what items already have; values that no longer fit aren't shown until they're edited.
+- Phone numbers, money, addresses and opening hours are the same in every language: a translation shows the original's.
+- Changing the site's country changes how phone numbers and addresses are shown, not what's stored. A local phone number can't be saved until the site has a country.
+- Money is kept in the currency's smallest unit (cents), so amounts are exact. Floating-point amounts (`19.99` as a number) are refused; send text or whole cents.
 
 ## See also
 

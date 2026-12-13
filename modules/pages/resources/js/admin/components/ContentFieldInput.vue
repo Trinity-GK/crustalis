@@ -5,7 +5,10 @@ import { defineAsyncComponent, reactive, ref } from 'vue';
 import { fields as moduleInputs } from 'virtual:cms-modules/admin';
 import MarkdownEditor from '@modules/pages/resources/js/admin/components/MarkdownEditor.vue';
 import MediaPicker from '@/admin/components/MediaPicker.vue';
-import type { FieldValue, Place } from '@modules/pages/resources/js/admin/lib/content-fields';
+import AddressInput from '@modules/pages/resources/js/admin/components/AddressInput.vue';
+import HoursInput from '@modules/pages/resources/js/admin/components/HoursInput.vue';
+import MoneyInput from '@modules/pages/resources/js/admin/components/MoneyInput.vue';
+import type { Address, FieldValue, Hours, Money, Place } from '@modules/pages/resources/js/admin/lib/content-fields';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { ContentField, ContentFieldPreviews, ItemPreview, MediaItem, MediaPreview, PageHit } from '@/shared/types';
@@ -219,6 +222,20 @@ function choose(hit: PageHit): void {
             @update:model-value="(next: string) => setPlace({ lng: next })"
         />
     </div>
+    <UInput
+        v-else-if="field.kind === 'phone'"
+        type="tel"
+        autocomplete="off"
+        :model-value="text()"
+        placeholder="+31 20 123 4567"
+        :aria-label="t(field.label)"
+        class="w-64"
+        :disabled
+        @update:model-value="(next: string) => set(next)"
+    />
+    <MoneyInput v-else-if="field.kind === 'money'" v-model="value as Money | null" :label="field.label" :disabled />
+    <AddressInput v-else-if="field.kind === 'address'" v-model="value as Address | null" :disabled />
+    <HoursInput v-else-if="field.kind === 'hours'" v-model="value as Hours | null" :disabled />
     <div v-else-if="field.kind === 'colour'" class="flex items-center gap-2">
         <input
             type="color"

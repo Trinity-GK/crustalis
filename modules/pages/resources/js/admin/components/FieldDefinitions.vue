@@ -37,6 +37,10 @@ const KIND_LABELS: Record<string, string> = {
     link: 'Link',
     colour: 'Colour',
     location: 'Place on a map',
+    phone: 'Phone number',
+    money: 'Money',
+    address: 'Postal address',
+    hours: 'Opening hours',
     group: 'Repeating group',
 };
 

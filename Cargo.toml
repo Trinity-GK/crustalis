@@ -74,6 +74,7 @@ lettre = { version = "0.11", default-features = false, features = [
 getrandom = "0.4"
 hex = "0.4.3"
 p256 = { version = "0.13", default-features = false, features = ["ecdsa", "pkcs8", "std"] }
+phonenumber = "0.3.10"
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "logging", "tls12"] }
 webpki-roots = "1"
 hmac = "0.13"

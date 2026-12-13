@@ -14,6 +14,7 @@ ammonia.workspace = true
 deunicode.workspace = true
 cms-kernel.workspace = true
 laravel-rust.workspace = true
+phonenumber.workspace = true
 pulldown-cmark.workspace = true
 scraper.workspace = true
 serde.workspace = true

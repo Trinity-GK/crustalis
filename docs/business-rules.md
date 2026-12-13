@@ -495,6 +495,16 @@ These come from the `maps` module; without it (or with `MAPS_ENABLED=false`) the
 - **MAPS-3** Staff can choose Photon or Google, or switch search off, when no request is made (test `maps_3`).
 - **MAPS-4** The content security policy allows a tile host only when it's chosen: OpenFreeMap by default, none for a map file on the site, and only `https://` hosts for another style (test `maps_4` and the tiles' unit tests).
 - **MAPS-5** Switched off, maps serve nothing and allow no host (test `maps_5`).
+- **MAPS-6** An address field that's been put on the map joins its type's places, with its lines as the marker's text; an address without coordinates doesn't (test `maps_6`).
+
+## Field types
+
+Phone, money, address and opening-hours fields belong to the pages module. The site's country and time zone are its settings (**Admin → Settings → Pages**); without them, phone numbers need a `+` and times are in UTC.
+
+- **FIELDS-1** Values are kept in one form however they were typed: a phone number in E.164, money in the currency's smallest unit, an address trimmed with an upper-case country. The site shows a phone number and an address for its own country, and spells out another country (test `fields_1` and the unit tests of `phones`, `money` and `postal`).
+- **FIELDS-2** Numbers that aren't valid, unknown currencies, amounts with too many decimals or given as floating point, addresses with unknown countries or broken lines, and overlapping or impossible times are refused, each with its message. A local number needs the site's country (test `fields_2`).
+- **FIELDS-3** "Open now" and when it changes are worked out on the server in the site's time zone. Times past midnight belong to the day they start on, and a date that differs replaces its weekday (test `fields_3` and the `opening_hours` unit tests).
+- **FIELDS-4** A live item with opening hours is a `LocalBusiness` in its structured data, with its hours (and coming exceptions), phone, address (the site's country when it has none) and coordinates. The values are shared by its translations (test `fields_4`).
 
 ## AI writing assistant
 

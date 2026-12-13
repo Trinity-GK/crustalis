@@ -1,14 +1,19 @@
 use laravel::auth::Auth;
+use laravel::head::schema::Thing;
+use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use ts_rs::TS;
 
 use crate::hooks::Crumb;
 use crate::models::{LocalizedPage, Page as CmsPage, PagePolicy, PageRedirect, PageTranslation, Tag, TagLink};
 use crate::support::addresses;
-use crate::support::content_types::{self, ContentType};
+use crate::support::content_types::{self, ContentType, FieldKind};
+use crate::support::local;
 use crate::support::markdown;
+use crate::support::opening_hours::Hours;
 use crate::support::page_paths;
 use crate::support::shown::{ShownField, shown};
 use cms_kernel::models::User;
@@ -177,6 +182,7 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
     seo::describe(&search.title, search.description.as_deref()).await?;
     if page.page.is_live() && !preview {
         crate::hooks::describe_page(Some(&page), &rendered.ancestors).await?;
+        describe_place(&page).await?;
     }
     if search.noindex || preview {
         seo::hide_from_search();
@@ -213,6 +219,60 @@ async fn shown_fields(page: &CmsPage) -> laravel::Result<Vec<ShownField>> {
         return Ok(Vec::new());
     }
     shown(kind.fields, &kind.values(page)).await
+}
+
+/// Structured data for an item with opening hours: a `LocalBusiness` with its hours, and its
+/// address, phone and coordinates when its type has them.
+async fn describe_place(page: &LocalizedPage) -> laravel::Result<()> {
+    let kind = content_types::of(&page.page);
+    let values = kind.values(&page.page);
+    let first = |of: FieldKind| {
+        kind.fields
+            .iter()
+            .filter(|field| field.kind == of)
+            .find_map(|field| values.get(field.key))
+    };
+    let Some(hours) = first(FieldKind::Hours).and_then(|hours| Hours::parse(hours).ok()) else {
+        return Ok(());
+    };
+    let local = local::local().await?;
+    let today = laravel::now().timestamp().to_zoned_datetime(local.zone.clone()).date();
+    let mut thing = Thing::new("LocalBusiness")
+        .set("name", &page.page.title)
+        .set("url", format!("{}{}", seo::site_base(), page.url))
+        .set("openingHoursSpecification", hours.schema(today));
+    if let Some(phone) = first(FieldKind::Phone).and_then(Value::as_str) {
+        thing = thing.set("telephone", phone);
+    }
+    let address = first(FieldKind::Address);
+    if let Some(address) = address {
+        let country = address["country"].as_str().or(local.country_code());
+        let mut postal = serde_json::Map::from_iter([("@type".to_owned(), json!("PostalAddress"))]);
+        let parts = [
+            ("streetAddress", address["street"].as_str()),
+            ("addressLocality", address["city"].as_str()),
+            ("addressRegion", address["region"].as_str()),
+            ("postalCode", address["postal_code"].as_str()),
+            ("addressCountry", country),
+        ];
+        for (name, part) in parts {
+            if let Some(part) = part {
+                postal.insert(name.to_owned(), json!(part.replace('\n', ", ")));
+            }
+        }
+        thing = thing.set("address", Value::Object(postal));
+    }
+    let place = address
+        .filter(|address| address["lat"].is_number())
+        .or_else(|| first(FieldKind::Location));
+    if let Some(place) = place {
+        thing = thing.set(
+            "geo",
+            json!({ "@type": "GeoCoordinates", "latitude": place["lat"], "longitude": place["lng"] }),
+        );
+    }
+    head::merge(Head::new().schema(thing));
+    Ok(())
 }
 
 /// `original` is the page as stored, in its own language; `page` is what this reader gets.
