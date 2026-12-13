@@ -11,7 +11,7 @@ The page is **Settings → Your data** on the site (`/settings/account`), and **
 1. Press **Download (JSON)**.
 2. Confirm your password if asked ([Sudo mode](sudo-mode.md)). The file downloads.
 
-It holds your account (name, email, role, language, whether 2FA is on), sessions, passkey names, linked accounts, audit entries by or about you, pages you wrote, media you uploaded, and under `modules` what each module keeps: API token names, contact messages from your address, comments, a newsletter subscription. Password hashes, 2FA secrets, token hashes and passkey keys are never in it.
+It holds your account (name, email, role, language, whether 2FA is on), sessions, passkey names, linked accounts, audit entries by or about you, media you uploaded, and under `modules` what each module keeps: pages you wrote (`modules.pages.pages_written`), API token names, contact messages from your address, comments, a newsletter subscription. Password hashes, 2FA secrets, token hashes and passkey keys are never in it.
 
 **Delete your account**
 

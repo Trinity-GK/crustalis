@@ -85,6 +85,7 @@ export type * from './NotificationKindChoice';
 export type * from './NotificationSummary';
 export type * from './NotificationView';
 export type * from './OffsiteStatus';
+export type * from './OverviewTile';
 export type * from './PageAlternate';
 export type * from './PageChange';
 export type * from './PageCrumb';

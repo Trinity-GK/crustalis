@@ -21,7 +21,7 @@ Deleting a page or post doesn't remove it. It goes to the trash, disappears from
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `SCHEDULE_PRUNE` | `0 3 * * *` | When `cms:prune` deletes items trashed more than 30 days ago (and prunes the audit log). Cron, UTC, or `off` |
+| `SCHEDULE_PRUNE` | `0 3 * * *` | When `pages:prune` deletes items trashed more than 30 days ago (with the kernel's `cms:prune`, which prunes the audit log). Cron, UTC, or `off` |
 
 Listing the trash needs `pages.view`. Restoring or deleting an item for good needs the delete permission of its type (`pages.delete`, `posts.delete`).
 
@@ -38,16 +38,16 @@ editing::trash(&user, &mut page).await?;
 Empty the trash by hand, or check what the schedule will run:
 
 ```sh
-cargo run -- cms:prune
+cargo run -- pages:prune
 cargo run -- schedule:list
 ```
 
-`cms:prune` deletes pages and posts trashed more than 30 days ago (`TRASH_DAYS` in [trashed_pages.rs](../../modules/pages/src/admin/trashed_pages.rs)). Deleting a page for good also deletes its revisions and translations.
+`pages:prune` deletes pages and posts trashed more than 30 days ago (`TRASH_DAYS` in [trashed_pages.rs](../../modules/pages/src/admin/trashed_pages.rs)). Deleting a page for good also deletes its revisions and translations.
 
 ## Limits and gotchas
 
 - The 30 days are fixed in code, not a setting.
-- With [several sites](multi-site.md), `cms:prune` empties every site's trash. Each site's trash screen lists only its own pages.
+- With [several sites](multi-site.md), `pages:prune` empties every site's trash. Each site's trash screen lists only its own pages.
 - A trashed page keeps its slug, so no other page can take it until the trashed one is deleted for good.
 - Links to a trashed page show up as errors in the [Checks panel](approvals.md) (`link-missing`), and preview links to it stop working.
 - Media isn't trashed: deleting a file in the [media library](media-library.md) removes it at once.
@@ -55,4 +55,4 @@ cargo run -- schedule:list
 ## See also
 
 - PAGE-8 in [Business rules](../business-rules.md#pages-content), [Content](../content.md#pages)
-- [modules/pages/src/admin/trashed_pages.rs](../../modules/pages/src/admin/trashed_pages.rs), [modules/pages/resources/js/admin/pages/admin/pages/Trash.vue](../../modules/pages/resources/js/admin/pages/admin/pages/Trash.vue), [src/console/maintenance.rs](../../src/console/maintenance.rs)
+- [modules/pages/src/admin/trashed_pages.rs](../../modules/pages/src/admin/trashed_pages.rs), [modules/pages/resources/js/admin/pages/admin/pages/Trash.vue](../../modules/pages/resources/js/admin/pages/admin/pages/Trash.vue), [modules/pages/src/console.rs](../../modules/pages/src/console.rs)

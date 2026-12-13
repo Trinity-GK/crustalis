@@ -22,7 +22,8 @@ npm run module:remove pages
 - 10 admin pages
 - 5 site pages
 - Entries in the admin sidebar
+- A card on the admin overview
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `tools`, `shared_props`, `props_for`, `routes`.
+What it implements of [`Module`](../modules.md#the-rust-half): `tools`, `shared_props`, `props_for`, `channels`, `dashboard`, `overview_tiles`, `activity_link`, `media_uses`, `personal_data`, `routes`.

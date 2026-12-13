@@ -1,15 +1,15 @@
-//! Where media-library files are used: page and entry bodies (Markdown and blocks), their
-//! translations, module fields, share images and settings. A file is found by its storage
-//! directory (`media/{ulid}/…`, unique per upload) or its `/img/{id}/…` address.
+//! Where media-library files are used: the site's settings, and the places modules report
+//! (`Module::media_uses`), such as the pages module's page bodies, fields and share images. A file
+//! is found by its storage directory (`media/{ulid}/…`, unique per upload) or its `/img/{id}/…`
+//! address.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use laravel::db;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::models::{Media, Page, PageTranslation};
-use crate::support::{content_types, settings};
+use crate::models::Media;
+use crate::support::settings;
 
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[ts(export, rename = "MediaUsage")]
@@ -17,6 +17,16 @@ pub struct Usage {
     pub label: String,
     /// Where to edit the thing that uses it.
     pub url: String,
+}
+
+/// Something a module reports as using files: text to search for file addresses (Markdown, field
+/// values) and ids it names outright, such as a share image.
+pub struct MediaUse {
+    pub label: String,
+    /// Where to edit it.
+    pub url: String,
+    pub texts: Vec<String>,
+    pub ids: Vec<u64>,
 }
 
 /// Every use of every file, keyed by media id.
@@ -44,40 +54,13 @@ pub async fn all() -> laravel::Result<BTreeMap<u64, Vec<Usage>>> {
         }
     };
 
-    let pages = Page::on_site().get().await?;
-    let edit_url = Page::admin_path;
-    let page_by_id: BTreeMap<u64, &Page> = pages.iter().map(|page| (page.id, page)).collect();
-
-    for page in &pages {
-        add(referenced(&page.body, &by_directory), &page.title, &edit_url(page));
-        if let Some(fields) = &page.fields {
-            add(referenced(fields, &by_directory), &page.title, &edit_url(page));
-            add(
-                content_types::of(page).media_ids(page).into_iter().collect(),
-                &page.title,
-                &edit_url(page),
-            );
-        }
-        if let Some(id) = page.seo_image_id {
-            add(
-                BTreeSet::from([id]),
-                &format!("{} (share image)", page.title),
-                &edit_url(page),
-            );
-        }
-    }
-
-    for translation in PageTranslation::query().get().await? {
-        if let Some(page) = page_by_id.get(&translation.page_id) {
-            let label = format!("{} ({})", translation.title, translation.locale);
-            add(referenced(&translation.body, &by_directory), &label, &edit_url(page));
-        }
-    }
-
-    let fields: Vec<(u64, String)> = db::table("page_fields").select(["page_id", "value"]).get().await?;
-    for (page_id, value) in fields {
-        if let Some(page) = page_by_id.get(&page_id) {
-            add(referenced(&value, &by_directory), &page.title, &edit_url(page));
+    for module in crate::modules::enabled(&laravel::config()) {
+        for place in module.media_uses().await? {
+            let mut ids: BTreeSet<u64> = place.ids.into_iter().collect();
+            for text in &place.texts {
+                ids.extend(referenced(text, &by_directory));
+            }
+            add(ids, &place.label, &place.url);
         }
     }
 

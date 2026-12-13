@@ -1,6 +1,6 @@
 //! Live updates: who may listen where, what gets broadcast, and how browsers learn to connect.
 
-use app::models::{Page, User};
+use app::models::User;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
@@ -58,31 +58,6 @@ async fn live_1_only_staff_hear_content_changes(app: Application) -> laravel::Re
     Ok(())
 }
 
-#[laravel::test(app = with_reverb)]
-async fn live_1_only_people_who_may_edit_a_page_join_its_editor(app: Application) -> laravel::Result<()> {
-    let page = Page::factory().create().await?;
-    let editor = User::factory().editor().with_two_factor().create().await?;
-    let customer = User::factory().create().await?;
-    let channel = format!("presence-pages.{}", page.id);
-
-    subscribe(&app, Some(&editor), &channel)
-        .await
-        .assert_ok()
-        .assert_json_path_where("channel_data", |data: String| {
-            data.contains(&format!("\"name\":\"{}\"", editor.name)) && !data.contains(&editor.email)
-        });
-    subscribe(&app, Some(&customer), &channel).await.assert_forbidden();
-    subscribe(&app, None, &channel).await.assert_forbidden();
-    subscribe(&app, Some(&editor), "presence-pages.999999")
-        .await
-        .assert_forbidden();
-    subscribe(&app, Some(&editor), "private-anything-else")
-        .await
-        .assert_forbidden();
-
-    Ok(())
-}
-
 // --- Broadcasts ----------------------------------------------------------------------------------
 
 // --- Browser setup -------------------------------------------------------------------------------
@@ -124,12 +99,8 @@ async fn live_3_the_content_security_policy_allows_the_websocket(app: Applicatio
 #[laravel::test(app = with_reverb)]
 async fn live_1_staff_without_required_2fa_hear_nothing_yet(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().create().await?;
-    let page = Page::factory().create().await?;
 
     subscribe(&app, Some(&editor), "private-staff").await.assert_forbidden();
-    subscribe(&app, Some(&editor), &format!("presence-pages.{}", page.id))
-        .await
-        .assert_forbidden();
 
     Ok(())
 }

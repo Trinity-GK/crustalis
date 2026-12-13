@@ -1,11 +1,7 @@
-use laravel::cache;
 use laravel::console::{Console, command};
-use laravel::prelude::*;
-use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::audit_logs;
-use crate::models::Page;
-use crate::support::{backups, content_cache, heartbeat, sites, updates};
+use crate::support::{backups, heartbeat, updates};
 
 /// Asks for the newest CMS release; Admin → System shows the answer (src/support/updates.rs).
 #[command("cms:check-updates")]
@@ -23,74 +19,15 @@ pub async fn check_updates(console: &mut Console) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Daily housekeeping: purge pages trashed over 30 days ago (on every site) and audit entries past
-/// retention. Modules schedule their own pruning at the same time (`SCHEDULE_PRUNE`).
+/// Daily housekeeping: audit entries past retention. Modules schedule their own pruning at the same
+/// time (`SCHEDULE_PRUNE`), such as the pages module's trash.
 #[command("cms:prune")]
 pub async fn prune(console: &mut Console) -> laravel::Result<()> {
-    let pages = purge_every_site().await?;
     let logs = audit_logs::prune().await?;
 
-    console.info(format!("Purged {pages} trashed page(s) and {logs} old audit entries."));
+    console.info(format!("Purged {logs} old audit entries."));
 
     Ok(())
-}
-
-/// Scheduled pages go live by themselves once their time comes; this refreshes what's cached for
-/// visitors (the home page list, menus, the sitemap) when one did since the last run.
-#[command("pages:publish-scheduled")]
-pub async fn publish_scheduled(console: &mut Console) -> laravel::Result<()> {
-    const CHECKED: &str = "pages:scheduled-checked-at";
-
-    let now = laravel::now().timestamp();
-    let since: Option<Timestamp> = cache::get(CHECKED).await?;
-
-    let refreshed = publish_on_every_site(since).await?;
-    if refreshed > 0 {
-        console.info(format!(
-            "Scheduled pages went live; the caches of {refreshed} site(s) were refreshed."
-        ));
-    }
-
-    cache::put(CHECKED, now, 7.days()).await?;
-
-    Ok(())
-}
-
-async fn purge_every_site() -> laravel::Result<u64> {
-    let mut pages = 0;
-    for site in sites::ids().await? {
-        sites::enter(site);
-        pages += Page::purge_trash().await?;
-    }
-    sites::leave();
-
-    Ok(pages)
-}
-
-/// Announces the pages that went live on each site since `since`, and refreshes the caches of the
-/// sites that have any. Returns how many sites' caches were refreshed.
-async fn publish_on_every_site(since: Option<Timestamp>) -> laravel::Result<usize> {
-    let mut refreshed = 0;
-    for site in sites::ids().await? {
-        sites::enter(site);
-        let went_live = match since {
-            Some(since) => Page::went_live_since(since).await?,
-            None => Vec::new(),
-        };
-
-        for page in &went_live {
-            crate::emit!(crate::events::PageWentLive { page: page.clone() });
-        }
-
-        if since.is_none() || !went_live.is_empty() {
-            content_cache::changed().await?;
-            crate::emit!(crate::events::ContentChanged {});
-            refreshed += 1;
-        }
-    }
-    sites::leave();
-
-    Ok(refreshed)
 }
 
 /// Back up the database (pg_dump on PostgreSQL, VACUUM INTO on SQLite) and keep the newest copies.

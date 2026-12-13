@@ -20,7 +20,7 @@ Entries are stored in English and shown in your language. An action an AI assist
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `SCHEDULE_PRUNE` | `0 3 * * *` | When `cms:prune` deletes entries older than a year (with the 30-day trash) |
+| `SCHEDULE_PRUNE` | `0 3 * * *` | When `cms:prune` deletes entries older than a year; modules prune at the same time (the pages module's 30-day trash, `pages:prune`) |
 | `TRUSTED_PROXIES` | | Whose `X-Forwarded-For` is believed; without it, behind a load balancer, every entry shows the balancer's IP |
 
 ## For developers

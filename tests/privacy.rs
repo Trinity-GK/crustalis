@@ -28,7 +28,9 @@ async fn gdpr_1_people_can_download_their_data(app: Application) -> laravel::Res
 
     let data: serde_json::Value = serde_json::from_str(&response.text())?;
     assert_eq!(data["account"]["email"], "ada@example.com");
-    assert_eq!(data["pages_written"][0]["title"], "My page");
+    if app::modules::is_installed("pages") {
+        assert_eq!(data["modules"]["pages"]["pages_written"][0]["title"], "My page");
+    }
 
     let text = response.text();
     for secret in ["password", "two_factor_secret", "token_hash", "remember_token"] {
