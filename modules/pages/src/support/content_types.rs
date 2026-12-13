@@ -12,6 +12,8 @@ use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::models::Page;
+use crate::support::local::{self, Local};
+use crate::support::{money, opening_hours, phones, postal};
 use cms_kernel::models::role::Permission;
 use cms_kernel::models::{Media, User};
 use cms_kernel::support::i18n;
@@ -58,6 +60,17 @@ pub enum FieldKind {
     /// A place: coordinates (`lat`, `lng`), with a name and an address when it has them. The maps
     /// module picks it on a map and shows it on one.
     Location,
+    /// A phone number, stored as E.164 (`+31201234567`); without a country code it's read as the
+    /// site's country's (`support::phones`).
+    Phone,
+    /// An amount in the currency's smallest unit and the currency, `{"amount": 1999, "currency":
+    /// "EUR"}` (`support::money`).
+    Money,
+    /// A postal address: street, city, region, postal code and country, with coordinates when the
+    /// maps module places it (`support::postal`).
+    Address,
+    /// Opening hours: a week of times and exceptions by date (`support::opening_hours`).
+    Hours,
     /// A list of up to `max` entries, each with its own values for `fields`, such as a recipe's
     /// ingredients. Its fields can be of any kind but another group: groups don't nest.
     Group {
@@ -295,6 +308,7 @@ impl ContentType {
     pub async fn check(&self, input: &Map<String, Value>, own_id: Option<u64>) -> laravel::Result<Option<String>> {
         let mut errors = InvalidInput::new();
         let mut values = Map::new();
+        let local = local::local().await?;
 
         for key in input.keys() {
             if !self.fields.iter().any(|field| field.key == key) {
@@ -305,7 +319,7 @@ impl ContentType {
         for field in self.fields {
             let value = input.get(field.key).unwrap_or(&Value::Null);
             let name = format!("fields.{}", field.key);
-            if let Some(value) = check_field(field, value, own_id, field.required, &name, &mut errors).await? {
+            if let Some(value) = check_field(field, value, own_id, field.required, &name, &local, &mut errors).await? {
                 values.insert(field.key.to_owned(), value);
             }
         }
@@ -350,6 +364,7 @@ impl ContentType {
     pub async fn check_translation(&self, input: &Map<String, Value>, own_id: u64) -> laravel::Result<Option<String>> {
         let mut errors = InvalidInput::new();
         let mut values = Map::new();
+        let local = local::local().await?;
 
         for key in input.keys() {
             if !self.translatable().any(|field| field.key == key) {
@@ -359,7 +374,7 @@ impl ContentType {
         for field in self.translatable() {
             let value = input.get(field.key).unwrap_or(&Value::Null);
             let name = format!("fields.{}", field.key);
-            if let Some(value) = check_field(field, value, Some(own_id), false, &name, &mut errors).await? {
+            if let Some(value) = check_field(field, value, Some(own_id), false, &name, &local, &mut errors).await? {
                 values.insert(field.key.to_owned(), value);
             }
         }
@@ -435,10 +450,11 @@ async fn check_field(
     own_id: Option<u64>,
     required: bool,
     name: &str,
+    local: &Local,
     errors: &mut InvalidInput,
 ) -> laravel::Result<Option<Value>> {
     let FieldKind::Group { fields, max } = field.kind else {
-        return check_leaf(field, value, own_id, required, name, errors).await;
+        return check_leaf(field, value, own_id, required, name, local, errors).await;
     };
 
     let rows = match value {
@@ -475,7 +491,7 @@ async fn check_field(
         // A blank entry (an empty row left in the form) is dropped rather than refused.
         let blank = fields
             .iter()
-            .all(|sub| accept(sub, row.get(sub.key).unwrap_or(&Value::Null)) == Ok(None));
+            .all(|sub| accept(sub, row.get(sub.key).unwrap_or(&Value::Null), local) == Ok(None));
         if blank {
             continue;
         }
@@ -487,7 +503,7 @@ async fn check_field(
             }
             let value = row.get(sub.key).unwrap_or(&Value::Null);
             let sub_name = format!("{entry}.{}", sub.key);
-            if let Some(value) = check_leaf(sub, value, own_id, sub.required, &sub_name, errors).await? {
+            if let Some(value) = check_leaf(sub, value, own_id, sub.required, &sub_name, local, errors).await? {
                 values.insert(sub.key.to_owned(), value);
             }
         }
@@ -510,9 +526,10 @@ async fn check_leaf(
     own_id: Option<u64>,
     required: bool,
     name: &str,
+    local: &Local,
     errors: &mut InvalidInput,
 ) -> laravel::Result<Option<Value>> {
-    match accept(field, value) {
+    match accept(field, value, local) {
         Ok(None) => {
             if required {
                 errors.add(name, message(field, "Fill in the :field.", &[]));
@@ -552,7 +569,7 @@ fn message(field: &Field, text: &str, params: &[(&str, &str)]) -> String {
 
 /// One submitted value checked against its field: `None` when it's empty, the value to store
 /// otherwise, or what's wrong with it.
-fn accept(field: &Field, value: &Value) -> Result<Option<Value>, String> {
+fn accept(field: &Field, value: &Value, local: &Local) -> Result<Option<Value>, String> {
     let text = match value {
         Value::Null => return Ok(None),
         Value::String(text) => Some(text.trim()),
@@ -668,6 +685,26 @@ fn accept(field: &Field, value: &Value) -> Result<Option<Value>, String> {
         FieldKind::Location => match location(value) {
             Ok(place) => Ok(place),
             Err(NotAPlace) => wrong("The :field must be a place with a latitude and a longitude."),
+        },
+        FieldKind::Phone => match text.and_then(|text| phones::accept(text, local)) {
+            Some(number) => Ok(Some(Value::from(number))),
+            None if local.country.is_none() => {
+                wrong("The :field must be a phone number starting with + and the country code.")
+            }
+            None => wrong("The :field must be a phone number."),
+        },
+        FieldKind::Money => match money::accept(value) {
+            Ok(amount) => Ok(amount),
+            Err(money::NotMoney::Currency) => wrong("Choose the currency of the :field."),
+            Err(money::NotMoney::Amount) => wrong("The :field must be an amount, such as 19.99."),
+        },
+        FieldKind::Address => match postal::accept(value) {
+            Ok(address) => Ok(address),
+            Err(NotAPlace) => wrong("The :field must be an address: a few short lines and a country's two letters."),
+        },
+        FieldKind::Hours => match opening_hours::accept(value) {
+            Ok(hours) => Ok(hours),
+            Err(_) => wrong("The :field must be opening times like 09:00 to 17:00 that don't overlap, and real dates."),
         },
         // Checked entry by entry in `check_field`.
         FieldKind::Group { .. } => wrong("The :field must be a list of entries."),

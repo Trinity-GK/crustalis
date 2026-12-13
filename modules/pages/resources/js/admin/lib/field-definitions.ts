@@ -29,6 +29,10 @@ export const FIELD_KINDS = [
     'link',
     'colour',
     'location',
+    'phone',
+    'money',
+    'address',
+    'hours',
     'group',
 ] as const;
 

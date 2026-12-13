@@ -10,12 +10,14 @@ import Image from '@/shared/components/Image.vue';
 import { formatDate, useI18n } from '@/shared/i18n';
 import type { PageCrumb, ShownField, ShownFile } from '@/shared/types';
 import LocalTime from '@/shared/components/LocalTime.vue';
+import OpeningHours, { type ShownHours } from './OpeningHours.vue';
+import ShownAddress, { type ShownAddressValue } from './ShownAddress.vue';
 
 const props = defineProps<{ fields: ShownField[]; place: 'header' | 'body'; nested?: boolean }>();
 
 const { t, locale } = useI18n();
 
-const LONG = ['long_text', 'markdown', 'media', 'reference', 'group', 'location'];
+const LONG = ['long_text', 'markdown', 'media', 'reference', 'group', 'location', 'address', 'hours'];
 
 // A module's way of showing a kind (`fields/<kind>.vue`), such as the maps module's map of a place.
 const views = Object.fromEntries(Object.entries(moduleViews).map(([kind, load]) => [kind, defineAsyncComponent(load)]));
@@ -23,6 +25,14 @@ const shown = computed(() => props.fields.filter((field) => LONG.includes(field.
 
 function short(field: ShownField): string {
     if (field.kind === 'toggle') return t('Yes');
+    if (field.kind === 'money') {
+        const { amount, currency, digits } = field.value as { amount: number; currency: string; digits: number };
+        return new Intl.NumberFormat(locale.value, {
+            style: 'currency',
+            currency,
+            minimumFractionDigits: digits,
+        }).format(amount / 10 ** digits);
+    }
     if (field.kind === 'number') return Number(field.value).toLocaleString(locale.value);
     return String(field.value);
 }
@@ -31,6 +41,7 @@ const files = (field: ShownField) => field.value as ShownFile[];
 const items = (field: ShownField) => field.value as PageCrumb[];
 const entries = (field: ShownField) => field.value as ShownField[][];
 const placeOf = (field: ShownField) => field.value as { name?: string; address?: string; lat: number; lng: number };
+const phoneOf = (field: ShownField) => field.value as { number: string; text: string };
 </script>
 
 <template>
@@ -48,7 +59,13 @@ const placeOf = (field: ShownField) => field.value as { name?: string; address?:
                     :style="{ backgroundColor: String(field.value) }"
                 />
                 <a
-                    v-if="field.kind === 'link'"
+                    v-if="field.kind === 'phone'"
+                    :href="`tel:${phoneOf(field).number}`"
+                    class="text-primary underline-offset-4 hover:underline"
+                    >{{ phoneOf(field).text }}</a
+                >
+                <a
+                    v-else-if="field.kind === 'link'"
                     :href="String(field.value)"
                     rel="noopener"
                     class="text-primary underline-offset-4 hover:underline"
@@ -75,6 +92,8 @@ const placeOf = (field: ShownField) => field.value as { name?: string; address?:
             }}</component>
             <component :is="views[field.kind]" v-if="views[field.kind]" :field />
             <p v-else-if="field.kind === 'long_text'" class="whitespace-pre-line">{{ field.value }}</p>
+            <ShownAddress v-else-if="field.kind === 'address'" :address="field.value as ShownAddressValue" />
+            <OpeningHours v-else-if="field.kind === 'hours'" :hours="field.value as ShownHours" />
             <address v-else-if="field.kind === 'location'" class="not-italic">
                 <span v-if="placeOf(field).name" class="block font-medium">{{ placeOf(field).name }}</span>
                 <span v-if="placeOf(field).address" class="block whitespace-pre-line">{{

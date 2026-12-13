@@ -45,6 +45,11 @@ impl Module for Pages {
         "pages"
     }
 
+    /// The site's country and time zone, for phone, address and opening-hours fields.
+    fn settings(&self) -> &'static [cms_kernel::modules::Setting] {
+        crate::support::local::SETTINGS
+    }
+
     fn configure(&self, config: &mut laravel::config::Config) {
         // This app's copy of the content types defined in the admin.
         config.set(content_model::Registry::default());

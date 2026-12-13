@@ -46,7 +46,7 @@ Status in the table:
 | 22 | Admin panel builder | `filament/filament` 7.2M, `backpack/crud` 172k | ✅ `npm run make:resource` |
 | 23 | OAuth server | `laravel/passport` 7.2M | 📋 [API writes](api-writes.md) |
 | 24 | Activity log | `spatie/laravel-activitylog` 6.4M, `owen-it/laravel-auditing` 2.5M | ✅ audit log |
-| 25 | Money | `moneyphp/money` 6.2M, `brick/money` 2.5M | 🆕 [field types](#7-field-types-phone-money-address-and-hours) |
+| 25 | Money | `moneyphp/money` 6.2M, `brick/money` 2.5M | ✅ [field types](../features/content-types.md#phone-numbers-money-addresses-and-opening-hours) |
 | 26 | Fonts | `@nuxt/fonts` 6.2M | ✅ |
 | 27 | Colour mode | `@nuxtjs/color-mode` 5.5M | ✅ |
 | 28 | SMS | `twilio/sdk` 5.3M, `laravel/vonage-notification-channel` 268k | 🆕 [sms](#13-sms-a-notification-channel) |
@@ -57,7 +57,7 @@ Status in the table:
 | 33 | Visitor location | `geoip2/geoip2` 3.9M, `torann/geoip` 691k, `stevebauman/location` 571k | 🆕 [analytics additions](#9-analytics-countries-goals-and-web-vitals) |
 | 34 | Search | `laravel/scout` 3.8M, `meilisearch/meilisearch-php` 2.1M | ✅ |
 | 35 | Image optimisation | `@nuxt/image` 3.4M | ✅ |
-| 36 | Phone numbers | `propaganistas/laravel-phone` 2.9M | 🆕 [field types](#7-field-types-phone-money-address-and-hours) |
+| 36 | Phone numbers | `propaganistas/laravel-phone` 2.9M | ✅ [field types](../features/content-types.md#phone-numbers-money-addresses-and-opening-hours) |
 | 37 | Notification services | `laravel/slack-notification-channel` 3.2M, `@knocklabs/react` 2.1M | ✅ |
 | 38 | Backups | `spatie/laravel-backup` 2.4M | ✅ |
 | 39 | Sitemap, robots, SEO | `@nuxtjs/sitemap` 1.9M, `@nuxtjs/robots` 1.6M, `spatie/laravel-sitemap` 1.3M, `@nuxtjs/seo` 737k | ✅ |
@@ -249,6 +249,8 @@ The calendar module plans publishing. This module is for events on the site.
 **Done when:** an editor sets a shop's address, the map block shows it with no third-party request on the page when self-hosted tiles are chosen, and the CSP report screen stays empty.
 
 ### 7. Field types: phone, money, address and hours
+
+**Done:** [Phone numbers, money, addresses and opening hours](../features/content-types.md#phone-numbers-money-addresses-and-opening-hours). They're `FieldKind`s of the pages module, like the location field, rather than `page_fields`, which are settings-style fields on every page. The site's country and time zone are the pages module's settings. With `maps`, an address put on the map shows a map and joins map blocks. The read API doesn't return content type fields yet, for any kind, and the importer reads front matter only.
 
 **Like:** Laravel Phone, `moneyphp/money`, `brick/money` and Opening Hours.
 

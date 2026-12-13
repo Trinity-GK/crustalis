@@ -179,5 +179,15 @@
     "Admin": "管理者",
     "Editor": "編集者",
     "Writer": "ライター",
-    "Email from us": "当サイトからのメール"
+    "Email from us": "当サイトからのメール",
+    "Closed": "定休日",
+    "Closes at :time": ":time に閉店",
+    "Closes tomorrow at :time": "明日 :time に閉店",
+    "Closes :day at :time": ":day :time に閉店",
+    "Opens at :time": ":time に開店",
+    "Opens tomorrow at :time": "明日 :time に開店",
+    "Opens :day at :time": ":day :time に開店",
+    "Open now": "営業中",
+    "Closed now": "営業時間外",
+    "Dates that differ": "特別営業日"
 }

@@ -19,6 +19,7 @@ const kinds = [
     ['Reference (many)', 'Related recipes'],
     ['Link', 'Source'],
     ['Colour', 'Card colour'],
+    ['Money', 'Cost per serving'],
     ['Markdown', 'Tips'],
     ['Group', 'Ingredients'],
 ];
@@ -51,7 +52,10 @@ const kinds = [
                 <Link href="/admin/content-model" class="underline underline-offset-4">Admin → Content model</Link>
                 defines a type for this site from the admin: names, an address, an icon and fields of the same kinds,
                 groups included. Try a "Questions" type with an Answer (Markdown) and a Topic (Choice): it gets the same
-                list, editor, permissions and pages as Recipes, and assistants can define one with
+                list, editor, permissions and pages as Recipes. A "Venues" type with a Phone number, a Postal address
+                and Opening hours shows whether each venue is open now, in the site's time zone, and tells search
+                engines it's a local business; with the maps module its address can go on a map. Assistants can define
+                one with
                 <code>content_types_define</code>. Code-declared types like <code>RECIPE</code> suit types a module
                 ships; defined ones suit a single site's needs. Globals are defined there too: one set of fields for the
                 whole site, such as the demo's <code>company</code>, filled in under

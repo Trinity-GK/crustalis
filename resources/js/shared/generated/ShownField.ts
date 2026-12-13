@@ -4,6 +4,8 @@
  * One of a type's own fields as the site shows it. `value` depends on `kind`: text for `text`,
  * `long_text`, `date` (formatted in the reader's language), `link` and `colour`; sanitized HTML
  * for `markdown`; the option's label for `choice`; a number; `true` for `toggle` (a "no" isn't
- * shown); a list of `ShownFile` for `media` and of `PageCrumb` (live items only) for `reference`.
+ * shown); a list of `ShownFile` for `media` and of `PageCrumb` (live items only) for `reference`;
+ * and an object for `location`, `phone` (`{number, text}`), `money` (`{amount, currency, digits}`),
+ * `address` (`{lines, country, lat, lng}`) and `hours` (`{open, changes, today, week, exceptions}`).
  */
 export type ShownField = { key: string, label: string, kind: string, value: unknown, };

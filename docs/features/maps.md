@@ -20,6 +20,8 @@ In the editor the field has:
 
 On the item's page the place shows as its name and address, with a map beside it once it scrolls into view.
 
+**Addresses** go on the map too. A [postal address field](content-types.md#phone-numbers-money-addresses-and-opening-hours) gets **Put it on the map** in the editor, which looks the address up the same way and drops a pin that can be dragged; **Take it off the map** removes it. Its page then shows a map beside the address, and a `map` block for its type lists it when the type has no location field.
+
 Without the module the field still works: the editor has the four inputs and the site shows the name and address. The pages module asks modules for a field's input and view through `resources/js/<bundle>/fields/<kind>.vue` ([Modules](../modules.md#field-inputs-and-views)).
 
 ## The map block

@@ -7,12 +7,15 @@ use ts_rs::TS;
 use crate::hooks::Crumb;
 use crate::models::Page as CmsPage;
 use crate::support::content_types::{self, FieldKind};
-use crate::support::markdown;
+use crate::support::local::{self, Local};
+use crate::support::{markdown, money, opening_hours, phones, postal};
 
 /// One of a type's own fields as the site shows it. `value` depends on `kind`: text for `text`,
 /// `long_text`, `date` (formatted in the reader's language), `link` and `colour`; sanitized HTML
 /// for `markdown`; the option's label for `choice`; a number; `true` for `toggle` (a "no" isn't
-/// shown); a list of `ShownFile` for `media` and of `PageCrumb` (live items only) for `reference`.
+/// shown); a list of `ShownFile` for `media` and of `PageCrumb` (live items only) for `reference`;
+/// and an object for `location`, `phone` (`{number, text}`), `money` (`{amount, currency, digits}`),
+/// `address` (`{lines, country, lat, lng}`) and `hours` (`{open, changes, today, week, exceptions}`).
 #[derive(Serialize, Deserialize, TS)]
 #[ts(export, rename = "ShownField")]
 pub struct ShownField {
@@ -41,12 +44,13 @@ pub async fn shown(
     values: &std::collections::BTreeMap<String, serde_json::Value>,
 ) -> laravel::Result<Vec<ShownField>> {
     let mut shown = Vec::new();
+    let local = local::local().await?;
 
     for field in fields {
         let Some(value) = values.get(field.key) else { continue };
         let shown_value = match field.kind {
-            FieldKind::Group { fields, .. } => shown_group(fields, value).await?,
-            _ => shown_value(field, value).await?,
+            FieldKind::Group { fields, .. } => shown_group(fields, value, &local).await?,
+            _ => shown_value(field, value, &local).await?,
         };
         if let Some((name, value)) = shown_value {
             shown.push(ShownField {
@@ -65,13 +69,14 @@ pub async fn shown(
 async fn shown_group(
     fields: &'static [content_types::Field],
     value: &serde_json::Value,
+    local: &Local,
 ) -> laravel::Result<Option<(&'static str, serde_json::Value)>> {
     let mut rows = Vec::new();
     for row in value.as_array().into_iter().flatten().filter_map(|row| row.as_object()) {
         let mut shown = Vec::new();
         for field in fields {
             let Some(value) = row.get(field.key) else { continue };
-            if let Some((name, value)) = shown_value(field, value).await? {
+            if let Some((name, value)) = shown_value(field, value, local).await? {
                 shown.push(ShownField {
                     key: field.key.to_owned(),
                     label: field.label.to_owned(),
@@ -94,6 +99,7 @@ async fn shown_group(
 async fn shown_value(
     field: &content_types::Field,
     value: &serde_json::Value,
+    local: &Local,
 ) -> laravel::Result<Option<(&'static str, serde_json::Value)>> {
     let (name, value) = match field.kind {
         FieldKind::Markdown { .. } => (
@@ -133,6 +139,13 @@ async fn shown_value(
                 .map(Into::into),
         ),
         FieldKind::Location => ("location", content_types::location(value).ok().flatten()),
+        FieldKind::Phone => ("phone", value.as_str().and_then(|number| phones::shown(number, local))),
+        FieldKind::Money => ("money", money::shown(value)),
+        FieldKind::Address => ("address", postal::shown(value, local)),
+        FieldKind::Hours => (
+            "hours",
+            opening_hours::shown(value, &local.zone, laravel::now().timestamp()),
+        ),
         // Groups don't nest; a group is shown by `shown_group`.
         FieldKind::Group { .. } => ("group", None),
     };

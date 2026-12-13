@@ -8,6 +8,7 @@ mod content_model;
 mod editing_locks;
 mod editor_api;
 mod editor_roles;
+mod field_types;
 mod globals;
 mod languages;
 mod live_updates;

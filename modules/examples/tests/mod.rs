@@ -730,6 +730,7 @@ async fn ex_16_field_kinds_are_checked_stored_and_shown(app: Application) -> lar
         "related": [dashi.id],
         "source": "https://example.com/miso",
         "colour": "#1E40AF",
+        "cost": { "amount": "1,25", "currency": "eur" },
         "tips": "Never **boil** the miso.",
     });
     app.post("/admin/content/recipe")
@@ -751,6 +752,7 @@ async fn ex_16_field_kinds_are_checked_stored_and_shown(app: Application) -> lar
             "related": [dashi.id],
             "source": "https://example.com/miso",
             "colour": "#1e40af",
+            "cost": { "amount": 125, "currency": "EUR" },
             "tips": "Never **boil** the miso.",
         })
     );

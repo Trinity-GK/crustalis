@@ -161,6 +161,10 @@ pub enum KindDef {
     Link,
     Colour,
     Location,
+    Phone,
+    Money,
+    Address,
+    Hours,
     Group { fields: Vec<FieldDef>, max: usize },
 }
 
@@ -313,6 +317,10 @@ fn leak_fields(fields: &[FieldDef]) -> &'static [Field] {
                 KindDef::Link => FieldKind::Link,
                 KindDef::Colour => FieldKind::Colour,
                 KindDef::Location => FieldKind::Location,
+                KindDef::Phone => FieldKind::Phone,
+                KindDef::Money => FieldKind::Money,
+                KindDef::Address => FieldKind::Address,
+                KindDef::Hours => FieldKind::Hours,
                 KindDef::Group { fields, max } => FieldKind::Group {
                     fields: leak_fields(fields),
                     max: *max,
