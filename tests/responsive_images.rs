@@ -6,7 +6,6 @@ use laravel::storage;
 use laravel::testing::prelude::*;
 
 /// AVIF and WebP both, so these tests cover the fuller `<picture>`; the default is WebP alone.
-
 fn both() -> Application {
     app::testing::configure()
         .with_env("IMAGE_FORMATS", "avif,webp")

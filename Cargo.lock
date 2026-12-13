@@ -1366,7 +1366,6 @@ name = "cms-module-examples"
 version = "2.0.0-dev"
 dependencies = [
  "cms-kernel",
- "cms-module-pages",
  "laravel-rust",
  "serde",
  "serde_json",
@@ -1509,7 +1508,6 @@ version = "2.0.0-dev"
 dependencies = [
  "cms-kernel",
  "cms-module-email",
- "cms-module-pages",
  "laravel-rust",
  "percent-encoding",
  "serde",
