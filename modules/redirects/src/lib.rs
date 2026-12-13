@@ -5,6 +5,7 @@
 //! Off with `REDIRECTS_ENABLED=false`, removed with `npm run module:remove redirects`.
 
 pub mod admin;
+pub mod exports;
 pub mod models;
 pub mod not_found;
 pub mod tools;
@@ -23,6 +24,7 @@ use cms_kernel::http::middleware::{require_permission, require_staff_two_factor,
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::Permission;
 use cms_kernel::modules::Module;
+use cms_kernel::modules::exports::Export;
 use cms_kernel::support::i18n::Bundle;
 
 use crate::models::NotFoundPath;
@@ -66,6 +68,15 @@ impl Module for Redirects {
 
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
+    }
+
+    fn exports(&self) -> &'static [Export] {
+        &[Export {
+            key: "redirects",
+            label: "Redirects",
+            permission: MANAGE,
+            table: |request, _user| Box::pin(exports::table(request)),
+        }]
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

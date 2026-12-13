@@ -14,6 +14,14 @@
         "Removed the redirect from :path": ":path からのリダイレクトを削除しました",
         "That path redirects somewhere else. Point straight at the final address.": "そのパスは別の場所へリダイレクトされています。最終的なアドレスを直接指定してください。",
         "The admin, sign-in and system paths can't be redirected.": "管理画面、サインイン、システムのパスはリダイレクトできません。",
-        "This path already redirects. Edit that redirect instead.": "このパスはすでにリダイレクトされています。そのリダイレクトを編集してください。"
+        "This path already redirects. Edit that redirect instead.": "このパスはすでにリダイレクトされています。そのリダイレクトを編集してください。",
+        "Redirects": "リダイレクト",
+        "From": "転送元",
+        "To": "転送先",
+        "Note": "メモ",
+        "Hits": "利用回数",
+        "Last used": "最終利用",
+        "Added": "追加日時",
+        "Status": "ステータス"
     }
 }

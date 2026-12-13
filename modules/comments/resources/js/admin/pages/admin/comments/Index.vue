@@ -2,6 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
+import ExportButton from '@/admin/components/ExportButton.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
@@ -46,6 +47,7 @@ function moderate(comment: ModeratedComment, to: 'approved' | 'spam' | 'pending'
 
 <template>
     <PageMeta :title="t('Comments')" />
+    <ExportButton list="comments" />
     <UTabs v-model="status" :items="tabs" :content="false" class="mb-4 w-full max-w-md" @update:model-value="show" />
 
     <p v-if="!comments.data.length" class="text-muted">{{ t('Nothing here.') }}</p>

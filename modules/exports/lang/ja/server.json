@@ -1,0 +1,11 @@
+{
+    "messages": {
+        "Audit log": "監査ログ",
+        "When": "日時",
+        "Who": "実行者",
+        "Event": "イベント",
+        "What happened": "内容",
+        "IP address": "IPアドレス",
+        "Exported :list (:rows rows, :format)": "「:list」をエクスポートしました（:rows件、:format）"
+    }
+}

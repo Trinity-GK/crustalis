@@ -731,5 +731,8 @@
     "The release list named no release.": "リリース一覧にリリースがありませんでした。",
     "General": "一般",
     "All pages": "すべてのページ",
-    "Saved. Type a new one to replace it.": "保存済みです。置き換えるには新しい値を入力してください。"
+    "Saved. Type a new one to replace it.": "保存済みです。置き換えるには新しい値を入力してください。",
+    "Export": "エクスポート",
+    "Excel (.xlsx)": "Excel (.xlsx)",
+    "CSV": "CSV"
 }

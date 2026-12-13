@@ -4,6 +4,7 @@
 //! `npm run module:remove contact` (after the forms module, which requires it).
 
 pub mod admin;
+pub mod exports;
 pub mod mail;
 pub mod models;
 pub mod site;
@@ -19,6 +20,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
+use cms_kernel::modules::exports::Export;
 use cms_kernel::modules::{Module, SectionFuture, Task};
 use cms_kernel::support::i18n::Bundle;
 
@@ -110,6 +112,15 @@ impl Module for Contact {
                     route.delete("/{contact_message}", admin::destroy);
                 });
         }
+    }
+
+    fn exports(&self) -> &'static [Export] {
+        &[Export {
+            key: "inbox",
+            label: "Inbox",
+            permission: READ,
+            table: |request, _user| Box::pin(exports::table(request)),
+        }]
     }
 
     fn permissions(&self) -> &'static [(Permission, &'static str)] {

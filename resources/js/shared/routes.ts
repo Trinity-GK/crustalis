@@ -126,6 +126,7 @@ export const routes = {
     'examples.admin.signups.create': { methods: ['GET'], uri: '/admin/examples/signups/create' },
     'examples.admin.signups.store': { methods: ['POST'], uri: '/admin/examples/signups' },
     'examples.site.index': { methods: ['GET'], uri: '/examples' },
+    'exports.downloads.show': { methods: ['GET'], uri: '/admin/exports/{key}' },
     'feature_flags.admin.experiments.create': { methods: ['GET'], uri: '/admin/feature-flags/experiments/create' },
     'feature_flags.admin.experiments.destroy': {
         methods: ['DELETE'],

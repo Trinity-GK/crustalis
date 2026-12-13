@@ -51,10 +51,16 @@ pub(crate) async fn here(id: u64) -> laravel::Result<Comment> {
     on_site().find(id).await?.ok_or_else(|| laravel::abort(404))
 }
 
+/// The comments with the list's status (waiting ones unless it says otherwise); the exports module
+/// downloads the same.
+pub fn filtered(filters: &CommentFilters) -> laravel::db::Builder<Comment> {
+    let status = Status::parse(&filters.status).unwrap_or(Status::Pending);
+    on_site().filter(Comment::status.eq(status.as_str()))
+}
+
 pub async fn index(Query(filters): Query<CommentFilters>) -> laravel::Result<Page> {
     let status = Status::parse(&filters.status).unwrap_or(Status::Pending);
-    let page = on_site()
-        .filter(Comment::status.eq(status.as_str()))
+    let page = filtered(&filters)
         .order_by(Comment::id.desc())
         .paginate(30)
         .await?

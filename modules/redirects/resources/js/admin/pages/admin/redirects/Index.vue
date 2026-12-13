@@ -4,6 +4,7 @@ import type { TableColumn } from '@nuxt/ui';
 import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import ListPagination from '@/admin/components/ListPagination.vue';
+import ExportButton from '@/admin/components/ExportButton.vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
@@ -32,6 +33,7 @@ const columns = computed<TableColumn<SiteRedirect>[]>(() => [
 
 <template>
     <PageMeta :title="t('Redirects')" />
+    <ExportButton list="redirects" />
     <PageActions>
         <UButton
             :label="t('404 log')"

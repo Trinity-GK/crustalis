@@ -464,6 +464,14 @@ These come from the `feature_flags` module; without it (or with `FEATURE_FLAGS_E
 - **FLAGS-5** Keeping a version writes it into each page with the block, keeps the page before as a revision, ends the experiment and shows that version to everyone (test `flags_5`).
 - **FLAGS-6** With the module off, its admin is gone, the site gets no flags, and `active` says off (test `flags_6`).
 
+## Exports
+
+- **EXPORT-1** A list downloads with the list's own filters, as CSV or Excel, with column names in the person's language and a form's questions as columns (test `exports_1`).
+- **EXPORT-2** A download needs the list's own permission (403 otherwise), an unknown list is a 404, and the Export button is offered only for lists the person may export (test `exports_2`).
+- **EXPORT-3** Every download is in the audit log as `export.downloaded`, with the list, rows and format (test `exports_1`).
+- **EXPORT-4** CSV cells that start like a formula stay text (test `exports_1` and the writer's unit tests).
+- **EXPORT-5** With the module off, the downloads are gone and no list is offered (test `exports_4`).
+
 ## AI writing assistant
 
 These come from the `ai` module; without it (or with `AI_ENABLED=false`, or with no provider set up) the editor shows no assistant.

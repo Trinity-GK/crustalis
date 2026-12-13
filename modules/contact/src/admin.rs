@@ -12,12 +12,17 @@ pub struct InboxFilters {
     form: Option<String>,
 }
 
-pub async fn index(Query(filters): Query<InboxFilters>) -> laravel::Result<Page> {
+/// The inbox as its filters narrow it; the exports module downloads the same.
+pub fn filtered(filters: &InboxFilters) -> laravel::db::Builder<ContactMessage> {
     let mut messages = ContactMessage::on_site();
     if let Some(form) = &filters.form {
         messages = messages.filter(ContactMessage::form.eq(form.clone()));
     }
-    let messages = messages
+    messages
+}
+
+pub async fn index(Query(filters): Query<InboxFilters>) -> laravel::Result<Page> {
+    let messages = filtered(&filters)
         .order_by(ContactMessage::id.desc())
         .paginate(25)
         .await?

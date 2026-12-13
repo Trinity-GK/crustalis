@@ -1,0 +1,14 @@
+{
+    "name": "exports",
+    "description": "Any admin list as a CSV or Excel download, following the list's own filters and permission.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "bundles": ["admin"],
+    "env": {
+        "EXPORTS_ENABLED": {
+            "default": "true",
+            "description": "Serve the exports module's pages."
+        }
+    },
+    "tables": []
+}

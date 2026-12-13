@@ -36,6 +36,7 @@
         "insights",
         "routes",
         "ai",
-        "feature_flags"
+        "feature_flags",
+        "exports"
     ]
 }
