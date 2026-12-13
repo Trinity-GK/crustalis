@@ -312,7 +312,7 @@ async fn svc_5_visitors_are_not_told_the_admin_address(app: Application) -> lara
 
     app.get("/login").await.assert_inertia().equals("links.admin", "");
 
-    app.get("/login")
+    app.get("/settings/profile")
         .acting_as(&admin)
         .await
         .assert_inertia()
