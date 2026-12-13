@@ -2,10 +2,12 @@
 // Shows each `flag` block while its flag is on and one version of each `experiment` block
 // (modules/feature_flags/src/blocks.rs), and reports views and conversions for visitors who count:
 // signed in, or agreed to analytics. Each experiment's version comes from the visitor's number,
-// which the server draws the same way every time. The browser remembers what it reported, so a
+// which the server draws the same way every time. A goal is a page reached, or a click or form
+// sent as resources/js/shared/goals.ts reports them. The browser remembers what it reported, so a
 // visitor counts once. Renders nothing itself.
 import { router, useHttp, usePage } from '@inertiajs/vue3';
 import { nextTick, onBeforeUnmount, onMounted } from 'vue';
+import { matches, onGoal } from '@/shared/goals';
 import { route } from '@/shared/routes';
 import type { SiteFlags } from '@/shared/types';
 
@@ -68,14 +70,20 @@ function apply(): void {
         }
     }
 
-    for (const [key, experiment] of Object.entries(state.experiments)) {
-        const reached =
+    convert((goal) => goal === location.pathname);
+}
+
+/** Reports a conversion for each running experiment whose goal `reached` says was met. */
+function convert(reached: (goal: string) => boolean): void {
+    const state = page.props.modules.feature_flags as SiteFlags | undefined;
+    for (const [key, experiment] of Object.entries(state?.experiments ?? {})) {
+        const counts =
             experiment.bucket !== null &&
             experiment.winner === null &&
-            experiment.goal === location.pathname &&
+            reached(experiment.goal) &&
             remembered(`seen:${key}`) &&
             !remembered(`converted:${key}`);
-        if (reached) {
+        if (counts) {
             remember(`converted:${key}`);
             conversion.experiment = key;
             void conversion.submit().catch(() => undefined);
@@ -83,14 +91,24 @@ function apply(): void {
     }
 }
 
+// A path goal is reached by visiting the page, not by clicking a link to it.
+function goal(event: string): void {
+    convert((goal) => !goal.startsWith('/') && matches(goal, event));
+}
+
 let stop: VoidFunction | undefined;
+let stopGoals: VoidFunction | undefined;
 
 onMounted(() => {
     apply();
     stop = router.on('navigate', () => void nextTick(apply));
+    stopGoals = onGoal(goal);
 });
 
-onBeforeUnmount(() => stop?.());
+onBeforeUnmount(() => {
+    stop?.();
+    stopGoals?.();
+});
 </script>
 
 <template>

@@ -35,7 +35,6 @@
     "Start experiment": "実験を開始",
     "State": "状態",
     "The experiment block on the page names it, such as hero.": "ページの実験ブロックで指定する名前です(例: hero)。",
-    "The page that counts as a success, such as /contact/thanks.": "成功とみなすページです(例: /contact/thanks)。",
     "Then add a block with the versions to a page. A line of --- starts each next version:": "次に、バージョンを書いたブロックをページに追加します。--- の行で次のバージョンが始まります:",
     "Version": "バージョン",
     "Visitors": "訪問者",
@@ -45,5 +44,6 @@
     "Switch features on for everyone, some roles or a share of visitors, and test versions of a block against a goal. A flag block shows its content only while its flag is on.": "機能を全員、一部のロール、または訪問者の一定割合に対してオンにし、ブロックの複数バージョンをゴールに対してテストします。フラグブロックは、フラグがオンの間だけ内容を表示します。",
     "Signed-in people, and visitors who agreed to analytics. Each keeps their answer as the share grows.": "サインイン中のユーザーと、アナリティクスに同意した訪問者が対象です。割合を増やしても、各人の結果は変わりません。",
     "Visitors who agreed to analytics, and signed-in people, each see one version and keep it. Everyone else sees the first. Staff aren’t counted.": "アナリティクスに同意した訪問者とサインイン中のユーザーには、それぞれ1つのバージョンが表示され、以後も同じものが表示されます。それ以外の人には最初のバージョンが表示されます。スタッフは集計されません。",
-    "Wait for a chance above 95% (or below 5%) and a few hundred visitors per version before you choose. Keeping a version puts it in the pages for everyone; the pages before are in their revisions.": "確率が95%を超える(または5%を下回る)まで、そして各バージョンに数百人の訪問者が集まるまで待ってから選んでください。バージョンを採用すると全員向けにページへ反映され、それまでのページはリビジョンに残ります。"
+    "Wait for a chance above 95% (or below 5%) and a few hundred visitors per version before you choose. Keeping a version puts it in the pages for everyone; the pages before are in their revisions.": "確率が95%を超える(または5%を下回る)まで、そして各バージョンに数百人の訪問者が集まるまで待ってから選んでください。バージョンを採用すると全員向けにページへ反映され、それまでのページはリビジョンに残ります。",
+    "What counts as a success: a page reached, such as /contact/thanks; a link clicked, by its full address; a button’s data-goal name; or a form sent, as form:contact.": "成功とみなすものです。到達したページ（例: /contact/thanks）、クリックされたリンク（完全なアドレス）、ボタンの data-goal の名前、または送信されたフォーム（例: form:contact）。"
 }

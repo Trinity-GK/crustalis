@@ -54,7 +54,7 @@ Status in the table:
 | 30 | UI library | `@nuxt/ui` 4.8M | ✅ |
 | 31 | Translations | `@nuxtjs/i18n` 4.7M, `spatie/laravel-translatable` 2.4M | ✅ |
 | 32 | Booking | `@calcom/embed-react` 4.3M, `spatie/opening-hours` 322k | 🆕 [bookings](#12-bookings-appointments-in-free-slots) |
-| 33 | Visitor location | `geoip2/geoip2` 3.9M, `torann/geoip` 691k, `stevebauman/location` 571k | 🆕 [analytics additions](#9-analytics-countries-goals-and-web-vitals) |
+| 33 | Visitor location | `geoip2/geoip2` 3.9M, `torann/geoip` 691k, `stevebauman/location` 571k | ✅ [analytics](../features/analytics.md#countries) |
 | 34 | Search | `laravel/scout` 3.8M, `meilisearch/meilisearch-php` 2.1M | ✅ |
 | 35 | Image optimisation | `@nuxt/image` 3.4M | ✅ |
 | 36 | Phone numbers | `propaganistas/laravel-phone` 2.9M | ✅ [field types](../features/content-types.md#phone-numbers-money-addresses-and-opening-hours) |
@@ -165,7 +165,7 @@ MCP lets an outside assistant work in the CMS. This module brings a model into t
 
 ### 3. `feature_flags`: switches and A/B tests
 
-**Done:** [Feature flags and A/B tests](../features/feature-flags.md). Flags are made in the admin rather than listed from `#[flag]` functions (the CMS defines none, and the framework stores each scope's first answer, which admin rules would have to purge). The goal is a page's path for now; goals from the analytics module, a form sent and a link clicked come with the analytics additions. Versions of a page's hero, rather than a block, are still to do.
+**Done:** [Feature flags and A/B tests](../features/feature-flags.md). Flags are made in the admin rather than listed from `#[flag]` functions (the CMS defines none, and the framework stores each scope's first answer, which admin rules would have to purge). The goal was a page's path at first; a link clicked, a `data-goal` name and a form sent came with the analytics additions. Versions of a page's hero, rather than a block, are still to do.
 
 **Like:** Pennant, GrowthBook, OpenFeature and Vercel Flags.
 
@@ -309,6 +309,8 @@ These are additions to the analytics module, not a new one:
   - Nothing here sets a cookie or needs consent.
 
 **Done when:** the overview shows visits by country and the 75th-percentile LCP of the slowest pages, and the database holds no IP address.
+
+**Done:** [Analytics](../features/analytics.md). Goals are set by staff under Admin → System → Goals rather than taken from any `data-goal` the browser sends, so nothing but the site's own goals is stored, and the browser reports them by id. A page goal is read from the page views instead of being reported. A link is a goal by its address as well as by `data-goal`, so editors need no HTML for the common case; page content keeps `data-goal` on links only. Experiments take a path, a link, a name or `form:<slug>` as their goal. The country database is checked daily and fetched when a month old, so a new install gets it the same day. INP and CLS count for the page a visitor opened, as LCP does.
 
 ### 10. `pdf`: documents from templates
 

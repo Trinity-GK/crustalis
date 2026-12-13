@@ -20,8 +20,9 @@ pub struct ExperimentInput {
     key: String,
     #[validate(required, max_length(255))]
     name: String,
-    /// The path that counts as converting, such as `/contact/thanks`.
-    #[validate(bail, required, max_length(255), regex(r"\A/[^\s?#]*\z").message("Enter a path on this site, starting with /."))]
+    /// What counts as converting: a page reached, such as `/contact/thanks`; a link clicked, by
+    /// its full address; a `data-goal` name; or `form:<slug>` for a form sent.
+    #[validate(bail, required, max_length(255), regex(r"\A(/[^\s?#]*|https?://\S+|[a-z0-9][a-z0-9_-]*|form:[a-z0-9][a-z0-9_-]*)\z").message("Enter a path starting with /, a link’s full address, a goal name, or form: and a form’s slug."))]
     goal: String,
 }
 
