@@ -134,6 +134,7 @@ the site (`TypeFields.vue`); values are stored as typed JSON in `pages.fields`.
 | `Number { min, max }` | integer | a whole number in range | number input | under the title |
 | `Toggle` | `true`, or nothing | yes or no | switch | "Yes" under the title when on |
 | `Date` | `YYYY-MM-DD` | a real date | date input | under the title, in the reader's language |
+| `DateTime` | `YYYY-MM-DDTHH:MM` | a real date and time, without a time zone (seconds dropped) | date and time input | under the title, in the reader's language |
 | `Choice { options }` | the option's value | one of `options` (`(value, label)`) | select | the option's label |
 | `Media { many }` | id, or list of ids | files in the site's media library; up to 50 | library picker, reorderable | images (responsive) or file links |
 | `Reference { types, many }` | id, or list of ids | items of this site of `types` (any when empty), not itself; up to 50 | search by title, reorderable | links to the items that are live |
@@ -220,6 +221,10 @@ With the module switched on, the pages module does the rest:
   the type's view permission (the pages module's shared prop `modules.pages.content_types`).
 - **Site:** `/{prefix}` lists the newest 50 live items (`entries/Index`), `/{prefix}/{slug}` and
   `/{locale}/{prefix}/{slug}` show one ([content_lists.rs](../modules/pages/src/site/content_lists.rs)).
+  A type built with `.own_list()` leaves `/{prefix}` to its module, which serves its own list there
+  (the events module's `/events` is a list and a calendar).
+  A type built with `.own_fields()` shows its fields in its module's page section, so the item's
+  page leaves out the generic list of them.
 - Everything items share with pages: revisions, translations, tags, search, the sitemap, the calendar
   and the content checks.
 

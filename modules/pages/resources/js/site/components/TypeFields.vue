@@ -6,7 +6,7 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Image from '@/shared/components/Image.vue';
-import { useI18n } from '@/shared/i18n';
+import { formatDate, useI18n } from '@/shared/i18n';
 import type { PageCrumb, ShownField, ShownFile } from '@/shared/types';
 import LocalTime from '@/shared/components/LocalTime.vue';
 
@@ -55,6 +55,10 @@ const entries = (field: ShownField) => field.value as ShownField[][];
                     :options="{ dateStyle: 'long' }"
                     utc
                 />
+                <!-- A wall-clock time, shown as written wherever the reader is. -->
+                <time v-else-if="field.kind === 'date_time'" :datetime="String(field.value)">{{
+                    formatDate(`${field.value}:00Z`, locale, { dateStyle: 'long', timeStyle: 'short' })
+                }}</time>
                 <template v-else>{{ short(field) }}</template>
             </dd>
         </div>

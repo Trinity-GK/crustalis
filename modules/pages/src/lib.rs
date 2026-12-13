@@ -182,7 +182,9 @@ fn site_routes(route: &mut Router) {
     route.get("/{locale}/blog/{*path}", posts::translated);
     // The modules' content types (`PageHooks::content_types`); a switched-off module's answer 404.
     for kind in crate::hooks::content_types(installed()) {
-        route.get(&format!("/{}", kind.prefix), content_lists::index);
+        if !kind.own_list {
+            route.get(&format!("/{}", kind.prefix), content_lists::index);
+        }
         route.get(&format!("/{}/{{*path}}", kind.prefix), content_lists::show);
         route.get(
             &format!("/{{locale}}/{}/{{*path}}", kind.prefix),

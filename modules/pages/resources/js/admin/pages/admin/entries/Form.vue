@@ -272,6 +272,7 @@ useUnsavedChanges(form);
                     v-model="form.slug"
                     class="w-full"
                     maxlength="255"
+                    :style="{ paddingInlineStart: `calc(${contentType.prefix.length + 2}ch + 0.75rem)` }"
                     @update:model-value="slugTouched = true"
                     @blur="form.validate('slug')"
                 >

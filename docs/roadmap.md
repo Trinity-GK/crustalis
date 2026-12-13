@@ -235,7 +235,7 @@ Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we d
 2. an AI writing assistant: done, [AI writing assistant](features/ai.md) (alt text, translations and a content check to follow)
 3. feature flags with A/B tests: done, [Feature flags](features/feature-flags.md)
 4. exports to CSV and Excel: done, [Exports](features/exports.md) (pages, entries and the queue to follow)
-5. events with calendar feeds
+5. events with calendar feeds: done, [Events](features/events.md) (map locations with `maps`)
 6. maps
 7. phone, money, address and opening-hours fields
 8. browser push

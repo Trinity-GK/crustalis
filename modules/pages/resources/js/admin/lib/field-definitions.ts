@@ -22,6 +22,7 @@ export const FIELD_KINDS = [
     'number',
     'toggle',
     'date',
+    'date_time',
     'choice',
     'media',
     'reference',

@@ -54,6 +54,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`content_checks`](modules/content_checks.md) | The editor's built-in checks in the Checks panel: missing alt text, skipped headings, empty or vague links, search titles and descriptions that don't fit, walls of text, and a missing share image. | [Content checks](content.md#checks-before-publishing) |
 | [`csp_reports`](modules/csp_reports.md) | Content-Security-Policy violation reports: an endpoint browsers report to, and Admin → CSP reports. | [CSP reports](features/csp-reports.md) |
 | [`email`](modules/email.md) | Email templates written in MJML, with versions, a preview and the site's email style; the path every email is sent through, with the suppression list, bounce handling and the sending log. | [Email templates](features/email.md) |
+| [`events`](modules/events.md) | Events with dates, repeats and time zones: a list and calendar grid, iCalendar feeds, add-to-calendar links, sign-ups with a waiting list and reminders. |  |
 | [`examples`](modules/examples.md) | One small, working demo per feature: the public /examples page and staff-only demos under Admin → Examples. | [Examples](features/examples.md) |
 | [`exports`](modules/exports.md) | Any admin list as a CSV or Excel download, following the list's own filters and permission. |  |
 | [`feature_flags`](modules/feature_flags.md) | Feature flags and A/B tests: switch features per role, share of visitors or site, and test versions of a block. |  |

@@ -1,0 +1,14 @@
+{
+    "name": "events",
+    "description": "Events with dates, repeats and time zones: a list and calendar grid, iCalendar feeds, add-to-calendar links, sign-ups with a waiting list and reminders.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "bundles": ["site", "admin"],
+    "env": {
+        "EVENTS_ENABLED": {
+            "default": "true",
+            "description": "Serve events: the event type, /events, its feeds and sign-ups."
+        }
+    },
+    "tables": ["event_signups"]
+}

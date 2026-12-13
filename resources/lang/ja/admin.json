@@ -734,5 +734,6 @@
     "Saved. Type a new one to replace it.": "保存済みです。置き換えるには新しい値を入力してください。",
     "Export": "エクスポート",
     "Excel (.xlsx)": "Excel (.xlsx)",
-    "CSV": "CSV"
+    "CSV": "CSV",
+    "Date and time": "日付と時刻"
 }

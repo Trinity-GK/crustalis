@@ -30,6 +30,7 @@ const KIND_LABELS: Record<string, string> = {
     number: 'Number',
     toggle: 'Yes or no',
     date: 'Date',
+    date_time: 'Date and time',
     choice: 'Choice',
     media: 'Files from the library',
     reference: 'Other items',

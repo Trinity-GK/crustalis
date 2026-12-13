@@ -117,6 +117,7 @@ async fn shown_value(
         FieldKind::Text { .. } => ("text", value.is_string().then_some(value.clone())),
         FieldKind::LongText { .. } => ("long_text", value.is_string().then_some(value.clone())),
         FieldKind::Date => ("date", value.is_string().then_some(value.clone())),
+        FieldKind::DateTime => ("date_time", value.is_string().then_some(value.clone())),
         FieldKind::Link => (
             "link",
             value

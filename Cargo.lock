@@ -1377,6 +1377,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-events"
+version = "2.0.0-dev"
+dependencies = [
+ "cms-kernel",
+ "cms-module-pages",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
 name = "cms-module-examples"
 version = "2.0.0-dev"
 dependencies = [
@@ -2219,6 +2234,7 @@ dependencies = [
  "cms-module-content_checks",
  "cms-module-csp_reports",
  "cms-module-email",
+ "cms-module-events",
  "cms-module-examples",
  "cms-module-exports",
  "cms-module-feature_flags",

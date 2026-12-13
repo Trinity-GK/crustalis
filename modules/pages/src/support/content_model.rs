@@ -118,6 +118,9 @@ pub const RESERVED_PREFIXES: &[&str] = &[
     "health",
     "metrics",
     "feature-flags",
+    "events.ics",
+    "events.json",
+    "event-sign-ups",
     "dashboard",
     "verify-email",
     "csp-reports",
@@ -150,6 +153,7 @@ pub enum KindDef {
     Number { min: i64, max: i64 },
     Toggle,
     Date,
+    DateTime,
     Choice { options: Vec<(String, String)> },
     Media { many: bool },
     Reference { types: Vec<String>, many: bool },
@@ -283,6 +287,7 @@ fn leak_fields(fields: &[FieldDef]) -> &'static [Field] {
                 KindDef::Number { min, max } => FieldKind::Number { min: *min, max: *max },
                 KindDef::Toggle => FieldKind::Toggle,
                 KindDef::Date => FieldKind::Date,
+                KindDef::DateTime => FieldKind::DateTime,
                 KindDef::Choice { options } => FieldKind::Choice {
                     options: Box::leak(
                         options

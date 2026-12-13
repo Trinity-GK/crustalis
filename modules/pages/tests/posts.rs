@@ -65,7 +65,7 @@ lines"
         .acting_as(&editor)
         .await
         .assert_not_found();
-    app.get("/admin/content/event")
+    app.get("/admin/content/nothing")
         .acting_as(&editor)
         .await
         .assert_not_found();
