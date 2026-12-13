@@ -10,6 +10,7 @@ One small, working demo per feature: the public /examples page and staff-only de
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Examples](../features/examples.md) |
 | In the presets | none (add it yourself) |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add examples

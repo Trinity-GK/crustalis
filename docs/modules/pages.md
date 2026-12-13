@@ -9,13 +9,19 @@ Pages, posts, content types and entries, tags, globals and the content model: th
 | Version | 2.0.0 |
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Content](../content.md) |
-| In the presets | none (add it yourself) |
-| Required by | [`feeds`](feeds.md), [`previews`](previews.md) |
+| In the presets | `blog`, `site` |
+| Required by | [`examples`](examples.md), [`feeds`](feeds.md), [`newsletter`](newsletter.md), [`previews`](previews.md) |
 
 ```shell
 npm run module:add pages
 npm run module:remove pages
 ```
+
+## Where it shows up
+
+- 10 admin pages
+- 5 site pages
+- Entries in the admin sidebar
 
 ## Hooks
 
