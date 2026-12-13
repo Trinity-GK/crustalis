@@ -88,7 +88,7 @@ export function fileUnder(main: ModuleNavEntry[], under: Map<string, ModuleNavEn
     const filed = main.map((entry) => {
         const extra = under.get(entry.to);
         if (!extra) return entry;
-        const own = entry.children ?? [{ label: entry.label, to: entry.to }];
+        const own = entry.children ?? [{ label: entry.label, icon: entry.icon, to: entry.to }];
         return { ...entry, children: [...own, ...extra] };
     });
     const targets = new Set(main.map((entry) => entry.to));
