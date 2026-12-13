@@ -32,6 +32,8 @@ async fn block_publishing(app: &Application) -> laravel::Result<()> {
     Ok(())
 }
 
+/// The kernel checks links to the site's own pages; the content_checks module and plugins add the
+/// rest (their tests are in their modules).
 #[laravel::test]
 async fn checks_1_the_panel_lists_problems_as_the_editor_types(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -49,45 +51,28 @@ async fn checks_1_the_panel_lists_problems_as_the_editor_types(app: Application)
         .acting_as(&editor)
         .json(json!({
             "title": "About",
-            "body": "![](/cat.png)\n\n[click here](/pages/plans) and [gone](/pages/nowhere)",
+            "body": "[our plans](/pages/plans) and [gone](/pages/nowhere)",
         }))
         .await
         .assert_ok()
         .json();
 
-    let problems = response["problems"].clone();
-    let rules: Vec<&str> = problems
+    let problems: Vec<serde_json::Value> = response["problems"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|p| p["rule"].as_str().unwrap())
+        .filter(|problem| problem["rule"].as_str().unwrap().starts_with("link-"))
+        .cloned()
         .collect();
-    // Without a module that draws share cards (og_images), a page needs an image of its own.
-    let draws_cards = app::modules::installed()
-        .iter()
-        .any(|module| module.share_image(None).is_some());
-    assert_eq!(rules.contains(&"share-image"), !draws_cards);
-    let rules: Vec<&str> = rules.into_iter().filter(|rule| *rule != "share-image").collect();
+    let rules: Vec<&str> = problems.iter().map(|p| p["rule"].as_str().unwrap()).collect();
+    assert_eq!(rules, ["link-unpublished", "link-missing"]);
+    assert_eq!(problems[1]["severity"], "error");
     assert_eq!(
-        rules,
-        [
-            "image-alt",
-            "link-vague",
-            "seo-description",
-            "link-unpublished",
-            "link-missing"
-        ]
+        problems[1]["message"],
+        "A link goes to a page that doesn't exist: /pages/nowhere"
     );
-    assert_eq!(problems[0]["severity"], "error");
-    assert_eq!(problems[0]["message"], "An image has no alt text: /cat.png");
-    let unpublished = problems
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|problem| problem["rule"] == "link-unpublished")
-        .unwrap();
     assert_eq!(
-        unpublished["hint"],
+        problems[0]["hint"],
         "Publish “Draft plans” first, or visitors get a “not found” page."
     );
 
@@ -102,14 +87,21 @@ async fn checks_2_messages_follow_the_editor_language(app: Application) -> larav
         .post("/admin/content-checks")
         .acting_as(&editor)
         .header("accept-language", "ja")
-        .json(json!({ "title": "About", "body": "![](/cat.png)", "excerpt": "Hi" }))
+        .json(json!({ "title": "About", "body": "[gone](/pages/nowhere)", "excerpt": "Hi" }))
         .await
         .assert_ok()
         .json();
 
+    let missing = response["problems"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|problem| problem["rule"] == "link-missing")
+        .unwrap()
+        .clone();
     assert_eq!(
-        response["problems"][0]["message"],
-        "画像に代替テキストがありません：/cat.png"
+        missing["message"],
+        "存在しないページへのリンクがあります：/pages/nowhere"
     );
 
     Ok(())
@@ -136,8 +128,16 @@ async fn checks_4_the_editor_opens_with_the_saved_page_checked(app: Application)
         slug: "about",
         path: "about",
         excerpt: Some("Who we are.".to_owned()),
-        body: "# Hello",
+        body: "See [the plans](/pages/plans).",
         status: PageStatus::Draft,
+    })
+    .await?;
+    create!(Page {
+        title: "Plans",
+        slug: "plans",
+        path: "plans",
+        body: "Soon.",
+        status: PageStatus::Draft
     })
     .await?;
 
@@ -145,8 +145,11 @@ async fn checks_4_the_editor_opens_with_the_saved_page_checked(app: Application)
         .acting_as(&editor)
         .await
         .assert_inertia()
-        .equals("checks.0.rule", "heading-h1")
-        .equals("checks.0.severity", "warning")
+        .satisfies("checks", |checks: Vec<serde_json::Value>| {
+            checks
+                .iter()
+                .any(|check| check["rule"] == "link-unpublished" && check["severity"] == "warning")
+        })
         .equals("blockPublishingWithErrors", false);
 
     app.get("/admin/content/post/create")
@@ -165,7 +168,7 @@ async fn checks_5_errors_dont_block_publishing_by_default(app: Application) -> l
 
     app.post("/admin/pages")
         .acting_as(&editor)
-        .json(page("published", "![](/cat.png)"))
+        .json(page("published", "[gone](/pages/nowhere)"))
         .await
         .assert_redirect_contains("/admin/pages/");
 
@@ -181,7 +184,7 @@ async fn checks_6_the_setting_blocks_publishing_with_errors(app: Application) ->
 
     app.post("/admin/pages")
         .acting_as(&editor)
-        .json(page("published", "![](/cat.png)"))
+        .json(page("published", "[gone](/pages/nowhere)"))
         .await
         .assert_invalid(&["status"]);
     app.assert_database_count("pages", 0).await;
@@ -189,7 +192,7 @@ async fn checks_6_the_setting_blocks_publishing_with_errors(app: Application) ->
     // Drafts save anyway, and warnings never block.
     app.post("/admin/pages")
         .acting_as(&editor)
-        .json(page("draft", "![](/cat.png)"))
+        .json(page("draft", "[gone](/pages/nowhere)"))
         .await
         .assert_redirect_contains("/admin/pages/");
     let saved = Page::first_where(Page::slug.eq("about")).await?.unwrap();
@@ -221,7 +224,7 @@ async fn checks_7_entries_are_blocked_the_same_way(app: Application) -> laravel:
             "title": "News",
             "slug": "news",
             "excerpt": "What's new.",
-            "body": "[](/blog/old)",
+            "body": "[the old post](/blog/old)",
             "status": "published",
         }))
         .await

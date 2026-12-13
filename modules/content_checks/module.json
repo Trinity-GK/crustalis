@@ -1,0 +1,17 @@
+{
+    "name": "content_checks",
+    "description": "The editor's built-in checks in the Checks panel: missing alt text, skipped headings, empty or vague links, search titles and descriptions that don't fit, walls of text, and a missing share image.",
+    "version": "1.0.0",
+    "cms": ">=1.10.0, <2.0.0",
+    "guide": {
+        "title": "Content checks",
+        "path": "content.md#checks-before-publishing"
+    },
+    "bundles": [],
+    "env": {
+        "CONTENT_CHECKS_ENABLED": {
+            "default": "true",
+            "description": "Run the built-in checks in the editor's Checks panel and before publishing. Off, only links to the site's own pages and other modules' checks run."
+        }
+    }
+}

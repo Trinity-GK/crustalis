@@ -59,8 +59,8 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 ## Provisional
 
 These are still in the kernel and may become modules in 1.x. A minor release may move or change them, and the CHANGELOG then says how to update. When a feature becomes a module, it's installed by default, so a site keeps it:
-- **Features:** the page SEO fields, and the core's own content checks.
-- **Their models and helpers:** `support::seo` and the core's checks in `support::content_checks` (its `Content` and `Problem` types are stable, above).
+- **Features:** the page SEO fields, and the check for links to the site's own pages.
+- **Their models and helpers:** `support::seo` and `support::content_checks` (its `Content` and `Problem` types are stable, above).
 - **Other models:** the page models besides `Page` (revisions, locks, translations, changes, redirects: `PageRedirect`), and the media folders.
 - **Content helpers the importer uses:** `support::{images, responsive_images, page_paths, tags}` and `content_checks::Draft`.
 
