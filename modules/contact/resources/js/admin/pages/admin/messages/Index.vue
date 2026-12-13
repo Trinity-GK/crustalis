@@ -55,7 +55,11 @@ const { t } = useI18n();
                 </Link>
             </li>
             <li v-if="inbox.data.length === 0" class="px-4 py-10 text-center text-sm text-muted">
-                {{ t('No messages yet. They arrive from the contact form at /contact.') }}
+                {{
+                    form
+                        ? t('No submissions to this form yet.')
+                        : t('No messages yet. They arrive from the contact form at /contact.')
+                }}
             </li>
         </ul>
     </UCard>
