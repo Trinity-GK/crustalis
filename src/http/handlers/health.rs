@@ -32,25 +32,7 @@ pub struct HealthConfig {
 }
 
 pub async fn show(config: Section<HealthConfig>, request: Request) -> laravel::Result<Response> {
-    let token = config.token.as_deref().filter(|token| !token.is_empty());
-    let allowed: Vec<&str> = config
-        .allowed_ips
-        .split(',')
-        .map(str::trim)
-        .filter(|range| !range.is_empty())
-        .collect();
-    if token.is_none() && allowed.is_empty() {
-        laravel::abort!(404);
-    }
-
-    let by_token = token.is_some_and(|expected| {
-        request
-            .bearer_token()
-            .is_some_and(|given| constant_time_eq::constant_time_eq(given.as_bytes(), expected.as_bytes()))
-    });
-    let ip = request.ip();
-    let by_address = allowed.iter().any(|range| in_range(ip, range));
-    laravel::abort_unless(by_token || by_address, 401)?;
+    authorize(&config, &request)?;
 
     let database = check(async { db::table("migrations").count().await.map(|_| json!({})) }).await;
 
@@ -117,6 +99,33 @@ pub async fn show(config: Section<HealthConfig>, request: Request) -> laravel::R
         .into_response()
         .with_status(code)
         .with_header("cache-control", "no-store"))
+}
+
+/// Lets the request through when it carries `HEALTH_TOKEN` or comes from `HEALTH_ALLOWED_IPS`;
+/// with neither set, answers 404 as if there were nothing here. Modules with operator endpoints
+/// (the insights module's `/metrics`) use the same rule.
+pub fn authorize(config: &HealthConfig, request: &Request) -> laravel::Result<()> {
+    let token = config.token.as_deref().filter(|token| !token.is_empty());
+    let allowed: Vec<&str> = config
+        .allowed_ips
+        .split(',')
+        .map(str::trim)
+        .filter(|range| !range.is_empty())
+        .collect();
+    if token.is_none() && allowed.is_empty() {
+        laravel::abort!(404);
+    }
+
+    let by_token = token.is_some_and(|expected| {
+        request
+            .bearer_token()
+            .is_some_and(|given| constant_time_eq::constant_time_eq(given.as_bytes(), expected.as_bytes()))
+    });
+    let ip = request.ip();
+    let by_address = allowed.iter().any(|range| in_range(ip, range));
+    laravel::abort_unless(by_token || by_address, 401)?;
+
+    Ok(())
 }
 
 async fn check(probe: impl Future<Output = laravel::Result<Value>>) -> Value {

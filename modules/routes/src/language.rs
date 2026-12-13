@@ -12,13 +12,10 @@ use laravel::prelude::*;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::support::{content_cache, i18n};
 use cms_module_pages::support::addresses::{self, LanguageAddresses};
+use cms_module_pages::support::content_model::RESERVED_PREFIXES;
 use cms_module_pages::support::content_types;
 
 use crate::RoutesConfig;
-
-/// First parts of addresses a language name can't take, besides the content types' prefixes and
-/// the other languages' codes.
-const RESERVED: [&str; 3] = ["admin", "api", "tags"];
 
 /// The rules the pages module builds addresses with. Names with a problem (see [`problems`]) are
 /// left out, so a mistake in `.env` never breaks addresses.
@@ -49,7 +46,7 @@ fn names(config: &RoutesConfig) -> (Vec<(String, String)>, Vec<String>) {
     let mut taken: Vec<String> = content_types::all()
         .iter()
         .map(|kind| kind.prefix.to_owned())
-        .chain(RESERVED.iter().map(|word| (*word).to_owned()))
+        .chain(RESERVED_PREFIXES.iter().map(|word| (*word).to_owned()))
         .collect();
 
     names_with(&config.language_names, &languages.supported(), &mut taken)
@@ -80,7 +77,7 @@ fn names_with(setting: &str, supported: &[String], taken: &mut Vec<String>) -> (
             Some(format!("`{name}` is another language's code."))
         } else if taken.iter().any(|word| word == name) {
             Some(format!(
-                "`{name}` is already the start of other addresses (a content type's or the admin's)."
+                "`{name}` is already the start of other addresses (a content type's or the site's own, such as `admin` or `login`)."
             ))
         } else {
             None

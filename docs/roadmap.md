@@ -228,6 +228,26 @@ OAuth apps and integrations, configured in Admin → Settings → API and off un
 ([plan](plans/api-writes.md)). Holding money for others, payouts and orders stay out: a site that
 needs them builds that module itself.
 
+Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we don't have yet
+([plan](plans/popular-modules.md)), in this order:
+
+1. insights (monitoring, errors, logs): done, [Insights](features/insights.md)
+2. an AI writing assistant
+3. feature flags with A/B tests
+4. exports to CSV and Excel
+5. events with calendar feeds
+6. maps
+7. phone, money, address and opening-hours fields
+8. browser push
+9. countries, goals and Web Vitals in analytics
+10. PDFs
+11. QR codes
+12. bookings
+13. SMS
+14. an accessibility check
+15. polls and feedback
+16. co-editing, which starts as a design note
+
 - **Done:** Meilisearch in one step (`search:setup`, the Compose profile, the configuration checks).
 - **Done:** the routes module: languages in addresses (`/en/`, `/jp/`), the interface following the address, slug rules per site, and tidying mistyped addresses ([Addresses](features/addresses.md)).
 - **Next for addresses:** slugs in the title's own script (`/ja/pages/会社概要`), address patterns per type (`/blog/{year}/{slug}`), pages at the root (`/about`), translated type prefixes (`/ja/ブログ/…`), a home page per language (`/ja`), and a language per domain on multi-site installations.

@@ -160,6 +160,19 @@ These come from the `csp_reports` module; without it (or with `CSP_REPORTS_ENABL
 - **CSP-4** The endpoint needs no session or CSRF token, refuses bodies over 32 KB, and allows 30 requests a minute per client.
 - **CSP-5** Only roles with `csp_reports.view` see them (`/admin/csp-reports`). Reports not seen for 30 days are deleted by `csp-reports:prune`, scheduled with `cms:prune`.
 
+## Insights
+
+These come from the `insights` module; without it (or with `INSIGHTS_ENABLED=false`) nothing is counted and `/metrics` doesn't exist.
+
+- **INSIGHTS-1** A request is counted by its method and route pattern, never its path, query string, visitor address or user. Requests no route matched aren't counted (test `insights_1`).
+- **INSIGHTS-2** A query taking at least `INSIGHTS_SLOW_QUERY_MS` keeps its SQL with literals replaced by `?`, never the bound values. The module's own writes aren't counted (test `insights_2`).
+- **INSIGHTS-3** Only roles with `insights.view` see Admin → System → Insights and Log (test `insights_3`).
+- **INSIGHTS-4** Server errors (status 500 and up) are grouped by type and place with emails, tokens and secrets scrubbed from the message; other outcomes aren't errors. Resolving one deletes it, and the audit log records who did (tests `insights_5`, `insights_6`).
+- **INSIGHTS-5** A scheduled task keeps its run and failure counts and its latest status and error; when a task that was passing fails, holders of `insights.view` get a notice (tests `insights_7`, `insights_13`).
+- **INSIGHTS-6** `/metrics` needs the `/health` token or an address in `HEALTH_ALLOWED_IPS`, and answers 404 when neither is set (tests `insights_8`, `insights_9`).
+- **INSIGHTS-7** Counts and errors older than `INSIGHTS_KEEP_DAYS` are deleted by `insights:prune`, scheduled with `cms:prune` (test `insights_10`).
+- **INSIGHTS-8** The log page only opens files named for a date in the log folder (test `insights_11`).
+
 ## Sign in as a user (impersonation)
 
 - **IMP-1** An admin with `users.manage` can sign in to the public site as a customer to see what they see. A banner shows it the whole time, and ending it signs back out without touching the customer's sessions or "remember me" cookies on their own devices. Only an impersonated session can end one (anyone else gets `404`, so customers never learn the admin URL). The hand-off token works once, for 60 seconds.
@@ -468,7 +481,7 @@ These come from the `redirects` module; without it (or with `REDIRECTS_ENABLED=f
 These come from the `routes` module ([Addresses](features/addresses.md)); without it (or with `ROUTES_ENABLED=false`) the default language has no prefix, other languages use their code, slugs follow the built-in rules (PAGE-20) and mistyped addresses are a `404`.
 
 - **ROUTES-1** `ROUTES_LANGUAGE_NAMES` gives languages other names in addresses, as `code:name` pairs (`ja:jp`); spaces around them don't matter.
-- **ROUTES-2** A name that isn't `code:name`, names a language the site doesn't offer or one already named, isn't 2 to 20 lowercase letters, digits and dashes (starting and ending with a letter or digit), names two languages, is another language's code, or starts other addresses (a content type's prefix, `admin`, `api`, `tags`) is left out, so its language keeps its code. A language may keep its own code as its name.
+- **ROUTES-2** A name that isn't `code:name`, names a language the site doesn't offer or one already named, isn't 2 to 20 lowercase letters, digits and dashes (starting and ending with a letter or digit), names two languages, is another language's code, or starts other addresses (a content type's prefix or one of the site's own, `RESERVED_PREFIXES`: `admin`, `api`, `login`…) is left out, so its language keeps its code. A language may keep its own code as its name. In turn, a content type staff define can't take a language's name as its address (ROUTES-12).
 - **ROUTES-3** With a name, a translation lives at `/{name}/{prefix}/{path}`, its `hreflang` links and the sitemap use it, and the code's address redirects (`301`) to it for every content type. A first part that's neither a name nor a code is a `404`.
 - **ROUTES-4** With `ROUTES_LANGUAGE_PREFIX=all`, the default language has a prefix too (`/en/pages/about`), its address without one redirects (`301`) there, and other languages are unchanged.
 - **ROUTES-5** On an item whose address names a language, the interface is in that language for that request, whatever the visitor chose; it doesn't change their choice, and addresses without a language keep it.
@@ -478,7 +491,7 @@ These come from the `routes` module ([Addresses](features/addresses.md)); withou
 - **ROUTES-9** A public `GET` or `HEAD` for a content item's address (a type's prefix, with or without a language before it) that answers `404` is tried with doubled slashes collapsed, the trailing slash dropped and ASCII letters lowercased. When a live item (or an address one used to have) answers there, it redirects (`301`) to it with its query string; otherwise it stays a `404`. Percent-encoded addresses keep their case, other addresses and the admin aren't tidied, an address that answers is never touched, and each site can switch tidying off.
 - **ROUTES-10** Mistakes in `ROUTES_LANGUAGE_PREFIX` and `ROUTES_LANGUAGE_NAMES` fail `doctor` and show in the admin's module checks, and the site runs with the default for each.
 - **ROUTES-11** Tidying only ever leads to a path on the same site: a path with a backslash or anything but visible ASCII is left alone.
-- **ROUTES-12** The default language can have a name too: with `ROUTES_LANGUAGE_PREFIX=all` and `en:english`, originals live at `/english/…`, and `/en/…` and the address without a prefix redirect (`301`) there.
+- **ROUTES-12** The default language can have a name too: with `ROUTES_LANGUAGE_PREFIX=all` and `en:english`, originals live at `/english/…`, and `/en/…` and the address without a prefix redirect (`301`) there. A content type defined in the admin can't take a language's name as its address.
 
 ## Plugins
 

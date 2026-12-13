@@ -116,6 +116,7 @@ pub const RESERVED_PREFIXES: &[&str] = &[
     "preview",
     "content",
     "health",
+    "metrics",
     "dashboard",
     "verify-email",
     "csp-reports",
@@ -432,7 +433,10 @@ pub async fn check(definition: &Definition, existing: Option<&ContentModel>) -> 
             "prefix",
             "Use 3 to 40 lowercase letters, digits and dashes, starting with a letter or digit.",
         );
-    } else if RESERVED_PREFIXES.contains(&prefix) || looks_like_language(prefix) {
+    } else if RESERVED_PREFIXES.contains(&prefix)
+        || looks_like_language(prefix)
+        || crate::support::addresses::locale_of(prefix).is_some()
+    {
         errors.add("prefix", "The site already uses this address.");
     } else if others.iter().any(|kind| kind.prefix == prefix) {
         errors.add("prefix", "Another type already uses this address.");

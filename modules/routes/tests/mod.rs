@@ -258,5 +258,19 @@ async fn routes_12_the_default_language_can_have_a_name_too(app: Application) ->
     }
     app.get("/ja/pages/youkoso").await.assert_redirect_to("/nihongo/pages/youkoso");
 
+    // A content type staff define can't take a language's name as its address.
+    app.post("/admin/content-model")
+        .acting_as(&User::factory().admin().with_two_factor().create().await?)
+        .json(serde_json::json!({
+            "key": "notes",
+            "singular": "Note",
+            "plural": "Notes",
+            "prefix": "nihongo",
+            "icon": "i-lucide-circle-help",
+            "fields": [],
+        }))
+        .await
+        .assert_invalid(&["prefix"]);
+
     Ok(())
 }

@@ -144,6 +144,11 @@ pub trait Module: Sync {
         MiddlewareGroup::new()
     }
 
+    /// Called for each failure the app reports (server errors, failed jobs and tasks), after it's
+    /// logged, as `report_all` reporters are (src/app.rs). It must return at once: spawn any work
+    /// (`laravel::task::spawn`). Installed modules get it whether they're on or not.
+    fn report(&self, _error: &laravel::Error) {}
+
     /// A card on the admin overview for `user`, shown by the module's
     /// `resources/js/admin/DashboardCard.vue` with the data as its `data` prop. `None`, or a future
     /// that yields `None`, leaves the card out (check permissions here). Only asked while the

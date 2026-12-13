@@ -68,6 +68,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Comments](comments.md) | Comments under posts and pages, with moderation |
 | [Contact form](contact.md) | `/contact` and the Messages inbox |
 | [CSP reports](csp-reports.md) | Policy violations browsers report |
+| [Insights](insights.md) | Slow routes and queries, the queue, scheduled tasks, errors, the log and `/metrics` |
 | [Email templates](email.md) | MJML templates with the site's email style, a live preview and versions |
 | [Examples](examples.md) | One working demo per feature |
 | [Feeds](feeds.md) | Atom feeds for the site and each tag |

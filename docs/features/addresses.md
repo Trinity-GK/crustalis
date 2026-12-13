@@ -76,7 +76,9 @@ A name must be 2 to 20 lowercase letters, digits and dashes, starting and ending
 
 - another language's code.
 - another language's name.
-- the start of other addresses: a content type's prefix (`pages`, `blog`…), `admin`, `api` or `tags`.
+- the start of other addresses: a content type's prefix (`pages`, `blog`…) or one of the site's own (`admin`, `api`, `login`, `search`…).
+
+In turn, a content type defined in the admin can't take a language's name as its address.
 
 A name that breaks these rules is left out, so its language keeps its code. `laravel doctor` and **Admin → System** report it, along with an unknown `ROUTES_LANGUAGE_PREFIX`.
 

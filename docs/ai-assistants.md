@@ -77,6 +77,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `feeds` | Serves feeds of content the content tools already reach. |
 | `fonts` | One choice of fonts under Settings, which `settings_get` shows. |
 | `image_providers` | Configured in the environment, not the admin. |
+| `insights` | How the site is running is for staff and monitors to read; it holds no content or settings an assistant would change. |
 | `import` | Reads uploaded export files; `content_create` brings in content one item at a time. |
 | `magic_links` | Signing in. |
 | `mcp` | The connection itself. Its tokens are credentials. |
