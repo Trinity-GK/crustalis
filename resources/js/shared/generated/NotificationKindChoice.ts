@@ -5,6 +5,10 @@
  */
 export type NotificationKindChoice = { key: string, label: string, in_app: boolean, mail: boolean, chat: boolean, 
 /**
+ * By browser notification, offered while the web_push module is on.
+ */
+push: boolean, 
+/**
  * Channels that can't be switched off (security notices email always).
  */
 required: Array<string>, 

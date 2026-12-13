@@ -1,0 +1,9 @@
+{
+    "messages": {
+        "Browser notifications are on.": "ブラウザ通知をオンにしました。",
+        "Browser notifications are off.": "ブラウザ通知をオフにしました。",
+        "This browser’s push service isn’t supported.": "このブラウザのプッシュサービスには対応していません。",
+        "Offer new posts to visitors": "訪問者に新しい投稿の通知を提供する",
+        "A button at the foot of the site lets visitors ask for new posts, all of them or by tag.": "サイト下部のボタンから、訪問者はすべての新しい投稿、またはタグごとの投稿の通知を受け取れます。"
+    }
+}

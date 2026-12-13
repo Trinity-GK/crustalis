@@ -5,6 +5,7 @@ pub mod chat;
 pub mod clicks;
 pub mod clock;
 pub mod messages;
+pub mod notices;
 pub mod signups;
 
 use laravel::inertia::{self, Page, props};

@@ -10,6 +10,7 @@ Notifications for staff and members: in the admin under a live bell, by email, a
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Notifications](../notifications.md) |
 | In the presets | none (add it yourself) |
+| Required by | [`web_push`](web_push.md) |
 
 ```shell
 npm run module:add notifications

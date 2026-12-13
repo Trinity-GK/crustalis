@@ -9,6 +9,8 @@ delivers them:
 - **By email**, for anyone, staff or customer, in their own language.
 - **In chat**, for staff who add an incoming-webhook address of their own: Slack, Microsoft Teams,
   Discord, or any other address that takes JSON.
+- **In the browser**, with the `web_push` module, on each browser a staff member switches on from
+  the top bar ([Browser notifications](features/web-push.md)).
 
 Each person chooses, per kind of notice, whether they get it in the admin, by email, both or
 neither, at the bottom of Admin → Notifications. Security notices about someone's own account
@@ -36,6 +38,14 @@ column then appears in their choices, with nothing ticked. Ticked kinds are post
 The address is a secret (anyone who has it can post to that chat), so it's stored encrypted and the
 page shows only its host and the last answer. Like outgoing webhooks, it must be `https://` and may
 not point at this machine or a private network, and redirects aren't followed.
+
+### Browser
+
+With the `web_push` module and its keys set, a **Browser** column joins the choices. Until a person
+ticks or clears its boxes, it follows **In the admin**: a browser switched on with the button in the
+top bar shows what the bell does. Only the kinds ticked there are pushed, to every browser the
+person has switched on ([Browser notifications](features/web-push.md)). Code asks
+`notices::wants(user, kind, Channel::Push)`, which answers the same way.
 
 Without the module (`NOTIFICATIONS_ENABLED=false`, or `npm run module:remove notifications`), notices
 are sent into the void: nothing breaks, nobody is told. Modules that email for themselves, such as

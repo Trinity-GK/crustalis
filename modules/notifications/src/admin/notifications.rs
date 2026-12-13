@@ -19,6 +19,8 @@ pub struct KindChoice {
     pub in_app: bool,
     pub mail: bool,
     pub chat: bool,
+    /// By browser notification, offered while the web_push module is on.
+    pub push: bool,
     /// Channels that can't be switched off (security notices email always).
     pub required: Vec<&'static str>,
     /// The sending module emails this kind itself, still as chosen here.
@@ -94,6 +96,7 @@ pub async fn choices(user: &User) -> laravel::Result<Vec<KindChoice>> {
             in_app: notices::wants(user, kind.key, Channel::InApp).await?,
             mail: notices::wants(user, kind.key, Channel::Mail).await?,
             chat: notices::wants(user, kind.key, Channel::Chat).await?,
+            push: notices::wants(user, kind.key, Channel::Push).await?,
             required: kind.required.iter().map(|channel| channel.key()).collect(),
             own_mail: kind.own_mail,
         });

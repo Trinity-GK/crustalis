@@ -90,6 +90,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Installable web app](web-app.md) | Manifest, icons and an offline page |
 | [Webhooks](webhooks.md) | Signed JSON to other services when content changes |
 | [Notifications](../notifications.md) | The bell in the admin, emails, each person's choices, and sending notices from a module |
+| [Browser notifications](web-push.md) | Staff notices in the browser, and new posts for visitors who ask, all or by tag |
 
 ## Developer tools
 

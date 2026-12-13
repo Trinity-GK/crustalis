@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
@@ -18,10 +18,23 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const page = usePage();
+
+// The web_push module adds a Browser column once its keys are set; each browser is switched on
+// from the top bar. Without the column nothing is sent for it, so it keeps following the bell.
+const browser = computed(() => page.props.modules.web_push !== undefined);
 
 const form = useForm({
     choices: Object.fromEntries(
-        props.choices.map((choice) => [choice.key, { in_app: choice.in_app, mail: choice.mail, chat: choice.chat }]),
+        props.choices.map((choice) => [
+            choice.key,
+            {
+                in_app: choice.in_app,
+                mail: choice.mail,
+                chat: choice.chat,
+                ...(browser.value ? { push: choice.push } : {}),
+            },
+        ]),
     ),
     digest: props.digest,
 });
@@ -126,9 +139,10 @@ function open(notification: NotificationView): void {
                     <thead>
                         <tr class="text-start text-muted">
                             <th class="pb-2 text-start font-normal" />
-                            <th class="pb-2 font-normal">{{ t('In the admin') }}</th>
-                            <th class="pb-2 font-normal">{{ t('Email') }}</th>
-                            <th v-if="hook" class="pb-2 font-normal">{{ t('Chat') }}</th>
+                            <th class="px-1 pb-2 font-normal">{{ t('In the admin') }}</th>
+                            <th class="px-1 pb-2 font-normal">{{ t('Email') }}</th>
+                            <th v-if="hook" class="px-1 pb-2 font-normal">{{ t('Chat') }}</th>
+                            <th v-if="browser" class="px-1 pb-2 font-normal">{{ t('Browser') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -154,6 +168,13 @@ function open(notification: NotificationView): void {
                                 <UCheckbox
                                     v-model="form.choices[choice.key].chat"
                                     :aria-label="`${t(choice.label)}: ${t('Chat')}`"
+                                    class="inline-flex"
+                                />
+                            </td>
+                            <td v-if="browser" class="py-2 text-center">
+                                <UCheckbox
+                                    v-model="form.choices[choice.key].push"
+                                    :aria-label="`${t(choice.label)}: ${t('Browser')}`"
                                     class="inline-flex"
                                 />
                             </td>

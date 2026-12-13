@@ -83,6 +83,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`seo`](modules/seo.md) | What search engines read besides the pages: /sitemap.xml with every live page and its translations, /robots.txt, and structured data (JSON-LD) on the home page and live pages. | [Search engines](features/seo.md) |
 | [`social_login`](modules/social_login.md) | Signing in and signing up with Google, GitHub or Microsoft, offered on the site's and the admin's login pages. | [Social sign-in](features/social-sign-in.md) |
 | [`web_app`](modules/web_app.md) | Makes the site an installable web app with an offline page. | [Installable web app](features/web-app.md) |
+| [`web_push`](modules/web_push.md) | Browser notifications: staff get their notices in the browser, and visitors can ask for new posts, all of them or by tag. | [Browser notifications](features/web-push.md) |
 | [`webhooks`](modules/webhooks.md) | Posts page and entry changes as signed JSON to the addresses staff add. | [Webhooks](features/webhooks.md) |
 <!-- modules:end -->
 

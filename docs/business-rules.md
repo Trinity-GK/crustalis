@@ -497,6 +497,18 @@ These come from the `maps` module; without it (or with `MAPS_ENABLED=false`) the
 - **MAPS-5** Switched off, maps serve nothing and allow no host (test `maps_5`).
 - **MAPS-6** An address field that's been put on the map joins its type's places, with its lines as the marker's text; an address without coordinates doesn't (test `maps_6`).
 
+## Browser notifications
+
+These come from the `web_push` module ([guide](features/web-push.md)); without it, or until `WEB_PUSH_PUBLIC_KEY` and `WEB_PUSH_PRIVATE_KEY` are set, nothing is offered and the subscribe routes are `404`.
+
+- **PUSH-1** A staff member's notice goes to each browser they switched on, encrypted for that browser and signed with the site's key, with a link into the admin (test `web_push_1`).
+- **PUSH-2** The Browser choice follows In the admin until it's chosen; a kind cleared under Browser isn't pushed, and a browser switched off gets nothing (test `web_push_2`).
+- **PUSH-3** A post going live is pushed once to the visitors who asked for every post or for one of its tags, and to nobody else; publishing it again sends nothing, and pages aren't announced (test `web_push_3`).
+- **PUSH-4** A browser whose push service answers 404 or 410 is removed after that push; one that's only busy is kept (test `web_push_4`).
+- **PUSH-5** Only `https://` push services with keys that can be read are kept, one subscription per browser; staff can stop offering new posts (test `web_push_5`).
+- **PUSH-6** Without keys nothing is offered and `doctor` says how to make them (test `web_push_6`).
+- **PUSH-7** A staff member's browsers are in their data export without their push address, and are deleted with their account (test `web_push_7`).
+
 ## Field types
 
 Phone, money, address and opening-hours fields belong to the pages module. The site's country and time zone are its settings (**Admin → Settings → Pages**); without them, phone numbers need a `+` and times are in UTC.

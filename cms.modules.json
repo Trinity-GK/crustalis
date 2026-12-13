@@ -39,6 +39,7 @@
         "feature_flags",
         "exports",
         "events",
-        "maps"
+        "maps",
+        "web_push"
     ]
 }

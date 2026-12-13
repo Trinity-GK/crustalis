@@ -31,16 +31,20 @@ pub enum Channel {
     /// A chat or webhook address of the reader's own: Slack, Microsoft Teams, Discord or any
     /// other that takes JSON. Off for every kind until they set one and choose it.
     Chat,
+    /// A notification from the reader's browser (the web_push module), on each browser they
+    /// switched it on in. Off for every kind until they choose it.
+    Push,
 }
 
 impl Channel {
-    pub const ALL: [Channel; 3] = [Channel::InApp, Channel::Mail, Channel::Chat];
+    pub const ALL: [Channel; 4] = [Channel::InApp, Channel::Mail, Channel::Chat, Channel::Push];
 
     pub fn key(self) -> &'static str {
         match self {
             Channel::InApp => "in_app",
             Channel::Mail => "mail",
             Channel::Chat => "chat",
+            Channel::Push => "push",
         }
     }
 
@@ -219,8 +223,9 @@ pub async fn recipients(audience: &Audience, actor: Option<u64>) -> laravel::Res
 }
 
 /// Whether `user` wants notices of `kind` by `channel`: always for a required channel, else their
-/// own choice (stored by the notifications module), else the kind's default. Code that emails a
-/// notice itself (a [`Kind::own_mail`] kind) asks this first.
+/// own choice (stored by the notifications module), else the kind's default. Browser notifications
+/// follow the bell until they're chosen apart: switching them on in a browser brings what the bell
+/// shows. Code that emails a notice itself (a [`Kind::own_mail`] kind) asks this first.
 pub async fn wants(user: &User, kind: &str, channel: Channel) -> laravel::Result<bool> {
     let Some(kind) = self::kind(kind) else {
         return Ok(false);
@@ -228,11 +233,17 @@ pub async fn wants(user: &User, kind: &str, channel: Channel) -> laravel::Result
     if kind.required.contains(&channel) {
         return Ok(true);
     }
-    for module in crate::modules::enabled(&laravel::config()) {
-        if let Some(choice) = module.notice_choice(user, kind.key, channel).await? {
-            return Ok(choice);
+    let asked: &[Channel] = match channel {
+        Channel::Push => &[Channel::Push, Channel::InApp],
+        _ => std::slice::from_ref(&channel),
+    };
+    for channel in asked {
+        for module in crate::modules::enabled(&laravel::config()) {
+            if let Some(choice) = module.notice_choice(user, kind.key, *channel).await? {
+                return Ok(choice);
+            }
         }
     }
 
-    Ok(kind.defaults.contains(&channel))
+    Ok(asked.iter().any(|channel| kind.defaults.contains(channel)))
 }
