@@ -150,6 +150,15 @@ impl Hours {
             .unwrap_or(&self.week[date.weekday().to_monday_zero_offset() as usize])
     }
 
+    /// The times it's open that start on `date` (an exception's, else its weekday's), as moments.
+    /// Times that go on past midnight end the next day.
+    pub fn periods(&self, date: Date, zone: &TimeZone) -> Vec<(Timestamp, Timestamp)> {
+        self.on(date)
+            .iter()
+            .filter_map(|span| Some((moment(date, span.open, zone)?, moment(date, span.end(), zone)?)))
+            .collect()
+    }
+
     /// The times it's open from the day before `from` to `days` days after it, joined where they
     /// meet, as moments.
     fn open_times(&self, from: Date, days: i64, zone: &TimeZone) -> Vec<(Timestamp, Timestamp)> {
@@ -361,6 +370,26 @@ mod tests {
         // Saturday has no times of its own, but Friday night's go on until two.
         assert_eq!(status("2026-12-19T01:59"), (true, Some("Sat 2026-12-19 02:00".into())));
         assert_eq!(status("2026-12-19T02:00"), (false, Some("Fri 2026-12-25 09:00".into())));
+    }
+
+    #[test]
+    fn periods_are_a_days_times_as_moments_past_midnight_included() {
+        let date = |text: &str| text.parse::<Date>().unwrap();
+        assert_eq!(
+            hours().periods(date("2026-12-18"), &amsterdam()),
+            vec![
+                (at("2026-12-18T09:00"), at("2026-12-18T12:00")),
+                (at("2026-12-18T22:00"), at("2026-12-19T02:00")),
+            ]
+        );
+        assert!(
+            hours().periods(date("2026-12-24"), &amsterdam()).is_empty(),
+            "a closed day"
+        );
+        assert_eq!(
+            hours().periods(date("2026-12-31"), &amsterdam()),
+            vec![(at("2026-12-31T10:00"), at("2026-12-31T14:00"))]
+        );
     }
 
     #[test]

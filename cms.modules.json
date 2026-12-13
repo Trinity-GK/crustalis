@@ -42,6 +42,7 @@
         "maps",
         "web_push",
         "pdf",
-        "qr_codes"
+        "qr_codes",
+        "bookings"
     ]
 }

@@ -106,6 +106,8 @@
         "modules/pdf/resources/js/**/*.vue",
         "modules/qr_codes/resources/js/**/*.ts",
         "modules/qr_codes/resources/js/**/*.vue",
+        "modules/bookings/resources/js/**/*.ts",
+        "modules/bookings/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

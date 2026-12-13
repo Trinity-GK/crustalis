@@ -47,6 +47,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`ai`](modules/ai.md) | A writing assistant in the page editor: search descriptions, headlines, summaries and plainer text, from Anthropic, OpenAI or a local model. | [AI writing assistant](features/ai.md) |
 | [`analytics`](modules/analytics.md) | Page views counted without cookies or personal data, with countries, campaigns, goals and Core Web Vitals, on a "Site visits" card on the overview. | [Analytics](features/analytics.md) |
 | [`api`](modules/api.md) | A headless API: personal access tokens, token-authenticated endpoints and their OpenAPI reference. | [API](features/api.md) |
+| [`bookings`](modules/bookings.md) | Appointments in free slots: bookable services with opening hours, bookings by visitors with emails and calendar files, and a week view for staff. | [Bookings](features/bookings.md) |
 | [`calendar`](modules/calendar.md) | A content calendar: scheduled and published items by day, rescheduled by dragging. | [Calendar](features/calendar.md) |
 | [`comments`](modules/comments.md) | Comments under posts and pages: guests or signed-in people, replies, a moderation queue and live updates. | [Comments](features/comments.md) |
 | [`consent`](modules/consent.md) | Third-party scripts (analytics, marketing) behind a consent banner, listed under Admin → Settings → Scripts. | [Third-party scripts](features/third-party-scripts.md) |

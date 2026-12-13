@@ -18,6 +18,8 @@ export type * from './BackupFile';
 export type * from './BlockField';
 export type * from './BlockInput';
 export type * from './BlockType';
+export type * from './Booking';
+export type * from './BookingService';
 export type * from './BrowserReporting';
 export type * from './BrowserSession';
 export type * from './CalendarItem';
