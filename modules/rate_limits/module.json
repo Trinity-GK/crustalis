@@ -2,7 +2,7 @@
     "name": "rate_limits",
     "description": "Limits staff set on how often each visitor may ask for an address on the site, on top of the ones built in.",
     "version": "1.0.0",
-    "cms": ">=1.8.0, <2.0.0",
+    "cms": ">=1.9.0, <2.0.0",
     "guide": {
         "title": "Rate limits",
         "path": "features/rate-limits.md"

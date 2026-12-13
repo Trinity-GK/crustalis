@@ -7,7 +7,7 @@ A headless API: personal access tokens, token-authenticated endpoints and their 
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=1.9.0, <2.0.0` |
 | Guide | [API](../features/api.md) |
 | In the presets | none (add it yourself) |
 

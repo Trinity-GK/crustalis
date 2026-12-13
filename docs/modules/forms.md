@@ -7,7 +7,7 @@ A form builder: forms editors make in the admin and put on pages with a block.
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=1.9.0, <2.0.0` |
 | Guide | [Forms](../features/forms.md) |
 | In the presets | `site` |
 | Requires | [`contact`](contact.md) |

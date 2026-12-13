@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-13
+
+The visual editor, rate limits per address, and the fixes from a security review. **Before upgrading, read the upgrade notes under the security fixes:** a site reached on a host name besides `APP_URL`, `SITE_URL`, `ADMIN_URL` and its sites' own (such as `www.`) needs it in `APP_HOSTS`, or requests for it get `400`. The api, email, examples, forms, magic_links, mcp, newsletter, plugins and rate_limits modules now require CMS 1.9.
+
 - Security review fixes (docs/business-rules.md has each rule):
   - A role given for one site no longer reaches what the whole installation shares: the email provider, the bounce and MJML compiler settings, backups and failed jobs, installing plugins, and editing or deleting roles need the permission on every site, and a manager can only change people whose power on every site they have a role on is less than the manager's on this one (SITE-5, PERM-2). Creating a user asks for the password.
   - Media, folders and imports from another site answer `404` before anything changes; imports belong to a site (SITE-6).
@@ -352,7 +356,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v1.8.0...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v1.9.0...main
+[1.9.0]: https://github.com/Trinity-GK/crustalis/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Trinity-GK/crustalis/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Trinity-GK/crustalis/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Trinity-GK/crustalis/compare/v1.5.0...v1.6.0

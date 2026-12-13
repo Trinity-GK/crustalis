@@ -7,7 +7,7 @@ A newsletter: double opt-in sign-up, tagged subscribers, and campaigns on email 
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.8.0, <2.0.0` |
+| CMS | `>=1.9.0, <2.0.0` |
 | Guide | [Newsletter](../features/newsletter.md) |
 | In the presets | `site` |
 | Requires | [`email`](email.md) |
