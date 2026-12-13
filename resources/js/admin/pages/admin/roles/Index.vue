@@ -43,14 +43,28 @@ const columns = computed<TableColumn<RoleRow>[]>(() => [
             </div>
         </template>
         <template #permissionKeys-cell="{ row }">
-            <div class="flex max-w-md flex-wrap gap-1">
+            <span v-if="row.original.key === 'admin'" class="text-sm text-muted">{{ t('Every permission') }}</span>
+            <div v-else class="flex max-w-md flex-wrap gap-1">
                 <UBadge
-                    v-for="key in row.original.permissionKeys"
+                    v-for="key in row.original.permissionKeys.slice(0, 6)"
                     :key="key"
                     :label="labels.get(key) ?? key"
                     :title="key"
                     size="sm"
                     variant="outline"
+                />
+                <UBadge
+                    v-if="row.original.permissionKeys.length > 6"
+                    :label="t('+:count more', { count: String(row.original.permissionKeys.length - 6) })"
+                    :title="
+                        row.original.permissionKeys
+                            .slice(6)
+                            .map((key) => labels.get(key) ?? key)
+                            .join('\n')
+                    "
+                    size="sm"
+                    color="neutral"
+                    variant="subtle"
                 />
                 <span v-if="!row.original.permissionKeys.length" class="text-xs text-muted">{{ t('None') }}</span>
             </div>

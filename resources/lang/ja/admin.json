@@ -703,5 +703,7 @@
     "Sends a short email to :email with the saved settings.": "保存済みの設定で :email に短いメールを送信します。",
     "Save your changes first: the test uses the saved settings.": "先に変更を保存してください。テストは保存済みの設定を使います。",
     "This address isn't confirmed yet.": "このアドレスはまだ確認されていません。",
-    "Confirm it": "確認する"
+    "Confirm it": "確認する",
+    "Every permission": "すべての権限",
+    "+:count more": "ほか :count 件"
 }
