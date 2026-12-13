@@ -7,7 +7,7 @@ import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { ContactMessage, Paginated } from '@/shared/types';
 
-defineProps<{ inbox: Paginated<ContactMessage>; unread: number }>();
+defineProps<{ inbox: Paginated<ContactMessage>; unread: number; form?: string | null }>();
 
 const { t } = useI18n();
 </script>
@@ -15,9 +15,15 @@ const { t } = useI18n();
 <template>
     <PageMeta :title="t('Messages')" />
 
-    <p class="mb-4 text-sm text-muted">
-        {{ unread ? t(':count unread', { count: String(unread) }) : t('Everything is read.') }}
-    </p>
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted">
+        <p>{{ unread ? t(':count unread', { count: String(unread) }) : t('Everything is read.') }}</p>
+        <UBadge v-if="form" color="neutral" variant="subtle">
+            {{ t('Form: :name', { name: form }) }}
+            <ULink :to="route('contact.admin.index')" :aria-label="t('Show all messages')">
+                <UIcon name="i-lucide-x" class="size-3.5" />
+            </ULink>
+        </UBadge>
+    </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }" class="max-w-4xl">
         <ul class="divide-y divide-default">
@@ -36,11 +42,11 @@ const { t } = useI18n();
                             <span :class="message.read_at ? '' : 'font-semibold'">
                                 <UBadge
                                     v-if="message.form"
-                                    :label="t('Form')"
+                                    :label="message.form"
                                     variant="subtle"
                                     size="sm"
                                     class="me-1"
-                                />{{ message.name }}</span
+                                />{{ message.form ? message.email || t('No email given') : message.name }}</span
                             >
                             <span class="shrink-0 text-xs text-muted"><LocalTime :value="message.created_at" /></span>
                         </p>

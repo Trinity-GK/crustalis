@@ -254,3 +254,25 @@ async fn page_13_an_approval_only_publishes_what_the_publisher_reviewed(app: App
 
     Ok(())
 }
+
+#[laravel::test]
+async fn page_12_the_pages_list_finds_pages_awaiting_approval(app: Application) -> laravel::Result<()> {
+    let writer = writer().await?;
+    let waiting = create!(Page::factory().published() { title: "Live title", slug: "live" }).await?;
+    create!(Page::factory().published() { title: "Untouched", slug: "untouched" }).await?;
+
+    app.put(format!("/admin/pages/{}", waiting.id))
+        .acting_as(&writer)
+        .json(edits("Proposed title", "live"))
+        .await
+        .assert_redirect();
+
+    app.get("/admin/pages?show=awaiting")
+        .acting_as(&publisher().await?)
+        .await
+        .assert_inertia()
+        .has_count("pages.data", 1)
+        .equals("pages.data.0.id", waiting.id);
+
+    Ok(())
+}

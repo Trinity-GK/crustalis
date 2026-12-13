@@ -98,5 +98,6 @@ const sorts = computed(() => [
             @update:model-value="emit('change')"
         />
         <USwitch v-model="filters.unused" :label="t('Unused only')" @update:model-value="emit('change')" />
+        <USwitch v-model="filters.no_alt" :label="t('Missing alt text')" @update:model-value="emit('change')" />
     </div>
 </template>

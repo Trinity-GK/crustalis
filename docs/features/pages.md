@@ -18,7 +18,9 @@ If your role can't publish, the form says "Your role can save drafts; an editor 
 
 **Tag a page.** Type up to 10 names under **Tags**. Each tag gets a page at `/tags/{slug}` listing its live pages, and, with the [feeds](feeds.md) module, a feed. `Rust` and `rust` are one tag.
 
-**Find a page.** The list filters by status (**All statuses**, **Draft**, **Published**, **Scheduled**) and searches the title or slug. Pages with changes waiting are marked **Awaiting approval**. Ctrl+K (⌘K on a Mac) opens the command palette, which also finds pages by title or slug.
+**Find a page.** The list filters by status (**All statuses**, **Draft**, **Published**, **Scheduled**, **Awaiting approval**) and searches the title or slug, the last edited first. Pages with changes waiting are marked **Awaiting approval**.
+
+**The trash.** Deleting moves a page to **Trash**, which posts and other content types share: each item says what it was and where it lived. **Restore** puts it back; after 30 days it's deleted for good. Ctrl+K (⌘K on a Mac) opens the command palette, which also finds pages by title or slug.
 
 **Duplicate a page.** Press **Duplicate** in the list or the editor. The copy is a draft with the same text, parent, tags and translations, a slug like `about-copy`, and opens in the editor. In the editor, save your changes first: it copies the saved page.
 

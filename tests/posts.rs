@@ -202,6 +202,18 @@ async fn type_5_changes_are_audited_and_live_posts_need_a_publisher(app: Applica
     let writer = User::factory().role("post_writer").with_two_factor().create().await?;
     let live = create!(Page::factory().post().published() { slug: "live-one" }).await?;
 
+    // The editor says up front that the writer can't change it, rather than failing on Save.
+    app.get(format!("/admin/content/post/{}/edit", live.id))
+        .acting_as(&writer)
+        .await
+        .assert_inertia()
+        .equals("canEdit", false);
+    app.get(format!("/admin/content/post/{}/edit", live.id))
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals("canEdit", true);
+
     app.put(format!("/admin/content/post/{}", live.id))
         .acting_as(&writer)
         .json(post("live-one"))

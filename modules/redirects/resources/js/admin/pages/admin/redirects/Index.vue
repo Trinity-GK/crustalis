@@ -1,16 +1,26 @@
 <script setup lang="ts">
+import { router } from '@inertiajs/vue3';
 import type { TableColumn } from '@nuxt/ui';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
+import ListPagination from '@/admin/components/ListPagination.vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
-import type { PageMove, SiteRedirect } from '@/shared/types';
+import type { PageMove, Paginated, SiteRedirect } from '@/shared/types';
 import LocalTime from '@/shared/components/LocalTime.vue';
 
-defineProps<{ redirects: SiteRedirect[]; pageMoves: PageMove[] }>();
+const props = defineProps<{ redirects: Paginated<SiteRedirect>; search: string; pageMoves: PageMove[] }>();
 
 const { t } = useI18n();
+const search = ref(props.search);
+
+function filter(): void {
+    router.get('/admin/redirects', search.value.trim() ? { search: search.value.trim() } : {}, {
+        preserveState: true,
+        replace: true,
+    });
+}
 
 const columns = computed<TableColumn<SiteRedirect>[]>(() => [
     { accessorKey: 'from_path', header: t('From') },
@@ -41,7 +51,18 @@ const columns = computed<TableColumn<SiteRedirect>[]>(() => [
         }}
     </p>
 
-    <UTable :data="redirects" :columns="columns" class="rounded-lg border border-default">
+    <form class="mb-4 flex flex-wrap items-center gap-2" @submit.prevent="filter">
+        <UInput
+            v-model="search"
+            icon="i-lucide-search"
+            :placeholder="t('Search addresses')"
+            :aria-label="t('Search addresses')"
+            class="w-64"
+        />
+        <UButton type="submit" :label="t('Search')" color="neutral" variant="outline" />
+    </form>
+
+    <UTable :data="redirects.data" :columns="columns" class="rounded-lg border border-default">
         <template #from_path-cell="{ row }">
             <p class="font-mono text-xs break-all text-highlighted">{{ row.original.from_path }}</p>
             <p v-if="row.original.note" class="text-xs text-muted">{{ row.original.note }}</p>
@@ -77,6 +98,7 @@ const columns = computed<TableColumn<SiteRedirect>[]>(() => [
             <p class="py-6 text-center text-sm text-muted">{{ t('No redirects yet.') }}</p>
         </template>
     </UTable>
+    <ListPagination :list="redirects" :per-page="50" />
 
     <section v-if="pageMoves.length" class="mt-8">
         <h2 class="mb-1 text-sm font-semibold text-highlighted">{{ t('Renamed pages') }}</h2>

@@ -12,7 +12,7 @@ use serde_json::json;
 use crate::events::ContentChanged;
 use crate::http::handlers::admin::pages::{self, escape_like, saved_draft};
 use crate::http::precognition::Form;
-use crate::models::{Page as CmsPage, PageLock, PageRevision, PageStatus, PageTranslation, User};
+use crate::models::{Page as CmsPage, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, User};
 use crate::support::content_checks::{self};
 use crate::support::content_types::{self, Action, ContentType};
 use crate::support::editing::{self, Changes};
@@ -143,7 +143,8 @@ pub async fn index(
 
     let entries = async move || -> laravel::Result<_> {
         Ok(query
-            .order_by(CmsPage::published_at.desc())
+            // Last edited first, as on the pages list: drafts have no publish date and would sink.
+            .order_by(CmsPage::updated_at.desc())
             .order_by(CmsPage::id.desc())
             .paginate(20)
             .await?
@@ -203,6 +204,9 @@ pub async fn edit(
     let kind = kind(&key)?;
     authorize(&user, kind, Action::Edit).await?;
     let item = find(kind, id).await?;
+    // A live entry is changed only by those who may publish it: entries have no approval step yet,
+    // so the editor says so instead of failing on Save (`pages::refuse_unapprovable`).
+    let can_edit = !user.can(PagePolicy::edits_need_approval, &item).await?;
 
     let revisions = PageRevision::latest(item.id, "", 20).await?;
     let translation_revisions = PageRevision::query()
@@ -232,6 +236,7 @@ pub async fn edit(
             "translationRevisions" => translation_revisions,
             "languages" => pages::languages(),
             "canPublish" => kind.allows(&user, Action::Publish).await?,
+            "canEdit" => can_edit,
         },
     ))
 }

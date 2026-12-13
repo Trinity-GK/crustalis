@@ -1,4 +1,4 @@
-//! Public paths that answered 404, most recent first (`redirects.manage`). Each can become a
+//! Public paths that answered 404, the most asked for first (`redirects.manage`). Each can become a
 //! redirect, or be dismissed.
 
 use laravel::inertia::{self, Page, props};
@@ -8,6 +8,8 @@ use crate::models::{NOT_FOUND_RETENTION_DAYS, NotFoundPath};
 
 pub async fn index() -> laravel::Result<Page> {
     let paths = NotFoundPath::on_site()
+        // Fixing the paths people hit most helps most; ties go to the most recent.
+        .order_by(NotFoundPath::hits.desc())
         .order_by(NotFoundPath::updated_at.desc())
         .paginate(50)
         .await?

@@ -3,6 +3,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use serde::Serialize;
+use std::collections::BTreeMap;
 
 use crate::events::ContentChanged;
 use crate::models::{AuditLog, Media, Page as CmsPage, PageChange, Permission, User};
@@ -30,6 +31,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     .map(AuditLog::translated)
     .collect();
 
+    let links = activity_links(&activity, &user).await?;
     let can_approve = user.can_do(Permission::PagesPublish).await?;
     let viewer: User = (*user).clone();
 
@@ -39,6 +41,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
         props! {
             stats => inertia::lazy(stats).live(inertia::on(&ContentChanged {})?),
             activity,
+            links,
             approvals => inertia::lazy(async move || match can_approve {
                 true => approvals().await,
                 false => Ok(Vec::new()),
@@ -48,6 +51,36 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
             cards => inertia::lazy(async move || crate::modules::dashboard_cards(&viewer).await),
         },
     ))
+}
+
+/// Where each activity row leads, by log id: the page, user or role it's about, when that still
+/// exists and the viewer may open it.
+async fn activity_links(activity: &[AuditLog], user: &User) -> laravel::Result<BTreeMap<u64, String>> {
+    let manages_users = user.can_do(Permission::UsersManage).await?;
+    let manages_roles = user.can_do(Permission::RolesManage).await?;
+    let mut links = BTreeMap::new();
+
+    for entry in activity {
+        let (Some(kind), Some(id)) = (entry.subject_type.as_deref(), entry.subject_id) else {
+            continue;
+        };
+        let link = match kind {
+            "page" => CmsPage::on_site()
+                .filter(CmsPage::deleted_at.is_null())
+                .find(id as u64)
+                .await?
+                .map(|page| page.admin_path()),
+            "user" if manages_users => Some(format!("/admin/users/{id}/edit")),
+            "role" if manages_roles => Some(format!("/admin/roles/{id}/edit")),
+            "media" | "media_folder" => Some("/admin/media".to_owned()),
+            _ => None,
+        };
+        if let Some(link) = link {
+            links.insert(entry.id, link);
+        }
+    }
+
+    Ok(links)
 }
 
 async fn stats() -> laravel::Result<serde_json::Value> {

@@ -27,6 +27,9 @@ pub struct Upload {
     #[validate(max_length(255))]
     alt: Option<String>,
     folder_id: Option<u64>,
+    /// One of several files uploaded together: the screen says how it went once, at the end.
+    #[serde(default)]
+    batch: bool,
 }
 
 #[laravel::input]
@@ -94,7 +97,11 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
     let folder_id = upload_folder(input.folder_id).await?;
 
     if documents::is_document_name(&original_name) {
-        return store_document(&user, original_name, bytes, input.alt.clone(), folder_id).await;
+        let redirect = store_document(&user, original_name, bytes, input.alt.clone(), folder_id).await?;
+        if !input.batch {
+            inertia::flash("toast", "File uploaded.")?;
+        }
+        return Ok(redirect);
     }
 
     let processed = match images::process(bytes).await {
@@ -113,7 +120,9 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
         .record()
         .await;
 
-    inertia::flash("toast", "Image uploaded.")?;
+    if !input.batch {
+        inertia::flash("toast", "Image uploaded.")?;
+    }
 
     Ok(Redirect::back())
 }
@@ -155,8 +164,6 @@ async fn store_document(
         .on("media", media.id)
         .record()
         .await;
-
-    inertia::flash("toast", "File uploaded.")?;
 
     Ok(Redirect::back())
 }

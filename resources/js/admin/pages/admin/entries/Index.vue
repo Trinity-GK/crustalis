@@ -61,7 +61,20 @@ const columns = computed<TableColumn<CmsPage>[]>(() => [
 <template>
     <PageMeta :title="t(contentType.plural)" />
     <PageActions>
-        <UButton v-if="canCreate" :label="t('New')" icon="i-lucide-plus" :to="`${base}/create`" />
+        <UButton
+            v-if="$page.props.auth.can.managePages"
+            :label="t('Trash')"
+            icon="i-lucide-trash"
+            color="neutral"
+            variant="outline"
+            to="/admin/pages/trash"
+        />
+        <UButton
+            v-if="canCreate"
+            :label="t('New :type', { type: t(contentType.singular) })"
+            icon="i-lucide-plus"
+            :to="`${base}/create`"
+        />
     </PageActions>
 
     <form class="mb-4 flex flex-wrap items-center gap-2" @submit.prevent="filter">

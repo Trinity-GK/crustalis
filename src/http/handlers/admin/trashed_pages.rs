@@ -18,10 +18,22 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
         .order_by(CmsPage::deleted_at.desc())
         .paginate(20)
         .await?;
+    // Posts and other types share the trash: each says what it is and where it lived.
+    let kinds: std::collections::BTreeMap<u64, serde_json::Value> = pages
+        .items()
+        .iter()
+        .map(|page| {
+            let kind = crate::support::content_types::of(page);
+            (
+                page.id,
+                serde_json::json!({ "type": kind.singular, "address": page.url_in("", page.address()) }),
+            )
+        })
+        .collect();
 
     Ok(inertia::render(
         "admin/pages/Trash",
-        props! { pages, "trashDays" => TRASH_DAYS },
+        props! { pages, kinds, "trashDays" => TRASH_DAYS },
     ))
 }
 

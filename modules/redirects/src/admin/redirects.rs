@@ -26,11 +26,20 @@ pub struct RedirectInput {
     status: i64,
     #[validate(max_length(500))]
     note: Option<String>,
+    /// Made from the 404 log: back there afterwards, for the next path.
+    #[serde(default)]
+    from_log: bool,
 }
 
 #[laravel::query]
 pub struct CreateQuery {
     from: Option<String>,
+}
+
+#[laravel::query]
+pub struct ListQuery {
+    #[default]
+    search: String,
 }
 
 /// An old page address, read-only: it follows the page wherever it moves.
@@ -42,12 +51,22 @@ pub(crate) struct PageMove {
     to: String,
 }
 
-pub async fn index() -> laravel::Result<Page> {
-    let redirects = SiteRedirect::on_site().order_by(SiteRedirect::from_path).get().await?;
+pub async fn index(Query(query): Query<ListQuery>) -> laravel::Result<Page> {
+    let mut redirects = SiteRedirect::on_site();
+    let search = query.search.trim().to_owned();
+    if !search.is_empty() {
+        let pattern = format!("%{}%", cms_kernel::http::handlers::admin::pages::escape_like(&search));
+        redirects = redirects.filter(SiteRedirect::from_path.like(pattern.clone()) | SiteRedirect::to.like(pattern));
+    }
+    let redirects = redirects
+        .order_by(SiteRedirect::from_path)
+        .paginate(50)
+        .await?
+        .with_query_string();
 
     Ok(inertia::render(
         "admin/redirects/Index",
-        props! { redirects, "pageMoves" => page_moves().await? },
+        props! { redirects, search, "pageMoves" => page_moves().await? },
     ))
 }
 
@@ -84,7 +103,10 @@ pub async fn store(
     add(&user, &input).await?;
     inertia::flash("toast", "Redirect added.")?;
 
-    Ok(redirect!(index))
+    Ok(match input.from_log {
+        true => Redirect::to("/admin/not-found"),
+        false => redirect!(index),
+    })
 }
 
 /// Adds the redirect `input` describes, once it checks out, and drops its path from the 404 log.

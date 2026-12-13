@@ -54,11 +54,15 @@ const icons = CONTENT_ICONS.filter((icon) => props.choices.icons.includes(icon))
 // Field errors arrive under `fields.…`, which the form's own data doesn't name.
 const errors = computed(() => form.errors as Record<string, string | undefined>);
 
+// The fields are kept outside the form, so their changes are tracked against what was last saved.
+let savedFields = JSON.stringify(fields.value);
+const fieldsChanged = () => JSON.stringify(fields.value) !== savedFields;
+
 function submit(): void {
-    form.submit({ preserveScroll: true });
+    form.submit({ preserveScroll: true, onSuccess: () => (savedFields = JSON.stringify(fields.value)) });
 }
 
-useUnsavedChanges(form);
+useUnsavedChanges(form, fieldsChanged);
 </script>
 
 <template>
@@ -122,6 +126,9 @@ useUnsavedChanges(form);
             <FieldDefinitions v-model="fields" name="fields" :errors :types="choices.types" />
         </section>
 
-        <UButton type="submit" :label="t('Save content type')" :loading="form.processing" />
+        <div class="flex gap-2">
+            <UButton type="submit" :label="t('Save content type')" :loading="form.processing" />
+            <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/content-model" />
+        </div>
     </form>
 </template>

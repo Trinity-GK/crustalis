@@ -28,8 +28,19 @@ function show(value: string | number): void {
     router.get(route('comments.admin.index'), { status: value }, { preserveScroll: true });
 }
 
+// The comment and button being saved, for its spinner.
+const busy = ref<string | null>(null);
+
 function moderate(comment: ModeratedComment, to: 'approved' | 'spam' | 'pending'): void {
-    router.put(route('comments.admin.update', { comment: comment.id }), { status: to }, { preserveScroll: true });
+    router.put(
+        route('comments.admin.update', { comment: comment.id }),
+        { status: to },
+        {
+            preserveScroll: true,
+            onStart: () => (busy.value = `${comment.id}:${to}`),
+            onFinish: () => (busy.value = null),
+        },
+    );
 }
 </script>
 
@@ -47,6 +58,12 @@ function moderate(comment: ModeratedComment, to: 'approved' | 'spam' | 'pending'
                 <span class="text-muted">· <LocalTime :value="comment.created_at" /></span>
                 <span v-if="comment.parent_id" class="text-muted">· {{ t('Reply') }}</span>
             </div>
+            <p
+                v-if="comment.replyingTo"
+                class="mb-2 border-s-2 border-default ps-2 text-xs whitespace-pre-line text-muted"
+            >
+                {{ t('In reply to :comment', { comment: comment.replyingTo }) }}
+            </p>
             <!-- eslint-disable-next-line vue/no-v-html -- sanitised on the server -->
             <div class="prose prose-sm max-w-none dark:prose-invert" v-html="comment.html" />
             <p class="mt-2 text-sm text-muted">
@@ -60,6 +77,7 @@ function moderate(comment: ModeratedComment, to: 'approved' | 'spam' | 'pending'
                     :label="t('Approve')"
                     icon="i-lucide-check"
                     size="sm"
+                    :loading="busy === `${comment.id}:approved`"
                     @click="moderate(comment, 'approved')"
                 />
                 <UButton
@@ -69,6 +87,7 @@ function moderate(comment: ModeratedComment, to: 'approved' | 'spam' | 'pending'
                     color="neutral"
                     variant="outline"
                     size="sm"
+                    :loading="busy === `${comment.id}:spam`"
                     @click="moderate(comment, 'spam')"
                 />
                 <UButton
@@ -78,6 +97,7 @@ function moderate(comment: ModeratedComment, to: 'approved' | 'spam' | 'pending'
                     color="neutral"
                     variant="outline"
                     size="sm"
+                    :loading="busy === `${comment.id}:pending`"
                     @click="moderate(comment, 'pending')"
                 />
                 <ConfirmDelete

@@ -79,6 +79,9 @@ useUnsavedChanges(form);
         </p>
         <p v-if="errors.locale" class="text-sm text-error">{{ errors.locale }}</p>
         <ContentFields v-model="form.fields" :fields="shown" :previews :errors />
-        <UButton type="submit" :label="t('Save')" :loading="form.processing" />
+        <div class="flex gap-2">
+            <UButton type="submit" :label="t('Save')" :loading="form.processing" />
+            <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/globals" />
+        </div>
     </form>
 </template>

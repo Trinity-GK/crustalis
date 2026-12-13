@@ -45,10 +45,7 @@ pub async fn all() -> laravel::Result<BTreeMap<u64, Vec<Usage>>> {
     };
 
     let pages = Page::on_site().get().await?;
-    let edit_url = |page: &Page| match page.content_type.as_str() {
-        key if key == content_types::PAGE.key => format!("/admin/pages/{}/edit", page.id),
-        key => format!("/admin/content/{key}/{}/edit", page.id),
-    };
+    let edit_url = Page::admin_path;
     let page_by_id: BTreeMap<u64, &Page> = pages.iter().map(|page| (page.id, page)).collect();
 
     for page in &pages {

@@ -9,7 +9,7 @@ The module requires the [contact](contact.md) module, which holds the inbox.
 **Build a form**
 
 1. Open **Admin → Forms** and press **New form**.
-2. Fill in **Name** and **Slug**. The form lives at `/forms/<slug>`.
+2. Fill in **Name**; the **Slug** follows it until you change it. The form lives at `/forms/<slug>`.
 3. Under **Fields**, press **Add field** for each question. Give it a **Label**, a **Kind** (**Text**, **Email**, **Long text**, **Number**, **Choice** or **Checkbox**), tick **Required** if needed, and add optional **Help**. A **Choice** takes its **Options**, one per line. **Move up**, **Move down** and **Remove field** rearrange them.
 4. Write the **Success message** visitors see after sending.
 5. Under **Notify**, list the email addresses each submission is sent to, separated by commas.
@@ -19,7 +19,7 @@ Each field's key comes from its label when the form is saved (`Your name` become
 
 **Put it on a page.** Add a `form` block to the page body (below). It shows a button that opens the form.
 
-**Read submissions.** They arrive in **Admin → Messages**, marked "Form: <name>", with each answer under its label. Reading them needs `contact.read`; building forms needs `forms.manage` ("Manage forms" in **Admin → Roles**).
+**Read submissions.** They arrive in **Admin → Messages**, marked with the form's name and the sender's address, with each answer under its label. The inbox button beside a form in **Admin → Forms** shows that form's submissions only, and the eye opens the form on the site. Reading them needs `contact.read`; building forms needs `forms.manage` ("Manage forms" in **Admin → Roles**).
 
 Creating, saving and deleting a form is recorded in the audit log.
 

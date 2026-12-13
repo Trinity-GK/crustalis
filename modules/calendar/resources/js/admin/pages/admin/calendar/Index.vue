@@ -4,7 +4,7 @@
 import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { useI18n } from '@/shared/i18n';
 import type { CalendarItem, CalendarType } from '@/shared/types';
 import LocalTime from '@/shared/components/LocalTime.vue';
 
@@ -32,6 +32,12 @@ function startOfWeek(date: Date): Date {
     return addDays(startOfDay(date), -((date.getDay() + 6) % 7));
 }
 /** The local day as YYYY-MM-DD, which a <time> element's datetime also takes. */
+// Days, weeks and times are the browser's own, as the editor schedules them: the admin isn't
+// server-rendered, so there's no reason to show UTC here.
+function local(date: Date, options: Intl.DateTimeFormatOptions): string {
+    return new Intl.DateTimeFormat(locale.value, options).format(date);
+}
+
 function dayKey(date: Date): string {
     const pad = (part: number) => String(part).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -62,12 +68,10 @@ const byDay = computed(() => {
 
 const heading = computed(() =>
     view.value === 'month'
-        ? formatDate(anchor.value.toISOString(), locale.value, { year: 'numeric', month: 'long' })
-        : `${formatDate(anchor.value.toISOString(), locale.value, { dateStyle: 'medium' })} – ${formatDate(addDays(anchor.value, 6).toISOString(), locale.value, { dateStyle: 'medium' })}`,
+        ? local(anchor.value, { year: 'numeric', month: 'long' })
+        : `${local(anchor.value, { dateStyle: 'medium' })} – ${local(addDays(anchor.value, 6), { dateStyle: 'medium' })}`,
 );
-const weekdays = computed(() =>
-    days.value.slice(0, 7).map((day) => formatDate(day.toISOString(), locale.value, { weekday: 'short' })),
-);
+const weekdays = computed(() => days.value.slice(0, 7).map((day) => local(day, { weekday: 'short' })));
 const typeOptions = computed(() => [
     { label: t('All types'), value: 'all' },
     ...props.types.map((kind) => ({ label: t(kind.plural), value: kind.key })),
@@ -129,7 +133,7 @@ function drop(day: Date): void {
 }
 
 function when(item: CalendarItem): string {
-    return formatDate(item.publishedAt, locale.value, { dateStyle: 'medium', timeStyle: 'short' });
+    return local(new Date(item.publishedAt), { dateStyle: 'medium', timeStyle: 'short' });
 }
 function typeName(key: string): string {
     return t(props.types.find((kind) => kind.key === key)?.plural ?? key);
@@ -210,7 +214,7 @@ function typeName(key: string): string {
                 @click.prevent="router.visit(item.editUrl)"
                 @dragstart="dragged = item"
             >
-                <LocalTime :value="item.publishedAt" :options="{ timeStyle: 'short' }" utc class="tabular-nums" />
+                <LocalTime :value="item.publishedAt" :options="{ timeStyle: 'short' }" class="tabular-nums" />
                 {{ item.title }}
             </a>
         </div>
@@ -226,7 +230,7 @@ function typeName(key: string): string {
                 <ULink :to="item.editUrl" class="font-medium text-highlighted">{{ item.title }}</ULink>
                 <span class="text-muted">
                     {{ typeName(item.contentType) }} ·
-                    <LocalTime :value="item.publishedAt" :options="{ dateStyle: 'medium', timeStyle: 'short' }" utc />
+                    <LocalTime :value="item.publishedAt" :options="{ dateStyle: 'medium', timeStyle: 'short' }" />
                 </span>
             </li>
         </ul>

@@ -38,6 +38,7 @@ const props = defineProps<{
     languages?: { original: string; translations: string[] };
     tags: string[];
     canPublish: boolean;
+    canEdit?: boolean;
     seoImage: string | null;
     panels?: Record<string, unknown>;
     lock?: LockClaim;
@@ -229,7 +230,15 @@ useUnsavedChanges(form);
     </div>
 
     <form v-show="activeTab === 'original'" class="max-w-3xl space-y-5" @submit.prevent="submit">
-        <fieldset :disabled="readOnly" class="min-w-0 space-y-5">
+        <fieldset :disabled="readOnly || canEdit === false" class="min-w-0 space-y-5">
+            <UAlert
+                v-if="canEdit === false"
+                color="info"
+                variant="subtle"
+                icon="i-lucide-lock"
+                :title="t('This is live, and your role can\'t change live :type.', { type: t(contentType.plural) })"
+                :description="t('Ask an editor to make the change, or to unpublish it so you can edit the draft.')"
+            />
             <UAlert
                 v-if="saveConflict"
                 color="error"

@@ -13,6 +13,7 @@ import MediaFraming from '@/admin/components/MediaFraming.vue';
 import type { MediaFolder, MediaItem, Paginated } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 import {
+    emptyFilters,
     fileType,
     filterQuery,
     filtersFromUrl,
@@ -26,7 +27,7 @@ const props = defineProps<{ media: Paginated<MediaItem>; folders: MediaFolder[];
 
 const { t } = useI18n();
 const toast = useToast();
-const upload = useForm({ file: null as File | null, alt: '', folder_id: null as number | null });
+const upload = useForm({ file: null as File | null, alt: '', folder_id: null as number | null, batch: false });
 
 // The folder, search and filters live in the URL, so a reload or a shared link opens the same view.
 const filters = ref(filtersFromUrl(usePage().url.split('?')[1] ?? ''));
@@ -41,6 +42,13 @@ function apply(): void {
 }
 
 watch(() => filters.value.folder, apply);
+
+const filtering = computed(() => Object.keys(filterQuery({ ...filters.value, folder: null })).length > 0);
+
+function clearFilters(): void {
+    filters.value = emptyFilters(filters.value.folder);
+    apply();
+}
 
 const path = computed(() => folderPath(props.folders, filters.value.folder));
 
@@ -88,6 +96,14 @@ function pageUrl(page: number): string {
 function usedOn(item: MediaItem): string {
     return item.usages.map((usage) => usage.label).join(', ');
 }
+
+// The delete warning names where the file is used, so nobody breaks a page by surprise.
+function deleteWarning(item: MediaItem): string {
+    if (!item.usages.length) return t("It isn't used on any page.");
+    return isImage(item)
+        ? t('Used in :places. They will show a broken image.', { places: usedOn(item) })
+        : t('Used in :places. Links to it there will stop working.', { places: usedOn(item) });
+}
 const files = ref<File[]>([]);
 // While a batch uploads: which file (1-based) of how many, and the ones the server refused.
 const current = ref(0);
@@ -108,6 +124,7 @@ async function submit(): Promise<void> {
         current.value = index + 1;
         upload.file = file;
         upload.folder_id = filters.value.folder;
+        upload.batch = batch.length > 1;
         if (batch.length > 1) upload.alt = '';
         await new Promise<void>((resolve) =>
             upload.post('/admin/media', {
@@ -118,6 +135,15 @@ async function submit(): Promise<void> {
                 onFinish: () => resolve(),
             }),
         );
+    }
+
+    const uploaded = batch.length - failures.value.length;
+    if (batch.length > 1 && uploaded > 0) {
+        toast.add({
+            title: t(':count files uploaded.', { count: String(uploaded) }),
+            color: 'success',
+            icon: 'i-lucide-circle-check',
+        });
     }
 
     files.value = [];
@@ -338,9 +364,16 @@ function size(bytes: number): string {
                                 (event: Event) => save(item, { caption: (event.target as HTMLInputElement).value })
                             "
                         />
-                        <p class="truncate text-xs text-muted" :title="usedOn(item)">
+                        <p class="line-clamp-2 text-xs text-muted" :title="usedOn(item)">
                             <UIcon name="i-lucide-link" class="size-3 align-[-1px]" />
-                            {{ item.usages.length ? t('Used in: :places', { places: usedOn(item) }) : t('Not used') }}
+                            <template v-if="item.usages.length">
+                                {{ t('Used in:') }}
+                                <template v-for="(usage, index) in item.usages" :key="usage.url">
+                                    <ULink :to="usage.url" class="text-primary">{{ usage.label }}</ULink
+                                    ><template v-if="index < item.usages.length - 1">, </template>
+                                </template>
+                            </template>
+                            <template v-else>{{ t('Not used') }}</template>
                         </p>
                         <div class="flex justify-between">
                             <UButton
@@ -355,15 +388,21 @@ function size(bytes: number): string {
                             <ConfirmDelete
                                 :url="`/admin/media/${item.id}`"
                                 :title="t('Delete :name?', { name: item.original_name })"
-                                :description="
-                                    isImage(item)
-                                        ? t('Pages that use this image will show a broken image.')
-                                        : t('Links to this file in pages will stop working.')
-                                "
+                                :description="deleteWarning(item)"
                             />
                         </div>
                     </div>
                 </UCard>
+            </div>
+            <div v-else-if="filtering" class="space-y-2 text-sm text-muted">
+                <p>{{ t('No files match these filters.') }}</p>
+                <UButton
+                    :label="t('Clear filters')"
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    @click="clearFilters"
+                />
             </div>
             <p v-else class="text-sm text-muted">{{ t('No files here.') }}</p>
         </div>

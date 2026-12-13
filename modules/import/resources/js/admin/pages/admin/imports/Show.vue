@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
+import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import type { ContentImport, ImportSummary } from '@/shared/types';
@@ -26,13 +27,31 @@ watch(
 );
 onBeforeUnmount(() => clearInterval(timer));
 
+const starting = ref(false);
+
 function start(): void {
-    router.post(`/admin/imports/${props.import.id}/run`);
+    router.post(
+        `/admin/imports/${props.import.id}/run`,
+        {},
+        {
+            onStart: () => (starting.value = true),
+            onFinish: () => (starting.value = false),
+        },
+    );
 }
 </script>
 
 <template>
     <PageMeta :title="t('Import :name', { name: props.import.file_name })" />
+    <PageActions>
+        <UButton
+            :label="t('All imports')"
+            icon="i-lucide-arrow-left"
+            color="neutral"
+            variant="outline"
+            to="/admin/imports"
+        />
+    </PageActions>
     <UCard>
         <template #header>
             <p class="font-medium text-highlighted">
@@ -88,7 +107,20 @@ function start(): void {
             </ul>
         </div>
         <template v-if="props.import.status === 'pending'" #footer>
-            <UButton icon="i-lucide-play" :label="t('Start the import')" @click="start" />
+            <UButton icon="i-lucide-play" :label="t('Start the import')" :loading="starting" @click="start" />
+        </template>
+        <template v-else-if="props.import.status === 'finished'" #footer>
+            <div class="flex flex-wrap gap-2">
+                <UButton :label="t('See the pages')" icon="i-lucide-file-text" to="/admin/pages" />
+                <UButton
+                    v-if="summary?.images"
+                    :label="t('See the images')"
+                    icon="i-lucide-image"
+                    color="neutral"
+                    variant="outline"
+                    to="/admin/media"
+                />
+            </div>
         </template>
     </UCard>
 </template>

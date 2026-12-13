@@ -108,6 +108,8 @@ pub struct PageFilters {
     #[default]
     search: String,
     status: Option<PageStatus>,
+    /// `scheduled` (published with a time still ahead) or `awaiting` (changes waiting for approval).
+    show: Option<String>,
 }
 
 pub async fn index(user: Authenticated<User>, Query(filters): Query<PageFilters>) -> laravel::Result<Page> {
@@ -119,6 +121,13 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<PageFilters>
     if let Some(status) = filters.status {
         query = query.filter(CmsPage::status.eq(status));
     }
+
+    query = match filters.show.as_deref() {
+        Some("scheduled") => query
+            .filter(CmsPage::status.eq(PageStatus::Published) & CmsPage::published_at.gt(laravel::now().timestamp())),
+        Some("awaiting") => query.filter(CmsPage::id.is_in(PageChange::query().pluck(PageChange::page_id).await?)),
+        _ => query,
+    };
 
     let search = filters.search.trim().to_owned();
     if !search.is_empty() {
@@ -157,7 +166,7 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<PageFilters>
             pages => inertia::lazy(pages).live(inertia::on(&ContentChanged {})?),
             trashed => inertia::lazy(trashed).live(inertia::on(&ContentChanged {})?),
             "awaitingApproval" => inertia::lazy(awaiting_approval).live(inertia::on(&ContentChanged {})?),
-            "filters" => json!({ "search": search, "status": filters.status }),
+            "filters" => json!({ "search": search, "status": filters.status, "show": filters.show }),
             "canPublish" => user.can(PagePolicy::publish, ()).await?,
         },
     ))
@@ -195,11 +204,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<N
 
 /// Back to `page`'s editor: the page form, or its type's (`admin::entries`).
 pub fn editor(page: &CmsPage) -> Redirect {
-    let kind = content_types::of(page);
-    match kind.key == content_types::PAGE.key {
-        true => redirect!(edit, page),
-        false => Redirect::to(format!("/admin/content/{}/{}/edit", kind.key, page.id)),
-    }
+    Redirect::to(page.admin_path())
 }
 
 /// Edits to a live item of another type by someone who can't publish it are refused: only pages

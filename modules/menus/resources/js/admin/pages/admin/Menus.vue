@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUnsavedChanges } from '@/admin/lib/unsaved';
+import { confirmDiscardingChanges, useUnsavedChanges } from '@/admin/lib/unsaved';
 import { router, useForm } from '@inertiajs/vue3';
 import type { TabsItem } from '@nuxt/ui';
 import { computed, ref } from 'vue';
@@ -14,7 +14,7 @@ import type { EditableMenuItem } from '@/shared/types';
 const props = defineProps<{
     menu: string;
     items: EditableMenuItem[];
-    pages: { id: number; title: string; status: string }[];
+    pages: { id: number; title: string; status: string; type: string }[];
     languages: string[];
     icons: string[];
 }>();
@@ -78,11 +78,16 @@ const draft = useForm(blank());
 const pageItems = computed(() =>
     props.pages.map((page) => ({
         label: page.status === 'draft' ? `${page.title} (${t('Draft')})` : page.title,
+        description: t(page.type),
         value: page.id,
     })),
 );
 
 function startNew(): void {
+    if (confirmDiscardingChanges()) clearDraft();
+}
+
+function clearDraft(): void {
     editing.value = null;
     kind.value = 'page';
     draft.defaults(blank());
@@ -91,6 +96,7 @@ function startNew(): void {
 }
 
 function startEdit(entry: EditableMenuItem): void {
+    if (editing.value?.id === entry.id || !confirmDiscardingChanges()) return;
     editing.value = entry;
     kind.value = entry.pageId ? 'page' : 'url';
     draft.defaults({
@@ -134,7 +140,7 @@ function save(): void {
         parent_id: data.parent_id || null,
     }));
 
-    const options = { preserveScroll: true, onSuccess: startNew };
+    const options = { preserveScroll: true, onSuccess: clearDraft };
 
     if (editing.value) {
         draft.put(route('menus.admin.menu_items.update', { menu_item: editing.value.id }), options);
@@ -178,7 +184,8 @@ useUnsavedChanges(draft);
                     v-for="entry in ordered"
                     :key="entry.id"
                     class="flex items-center gap-3 px-4 py-3"
-                    :class="entry.parentId ? 'pl-10' : ''"
+                    :class="[entry.parentId ? 'pl-10' : '', editing?.id === entry.id ? 'bg-elevated' : '']"
+                    :aria-current="editing?.id === entry.id ? 'true' : undefined"
                 >
                     <UIcon v-if="entry.parentId" name="i-lucide-corner-down-right" class="size-4 shrink-0 text-muted" />
                     <div class="min-w-0 flex-1">

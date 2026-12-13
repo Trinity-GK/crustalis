@@ -15,7 +15,7 @@ const props = defineProps<{
     pages: Paginated<CmsPage>;
     trashed: number;
     awaitingApproval: number[];
-    filters: { search: string; status: PageStatus | null };
+    filters: { search: string; status: PageStatus | null; show: string | null };
     canPublish: boolean;
 }>();
 
@@ -24,13 +24,21 @@ const siteUrl = useSiteUrl();
 const may = (permission: string) => usePage().props.auth.permissions.includes(permission);
 
 const search = ref(props.filters.search);
-const status = ref<string>(props.filters.status ?? 'all');
+// One select for the status and the two views across it: scheduled, and waiting for approval.
+const status = ref<string>(props.filters.show ?? props.filters.status ?? 'all');
 
 const statuses = computed(() => [
     { label: t('All statuses'), value: 'all' },
     { label: t('Draft'), value: 'draft' },
     { label: t('Published'), value: 'published' },
+    { label: t('Scheduled'), value: 'scheduled' },
+    { label: t('Awaiting approval'), value: 'awaiting' },
 ]);
+
+function statusQuery(): Record<string, string> {
+    if (status.value === 'all') return {};
+    return ['scheduled', 'awaiting'].includes(status.value) ? { show: status.value } : { status: status.value };
+}
 
 function isScheduled(page: CmsPage): boolean {
     return page.status === 'published' && page.published_at !== null && new Date(page.published_at) > new Date();
@@ -39,7 +47,7 @@ function isScheduled(page: CmsPage): boolean {
 function filter(): void {
     router.get(
         '/admin/pages',
-        { search: search.value || undefined, status: status.value === 'all' ? undefined : status.value },
+        { ...(search.value ? { search: search.value } : {}), ...statusQuery() },
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
@@ -50,9 +58,8 @@ function duplicate(id: number): void {
 }
 
 function pageUrl(page: number): string {
-    const query = new URLSearchParams({ page: String(page) });
+    const query = new URLSearchParams({ page: String(page), ...statusQuery() });
     if (search.value) query.set('search', search.value);
-    if (status.value !== 'all') query.set('status', status.value);
     return `/admin/pages?${query}`;
 }
 
