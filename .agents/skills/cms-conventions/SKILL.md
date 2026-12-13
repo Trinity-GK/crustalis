@@ -23,7 +23,7 @@ This app is Laravel for Rust + Inertia v3 + **Vue 3** (not React: ignore React e
 | Model, policy, factory | One file in `src/models/` |
 | Permission | `Permission` enum in `src/models/`, plus the roles editor picks it up |
 | Domain helper | `src/support/<topic>.rs` |
-| Event / listener | `src/events/mod.rs`, `src/listeners/mod.rs` (grouped, not one file each) |
+| Event / listener | `src/events/mod.rs`, `src/listeners/mod.rs`; a module's in its `listeners.rs` (grouped, not one file each) |
 | Config | Field on `Cms` (`src/config/cms.rs`) or a small `Section` struct; document it in `.env.example` and `docs/configuration.md` |
 | Vue page | `resources/js/<site|admin>/pages/...`, named by the component string the handler renders |
 

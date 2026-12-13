@@ -254,7 +254,7 @@ fn build(row: &ContentModel) -> Option<&'static ContentType> {
 
 /// The schema of a global (`support::globals`): a `ContentType` with no address, so its values go
 /// through the same checks and rendering as an item's fields. Built once per distinct definition.
-pub(crate) fn schema(key: &str, name: &str, fields: &[FieldDef]) -> &'static ContentType {
+pub fn schema(key: &str, name: &str, fields: &[FieldDef]) -> &'static ContentType {
     static BUILT: LazyLock<Mutex<HashMap<String, &'static ContentType>>> = LazyLock::new(Default::default);
 
     let identity = serde_json::to_string(&(key, name, fields)).unwrap_or_default();
@@ -460,7 +460,7 @@ pub async fn check(definition: &Definition, existing: Option<&ContentModel>) -> 
     }
 }
 
-pub(crate) fn check_fields(
+pub fn check_fields(
     fields: &[FieldDef],
     name: &str,
     most: usize,
@@ -552,7 +552,7 @@ pub(crate) fn check_fields(
 }
 
 /// `min` to 40 lowercase letters, digits and underscores, starting with a letter.
-pub(crate) fn is_key(text: &str, min: usize) -> bool {
+pub fn is_key(text: &str, min: usize) -> bool {
     (min..=40).contains(&text.len())
         && text.starts_with(|c: char| c.is_ascii_lowercase())
         && text
@@ -564,7 +564,7 @@ fn is_option(text: &str) -> bool {
     (1..=40).contains(&text.len()) && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
-pub(crate) fn is_label(text: &str, max: usize) -> bool {
+pub fn is_label(text: &str, max: usize) -> bool {
     let text = text.trim();
     !text.is_empty() && text.chars().count() <= max && !text.chars().any(char::is_control)
 }

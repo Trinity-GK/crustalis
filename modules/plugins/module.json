@@ -3,6 +3,7 @@
     "description": "Plugins admins install from Admin → System → Plugins without rebuilding: settings, permissions, page blocks, sidebar links, translations and allowed origins, and sandboxed WebAssembly code (blocks, checks, routes, screens, events, email), from a signed package.",
     "version": "1.0.0",
     "cms": ">=2.0.0, <3.0.0",
+    "requires": ["pages"],
     "bundles": ["admin"],
     "env": {
         "PLUGINS_ENABLED": {

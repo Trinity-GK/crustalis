@@ -6,9 +6,11 @@
 
 pub mod admin;
 mod console;
+mod listeners;
 mod media_uses;
 mod overview;
 pub mod site;
+pub mod support;
 mod tools;
 
 use laravel::auth::Authenticate;
@@ -16,13 +18,13 @@ use laravel::broadcast::{Channels, Member};
 use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
+use crate::support::globals;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Page, PagePolicy, Permission, User};
 use cms_kernel::modules::{Card, LinkFuture, MediaUsesFuture, Module, SectionFuture, TilesFuture, installed};
 use cms_kernel::support::content_types::{self, Action};
-use cms_kernel::support::globals;
 use cms_kernel::support::i18n::Bundle;
 use serde_json::json;
 

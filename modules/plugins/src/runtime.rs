@@ -17,8 +17,9 @@ use cms_kernel::models::{self, Site, User};
 use cms_kernel::pages::fields as page_fields;
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::public_urls::PublicOnly;
-use cms_kernel::support::{content_checks, editing, i18n, sites};
+use cms_kernel::support::{content_checks, i18n, sites};
 use cms_kernel::tools::explain;
+use cms_module_pages::support::editing;
 
 use crate::models::PluginRecord;
 

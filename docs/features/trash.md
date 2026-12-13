@@ -27,10 +27,10 @@ Listing the trash needs `pages.view`. Restoring or deleting an item for good nee
 
 ## For developers
 
-Trashing sets `deleted_at`; nothing else changes. A trashed item is a `404` everywhere on the site, and `Page::live()` leaves it out. Use `support::editing::trash` to trash an item the way the admin does, with its permission check, audit entry and cache refresh:
+Trashing sets `deleted_at`; nothing else changes. A trashed item is a `404` everywhere on the site, and `Page::live()` leaves it out. Use the pages module's `support::editing::trash` to trash an item the way the admin does, with its permission check, audit entry and cache refresh:
 
 ```rust
-use cms_kernel::support::editing;
+use cms_module_pages::support::editing;
 
 editing::trash(&user, &mut page).await?;
 ```

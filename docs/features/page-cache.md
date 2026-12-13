@@ -39,7 +39,7 @@ If your code changes something cached pages show, without writing a page (a modu
 content_cache::changed().await?;
 ```
 
-Page and translation writes already do this through model listeners ([src/listeners/mod.rs](../../src/listeners/mod.rs)), and `support::editing` does it for trashing.
+Page and translation writes already do this through the pages module's model listeners ([listeners.rs](../../modules/pages/src/listeners.rs)), and its `support::editing` does it for trashing.
 
 Some changes aren't content writes: changing `IMAGE_PROVIDER` or `IMAGE_FORMATS` changes the image markup inside cached bodies. Clear the whole cache then:
 

@@ -7,6 +7,7 @@
         "title": "Import",
         "path": "features/import.md"
     },
+    "requires": ["pages"],
     "bundles": ["admin"],
     "env": {
         "IMPORT_ENABLED": {

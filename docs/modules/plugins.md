@@ -10,6 +10,7 @@ Plugins admins install from Admin → System → Plugins without rebuilding: set
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Plugins](../features/plugins.md) |
 | In the presets | none (add it yourself) |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add plugins

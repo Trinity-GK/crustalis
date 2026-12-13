@@ -5,9 +5,9 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::models::{Conflict, Page, PageChange, PagePolicy, User};
-use crate::notices::{self, Audience, Notice};
-use crate::support::audit::Entry;
+use cms_kernel::models::{Conflict, Page, PageChange, PagePolicy, User};
+use cms_kernel::notices::{self, Audience, Notice};
+use cms_kernel::support::audit::Entry;
 
 /// Puts `change` live as `user`, who must be allowed to publish. Returns its page as it is now.
 pub async fn approve(user: &User, change: PageChange) -> laravel::Result<Page> {

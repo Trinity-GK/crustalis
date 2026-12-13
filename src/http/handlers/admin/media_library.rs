@@ -8,7 +8,6 @@ use ts_rs::TS;
 
 use crate::http::handlers::admin::media::MediaItem;
 use crate::models::{MediaFolder, User};
-use crate::support::editing::may_write_pages;
 use crate::support::media_search::MediaFilters;
 use crate::support::media_usage;
 
@@ -40,4 +39,10 @@ pub async fn index(
         .collect();
 
     Ok(Json(MediaLibrary { folders, items }))
+}
+
+/// The editor's media picker is for people who write content.
+async fn may_write_pages(user: &User) -> laravel::Result<bool> {
+    Ok(user.can_do(crate::models::Permission::PagesEdit).await?
+        || user.can_do(crate::models::Permission::PagesCreate).await?)
 }

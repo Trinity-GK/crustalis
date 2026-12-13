@@ -7,11 +7,11 @@ use laravel::validation::{Validate, invalid};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use crate::models::{Page, PageChange, PageLock, PagePolicy, PageTranslation, Proposal, TranslationText, User};
-use crate::support::audit::Entry;
-use crate::support::content_cache;
-use crate::support::content_types;
 use crate::support::editing::Saved;
+use cms_kernel::models::{Page, PageChange, PageLock, PagePolicy, PageTranslation, Proposal, TranslationText, User};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::content_cache;
+use cms_kernel::support::content_types;
 
 /// A translation as a form or a tool sends it.
 #[derive(Debug, Clone, Deserialize, Validate)]
@@ -179,7 +179,7 @@ async fn check_save(
 
 /// Only supported languages other than the default (which is the page itself) take translations.
 fn translatable(locale: &str) -> laravel::Result<String> {
-    let config = crate::support::i18n::locales();
+    let config = cms_kernel::support::i18n::locales();
     let locale = locale.to_lowercase();
 
     laravel::abort_unless(config.is_supported(&locale) && locale != config.content_default(), 404)?;

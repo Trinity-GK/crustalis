@@ -104,7 +104,7 @@ original's. Visitors get the language the site speaks to them in (their choice, 
 browser), as the rest of the site's chrome does. The prop is cached with the content and refreshed
 when a global or its values change.
 
-Globals live in `content_globals` (`ContentGlobal`); `support::globals` holds the rules. A global's
+Globals live in `content_globals` (`ContentGlobal`); the pages module's `support::globals` holds the rules. A global's
 key never changes; removing it removes its values. They have no revisions or approvals: a change is
 live at once and recorded in the audit log. AI assistants use `globals_list`, `globals_update`,
 `globals_define` and `globals_remove`.

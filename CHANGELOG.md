@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Saving, translating and reviewing content, globals, nested page addresses and how stored values are shown move from the kernel to the pages module (`modules/pages/src/support/`), with the listeners on page writes (cache refresh, paths, old-address redirects, notices) in its `listeners.rs`. The import and plugins modules now require pages.
+  - **Upgrade notes:** `cms_kernel::support::{editing, translating, reviewing, globals, page_paths, shown}` are now `cms_module_pages::support::…`; a module using them adds `cms-module-pages = { path = "../pages" }` and `"requires": ["pages"]`. `support::tags` stays in the kernel.
+
 - The kernel stops asking pages directly about the overview, the media library, the data export, scheduled work and the editor's presence channel; the pages module answers through hooks (step 5b of [the 2.0 plan](docs/plans/everything-a-module.md)). New `Module` hooks: `overview_tiles` (counts at the top of the overview), `activity_link` (where a recent-activity row leads) and `media_uses` (what uses media-library files). The overview's approval queue is now the pages module's overview card, and module cards refresh when content changes, as the tiles do. Without the pages module, the overview shows Users and Images.
   - **Upgrade notes:** `cms:prune` no longer purges the trash: the pages module's `pages:prune` does, scheduled at the same time (`SCHEDULE_PRUNE`). `pages:publish-scheduled` is the pages module's command (still at `SCHEDULE_PUBLISH`). In the data export, `pages_written` moved to `modules.pages.pages_written`. The overview's `stats` and `approvals` props are gone: it gets `tiles` and the pages module's card under `cards.pages`.
 

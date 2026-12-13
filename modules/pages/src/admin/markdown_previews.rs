@@ -33,4 +33,4 @@ pub async fn store(
     Ok(Json(MarkdownPreview { html }))
 }
 
-pub use cms_kernel::support::editing::may_write_pages;
+pub use crate::support::editing::may_write_pages;

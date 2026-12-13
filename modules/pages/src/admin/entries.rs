@@ -10,13 +10,13 @@ use laravel::time::Timestamp;
 use serde_json::json;
 
 use crate::admin::pages;
+use crate::support::editing::{self, Changes};
 use cms_kernel::events::ContentChanged;
 use cms_kernel::http::precognition::Form;
 use cms_kernel::models::{Page as CmsPage, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, User};
 use cms_kernel::support::content_checks::saved_draft;
 use cms_kernel::support::content_checks::{self};
 use cms_kernel::support::content_types::{self, Action, ContentType};
-use cms_kernel::support::editing::{self, Changes};
 use cms_kernel::support::queries::escape_like;
 use cms_kernel::support::{seo, settings};
 

@@ -85,4 +85,4 @@ Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../../resources/j
 ## See also
 
 - [Content → SEO](../content.md#seo) and [Old addresses](../content.md#old-addresses), the SEO rules in [Business rules](../business-rules.md#search-engines-and-old-links)
-- [src/support/seo.rs](../../src/support/seo.rs), [modules/seo/src/sitemap.rs](../../modules/seo/src/sitemap.rs), [modules/seo/src/structured_data.rs](../../modules/seo/src/structured_data.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [modules/pages/resources/js/admin/components/SeoFields.vue](../../modules/pages/resources/js/admin/components/SeoFields.vue)
+- [src/support/seo.rs](../../src/support/seo.rs), [modules/seo/src/sitemap.rs](../../modules/seo/src/sitemap.rs), [modules/seo/src/structured_data.rs](../../modules/seo/src/structured_data.rs), [modules/pages/src/listeners.rs](../../modules/pages/src/listeners.rs), [modules/pages/resources/js/admin/components/SeoFields.vue](../../modules/pages/resources/js/admin/components/SeoFields.vue)

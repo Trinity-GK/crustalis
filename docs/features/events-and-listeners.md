@@ -67,7 +67,7 @@ pub async fn revoke_tokens_on_password_change(event: Event<PasswordChanged>) {
 
 `Updated<T>` tells you what changed: `event.changes.has(Page::slug)` and `event.changes.old(Page::slug)`.
 
-**Inside the write's transaction.** `#[listener(at_dispatch)]` runs while the model is being written and may return an error, which rolls the write back. The core keeps page paths and old-slug redirects this way ([src/listeners/mod.rs](../../src/listeners/mod.rs)):
+**Inside the write's transaction.** `#[listener(at_dispatch)]` runs while the model is being written and may return an error, which rolls the write back. The pages module keeps page paths and old-slug redirects this way ([listeners.rs](../../modules/pages/src/listeners.rs)):
 
 ```rust
 #[listener(at_dispatch)]
@@ -136,4 +136,4 @@ Use `broadcast::fake()` to assert broadcasts and `queue::fake()` to assert jobs 
 
 - [Notifications](../notifications.md): to tell people about something, send a notice (`cms_kernel::notices::send`) rather than emailing from a listener; each person then chooses where they get it.
 - [Live updates](live-updates.md), [Webhooks](webhooks.md), [Audit log](audit-log.md), [Realtime](../realtime.md), [The module API](../module-api.md)
-- [src/events/mod.rs](../../src/events/mod.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [modules/webhooks/src/listeners.rs](../../modules/webhooks/src/listeners.rs)
+- [src/events/mod.rs](../../src/events/mod.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [modules/pages/src/listeners.rs](../../modules/pages/src/listeners.rs), [modules/webhooks/src/listeners.rs](../../modules/webhooks/src/listeners.rs)

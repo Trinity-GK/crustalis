@@ -1432,6 +1432,7 @@ version = "2.0.0-dev"
 dependencies = [
  "ammonia",
  "cms-kernel",
+ "cms-module-pages",
  "futures-util",
  "htmd",
  "laravel-rust",
@@ -1578,6 +1579,7 @@ version = "2.0.0-dev"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
+ "cms-module-pages",
  "ed25519-dalek 3.0.0",
  "getrandom 0.4.4",
  "laravel-rust",

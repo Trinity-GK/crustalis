@@ -65,7 +65,7 @@ pub async fn rebuild() -> laravel::Result<()> {
 pub async fn may_nest(page: Option<u64>, parent: u64) -> laravel::Result<bool> {
     // Only the current site's pages may be parents.
     let pages: Vec<(i64, Option<i64>, String)> = db::table("pages")
-        .filter(col("site_id").eq(crate::support::sites::current_id() as i64))
+        .filter(col("site_id").eq(cms_kernel::support::sites::current_id() as i64))
         .select(["id", "parent_id", "slug"])
         .get()
         .await?;

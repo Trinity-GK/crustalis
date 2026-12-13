@@ -5,8 +5,8 @@ use laravel::inertia;
 use laravel::prelude::*;
 
 use crate::admin::pages;
+use crate::support::reviewing::{self, Dropped};
 use cms_kernel::models::{PageChange, User};
-use cms_kernel::support::reviewing::{self, Dropped};
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, change: PageChange) -> laravel::Result<Redirect> {
     let (page, dropped) = reviewing::drop(&user, change).await?;
