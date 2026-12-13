@@ -4,6 +4,15 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- A new `routes` module manages addresses ([Addresses](docs/features/addresses.md)):
+  - A language can have another name in addresses (`ROUTES_LANGUAGE_NAMES=ja:jp` → `/jp/pages/about`), and the default language can have a prefix too (`ROUTES_LANGUAGE_PREFIX=all` → `/en/pages/about`). Every other form of an address redirects to the current one.
+  - A page whose address names a language shows the interface in it.
+  - Admin → Settings → Routes sets each site's slug rules: the longest slug, words to leave out, and what a title without Latin letters gets.
+  - A mistyped content address (`/Pages/About/`, `//pages/about`) redirects to the item when one is at the tidy form and nothing else answered.
+  - Without the module, slugs are made the same way everywhere: the editor now asks the server, so accented letters are spelled out (`Crème` → `creme`, `Straße` → `strasse`), and a Japanese title gets `page-` and random letters instead of an empty slug. The AI assistant's and imports' slugs follow the same rules (`Café` → `cafe`, where the assistant made `caf`). `/en/pages/about` redirects to `/pages/about`.
+  - New hooks: `PageHooks::language_addresses` and `PageHooks::slug_rules`, `i18n::use_address_language` and `content_cache::changed_on_every_site` in the kernel, and `support::addresses` and `support::slugs` in the pages module.
+  - **Upgrade notes:** build content addresses with `Page::url_in` or `ContentType::path`, not `format!("/{locale}/…")`, so they follow the language rules.
+
 - New `ai` module: a writing assistant in the page and entry editors suggests a search description, a headline, a summary, a shorter or plainer body, or fixed spelling. A suggestion fills the form only when the editor takes it, and is saved with the page, so approvals, locks and revisions apply. Staff choose Anthropic, OpenAI or an OpenAI-compatible service such as Ollama under Admin → Settings → AI; until one is set up, nothing shows. Requests need `ai.use`, are rate limited per person, count against a monthly token budget and are audited without their text. Other modules use the same provider and budget through `cms_module_ai::complete`. Module settings gain a `secret` kind: stored encrypted, never sent back to the browser.
 
 - New `insights` module: Admin → System → Insights shows requests and their time by route, slow queries, queued jobs, scheduled tasks and grouped server errors for the last hour, day or week, and Admin → System → Log reads the daily log file with level and text filters. `/metrics` gives the same in Prometheus' format to callers holding the `/health` token. Nothing about visitors or the values they sent is kept; old counts go after `INSIGHTS_KEEP_DAYS`. When a scheduled task starts failing, staff with `insights.view` get a notice. New `Module::report` hook: every module is told of each failure the app reports. The `/health` access check is now `handlers::health::authorize`, for modules with operator endpoints.

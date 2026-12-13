@@ -25,6 +25,7 @@ use cms_module_pages::models::{Page, PageStatus};
 use cms_module_pages::support::content_checks::{self, Draft};
 use cms_module_pages::support::content_types::{self, Action, ContentType};
 use cms_module_pages::support::page_paths;
+use cms_module_pages::support::slugs::{self, SlugRules};
 use cms_module_pages::support::tags;
 
 /// The disk uploaded import files wait on until their import has run.
@@ -472,17 +473,7 @@ fn clean_slug(item: &Item) -> String {
 }
 
 fn slug_of(text: &str) -> String {
-    let slug = text
-        .to_lowercase()
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .filter(|word| !word.is_empty())
-        .collect::<Vec<_>>()
-        .join("-");
-    slug.chars()
-        .take(200)
-        .collect::<String>()
-        .trim_end_matches('-')
-        .to_owned()
+    slugs::from_title(text, &SlugRules::default()).unwrap_or_default()
 }
 
 /// `slug`, or `slug-2`, `slug-3`… when another page has it.
@@ -605,5 +596,6 @@ mod tests {
         assert_eq!(slug_of("Hello, World!"), "hello-world");
         assert_eq!(slug_of("%e3%81%93"), "e3-81-93");
         assert_eq!(slug_of("こんにちは"), "");
+        assert_eq!(slug_of("Crème brûlée"), "creme-brulee");
     }
 }

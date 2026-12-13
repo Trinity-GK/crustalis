@@ -137,7 +137,7 @@ async fn insights_5_errors_are_grouped_scrubbed_and_resolved(app: Application) -
     assert!(!message.contains("abcdef1234567890abcdef"), "{message}");
     let id = page.prop("errors.0.id").and_then(|id| id.as_u64()).unwrap_or_default();
 
-    app.delete(&format!("/admin/insights/errors/{id}"))
+    app.delete(format!("/admin/insights/errors/{id}"))
         .acting_as(&admin)
         .await
         .assert_redirect();

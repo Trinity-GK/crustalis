@@ -101,3 +101,31 @@ async fn the_visual_editor_gets_a_form_for_every_block(app: Application) -> lara
 
     Ok(())
 }
+
+#[laravel::test]
+async fn page_20_the_editor_suggests_a_slug_for_each_title(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().with_two_factor().create().await?;
+
+    app.get("/admin/slug-suggestions?title=Caf%C3%A9%20%26%20Cr%C3%A8me%3A%20Our%20Story")
+        .acting_as(&editor)
+        .await
+        .assert_ok()
+        .assert_json_path("slug", "cafe-creme-our-story")
+        .assert_json_path("fallback", false);
+
+    // A title with nothing to make a slug from gets the type and random letters.
+    let fallback = app
+        .get("/admin/slug-suggestions?title=%E4%BC%9A%E7%A4%BE%E6%A6%82%E8%A6%81&content_type=post")
+        .acting_as(&editor)
+        .await;
+    fallback.assert_json_path("fallback", true);
+    let slug = fallback.json()["slug"].as_str().unwrap_or_default().to_owned();
+    assert!(slug.starts_with("post-") && slug.len() == 13, "{slug}");
+
+    app.get("/admin/slug-suggestions?title=About")
+        .acting_as(&User::factory().create().await?)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}

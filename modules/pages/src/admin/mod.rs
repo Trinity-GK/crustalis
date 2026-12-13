@@ -15,4 +15,5 @@ pub mod page_revisions;
 pub mod page_search;
 pub mod page_translations;
 pub mod pages;
+pub mod slug_suggestions;
 pub mod trashed_pages;

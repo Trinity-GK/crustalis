@@ -11,6 +11,7 @@ autotests = false
 
 [dependencies]
 ammonia.workspace = true
+deunicode.workspace = true
 cms-kernel.workspace = true
 laravel-rust.workspace = true
 pulldown-cmark.workspace = true

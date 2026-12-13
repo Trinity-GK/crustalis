@@ -246,13 +246,5 @@ async fn account(email: &str) -> laravel::Result<User> {
 }
 
 fn slug(title: &str) -> String {
-    let mut slug = String::new();
-    for c in title.to_lowercase().chars() {
-        if c.is_ascii_alphanumeric() {
-            slug.push(c);
-        } else if !slug.ends_with('-') && !slug.is_empty() {
-            slug.push('-');
-        }
-    }
-    slug.trim_end_matches('-').to_owned()
+    crate::support::slugs::from_title(title, &crate::support::slugs::SlugRules::default()).unwrap_or_default()
 }

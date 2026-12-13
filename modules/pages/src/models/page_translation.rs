@@ -211,11 +211,8 @@ impl LocalizedPage {
     }
 }
 
-/// `/pages/{path}` in the default language, `/{locale}/pages/{path}` in the others.
+/// `/pages/{path}` in the default language, `/{locale}/pages/{path}` in the others, unless a module
+/// names languages otherwise (`support::addresses`).
 pub fn page_path(locale: &str, path: &str) -> String {
-    if locale.is_empty() || locale == cms_kernel::support::i18n::locales().content_default() {
-        format!("/pages/{path}")
-    } else {
-        format!("/{locale}/pages/{path}")
-    }
+    crate::support::addresses::path(locale, "pages", path)
 }

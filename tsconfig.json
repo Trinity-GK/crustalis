@@ -88,6 +88,8 @@
         "modules/rate_limits/resources/js/**/*.vue",
         "modules/insights/resources/js/**/*.ts",
         "modules/insights/resources/js/**/*.vue",
+        "modules/routes/resources/js/**/*.ts",
+        "modules/routes/resources/js/**/*.vue",
         "modules/ai/resources/js/**/*.ts",
         "modules/ai/resources/js/**/*.vue",
         "vite.config.ts",

@@ -7,7 +7,7 @@ Pages are the site's main content: a title, a slug, an optional excerpt, a Markd
 **Write a page**
 
 1. Open **Admin → Pages** and press **New page**.
-2. Fill in **Title** and **Slug** (lowercase letters, numbers and dashes). **Excerpt** is optional; it is used as the description when there is no meta description.
+2. Fill in **Title**. The **Slug** (lowercase letters, numbers and dashes) follows it until you change it: accented letters are spelled out, and a title in Japanese gets `page-` and random letters, so type a slug of your own for those ([Addresses](addresses.md#slugs)). **Excerpt** is optional; it is used as the description when there is no meta description.
 3. Write the **Body** in the visual editor, or as Markdown under **Markdown**. **Preview** shows it exactly as the site will. See [Markdown and blocks](markdown-and-blocks.md).
 4. Pick a **Parent page**, or leave **None (top level)**.
 5. Set **Status** to **Draft** or **Published** and press **Save**.

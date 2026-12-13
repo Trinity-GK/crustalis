@@ -74,6 +74,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`previews`](modules/previews.md) | Shareable links to a page's draft, lasting 1, 7 or 30 days. | [Preview links](features/previews.md) |
 | [`rate_limits`](modules/rate_limits.md) | Limits staff set on how often each visitor may ask for an address on the site, on top of the ones built in. | [Rate limits](features/rate-limits.md) |
 | [`redirects`](modules/redirects.md) | Redirects staff add by hand, and a log of the 404s they can turn into redirects. | [Redirects and the 404 log](features/redirects.md) |
+| [`routes`](modules/routes.md) | Addresses: languages in addresses (/en/, /jp/), the rules for slugs made from titles, and tidying mistyped addresses. | [Addresses](features/addresses.md) |
 | [`search`](modules/search.md) | Site search at /search (the magnifier in the header) over live pages and posts, in the visitor's language. | [Search](features/search.md) |
 | [`seo`](modules/seo.md) | What search engines read besides the pages: /sitemap.xml with every live page and its translations, /robots.txt, and structured data (JSON-LD) on the home page and live pages. | [Search engines](features/seo.md) |
 | [`social_login`](modules/social_login.md) | Signing in and signing up with Google, GitHub or Microsoft, offered on the site's and the admin's login pages. | [Social sign-in](features/social-sign-in.md) |
@@ -212,7 +213,7 @@ impl PageHooks for Reviews {
 }
 ```
 
-Every method has a default. Pages are still part of the kernel; in 2.0 they become a module, and `PageHooks` moves with them ([the plan](plans/everything-a-module.md)).
+Every method has a default.
 
 | Method | What pages do with it |
 | --- | --- |
@@ -229,6 +230,8 @@ Every method has a default. Pages are still part of the kernel; in 2.0 they beco
 | `editor_panel(page, user)` | A panel in the page and entry editors: a future yielding the data (or `None`, to leave it off that page), shown by the module's `resources/js/admin/EditorPanel.vue` with `data` and `page-id` props. Check permissions here. The previews module's links are one. |
 | `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
 | `share_image(page)` | A share image (`og:image`) the module draws for a live page with none of its own. The first switched-on module that answers wins; with none, the page gets the site's (`Module::share_image`). The og_images module's cards are the example. |
+| `language_addresses()` | How addresses name languages: `LanguageAddresses { prefix_default, names }` gives the default language a prefix too, or a language another name than its code (`ja` → `jp`). The pages module builds and serves every address with them and redirects the other forms. The first module that answers wins; the routes module is the example ([Addresses](features/addresses.md)). Asked for every address built, so answer from memory. |
+| `slug_rules()` | The rules for slugs made from titles (`SlugRules { max_length, fallback, skip_words }`), as a future: the editor's suggestion, the AI assistant, imports. The first module that answers wins; with none, the built-in rules. |
 | `describe_page(page, trail)` | Adds to the head of the home page (`page` is `None`) or a live page, through `laravel::head`; never asked for drafts staff preview. The seo module's structured data is the example. |
 
 ### Permissions

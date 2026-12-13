@@ -6,6 +6,7 @@ use ts_rs::TS;
 
 use crate::hooks::Crumb;
 use crate::models::{LocalizedPage, Page as CmsPage, PagePolicy, PageRedirect, PageTranslation, Tag, TagLink};
+use crate::support::addresses;
 use crate::support::content_types::{self, ContentType};
 use crate::support::markdown;
 use crate::support::page_paths;
@@ -45,6 +46,18 @@ pub async fn show(auth: Auth<User>, Params(path): Params<String>) -> laravel::Re
 /// An item of `kind` at `path` below the type's prefix. An item of another type found by its slug
 /// redirects to its own address.
 pub async fn serve(auth: Auth<User>, kind: &ContentType, path: &str) -> laravel::Result<Response> {
+    serve_original(auth, kind, path, None).await
+}
+
+/// An item in its original language. `prefixed` says whether the address named the default
+/// language (`/en/pages/about`); one that doesn't match how addresses name it redirects, either way
+/// (`support::addresses`).
+pub async fn serve_original(
+    auth: Auth<User>,
+    kind: &ContentType,
+    path: &str,
+    segment: Option<&str>,
+) -> laravel::Result<Response> {
     let slug = last_segment(path);
     let Some(page) = CmsPage::on_site().filter(CmsPage::slug.eq(slug)).first().await? else {
         return moved("", slug).await;
@@ -58,13 +71,65 @@ pub async fn serve(auth: Auth<User>, kind: &ContentType, path: &str) -> laravel:
         laravel::abort!(404);
     }
 
-    if path != page.address() || content_types::of(&page).key != kind.key {
+    // Asked for with the language part the default language has: none, or its name or code.
+    let named_as_it_should_be = segment == addresses::segment("").as_deref();
+    if !named_as_it_should_be || path != page.address() || content_types::of(&page).key != kind.key {
         return Ok(Redirect::to(page.url_in("", page.address()))
             .permanent()
             .into_response());
     }
 
     Ok(render(page, None).await?.into_response())
+}
+
+/// Whether a visitor would find a live item at `path` (`/pages/about`, `/ja/blog/launch`), or an
+/// address one used to have, the way the item routes look for them: by the last part of the path,
+/// in the language the first part names. For modules that try other forms of an address, such as
+/// the routes module's tidying.
+pub async fn answers(path: &str) -> laravel::Result<bool> {
+    let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
+    let (locale, address) = match parts.as_slice() {
+        [prefix, address @ ..] if content_types::by_prefix(prefix).is_some() => (String::new(), address),
+        [segment, prefix, address @ ..] if content_types::by_prefix(prefix).is_some() => {
+            match addresses::locale_of(segment) {
+                Some(locale) if locale == cms_kernel::support::i18n::locales().content_default() => {
+                    (String::new(), address)
+                }
+                Some(locale) => (locale, address),
+                None => return Ok(false),
+            }
+        }
+        _ => return Ok(false),
+    };
+    let Some(slug) = address.last().filter(|slug| !slug.is_empty()) else {
+        return Ok(false);
+    };
+
+    let live = match locale.as_str() {
+        "" => CmsPage::live().filter(CmsPage::slug.eq(*slug)).first().await?,
+        _ => match PageTranslation::query()
+            .filter(
+                PageTranslation::site_id.eq(cms_kernel::support::sites::current_id())
+                    & PageTranslation::locale.eq(locale.as_str())
+                    & PageTranslation::slug.eq(*slug),
+            )
+            .first()
+            .await?
+        {
+            Some(translation) => {
+                CmsPage::live()
+                    .filter(CmsPage::id.eq(translation.page_id))
+                    .first()
+                    .await?
+            }
+            None => None,
+        },
+    };
+
+    Ok(match live {
+        Some(page) => content_types::is_served(content_types::of(&page)),
+        None => PageRedirect::target(&locale, slug).await?.is_some(),
+    })
 }
 
 pub fn last_segment(path: &str) -> &str {

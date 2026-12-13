@@ -265,6 +265,7 @@ export const routes = {
     'pages.admin.pages.index': { methods: ['GET'], uri: '/admin/pages' },
     'pages.admin.pages.store': { methods: ['POST'], uri: '/admin/pages' },
     'pages.admin.pages.update': { methods: ['PUT'], uri: '/admin/pages/{page}' },
+    'pages.admin.slug_suggestions.index': { methods: ['GET'], uri: '/admin/slug-suggestions' },
     'pages.admin.trashed_pages.destroy': { methods: ['DELETE'], uri: '/admin/pages/trash/{page}' },
     'pages.admin.trashed_pages.index': { methods: ['GET'], uri: '/admin/pages/trash' },
     'pages.admin.trashed_pages.update': { methods: ['PUT'], uri: '/admin/pages/trash/{page}' },
