@@ -120,18 +120,16 @@ impl Permission {
             Self::Module(key) => crate::modules::permission(key)
                 .map(|declared| declared.label)
                 .or_else(|| crate::modules::permission_now(key).map(|declared| declared.label))
-                .or_else(|| crate::support::content_model::permission_label(key))
                 .unwrap_or(key),
         }
     }
 
-    /// Every permission a role can hold: the core's, each installed module's, then those of the
-    /// types the current site defines in the admin.
+    /// Every permission a role can hold: the core's, each installed module's, then those modules
+    /// add while running (the pages module's content types, plugins').
     pub fn all() -> Vec<Self> {
         Self::CORE
             .into_iter()
             .chain(crate::modules::permissions().iter().map(|declared| declared.permission))
-            .chain(crate::support::content_model::site_permissions())
             .chain(
                 crate::modules::permissions_now()
                     .into_iter()
@@ -145,7 +143,6 @@ impl Permission {
             .into_iter()
             .find(|permission| permission.key() == key)
             .or_else(|| crate::modules::permission(key).map(|declared| declared.permission))
-            .or_else(|| crate::support::content_model::permission(key))
             .or_else(|| crate::modules::permission_now(key).map(|declared| declared.permission))
     }
 }

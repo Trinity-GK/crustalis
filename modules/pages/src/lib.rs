@@ -9,6 +9,7 @@ mod console;
 mod listeners;
 mod media_uses;
 mod overview;
+mod seeding;
 pub mod site;
 pub mod support;
 mod tools;
@@ -23,9 +24,10 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Page, PagePolicy, Permission, User};
-use cms_kernel::modules::{Card, LinkFuture, MediaUsesFuture, Module, SectionFuture, TilesFuture, installed};
+use cms_kernel::modules::{Card, LinkFuture, MediaUsesFuture, Module, SectionFuture, Task, TilesFuture, installed};
+use cms_kernel::support::content_model;
 use cms_kernel::support::content_types::{self, Action};
-use cms_kernel::support::i18n::Bundle;
+use cms_kernel::support::i18n::{self, Bundle};
 use serde_json::json;
 
 use site::{content_lists, home, page_translations, pages, posts, tags};
@@ -37,6 +39,55 @@ pub struct Pages;
 impl Module for Pages {
     fn name(&self) -> &'static str {
         "pages"
+    }
+
+    fn configure(&self, config: &mut laravel::config::Config) {
+        // This app's copy of the content types defined in the admin.
+        config.set(content_model::Registry::default());
+    }
+
+    fn booted<'a>(&'a self) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + 'a>> {
+        Box::pin(async {
+            // Before `migrate` creates its table there's nothing to load, which mustn't stop a boot.
+            if let Err(error) = content_model::load().await {
+                tracing::debug!(%error, "no stored content types loaded");
+            }
+            if laravel::config().app.env != laravel::config::app::Environment::Testing {
+                content_model::keep_loaded();
+            }
+        })
+    }
+
+    fn permissions_now(&self) -> Vec<(Permission, &'static str)> {
+        content_model::site_permissions()
+            .into_iter()
+            .filter_map(|permission| Some((permission, content_model::permission_label(permission.key())?)))
+            .collect()
+    }
+
+    fn permission_text(&self, key: &str) -> Option<(String, String)> {
+        let (template, plural) = content_model::permission_template(key)?;
+        let locale = i18n::current();
+        Some((
+            i18n::translate_with(&locale, template, &[("type", plural)]),
+            i18n::trans("Content types"),
+        ))
+    }
+
+    fn seed(&self) -> Task<'_> {
+        Box::pin(seeding::seed())
+    }
+
+    fn demo(&self) -> Task<'_> {
+        Box::pin(seeding::demo())
+    }
+
+    fn showcase(&self) -> Task<'_> {
+        Box::pin(seeding::showcase())
+    }
+
+    fn site_overview<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(overview::site_overview(user))
     }
 
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {

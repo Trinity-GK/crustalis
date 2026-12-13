@@ -22,7 +22,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
   - `permissions`, `settings`, `checks`, `tools`;
   - `notices`, `notice_choice` (see [Notifications](notifications.md));
   - `csp_now` (origins the CSP allows for this request, read from the database);
-  - `configure`, `booted`, `showcase`, `site_scoped`, `image_providers`;
+  - `configure`, `booted`, `seed`, `demo`, `showcase`, `site_scoped`, `image_providers`, `site_overview`, `permission_text`;
   - the hooks that answer while running: `permissions_now`, `translations_now`, `translate_now`.
 - `modules::{Extensions, hooks}`: how a module registers hooks that another module defines, and how that module asks for them ([src/modules/extensions.rs](../src/modules/extensions.rs)).
 

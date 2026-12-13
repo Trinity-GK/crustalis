@@ -22,7 +22,7 @@ The tools are listed in `tools/list`. Each assistant only gets the tools its per
 
 | Tool | What it does | Needs |
 | --- | --- | --- |
-| `site_overview` | The site, content types, installed modules and what you may do | staff |
+| `site_overview` | The site, content types (with the pages module), installed modules and what you may do. Modules add sections through the `site_overview` hook | staff |
 | `media_list`, `media_update` | The media library (for example images missing alt text), and alt text and captions | `media.manage` |
 | `users_list` | People and their roles | `users.manage` |
 | `audit_log` | Recent audit entries | `audit.view` |

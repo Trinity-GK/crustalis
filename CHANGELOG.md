@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- The kernel stops using the page models (step 5b of [the 2.0 plan](docs/plans/everything-a-module.md)): the pages module now loads content types at boot, names their permissions in the roles editor, gives the AI assistants' `site_overview` its `content_types`, and seeds the welcome page, the demo's pages, global and menu links, and the showcase's blog. New `Module` hooks: `seed` (the default seeder), `demo` (demo content, refused in production), `site_overview` (sections of the AI overview, which can't replace the core's) and `permission_text` (a running permission's translated label and heading).
+  - **Upgrade notes:** a module's `showcase` now runs after every module's `demo` content rather than after the kernel's posts; the posts come from the pages module, which installs first.
+
 - Saving, translating and reviewing content, globals, nested page addresses and how stored values are shown move from the kernel to the pages module (`modules/pages/src/support/`), with the listeners on page writes (cache refresh, paths, old-address redirects, notices) in its `listeners.rs`. The import and plugins modules now require pages.
   - **Upgrade notes:** `cms_kernel::support::{editing, translating, reviewing, globals, page_paths, shown}` are now `cms_module_pages::support::…`; a module using them adds `cms-module-pages = { path = "../pages" }` and `"requires": ["pages"]`. `support::tags` stays in the kernel.
 

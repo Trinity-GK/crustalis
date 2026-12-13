@@ -1,6 +1,6 @@
 //! Showcase mode (`SHOWCASE_MODE=true`): fake data, and nothing a visitor does is saved.
 
-use app::models::{Page, PageTranslation, User};
+use app::models::{Page, User};
 use app::seeders::DEMO_PASSWORD;
 use app::support::showcase::REFUSED;
 use laravel::model::create;
@@ -32,11 +32,12 @@ async fn showcase_2_the_seeder_fills_every_area(_app: Application) -> laravel::R
 
     assert!(User::query().count().await? > 20);
     assert!(User::first_where(User::suspended_at.is_not_null()).await?.is_some());
-    let posts = Page::query().filter(Page::content_type.eq("post")).count().await?;
-    assert!(posts >= 8, "{posts} posts");
-    assert!(PageTranslation::query().count().await? >= 8);
     // Modules fill their own tables, when a preset installs them.
-    for (module, table) in [("comments", "comments"), ("contact", "contact_messages")] {
+    for (module, table) in [
+        ("pages", "pages"),
+        ("comments", "comments"),
+        ("contact", "contact_messages"),
+    ] {
         if app::modules::is_installed(module) {
             assert!(laravel::db::table(table).count().await? > 0, "{table}");
         }

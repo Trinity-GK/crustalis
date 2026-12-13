@@ -98,3 +98,23 @@ async fn built_in_screens_go_and_modules_stay(app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+/// The AI assistants' overview is the core's, plus what installed modules add: content types come
+/// from the pages module.
+#[laravel::test]
+async fn the_site_overview_takes_sections_from_modules(_app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let overview = app::tools::call(&admin, &laravel::config(), true, "site_overview", json!({}))
+        .await
+        .map_err(laravel::Error::msg)?;
+
+    for key in ["site", "languages", "modules", "you"] {
+        assert!(overview.get(key).is_some(), "{key}");
+    }
+    assert_eq!(
+        overview.get("content_types").is_some(),
+        app::modules::is_installed("pages")
+    );
+
+    Ok(())
+}

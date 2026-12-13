@@ -26,4 +26,4 @@ npm run module:remove pages
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `tools`, `shared_props`, `props_for`, `channels`, `dashboard`, `overview_tiles`, `activity_link`, `media_uses`, `personal_data`, `routes`.
+What it implements of [`Module`](../modules.md#the-rust-half): `configure`, `booted`, `permissions_now`, `permission_text`, `seed`, `demo`, `showcase`, `site_overview`, `tools`, `shared_props`, `props_for`, `channels`, `dashboard`, `overview_tiles`, `activity_link`, `media_uses`, `personal_data`, `routes`.

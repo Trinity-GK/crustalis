@@ -166,6 +166,13 @@ pub trait Module: Sync {
         Box::pin(async { Ok(None) })
     }
 
+    /// What the module adds to the AI assistants' site overview (`site_overview` tool): an
+    /// object whose keys join the overview's own, such as the pages module's `content_types`.
+    /// Check the person's permissions here.
+    fn site_overview<'a>(&'a self, _user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// Places on this site that use media-library files, for the library's "Used in" and its
     /// unused filter (`support::media_usage`). Only asked while the module is on.
     fn media_uses(&self) -> MediaUsesFuture<'_> {
@@ -187,9 +194,24 @@ pub trait Module: Sync {
     }
 
     /// Fills the module's own tables with fake data for showcase mode (`SHOWCASE_MODE`), so its
-    /// admin screens look used. Runs once, after the kernel's showcase content (the demo accounts,
-    /// pages and posts) exists. Asked of every installed module.
+    /// admin screens look used. Runs once, after the demo accounts and every module's `demo`
+    /// content exist, in install order (the pages module's posts come first). Asked of every
+    /// installed module.
     fn showcase(&self) -> Task<'_> {
+        Box::pin(async { Ok(()) })
+    }
+
+    /// What the module adds to the default seeder (`laravel db:seed`), such as the pages module's
+    /// welcome page. Runs again on every seed, so skip what's already there. Asked of every
+    /// installed module.
+    fn seed(&self) -> Task<'_> {
+        Box::pin(async { Ok(()) })
+    }
+
+    /// Demo content for trying the app locally (`laravel db:seed demo`, and the start of a
+    /// showcase), after the demo accounts (`demo-admin@example.test` and the others) exist. Asked
+    /// of every installed module, in install order.
+    fn demo(&self) -> Task<'_> {
         Box::pin(async { Ok(()) })
     }
 
@@ -250,6 +272,13 @@ pub trait Module: Sync {
     /// out. Asked whenever permissions are listed or checked, so answer from memory.
     fn permissions_now(&self) -> Vec<(Permission, &'static str)> {
         Vec::new()
+    }
+
+    /// How the roles editor shows one of the module's `permissions_now`, when its label needs more
+    /// than translating as it is: the label in the current language and the heading it goes
+    /// under. The pages module names each content type's permissions this way.
+    fn permission_text(&self, _key: &str) -> Option<(String, String)> {
+        None
     }
 
     /// Interface strings known only while the application runs, such as a plugin's, translated
@@ -757,6 +786,44 @@ pub async fn reclaim(user: &User) -> laravel::Result<()> {
         module.reclaim(user).await?;
     }
     Ok(())
+}
+
+/// Has every installed module add what it seeds by default (`Module::seed`).
+pub async fn seed() -> laravel::Result<()> {
+    for module in installed() {
+        module.seed().await?;
+    }
+    Ok(())
+}
+
+/// Has every installed module add its demo content (`Module::demo`). Refused in production, like
+/// the demo seeder: demo accounts share one known password.
+pub async fn demo() -> laravel::Result<()> {
+    if laravel::config().app.env.is_production() {
+        return Err(laravel::Error::msg("demo content never goes into production"));
+    }
+    for module in installed() {
+        module.demo().await?;
+    }
+    Ok(())
+}
+
+/// What switched-on modules add to the AI assistants' site overview (`Module::site_overview`),
+/// merged into one object.
+pub async fn site_overview(user: &User) -> laravel::Result<serde_json::Map<String, Value>> {
+    let mut merged = serde_json::Map::new();
+    for module in enabled(&laravel::config()) {
+        if let Some(Value::Object(section)) = module.site_overview(user).await? {
+            merged.extend(section);
+        }
+    }
+    Ok(merged)
+}
+
+/// The label and heading a switched-on module gives one of its running permissions
+/// (`Module::permission_text`).
+pub fn permission_text(key: &str) -> Option<(String, String)> {
+    running().into_iter().find_map(|module| module.permission_text(key))
 }
 
 /// Has every installed module fill its tables with showcase data.

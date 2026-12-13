@@ -6,6 +6,8 @@ use ts_rs::TS;
 
 use cms_kernel::models::{Page, PageChange, Permission, User};
 use cms_kernel::modules::Tile;
+use cms_kernel::support::content_types::{self, Action};
+use serde_json::{Value, json};
 
 pub async fn tiles(user: &User) -> laravel::Result<Vec<Tile>> {
     let may_view = user.can_do(Permission::PagesView).await?;
@@ -83,4 +85,34 @@ pub async fn approvals(user: User) -> laravel::Result<Option<serde_json::Value>>
         true => Ok(None),
         false => Ok(Some(serde_json::to_value(approvals)?)),
     }
+}
+
+/// The content types `user` may see, with how many items each has, their fields and what `user`
+/// may do with them, for the AI assistants' `site_overview`.
+pub async fn site_overview(user: &User) -> laravel::Result<Option<Value>> {
+    let mut types = Vec::new();
+    for kind in content_types::all() {
+        if !kind.allows(user, Action::View).await? {
+            continue;
+        }
+        let items = Page::on_site()
+            .filter(Page::content_type.eq(kind.key) & Page::deleted_at.is_null())
+            .count()
+            .await?;
+        types.push(json!({
+            "key": kind.key,
+            "name": kind.plural,
+            "items": items,
+            // Each with its kind and limits (`max`, `options`, `types`), so the assistant sends values that fit.
+            "fields": kind.fields,
+            "you_may": {
+                "create": kind.allows(user, Action::Create).await?,
+                "edit": kind.allows(user, Action::Edit).await?,
+                "publish": kind.allows(user, Action::Publish).await?,
+                "delete": kind.allows(user, Action::Delete).await?,
+            },
+        }));
+    }
+
+    Ok(Some(json!({ "content_types": types })))
 }
