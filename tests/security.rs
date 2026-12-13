@@ -54,13 +54,13 @@ async fn lead() -> laravel::Result<User> {
     create!(Role {
         key: "lead",
         name: "Lead",
-        permissions: r#"["admin.access","roles.manage","pages.view"]"#,
+        permissions: r#"["admin.access","roles.manage","audit.view"]"#,
     })
     .await?;
     create!(Role {
         key: "writer",
         name: "Writer",
-        permissions: r#"["admin.access","pages.view"]"#,
+        permissions: r#"["admin.access","audit.view"]"#,
     })
     .await?;
 
@@ -106,7 +106,7 @@ async fn perm_4_role_managers_cannot_grant_what_they_lack(app: Application) -> l
     app.post("/admin/roles")
         .acting_as(&lead)
         .with_session(sudo())
-        .json(role_form("reader", &["pages.view"]))
+        .json(role_form("reader", &["audit.view"]))
         .await
         .assert_redirect();
 
@@ -131,7 +131,7 @@ async fn perm_5_renaming_a_role_keeps_its_users(app: Application) -> laravel::Re
     app.put(format!("/admin/roles/{}", role.id))
         .acting_as(&admin)
         .with_session(sudo())
-        .json(role_form("author", &["admin.access", "pages.view"]))
+        .json(role_form("author", &["admin.access", "audit.view"]))
         .await
         .assert_redirect();
 
@@ -148,7 +148,7 @@ async fn perm_6_editing_a_role_keeps_unknown_permissions(app: Application) -> la
     let role = create!(Role {
         key: "support",
         name: "Support",
-        permissions: r#"["admin.access","pages.view","gone_module.manage"]"#,
+        permissions: r#"["admin.access","audit.view","gone_module.manage"]"#,
     })
     .await?;
 
@@ -161,7 +161,7 @@ async fn perm_6_editing_a_role_keeps_unknown_permissions(app: Application) -> la
 
     let stored = role.fresh().await?.unwrap().permissions;
     assert!(stored.contains("gone_module.manage"), "{stored}");
-    assert!(!stored.contains("pages.view"), "{stored}");
+    assert!(!stored.contains("audit.view"), "{stored}");
 
     Ok(())
 }
