@@ -24,8 +24,10 @@ An installed plugin is off on every site. Uploading a package with the same id u
 
 **Switch it on for a site** (permission `plugins.manage`)
 
-1. On the plugin's page, press **Switch on for this site**. It applies to the site chosen in the site switcher.
-2. Press **Settings** to fill in its settings for this site.
+1. On the plugin's page, read what it adds and what its code may do, then press **Switch on for this site** at the end. It applies to the site chosen in the site switcher.
+2. Press **Open its settings** in the notice that follows to fill in its settings for this site. Its settings page says when it's still off here.
+
+The list says **On for this site** or **Installed, off on this site**, and links to an enabled plugin's own screens.
 3. Write its block in a page body as a fence named after the block, with the lines from the example:
 
 ````markdown
@@ -36,7 +38,7 @@ link: /contact
 ```
 ````
 
-Switching a plugin on or off, or saving its settings, refreshes the site's cached pages. **Remove** (permission `plugins.install`) takes it off every site, with its settings. A switched-off plugin's fences show as code until it's switched on again.
+Switching a plugin on or off, or saving its settings, refreshes the site's cached pages. **Remove** (permission `plugins.install`) asks first, then takes it off every site, with its settings and the data it kept. A switched-off plugin's fences show as code until it's switched on again.
 
 Installing, updating, removing, switching and saving settings are recorded in the audit log.
 

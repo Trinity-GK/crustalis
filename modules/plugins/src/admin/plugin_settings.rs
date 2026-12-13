@@ -35,7 +35,11 @@ pub async fn edit(plugin: Plugin) -> laravel::Result<Page> {
     Ok(inertia::render(
         "admin/plugins/Settings",
         props! {
-            "plugin" => serde_json::json!({ "id": plugin.id, "name": loaded.manifest.name }),
+            "plugin" => serde_json::json!({
+                "id": plugin.id,
+                "name": loaded.manifest.name,
+                "enabled": registry::here().iter().any(|active| active.plugin.id == plugin.id),
+            }),
             "fields" => loaded.settings.iter().map(|setting| setting.field()).collect::<Vec<_>>(),
             values,
         },

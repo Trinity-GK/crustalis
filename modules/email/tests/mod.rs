@@ -956,3 +956,33 @@ async fn email_22_the_mjml_api_can_compile_instead(app: Application) -> laravel:
 
     Ok(())
 }
+
+/// "Did this person get it?": the log is searched by the whole address, matched by its hash, and
+/// each row links to its template.
+#[laravel::test]
+async fn email_22_the_sending_log_finds_an_address_and_links_templates(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let receipt = template("receipt", "transactional").await?;
+    sending::send(to_ada("receipt", "core")).await?;
+    sending::send(Outgoing {
+        to: "grace@example.com".to_owned(),
+        ..to_ada("receipt", "core")
+    })
+    .await?;
+    let manager = manager().await?;
+
+    app.get("/admin/email/sends?address=%20ADA@example.com")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("sends.total", 1)
+        .equals("sends.data.0.templateId", receipt.id)
+        .equals("filters.address", "ADA@example.com");
+    app.get("/admin/email/sends?address=nobody@example.com")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("sends.total", 0);
+
+    Ok(())
+}

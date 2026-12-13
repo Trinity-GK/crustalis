@@ -157,12 +157,18 @@ async fn plugins_2_settings_are_checked_and_reach_the_block(app: Application) ->
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("values.colour", "red");
+        .equals("values.colour", "red")
+        .equals("plugin.enabled", false);
     app.put(format!("/admin/plugins/{}/site", plugin.id))
         .acting_as(&admin)
         .json(json!({ "enabled": true }))
         .await
         .assert_redirect();
+    app.get(format!("/admin/plugins/{}/settings", plugin.id))
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("plugin.enabled", true);
     app.get("/pages/hours")
         .await
         .assert_inertia()

@@ -34,6 +34,9 @@ pub struct SendFilters {
     from: String,
     #[default]
     until: String,
+    /// Matched by its hash, as the log keeps it: "did this person get it?" without storing addresses.
+    #[default]
+    address: String,
 }
 
 #[derive(Serialize, TS)]
@@ -47,6 +50,8 @@ pub struct EmailSendRow {
     pub status: String,
     pub error: Option<String>,
     pub template: Option<String>,
+    #[ts(type = "number | null")]
+    pub template_id: Option<u64>,
     pub recipient: Option<String>,
     #[ts(type = "string")]
     pub created_at: Timestamp,
@@ -59,6 +64,9 @@ pub async fn index(Query(filters): Query<SendFilters>) -> laravel::Result<Page> 
     }
     if STATUSES.contains(&filters.status.as_str()) {
         query = query.filter(Send::status.eq(filters.status.as_str()));
+    }
+    if !filters.address.trim().is_empty() {
+        query = query.filter(Send::address_hash.eq(crate::sending::address_hash(&filters.address)));
     }
     if let Some(from) = day(&filters.from) {
         query = query.filter(Send::created_at.ge(from));
@@ -87,6 +95,7 @@ pub async fn index(Query(filters): Query<SendFilters>) -> laravel::Result<Page> 
     let sends = sends.map(|send| EmailSendRow {
         id: send.id,
         template: send.template_id.and_then(|id| templates.get(&id).cloned()),
+        template_id: send.template_id,
         recipient: send.user_id.and_then(|id| users.get(&id).cloned()),
         source: send.source,
         kind: send.kind,
@@ -108,7 +117,7 @@ pub async fn index(Query(filters): Query<SendFilters>) -> laravel::Result<Page> 
             sends,
             sources,
             "week" => week().await?,
-            "filters" => json!({ "source": filters.source, "status": filters.status, "from": filters.from, "until": filters.until }),
+            "filters" => json!({ "source": filters.source, "status": filters.status, "from": filters.from, "until": filters.until, "address": filters.address }),
         },
     ))
 }

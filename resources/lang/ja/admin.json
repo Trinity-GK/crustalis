@@ -705,5 +705,7 @@
     "This address isn't confirmed yet.": "このアドレスはまだ確認されていません。",
     "Confirm it": "確認する",
     "Every permission": "すべての権限",
-    "+:count more": "ほか :count 件"
+    "+:count more": "ほか :count 件",
+    "Next, let your provider tell the site about bounces and spam complaints:": "次に、バウンスと迷惑メール報告をサイトに知らせるようプロバイダーを設定しましょう：",
+    "Bounces": "バウンス"
 }

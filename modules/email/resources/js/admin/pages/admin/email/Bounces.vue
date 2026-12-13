@@ -66,6 +66,13 @@ const secretHelp: Record<string, string> = {
     brevo: 'A token you choose; in Brevo, add the webhook with it as a Bearer token, for hard and soft bounces and spam.',
 };
 
+const toast = useToast();
+
+async function copy(url: string): Promise<void> {
+    await navigator.clipboard.writeText(url);
+    toast.add({ title: t('Address copied.'), icon: 'i-lucide-clipboard-check', color: 'success' });
+}
+
 function save(): void {
     form.put(route('email.admin.bounces.update'), {
         preserveScroll: true,
@@ -78,13 +85,22 @@ function save(): void {
     <PageMeta :title="t('Bounces')" />
 
     <form class="grid max-w-3xl gap-6" @submit.prevent="save">
-        <p class="text-sm text-muted">
-            {{
-                t(
-                    'A hard bounce or a spam complaint takes an address off every email; soft bounces do once they repeat (Admin → Settings → Email). These settings are for every site, like the mail provider.',
-                )
-            }}
-        </p>
+        <div class="space-y-2 text-sm text-muted">
+            <p>
+                {{
+                    t(
+                        'When an email can’t be delivered or is marked as spam, your mail provider can tell the site, which then stops emailing that address. Without this, the site keeps sending to dead addresses, and providers start treating its mail as spam.',
+                    )
+                }}
+            </p>
+            <p>
+                {{
+                    t(
+                        'A hard bounce or a spam complaint takes an address off every email; soft bounces do once they repeat (Admin → Settings → Email). These settings are for every site, like the mail provider.',
+                    )
+                }}
+            </p>
+        </div>
 
         <UCard v-for="webhook in webhooks" :key="webhook.provider">
             <p class="mb-1 font-medium">
@@ -95,7 +111,18 @@ function save(): void {
                 }}
             </p>
             <p class="mb-3 text-sm text-muted">{{ t('Add this address in your provider’s webhook settings:') }}</p>
-            <code class="mb-4 block overflow-x-auto rounded bg-elevated p-2 text-sm">{{ webhook.url }}</code>
+            <div class="mb-4 flex items-center gap-2">
+                <code class="block min-w-0 flex-1 overflow-x-auto rounded bg-elevated p-2 text-sm">{{
+                    webhook.url
+                }}</code>
+                <UButton
+                    icon="i-lucide-clipboard"
+                    color="neutral"
+                    variant="outline"
+                    :aria-label="t('Copy')"
+                    @click="copy(webhook.url)"
+                />
+            </div>
             <UFormField
                 :label="t('Secret')"
                 :help="t(secretHelp[webhook.provider] ?? '')"

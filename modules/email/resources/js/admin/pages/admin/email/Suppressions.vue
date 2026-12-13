@@ -94,15 +94,33 @@ const columns = computed<TableColumn<EmailSuppression>[]>(() => [
     </UCard>
 
     <div class="mb-4 flex flex-wrap items-center gap-2">
-        <UInput
-            v-model="search"
-            icon="i-lucide-search"
-            :placeholder="t('Find an address')"
-            class="w-72"
-            @keyup.enter="filter"
-        />
+        <form class="flex items-center gap-2" @submit.prevent="filter">
+            <UInput
+                v-model="search"
+                type="email"
+                icon="i-lucide-search"
+                :placeholder="t('Find an address')"
+                class="w-72"
+            />
+            <UButton type="submit" :label="t('Find')" color="neutral" variant="outline" />
+        </form>
         <USelect v-model="reason" :items="reasons" class="w-48" @update:model-value="filter" />
+        <UButton
+            v-if="filters.search || filters.reason"
+            :label="t('Show all')"
+            icon="i-lucide-x"
+            color="neutral"
+            variant="ghost"
+            @click="
+                search = '';
+                reason = 'all';
+                filter();
+            "
+        />
     </div>
+    <p class="-mt-2 mb-4 text-xs text-muted">
+        {{ t('Type the whole address: the list keeps only a hash of each, so parts of one can’t be matched.') }}
+    </p>
 
     <UTable :data="suppressions.data" :columns="columns" class="rounded-lg border border-default">
         <template #empty>{{ filters.search ? t('That address isn’t on the list.') : t('No addresses yet.') }}</template>

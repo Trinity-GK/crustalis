@@ -70,5 +70,14 @@
     "Emails an hour": "1 時間あたりのメール数",
     "Emails a day": "1 日あたりのメール数",
     "Save limits": "上限を保存",
-    "Sends to": "送信先"
+    "Sends to": "送信先",
+    "No plugins are installed. Drop a .cmsplugin package above to add one.": "プラグインはインストールされていません。上に .cmsplugin パッケージをドロップして追加してください。",
+    "Installed, off on this site": "インストール済み・このサイトではオフ",
+    "Off for this site: these settings apply once it is switched on.": "このサイトではオフです。オンにすると、これらの設定が適用されます。",
+    "It’s on for this site.": "このサイトでオンになっています。",
+    "Check its settings next, so it works the way you want.": "次に設定を確認して、思いどおりに動くようにしましょう。",
+    "Open its settings": "設定を開く",
+    "Read what it adds and what its code may do below; you can switch it on at the end.": "下で追加されるものとコードにできることを確認し、最後にオンにできます。",
+    "Remove :name?": ":name を削除しますか？",
+    "It is removed from every site, with its settings and the data it kept.": "すべてのサイトから、設定や保存していたデータごと削除されます。"
 }

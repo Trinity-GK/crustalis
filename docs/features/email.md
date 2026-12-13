@@ -14,9 +14,9 @@ It's part of the [email plan](../plans/email-plugins.md): campaigns in the newsl
 2. Press **New template**, or open one. Fill in the **Name**, a **Key** (fixed once saved: features send the template by it, such as `welcome` or `order.shipped`), the **Kind** and the **Subject**. **Preview text** is the line mail apps show after the subject.
 3. Write the MJML. The preview beside it is compiled on the server as you type: switch between **Desktop** and **Mobile**, and fill in **Sample values** for the placeholders the template uses. Problems show by line above the preview; warnings point out images without alt text and emails over 102 KB, which Gmail clips.
 4. Note **What changed** and press **Save**. MJML that doesn't compile isn't saved.
-5. Press **Send a test to me** to get the saved version in your inbox, with the sample values.
+5. Press **Send a test to me** to get the saved version in your inbox, with the sample values. It's off while there are unsaved changes.
 
-**Translate a template.** Pick another **Language**: the editor opens with a copy of the default language's version. Saving makes that language's first version. Each email goes out in the recipient's language, or the default language when the template has no version in theirs.
+**Translate a template.** Pick another **Language**: the editor opens with a copy of the default language's version. With unsaved changes it asks first, and stays on the current language if you say no. Saving makes that language's first version. Each email goes out in the recipient's language, or the default language when the template has no version in theirs.
 
 **Versions.** The list under the preview shows each save in the language you're editing, with who saved it and their note. **Restore** saves a copy of an older version as the newest one, so nothing is lost.
 
@@ -53,7 +53,7 @@ The `style.*` values go into the MJML before it's compiled, so sizes and colours
 
 ### Suppressions and unsubscribing
 
-**Admin → Email → Suppressions** (permission `email.manage`, "See the sending log, manage the suppression list and bounces") lists the addresses the site doesn't email. They're kept as a SHA-256 hash of the lowercased address, not the address, so to find one, type the whole address: it's hashed before the lookup. **Add** puts an address on the list for all email or for marketing email; the delete button takes one off. Both are in the audit log, which names the hash.
+**Admin → Email → Suppressions** (permission `email.manage`, "See the sending log, manage the suppression list and bounces") lists the addresses the site doesn't email. They're kept as a SHA-256 hash of the lowercased address, not the address, so to find one, type the whole address and press **Find**: it's hashed before the lookup. **Show all** clears the search. **Add** puts an address on the list for all email or for marketing email; the delete button takes one off. Both are in the audit log, which names the hash.
 
 What an entry stops:
 
@@ -69,7 +69,7 @@ Marketing email always has an unsubscribe link. When the sender passes no `unsub
 
 ### Bounces
 
-**Admin → Email → Bounces** sets up how bounces arrive. Mail providers are chosen once for the whole installation (Admin → Settings → Email delivery), so these settings are too. A bounce or complaint is recorded on the site of the email it's about.
+**Admin → Email → Bounces** sets up how bounces arrive; each webhook address has a copy button, and Admin → Settings → Email delivery links here. Mail providers are chosen once for the whole installation (Admin → Settings → Email delivery), so these settings are too. A bounce or complaint is recorded on the site of the email it's about.
 
 **With a provider** (Resend, Postmark, Mailgun, SendGrid or Brevo), the page shows a webhook for the main provider and one for each backup provider: the address to add in that provider's settings, `/email/webhooks/<provider>`, and the secret that proves a report came from it. Set up every provider that may send, so bounces of email a backup sent are seen too. Two saved providers of the same kind (two Mailgun accounts, say) share one webhook and one secret.
 
@@ -100,7 +100,7 @@ What a report does:
 
 ### The sending log
 
-**Admin → Email → Sending log** lists every email sent through a template, newest first: when, the template, the account it went to (if it went to one), what sent it, and its status (**Queued**, **Sent**, **Failed**, **Suppressed**, **Bounced**, **Soft bounce**, **Marked as spam**), with the error for failures. Filter by source, status and dates. Above it, the last 7 days: emails sent, and the share that bounced or was marked as spam. Mail providers start to act at around 5% bounces or 0.3% complaints. The admin overview shows the same week for staff with `email.manage`.
+**Admin → Email → Sending log** lists every email sent through a template, newest first: when, the template, the account it went to (if it went to one), what sent it, and its status (**Queued**, **Sent**, **Failed**, **Suppressed**, **Bounced**, **Soft bounce**, **Marked as spam**), with the error for failures. Filter by source, status and dates, or by **Sent to**: type an address to see what was sent to it, matched by its hash like the suppression list. **Clear filters** shows everything again; each template name opens it. Above it, the last 7 days: emails sent, and the share that bounced or was marked as spam. Mail providers start to act at around 5% bounces or 0.3% complaints. The admin overview shows the same week for staff with `email.manage`.
 
 The log names templates and accounts, never addresses. Entries older than **Days to keep the sending log** (90 by default) are deleted by `email:prune`, at the time of the kernel's `cms:prune` (`SCHEDULE_PRUNE`), with the opens and clicks kept per person.
 

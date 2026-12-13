@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
@@ -136,10 +136,26 @@ type CampaignRoute =
     | 'newsletter.admin.pauses.store'
     | 'newsletter.admin.pauses.destroy';
 
-const post = (name: CampaignRoute, data: Record<string, string | null> = {}, onFinish?: () => void): void =>
-    router.post(route(name, { campaign: props.campaign.id }), data, { preserveScroll: true, onFinish });
-const remove = (name: CampaignRoute): void =>
-    router.delete(route(name, { campaign: props.campaign.id }), { preserveScroll: true });
+// The button whose request is on its way, for its spinner.
+const busy = ref<CampaignRoute | 'template' | null>(null);
+
+const visit = (
+    method: 'post' | 'delete',
+    name: CampaignRoute,
+    data: Record<string, string | null> = {},
+    onSuccess?: () => void,
+): void =>
+    router.visit(route(name, { campaign: props.campaign.id }), {
+        method,
+        data,
+        preserveScroll: true,
+        onStart: () => (busy.value = name),
+        onFinish: () => (busy.value = null),
+        onSuccess,
+    });
+const post = (name: CampaignRoute, data: Record<string, string | null> = {}, onSuccess?: () => void): void =>
+    visit('post', name, data, onSuccess);
+const remove = (name: CampaignRoute, onSuccess?: () => void): void => visit('delete', name, {}, onSuccess);
 
 const toast = useToast();
 
@@ -148,23 +164,64 @@ function test(): void {
 }
 
 // Keeps the campaign as a marketing template under Admin → Email (admin/campaign_templates.rs).
+const naming = ref(false);
+const templateName = ref('');
+
+function startNaming(): void {
+    templateName.value = props.campaign.subject;
+    naming.value = true;
+}
+
 function saveAsTemplate(): void {
-    const name = window.prompt(t('Name the template:'), props.campaign.subject)?.trim();
+    const name = templateName.value.trim();
     if (!name) return;
     router.post(
         route('newsletter.admin.campaign_templates.store', { campaign: props.campaign.id }),
         { name },
         {
             preserveScroll: true,
+            onStart: () => (busy.value = 'template'),
+            onFinish: () => (busy.value = null),
+            onSuccess: () => (naming.value = false),
             onError: (errors) => toast.add({ title: Object.values(errors)[0], color: 'error' }),
         },
     );
 }
 
+// The dialog stays open on a refused time, so the error shows next to the field.
+const sendError = ref('');
+
 function send(): void {
+    sendError.value = '';
     const at = when.value === 'later' && sendAt.value ? new Date(sendAt.value).toISOString() : null;
-    post('newsletter.admin.deliveries.store', { send_at: at }, () => (confirming.value = false));
+    router.post(
+        route('newsletter.admin.deliveries.store', { campaign: props.campaign.id }),
+        { send_at: at },
+        {
+            preserveScroll: true,
+            onStart: () => (busy.value = 'newsletter.admin.deliveries.store'),
+            onFinish: () => (busy.value = null),
+            onSuccess: () => (confirming.value = false),
+            onError: (errors) => (sendError.value = errors.send_at ?? Object.values(errors)[0] ?? ''),
+        },
+    );
 }
+
+const cancelling = ref(false);
+
+// While the batches go out the counts move: fetch them every few seconds until it stops.
+let polling: ReturnType<typeof setInterval> | undefined;
+watch(
+    status,
+    (now) => {
+        clearInterval(polling);
+        if (now === 'sending') {
+            polling = setInterval(() => router.reload({ only: ['campaign', 'counts'] }), 5000);
+        }
+    },
+    { immediate: true },
+);
+onBeforeUnmount(() => clearInterval(polling));
 </script>
 
 <template>
@@ -190,9 +247,16 @@ function send(): void {
                 icon="i-lucide-flask-conical"
                 color="neutral"
                 variant="outline"
+                :loading="busy === 'newsletter.admin.deliveries.test'"
                 @click="test"
             />
-            <UButton :label="t('Send')" icon="i-lucide-send" :disabled="!postalAddress" @click="confirming = true" />
+            <UButton
+                :label="t('Send')"
+                icon="i-lucide-send"
+                :disabled="!postalAddress || audience === 0"
+                :title="audience === 0 ? t('Nobody is in this audience yet.') : undefined"
+                @click="confirming = true"
+            />
             <ConfirmDelete
                 :url="route('newsletter.admin.campaigns.destroy', { campaign: campaign.id })"
                 :title="t('Delete this campaign?')"
@@ -204,7 +268,7 @@ function send(): void {
             icon="i-lucide-layout-template"
             color="neutral"
             variant="ghost"
-            @click="saveAsTemplate"
+            @click="startNaming"
         />
         <UButton
             v-if="status === 'scheduled'"
@@ -212,6 +276,7 @@ function send(): void {
             icon="i-lucide-calendar-x"
             color="neutral"
             variant="outline"
+            :loading="busy === 'newsletter.admin.deliveries.destroy'"
             @click="remove('newsletter.admin.deliveries.destroy')"
         />
         <UButton
@@ -220,12 +285,14 @@ function send(): void {
             icon="i-lucide-pause"
             color="neutral"
             variant="outline"
+            :loading="busy === 'newsletter.admin.pauses.store'"
             @click="post('newsletter.admin.pauses.store')"
         />
         <UButton
             v-if="status === 'paused'"
             :label="t('Resume')"
             icon="i-lucide-play"
+            :loading="busy === 'newsletter.admin.pauses.destroy'"
             @click="remove('newsletter.admin.pauses.destroy')"
         />
         <UButton
@@ -234,7 +301,7 @@ function send(): void {
             icon="i-lucide-octagon-x"
             color="error"
             variant="outline"
-            @click="remove('newsletter.admin.deliveries.destroy')"
+            @click="cancelling = true"
         />
     </PageActions>
 
@@ -286,7 +353,15 @@ function send(): void {
         </UAlert>
 
         <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
-            <UBadge color="neutral" variant="subtle">{{ statusLabel }}</UBadge>
+            <UBadge
+                :color="
+                    ({ scheduled: 'info', sending: 'primary', paused: 'warning', sent: 'success' } as const)[
+                        status as 'sent'
+                    ] ?? 'neutral'
+                "
+                variant="subtle"
+                >{{ statusLabel }}</UBadge
+            >
             <span>{{ audienceSummary }}</span>
             <span v-if="template">· {{ t('Template: :name', { name: template }) }}</span>
         </div>
@@ -372,7 +447,10 @@ function send(): void {
                         { label: t('At a set time'), value: 'later' },
                     ]"
                 />
-                <UInput v-if="when === 'later'" v-model="sendAt" type="datetime-local" class="w-64" />
+                <UFormField v-if="when === 'later'" :error="sendError || undefined">
+                    <UInput v-model="sendAt" type="datetime-local" class="w-64" />
+                </UFormField>
+                <UAlert v-else-if="sendError" color="error" variant="subtle" :title="sendError" />
             </div>
         </template>
         <template #footer>
@@ -382,7 +460,56 @@ function send(): void {
                     :label="when === 'later' ? t('Schedule') : t('Send')"
                     :icon="when === 'later' ? 'i-lucide-calendar-clock' : 'i-lucide-send'"
                     :disabled="when === 'later' && !sendAt"
+                    :loading="busy === 'newsletter.admin.deliveries.store'"
                     @click="send"
+                />
+            </div>
+        </template>
+    </UModal>
+
+    <UModal
+        v-model:open="cancelling"
+        :title="t('Stop sending this campaign?')"
+        :description="
+            t(':sent have it already. The other :left won\'t get it, and it can\'t be restarted.', {
+                sent: counts.sent,
+                left: Math.max(audience - counts.sent - counts.suppressed, 0),
+            })
+        "
+    >
+        <template #footer>
+            <div class="flex w-full justify-end gap-2">
+                <UButton :label="t('Keep sending')" color="neutral" variant="outline" @click="cancelling = false" />
+                <UButton
+                    :label="t('Stop sending')"
+                    color="error"
+                    :loading="busy === 'newsletter.admin.deliveries.destroy'"
+                    @click="remove('newsletter.admin.deliveries.destroy', () => (cancelling = false))"
+                />
+            </div>
+        </template>
+    </UModal>
+
+    <UModal v-model:open="naming" :title="t('Save as template')">
+        <template #body>
+            <form id="name-template" @submit.prevent="saveAsTemplate">
+                <UFormField
+                    :label="t('Template name')"
+                    :help="t('It appears under Admin → Email, ready for the next campaign.')"
+                >
+                    <UInput v-model="templateName" maxlength="255" class="w-full" autofocus />
+                </UFormField>
+            </form>
+        </template>
+        <template #footer>
+            <div class="flex w-full justify-end gap-2">
+                <UButton :label="t('Cancel')" color="neutral" variant="outline" @click="naming = false" />
+                <UButton
+                    type="submit"
+                    form="name-template"
+                    :label="t('Save')"
+                    :disabled="!templateName.trim()"
+                    :loading="busy === 'template'"
                 />
             </div>
         </template>

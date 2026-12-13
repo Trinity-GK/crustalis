@@ -8,7 +8,7 @@ The module needs the `email` module, which `npm run module:add newsletter` adds 
 
 ## In the admin
 
-**Subscribers.** **Admin → Newsletter** lists them with their **Status** (**Confirmed**, **Waiting for confirmation**, **Unsubscribed**), **Language**, **Tags** and **Consent** (when they agreed, and where: `/newsletter`, `block`, `import` or `account`). Filter by status (**Everyone** for all), by tag, and **Search by email**. The tag button on a row sets that subscriber's tags: type one and press Enter. A tag nobody has anymore is deleted. Deleting a subscriber erases them, their tags and their consent record.
+**Subscribers.** **Admin → Newsletter** lists them with their **Status** (**Confirmed**, **Waiting for confirmation**, **Unsubscribed**), **Language**, **Tags** and **Consent** (when they agreed, and where: `/newsletter`, `block`, `import` or `account`). Filter by status (**Everyone** for all), by tag, and **Search by email**; the number of people listed shows beside the filters. Someone who unsubscribed can only subscribe again by signing up themselves. The tag button on a row sets that subscriber's tags: type one and press Enter. A tag nobody has anymore is deleted. Deleting a subscriber erases them, their tags and their consent record.
 
 **Write and send a campaign**
 
@@ -22,7 +22,7 @@ The module needs the `email` module, which `npm run module:add newsletter` adds 
    - **Signed up on**: the sign-up page, a block on a page, or imported.
    - **Confirmed from** and **Confirmed until**.
 
-   **Save this audience** keeps the language and the filters under a name; saving under a name the site already has replaces that one. **Saved audience** at the top of the card fills them in again in any campaign, and **Delete** removes the chosen one. A saved audience is a starting point: changing the fields afterwards doesn't change it, and campaigns already sent keep the audience they had. Saving and deleting are in the audit log.
+   **Save this audience** keeps the language and the filters under a name you give it in a dialog; saving under a name the site already has replaces that one. **Saved audience** at the top of the card fills them in again in any campaign, and **Delete** removes the chosen one. A saved audience is a starting point: changing the fields afterwards doesn't change it, and campaigns already sent keep the audience they had. Saving and deleting are in the audit log.
 4. Under **Tracking**, choose **Opens and clicks** (no more than the site allows; see below), and whether to **Add UTM tags to links to the site**.
 5. Press **Save and preview**. The preview shows the email in its template, in each language the audience has (a tab per language), and the **Recipients** it would go to.
 6. Press **Send a test to me** and check your inbox. The test uses the language of the tab you're on and isn't tracked.
@@ -30,9 +30,9 @@ The module needs the `email` module, which `npm run module:add newsletter` adds 
 
 The **Send** button is off until the site has a postal address (Admin → Settings → Email): marketing email has to show one (CAN-SPAM). While a campaign can still be sent, its page also checks the sender's domain and warns when it has no DKIM or DMARC record, which Gmail and Yahoo require of bulk senders ([Email delivery → Sender domain](email-delivery.md#sender-domain)).
 
-**Keep a campaign as a template.** **Save as template** on a campaign's page asks for a name and saves the campaign as a marketing template under **Admin → Email**: an MJML campaign as written, a Markdown one with its text in its template. Campaigns written in MJML can start from it; Markdown campaigns can't use it, since its text is no longer a `{{ content }}` placeholder.
+**Keep a campaign as a template.** **Save as template** on a campaign's page asks for a name in a dialog and saves the campaign as a marketing template under **Admin → Email**: an MJML campaign as written, a Markdown one with its text in its template. Campaigns written in MJML can start from it; Markdown campaigns can't use it, since its text is no longer a `{{ content }}` placeholder.
 
-**While it sends.** A scheduled campaign shows when it goes out, and **Unschedule** makes it a draft again. A campaign that's sending has **Pause** and **Cancel sending**. A paused one has **Resume**, which carries on where it stopped and never emails anyone twice. **Cancel sending** stops it for good. Once sending has started, a campaign can't be edited or deleted.
+**While it sends.** A scheduled campaign shows when it goes out, and **Unschedule** makes it a draft again. A campaign that's sending has **Pause** and **Cancel sending**, and its counts update on their own every few seconds. A paused one has **Resume**, which carries on where it stopped and never emails anyone twice. **Cancel sending** asks first, saying how many have it already and how many won't get it, then stops it for good. A time in the past for **At a set time** is refused in the send dialog, which stays open to pick another. **Send** is off while the audience is empty. Once sending has started, a campaign can't be edited or deleted.
 
 **Counts.** A campaign's page shows:
 
@@ -40,7 +40,7 @@ The **Send** button is off until the site has a postal address (Admin → Settin
 - **Bounced** and **Marked as spam**, with their share of what was sent, and **Unsubscribed**;
 - **Opens**, **Clicks**, and **Clicks per link**, when the campaign is tracked.
 
-The campaigns list shows each one's **Status** (**Draft**, **Scheduled**, **Sending**, **Paused**, **Sent**, **Cancelled**) and **Sent / bounced / unsubscribed**. The counts come from the email module's sending log, and the campaign keeps them for after the log is pruned.
+The campaigns list shows each one's **Status** (**Draft**, **Scheduled**, **Sending**, **Paused**, **Sent**, **Cancelled**), **When** (the time a scheduled one goes out, else when it was sent or last changed) and **Sent / bounced / unsubscribed**. The counts come from the email module's sending log, and the campaign keeps them for after the log is pruned.
 
 **Safety stops.** Mail providers act against senders whose email bounces or is marked as spam too often. After its first 500 emails, a campaign pauses itself when more than 5 in 100 have bounced or more than 30 in 10,000 (0.3%, Gmail's and Yahoo's ceiling for bulk senders) were marked as spam. Its page says which. Check the list, then **Resume** to carry on anyway; it doesn't stop again for that campaign. The two limits are settings under Admin → Settings → Email.
 
@@ -56,7 +56,7 @@ Opens come from a 1×1 image in the email, at `/email/o/<token>`. Clicks go thro
 
 **UTM tags.** With **Add UTM tags to links to the site**, links to the site get `utm_source=newsletter`, `utm_medium=email` and `utm_campaign=<the subject>`, so the [analytics](analytics.md) module can tell campaign visits apart. Links to other sites, and links that already have UTM tags, are left alone. **Add UTM tags to links to the site in new campaigns** (Admin → Settings → Email) sets the default.
 
-**Import and export.** **Export CSV** downloads the site's subscribers with their consent record and tags. **Import CSV** reads a file with an `email` column and optional `locale`, `status` and `tags` columns. Both need `newsletter.export` on top of `newsletter.manage`.
+**Import and export.** **Export CSV** downloads the site's subscribers with their consent record and tags. **Import CSV** reads a file with an `email` column and optional `locale`, `status` and `tags` columns; hovering the button explains the format. Both need `newsletter.export` on top of `newsletter.manage`.
 
 These are in the audit log:
 

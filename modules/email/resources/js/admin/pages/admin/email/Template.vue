@@ -45,10 +45,22 @@ const kinds = computed(() => [
 ]);
 const languageItems = computed(() => props.languages.map((code) => ({ label: code, value: code })));
 
+// A saved template opens each language's own version, so the menu doesn't edit the form: changing
+// it leaves the page, asking first only when something was edited, and stays put on "no".
+const language = ref(props.version.locale);
+
 function switchLanguage(locale: unknown): void {
-    if (props.template && typeof locale === 'string') {
-        router.visit(route('email.admin.templates.edit', { template: props.template.id }) + `?locale=${locale}`);
+    if (typeof locale !== 'string') return;
+    if (!props.template) {
+        form.locale = locale;
+        return;
     }
+    if (!confirmDiscardingChanges()) {
+        language.value = form.locale;
+        return;
+    }
+    form.reset();
+    router.visit(route('email.admin.templates.edit', { template: props.template.id }) + `?locale=${locale}`);
 }
 
 const samples = ref<Record<string, string>>({});
@@ -92,12 +104,14 @@ function save(): void {
     form.submit({ preserveScroll: true, onSuccess: () => form.reset('note') });
 }
 
+const testing = ref(false);
+
 function sendTest(): void {
     if (!props.template) return;
     router.post(
         route('email.admin.test_sends.store', { template: props.template.id }),
         { locale: form.locale, values: samples.value },
-        { preserveScroll: true },
+        { preserveScroll: true, onStart: () => (testing.value = true), onFinish: () => (testing.value = false) },
     );
 }
 
@@ -129,6 +143,9 @@ useUnsavedChanges(form);
                 icon="i-lucide-flask-conical"
                 color="neutral"
                 variant="outline"
+                :disabled="form.isDirty"
+                :title="form.isDirty ? t('Save first: the test sends the saved version.') : undefined"
+                :loading="testing"
                 @click="sendTest"
             />
             <ConfirmDelete
@@ -169,7 +186,7 @@ useUnsavedChanges(form);
                 </UFormField>
                 <UFormField :label="t('Language')" name="locale" :error="form.errors.locale">
                     <USelect
-                        v-model="form.locale"
+                        v-model="language"
                         :items="languageItems"
                         class="w-full"
                         @update:model-value="switchLanguage"

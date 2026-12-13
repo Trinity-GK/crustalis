@@ -55,11 +55,23 @@ function filter(): void {
 }
 
 const upload = useForm<{ file: File | null }>({ file: null });
+const fileInput = ref<HTMLInputElement | null>(null);
 
 function importFile(event: Event): void {
-    upload.file = (event.target as HTMLInputElement).files?.[0] ?? null;
-    upload.post(route('newsletter.admin.transfers.import'), { preserveScroll: true, onFinish: () => upload.reset() });
+    const input = event.target as HTMLInputElement;
+    upload.file = input.files?.[0] ?? null;
+    upload.post(route('newsletter.admin.transfers.import'), {
+        preserveScroll: true,
+        onFinish: () => {
+            upload.reset();
+            input.value = '';
+        },
+    });
 }
+
+const filtered = computed(() => Boolean(props.filters.search || props.filters.status || props.filters.tag));
+const statusColor = (value: string) =>
+    ({ confirmed: 'success', pending: 'warning' } as const)[value as 'confirmed'] ?? 'neutral';
 
 // Tags are set per subscriber; a tag nobody has anymore is deleted.
 const editing = ref<number | null>(null);
@@ -112,19 +124,26 @@ const statusLabel = (value: string): string =>
                 :href="route('newsletter.admin.transfers.export')"
                 external
             />
-            <label>
-                <span class="sr-only">{{ t('Import CSV') }}</span>
-                <input type="file" accept=".csv,text/csv" class="hidden" @change="importFile" />
+            <input ref="fileInput" type="file" accept=".csv,text/csv" class="hidden" @change="importFile" />
+            <UPopover mode="hover" :content="{ side: 'bottom', align: 'end' }">
                 <UButton
-                    as="span"
                     :label="t('Import CSV')"
                     icon="i-lucide-upload"
                     color="neutral"
                     variant="outline"
                     :loading="upload.processing"
-                    class="cursor-pointer"
+                    @click="fileInput?.click()"
                 />
-            </label>
+                <template #content>
+                    <p class="max-w-xs p-3 text-sm">
+                        {{
+                            t(
+                                'The first row names the columns: email is required; locale, status (confirmed only where you have their consent) and tags (separated by |) are optional. An export has the same layout.',
+                            )
+                        }}
+                    </p>
+                </template>
+            </UPopover>
         </template>
     </PageActions>
 
@@ -140,11 +159,33 @@ const statusLabel = (value: string): string =>
         />
         <USelect v-model="status" :items="statuses" class="w-64" @update:model-value="filter" />
         <USelect v-if="tags.length" v-model="tag" :items="tagFilters" class="w-48" @update:model-value="filter" />
+        <span class="ms-auto text-sm text-muted tabular-nums">
+            {{ t(':count subscribers', { count: subscribers.total }) }}
+        </span>
     </div>
 
     <UTable :data="subscribers.data" :columns="columns" class="rounded-lg border border-default">
-        <template #empty>{{ t('No subscribers yet.') }}</template>
-        <template #status-cell="{ row }">{{ statusLabel(row.original.status) }}</template>
+        <template #empty>
+            <p class="py-6 text-center text-sm text-muted">
+                {{
+                    filtered
+                        ? t('Nobody matches these filters.')
+                        : t('No subscribers yet. People sign up on /newsletter or with a sign-up block on a page.')
+                }}
+            </p>
+        </template>
+        <template #status-cell="{ row }">
+            <UBadge
+                :label="statusLabel(row.original.status)"
+                :color="statusColor(row.original.status)"
+                variant="subtle"
+                :title="
+                    row.original.status === 'unsubscribed'
+                        ? t('Only they can subscribe again, by signing up themselves.')
+                        : undefined
+                "
+            />
+        </template>
         <template #tags-cell="{ row }">
             <div class="flex flex-wrap items-center gap-1">
                 <UBadge v-for="name in tagsOf[row.original.id] ?? []" :key="name" color="neutral" variant="subtle">
