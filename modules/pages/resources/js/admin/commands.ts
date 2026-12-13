@@ -14,7 +14,7 @@ const commands: ModuleCommands = ({ t, props, go }) => {
             id: 'pages',
             label: t('Pages'),
             find: async (term) => {
-                if (!props.auth.can.managePages) return [];
+                if (!props.auth.permissions.includes('pages.view')) return [];
                 search.search = term;
                 const hits = await search.submit();
                 return hits.map((hit) => ({

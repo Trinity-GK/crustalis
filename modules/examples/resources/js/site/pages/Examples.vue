@@ -36,7 +36,11 @@ usePublicRealtime<{ text: string }>('announcements', 'ExampleAnnouncement', ({ t
 const live = realtimeEnabled();
 
 // A global (Admin → Globals), shared with every site page; the demo seeder fills in `company`.
-const company = computed(() => page.props.globals.company as Record<string, string | undefined> | undefined);
+const globals = computed(
+    () =>
+        (page.props.modules.pages as { globals?: Record<string, Record<string, unknown>> } | undefined)?.globals ?? {},
+);
+const company = computed(() => globals.value.company as Record<string, string | undefined> | undefined);
 </script>
 
 <template>
@@ -134,7 +138,8 @@ const company = computed(() => page.props.globals.company as Record<string, stri
                 <CardHeader>
                     <CardTitle>Globals</CardTitle>
                     <CardDescription>
-                        Details the whole site shares, read from <code>page.props.globals</code> in any template.
+                        Details the whole site shares, read from <code>page.props.modules.pages.globals</code> in any
+                        template.
                     </CardDescription>
                 </CardHeader>
                 <CardContent class="text-sm">
@@ -152,7 +157,8 @@ const company = computed(() => page.props.globals.company as Record<string, stri
                     </dl>
                     <p class="mt-2 text-muted-foreground">
                         <template v-if="company"
-                            >This is <code>globals.company</code>; edit it under Admin → Globals.</template
+                            >This is <code>modules.pages.globals.company</code>; edit it under Admin →
+                            Globals.</template
                         >
                         <template v-else>
                             Define a global named <code>company</code> with a <code>phone</code> and a long text

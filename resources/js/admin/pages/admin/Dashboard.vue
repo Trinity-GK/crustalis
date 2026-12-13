@@ -22,6 +22,7 @@ const props = defineProps<{
 
 const { t, locale } = useI18n();
 const can = computed(() => usePage().props.auth.can);
+const mayViewPages = computed(() => usePage().props.auth.permissions.includes('pages.view'));
 
 // Each tile opens its list, for those who may see it.
 const tiles = computed(() => [
@@ -35,13 +36,13 @@ const tiles = computed(() => [
         label: t('Pages'),
         value: props.stats.pages,
         icon: 'i-lucide-file-text',
-        to: can.value.managePages ? '/admin/pages' : undefined,
+        to: mayViewPages.value ? '/admin/pages' : undefined,
     },
     {
         label: t('Published'),
         value: props.stats.published,
         icon: 'i-lucide-globe',
-        to: can.value.managePages ? '/admin/pages?status=published' : undefined,
+        to: mayViewPages.value ? '/admin/pages?status=published' : undefined,
     },
     {
         label: t('Images'),

@@ -97,7 +97,7 @@ validators as an item's fields.
 
 Every site page gets them as the shared `globals` prop, `{key: {field: value}}`, each value shown as
 an item's field is: Markdown as sanitized HTML, a choice by its label, files and items looked up, a
-group as a list of `{field: value}` entries. A template reads `page.props.globals.company?.phone`.
+group as a list of `{field: value}` entries. A template reads `page.props.modules.pages.globals.company?.phone` (the pages module shares them).
 
 Text, long-text and Markdown fields have a copy per language; a field left empty shows the
 original's. Visitors get the language the site speaks to them in (their choice, account or

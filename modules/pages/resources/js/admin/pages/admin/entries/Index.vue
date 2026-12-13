@@ -62,7 +62,7 @@ const columns = computed<TableColumn<CmsPage>[]>(() => [
     <PageMeta :title="t(contentType.plural)" />
     <PageActions>
         <UButton
-            v-if="$page.props.auth.can.managePages"
+            v-if="$page.props.auth.permissions.includes('pages.view')"
             :label="t('Trash')"
             icon="i-lucide-trash"
             color="neutral"

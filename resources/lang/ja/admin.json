@@ -584,7 +584,7 @@
     "New global": "新しいグローバル",
     "Company details": "会社情報",
     "A global's key can't change.": "グローバルのキーは変更できません。",
-    "Templates read it as globals.key.field.": "テンプレートでは globals.キー.フィールド として読み込みます。",
+    "Templates read it as modules.pages.globals.key.field.": "テンプレートでは modules.pages.globals.キー.フィールド として読み込みます。",
     "Changing a field keeps the values already filled in, but values that no longer fit aren't shown.": "フィールドを変更しても入力済みの値は残りますが、合わなくなった値は表示されません。",
     "Save global": "グローバルを保存",
     "One set of fields for the whole site, such as the company details or the footer text, filled in under Globals and shown by the site's templates.": "会社情報やフッターの文章など、サイト全体で1組だけ持つフィールドです。「グローバル」で入力し、サイトのテンプレートが表示します。",

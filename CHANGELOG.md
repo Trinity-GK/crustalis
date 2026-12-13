@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- The page-related shared props move from the kernel to the pages module (step 5b of [the 2.0 plan](docs/plans/everything-a-module.md)): the site's globals are `modules.pages.globals`, and the admin sidebar's content types `modules.pages.content_types`. The new `Module::props_for(bundle, user)` hook adds shared props for the signed-in person.
+  - **Upgrade notes:** in templates, read globals as `page.props.modules.pages.globals.company?.phone` instead of `page.props.globals.company?.phone`. `auth.content_types` is now `modules.pages.content_types`. `auth.can.managePages`, `managePosts`, `manageContentModel` and `editGlobals` are gone: check `auth.permissions.includes('pages.view')` (or `posts.view`, `content_model.manage`, `globals.edit`) instead. The site's account menu links to the admin whenever `links.admin` is set, that is for everyone who may open it.
+
 - The AI assistant's content tools (`content_*`, `changes_*`, `trash_*`, `tags_list`, `content_types_*` and `globals_*`) move from the kernel into the pages module (step 5b of [the 2.0 plan](docs/plans/everything-a-module.md)). Their names, arguments and permissions are unchanged; without the pages module, an assistant gets the kernel's site, media, people, settings and system tools only.
   - **Upgrade notes:** `cms_kernel::tools::{content, editorial, content_model, globals}` were private and are gone from the kernel; `Tool` is now `Clone`.
 

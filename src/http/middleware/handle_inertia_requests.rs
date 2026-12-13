@@ -55,7 +55,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             false => Bundle::Site,
         };
         let messages = i18n::messages(&locale, bundle);
-        let modules = crate::modules::props(bundle, &locale).await?;
+        let modules = crate::modules::props(bundle, &locale, user.as_ref()).await?;
 
         // People who work on several sites get the switcher (docs/multi-site.md).
         let sites = match (bundle, &user) {
@@ -63,14 +63,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             _ => None,
         };
 
-        // Templates read the site's globals (Admin → Globals) as `globals.{key}.{field}`.
-        let globals = match bundle {
-            Bundle::Site => crate::support::globals::shown(&locale).await?,
-            Bundle::Admin => Default::default(),
-        };
-
         let shared = SharedProps {
-            globals,
             locales: crate::support::i18n::locales().supported(),
             locale,
             messages,
@@ -107,23 +100,15 @@ impl inertia::Middleware for HandleInertiaRequests {
             auth: SharedAuth {
                 can: Can {
                     access_admin: has(Permission::AdminAccess),
-                    manage_pages: has(Permission::PagesView),
-                    manage_posts: has(Permission::PostsView),
                     manage_media: has(Permission::MediaManage),
                     manage_users: has(Permission::UsersManage),
                     manage_roles: has(Permission::RolesManage),
                     manage_settings: has(Permission::SettingsManage),
                     manage_mail_delivery,
-                    manage_content_model: has(Permission::ContentModelManage),
-                    edit_globals: has(Permission::GlobalsEdit),
                     view_audit: has(Permission::AuditView),
                     manage_system,
                     manage_sites: user.as_ref().is_some_and(User::is_admin),
                 },
-                content_types: crate::support::content_types::added()
-                    .into_iter()
-                    .filter(|kind| has(kind.permission(crate::support::content_types::Action::View)))
-                    .collect(),
                 role_name: match &user {
                     Some(user) => crate::models::role::name_of(user.role.clone()).await?,
                     None => None,
@@ -216,10 +201,6 @@ pub struct SharedProps {
     /// Props from installed modules, each under its name (src/modules/mod.rs).
     #[ts(type = "Record<string, unknown>")]
     modules: Map<String, serde_json::Value>,
-    /// The site's globals, `{key: {field: value}}` with values as an item's fields are shown
-    /// (`support::globals::shown`); empty on admin pages.
-    #[ts(type = "Record<string, Record<string, unknown>>")]
-    globals: std::collections::BTreeMap<String, Map<String, serde_json::Value>>,
     /// The sites the admin may switch between; `null` with only one (admin pages only).
     sites: Option<SiteSwitcher>,
     links: SharedLinks,
@@ -278,8 +259,6 @@ pub struct SharedAuth {
     role_name: Option<String>,
     permissions: Vec<&'static str>,
     can: Can,
-    /// The modules' content types this user may view, for the admin sidebar.
-    content_types: Vec<&'static crate::support::content_types::ContentType>,
 }
 
 /// What the signed-in user may do, for showing and hiding parts of the interface. The server
@@ -289,16 +268,12 @@ pub struct SharedAuth {
 #[ts(export)]
 pub struct Can {
     access_admin: bool,
-    manage_pages: bool,
-    manage_posts: bool,
     manage_media: bool,
     manage_users: bool,
     manage_roles: bool,
     manage_settings: bool,
     /// The email provider is the installation's: it needs `settings.manage` on every site.
     manage_mail_delivery: bool,
-    manage_content_model: bool,
-    edit_globals: bool,
     view_audit: bool,
     /// Needs `system.manage` on every site.
     manage_system: bool,

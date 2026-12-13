@@ -16,7 +16,8 @@ const page = usePage();
 const twoFactorOn = computed(() => Boolean(page.props.auth.user?.two_factor_confirmed_at));
 // Staff viewing the site as this customer can't open account settings, so they aren't offered.
 const impersonating = computed(() => Boolean(page.props.impersonatedBy));
-const adminUrl = computed(() => (page.props.auth.can.managePages ? page.props.links.admin : ''));
+// Empty unless they may open the admin.
+const adminUrl = computed(() => page.props.links.admin);
 
 const shortcuts = computed(() => [
     {

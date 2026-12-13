@@ -28,7 +28,8 @@ const initials = computed(() =>
         .join('')
         .toUpperCase(),
 );
-const adminUrl = computed(() => (page.props.auth.can.managePages ? page.props.links.admin : ''));
+// Empty unless they may open the admin.
+const adminUrl = computed(() => page.props.links.admin);
 </script>
 
 <template>

@@ -4,11 +4,11 @@
  * What the signed-in user may do, for showing and hiding parts of the interface. The server
  * checks every action again.
  */
-export type Can = { accessAdmin: boolean, managePages: boolean, managePosts: boolean, manageMedia: boolean, manageUsers: boolean, manageRoles: boolean, manageSettings: boolean, 
+export type Can = { accessAdmin: boolean, manageMedia: boolean, manageUsers: boolean, manageRoles: boolean, manageSettings: boolean, 
 /**
  * The email provider is the installation's: it needs `settings.manage` on every site.
  */
-manageMailDelivery: boolean, manageContentModel: boolean, editGlobals: boolean, viewAudit: boolean, 
+manageMailDelivery: boolean, viewAudit: boolean, 
 /**
  * Needs `system.manage` on every site.
  */

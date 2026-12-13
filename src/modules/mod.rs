@@ -130,6 +130,13 @@ pub trait Module: Sync {
         Box::pin(async { Ok(None) })
     }
 
+    /// Shared props for the signed-in `user`, such as what they may open: merged into
+    /// `modules.<name>` like [`shared_props`](Self::shared_props), and only asked while someone is
+    /// signed in and the module is on.
+    fn props_for<'a>(&'a self, _bundle: Bundle, _user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// Middleware for every web request, run right after the site is resolved, so it wraps the
     /// account check, imported redirects, the locale, Inertia and the handler (src/app.rs).
     /// Installed modules add theirs whether they're on or not, so each middleware checks for itself.
@@ -733,20 +740,25 @@ pub fn channels(channels: &mut Channels, modules: &[&'static dyn Module]) {
 }
 
 /// The `modules` shared prop: each module's props under its name.
-pub async fn props(bundle: Bundle, locale: &str) -> laravel::Result<Map<String, Value>> {
+pub async fn props(bundle: Bundle, locale: &str, user: Option<&User>) -> laravel::Result<Map<String, Value>> {
     let mut props: Map<String, Value> = installed()
         .iter()
         .filter_map(|module| Some((module.name().to_owned(), module.props(bundle)?)))
         .collect();
+    let mut merge = |name: &str, value: Value| match (props.get_mut(name), value) {
+        (Some(Value::Object(existing)), Value::Object(more)) => existing.extend(more),
+        (_, value) => {
+            props.insert(name.to_owned(), value);
+        }
+    };
     for module in enabled(&laravel::config()) {
-        let Some(value) = module.shared_props(bundle, locale).await? else {
-            continue;
-        };
-        match (props.get_mut(module.name()), value) {
-            (Some(Value::Object(existing)), Value::Object(more)) => existing.extend(more),
-            (_, value) => {
-                props.insert(module.name().to_owned(), value);
-            }
+        if let Some(value) = module.shared_props(bundle, locale).await? {
+            merge(module.name(), value);
+        }
+        if let Some(user) = user
+            && let Some(value) = module.props_for(bundle, user).await?
+        {
+            merge(module.name(), value);
         }
     }
     Ok(props)
