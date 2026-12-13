@@ -31,6 +31,6 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `checks`, `routes`, `props`.
 
 Translations: `ja`.
