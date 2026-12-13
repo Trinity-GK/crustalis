@@ -4,7 +4,7 @@ Several checks tell you whether an installation can do its job: `doctor` on the 
 
 ## In the admin
 
-- **Admin → System** (`system.manage`) shows the version, failed jobs, each named for what it was ("Send newsletter") with its error (**Retry**, or **Discard**, which asks first because the work then never happens), backups, and **Module checks**: "Problems installed modules found in their configuration.", each marked **Error**, **Warning** or **Note**.
+- **Admin → System** (`system.manage`) shows the version and whether a newer release is out (**Updates**, with **Check now**), failed jobs, each named for what it was ("Send newsletter") with its error (**Retry**, or **Discard**, which asks first because the work then never happens), backups, and **Module checks**: "Problems installed modules found in their configuration.", each marked **Error**, **Warning** or **Note**.
 - **Admin → Modules** lists every installed module with its **Checks**, whether it's **On** or **Off**, and what switches it.
 
 ## Settings

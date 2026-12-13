@@ -50,6 +50,7 @@ comments, keep emailing as before.
 | `pages.went_live` | The page's author | admin | the kernel, when a scheduled page goes live |
 | `account.password_changed` | The account's owner | email (always) | the kernel |
 | `account.two_factor_disabled` | The account's owner | email (always) | the kernel, when they or an administrator turn it off |
+| `system.update_available` | Staff with `system.manage` | admin and email | the kernel's daily update check, once per newer release ([Versions and upgrading](upgrading.md#knowing-when-theres-a-release)) |
 | `comments.on_mine` | The post's author | admin | `comments`, when a comment shows on their post (straight away, or once a moderator approves it) |
 | `comments.new` | Staff who moderate comments | admin and email (the comments module's own email) | `comments` |
 | `contact.message` | Staff who read the inbox | admin | `contact` and `forms` (the site's contact address is still emailed) |

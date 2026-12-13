@@ -487,7 +487,11 @@
         "Added a backup email provider": "予備のメールプロバイダーを追加しました",
         "Changed a backup email provider": "予備のメールプロバイダーを変更しました",
         "Removed a backup email provider": "予備のメールプロバイダーを削除しました",
-        "Your choices are saved.": "設定を保存しました。"
+        "Your choices are saved.": "設定を保存しました。",
+        "Crustalis :version is out. This site runs :current.": "Crustalis :version が公開されました。このサイトは :current です。",
+        "Couldn't check for updates. Admin → System says why.": "アップデートを確認できませんでした。理由は 管理画面 → システム にあります。",
+        "A newer release is out.": "新しいリリースが公開されています。",
+        "This site runs the newest release.": "このサイトは最新のリリースです。"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

@@ -12,6 +12,18 @@ Before `1.0.0`, a minor release could also contain breaking changes. From `1.0.0
 
 Each release is a git tag (`v1.0.0`) with its CHANGELOG section as the release notes. Between releases, changes collect under **Unreleased**.
 
+## Knowing when there's a release
+
+Once a day the scheduler runs `cms:check-updates`, which asks the CMS's release list (`UPDATE_CHECK_URL`, its GitHub releases) for the newest release. When it's newer than yours:
+
+- **Admin → System** shows it under **Updates**: its name, when it came out, a **What's new** link to its release notes, and how to bring it in. A new major version is marked, since its upgrade notes may need changes first.
+- **Admin → Overview** shows a notice to staff who can manage the system on every site, linking to Admin → System.
+- Staff with `system.manage` get one notice per release in the admin's bell and by email, as their notification choices say ([Notifications](notifications.md)).
+
+**Check now** on Admin → System asks at once. A check that fails (no network, the release list down) says why there and changes nothing else. The request carries nothing about your site except the CMS version in its user agent. `SCHEDULE_UPDATE_CHECK=off` stops the daily check; the screen then shows whatever **Check now** last found.
+
+The answer is kept in the cache store for 30 days, so with several servers use a shared one (`CACHE_STORE=redis` or `database`), as for rate limits.
+
 ## Upgrading
 
 1. **Read** the CHANGELOG from your version up to the new one, above all the **Upgrade notes**.

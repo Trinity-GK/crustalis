@@ -444,6 +444,9 @@ fn admin(route: &mut Router) {
                     route.get("/system", admin::system::show).middleware(require_password);
                     route.get("/modules", admin::modules::index);
                     route.post("/system/jobs/{job}/retry", admin::system::retry);
+                    route
+                        .post("/system/update-checks", admin::update_checks::store)
+                        .middleware(Throttle::per_minute(5).bucket("update-checks"));
                     route.delete("/system/jobs/{job}", admin::system::forget);
                     route
                         .post("/system/backups", admin::system::backup)

@@ -34,5 +34,6 @@ pub mod sites;
 pub mod system;
 pub mod trashed_pages;
 pub mod two_factor_resets;
+pub mod update_checks;
 pub mod user_site_roles;
 pub mod users;

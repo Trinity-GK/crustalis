@@ -30,6 +30,10 @@ pub struct ScheduleConfig {
 
     #[env("SCHEDULE_HEARTBEAT", default = "*/5 * * * *")]
     pub heartbeat: String,
+
+    /// Asks for the newest CMS release (`cms:check-updates`); `off` stops it.
+    #[env("SCHEDULE_UPDATE_CHECK", default = "40 4 * * *")]
+    pub update_check: String,
 }
 
 impl ScheduleConfig {

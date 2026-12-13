@@ -1,6 +1,6 @@
 # Updating the CMS
 
-Each site is its own repository, cloned from the CMS. `npm run cms:update` brings a newer CMS release into it: it fetches the CMS, shows what changed since your version, and after you agree merges the release, installs packages, keeps each module's requirements installed and runs the migrations.
+Each site is its own repository, cloned from the CMS. Admin → System tells the site's staff when a newer release is out ([Versions and upgrading](../upgrading.md#knowing-when-theres-a-release)). `npm run cms:update` brings it into the repository: it fetches the CMS, shows what changed since your version, and after you agree merges the release, installs packages, keeps each module's requirements installed and runs the migrations.
 
 ## Settings
 

@@ -1,7 +1,7 @@
 use app::models::{AuditLog, Media, Page, PageRevision, PageStatus, Role, User};
 use app::support::image_sizes::PrepareImageSizes;
 use app::testing::sudo;
-use laravel::http::client::Attachment;
+use laravel::http::client::{self, Attachment};
 use laravel::model::create;
 use laravel::queue;
 use laravel::testing::prelude::*;
@@ -920,6 +920,79 @@ async fn role_4_the_roles_list_names_permissions_and_the_sidebar_names_the_role(
                 .any(|p| p["key"] == "pages.edit" && p["label"].as_str().is_some_and(|l| !l.is_empty()))
         })
         .equals("auth.role_name", "Admin");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sys_3_a_newer_release_shows_on_system_and_the_overview(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "api.github.com/*",
+        json!({
+            "tag_name": "v99.1.0",
+            "name": "99.1.0: Later",
+            "html_url": "https://github.com/Trinity-GK/crustalis/releases/tag/v99.1.0",
+            "published_at": "2027-01-01T00:00:00Z",
+        }),
+    );
+    let admin = admin().await?;
+    let editor = User::factory().editor().with_two_factor().create().await?;
+
+    app.get("/admin")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("update", serde_json::Value::Null);
+
+    app.post("/admin/system/update-checks")
+        .acting_as(&editor)
+        .await
+        .assert_forbidden();
+    app.post("/admin/system/update-checks")
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+
+    app.get("/admin/system")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await
+        .assert_inertia()
+        .equals("update.available", true)
+        .equals("update.major", true)
+        .equals("update.latest.version", "99.1.0")
+        .equals("update.latest.name", "99.1.0: Later");
+    app.get("/admin")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("update.latest.version", "99.1.0");
+    app.get("/admin")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals("update", serde_json::Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sys_4_a_failed_update_check_says_why(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with("api.github.com/*", client::failed_connection());
+    let admin = admin().await?;
+
+    app.post("/admin/system/update-checks")
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+
+    app.get("/admin/system")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await
+        .assert_inertia()
+        .equals("update.available", false)
+        .equals("update.error", "The release list didn't answer.");
 
     Ok(())
 }

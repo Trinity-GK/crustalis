@@ -575,3 +575,29 @@ async fn notifications_tools_read_and_mark_your_own(_app: Application) -> larave
 
     Ok(())
 }
+
+/// A newer CMS release reaches staff who look after the system once, however often it's checked.
+#[laravel::test]
+async fn notifications_20_a_new_release_is_announced_once(_app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let _http = client::fake().with(
+        "api.github.com/*",
+        serde_json::json!({ "tag_name": "v99.0.0", "name": "99.0.0", "html_url": "https://example.com/r" }),
+    );
+    let keeper = staff_with(&["admin.access", "system.manage"]).await?;
+    let editor = staff_with(&["admin.access", "pages.view"]).await?;
+
+    app::support::updates::check().await?;
+    app::support::updates::check().await?;
+
+    let told = notifications_of(&keeper).await?;
+    assert_eq!(told.len(), 1);
+    assert_eq!(
+        told[0].view("en").text,
+        format!("Crustalis 99.0.0 is out. This site runs {}.", app::support::updates::current())
+    );
+    assert_eq!(told[0].url.as_deref(), Some("/admin/system"));
+    assert!(notifications_of(&editor).await?.is_empty());
+
+    Ok(())
+}

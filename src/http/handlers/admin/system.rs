@@ -103,6 +103,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
             "backups" => backups::list().await?,
             "offsite" => offsite().await,
             "version" => env!("CARGO_PKG_VERSION"),
+            "update" => crate::support::updates::status().await?,
             "checks" => deployment_checks::module_checks(&laravel::config()),
         },
     ))

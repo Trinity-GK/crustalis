@@ -116,6 +116,10 @@ pub const KINDS: &[Kind] = &[
     Kind::new(WENT_LIVE, "A scheduled page of mine went live").defaults(&[Channel::InApp]),
     Kind::new(PASSWORD_CHANGED, "My password was changed").required(&[Channel::Mail]),
     Kind::new(TWO_FACTOR_DISABLED, "Two-factor sign-in was turned off for my account").required(&[Channel::Mail]),
+    Kind::new(
+        crate::support::updates::UPDATE_AVAILABLE,
+        "A new Crustalis release is out",
+    ),
 ];
 
 /// Every kind: the kernel's, then each installed module's.

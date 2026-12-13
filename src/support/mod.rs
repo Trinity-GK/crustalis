@@ -45,3 +45,4 @@ pub mod translating;
 pub mod turnstile;
 pub mod two_factor;
 pub mod ui_kit;
+pub mod updates;

@@ -25,6 +25,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `HEALTH_ALLOWED_IPS` | | IPs/CIDRs allowed to read `/health` without the token; with neither set, `/health` is 404. `/up` is always public. See [Operations](operations.md#uptime-and-health) |
 | `HEALTH_MAX_FAILED_JOBS` | `10` | Failed jobs above this mark the queue `degraded` on `/health` |
 | `HEARTBEAT_URL` | | Pinged by the scheduler every 5 minutes (`SCHEDULE_HEARTBEAT`), so a monitor notices when it stops |
+| `UPDATE_CHECK_URL` | the CMS's GitHub releases | Where the daily update check (`SCHEDULE_UPDATE_CHECK`) asks for the newest release: a GitHub "latest release" API address. The request carries only the CMS version |
 | `SENTRY_DSN` | | Report server errors (and, sampled, browser errors) to Sentry or a compatible service, scrubbed. See [Operations](operations.md#error-reporting) |
 | `SENTRY_SAMPLE_RATE` / `SENTRY_FRONTEND_SAMPLE_RATE` | `1.0` / `0.1` | Share of server / browser errors sent; `SENTRY_FRONTEND_SAMPLE_RATE=0` keeps browsers from reporting (and the CSP unchanged) |
 | `SENTRY_ENVIRONMENT` | `APP_ENV` | The environment errors are filed under |
@@ -160,6 +161,7 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` | Forget failed jobs older than 30 days |
 | `SCHEDULE_PUBLISH` | `* * * * *` | Refresh the site's caches when a scheduled page goes live |
 | `SCHEDULE_HEARTBEAT` | `*/5 * * * *` | Ping `HEARTBEAT_URL` (only when it's set) |
+| `SCHEDULE_UPDATE_CHECK` | `40 4 * * *` | Ask `UPDATE_CHECK_URL` for the newest CMS release ([Versions and upgrading](upgrading.md#knowing-when-theres-a-release)) |
 
 Cron expressions in UTC, or `off`. Modules add their own: `SCHEDULE_ANALYTICS` and `SCHEDULE_LINKS`, under [Modules](#modules).
 
