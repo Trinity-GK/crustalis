@@ -16,6 +16,7 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.7](#17-webassembly-plugins) | WebAssembly plugins | Released (`v1.7.0`) |
 | [1.8](#18-email) | Email | Released (`v1.8.0`) |
 | [1.9](#19-the-visual-editor) | The visual editor | Released (`v1.9.0`) |
+| [1.10](#110-update-notices-and-admin-flows) | Update notices and admin flows | Released (`v1.10.0`) |
 | [2.0](#20-everything-is-a-module) | Everything is a module | In progress |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with
@@ -177,6 +178,16 @@ Editing pages without writing Markdown, over the same Markdown.
   in Markdown ([markdown and blocks](features/markdown-and-blocks.md)).
 - **Later:** a slash menu and drag handles for blocks, and tables (the side-by-side live preview
   is in the ideas below).
+
+## 1.10: update notices and admin flows
+
+Released in `v1.10.0` ([CHANGELOG](../CHANGELOG.md)):
+
+- **Update notices:** a daily check for a newer CMS release, shown on Admin → System and the
+  overview, with a notice to staff who manage the system ([Versions and upgrading](upgrading.md#knowing-when-theres-a-release)).
+- **Admin flows**, from a review of every admin screen: no lost work on password confirmation,
+  new items open in their editor, and clearer content, people, settings and email screens.
+- **Passkeys become a module**, the first step of [2.0](plans/everything-a-module.md).
 
 ## Ideas, by value
 

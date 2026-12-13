@@ -2,7 +2,7 @@
     "name": "passkeys",
     "description": "Signing in with a passkey (WebAuthn) on the site's and the admin's login pages, managed under account settings. A passkey counts as the second factor for staff.",
     "version": "1.0.0",
-    "cms": ">=1.9.0, <2.0.0",
+    "cms": ">=1.10.0, <2.0.0",
     "guide": {
         "title": "Passkeys",
         "path": "features/passkeys.md"

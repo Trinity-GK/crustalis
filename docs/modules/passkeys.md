@@ -7,7 +7,7 @@ Signing in with a passkey (WebAuthn) on the site's and the admin's login pages, 
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.9.0, <2.0.0` |
+| CMS | `>=1.10.0, <2.0.0` |
 | Guide | [Passkeys](../features/passkeys.md) |
 | In the presets | `blog`, `site` |
 
