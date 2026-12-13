@@ -16,7 +16,7 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.7](#17-webassembly-plugins) | WebAssembly plugins | Released (`v1.7.0`) |
 | [1.8](#18-email) | Email | Released (`v1.8.0`) |
 | [1.9](#19-the-visual-editor) | The visual editor | Released (`v1.9.0`) |
-| [2.0](#20-everything-is-a-module) | Everything is a module | Later |
+| [2.0](#20-everything-is-a-module) | Everything is a module | In progress |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with
 Japanese translations for every new string.
@@ -203,6 +203,10 @@ headless or API-only site installs only what it needs.
 
 Because every module builds on those, this changes the module API. 2.0 collects the breaking changes
 that wait for it, with an upgrade guide and data migrations, so a 1.x site upgrades in place.
+
+The steps, in order, are in [the 2.0 plan](plans/everything-a-module.md): first the provisional
+features (passkeys, the sitemap and structured data, the core's content checks) in 1.x releases, then
+the split of the `Module` trait, pages, media, account flows and the admin shell.
 
 ## Not planned
 
