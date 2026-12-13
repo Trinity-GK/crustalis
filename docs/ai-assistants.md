@@ -72,28 +72,36 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 
 | Module | Why |
 | --- | --- |
+| `accessibility` | Staff read its findings under Admin → Accessibility, and every page an assistant saves is checked again. |
 | `ai` | Its suggestions go to staff in the editor; an assistant connected over MCP writes its own text. Its provider key is a secret setting an assistant never sees. |
 | `api` | Its personal access tokens are credentials; an assistant never makes or sees them. |
+| `bookings` | Bookings hold people's names, contact details and times, so they stay in the admin. |
+| `co_editing` | It shares typing between people's browsers; an assistant saves through the content tools. |
 | `content_checks` | Its checks come back with every page an assistant writes (`checks`). |
-| `feature_flags` | Flags and experiments change what every visitor sees; staff switch them and keep versions in the admin. |
-| `exports` | It hands lists of personal data to a person's browser as files; an assistant reads the same lists through the modules' own tools. |
 | `events` | Events are a content type, so the content tools already read and write them; sign-ups are people's names and addresses, kept to the admin. |
+| `exports` | It hands lists of personal data to a person's browser as files; an assistant reads the same lists through the modules' own tools. |
+| `feature_flags` | Flags and experiments change what every visitor sees; staff switch them and keep versions in the admin. |
+| `feedback` | Votes and comments come from visitors, and staff read them under Admin → Feedback. A poll is a block, which the content tools write like any other. |
 | `feeds` | Serves feeds of content the content tools already reach. |
 | `fonts` | One choice of fonts under Settings, which `settings_get` shows. |
 | `image_providers` | Configured in the environment, not the admin. |
-| `insights` | How the site is running is for staff and monitors to read; it holds no content or settings an assistant would change. |
 | `import` | Reads uploaded export files; `content_create` brings in content one item at a time. |
+| `insights` | How the site is running is for staff and monitors to read; it holds no content or settings an assistant would change. |
 | `magic_links` | Signing in. |
 | `maps` | Places are a field of content types, so the content tools already read and write them (`{"lat": …, "lng": …}`); the map block is written like any block. Its tile and search settings are under Settings. |
 | `mcp` | The connection itself. Its tokens are credentials. |
 | `og_images` | Drawn from each page automatically. |
 | `passkeys` | Signing in. Passkeys are credentials; an assistant never adds or sees them. |
+| `pdf` | PDFs are made from pages the content tools already reach. Templates are code that only staff with `pdf.manage` edit. |
+| `qr_codes` | Codes are made for print in the page editor, and they lead to pages the content tools already reach. |
 | `rate_limits` | Limits change who can reach the site; staff set them in the admin. |
 | `routes` | Its language rules are set in the environment, and the content tools already make slugs and addresses by its rules. |
 | `search` | The visitors' search; `content_list` searches for the assistant. |
 | `seo` | The sitemap and structured data are made from the content the content tools already reach. |
+| `sms` | Texts go to people's phones and cost money, so an assistant never sends or reads them. |
 | `social_login` | Signing in. |
 | `web_app` | No content or settings of its own. |
+| `web_push` | Pushes reach people's browsers. Staff choose their own, and a post is pushed by itself when it goes live. |
 
 Everything an assistant changes is in the audit log as its person's action, marked `"via": "AI assistant (<name>)"`.
 

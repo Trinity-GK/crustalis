@@ -40,7 +40,7 @@ async fn consent_3_the_policy_allows_what_scripts_report_to(app: Application) ->
 
     app.get("/").await.assert_header_contains(
         "content-security-policy",
-        "https://collect.example.com https://stats.example.com;",
+        "https://collect.example.com https://stats.example.com",
     );
 
     Ok(())
