@@ -443,6 +443,16 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **CALENDAR-1** The calendar lists published items of the types the user may view, by publish day, filterable by type, with the most recently published ones.
 - **CALENDAR-2** Only someone who may publish an item's type can move it, only while it's scheduled, and only to a future time; the move keeps a revision and is audited.
 
+## Accessibility
+
+These come from the `accessibility` module ([guide](features/accessibility.md)).
+
+- **A11Y-1** `accessibility:check` (daily, or *Check now* under Admin → Accessibility) checks every live page as the site renders its body; drafts aren't checked. An image without alt text and a link without words each show as a problem to fix, and fixing them clears the page (test `accessibility_1`).
+- **A11Y-2** Saving a page or translation checks that page again at once; translations are checked in their own language; a heading that skips a level or a second h1 is a warning; a page that leaves the site keeps no problems (tests `accessibility_1`, `accessibility_2`).
+- **A11Y-3** Staff who can view pages see each page's problems with how to fix them, the theme's contrast in light and dark against WCAG AA, and whether the page template sets a language, and can start a check; the overview shows how many pages have problems to fix. Others get `403` (tests `accessibility_1`, `accessibility_3`).
+- **A11Y-4** With `ACCESSIBILITY_ENABLED=false` nothing is checked, Admin → Accessibility is a `404` and `accessibility:check` isn't scheduled (test `accessibility_4`).
+- **A11Y-5** Each site's pages are checked and listed on their own (test `accessibility_5`).
+
 ## Broken links
 
 These come from the `link_checker` module.

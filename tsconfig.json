@@ -110,6 +110,8 @@
         "modules/bookings/resources/js/**/*.vue",
         "modules/sms/resources/js/**/*.ts",
         "modules/sms/resources/js/**/*.vue",
+        "modules/accessibility/resources/js/**/*.ts",
+        "modules/accessibility/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

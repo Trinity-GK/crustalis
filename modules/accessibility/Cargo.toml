@@ -1,0 +1,19 @@
+[package]
+name = "cms-module-accessibility"
+description = "Checks every live page as the site renders it (alt text, empty links and buttons, heading levels, form labels, the page language) and the theme's colour contrast, under Admin → Accessibility."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+# The module's tests run inside the site (tests/modules.rs), where the app with every module exists.
+autotests = false
+
+[dependencies]
+cms-kernel.workspace = true
+cms-module-pages = { path = "../pages" }
+laravel-rust.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ts-rs.workspace = true
+scraper.workspace = true

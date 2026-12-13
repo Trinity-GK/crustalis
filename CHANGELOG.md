@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- New `accessibility` module ([Accessibility](docs/features/accessibility.md)): every live page and translation is checked as the site renders it (alt text, links and buttons without words, heading levels, form labels, the page template's language) daily, on *Check now* and whenever a page is saved, and Admin → Accessibility lists each page's problems with how to fix them, beside the theme's colour contrast in light and dark against WCAG AA. Staff who can view pages use it; the overview shows how many pages have problems to fix.
 - New `sms` module ([Text messages](docs/features/sms.md)): staff check their phone number with a texted code and choose notices by text, a new **Text message** channel (`Channel::Sms`) that's off until chosen. Texts go through the framework's sender (Telnyx or the log), Twilio or Vonage (`SMS_PROVIDER`), within a monthly limit per site; past it they're held back and admins get one notice. Admin → Text messages shows the month's texts to staff with the new **See the site’s text messages** permission (`sms.manage`).
 - Kernel: `support::texts` sends a text through whichever module can (`texts::send`, `texts::available`, `texts::normalize`), so modules text without depending on `sms`.
 - Bookings: an optional mobile number on the booking form while texts can be sent, and the reminder the day before goes by text too.

@@ -401,6 +401,8 @@ The editor's content checks look at what an editor writes. This module looks at 
 
 **Done when:** a page with an image without alt text and a link with no text shows both problems, and fixing them clears the page on the next run.
 
+**Done:** [Accessibility](../features/accessibility.md). It checks each page's body as the site renders it (`render_preview` returns Inertia props, not HTML, so the module renders the body the same way the page does), and the page language by the site's HTML template. There is no theme settings screen, since the theme is the stylesheet, so the contrast is shown on Admin → Accessibility, read from `resources/css/site.css` as built. Saving a page checks it at once, and the overview shows how many pages have problems to fix.
+
 ### 15. `feedback`: polls and "was this helpful?"
 
 **Like:** Formbricks.
