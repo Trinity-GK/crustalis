@@ -566,6 +566,14 @@ These come from the `pdf` module ([guide](features/pdf.md)); without it, or with
 - **PDF-4** A template is saved only when it typesets, each save is a new version written to the audit log, and restoring copies an old version or the module's own as the newest (test `pdf_3`).
 - **PDF-5** Other modules render their own templates with data, and a broken template is an error rather than an empty PDF (test `pdf_4`).
 
+## QR codes
+
+These come from the `qr_codes` module ([guide](features/qr-codes.md)); without it, or with `QR_CODES_ENABLED=false`, `/q/{code}` and `/qr.svg` are `404`.
+
+- **QR-1** A code leads to its page's current address, in the code's language, tagged `utm_source=qr`, `utm_medium=print` and its campaign (`qr-{code}` when none is given), however often the page is renamed; a draft, a removed page or an unknown code is `404` (test `qr_codes_1`).
+- **QR-2** Only people who may edit a page make, download and remove its codes; listing every code, and removing any, needs `qr_codes.manage`. Making and removing are audited (test `qr_codes_2`).
+- **QR-3** The `qr` block's picture is drawn only for links signed with the app key, so the site makes codes for no one else's links; links are `http(s)` or paths on the site, and captions are escaped (test `qr_codes_3` and the block's unit tests).
+
 ## Addresses
 
 These come from the `routes` module ([Addresses](features/addresses.md)); without it (or with `ROUTES_ENABLED=false`) the default language has no prefix, other languages use their code, slugs follow the built-in rules (PAGE-20) and mistyped addresses are a `404`.

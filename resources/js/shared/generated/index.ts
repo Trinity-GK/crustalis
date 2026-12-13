@@ -146,6 +146,8 @@ export type * from './PluginScreenStat';
 export type * from './PluginSummary';
 export type * from './PreviewLink';
 export type * from './Problem';
+export type * from './QrCode';
+export type * from './QrCodeRow';
 export type * from './RateLimit';
 export type * from './RealtimeClient';
 export type * from './Release';

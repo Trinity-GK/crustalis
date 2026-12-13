@@ -241,7 +241,7 @@ Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we d
 8. browser push: done, [Browser notifications](features/web-push.md)
 9. countries, goals and Web Vitals in analytics: done, [Analytics](features/analytics.md)
 10. PDFs: done, [PDF](features/pdf.md) (receipts and tickets from other modules to follow)
-11. QR codes
+11. QR codes: done, [QR codes](features/qr-codes.md)
 12. bookings
 13. SMS
 14. an accessibility check
