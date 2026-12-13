@@ -1,6 +1,6 @@
 # Co-editing: two people in one page
 
-**Status:** proposed, waiting for agreement. Nothing is built yet. This is item 16 of [Popular modules](popular-modules.md#16-co_editing-two-people-in-one-page), which asks for a design first.
+**Status:** agreed on 14 December 2026, with the answers under [Settled](#settled), and built as the `co_editing` module ([guide](../features/co-editing.md)). This is item 16 of [Popular modules](popular-modules.md#16-co_editing-two-people-in-one-page), which asked for a design first.
 
 **Like:** Liveblocks, Google Docs, and Tiptap with Yjs.
 
@@ -22,7 +22,7 @@ It's a module, `co_editing`, needing `pages`. When it's off, when realtime is of
 
 ### 1. The shared document
 
-One [Yjs](https://yjs.dev) document per page and language, called a **session**. Translations are separate sessions, as they are separate forms today.
+One [Yjs](https://yjs.dev) document per page and language, called a **session**. The first version shares the page's original language. Translations keep their own form as today, with its version check: sharing them can follow, one session per language.
 
 | Part of the form | In the document | When two people change it at once |
 | --- | --- | --- |
@@ -33,9 +33,9 @@ One [Yjs](https://yjs.dev) document per page and language, called a **session**.
 
 **The saved page stays Markdown.** The document is a working copy, not a new storage format. Markdown is made from the document only when someone saves, by the saver's browser, with the same serializer the visual editor uses today. The server never turns the document back into Markdown, so there's one serializer, not a second copy of it in Rust.
 
-**Which bodies are shared.** A session starts from the saved page. A body opens in a session only if it passes today's check, so that the visual editor would keep it as it is. A body that only opens in Markdown (a table, raw HTML) keeps today's lock in the first version. A later version can share it as `Y.Text` with a text-area binding, but mixing the two in one session isn't worth the trouble: a session is one or the other for its whole life.
+**Which bodies are shared.** A session starts from the saved page, in the browser of the first person to open it. A body opens in a session only if it passes today's check, so that the visual editor would keep it as it is. A body that only opens in Markdown (a table, raw HTML) keeps today's lock in the first version. A later version can share it as `Y.Text` with a text-area binding, but mixing the two in one session isn't worth the trouble: a session is one or the other for its whole life.
 
-**The Markdown tab** shows the document's Markdown and can't be edited while someone else is in the session. Alone in a session, switching to Markdown works as today: the document is dropped and starts again from the text when switching back.
+**The Markdown tab** shows the document's Markdown, read-only, while the page is shared.
 
 ### 2. What happens to the page lock
 
@@ -52,17 +52,18 @@ Where there's no session (the module or realtime is off, or the body only opens 
 
 **Anyone in the session presses Save** for everyone. Their browser writes the document's current state as the normal form, and the save goes through the same handler, checks and rules as today. Everyone sees "Saved by Ada" and keeps typing; nothing is reloaded. Two saves close together are both fine. Each is a snapshot of the same document, and the later one wins, as a second save does today.
 
-What a save does depends on the person pressing it, as today:
+What a save does depends on the person pressing it, as today, and on whether a writer is working in the page:
 
 | Page | Who presses Save | What happens |
 | --- | --- | --- |
 | Draft | Anyone who may edit | Saved directly: a revision |
-| Live | A publisher | Saved directly: a revision |
-| Live | A writer (edits need approval) | Becomes the page's pending change for that language, replacing any earlier one, as a second save does today |
+| Live | A writer (edits need approval) | Becomes the page's pending change, replacing any earlier one, as a second save does today |
+| Live | A publisher, with no writer working in the page | Saved directly: a revision |
+| Live | A publisher, while a writer is working in the page | A warning first. **Publish anyway** saves directly, and the audit log records it as an approval of the writer's changes. **Cancel** saves nothing |
 
-**A writer's words reaching the live page through a publisher's save.** If a writer and a publisher share a live page, the publisher's save includes the writer's typing. That's the publisher approving it, so it's allowed, but never silently. When the session has edits since the last save from someone whose edits need approval, the publisher's Save asks: "This includes changes by Wren, which need approval. Publish them?" Yes saves, and the audit log records it as an approval of those changes.
+**A writer working in the page locks it against publishing.** A *writer* here is someone whose role can't publish pages, so their edits to a live page need approval. They are *working in the page* while the session holds changes of theirs that aren't live: anything they typed since the last save that went live. Sending their changes for approval doesn't end that, since the changes still aren't live. While it lasts, a save that would make the page live (Save on a live page, or publishing a draft) by a publisher, whose save would include the writer's typing, warns first: "Wren is working in this page. Their changes need approval." The publisher can then **Publish anyway**. The server enforces this too: a save from the session that would publish a writer's changes is refused unless it says it's publishing anyway. A save that goes live ends the lock, since the writer's changes are then live.
 
-**Who wrote what.** The server knows who sent each change to the session. A revision, or a pending change, records the person who saved it, as today, plus everyone who changed the document since the last save. The revisions list shows them ("Ada, with Wren").
+**Who wrote what.** The server knows who sent each change to the session. A save from the session is recorded as today (a revision, or a pending change, by the person who saved), and its entry in the audit log names everyone who changed the document since the last save ("with Wren").
 
 **A pending change that already waits** is shown beside the form as today (*Live* and *Proposed*). A session starts from the live page, not from the proposal, as the form does today. Approving or rejecting while a session is open counts as a change made some other way, below.
 
@@ -75,23 +76,23 @@ What a save does depends on the person pressing it, as today:
 
 Reverb is a relay with a 10 KB limit per message (`REVERB_APP_MAX_MESSAGE_SIZE`), and it keeps nothing. So the app server is where a session lives, with the [`yrs`](https://crates.io/crates/yrs) crate, Yjs in Rust:
 
-- **Joining:** `GET /admin/pages/{page}/sessions/{locale}` returns the session's state, starting it from the saved page if there's none.
-- **Sending a change:** the browser sends its Yjs updates every 100 to 300 ms while typing: `POST …/sessions/{locale}/updates`. The server checks permission, decodes the update with `yrs` (a broken update is refused), stores it, and broadcasts it as `SessionUpdated` on `pages.{id}`.
-  - An update over 8 KB isn't put in the broadcast. The broadcast says only that there's news, and each browser fetches what it's missing by its *state vector*.
+- **Joining:** `GET /admin/pages/{page}/session` returns the session's state. A new session is empty until the first browser in starts it: it claims the start (`POST`), makes the document from the saved page in its editor, checks the body comes through the editor unchanged, and sends it (`PUT`, refused if the page was saved meanwhile). Others wait a moment and ask again. `DELETE` discards it.
+- **Sending a change:** the browser sends its Yjs updates every 100 to 300 ms while typing: `POST …/session/updates`. The server checks permission, decodes the update with `yrs` (a broken update is refused), stores it, and broadcasts it as `SessionUpdated` on `pages.{id}`.
+  - An update over 6 KB isn't put in the broadcast. The broadcast says only that there's news, and each browser fetches what it's missing by its *state vector*.
 - **Cursors and open block forms** are short-lived, so they go browser to browser as whispers on the presence channel and are never stored. Reverb adds the sender's user id to every whisper on a presence channel, so the name next to a cursor comes from that, never from what the whisper says. Nobody can put someone else's name on a cursor.
 - **After a dropped connection** the browser fetches what it's missing by its state vector and sends what it typed meanwhile. Yjs merges both, in any order and any number of times.
 
-**Storage:** two tables, both deleted with the page:
+**Storage:** three tables, all deleted with the page:
 
 - `co_editing_sessions`: page, language, base `updated_at`, the merged state, and when it was last changed.
-- `co_editing_updates`: each update as it came, with who sent it. Every 50 updates, and at each save, they're merged into the session's state and deleted.
+- `co_editing_updates`: each update as it came, with who sent it. Every 50 updates they're merged into the session's state and deleted.
+- `co_editing_authors`: who changed the document since the last save, and whether their edits need approval. A save clears those whose changes it saved; a writer's row stays until a save goes live.
 
 Updates commute, so storing one is an insert, with no locking and no order to keep, which works with several app servers behind one database. A request for a session merges its waiting updates first.
 
 **Limits:**
 
-- 256 KB per update, and 2 MB per session.
-- Past that, the session closes and the page falls back to the lock with a note.
+- 256 KB per update, and 2 MB per session. A change past that is refused with a note to save; a save then starts the session again from the saved page, which is what it holds.
 - Sending is throttled per person like other admin writes.
 
 ### 5. Unsaved work
@@ -102,10 +103,12 @@ The saved page, the site, the API and search only ever see saved versions. Unsav
 
 ### 6. Where the pages module needs a seam
 
-The editor is the pages module's. It needs one small hook, so that the co-editing module can take over without the pages module knowing about Yjs:
+The editor is the pages module's. It needs small hooks, so that the co-editing module can take over without the pages module knowing about Yjs:
 
-- `PageHooks::editing_session(page, locale, user)` returns whether the page is shared, and how to join. When it returns nothing, the editor claims the lock as today.
-- The body editor accepts extra Tiptap extensions and a source for the other fields, so the co-editing module's admin code can bind them to the document.
+- `PageHooks::editing_session(page, user)` returns how to join the page's session. When no module answers, the editor claims the lock as today.
+- `PageHooks::session_saving` is asked before a save that names a session. It may refuse the save (a writer working in the page), and gives the version the save is checked against: the session's base.
+- `PageHooks::session_saved` is told after such a save, to move the base on and clear the authors.
+- The editor shows the module's `resources/js/admin/EditingSession.vue`, which binds the form to the document. The body editor accepts extra Tiptap extensions for it.
 
 Content model entries keep the lock. Their fields are of many types, and sharing them can follow once pages work.
 
@@ -113,8 +116,8 @@ Content model entries keep the lock. Their fields are of many types, and sharing
 
 1. Two people in two browsers type in the same paragraph of a page's body and each sees the other's text within a second. Neither loses a character.
 2. One edits a block in its form; the other sees "editing this block", then the new block when the form is saved.
-3. Either presses Save. There's one revision, naming both, and the other person keeps typing without a reload.
-4. A writer's save in a shared live page becomes its pending change. A publisher's save that includes a writer's typing asks first and is logged as an approval.
+3. Either presses Save. There's one revision, the save's audit entry names both, and the other person keeps typing without a reload.
+4. A writer's save in a shared live page becomes its pending change. While a writer is working in the page, a publisher's save that would publish it warns first, naming the writer. **Publish anyway** saves it and is logged as an approval of the writer's changes.
 5. Both close their tabs, then one reopens the page: the unsaved work is there, with *Continue* and *Discard*.
 6. The page is changed through the API during a session. The session says so, and a save from it is refused until someone chooses.
 7. With the module off, with realtime off, or for a body that only opens in Markdown, the lock works exactly as LOCK-1 to LOCK-5 say.
@@ -127,8 +130,10 @@ Content model entries keep the lock. Their fields are of many types, and sharing
 - **The serializer is the contract.** Saving trusts the browser's Markdown, as today, and the server still renders and sanitizes it on every view. A broken browser can only save what it could save alone today.
 - **Two-browser checks need Reverb on a spare port.** The local `.env` points Reverb at 8080, so local checks start it with `REVERB_SERVER_PORT` and `REVERB_PORT` set to another port. Browsers learn the address at runtime, so no rebuild is needed.
 
-## Questions to agree
+## Settled
 
-1. Is a publisher's save that includes a writer's typing acceptable with the question and the audit record (section 3), or should a shared live page take only the writer's pending change path for everyone while a writer is in it?
-2. Should unsaved sessions last 14 days, or be shorter?
-3. Is leaving Markdown-only bodies and content entries on the lock fine for the first version?
+The three questions this note asked, as answered on 14 December 2026:
+
+1. **A writer's typing reaching a live page through a publisher's save.** While a writer is working in a shared live page, the page is locked against publishing. A publisher who saves gets a warning naming the writer, and can publish anyway, which the audit log records as an approval (section 3).
+2. **How long unsaved sessions last.** 14 days.
+3. **Markdown-only bodies and content entries.** They keep the lock in the first version.

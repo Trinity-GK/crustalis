@@ -46,6 +46,7 @@
         "bookings",
         "sms",
         "accessibility",
-        "feedback"
+        "feedback",
+        "co_editing"
     ]
 }

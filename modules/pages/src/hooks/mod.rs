@@ -22,6 +22,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::OnceLock;
 
+use laravel::time::Timestamp;
 use serde_json::{Map, Value};
 
 use crate::models::{LocalizedPage, Page};
@@ -154,9 +155,77 @@ pub trait PageHooks: Sync {
     fn slug_rules(&self) -> SlugRulesFuture<'_> {
         Box::pin(async { Ok(None) })
     }
+
+    /// How `user` joins a session where several people edit `page` at once, for the page editor,
+    /// which then shows the module's `resources/js/admin/EditingSession.vue` with this as its
+    /// `data` instead of claiming the page's lock. `None` leaves the page on the lock. The first
+    /// switched-on module that answers wins.
+    fn editing_session<'a>(&'a self, _page: &'a Page, _user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
+
+    /// Asked before a save from the editor that names a session (`save.session`): refuse it with a
+    /// validation error, or give the version (`updated_at`) it's checked against in place of the
+    /// form's. Only the module whose session it is answers.
+    fn session_saving<'a>(&'a self, _page: &'a Page, _user: &'a User, _save: &'a SessionSave) -> VersionFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
+
+    /// Told after a save that named a session went through: `proposed` when it waits for approval.
+    fn session_saved<'a>(
+        &'a self,
+        _page: &'a Page,
+        _user: &'a User,
+        _save: &'a SessionSave,
+        _proposed: bool,
+    ) -> Task<'a> {
+        Box::pin(async { Ok(()) })
+    }
 }
 
 pub type SlugRulesFuture<'a> = Pin<Box<dyn Future<Output = laravel::Result<Option<SlugRules>>> + Send + 'a>>;
+pub type VersionFuture<'a> = Pin<Box<dyn Future<Output = laravel::Result<Option<Timestamp>>> + Send + 'a>>;
+
+/// A save from the page editor that names the editing session it comes from
+/// ([`PageHooks::editing_session`]).
+#[derive(Debug, Clone)]
+pub struct SessionSave {
+    pub session: u64,
+    /// The page will be published after the save: it is, or it's being published.
+    pub goes_live: bool,
+    /// The person was warned by the session (see [`PageHooks::session_saving`]) and saves anyway.
+    pub publish_anyway: bool,
+}
+
+/// How `user` joins `page`'s editing session, as `{ module, data }`, if a switched-on module
+/// shares it ([`PageHooks::editing_session`]).
+pub async fn editing_session(page: &Page, user: &User) -> laravel::Result<Option<Value>> {
+    for (module, hooks) in of(&enabled(&laravel::config())) {
+        if let Some(data) = hooks.editing_session(page, user).await? {
+            return Ok(Some(serde_json::json!({ "module": module, "data": data })));
+        }
+    }
+    Ok(None)
+}
+
+/// The version a save from a session is checked against, after the module whose session it is had
+/// its say ([`PageHooks::session_saving`]).
+pub async fn session_saving(page: &Page, user: &User, save: &SessionSave) -> laravel::Result<Option<Timestamp>> {
+    for (_, hooks) in of(&enabled(&laravel::config())) {
+        if let Some(version) = hooks.session_saving(page, user, save).await? {
+            return Ok(Some(version));
+        }
+    }
+    Ok(None)
+}
+
+/// Tells the switched-on modules a save from a session went through ([`PageHooks::session_saved`]).
+pub async fn session_saved(page: &Page, user: &User, save: &SessionSave, proposed: bool) -> laravel::Result<()> {
+    for (_, hooks) in of(&enabled(&laravel::config())) {
+        hooks.session_saved(page, user, save, proposed).await?;
+    }
+    Ok(())
+}
 
 /// The [`PageHooks`] of those of `modules` that register them, with each module's name.
 pub fn of(modules: &[&'static dyn Module]) -> Vec<(&'static str, &'static dyn PageHooks)> {

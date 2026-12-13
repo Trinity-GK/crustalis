@@ -58,7 +58,7 @@ For both traits:
 
 **Frontend**
 - Pages in `resources/js/<bundle>/pages/`.
-- `resources/js/admin/nav.ts` (`ModuleNav`), `DashboardCard.vue` (`data` prop), `EditorPanel.vue` (`data` and `page-id` props) and `HeaderItem.vue` (no props; an item in the admin's top bar).
+- `resources/js/admin/nav.ts` (`ModuleNav`), `DashboardCard.vue` (`data` prop), `EditorPanel.vue` (`data` and `page-id` props), `EditingSession.vue` (`page` and `data` props; shares the page editor, see `editing_session`) and `HeaderItem.vue` (no props; an item in the admin's top bar).
 - `resources/js/site/PageSection.vue` (`data` prop), `resources/js/site/FooterItem.vue` (no props; an item in the site's footer) and `resources/js/site/settings-nav.ts` (`ModuleSettingsNav`).
 - The shared props `auth`, `modules.<name>` and `locale`.
 - The `@/shared/…` helpers `useI18n` and `route`.
