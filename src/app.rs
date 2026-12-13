@@ -1,3 +1,4 @@
+use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
 use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
@@ -94,6 +95,14 @@ pub fn configure() -> ApplicationBuilder {
             }
 
             middleware.append(security_headers).append(capture_request_info);
+
+            let plain: Vec<&'static str> = crate::modules::installed()
+                .iter()
+                .flat_map(|module| module.plain_cookies().iter().copied())
+                .collect();
+            if !plain.is_empty() {
+                middleware.replace(EncryptCookies::except(plain));
+            }
 
             // Only in a showcase: one more layer on every request costs stack, and a real site
             // has nothing to refuse.

@@ -75,6 +75,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `ai` | Its suggestions go to staff in the editor; an assistant connected over MCP writes its own text. Its provider key is a secret setting an assistant never sees. |
 | `api` | Its personal access tokens are credentials; an assistant never makes or sees them. |
 | `content_checks` | Its checks come back with every page an assistant writes (`checks`). |
+| `feature_flags` | Flags and experiments change what every visitor sees; staff switch them and keep versions in the admin. |
 | `feeds` | Serves feeds of content the content tools already reach. |
 | `fonts` | One choice of fonts under Settings, which `settings_get` shows. |
 | `image_providers` | Configured in the environment, not the admin. |

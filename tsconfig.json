@@ -92,6 +92,8 @@
         "modules/routes/resources/js/**/*.vue",
         "modules/ai/resources/js/**/*.ts",
         "modules/ai/resources/js/**/*.vue",
+        "modules/feature_flags/resources/js/**/*.ts",
+        "modules/feature_flags/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

@@ -117,6 +117,7 @@ pub const RESERVED_PREFIXES: &[&str] = &[
     "content",
     "health",
     "metrics",
+    "feature-flags",
     "dashboard",
     "verify-email",
     "csp-reports",

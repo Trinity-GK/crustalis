@@ -43,6 +43,7 @@ default-members = [
     "modules/insights",
     "modules/routes",
     "modules/ai",
+    "modules/feature_flags",
 ]
 
 [workspace.package]
@@ -170,6 +171,7 @@ cms-module-rate_limits = { path = "modules/rate_limits" }
 cms-module-insights = { path = "modules/insights" }
 cms-module-routes = { path = "modules/routes" }
 cms-module-ai = { path = "modules/ai" }
+cms-module-feature_flags = { path = "modules/feature_flags" }
 # modules-end
 
 [dev-dependencies]

@@ -48,6 +48,10 @@ impl Module for Consent {
         config.section::<ConsentConfig>().enabled
     }
 
+    fn plain_cookies(&self) -> &'static [&'static str] {
+        &["cms_consent"]
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route

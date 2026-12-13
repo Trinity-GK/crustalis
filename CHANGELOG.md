@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+<<<<<<< HEAD
+- New `feature_flags` module: staff turn flags on for everyone, for roles or for a share of visitors (stable per visitor) under Admin → System → Flags, per site and audited. Code asks `cms_module_feature_flags::active("key")`, Vue reads `modules.feature_flags.flags`, and a `flag` block shows its content only while its flag is on. An `experiment` block shows each counted visitor one of its versions; signed-in people and visitors who agreed to analytics count, staff and bots don't, and only per-version counts are kept. The admin shows each version's conversion rate and its chance of beating the first, and keeping a version writes it into the pages, with the old page in its revisions.
+- Modules can ship styles for the site or admin bundle in `resources/css/site.css` or `admin.css`. Their blocks may keep `data-<module>-…` attributes, and `Module::plain_cookies` leaves cookies their site scripts write unencrypted. The consent module's `cms_consent` cookie is now one of these.
+=======
 - A new `routes` module manages addresses ([Addresses](docs/features/addresses.md)):
   - A language can have another name in addresses (`ROUTES_LANGUAGE_NAMES=ja:jp` → `/jp/pages/about`), and the default language can have a prefix too (`ROUTES_LANGUAGE_PREFIX=all` → `/en/pages/about`). Every other form of an address redirects to the current one.
   - A page whose address names a language shows the interface in it.
@@ -12,6 +16,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
   - Without the module, slugs are made the same way everywhere: the editor now asks the server, so accented letters are spelled out (`Crème` → `creme`, `Straße` → `strasse`), and a Japanese title gets `page-` and random letters instead of an empty slug. The AI assistant's and imports' slugs follow the same rules (`Café` → `cafe`, where the assistant made `caf`). `/en/pages/about` redirects to `/pages/about`.
   - New hooks: `PageHooks::language_addresses` and `PageHooks::slug_rules`, `i18n::use_address_language` and `content_cache::changed_on_every_site` in the kernel, and `support::addresses` and `support::slugs` in the pages module.
   - **Upgrade notes:** build content addresses with `Page::url_in` or `ContentType::path`, not `format!("/{locale}/…")`, so they follow the language rules.
+>>>>>>> origin/main
 
 - New `ai` module: a writing assistant in the page and entry editors suggests a search description, a headline, a summary, a shorter or plainer body, or fixed spelling. A suggestion fills the form only when the editor takes it, and is saved with the page, so approvals, locks and revisions apply. Staff choose Anthropic, OpenAI or an OpenAI-compatible service such as Ollama under Admin → Settings → AI; until one is set up, nothing shows. Requests need `ai.use`, are rate limited per person, count against a monthly token budget and are audited without their text. Other modules use the same provider and budget through `cms_module_ai::complete`. Module settings gain a `secret` kind: stored encrypted, never sent back to the browser.
 

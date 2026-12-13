@@ -144,6 +144,13 @@ pub trait Module: Sync {
         MiddlewareGroup::new()
     }
 
+    /// Cookies the module's own script on the site sets and its server code reads, such as the
+    /// consent module's `cms_consent`: left unencrypted, since the browser writes them. Their
+    /// values are whatever the browser sent, so check them like any input.
+    fn plain_cookies(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// Called for each failure the app reports (server errors, failed jobs and tasks), after it's
     /// logged, as `report_all` reporters are (src/app.rs). It must return at once: spawn any work
     /// (`laravel::task::spawn`). Installed modules get it whether they're on or not.

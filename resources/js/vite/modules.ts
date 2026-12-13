@@ -3,7 +3,7 @@
 // modules add (loaded on demand, like core pages) and, for the admin, their sidebar entries from
 // `modules/<name>/resources/js/admin/nav.ts`, their command palette entries from `…/admin/commands.ts`, and their overview cards from `…/admin/DashboardCard.vue`, editor panels from
 // `…/admin/EditorPanel.vue` and items in the admin's top bar from `…/admin/HeaderItem.vue`; for the site, the sections they show under pages from
-// `modules/<name>/resources/js/site/PageSection.vue` and items in its footer from `…/site/FooterItem.vue`. Nothing of a module reaches a bundle it doesn't serve.
+// `modules/<name>/resources/js/site/PageSection.vue` and items in its footer from `…/site/FooterItem.vue`; and each bundle's styles from `modules/<name>/resources/css/<bundle>.css`. Nothing of a module reaches a bundle it doesn't serve.
 import { existsSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
@@ -83,6 +83,10 @@ export default function modules(): Plugin {
                         `import settings_nav_${module.name} from ${JSON.stringify(settingsNav.replaceAll('\\', '/'))};`,
                     );
                     settingsNavs.push(`settings_nav_${module.name}`);
+                }
+                const styles = join(module.dir, 'resources', 'css', `${bundle}.css`);
+                if (existsSync(styles)) {
+                    lines.push(`import ${JSON.stringify(styles.replaceAll('\\', '/'))};`);
                 }
                 const footerItem = join(module.dir, 'resources', 'js', 'site', 'FooterItem.vue');
                 if (bundle === 'site' && existsSync(footerItem)) {
