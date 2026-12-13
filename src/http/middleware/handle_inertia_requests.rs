@@ -72,7 +72,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 tagline: site.tagline.clone(),
                 footer_text: site.footer_text.clone(),
                 contact_email: site.contact_email.clone(),
-                share_image: crate::pages::share_image(None),
+                share_image: crate::modules::share_image(),
             },
             status: request
                 .session()

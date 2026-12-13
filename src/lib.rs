@@ -9,7 +9,6 @@ pub mod mail;
 pub mod models;
 pub mod modules;
 pub mod notices;
-pub mod pages;
 pub mod routes;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;

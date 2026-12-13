@@ -1,4 +1,4 @@
-use app::models::{AuditLog, Media, PageStatus, Role, User};
+use app::models::{AuditLog, Media, Role, User};
 use app::support::image_sizes::PrepareImageSizes;
 use app::testing::sudo;
 use laravel::http::client::{self, Attachment};
@@ -588,11 +588,6 @@ async fn sys_1_only_system_managers_see_jobs_and_backups(app: Application) -> la
         .assert_not_found();
 
     Ok(())
-}
-
-#[laravel::test]
-async fn page_status_enum_is_shared(_app: Application) {
-    assert_eq!(serde_json::to_value(PageStatus::Published).unwrap(), "published");
 }
 
 /// A page prop named like a shared one replaces it on that page: `messages` there loses the

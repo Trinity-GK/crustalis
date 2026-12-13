@@ -10,6 +10,7 @@ Comments under posts and pages: guests or signed-in people, replies, a moderatio
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Comments](../features/comments.md) |
 | In the presets | `blog` |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add comments

@@ -34,7 +34,7 @@ The core's rules: `image-alt`, `heading-h1`, `heading-skip`, `link-empty`, `link
 Whether a user's edits wait is one policy call. The editor, translations, revision restores and the AI assistant tools all ask it:
 
 ```rust
-use cms_kernel::models::PagePolicy;
+use cms_module_pages::models::PagePolicy;
 
 if user.can(PagePolicy::edits_need_approval, &page).await? {
     // propose instead of saving: PageChange::propose(&page, locale, user.id, proposal)
@@ -78,4 +78,4 @@ To try approvals locally, `cargo run -- db:seed demo` adds a writer who needs ap
 ## See also
 
 - PAGE-12 and PAGE-13 in [Business rules](../business-rules.md#pages-content); [Content: approval and checks](../content.md#checks-before-publishing)
-- [src/models/page_change.rs](../../src/models/page_change.rs), [modules/pages/src/admin/page_change_approvals.rs](../../modules/pages/src/admin/page_change_approvals.rs), [src/support/content_checks.rs](../../src/support/content_checks.rs), [modules/pages/resources/js/admin/components/ContentChecks.vue](../../modules/pages/resources/js/admin/components/ContentChecks.vue)
+- [modules/pages/src/models/page_change.rs](../../modules/pages/src/models/page_change.rs), [modules/pages/src/admin/page_change_approvals.rs](../../modules/pages/src/admin/page_change_approvals.rs), [modules/pages/src/support/content_checks.rs](../../modules/pages/src/support/content_checks.rs), [modules/pages/resources/js/admin/components/ContentChecks.vue](../../modules/pages/resources/js/admin/components/ContentChecks.vue)

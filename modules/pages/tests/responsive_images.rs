@@ -1,5 +1,6 @@
 
-use app::models::{Media, Page};
+use app::models::Media;
+use cms_module_pages::models::Page;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 

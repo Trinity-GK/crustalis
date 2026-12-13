@@ -5,7 +5,8 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use cms_kernel::models::{Conflict, Page, PageChange, PagePolicy, User};
+use crate::models::{Conflict, Page, PageChange, PagePolicy};
+use cms_kernel::models::User;
 use cms_kernel::notices::{self, Audience, Notice};
 use cms_kernel::support::audit::Entry;
 

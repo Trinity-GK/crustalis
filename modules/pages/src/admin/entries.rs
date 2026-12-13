@@ -10,13 +10,14 @@ use laravel::time::Timestamp;
 use serde_json::json;
 
 use crate::admin::pages;
+use crate::models::{Page as CmsPage, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation};
+use crate::support::content_checks::saved_draft;
+use crate::support::content_checks::{self};
+use crate::support::content_types::{self, Action, ContentType};
 use crate::support::editing::{self, Changes};
 use cms_kernel::events::ContentChanged;
 use cms_kernel::http::precognition::Form;
-use cms_kernel::models::{Page as CmsPage, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, User};
-use cms_kernel::support::content_checks::saved_draft;
-use cms_kernel::support::content_checks::{self};
-use cms_kernel::support::content_types::{self, Action, ContentType};
+use cms_kernel::models::User;
 use cms_kernel::support::queries::escape_like;
 use cms_kernel::support::{seo, settings};
 
@@ -230,7 +231,7 @@ pub async fn edit(
             "values" => values,
             "tags" => item.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
             "seoImage" => seo::share_image_thumb(item.seo_image_id).await?,
-            "panels" => cms_kernel::pages::editor_panels(&item, &user).await?,
+            "panels" => crate::hooks::editor_panels(&item, &user).await?,
             "checks" => content_checks::run(saved_draft(&item)).await?,
             "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
             "entry" => item,

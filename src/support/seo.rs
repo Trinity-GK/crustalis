@@ -5,7 +5,7 @@
 use laravel::head::{self, Head};
 
 use crate::config::cms::Cms;
-use crate::models::{LocalizedPage, Media};
+use crate::models::Media;
 use crate::support::settings;
 
 /// Sets the page's title (`title · site name`, or just the site name when `title` is empty) and
@@ -50,50 +50,12 @@ pub fn site_base() -> String {
 
 /// Whether a module draws share cards, so a page without its own share image still gets one.
 pub fn draws_share_cards() -> bool {
-    crate::pages::share_image(None).is_some()
+    crate::modules::share_image().is_some()
 }
 
 /// Keeps a page out of search engines (drafts previewed by staff).
 pub fn hide_from_search() {
     head::merge(Head::new().hidden_from_robots());
-}
-
-/// What search engines and link previews get for a page: its own overrides where set, else the
-/// title, the excerpt and the share card a module draws (the og_images module).
-#[derive(Clone, Debug, PartialEq, serde::Serialize, ts_rs::TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct PageSeo {
-    pub title: String,
-    pub description: Option<String>,
-    /// A path or URL to the share image; `None` when the page has none and no module draws one.
-    pub image: Option<String>,
-    pub noindex: bool,
-}
-
-pub async fn page_seo(page: &LocalizedPage) -> laravel::Result<PageSeo> {
-    let own = |value: &Option<String>| {
-        value
-            .as_deref()
-            .map(str::trim)
-            .filter(|v| !v.is_empty())
-            .map(str::to_owned)
-    };
-
-    let image = match page.page.seo_image_id {
-        Some(id) => Media::find(id)
-            .await?
-            .filter(Media::is_image)
-            .map(|media| media.urls().large),
-        None => None,
-    };
-
-    Ok(PageSeo {
-        title: own(&page.page.seo_title).unwrap_or_else(|| page.page.title.clone()),
-        description: own(&page.page.seo_description).or_else(|| own(&page.page.excerpt)),
-        image: image.or_else(|| crate::pages::share_image(Some(page))),
-        noindex: page.page.noindex || !page.page.is_live(),
-    })
 }
 
 /// A share image must be an image in the media library.

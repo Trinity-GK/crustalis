@@ -1,6 +1,7 @@
 //! Site search: live pages only, in the visitor's language, with plain-text snippets.
 
-use app::models::{Page, Site, User};
+use app::models::{Site, User};
+use cms_module_pages::models::Page;
 use app::testing::with_module;
 use laravel::model::create;
 use laravel::testing::prelude::*;

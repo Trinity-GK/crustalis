@@ -588,8 +588,8 @@ pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>, has_code: bo
             || kind
                 .strip_prefix(id)
                 .is_some_and(|rest| rest.starts_with('-') && rest.len() > 1);
-        let taken = cms_kernel::support::blocks::KINDS.contains(&kind)
-            || cms_kernel::pages::block(kind).is_some()
+        let taken = cms_module_pages::support::blocks::KINDS.contains(&kind)
+            || cms_module_pages::hooks::block(kind).is_some()
             || manifest.blocks[..index].iter().any(|other| other.kind == kind);
         if !named || taken || kind.len() > 60 || !is_name(&block.label, 60) || block.example.len() > 2000 {
             return Err(format!(
@@ -811,7 +811,7 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
 /// One of the icons every admin build bundles, the same as content types may use, since an icon
 /// the build didn't see would be fetched at runtime and blocked by the admin's CSP.
 fn is_icon(icon: &str) -> bool {
-    cms_kernel::support::content_model::ICONS.contains(&icon)
+    cms_module_pages::support::content_model::ICONS.contains(&icon)
 }
 
 /// Settings and page fields: at most 30, each with a unique lowercase key, a label, short help and

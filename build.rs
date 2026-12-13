@@ -2,7 +2,8 @@
 //! `modules/<name>/` (`cms-module-<name>`, a dependency in Cargo.toml) with a `module.json` manifest.
 //! This checks every manifest (a module made for another CMS version fails the build), then writes
 //! the registry `app/lib.rs` hands the kernel and the list `tests/modules.rs` includes. A module with
-//! `database/migrations` gets them run with the kernel's. `npm run module:add` and `module:remove`
+//! `database/migrations` gets them run with the kernel's, and each installed module sets
+//! `cfg(module = "<name>")`. `npm run module:add` and `module:remove`
 //! edit the list and the dependencies.
 
 use std::collections::BTreeMap;
@@ -21,6 +22,21 @@ fn main() {
     let version = env::var("CARGO_PKG_VERSION").unwrap();
 
     let modules = installed(&root).unwrap_or_else(|error| fail(&error));
+    // `#[cfg(module = "pages")]` keeps code that needs another module (tests, mostly) out of builds
+    // without it: one value per installed module, any module folder a known value.
+    let known: Vec<String> = fs::read_dir(root.join("modules"))
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .filter(|entry| entry.path().join("module.json").is_file())
+                .map(|entry| format!("{:?}", entry.file_name().to_string_lossy()))
+                .collect()
+        })
+        .unwrap_or_default();
+    println!("cargo::rustc-check-cfg=cfg(module, values({}))", known.join(", "));
+    for name in &modules {
+        println!("cargo::rustc-cfg=module=\"{name}\"");
+    }
     let cargo = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     let mut registry = String::from(
         "/// The kernel's module API, and each installed module under its name.\npub mod modules {\n    pub use cms_kernel::modules::*;\n",

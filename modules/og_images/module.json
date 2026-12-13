@@ -3,6 +3,7 @@
     "description": "Link-preview images (og:image): a 1200×630 card for the site and every live page, drawn on the server.",
     "version": "1.0.0",
     "cms": ">=2.0.0, <3.0.0",
+    "requires": ["pages"],
     "guide": {
         "title": "SEO",
         "path": "features/seo.md"

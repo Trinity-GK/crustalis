@@ -1,6 +1,7 @@
 //! Redirects staff manage, and the 404 log they're made from.
 
-use app::models::{Page, PageRedirect, User};
+use app::models::User;
+use cms_module_pages::models::{Page, PageRedirect};
 use app::modules::redirects::models::{NotFoundPath, SiteRedirect};
 use app::testing::staff_with;
 use laravel::model::create;

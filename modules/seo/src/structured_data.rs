@@ -4,10 +4,10 @@
 use laravel::head::schema::{Article, Breadcrumbs, Organization, WebSite};
 use laravel::head::{self, Head};
 
-use cms_kernel::models::LocalizedPage;
-use cms_kernel::pages::Crumb;
 use cms_kernel::support::seo::site_base;
 use cms_kernel::support::settings;
+use cms_module_pages::hooks::Crumb;
+use cms_module_pages::models::LocalizedPage;
 
 /// Structured data (JSON-LD) for the home page: the site and who publishes it, for search results
 /// that show the site's name.

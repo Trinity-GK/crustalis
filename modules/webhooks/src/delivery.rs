@@ -16,8 +16,8 @@ use laravel::queue::{Attempt, Queueable, job};
 use serde_json::{Value, json};
 use sha2::Sha256;
 
-use cms_kernel::models::Page;
 use cms_kernel::support::public_urls::{PublicOnly, check_url};
+use cms_module_pages::models::Page;
 
 use crate::models::Webhook;
 
@@ -83,7 +83,7 @@ fn page_data(page: &Page) -> Value {
         "page": {
             "id": page.id,
             "title": page.title,
-            "content_type": cms_kernel::support::content_types::of(page).key,
+            "content_type": cms_module_pages::support::content_types::of(page).key,
             "slug": page.slug,
             "path": page.address(),
             "status": page.status,

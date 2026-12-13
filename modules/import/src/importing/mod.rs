@@ -19,12 +19,13 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::models::{ContentImport, ContentImportLink, ContentImportRedirect};
-use cms_kernel::models::{Media, Page, PageStatus, User};
-use cms_kernel::support::content_checks::{self, Draft};
-use cms_kernel::support::content_types::{self, Action, ContentType};
-use cms_kernel::support::tags;
+use cms_kernel::models::{Media, User};
 use cms_kernel::support::{content_cache, images};
+use cms_module_pages::models::{Page, PageStatus};
+use cms_module_pages::support::content_checks::{self, Draft};
+use cms_module_pages::support::content_types::{self, Action, ContentType};
 use cms_module_pages::support::page_paths;
+use cms_module_pages::support::tags;
 
 /// The disk uploaded import files wait on until their import has run.
 pub const DISK: &str = "local";

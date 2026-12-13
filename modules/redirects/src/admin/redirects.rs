@@ -9,8 +9,9 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use cms_kernel::http::precognition::Form;
-use cms_kernel::models::{PageRedirect, User};
+use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
+use cms_module_pages::models::PageRedirect;
 
 use crate::models::{NotFoundPath, SiteRedirect, is_system_path, normalize_path};
 
@@ -79,7 +80,7 @@ pub(crate) async fn page_moves() -> laravel::Result<Vec<PageMove>> {
         .get()
         .await?
     {
-        let from_path = cms_kernel::models::page_path(&moved.locale, &moved.slug);
+        let from_path = cms_module_pages::models::page_path(&moved.locale, &moved.slug);
         if let Some(to) = PageRedirect::target(&moved.locale, &moved.slug).await? {
             page_moves.push(PageMove { from_path, to });
         }

@@ -1,7 +1,8 @@
 //! The seo module: the sitemap lists what visitors can open, robots.txt points at it, and live
 //! pages describe themselves to search engines.
 
-use app::models::{Page, PageTranslation, User};
+use app::models::User;
+use cms_module_pages::models::{Page, PageTranslation};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 

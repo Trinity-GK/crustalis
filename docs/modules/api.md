@@ -10,6 +10,7 @@ A headless API: personal access tokens, token-authenticated endpoints and their 
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [API](../features/api.md) |
 | In the presets | none (add it yourself) |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add api

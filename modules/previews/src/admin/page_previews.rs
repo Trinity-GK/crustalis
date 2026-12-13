@@ -8,9 +8,10 @@ use serde_json::json;
 
 use crate::models::{PREVIEW_LIFETIMES, PagePreview};
 use cms_kernel::http::precognition::Form;
-use cms_kernel::models::{Page, PagePolicy, User};
+use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::seo;
+use cms_module_pages::models::{Page, PagePolicy};
 
 #[laravel::input]
 #[validate(authenticated)]

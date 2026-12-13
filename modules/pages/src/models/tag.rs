@@ -20,7 +20,7 @@ pub struct Tag {
     pub pages: BelongsToMany<Page>,
 }
 
-crate::site_owned!(Tag);
+cms_kernel::site_owned!(Tag);
 
 /// A tag as pages show it: its name and where its list is.
 #[derive(Clone, Serialize, Deserialize, TS)]

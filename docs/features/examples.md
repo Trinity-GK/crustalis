@@ -77,7 +77,7 @@ let pages = CmsPage::live()
     .await?;
 
 for page in pages {
-    let fields = cms_kernel::pages::fields::of(page.id, "examples").await?;
+    let fields = cms_module_pages::hooks::fields::of(page.id, "examples").await?;
     let subtitle = fields.text("subtitle");
     let featured = fields.toggle("featured");
 }

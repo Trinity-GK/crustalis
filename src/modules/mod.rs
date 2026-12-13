@@ -7,7 +7,7 @@
 //! props, overview cards, the origins its pages need in the content security policy and where
 //! violations are reported, its version of the account emails, the permissions it adds to the roles
 //! editor and the settings staff edit under Admin → Settings. What a module adds to pages (blocks,
-//! page fields, sections, checks, content types) goes through [`PageHooks`](crate::pages::PageHooks),
+//! page fields, sections, checks, content types) goes through the pages module's `PageHooks`,
 //! which it registers in [`Module::extend`] (see [`Extensions`]). Anything else (events, commands,
 //! schedules, config sections, ts-rs types) is discovered like the kernel's own. The frontend half
 //! (pages, admin navigation, translations) is wired up by resources/js/vite/modules.ts from the
@@ -28,7 +28,7 @@ use crate::config::cms::AppRole;
 use crate::models::{Permission, User};
 use crate::support::i18n::Bundle;
 
-pub use crate::support::blocks::escape;
+pub use crate::support::html::escape;
 pub use extensions::{Extensions, hooks};
 pub use settings::Setting;
 
@@ -91,7 +91,7 @@ pub trait Module: Sync {
     fn configure(&self, _config: &mut Config) {}
 
     /// Registers the module's hooks into other modules, such as its blocks and page fields:
-    /// `extensions.add::<dyn PageHooks>(self)` for [`PageHooks`](crate::pages::PageHooks). Asked
+    /// `extensions.add::<dyn PageHooks>(self)` for the pages module's `PageHooks`. Asked
     /// once, when the modules are installed; see [`Extensions`].
     fn extend(&'static self, _extensions: &mut Extensions) {}
 
@@ -171,6 +171,13 @@ pub trait Module: Sync {
     /// Check the person's permissions here.
     fn site_overview<'a>(&'a self, _user: &'a User) -> SectionFuture<'a> {
         Box::pin(async { Ok(None) })
+    }
+
+    /// The site's share image (`og:image`) the module draws, as a path or URL, for pages with no
+    /// image of their own and the site's other pages (the og_images module's card). The first
+    /// switched-on module that answers wins.
+    fn share_image(&self) -> Option<String> {
+        None
     }
 
     /// Places on this site that use media-library files, for the library's "Used in" and its
@@ -786,6 +793,11 @@ pub async fn reclaim(user: &User) -> laravel::Result<()> {
         module.reclaim(user).await?;
     }
     Ok(())
+}
+
+/// The site's share image a switched-on module draws (`Module::share_image`).
+pub fn share_image() -> Option<String> {
+    running().into_iter().find_map(|module| module.share_image())
 }
 
 /// Has every installed module add what it seeds by default (`Module::seed`).

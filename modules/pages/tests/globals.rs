@@ -1,6 +1,7 @@
 //! Globals defined in Admin → Content model and filled in under Admin → Globals (`support::globals`).
 
-use app::models::{AuditLog, ContentGlobal, Site, User};
+use app::models::{AuditLog, Site, User};
+use cms_module_pages::models::ContentGlobal;
 use app::testing::staff_with;
 use laravel::model::create;
 use laravel::testing::prelude::*;

@@ -10,6 +10,7 @@ Finds broken links in published pages, daily or on demand, under Admin → Broke
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Broken links](../features/link-checker.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add link_checker

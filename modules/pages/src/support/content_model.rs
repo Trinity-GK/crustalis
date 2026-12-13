@@ -15,8 +15,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::models::ContentModel;
-use crate::models::role::Permission;
 use crate::support::content_types::{self, Action, ContentType, Field, FieldKind};
+use cms_kernel::models::role::Permission;
 
 /// How often each process looks for definitions changed by another process.
 const POLL_SECONDS: u64 = 5;
@@ -180,7 +180,7 @@ pub fn on(site: u64) -> Arc<Vec<&'static ContentType>> {
 
 /// The types the current site defines.
 pub fn here() -> Arc<Vec<&'static ContentType>> {
-    on(crate::support::sites::current_id())
+    on(cms_kernel::support::sites::current_id())
 }
 
 /// Loads every site's definitions into this application's registry, replacing what it held.
@@ -592,7 +592,7 @@ fn looks_like_language(text: &str) -> bool {
 /// Adds a type, or replaces the definition of `existing`, once `definition` checks out. This
 /// process sees it at once; the others within `POLL_SECONDS`.
 pub async fn define(
-    user: &crate::models::User,
+    user: &cms_kernel::models::User,
     definition: &Definition,
     existing: Option<crate::models::ContentModel>,
 ) -> laravel::Result<ContentModel> {
@@ -632,32 +632,32 @@ pub async fn define(
         }
     };
 
-    crate::support::audit::Entry::new(action, text)
+    cms_kernel::support::audit::Entry::new(action, text)
         .by(user.id)
         .on("content_type", row.id)
         .record()
         .await;
     load().await?;
-    crate::support::content_cache::changed().await?;
+    cms_kernel::support::content_cache::changed().await?;
     Ok(row)
 }
 
 /// Removes a type that has no items left, trashed ones included: its items would otherwise turn
 /// into pages.
-pub async fn remove(user: &crate::models::User, row: ContentModel) -> laravel::Result<()> {
+pub async fn remove(user: &cms_kernel::models::User, row: ContentModel) -> laravel::Result<()> {
     if ContentModel::item_count(&row.key).await? > 0 {
         invalid!(content_type => "Delete this type's items first, including those in the trash.");
     }
     let (id, plural) = (row.id, row.plural.clone());
     row.delete().await?;
 
-    crate::support::audit::Entry::new("content_type.deleted", format!("Removed the content type {plural}"))
+    cms_kernel::support::audit::Entry::new("content_type.deleted", format!("Removed the content type {plural}"))
         .by(user.id)
         .on("content_type", id)
         .record()
         .await;
     load().await?;
-    crate::support::content_cache::changed().await?;
+    cms_kernel::support::content_cache::changed().await?;
     Ok(())
 }
 

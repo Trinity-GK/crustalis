@@ -1,7 +1,8 @@
 //! What search engines and old links see: titles and descriptions rendered on the server, and
 //! permanent redirects from addresses a page used to have.
 
-use app::models::{Page, PageChange, User};
+use app::models::User;
+use cms_module_pages::models::{Page, PageChange};
 use app::testing::staff_with;
 use laravel::model::create;
 use laravel::testing::prelude::*;

@@ -42,7 +42,7 @@ Permissions: `pages.view`, `pages.create`, `pages.edit`, `pages.publish`, `pages
 Every page query starts from the current site. `Page::live()` returns what visitors may see: published, not trashed, and due.
 
 ```rust
-use cms_kernel::models::Page;
+use cms_module_pages::models::Page;
 
 let newest = Page::live()
     .order_by(Page::published_at.desc())
@@ -86,4 +86,4 @@ let binned = Page::factory().trashed().create().await?;
 ## See also
 
 - [Content](../content.md#pages) and the PAGE, TAG and SEO rules in [Business rules](../business-rules.md#pages-content)
-- [src/models/page.rs](../../src/models/page.rs), [modules/pages/src/admin/pages.rs](../../modules/pages/src/admin/pages.rs), [modules/pages/src/support/page_paths.rs](../../modules/pages/src/support/page_paths.rs), [modules/pages/src/listeners.rs](../../modules/pages/src/listeners.rs), [src/support/tags.rs](../../src/support/tags.rs)
+- [modules/pages/src/models/page.rs](../../modules/pages/src/models/page.rs), [modules/pages/src/admin/pages.rs](../../modules/pages/src/admin/pages.rs), [modules/pages/src/support/page_paths.rs](../../modules/pages/src/support/page_paths.rs), [modules/pages/src/listeners.rs](../../modules/pages/src/listeners.rs), [modules/pages/src/support/tags.rs](../../modules/pages/src/support/tags.rs)

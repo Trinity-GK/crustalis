@@ -20,7 +20,7 @@ pub struct ContentModel {
     pub updated_at: laravel::time::Timestamp,
 }
 
-crate::site_owned!(ContentModel);
+cms_kernel::site_owned!(ContentModel);
 
 impl ContentModel {
     /// How many items of the type `key` the current site has, trashed ones included.

@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 
 use laravel::db;
 
-use cms_kernel::models::{Page, PageTranslation};
-use cms_kernel::support::content_types;
+use crate::models::{Page, PageTranslation};
+use crate::support::content_types;
 use cms_kernel::support::media_usage::MediaUse;
 
 pub async fn all() -> laravel::Result<Vec<MediaUse>> {

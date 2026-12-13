@@ -1,6 +1,7 @@
 //! Shareable preview links: a draft anyone with the link may see until it expires or is revoked.
 
-use app::models::{AuditLog, Page, User};
+use app::models::{AuditLog, User};
+use cms_module_pages::models::Page;
 use app::modules::previews::models::{PagePreview};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;

@@ -1,4 +1,5 @@
-use app::models::{Page, PageRevision, Role, User};
+use app::models::{Role, User};
+use cms_module_pages::models::{Page, PageRevision};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 

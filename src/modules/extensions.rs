@@ -1,5 +1,5 @@
 //! How modules hook into each other. A module that offers hooks defines a trait for them, such as
-//! [`PageHooks`](crate::pages::PageHooks); a module that uses them registers itself in
+//! the pages module's `PageHooks`; a module that uses them registers itself in
 //! [`Module::extend`](super::Module::extend), and the offering module asks [`hooks`] for every
 //! registered implementation:
 //!

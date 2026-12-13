@@ -1,7 +1,8 @@
 //! Live updates: who may listen where, what gets broadcast, and how browsers learn to connect.
 
 use app::events::{ContentChanged, PageSaved};
-use app::models::{Page, User};
+use app::models::User;
+use cms_module_pages::models::Page;
 use laravel::broadcast;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;

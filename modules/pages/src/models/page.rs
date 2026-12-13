@@ -7,10 +7,11 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::models::role::Permission;
-use crate::models::{Tag, User};
+use crate::models::Tag;
 use crate::support::content_types::{self, Action};
-use crate::support::sites;
+use cms_kernel::models::User;
+use cms_kernel::models::role::Permission;
+use cms_kernel::support::sites;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum, TS)]
 #[serde(rename_all = "snake_case")]

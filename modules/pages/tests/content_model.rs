@@ -1,9 +1,10 @@
 //! Content types defined in the admin (Admin → Content model, `support::content_model`).
 
-use app::models::{AuditLog, ContentModel, Page, Site, User};
-use app::support::content_model::ICONS;
-use app::support::content_model::RESERVED_PREFIXES;
-use app::support::content_types;
+use app::models::{AuditLog, Site, User};
+use cms_module_pages::models::{ContentModel, Page};
+use cms_module_pages::support::content_model::ICONS;
+use cms_module_pages::support::content_model::RESERVED_PREFIXES;
+use cms_module_pages::support::content_types;
 use app::testing::staff_with;
 use app::testing::sudo;
 use laravel::model::create;

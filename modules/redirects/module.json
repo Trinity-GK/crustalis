@@ -3,6 +3,7 @@
     "description": "Redirects staff add by hand, and a log of the 404s they can turn into redirects.",
     "version": "1.0.0",
     "cms": ">=2.0.0, <3.0.0",
+    "requires": ["pages"],
     "guide": {
         "title": "Redirects and the 404 log",
         "path": "features/redirects.md"

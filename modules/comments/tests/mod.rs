@@ -1,6 +1,7 @@
 //! The comments module: posting, moderation, spam checks, settings and permissions.
 
-use app::models::{Page, User};
+use app::models::User;
+use cms_module_pages::models::Page;
 use app::modules::comments::CommentPublished;
 use app::modules::comments::mail::NewCommentEmail;
 use app::modules::comments::models::Comment;

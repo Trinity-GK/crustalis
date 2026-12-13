@@ -11,8 +11,9 @@ use ts_rs::TS;
 
 use crate::models::{Comment, Status};
 use crate::site::publish;
-use cms_kernel::models::{Page as CmsPage, User};
+use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
+use cms_module_pages::models::Page as CmsPage;
 
 #[laravel::query]
 pub struct CommentFilters {

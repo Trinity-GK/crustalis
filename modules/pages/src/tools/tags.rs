@@ -3,8 +3,9 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use cms_kernel::models::{Tag, User};
-use cms_kernel::support::content_types::{self, Action};
+use crate::models::Tag;
+use crate::support::content_types::{self, Action};
+use cms_kernel::models::User;
 use cms_kernel::support::queries::escape_like;
 use cms_kernel::tools::{Effect, Tool, ToolFuture, args, limit};
 

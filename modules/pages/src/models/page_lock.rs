@@ -5,7 +5,8 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::models::{Page, User};
+use crate::models::Page;
+use cms_kernel::models::User;
 
 /// A soft lock on a page's (or entry's) editor: who has it open for editing. Others see it read-only
 /// until they take over. The editor's browser renews it every half minute while they're active, so

@@ -1,7 +1,8 @@
 //! Per-page search and sharing settings: a search title, meta description, share image and
 //! "hide from search engines", each falling back when left empty.
 
-use app::models::{Media, Page, User};
+use app::models::{Media, User};
+use cms_module_pages::models::Page;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 

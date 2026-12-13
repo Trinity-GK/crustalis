@@ -4,14 +4,14 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::hooks::Crumb;
+use crate::models::{LocalizedPage, Page as CmsPage, PagePolicy, PageRedirect, PageTranslation, Tag, TagLink};
+use crate::support::content_types::{self, ContentType};
+use crate::support::markdown;
 use crate::support::page_paths;
 use crate::support::shown::{ShownField, shown};
-use cms_kernel::models::{
-    LocalizedPage, Page as CmsPage, PagePolicy, PageRedirect, PageTranslation, Tag, TagLink, User,
-};
-use cms_kernel::pages::Crumb;
-use cms_kernel::support::content_types::{self, ContentType};
-use cms_kernel::support::{content_cache, markdown, responsive_images, seo};
+use cms_kernel::models::User;
+use cms_kernel::support::{content_cache, responsive_images, seo};
 
 /// A language the page can be read in, for the language links and `hreflang` tags.
 #[derive(Serialize, Deserialize, TS)]
@@ -107,11 +107,11 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
         false => build(&original, &page).await?,
     };
 
-    let mut search = seo::page_seo(&page).await?;
+    let mut search = crate::support::page_seo::page_seo(&page).await?;
     search.noindex |= preview;
     seo::describe(&search.title, search.description.as_deref()).await?;
     if page.page.is_live() && !preview {
-        cms_kernel::pages::describe_page(Some(&page), &rendered.ancestors).await?;
+        crate::hooks::describe_page(Some(&page), &rendered.ancestors).await?;
     }
     if search.noindex || preview {
         seo::hide_from_search();
@@ -122,7 +122,7 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
     // A shared preview link shows the page alone: comments and the like belong to the live page.
     let sections = match preview {
         true => serde_json::Map::new(),
-        false => cms_kernel::pages::page_sections(&original).await?,
+        false => crate::hooks::page_sections(&original).await?,
     };
 
     Ok(inertia::render(
@@ -168,7 +168,7 @@ async fn build(original: &CmsPage, page: &LocalizedPage) -> laravel::Result<Rend
         alternates,
         ancestors: ancestors(original, &page.locale).await?,
         tags: original.tags().get().await?.iter().map(Tag::link).collect(),
-        fields: cms_kernel::pages::fields::json(original.id).await?,
+        fields: crate::hooks::fields::json(original.id).await?,
     })
 }
 

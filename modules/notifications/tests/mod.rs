@@ -1,7 +1,11 @@
 //! The notifications module: who gets a notice, where, in which language, and each person's choices.
 
-use app::events::{PageWentLive, PasswordChanged};
-use app::models::{Page, PageChange, Permission, User};
+use app::events::PasswordChanged;
+#[cfg(module = "pages")]
+use cms_module_pages::events::PageWentLive;
+use app::models::{Permission, User};
+#[cfg(module = "pages")]
+use cms_module_pages::models::{Page, PageChange};
 use app::modules::Module;
 use app::modules::comments::mail::NewCommentEmail;
 use app::modules::comments::models::Comment;
@@ -208,6 +212,7 @@ async fn notifications_5_account_notices_reach_customers_by_email_only(_app: App
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn notifications_6_the_kernel_sends_notices_for_changes_and_scheduled_pages(_app: Application) -> laravel::Result<()> {
     let _mail = mail::fake();
@@ -236,10 +241,12 @@ async fn notifications_6_the_kernel_sends_notices_for_changes_and_scheduled_page
     Ok(())
 }
 
+#[cfg(module = "pages")]
 async fn commented_post() -> laravel::Result<Page> {
     Page::factory().published().post().create().await
 }
 
+#[cfg(module = "pages")]
 fn guest_comment(page: &Page) -> serde_json::Value {
     let issued = laravel::now().timestamp().as_second() - 10;
     json!({
@@ -251,6 +258,7 @@ fn guest_comment(page: &Page) -> serde_json::Value {
     })
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn notifications_7_modules_that_email_themselves_send_one_email_as_chosen(app: Application) -> laravel::Result<()> {
     let mail = mail::fake();
@@ -372,6 +380,7 @@ async fn notifications_11_the_module_can_be_switched_off(app: Application) -> la
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn notifications_12_proposers_hear_how_their_change_was_reviewed(app: Application) -> laravel::Result<()> {
     let _mail = mail::fake();
@@ -420,6 +429,7 @@ async fn notifications_12_proposers_hear_how_their_change_was_reviewed(app: Appl
     Ok(())
 }
 
+#[cfg(module = "pages")]
 #[laravel::test]
 async fn notifications_13_authors_hear_about_comments_once_they_show(app: Application) -> laravel::Result<()> {
     let _mail = mail::fake();

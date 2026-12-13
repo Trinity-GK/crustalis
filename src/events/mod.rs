@@ -164,13 +164,6 @@ pub struct PageLockTaken {
     pub by: String,
 }
 
-/// A scheduled page or entry went live: its publish time passed, so it's on the site now. Sent by
-/// the scheduler (`schedule:work`) once per page; edits and publishing by hand are model events.
-#[derive(Event)]
-pub struct PageWentLive {
-    pub page: crate::models::Page,
-}
-
 /// Something happened that plugins may hear, such as `contact.received`: the `plugins` module turns
 /// it into `on-event` calls for the plugins that list `name` (docs/features/plugins.md#events). The
 /// kernel keeps working with no listener, and modules that announce don't need to know about

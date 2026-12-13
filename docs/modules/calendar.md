@@ -10,6 +10,7 @@ A content calendar: scheduled and published items by day, rescheduled by draggin
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Calendar](../features/calendar.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add calendar

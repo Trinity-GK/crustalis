@@ -1,4 +1,4 @@
-use app::models::{Page, User};
+use app::models::User;
 use laravel::testing::prelude::*;
 
 fn site_service() -> Application {
@@ -43,12 +43,15 @@ async fn svc_1_the_site_service_has_no_admin_routes(app: Application) -> laravel
 
 #[laravel::test(app = admin_service)]
 async fn svc_1_the_admin_service_has_no_public_site(app: Application) -> laravel::Result<()> {
-    let page = Page::factory().published().create().await?;
     let user = User::factory().create().await?;
 
     app.get("/").await.assert_redirect_to("/admin");
     app.get("/register").await.assert_not_found();
-    app.get(format!("/pages/{}", page.slug)).await.assert_not_found();
+    #[cfg(module = "pages")]
+    {
+        let page = cms_module_pages::models::Page::factory().published().create().await?;
+        app.get(format!("/pages/{}", page.slug)).await.assert_not_found();
+    }
     app.get("/login").await.assert_ok();
     app.get("/dashboard")
         .acting_as(&user)

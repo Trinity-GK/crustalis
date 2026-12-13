@@ -4,8 +4,9 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use cms_kernel::models::{ContentModel, Permission, User};
-use cms_kernel::support::content_model::{self, Definition};
+use crate::models::ContentModel;
+use crate::support::content_model::{self, Definition};
+use cms_kernel::models::{Permission, User};
 use cms_kernel::tools::{Effect, Tool, ToolFuture, args};
 
 pub const TOOLS: &[Tool] = &[

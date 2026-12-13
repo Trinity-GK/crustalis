@@ -3,8 +3,8 @@
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 
+use crate::models::Tag;
 use crate::site::home;
-use cms_kernel::models::Tag;
 use cms_kernel::support::{content_cache, i18n, seo};
 
 pub const PAGES: u64 = 50;

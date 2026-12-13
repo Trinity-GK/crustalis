@@ -48,7 +48,7 @@ impl PageRedirect {
     /// Where an old address points now: the page's current path, for live pages only (a draft or
     /// trashed page stays a 404, so redirects never reveal unpublished content).
     pub async fn target(locale: &str, slug: &str) -> laravel::Result<Option<String>> {
-        let here = crate::support::sites::current_id();
+        let here = cms_kernel::support::sites::current_id();
         let Some(redirect) =
             Self::first_where(Self::site_id.eq(here) & Self::locale.eq(locale) & Self::slug.eq(slug)).await?
         else {

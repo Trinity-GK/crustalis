@@ -4,8 +4,8 @@ use laravel::event::Event;
 use laravel::event::listener;
 use laravel::model::{Created, Deleted, Updated};
 
-use cms_kernel::events::PageWentLive;
-use cms_kernel::models::{Page, PageTranslation};
+use cms_module_pages::events::PageWentLive;
+use cms_module_pages::models::{Page, PageTranslation};
 
 use crate::delivery;
 

@@ -3,8 +3,9 @@
 
 use laravel::prelude::*;
 
+use crate::models::{LockClaim, Page, PageLock, PagePolicy};
 use cms_kernel::events::PageLockTaken;
-use cms_kernel::models::{LockClaim, Page, PageLock, PagePolicy, User};
+use cms_kernel::models::User;
 
 #[laravel::input]
 #[validate(authenticated)]

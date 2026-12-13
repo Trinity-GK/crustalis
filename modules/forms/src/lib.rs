@@ -20,8 +20,8 @@ use cms_kernel::http::middleware::{require_permission, require_staff_two_factor,
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::Permission;
 use cms_kernel::modules::{Extensions, Module, escape};
-use cms_kernel::pages::{Block, BlockInput, BlockType, Fields, PageHooks};
 use cms_kernel::support::i18n::{self, Bundle};
+use cms_module_pages::hooks::{Block, BlockInput, BlockType, Fields, PageHooks};
 
 pub static MODULE: Forms = Forms;
 

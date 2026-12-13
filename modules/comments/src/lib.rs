@@ -23,12 +23,13 @@ use serde_json::json;
 use crate::models::{Comment, CommentView};
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
-use cms_kernel::models::{Page, Permission, User};
+use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{Extensions, Module, SectionFuture, Setting, Task, settings};
-use cms_kernel::pages::{PageHooks, fields as page_fields};
-use cms_kernel::support::content_types;
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::{honeypot, turnstile};
+use cms_module_pages::hooks::{PageHooks, fields as page_fields};
+use cms_module_pages::models::Page;
+use cms_module_pages::support::content_types;
 
 pub static MODULE: Comments = Comments;
 

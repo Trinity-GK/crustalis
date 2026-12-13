@@ -2,9 +2,16 @@
 //! does, translating and reviewing it, tags, nested addresses, globals, and how stored values are
 //! shown.
 
+pub mod blocks;
+pub mod content_checks;
+pub mod content_model;
+pub mod content_types;
 pub mod editing;
 pub mod globals;
+pub mod markdown;
 pub mod page_paths;
+pub mod page_seo;
 pub mod reviewing;
 pub mod shown;
+pub mod tags;
 pub mod translating;

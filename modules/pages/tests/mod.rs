@@ -12,6 +12,7 @@ mod globals;
 mod languages;
 mod live_updates;
 mod live_validation;
+mod media_usage;
 mod multi_site;
 mod page_screens;
 mod page_seo;

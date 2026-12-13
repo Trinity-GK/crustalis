@@ -1,6 +1,7 @@
 //! The public site caches what it builds from page content, and every content change refreshes it.
 
-use app::models::{Page, PageTranslation, User};
+use app::models::User;
+use cms_module_pages::models::{Page, PageTranslation};
 use laravel::db::{self, col};
 use laravel::model::create;
 use laravel::testing::prelude::*;

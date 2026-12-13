@@ -5,7 +5,12 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import FieldDefinitions from '@modules/pages/resources/js/admin/components/FieldDefinitions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { type EditableField, definition, editable, keyFrom } from '@/admin/lib/field-definitions';
+import {
+    type EditableField,
+    definition,
+    editable,
+    keyFrom,
+} from '@modules/pages/resources/js/admin/lib/field-definitions';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useI18n } from '@/shared/i18n';
 import type { GlobalDefinition } from '@/shared/types';

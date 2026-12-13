@@ -1,7 +1,8 @@
 //! The pages module's sample content: the default seeder's welcome page, the demo's pages, global and
 //! menu links, and the showcase's blog (`Module::seed`, `demo` and `showcase`).
 
-use app::models::{ContentGlobal, Page, PageChange, PageRevision, PageStatus, PageTranslation, User};
+use app::models::User;
+use cms_module_pages::models::{ContentGlobal, Page, PageChange, PageRevision, PageStatus, PageTranslation};
 use laravel::testing::prelude::*;
 
 #[laravel::test]

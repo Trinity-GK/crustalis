@@ -13,9 +13,10 @@ use ts_rs::TS;
 use crate::models::{MENUS, MenuItem, is_safe_url};
 use cms_kernel::events::ContentChanged;
 use cms_kernel::http::precognition::Form;
-use cms_kernel::models::{Page as CmsPage, User};
+use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::content_cache;
+use cms_module_pages::models::Page as CmsPage;
 
 use crate::content_icons;
 
@@ -85,7 +86,7 @@ pub async fn index(Query(query): Query<MenuQuery>) -> laravel::Result<Page> {
         .into_iter()
         .map(|page| {
             // Pages, posts and other types are picked from one list: each says what it is.
-            let kind = cms_kernel::support::content_types::of(&page).singular;
+            let kind = cms_module_pages::support::content_types::of(&page).singular;
             serde_json::json!({ "id": page.id, "title": page.title, "status": page.status, "type": kind })
         })
         .collect();

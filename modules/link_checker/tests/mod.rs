@@ -1,7 +1,8 @@
 //! The broken-link checker: links in published pages are checked against the site's own pages and,
 //! for other sites, over HTTP (faked here), never reaching private addresses.
 
-use app::models::{Page, PageRedirect, User};
+use app::models::User;
+use cms_module_pages::models::{Page, PageRedirect};
 use app::modules::link_checker::checker::{self as link_checker, Outcome};
 use app::modules::link_checker::models::Link;
 use laravel::http::Method;

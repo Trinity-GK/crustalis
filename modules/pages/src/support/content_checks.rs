@@ -1,7 +1,7 @@
 //! Checks a page or entry before it's published. The rules run on the body as the site renders it,
 //! so the editor's Checks panel, the save and anything else that writes content see the same
 //! problems. The kernel checks links to the site's own pages; the rest come from modules through
-//! [`PageHooks::content_checks`](crate::pages::PageHooks::content_checks): the content_checks module's
+//! [`PageHooks::content_checks`](crate::hooks::PageHooks::content_checks): the content_checks module's
 //! alt text, headings, vague links, search snippets, walls of text and share image, and plugins'.
 //! See docs/content.md.
 
@@ -11,8 +11,8 @@ use ts_rs::TS;
 
 use crate::models::Page;
 use crate::support::content_types::{self, ContentType};
-use crate::support::i18n::{self};
 use crate::support::markdown;
+use cms_kernel::support::i18n::{self};
 
 /// What the checks look at: the fields as the editor has them, saved or not.
 #[derive(Debug, Default, Clone)]
@@ -112,7 +112,7 @@ pub async fn run(draft: Draft) -> laravel::Result<Vec<Problem>> {
     // The parsed body can't cross an await, so everything that reads it runs first.
     let (mut problems, hrefs) = {
         let content = Content::new(draft);
-        let problems = crate::pages::content_problems(&content, &laravel::config());
+        let problems = crate::hooks::content_problems(&content, &laravel::config());
         (problems, hrefs(&content))
     };
     problems.extend(internal_links(&hrefs).await?);
@@ -189,7 +189,7 @@ pub fn hrefs(content: &Content) -> Vec<String> {
 
 /// `/pages/about/team` or `https://this-site/blog/hello#top` → the type and the address.
 fn internal_target(href: &str) -> Option<(&'static ContentType, String)> {
-    let base = crate::support::seo::site_base();
+    let base = cms_kernel::support::seo::site_base();
     let path = href.strip_prefix(base.trim_end_matches('/')).unwrap_or(href);
     if !path.starts_with('/') || path.starts_with("//") {
         return None;
@@ -199,7 +199,7 @@ fn internal_target(href: &str) -> Option<(&'static ContentType, String)> {
     let prefix = segments.next()?;
     let address = segments.next()?.trim_end_matches('/');
 
-    let locales = crate::support::i18n::locales().supported();
+    let locales = cms_kernel::support::i18n::locales().supported();
     if locales.iter().any(|locale| locale == prefix) || address.is_empty() {
         return None;
     }
@@ -219,7 +219,7 @@ pub fn saved_draft(page: &Page) -> Draft {
         seo_title: page.seo_title.clone(),
         seo_description: page.seo_description.clone(),
         has_share_image: page.seo_image_id.is_some(),
-        has_generated_card: crate::support::seo::draws_share_cards(),
+        has_generated_card: cms_kernel::support::seo::draws_share_cards(),
     }
 }
 
@@ -235,7 +235,10 @@ pub async fn guard_publishing(draft: Draft) -> laravel::Result<()> {
 
 /// Whether the site's settings keep this draft from being published: imports save it as a draft.
 pub async fn blocks_publishing(draft: Draft) -> laravel::Result<bool> {
-    Ok(crate::support::settings::current().await?.block_publishing_with_errors && has_errors(&run(draft).await?))
+    Ok(cms_kernel::support::settings::current()
+        .await?
+        .block_publishing_with_errors
+        && has_errors(&run(draft).await?))
 }
 
 #[cfg(test)]

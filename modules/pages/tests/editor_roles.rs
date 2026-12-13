@@ -1,4 +1,5 @@
-use app::models::{AuditLog, Page, User};
+use app::models::{AuditLog, User};
+use cms_module_pages::models::Page;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 

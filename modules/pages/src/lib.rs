@@ -1,13 +1,16 @@
 //! Pages: the site's pages, posts, tags and content type addresses, and the admin's page and entry
-//! editors, trash, content model and globals. The models and what other modules add to pages
-//! ([`cms_kernel::pages::PageHooks`]) are still in the kernel; they move here next
-//! (docs/plans/everything-a-module.md). Removed with `npm run module:remove pages`, the site has no
+//! editors, trash, content model and globals, with the models (`models`), what other modules add to
+//! pages (`hooks::PageHooks`), and Markdown and blocks (`support::markdown`, `support::blocks`).
+//! Removed with `npm run module:remove pages`, the site has no
 //! pages and the admin no editors.
 
 pub mod admin;
 mod console;
+pub mod events;
+pub mod hooks;
 mod listeners;
 mod media_uses;
+pub mod models;
 mod overview;
 mod seeding;
 pub mod site;
@@ -19,14 +22,15 @@ use laravel::broadcast::{Channels, Member};
 use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
+use crate::models::{Page, PagePolicy};
+use crate::support::content_model;
+use crate::support::content_types::{self, Action};
 use crate::support::globals;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
-use cms_kernel::models::{Page, PagePolicy, Permission, User};
+use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{Card, LinkFuture, MediaUsesFuture, Module, SectionFuture, Task, TilesFuture, installed};
-use cms_kernel::support::content_model;
-use cms_kernel::support::content_types::{self, Action};
 use cms_kernel::support::i18n::{self, Bundle};
 use serde_json::json;
 
@@ -168,7 +172,7 @@ impl Module for Pages {
 
 fn site_routes(route: &mut Router) {
     // A module that serves the home page itself (`PageHooks::serves_home`) takes `/`.
-    if !cms_kernel::pages::home_served(installed()) {
+    if !crate::hooks::home_served(installed()) {
         route.get("/", home::show);
     }
     route.get("/pages/{*path}", pages::show);
@@ -177,7 +181,7 @@ fn site_routes(route: &mut Router) {
     route.get("/blog/{*path}", posts::show);
     route.get("/{locale}/blog/{*path}", posts::translated);
     // The modules' content types (`PageHooks::content_types`); a switched-off module's answer 404.
-    for kind in cms_kernel::pages::content_types(installed()) {
+    for kind in crate::hooks::content_types(installed()) {
         route.get(&format!("/{}", kind.prefix), content_lists::index);
         route.get(&format!("/{}/{{*path}}", kind.prefix), content_lists::show);
         route.get(

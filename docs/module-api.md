@@ -13,7 +13,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 
 **The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
 - Its methods and their signatures:
-  - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`, `props_for`, `overview_tiles`, `activity_link`, `media_uses`;
+  - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`, `props_for`, `overview_tiles`, `activity_link`, `media_uses`, `share_image`;
   - `web_middleware`, `dashboard`;
   - `personal_data`, `forget`, `reclaim`, `key_sign_in`, `account_choices`, `set_account_choice`;
   - `restyle_mail` (see [Email templates](features/email.md#account-emails));
@@ -26,7 +26,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
   - the hooks that answer while running: `permissions_now`, `translations_now`, `translate_now`.
 - `modules::{Extensions, hooks}`: how a module registers hooks that another module defines, and how that module asks for them ([src/modules/extensions.rs](../src/modules/extensions.rs)).
 
-**The `PageHooks` trait** ([src/pages/mod.rs](../src/pages/mod.rs)), registered with `extensions.add::<dyn PageHooks>(self)` ([Page hooks](modules.md#page-hooks)):
+**The `PageHooks` trait** (`cms_module_pages::hooks::PageHooks`, [modules/pages/src/hooks/mod.rs](../modules/pages/src/hooks/mod.rs)), registered with `extensions.add::<dyn PageHooks>(self)` ([Page hooks](modules.md#page-hooks)). It's the pages module's, so a module that implements it depends on `cms-module-pages` and requires `pages`:
 - `serves_home`, `content_types` (see [Content types](content-types.md#a-modules-own-type)), `page_fields`, `blocks`, `block_types` (the visual editor's form for a block), `content_checks`, `editor_panel`, `page_section`, `share_image`, `describe_page`;
 - the hooks that answer while running: `block_now`, `is_block_now`, `block_types_now`, `page_fields_now`.
 
@@ -35,19 +35,26 @@ For both traits:
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 
 **Kernel items** (`cms_kernel::…`)
-- The types the hooks use: `modules::{Setting, Check, Level, Csp, escape, SectionFuture, Task, FlagFuture, Card, RestyleFuture, AccountChoice, ChoiceFuture, ChoicesFuture, TemplatesFuture, AudiencesFuture, SendFuture}`, `pages::{Block, BlockType, BlockInput, Fields, Content, Problem}`, `support::core_mail::{CoreMail, Restyled}`, `support::template_mail::{Template, Audience, To, TemplateMail}`, `modules::settings::{Kind, ModuleSettings, of}` and `pages::fields::of` (`modules::page_fields::of` before 2.0).
-- **Core models:** `User`, `Role`, `Permission`, `Site`, `Page`, `PageStatus`, `Media`, `Tag` and `AuditLog`, their factories and policies, and the columns they have in 1.0. `User::verified_email()` is how a module matches data it keeps by email address. `models::page_path` gives a page's path.
+- The types the hooks use: `modules::{Setting, Check, Level, Csp, escape, SectionFuture, Task, FlagFuture, Card, RestyleFuture, AccountChoice, ChoiceFuture, ChoicesFuture, TemplatesFuture, AudiencesFuture, SendFuture}`, `support::core_mail::{CoreMail, Restyled}`, `support::template_mail::{Template, Audience, To, TemplateMail}`, `modules::settings::{Kind, ModuleSettings, of}` and `support::html::escape`.
+- **Core models:** `User`, `Role`, `Permission`, `Site`, `Media` and `AuditLog`, their factories and policies, and the columns they have in 1.0. `User::verified_email()` is how a module matches data it keeps by email address.
 - **Notices:** `notices::{Notice, Kind, Channel, Audience, send, recipients, wants}` and the kernel's kind keys (`notices::CHANGE_PROPOSED` and the others), how the kernel and modules tell people about something. See [Notifications](notifications.md).
-- **Events:** the account events (`Registered`, `EmailVerified`, `Login`, `Logout`, `PasswordChanged` and the others in [src/events/mod.rs](../src/events/mod.rs)), and the content events `ContentChanged`, `PageSaved` and `PageWentLive`. Also the `emit!` macro, and `Announced` with `announce(name, data, people)`, which tells plugins that something happened, naming people only as `Person::User` or `Person::Address` so plugins get a token instead ([events about people](features/plugins.md#events-about-people)).
+- **Events:** the account events (`Registered`, `EmailVerified`, `Login`, `Logout`, `PasswordChanged` and the others in [src/events/mod.rs](../src/events/mod.rs)), and the content events `ContentChanged` and `PageSaved`. Also the `emit!` macro, and `Announced` with `announce(name, data, people)`, which tells plugins that something happened, naming people only as `Person::User` or `Person::Address` so plugins get a token instead ([events about people](features/plugins.md#events-about-people)).
 - **Route guards:** `http::middleware::{require_permission, require_verified_email, require_staff_two_factor, require_password}`, `http::handlers::impersonations::forbid_while_impersonating` (for account pages), `http::precognition`, and `routes::channels::is_staff` for broadcast channels.
 - **Rendering:** `render_preview` in the pages module (`cms_module_pages::site::pages`), which renders a page as the site would (the previews module's links). It comes from the pages module, not the kernel, so a module that uses it requires `pages`.
 - **Configuration:** `config::cms::AppRole`, `config::cms::Cms` for the site and admin addresses (`admin_url`, `site_url`), and the times in `config::schedule::ScheduleConfig`.
 - **Site menus:** `support::menus::{SiteMenus, MenuLink}`, the shape the site layout draws from `modules.menus`.
-- **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::markdown`, `support::fingerprint`, `support::content_cache`, `support::content_types` (posts and other content types: `ContentType::new`, `Field`, `FieldKind`, `Action`, `all`, `find`, `of`), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
+- **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::fingerprint`, `support::content_cache`, `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
 - **AI tools:** `tools::{Tool, Effect, ToolFuture, args, explain, limit}` (see [AI tools](#ai-tools)). Saving content the way the editors do is the pages module's: `cms_module_pages::support::editing::{Changes, Saved, create, update, trash}`, for a module that requires `pages`.
+
+**Pages module items** (`cms_module_pages::…`, for a module with `cms-module-pages = { path = "../pages" }` in its Cargo.toml and `"requires": ["pages"]` in its manifest)
+- **Models:** `models::{Page, PageStatus, PageTranslation, LocalizedPage, PageRevision, PageChange, Tag, page_path}`, their factories and policies, and the columns they have in 1.0.
+- **Hooks' types:** `hooks::{Block, BlockType, BlockInput, Fields, Content, Problem}` and `hooks::fields::of` (`cms_kernel::pages::…` before 2.0).
+- **Events:** `events::PageWentLive`, and the model events of its models (`Created<Page>`, `Updated<Page>` and the others).
+- **Helpers:** `support::markdown`, `support::blocks`, `support::content_types` (posts and other content types: `ContentType::new`, `Field`, `FieldKind`, `Action`, `all`, `find`, `of`), `support::tags`, `support::content_checks` and `support::page_seo`.
 
 **Testing** (the site crate, `app::…`)
 - `app::testing::{configure, with_module, staff_with, sudo, set_module_setting}`. These install the site's modules in every test application; the kernel's own `cms_kernel::testing` has none, so module tests use `app::testing`.
+- `#[cfg(module = "<name>")]`: each installed module sets this cfg in the site crate, so a test (or a helper, or an import) that needs a module the tested one doesn't require is left out of builds without it, such as `#[cfg(module = "pages")]` on a test that creates a page.
 
 **Frontend**
 - Pages in `resources/js/<bundle>/pages/`.

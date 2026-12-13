@@ -7,11 +7,12 @@ use laravel::validation::{Validate, invalid};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
+use crate::models::{Page, PageChange, PageLock, PagePolicy, PageTranslation, Proposal, TranslationText};
+use crate::support::content_types;
 use crate::support::editing::Saved;
-use cms_kernel::models::{Page, PageChange, PageLock, PagePolicy, PageTranslation, Proposal, TranslationText, User};
+use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::content_cache;
-use cms_kernel::support::content_types;
 
 /// A translation as a form or a tool sends it.
 #[derive(Debug, Clone, Deserialize, Validate)]

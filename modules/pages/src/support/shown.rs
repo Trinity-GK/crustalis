@@ -4,10 +4,10 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use cms_kernel::models::Page as CmsPage;
-use cms_kernel::pages::Crumb;
-use cms_kernel::support::content_types::{self, FieldKind};
-use cms_kernel::support::markdown;
+use crate::hooks::Crumb;
+use crate::models::Page as CmsPage;
+use crate::support::content_types::{self, FieldKind};
+use crate::support::markdown;
 
 /// One of a type's own fields as the site shows it. `value` depends on `kind`: text for `text`,
 /// `long_text`, `date` (formatted in the reader's language), `link` and `colour`; sanitized HTML

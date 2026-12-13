@@ -4,6 +4,16 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- The page models, `PageHooks`, content types, the content model, tags, Markdown and blocks, the page content checks and `PageWentLive` move from the kernel to the pages module (step 5b of [the 2.0 plan](docs/plans/everything-a-module.md)). The 18 modules that use them depend on it and require `pages`. A new `Module::share_image` hook gives the site's share image, and `PageHooks::share_image` now takes the page. Each installed module sets `cfg(module = "<name>")` in the site crate, so tests that need a module can leave builds without it out (`#[cfg(module = "pages")]`). The module generator's `--block` writes the pages dependency.
+  - **Upgrade notes (import map for modules):**
+    - `cms_kernel::models::{Page, PageStatus, PageTranslation, LocalizedPage, PageRevision, PageChange, PageLock, PageRedirect, Tag, ContentModel, ContentGlobal, page_path, …}` → `cms_module_pages::models::…`.
+    - `cms_kernel::pages::…` (`PageHooks`, `Block`, `BlockType`, `Fields`, `Content`, `Problem`, `fields::of`) → `cms_module_pages::hooks::…`.
+    - `cms_kernel::support::{content_types, content_model, tags, content_checks, markdown, blocks}` → `cms_module_pages::support::…`. `cms_kernel::support::seo::{page_seo, PageSeo}` → `cms_module_pages::support::page_seo::…`.
+    - `cms_kernel::events::PageWentLive` → `cms_module_pages::events::PageWentLive`.
+    - `cms_kernel::modules::escape` stays (now `support::html::escape`).
+    - A module using any of these adds `cms-module-pages = { path = "../pages" }` to its Cargo.toml and `"requires": ["pages"]` to its manifest. A module drawing a site-wide share image implements `Module::share_image()`. `PageHooks::share_image(Option<&LocalizedPage>)` became `share_image(&LocalizedPage)`.
+    - The page tables' migrations stay in the kernel, under the same names.
+
 - The kernel stops using the page models (step 5b of [the 2.0 plan](docs/plans/everything-a-module.md)): the pages module now loads content types at boot, names their permissions in the roles editor, gives the AI assistants' `site_overview` its `content_types`, and seeds the welcome page, the demo's pages, global and menu links, and the showcase's blog. New `Module` hooks: `seed` (the default seeder), `demo` (demo content, refused in production), `site_overview` (sections of the AI overview, which can't replace the core's) and `permission_text` (a running permission's translated label and heading).
   - **Upgrade notes:** a module's `showcase` now runs after every module's `demo` content rather than after the kernel's posts; the posts come from the pages module, which installs first.
 

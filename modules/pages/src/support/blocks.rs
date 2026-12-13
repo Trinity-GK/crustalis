@@ -18,7 +18,7 @@
 //! `cta` takes `title`, `text` and `button`. Every value is escaped here, and the HTML still passes
 //! through the sanitizer afterwards, which only lets these blocks' own classes through.
 //!
-//! Modules add their own kinds with [`PageHooks::blocks`](crate::pages::PageHooks::blocks): the same
+//! Modules add their own kinds with [`PageHooks::blocks`](crate::hooks::PageHooks::blocks): the same
 //! fence syntax, rendered by the module, and sanitized like everything else.
 
 use serde::Serialize;
@@ -60,7 +60,7 @@ pub struct Block {
 /// How the visual editor shows a block: its name in the menu, an icon, and the form that writes its
 /// fence. A block with `fields` is a form of `key: value` lines; with `images`, a list of images
 /// with captions (the gallery); with neither, the fence's text as it is. Modules describe theirs
-/// with [`PageHooks::block_types`](crate::pages::PageHooks::block_types).
+/// with [`PageHooks::block_types`](crate::hooks::PageHooks::block_types).
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct BlockType {
@@ -180,13 +180,13 @@ pub fn types() -> Vec<BlockType> {
             .field("button", "Button", BlockInput::Button),
         BlockType::new("gallery", "Gallery").icon("i-lucide-images").images(),
     ];
-    types.extend(crate::pages::block_types());
-    for kind in crate::pages::block_kinds() {
+    types.extend(crate::hooks::block_types());
+    for kind in crate::hooks::block_kinds() {
         if !types.iter().any(|block| block.kind == kind) {
             types.push(BlockType::new(kind, kind));
         }
     }
-    for block in crate::pages::block_types_now() {
+    for block in crate::hooks::block_types_now() {
         if !types.iter().any(|other| other.kind == block.kind) {
             types.push(block);
         }
@@ -196,7 +196,7 @@ pub fn types() -> Vec<BlockType> {
 
 /// Whether a fence named `kind` is a block: a core one or one an installed module adds.
 pub fn is_block(kind: &str) -> bool {
-    KINDS.contains(&kind) || crate::pages::block(kind).is_some() || crate::pages::is_block_now(kind)
+    KINDS.contains(&kind) || crate::hooks::block(kind).is_some() || crate::hooks::is_block_now(kind)
 }
 
 /// The block's HTML, or `None` for a fence that isn't a block (an ordinary code sample).
@@ -205,9 +205,9 @@ pub fn render(kind: &str, source: &str) -> Option<String> {
         "hero" => Some(hero(&Fields::parse(source))),
         "cta" => Some(call_to_action(&Fields::parse(source))),
         "gallery" => Some(gallery(source)),
-        _ => match crate::pages::block(kind) {
+        _ => match crate::hooks::block(kind) {
             Some(block) => Some((block.render)(source)),
-            None => crate::pages::block_now(kind, source),
+            None => crate::hooks::block_now(kind, source),
         },
     }
 }
@@ -303,13 +303,7 @@ fn gallery(source: &str) -> String {
     format!(r#"<div class="not-prose cms-block cms-gallery">{items}</div>"#)
 }
 
-/// Escapes text for HTML content and attribute values.
-pub fn escape(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-}
+pub use cms_kernel::support::html::escape;
 
 #[cfg(test)]
 mod tests {

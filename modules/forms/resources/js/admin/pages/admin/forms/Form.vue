@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { slug as slugFrom } from '@/admin/lib/field-definitions';
+import { slug as slugFrom } from '@modules/pages/resources/js/admin/lib/field-definitions';
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';

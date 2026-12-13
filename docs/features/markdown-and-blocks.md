@@ -47,7 +47,7 @@ None. The rules are fixed in code.
 Render Markdown the way the site does with one call. Everything a visitor or API client gets goes through it:
 
 ```rust
-use cms_kernel::support::markdown;
+use cms_module_pages::support::markdown;
 
 let html = markdown::to_safe_html("Hello **world**\n\n<script>alert(1)</script>");
 // <p>Hello <strong>world</strong></p>, and the script is gone
@@ -57,7 +57,7 @@ A module adds a block with `blocks()`. This one, from the examples module, rende
 
 ```rust
 use cms_kernel::modules::escape;
-use cms_kernel::pages::{Block, Fields};
+use cms_module_pages::hooks::{Block, Fields};
 
 const BLOCKS: &[Block] = &[Block {
     kind: "testimonial",
@@ -82,7 +82,7 @@ fn testimonial(source: &str) -> String {
 Return `BLOCKS` from `fn blocks(&self) -> &'static [Block]` in the module's [page hooks](../modules.md#page-hooks) (`impl PageHooks`, registered in `extend`). Give the visual editor a form for it with `block_types()`; a block without one is edited as its fence's text:
 
 ```rust
-use cms_kernel::pages::{BlockInput, BlockType};
+use cms_module_pages::hooks::{BlockInput, BlockType};
 
 fn block_types(&self) -> Vec<BlockType> {
     vec![
@@ -111,4 +111,4 @@ Inputs are `Text`, `Long` (a text area; its line breaks become spaces), `Url`, `
 ## See also
 
 - [Content: Markdown](../content.md#markdown), [Modules: blocks](../modules.md#blocks), PAGE-6 and BLOCK-1 in [Business rules](../business-rules.md#pages-content)
-- [src/support/markdown.rs](../../src/support/markdown.rs), [src/support/blocks.rs](../../src/support/blocks.rs), [modules/pages/resources/js/admin/components/MarkdownEditor.vue](../../modules/pages/resources/js/admin/components/MarkdownEditor.vue), [BlockEditor.vue](../../modules/pages/resources/js/admin/components/BlockEditor.vue)
+- [modules/pages/src/support/markdown.rs](../../modules/pages/src/support/markdown.rs), [modules/pages/src/support/blocks.rs](../../modules/pages/src/support/blocks.rs), [modules/pages/resources/js/admin/components/MarkdownEditor.vue](../../modules/pages/resources/js/admin/components/MarkdownEditor.vue), [BlockEditor.vue](../../modules/pages/resources/js/admin/components/BlockEditor.vue)

@@ -6,7 +6,7 @@ Pages have a title, slug, excerpt, Markdown body and status (`draft` or `publish
 
 - **Nesting:** a page can have a parent page; its address then spells out the chain (`/pages/about/team`) and it shows a breadcrumb trail. Each page stores its full path ([page_paths.rs](../modules/pages/src/support/page_paths.rs)), recomputed whenever a slug or a parent changes, and any older path to a page redirects to the current one. Slugs are unique within a site (each site of a [multi-site](multi-site.md) installation has its own), so the last segment always identifies the page.
 - **Scheduling:** a publisher can give a published page a publish time in the future. It stays hidden from visitors until then and goes live by itself; `pages:publish-scheduled` (every minute, `SCHEDULE_PUBLISH`) refreshes the cached lists, menus and sitemap when it does.
-- **Tags:** up to 10 per page, typed freely in the editor ([tags.rs](../src/support/tags.rs)). Names are tidied and matched by their address, so `Rust` and `rust` are one tag. A page shows its tags; each tag has a page at `/tags/{slug}` listing its live pages, newest first, and its own feed. Tags change with a direct save; changes sent for approval carry text only (like the parent page and publish time).
+- **Tags:** up to 10 per page, typed freely in the editor ([tags.rs](../modules/pages/src/support/tags.rs)). Names are tidied and matched by their address, so `Rust` and `rust` are one tag. A page shows its tags; each tag has a page at `/tags/{slug}` listing its live pages, newest first, and its own feed. Tags change with a direct save; changes sent for approval carry text only (like the parent page and publish time).
 - **Feeds** (the `feeds` module, `FEEDS_ENABLED`): `/feed.xml` (Atom) has the 20 newest live pages with their full, sanitized HTML; `/tags/{slug}/feed.xml` has one tag's. Every public page links the site feed in its `<head>`, tag pages their own too. Feeds are cached with the rest of the site.
 - **Duplicate:** *Duplicate* (in the list and the editor) makes a draft copy with the same text, parent, tags and translations, and opens it ([page_copies.rs](../modules/pages/src/admin/page_copies.rs)). The copy's slug is the first free `-copy`, `-copy-2`… in each language. The editor copies the saved page, so it asks you to save first.
 - **Revisions:** every save snapshots the previous version; the editor lists the last 20 and can restore one.
@@ -20,9 +20,9 @@ Each extra language in `APP_LOCALES` gets a tab in the editor. A translation has
 
 ## Markdown
 
-Bodies are rendered and sanitized on the server ([markdown.rs](../src/support/markdown.rs), `ammonia` allowlist). Raw HTML and scripts are stripped. The body opens in a **Visual** editor (blocks as cards edited in forms); **Markdown** shows the text and **Preview** calls the same renderer. Both editors write the same Markdown, and a body the visual editor would change (a table, raw HTML) stays in Markdown ([Markdown and blocks](features/markdown-and-blocks.md)).
+Bodies are rendered and sanitized on the server ([markdown.rs](../modules/pages/src/support/markdown.rs), `ammonia` allowlist). Raw HTML and scripts are stripped. The body opens in a **Visual** editor (blocks as cards edited in forms); **Markdown** shows the text and **Preview** calls the same renderer. Both editors write the same Markdown, and a body the visual editor would change (a table, raw HTML) stays in Markdown ([Markdown and blocks](features/markdown-and-blocks.md)).
 
-**Blocks** ([blocks.rs](../src/support/blocks.rs)) are fenced blocks the renderer turns into a hero, a call to action or a gallery; the editor's *Insert block* menu adds them, and modules add their own:
+**Blocks** ([blocks.rs](../modules/pages/src/support/blocks.rs)) are fenced blocks the renderer turns into a hero, a call to action or a gallery; the editor's *Insert block* menu adds them, and modules add their own:
 
 ````markdown
 ```hero
@@ -114,7 +114,7 @@ Media can be filed in nested folders ([media_folders.rs](../src/http/handlers/ad
 
 `/search?q=…` (the magnifier in the header) searches live pages: titles first, then excerpts and bodies. Visitors search in their language: matching translations come first, then pages matching in the original language, shown in the visitor's language when translated. Results show a plain-text snippet with the match highlighted, and result pages are `noindex`.
 
-It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `LIKE`, no extra service). For typo tolerance or many thousands of pages, switch to Meilisearch or Typesense with environment variables; the code doesn't change, and only live pages are indexed ([page.rs](../src/models/page.rs), [search.rs](../modules/search/src/site.rs)).
+It uses the framework's search with `SEARCH_ENGINE=database` (case-insensitive `LIKE`, no extra service). For typo tolerance or many thousands of pages, switch to Meilisearch or Typesense with environment variables; the code doesn't change, and only live pages are indexed ([page.rs](../modules/pages/src/models/page.rs), [search.rs](../modules/search/src/site.rs)).
 
 ## Contact form
 
@@ -268,7 +268,7 @@ The page and entry editors have a **Checks** panel that lists problems as you ty
 | `link-missing` | Error | Links to this site's pages or entries (`/pages/…`, `/blog/…`) that don't exist or are in the trash |
 | `link-unpublished` | Warning | Links to pages or entries that aren't live yet |
 
-The rules from `image-alt` to `share-image` are the [content_checks module](modules/content_checks.md) ([rules.rs](../modules/content_checks/src/rules.rs)), installed by default; `CONTENT_CHECKS_ENABLED=false` switches them off. The two link rules at the end are the kernel's ([content_checks.rs](../src/support/content_checks.rs)), since they look up the site's pages. All of them run in Rust on the body as the site renders it, so the panel, the save and anything else that writes content apply the same ones. The panel calls `POST /admin/content-checks`; the editor opens with the saved page's problems in the `checks` prop. Links with a language prefix (`/ja/pages/…`) aren't checked, since translations have addresses of their own. Messages come in the editor's language. Modules add rules of their own with `content_checks()` ([modules.md](modules.md#content-checks)).
+The rules from `image-alt` to `share-image` are the [content_checks module](modules/content_checks.md) ([rules.rs](../modules/content_checks/src/rules.rs)), installed by default; `CONTENT_CHECKS_ENABLED=false` switches them off. The two link rules at the end are the kernel's ([content_checks.rs](../modules/pages/src/support/content_checks.rs)), since they look up the site's pages. All of them run in Rust on the body as the site renders it, so the panel, the save and anything else that writes content apply the same ones. The panel calls `POST /admin/content-checks`; the editor opens with the saved page's problems in the `checks` prop. Links with a language prefix (`/ja/pages/…`) aren't checked, since translations have addresses of their own. Messages come in the editor's language. Modules add rules of their own with `content_checks()` ([modules.md](modules.md#content-checks)).
 
 Publishing with errors asks for confirmation first; warnings never do. **Block publishing while the checks find errors** under Admin → Settings makes the server refuse instead (a validation error on `status`). Drafts always save. Imports follow the same setting: where it blocks, an item the checks find errors in is imported as a draft and named in the import's problems.
 

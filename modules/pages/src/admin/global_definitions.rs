@@ -5,11 +5,12 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::models::ContentGlobal;
+use crate::support::content_model::FieldDef;
+use crate::support::content_types;
 use crate::support::globals::{self, Definition};
 use cms_kernel::http::precognition::Form;
-use cms_kernel::models::{ContentGlobal, User};
-use cms_kernel::support::content_model::FieldDef;
-use cms_kernel::support::content_types;
+use cms_kernel::models::User;
 
 #[laravel::input]
 #[validate(authenticated)]

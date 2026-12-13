@@ -1,5 +1,5 @@
 //! Pages: what modules add to them, through [`PageHooks`]. A module implements the trait and
-//! registers it in [`Module::extend`](crate::modules::Module::extend):
+//! registers it in [`Module::extend`](cms_kernel::modules::Module::extend):
 //!
 //! ```ignore
 //! impl Module for Reviews {
@@ -22,10 +22,11 @@ use std::sync::OnceLock;
 
 use serde_json::{Map, Value};
 
-use crate::models::{LocalizedPage, Page, User};
-use crate::modules::settings::Setting;
-use crate::modules::{Module, SectionFuture, Task, enabled, hooks, installed, running};
+use crate::models::{LocalizedPage, Page};
 use crate::support::content_types::ContentType;
+use cms_kernel::models::User;
+use cms_kernel::modules::settings::Setting;
+use cms_kernel::modules::{Module, SectionFuture, Task, enabled, hooks, installed, running};
 
 pub use crate::support::blocks::{Block, BlockInput, BlockType, Fields};
 pub use crate::support::content_checks::{Content, Problem};
@@ -48,10 +49,10 @@ pub trait PageHooks: Sync {
         Box::pin(async { Ok(None) })
     }
 
-    /// A share image (`og:image`) the module draws, as a path or URL: for `page`, a live page with
-    /// no image of its own, or for the site with `None`. The first switched-on module that answers
-    /// wins; with none, pages without their own image have none.
-    fn share_image(&self, _page: Option<&LocalizedPage>) -> Option<String> {
+    /// A share image (`og:image`) the module draws for `page`, a live page with no image of its
+    /// own, as a path or URL. The first switched-on module that answers wins; with none, such
+    /// pages get the site's (`Module::share_image`), if a module draws one.
+    fn share_image(&self, _page: &LocalizedPage) -> Option<String> {
         None
     }
 
@@ -95,7 +96,7 @@ pub trait PageHooks: Sync {
     }
 
     /// Extra fields on every page, edited in a section of the page form under the module's name
-    /// and read with [`fields::of`]. The same kinds and keys as [`Module::settings`](crate::modules::Module::settings).
+    /// and read with [`fields::of`]. The same kinds and keys as [`Module::settings`](cms_kernel::modules::Module::settings).
     fn page_fields(&self) -> &'static [Setting] {
         &[]
     }
@@ -131,7 +132,7 @@ pub trait PageHooks: Sync {
     }
 
     /// Whether the module serves the site's home page. The core then leaves `/` out, and the module
-    /// adds it in [`Module::routes`](crate::modules::Module::routes) where `role.serves_site()`. Only one enabled module should.
+    /// adds it in [`Module::routes`](cms_kernel::modules::Module::routes) where `role.serves_site()`. Only one enabled module should.
     fn serves_home(&self) -> bool {
         false
     }
@@ -269,11 +270,12 @@ pub async fn describe_page(page: Option<&LocalizedPage>, trail: &[Crumb]) -> lar
     Ok(())
 }
 
-/// The share image a switched-on module draws for `page`, or for the site with `None`.
-pub fn share_image(page: Option<&LocalizedPage>) -> Option<String> {
+/// The share image a switched-on module draws for `page`, else the site's.
+pub fn share_image(page: &LocalizedPage) -> Option<String> {
     of(&enabled(&laravel::config()))
         .into_iter()
         .find_map(|(_, hooks)| hooks.share_image(page))
+        .or_else(cms_kernel::modules::share_image)
 }
 
 /// The switched-on modules' sections under `page`, keyed by module name.

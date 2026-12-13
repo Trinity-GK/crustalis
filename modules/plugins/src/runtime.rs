@@ -13,12 +13,14 @@ use serde_json::Value;
 use wasmtime::component::{Component, HasSelf, Linker};
 use wasmtime::{Engine, Store, StoreLimits, StoreLimitsBuilder};
 
-use cms_kernel::models::{self, Site, User};
-use cms_kernel::pages::fields as page_fields;
+use cms_kernel::models::{Site, User};
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::public_urls::PublicOnly;
-use cms_kernel::support::{content_checks, i18n, sites};
+use cms_kernel::support::{i18n, sites};
 use cms_kernel::tools::explain;
+use cms_module_pages::hooks::fields as page_fields;
+use cms_module_pages::models::Page as PageModel;
+use cms_module_pages::support::content_checks;
 use cms_module_pages::support::editing;
 
 use crate::models::PluginRecord;
@@ -378,7 +380,7 @@ impl Code {
     }
 
     /// The plugin's section under `page`, as it sent it.
-    pub async fn page_section(&self, caller: &Arc<Caller>, page: models::Page) -> Option<String> {
+    pub async fn page_section(&self, caller: &Arc<Caller>, page: PageModel) -> Option<String> {
         let page = describe(sites::current_id(), &caller.key, page).await;
         self.run(
             caller,
@@ -564,8 +566,8 @@ impl host::Host for State {
 
     async fn find_page(&mut self, kind: String, slug: String) -> Result<Option<host::Page>, String> {
         self.may("content")?;
-        let page = models::Page::live()
-            .filter(models::Page::content_type.eq(&kind) & models::Page::slug.eq(&slug))
+        let page = PageModel::live()
+            .filter(PageModel::content_type.eq(&kind) & PageModel::slug.eq(&slug))
             .first()
             .await
             .map_err(|error| error.to_string())?;
@@ -577,9 +579,9 @@ impl host::Host for State {
 
     async fn list_pages(&mut self, kind: String, limit: u32) -> Result<Vec<host::Page>, String> {
         self.may("content")?;
-        let pages = models::Page::live()
-            .filter(models::Page::content_type.eq(&kind))
-            .order_by(models::Page::published_at.desc())
+        let pages = PageModel::live()
+            .filter(PageModel::content_type.eq(&kind))
+            .order_by(PageModel::published_at.desc())
             .limit(limit.clamp(1, 50) as u64)
             .get()
             .await
@@ -592,7 +594,7 @@ impl host::Host for State {
     }
     async fn create_draft(&mut self, draft: host::PageDraft) -> Result<u64, String> {
         let user = self.author().await?;
-        let kind = cms_kernel::support::content_types::find(&draft.kind)
+        let kind = cms_module_pages::support::content_types::find(&draft.kind)
             .ok_or_else(|| format!("There's no content type `{}`.", draft.kind))?;
         let mut input = written(&draft)?;
         input.insert("status".into(), "draft".into());
@@ -626,15 +628,15 @@ impl host::Host for State {
 
     async fn update_draft(&mut self, id: u64, draft: host::PageDraft) -> Result<host::Saved, String> {
         let user = self.author().await?;
-        let mut page = models::Page::on_site()
-            .filter(models::Page::deleted_at.is_null())
+        let mut page = PageModel::on_site()
+            .filter(PageModel::deleted_at.is_null())
             .find(id)
             .await
             .map_err(|error| error.to_string())?
             .ok_or_else(|| "There's no such item on this site.".to_owned())?;
 
         // Starts from what's saved, so only what the plugin sends changes.
-        let kind = cms_kernel::support::content_types::of(&page);
+        let kind = cms_module_pages::support::content_types::of(&page);
         let mut input = serde_json::json!({
             "status": page.status,
             "published_at": page.published_at,
@@ -649,7 +651,7 @@ impl host::Host for State {
         .as_object()
         .cloned()
         .unwrap_or_default();
-        if kind.key != cms_kernel::support::content_types::PAGE.key && draft.fields.is_none() {
+        if kind.key != cms_module_pages::support::content_types::PAGE.key && draft.fields.is_none() {
             let fields: serde_json::Map<String, Value> = kind.values(&page).into_iter().collect();
             input.insert("fields".into(), Value::Object(fields));
         }
@@ -692,7 +694,7 @@ impl State {
     }
 
     /// Says in the audit log that the plugin did it, next to the editor's own entry.
-    async fn audit(&self, user: &User, page: &models::Page, what: &str) {
+    async fn audit(&self, user: &User, page: &PageModel, what: &str) {
         Entry::new(
             "plugin.wrote",
             format!("{} (plugin {}): {what} “{}”", user.name, self.caller.key, page.title),
@@ -825,7 +827,7 @@ fn check_name(name: &str, most: usize) -> Result<(), String> {
     Ok(())
 }
 
-async fn describe(site: u64, plugin: &str, page: models::Page) -> host::Page {
+async fn describe(site: u64, plugin: &str, page: PageModel) -> host::Page {
     let locale = i18n::current();
     let base = sites::url_of(site).await.unwrap_or_default();
     let plugin_fields = match page_fields::of(page.id, plugin).await {

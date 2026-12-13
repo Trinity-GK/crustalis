@@ -5,8 +5,9 @@ use laravel::prelude::*;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::support::markdown;
 use cms_kernel::models::User;
-use cms_kernel::support::{markdown, responsive_images};
+use cms_kernel::support::responsive_images;
 
 #[laravel::input]
 #[validate(authenticated)]

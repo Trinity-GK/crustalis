@@ -8,8 +8,8 @@ use laravel::prelude::*;
 use laravel::schedule::{self, Schedule};
 use laravel::time::Timestamp;
 
+use crate::models::Page;
 use cms_kernel::config::schedule::ScheduleConfig;
-use cms_kernel::models::Page;
 use cms_kernel::support::{content_cache, sites};
 
 /// Purges pages trashed over 30 days ago (`TRASH_DAYS`) on every site.
@@ -66,7 +66,7 @@ async fn publish_on_every_site(since: Option<Timestamp>) -> laravel::Result<usiz
         };
 
         for page in &went_live {
-            cms_kernel::emit!(cms_kernel::events::PageWentLive { page: page.clone() });
+            cms_kernel::emit!(crate::events::PageWentLive { page: page.clone() });
         }
 
         if since.is_none() || !went_live.is_empty() {

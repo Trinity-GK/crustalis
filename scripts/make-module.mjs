@@ -51,6 +51,8 @@ create(
             description,
             version: '1.0.0',
             cms,
+            // A block is a page hook, so the module needs the pages module.
+            ...(block ? { requires: ['pages'] } : {}),
             bundles: [site && 'site', admin && 'admin'].filter(Boolean),
             env: {
                 [ENV]: { default: 'true', description: `Serve the ${Title.toLowerCase()} module's pages.` },
@@ -77,7 +79,7 @@ const imports = [
     block
         ? 'use cms_kernel::modules::{Extensions, Module, Setting, escape};'
         : 'use cms_kernel::modules::{Module, Setting};',
-    block && 'use cms_kernel::pages::{Block, Fields, PageHooks};',
+    block && 'use cms_module_pages::hooks::{Block, Fields, PageHooks};',
     admin && 'use cms_kernel::support::i18n::Bundle;',
 ].filter((line) => line !== false);
 
@@ -123,7 +125,7 @@ autotests = false
 
 [dependencies]
 cms-kernel.workspace = true
-laravel-rust.workspace = true
+${block ? 'cms-module-pages = { path = "../pages" }\n' : ''}laravel-rust.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
@@ -414,7 +416,7 @@ async fn ${name}_4_staff_change_the_heading_in_settings(app: Application) -> lar
     block &&
         `#[laravel::test]
 async fn ${name}_5_the_block_renders_sanitized(_app: Application) {
-    let html = app::support::markdown::to_safe_html("\`\`\`${slug}\\ntitle: <b>Hi</b>\\n\`\`\`");
+    let html = cms_module_pages::support::markdown::to_safe_html("\`\`\`${slug}\\ntitle: <b>Hi</b>\\n\`\`\`");
 
     assert!(html.contains(r#"<div class="${name}-block"><h2>&lt;b&gt;Hi&lt;/b&gt;</h2>"#), "{html}");
 }`,

@@ -44,7 +44,7 @@ impl PageRevision {
             body: &page.body,
             status: page.status,
             fields: Some(page.fields.clone().unwrap_or_else(|| "{}".to_owned())),
-            module_fields: Some(crate::pages::fields::stored(page.id).await?),
+            module_fields: Some(crate::hooks::fields::stored(page.id).await?),
             created_at: laravel::now(),
         })
         .await?;

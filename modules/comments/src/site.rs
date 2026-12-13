@@ -13,12 +13,13 @@ use crate::mail::NewCommentEmail;
 use crate::models::{Comment, CommentView, Status};
 use crate::{CommentPublished, MODERATE, NEW_COMMENT, ON_MINE, guests_allowed, open};
 use cms_kernel::events::{self, Person};
-use cms_kernel::models::{Page, User};
+use cms_kernel::models::User;
 use cms_kernel::modules::settings;
 use cms_kernel::notices::{self, Audience, Channel, Notice};
 use cms_kernel::support::i18n::{self};
 use cms_kernel::support::sites;
 use cms_kernel::support::{honeypot, turnstile};
+use cms_module_pages::models::Page;
 
 #[laravel::input]
 #[validate(anyone)]

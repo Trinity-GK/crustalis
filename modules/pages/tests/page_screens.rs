@@ -1,4 +1,5 @@
-use app::models::{Page, PageStatus, User};
+use app::models::User;
+use cms_module_pages::models::{Page, PageStatus};
 use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -253,7 +254,7 @@ async fn page_17_pages_nest_under_parents(app: Application) -> laravel::Result<(
 
 #[laravel::test]
 async fn page_18_a_page_can_be_duplicated_as_a_draft(app: Application) -> laravel::Result<()> {
-    use app::models::PageTranslation;
+    use cms_module_pages::models::PageTranslation;
 
     let editor = editor().await?;
     let parent = create!(Page::factory().published() { slug: "company", title: "Company" }).await?;
@@ -399,4 +400,9 @@ async fn page_20_the_trash_says_what_each_item_was_and_where_it_lived(app: Appli
         .equals(&format!("kinds.{}.address", page.id), "/pages/old-page");
 
     Ok(())
+}
+
+#[laravel::test]
+async fn page_status_enum_is_shared(_app: Application) {
+    assert_eq!(serde_json::to_value(cms_module_pages::models::PageStatus::Published).unwrap(), "published");
 }
