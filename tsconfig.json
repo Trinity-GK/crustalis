@@ -112,6 +112,8 @@
         "modules/sms/resources/js/**/*.vue",
         "modules/accessibility/resources/js/**/*.ts",
         "modules/accessibility/resources/js/**/*.vue",
+        "modules/feedback/resources/js/**/*.ts",
+        "modules/feedback/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

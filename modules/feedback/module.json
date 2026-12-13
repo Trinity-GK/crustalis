@@ -1,0 +1,19 @@
+{
+    "name": "feedback",
+    "description": "\"Was this helpful?\" under pages of chosen types, and a poll block whose results update live; one answer per visitor a day or per account, without a cookie, under Admin → Feedback.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "requires": ["pages"],
+    "guide": {
+        "title": "Feedback and polls",
+        "path": "features/feedback.md"
+    },
+    "bundles": ["site", "admin"],
+    "env": {
+        "FEEDBACK_ENABLED": {
+            "default": "true",
+            "description": "Ask \"Was this helpful?\", take poll votes and serve Admin → Feedback."
+        }
+    },
+    "tables": ["feedback_answers", "feedback_votes"]
+}

@@ -1,0 +1,27 @@
+{
+    "messages": {
+        "Feedback": "フィードバック",
+        "Ask on posts": "投稿で質問する",
+        "Ask on pages": "固定ページで質問する",
+        "Was this helpful?": "役に立ちましたか？",
+        "As set for this content type": "コンテンツタイプの設定に従う",
+        "Ask": "質問する",
+        "Don’t ask": "質問しない",
+        "Poll": "アンケート",
+        "Question": "質問",
+        "Choices": "選択肢",
+        "Two to ten, separated by |, such as Monday | Wednesday | Friday.": "2〜10個を | で区切って入力します。例: 月曜 | 水曜 | 金曜",
+        "Several answers": "複数回答",
+        "yes lets people tick more than one.": "yes にすると複数選べます。",
+        "Results": "結果",
+        "staff keeps the results from voters; otherwise they see them once they've voted.": "staff にすると結果を投票者に見せません。それ以外では投票後に結果が表示されます。",
+        "We couldn't send your message. Please reload the page and try again.": "送信できませんでした。ページを再読み込みしてもう一度お試しください。",
+        "Please complete the check that you're not a robot.": "ロボットでないことの確認を完了してください。",
+        "Thanks, we already have your answer for this page.": "このページへの回答はすでにいただいています。ありがとうございます。",
+        "Thanks for telling us.": "ご意見ありがとうございました。",
+        "Choose one of the answers.": "選択肢から選んでください。",
+        "You've already voted in this poll.": "このアンケートにはすでに投票しています。",
+        "You've already voted in this poll today.": "このアンケートには今日すでに投票しています。",
+        "Thanks for voting.": "投票ありがとうございました。"
+    }
+}

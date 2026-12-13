@@ -1,0 +1,14 @@
+{
+    "Vote": "投票する",
+    "Results": "結果",
+    "your vote": "あなたの投票",
+    "Votes: :count": "投票数: :count",
+    "Thanks for voting. The results are for the site’s team.": "投票ありがとうございました。結果はサイトの運営チームだけが見られます。",
+    "Was this page helpful?": "このページは役に立ちましたか？",
+    "Yes": "はい",
+    "No": "いいえ",
+    "Anything to add? (optional)": "ほかに伝えたいことはありますか？(任意)",
+    "What was missing? (optional)": "何が足りませんでしたか？(任意)",
+    "Send": "送信",
+    "Thanks for telling us.": "ご意見ありがとうございました。"
+}

@@ -60,6 +60,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`examples`](modules/examples.md) | One small, working demo per feature: the public /examples page and staff-only demos under Admin → Examples. | [Examples](features/examples.md) |
 | [`exports`](modules/exports.md) | Any admin list as a CSV or Excel download, following the list's own filters and permission. |  |
 | [`feature_flags`](modules/feature_flags.md) | Feature flags and A/B tests: switch features per role, share of visitors or site, and test versions of a block. |  |
+| [`feedback`](modules/feedback.md) | "Was this helpful?" under pages of chosen types, and a poll block whose results update live; one answer per visitor a day or per account, without a cookie, under Admin → Feedback. | [Feedback and polls](features/feedback.md) |
 | [`feeds`](modules/feeds.md) | Atom feeds of the newest pages, for the whole site and for each tag. | [Feeds](features/feeds.md) |
 | [`fonts`](modules/fonts.md) | Self-hosted web fonts: the families in vite.config.ts are downloaded at build time, and staff choose the body and heading fonts under Admin → Settings → Fonts. | [Frontend: fonts](frontend.md#fonts) |
 | [`forms`](modules/forms.md) | A form builder: forms editors make in the admin and put on pages with a block. | [Forms](features/forms.md) |

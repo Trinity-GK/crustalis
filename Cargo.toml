@@ -53,6 +53,7 @@ default-members = [
     "modules/bookings",
     "modules/sms",
     "modules/accessibility",
+    "modules/feedback",
 ]
 
 [workspace.package]
@@ -202,6 +203,7 @@ cms-module-qr_codes = { path = "modules/qr_codes" }
 cms-module-bookings = { path = "modules/bookings" }
 cms-module-sms = { path = "modules/sms" }
 cms-module-accessibility = { path = "modules/accessibility" }
+cms-module-feedback = { path = "modules/feedback" }
 # modules-end
 
 [dev-dependencies]
