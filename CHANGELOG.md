@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- The editor's built-in content checks (alt text, headings, empty and vague links, search snippet lengths, long paragraphs, the share image) become the content_checks module (step 3 of [the 2.0 plan](docs/plans/everything-a-module.md)), installed by default and in the `blog` and `site` presets, with `CONTENT_CHECKS_ENABLED` to switch them off. The checks for links to the site's own pages (`link-missing`, `link-unpublished`) stay in the kernel until pages become a module.
+  - **Upgrade notes:** `support::content_checks::{rules, images, headings, links, seo, paragraphs, share_image}` and its length constants moved to the module's `rules` (they were provisional). The Checks panel, `run`, `Draft`, `Content`, `Problem` and the publishing guard stay.
+
 - The sitemap, robots.txt and structured data become the seo module (step 2 of [the 2.0 plan](docs/plans/everything-a-module.md)), installed by default and in the `blog` and `site` presets, with `SEO_ENABLED` to switch them off. A page's own search title, description, share image and `noindex` stay in the kernel. The new `Module::describe_page` hook lets any module add to the head of the home page and live pages.
   - **Upgrade notes:** `seo::describe_site` and `seo::describe_article` are gone from `support::seo` (they were provisional); the seo module's `structured_data::{site, article}` replace them. A site without the module serves no `/sitemap.xml` or `/robots.txt`.
 

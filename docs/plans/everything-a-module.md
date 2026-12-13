@@ -1,6 +1,6 @@
 # Plan: 2.0, everything is a module
 
-Status: steps 1 (passkeys) and 2 (seo) done; step 3 next. 1.10.0 is released. The roadmap entry is [2.0: everything is a module](../roadmap.md#20-everything-is-a-module); the background is [Kernel and modules](../module-plan.md#kernel-and-modules-everything-optional).
+Status: steps 1 to 3 (passkeys, seo, content checks) done; step 4 next. 1.10.0 is released. The roadmap entry is [2.0: everything is a module](../roadmap.md#20-everything-is-a-module); the background is [Kernel and modules](../module-plan.md#kernel-and-modules-everything-optional).
 
 ## Goal
 
@@ -40,7 +40,7 @@ Each step is one pull request that leaves main green, the kernel-alone build inc
 
 1. **Passkeys** become the `passkeys` module, next to `magic_links` and `social_login`: the model, the four handlers, the support code, the account pages and the sign-in button (through `ModuleLoginOptions`), installed by default.
 2. **Sitemap, robots.txt and structured data** become the `seo` module. The page SEO fields stay with pages, so they move in step 5. The head helpers stay in the kernel.
-3. **The core's content checks** become the `content_checks` module, through the existing `content_checks` hook.
+3. **The core's content checks** become the `content_checks` module, through the existing `content_checks` hook. The checks for links to the site's own pages look up pages, so they stay with pages and move in step 5.
 
 Then release 1.10 (or the next minor release) from main.
 

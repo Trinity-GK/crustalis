@@ -1314,6 +1314,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-content_checks"
+version = "1.10.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "scraper",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cms-module-csp_reports"
 version = "1.10.0"
 dependencies = [
@@ -2101,6 +2112,7 @@ dependencies = [
  "cms-module-comments",
  "cms-module-consent",
  "cms-module-contact",
+ "cms-module-content_checks",
  "cms-module-csp_reports",
  "cms-module-email",
  "cms-module-examples",

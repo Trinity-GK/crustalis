@@ -50,6 +50,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`comments`](modules/comments.md) | Comments under posts and pages: guests or signed-in people, replies, a moderation queue and live updates. | [Comments](features/comments.md) |
 | [`consent`](modules/consent.md) | Third-party scripts (analytics, marketing) behind a consent banner, listed under Admin → Settings → Scripts. | [Third-party scripts](features/third-party-scripts.md) |
 | [`contact`](modules/contact.md) | A contact form at /contact, its messages in the admin, and an email for each. | [Contact form](features/contact.md) |
+| [`content_checks`](modules/content_checks.md) | The editor's built-in checks in the Checks panel: missing alt text, skipped headings, empty or vague links, search titles and descriptions that don't fit, walls of text, and a missing share image. | [Content checks](content.md#checks-before-publishing) |
 | [`csp_reports`](modules/csp_reports.md) | Content-Security-Policy violation reports: an endpoint browsers report to, and Admin → CSP reports. | [CSP reports](features/csp-reports.md) |
 | [`email`](modules/email.md) | Email templates written in MJML, with versions, a preview and the site's email style; the path every email is sent through, with the suppression list, bounce handling and the sending log. | [Email templates](features/email.md) |
 | [`examples`](modules/examples.md) | One small, working demo per feature: the public /examples page and staff-only demos under Admin → Examples. | [Examples](features/examples.md) |
