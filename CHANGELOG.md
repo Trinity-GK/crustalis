@@ -4,6 +4,11 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-13
+
+Update notices, admin flows from a review of every screen, and the first step of 2.0: passkeys become a module.
+
+
 - Passkeys become the passkeys module (step 1 of [the 2.0 plan](docs/plans/everything-a-module.md)), installed by default and in the `blog` and `site` presets, with `PASSKEYS_ENABLED` to switch them off. The kernel learns about a way in that counts as two factors through the new `Module::key_sign_in` hook, and admin modules can add account settings entries with `resources/js/admin/settings-nav.ts`. Module entries in both account menus now sit after two-factor.
   - **Upgrade notes:** `app::models::Passkey` is now `app::modules::passkeys::Passkey` (it was provisional). In the data export, passkeys moved from `passkeys` to `modules.passkeys`. The login pages no longer get a `passkeys` prop; the module's shared props (`modules.passkeys`) say whether to offer them.
 - No sidebar submenu opens with its own name again: Settings → **General**, System → **Status**, Pages → **All pages**, Messages → **Inbox**, Redirects → **Rules**. Module entries that get a submenu name their own screen with `ownLabel`.
@@ -394,7 +399,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v1.9.0...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v1.10.0...main
+[1.10.0]: https://github.com/Trinity-GK/crustalis/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/Trinity-GK/crustalis/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Trinity-GK/crustalis/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Trinity-GK/crustalis/compare/v1.6.0...v1.7.0
