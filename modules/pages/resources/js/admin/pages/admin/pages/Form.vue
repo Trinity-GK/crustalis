@@ -17,6 +17,7 @@ import PageTranslationForm from '@modules/pages/resources/js/admin/components/Pa
 import PendingChangePanel from '@modules/pages/resources/js/admin/components/PendingChangePanel.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
+import { useSlugSuggestion } from '@modules/pages/resources/js/admin/lib/slug-suggestion';
 import { route } from '@/shared/routes';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import type {
@@ -155,22 +156,18 @@ const bodyHelp = computed(() =>
 
 const slugTouched = ref(props.page !== null);
 
-function slugify(value: string): string {
-    return value
-        .normalize('NFKD')
-        .replace(/[̀-ͯ]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-}
+const slugs = useSlugSuggestion('page', (slug) => {
+    if (!slugTouched.value) form.slug = slug;
+});
 
 function onTitleInput(): void {
     if (!slugTouched.value) {
-        form.slug = slugify(form.title);
+        slugs.suggest(form.title);
     }
 }
 
-function onTitleBlur(): void {
+async function onTitleBlur(): Promise<void> {
+    await slugs.settled();
     form.validate({ only: slugTouched.value ? ['title'] : ['title', 'slug'] });
 }
 
@@ -211,7 +208,8 @@ const saveConflict = computed(() => {
 const problems = ref<Problem[]>(props.checks);
 const checksPanel = useTemplateRef<InstanceType<typeof ContentChecks>>('checksPanel');
 
-function submit(): void {
+async function submit(): Promise<void> {
+    await slugs.settled();
     const save = () =>
         form
             .transform((data) => ({

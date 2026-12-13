@@ -11,7 +11,7 @@ export const PRESETS = {
     },
     blog: {
         description:
-            'A blog: pages and posts, passkeys, menus, search, consent for third-party scripts, comments, feeds, a sitemap, content checks, scheduling, preview links, analytics, redirects, rate limits and importing from WordPress.',
+            'A blog: pages and posts, passkeys, menus, search, consent for third-party scripts, comments, feeds, a sitemap, content checks, scheduling, preview links, analytics, redirects, address rules, rate limits and importing from WordPress.',
         modules: [
             'pages',
             'menus',
@@ -32,6 +32,7 @@ export const PRESETS = {
             'analytics',
             'link_checker',
             'redirects',
+            'routes',
             'rate_limits',
             'import',
             'csp_reports',
@@ -39,7 +40,7 @@ export const PRESETS = {
     },
     site: {
         description:
-            'A company or marketing site: pages, passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, a sitemap, content checks, preview links, analytics, redirects and rate limits.',
+            'A company or marketing site: pages, passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, a sitemap, content checks, preview links, analytics, redirects, address rules and rate limits.',
         modules: [
             'pages',
             'menus',
@@ -62,6 +63,7 @@ export const PRESETS = {
             'analytics',
             'link_checker',
             'redirects',
+            'routes',
             'rate_limits',
             'csp_reports',
         ],

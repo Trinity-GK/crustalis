@@ -82,6 +82,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Plugins](plugins.md) | Signed packages admins install and switch on per site: settings, permissions, blocks, links and sandboxed code |
 | [Preview links](previews.md) | Sharing a draft with someone without an account |
 | [Rate limits](rate-limits.md) | How often each visitor may ask for an address, set by staff |
+| [Addresses](addresses.md) | Languages in addresses (`/en/`, `/jp/`), slug rules, tidying mistyped addresses |
 | [Redirects and the 404 log](redirects.md) | Hand-made redirects, and the addresses that weren't found |
 | [Installable web app](web-app.md) | Manifest, icons and an offline page |
 | [Webhooks](webhooks.md) | Signed JSON to other services when content changes |

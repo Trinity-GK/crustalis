@@ -72,17 +72,21 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 
 | Module | Why |
 | --- | --- |
+| `ai` | Its suggestions go to staff in the editor; an assistant connected over MCP writes its own text. Its provider key is a secret setting an assistant never sees. |
 | `api` | Its personal access tokens are credentials; an assistant never makes or sees them. |
 | `content_checks` | Its checks come back with every page an assistant writes (`checks`). |
+| `feature_flags` | Flags and experiments change what every visitor sees; staff switch them and keep versions in the admin. |
 | `feeds` | Serves feeds of content the content tools already reach. |
 | `fonts` | One choice of fonts under Settings, which `settings_get` shows. |
 | `image_providers` | Configured in the environment, not the admin. |
+| `insights` | How the site is running is for staff and monitors to read; it holds no content or settings an assistant would change. |
 | `import` | Reads uploaded export files; `content_create` brings in content one item at a time. |
 | `magic_links` | Signing in. |
 | `mcp` | The connection itself. Its tokens are credentials. |
 | `og_images` | Drawn from each page automatically. |
 | `passkeys` | Signing in. Passkeys are credentials; an assistant never adds or sees them. |
 | `rate_limits` | Limits change who can reach the site; staff set them in the admin. |
+| `routes` | Its language rules are set in the environment, and the content tools already make slugs and addresses by its rules. |
 | `search` | The visitors' search; `content_list` searches for the assistant. |
 | `seo` | The sitemap and structured data are made from the content the content tools already reach. |
 | `social_login` | Signing in. |

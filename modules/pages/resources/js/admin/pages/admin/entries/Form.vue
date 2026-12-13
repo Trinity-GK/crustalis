@@ -16,6 +16,7 @@ import { editorForm } from '@modules/pages/resources/js/admin/lib/editor-form';
 import MarkdownEditor from '@modules/pages/resources/js/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
+import { useSlugSuggestion } from '@modules/pages/resources/js/admin/lib/slug-suggestion';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import type {
     CmsPage,
@@ -99,17 +100,12 @@ const scheduled = computed(
 
 const slugTouched = ref(props.entry !== null);
 
-function slugify(value: string): string {
-    return value
-        .normalize('NFKD')
-        .replace(/[̀-ͯ]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-}
+const slugs = useSlugSuggestion(props.contentType.key, (slug) => {
+    if (!slugTouched.value) form.slug = slug;
+});
 
 function onTitleInput(): void {
-    if (!slugTouched.value) form.slug = slugify(form.title);
+    if (!slugTouched.value) slugs.suggest(form.title);
 }
 
 function languageName(code: string): string {
@@ -171,7 +167,13 @@ const saveConflict = computed(() => {
 const problems = ref<Problem[]>(props.checks);
 const checksPanel = useTemplateRef<InstanceType<typeof ContentChecks>>('checksPanel');
 
-function submit(): void {
+async function onTitleBlur(): Promise<void> {
+    await slugs.settled();
+    form.validate({ only: slugTouched.value ? ['title'] : ['title', 'slug'] });
+}
+
+async function submit(): Promise<void> {
+    await slugs.settled();
     const save = () =>
         form
             .transform((data) => ({
@@ -255,7 +257,7 @@ useUnsavedChanges(form);
                     class="w-full"
                     maxlength="255"
                     @update:model-value="onTitleInput"
-                    @blur="form.validate({ only: slugTouched ? ['title'] : ['title', 'slug'] })"
+                    @blur="onTitleBlur"
                 />
             </UFormField>
 

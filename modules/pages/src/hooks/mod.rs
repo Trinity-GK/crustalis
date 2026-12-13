@@ -13,17 +13,21 @@
 //! }
 //! ```
 //!
-//! Pages are still part of the kernel; they become a module of their own in 2.0, and these become
-//! its hooks (docs/plans/everything-a-module.md).
+//! A module that implements them depends on the pages module (`cms-module-pages`) and lists
+//! `"requires": ["pages"]` in its manifest.
 
 pub mod fields;
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::OnceLock;
 
 use serde_json::{Map, Value};
 
 use crate::models::{LocalizedPage, Page};
+use crate::support::addresses::LanguageAddresses;
 use crate::support::content_types::ContentType;
+use crate::support::slugs::SlugRules;
 use cms_kernel::models::User;
 use cms_kernel::modules::settings::Setting;
 use cms_kernel::modules::{Module, SectionFuture, Task, enabled, hooks, installed, running};
@@ -136,7 +140,23 @@ pub trait PageHooks: Sync {
     fn serves_home(&self) -> bool {
         false
     }
+
+    /// How addresses name languages: a prefix for the default language too, or other names than
+    /// the codes (`support::addresses`). Read whenever an address is built or served, so it must be
+    /// the same in every process: take it from configuration, not the database. The first
+    /// switched-on module that answers wins.
+    fn language_addresses(&self) -> Option<LanguageAddresses> {
+        None
+    }
+
+    /// The rules for slugs made from titles (`support::slugs`). The first switched-on module that
+    /// answers wins.
+    fn slug_rules(&self) -> SlugRulesFuture<'_> {
+        Box::pin(async { Ok(None) })
+    }
 }
+
+pub type SlugRulesFuture<'a> = Pin<Box<dyn Future<Output = laravel::Result<Option<SlugRules>>> + Send + 'a>>;
 
 /// The [`PageHooks`] of those of `modules` that register them, with each module's name.
 pub fn of(modules: &[&'static dyn Module]) -> Vec<(&'static str, &'static dyn PageHooks)> {
@@ -303,6 +323,24 @@ pub async fn page_sections(page: &Page) -> laravel::Result<Map<String, Value>> {
         }
     }
     Ok(sections)
+}
+
+/// How a switched-on module says addresses name languages, if one does.
+pub fn language_addresses() -> Option<LanguageAddresses> {
+    of(&enabled(&laravel::config()))
+        .into_iter()
+        .find_map(|(_, hooks)| hooks.language_addresses())
+}
+
+/// The slug rules of the first switched-on module that has them.
+pub async fn slug_rules() -> laravel::Result<Option<SlugRules>> {
+    for (_, hooks) in of(&enabled(&laravel::config())) {
+        if let Some(rules) = hooks.slug_rules().await? {
+            return Ok(Some(rules));
+        }
+    }
+
+    Ok(None)
 }
 
 /// The content types of `modules` ([`PageHooks::content_types`]).

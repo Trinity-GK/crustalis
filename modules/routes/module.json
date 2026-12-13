@@ -1,0 +1,31 @@
+{
+    "name": "routes",
+    "description": "Addresses: languages in addresses (/en/, /jp/), the rules for slugs made from titles, and tidying mistyped addresses.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "requires": ["pages"],
+    "guide": {
+        "title": "Addresses",
+        "path": "features/addresses.md"
+    },
+    "bundles": [],
+    "env": {
+        "ROUTES_ENABLED": {
+            "default": "true",
+            "description": "Apply the language rules below and the slug and tidying settings from Admin → Settings → Routes. Off, addresses work as without the module."
+        },
+        "ROUTES_LANGUAGE_PREFIX": {
+            "default": "others",
+            "description": "`others`: only languages other than the default have a prefix (/ja/pages/about). `all`: every language has one (/en/pages/about)."
+        },
+        "ROUTES_LANGUAGE_NAMES": {
+            "default": "",
+            "description": "Names for languages in addresses instead of their codes, as code:name pairs separated by commas, such as ja:jp."
+        },
+        "ROUTES_ADDRESS_LANGUAGE": {
+            "default": "true",
+            "description": "On a page whose address names a language (/jp/pages/about), show the site's interface in that language too."
+        }
+    },
+    "tables": []
+}

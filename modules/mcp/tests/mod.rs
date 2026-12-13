@@ -444,7 +444,7 @@ async fn mcp_14_titles_without_latin_letters_still_get_a_slug(app: Application) 
     let page = Page::first_where(Page::title.eq("会社概要")).await?.unwrap();
     assert!(page.slug.starts_with("page-"), "{}", page.slug);
     let page = Page::first_where(Page::title.eq("Café au lait")).await?.unwrap();
-    assert_eq!(page.slug, "caf-au-lait");
+    assert_eq!(page.slug, "cafe-au-lait");
 
     Ok(())
 }

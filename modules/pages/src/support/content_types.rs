@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use crate::models::{Page, page_path};
+use crate::models::Page;
 use cms_kernel::models::role::Permission;
 use cms_kernel::models::{Media, User};
 use cms_kernel::support::i18n;
@@ -247,17 +247,10 @@ impl ContentType {
         user.can_do(self.permission(action)).await
     }
 
-    /// `/{prefix}/{address}` in the default language, `/{locale}/{prefix}/{address}` in the others.
+    /// `/{prefix}/{address}` in the default language, `/{locale}/{prefix}/{address}` in the others,
+    /// unless a module names languages otherwise (`support::addresses`).
     pub fn path(&self, locale: &str, address: &str) -> String {
-        if self.prefix == PAGE.prefix {
-            return page_path(locale, address);
-        }
-
-        let default = cms_kernel::support::i18n::locales().content_default();
-        match locale.is_empty() || locale == default {
-            true => format!("/{}/{address}", self.prefix),
-            false => format!("/{locale}/{}/{address}", self.prefix),
-        }
+        crate::support::addresses::path(locale, self.prefix, address)
     }
 
     /// Checks submitted field values against this type's schema and returns them as the JSON

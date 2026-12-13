@@ -161,6 +161,7 @@ export type * from './SiteRole';
 export type * from './SiteRoleChoice';
 export type * from './SiteSettings';
 export type * from './SiteSwitcher';
+export type * from './SlugSuggestion';
 export type * from './ThirdPartyScript';
 export type * from './TopPage';
 export type * from './TopReferrer';

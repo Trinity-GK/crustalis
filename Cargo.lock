@@ -1602,6 +1602,7 @@ version = "2.0.0-dev"
 dependencies = [
  "ammonia",
  "cms-kernel",
+ "deunicode",
  "laravel-rust",
  "pulldown-cmark",
  "scraper",
@@ -1692,6 +1693,18 @@ dependencies = [
  "tracing",
  "ts-rs",
  "url",
+]
+
+[[package]]
+name = "cms-module-routes"
+version = "2.0.0-dev"
+dependencies = [
+ "cms-kernel",
+ "cms-module-pages",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tracing",
 ]
 
 [[package]]
@@ -2213,6 +2226,7 @@ dependencies = [
  "cms-module-previews",
  "cms-module-rate_limits",
  "cms-module-redirects",
+ "cms-module-routes",
  "cms-module-search",
  "cms-module-seo",
  "cms-module-social_login",

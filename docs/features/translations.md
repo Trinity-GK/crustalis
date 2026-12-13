@@ -1,6 +1,6 @@
 # Translations
 
-A page is written in the site's default language (`APP_LOCALE`) and can have one translation for each other language in `APP_LOCALES`. A translation has its own title, slug, excerpt and body, and lives at `/{locale}/pages/{path}`, for example `/ja/pages/about`. Publishing and the trash follow the original page.
+A page is written in the site's default language (`APP_LOCALE`) and can have one translation for each other language in `APP_LOCALES`. A translation has its own title, slug, excerpt and body, and lives at `/{locale}/pages/{path}`, for example `/ja/pages/about`. Publishing and the trash follow the original page. The [routes module](addresses.md) can name a language differently in addresses (`/jp/pages/about`) and give the default language a prefix (`/en/pages/about`).
 
 The interface itself (buttons, menus, messages) is translated separately; see [Languages](../languages.md).
 
@@ -39,7 +39,7 @@ let translations = PageTranslation::of(&page).await?;
 let shown = LocalizedPage::best(page, &translations, &i18n::current());
 ```
 
-The address of a translation uses the parents' translated slugs where they have them. `Page::url_in(locale, address)` builds it for any content type, so posts get `/ja/blog/{slug}`.
+The address of a translation uses the parents' translated slugs where they have them. `Page::url_in(locale, address)` builds it for any content type, so posts get `/ja/blog/{slug}`, with the language named as the [routes module](addresses.md) says.
 
 Writes go through `PUT /admin/pages/{page}/translations/{locale}` and `DELETE` on the same path ([page_translations.rs](../../modules/pages/src/admin/page_translations.rs)). The handler refuses the site's default language and any language the site doesn't offer, and a slug already used by another translation in that language.
 

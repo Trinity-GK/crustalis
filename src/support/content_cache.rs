@@ -10,7 +10,11 @@ use serde::de::DeserializeOwned;
 
 /// Each site's content has its own version, so one site's publish leaves the others' caches alone.
 fn version_key() -> String {
-    format!("content:{}:version", crate::support::sites::current_id())
+    version_key_of(crate::support::sites::current_id())
+}
+
+fn version_key_of(site: u64) -> String {
+    format!("content:{site}:version")
 }
 
 /// How long an entry may live; a content change replaces it sooner.
@@ -37,6 +41,17 @@ where
 /// Marks every cached entry out of date.
 pub async fn changed() -> laravel::Result<()> {
     cache::increment_or_add(&version_key(), 1, 3650.days()).await?;
+
+    Ok(())
+}
+
+/// Marks every site's cached entries out of date, for a change that isn't one site's content, such
+/// as how addresses are built.
+pub async fn changed_on_every_site() -> laravel::Result<()> {
+    let sites: Vec<u64> = crate::models::Site::query().pluck(crate::models::Site::id).await?;
+    for site in sites {
+        cache::increment_or_add(&version_key_of(site), 1, 3650.days()).await?;
+    }
 
     Ok(())
 }

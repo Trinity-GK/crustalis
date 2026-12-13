@@ -41,6 +41,7 @@ default-members = [
     "modules/plugins",
     "modules/rate_limits",
     "modules/insights",
+    "modules/routes",
     "modules/ai",
     "modules/feature_flags",
 ]
@@ -55,6 +56,7 @@ license-file = "LICENSE.md"
 [workspace.dependencies]
 cms-kernel = { path = "crates/cms-kernel" }
 ammonia = "4.2.6"
+deunicode = "1"
 constant_time_eq = "0.6"
 aes-gcm = "0.11"
 base64 = "0.23"
@@ -167,6 +169,7 @@ cms-module-social_login = { path = "modules/social_login" }
 cms-module-plugins = { path = "modules/plugins" }
 cms-module-rate_limits = { path = "modules/rate_limits" }
 cms-module-insights = { path = "modules/insights" }
+cms-module-routes = { path = "modules/routes" }
 cms-module-ai = { path = "modules/ai" }
 cms-module-feature_flags = { path = "modules/feature_flags" }
 # modules-end

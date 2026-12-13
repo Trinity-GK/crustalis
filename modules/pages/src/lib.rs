@@ -242,6 +242,9 @@ fn admin_routes(route: &mut Router) {
                 .post("/content-checks", admin::content_checks::store)
                 .middleware(Throttle::per_minute(120).bucket("content-checks"));
             route.get("/page-search", admin::page_search::index);
+            route
+                .get("/slug-suggestions", admin::slug_suggestions::index)
+                .middleware(Throttle::per_minute(240).bucket("slug-suggestions"));
             route.get("/content/{content_type}", admin::entries::index);
             route.get("/content/{content_type}/create", admin::entries::create);
             route
