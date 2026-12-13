@@ -71,7 +71,7 @@ function announce(page: Page) {
 
 test('a post with its fields shows in the blog', async ({ page }) => {
     await page.goto(`${ADMIN_URL}/admin/content/post`);
-    await page.getByRole('link', { name: 'New', exact: true }).click();
+    await page.getByRole('link', { name: 'New Post', exact: true }).click();
 
     await page.getByRole('textbox', { name: /^Title\*?$/ }).fill('Notes from the field');
     await page.getByRole('textbox', { name: 'Byline', exact: true }).fill('By the browser tests');
