@@ -1,6 +1,6 @@
 // Sidebar entries from installed modules. A module adds them in
 // `modules/<name>/resources/js/admin/nav.ts`, which default-exports a `ModuleNav`.
-import type { NavigationMenuItem } from '@nuxt/ui';
+import type { CommandPaletteItem, NavigationMenuItem } from '@nuxt/ui';
 import type { SharedProps } from '@/shared/types';
 
 /** The core's sidebar groups a module can file an entry under, instead of adding a main entry. */
@@ -37,6 +37,24 @@ export interface ModuleNavEntry extends ModuleNavLink {
 
 /** Given the translator and the shared props, the entries to show (permissions are checked again on the server). */
 export type ModuleNav = (context: { t: (text: string) => string; props: SharedProps }) => ModuleNavEntry[];
+
+/** What a module adds to the command palette: things found as staff type, and common tasks. */
+export interface ModuleCommandGroups {
+    /** A group of its own for what the server finds for the typed text (already matched there). */
+    search?: { id: string; label: string; find: (term: string) => Promise<CommandPaletteItem[]> };
+    /** Entries for the Actions group, such as "New page". */
+    actions?: CommandPaletteItem[];
+}
+
+/**
+ * `modules/<name>/resources/js/admin/commands.ts` default-exports one. It runs in the palette's
+ * setup, so it may use composables such as `useHttp`; `go` closes the palette and visits a URL.
+ */
+export type ModuleCommands = (context: {
+    t: (text: string) => string;
+    props: SharedProps;
+    go: (url: string) => void;
+}) => ModuleCommandGroups;
 
 /** The link the current page belongs to: the longest `to` the URL starts with. */
 export function activeLink(url: string, links: string[]): string | undefined {

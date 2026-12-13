@@ -17,6 +17,7 @@ declare module 'virtual:cms-modules/site' {
 declare module 'virtual:cms-modules/admin' {
     export const pages: Record<string, () => Promise<unknown>>;
     export const nav: import('@/admin/modules').ModuleNav[];
+    export const commands: import('@/admin/modules').ModuleCommands[];
     export const cards: Record<string, () => Promise<{ default: import('vue').Component }>>;
     export const panels: Record<string, () => Promise<{ default: import('vue').Component }>>;
     export const headerItems: Record<string, () => Promise<{ default: import('vue').Component }>>;

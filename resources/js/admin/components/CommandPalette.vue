@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // The admin's command palette (Ctrl+K / ⌘K, or the search button in the sidebar): jump to any screen,
-// open a page by its title, or start a common task. Pages come from the server as you type
-// (admin.page_search.index), so the palette finds pages that aren't on the screen.
-import { router, useHttp, usePage } from '@inertiajs/vue3';
+// find what modules search for as you type (the pages module: pages by title), or start a common
+// task. Modules add theirs in `resources/js/admin/commands.ts`.
+import { router, usePage } from '@inertiajs/vue3';
 import type { CommandPaletteGroup, CommandPaletteItem, NavigationMenuItem } from '@nuxt/ui';
 import { refDebounced } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { useI18n } from '@/shared/i18n';
+import { commands } from 'virtual:cms-modules/admin';
 import { route } from '@/shared/routes';
-import type { PageHit } from '@/shared/types';
 import { useTheme } from '@/shared/theme';
 
 const props = defineProps<{ navigation: NavigationMenuItem[] }>();
@@ -22,56 +22,45 @@ const { set: setTheme } = useTheme();
 
 const searchTerm = ref('');
 const typed = refDebounced(searchTerm, 200);
-const hits = ref<PageHit[]>([]);
-const search = useHttp<{ search: string }, PageHit[]>('get', route('pages.admin.page_search.index'), { search: '' });
-
 const can = computed(() => page.props.auth.can);
-const may = (permission: string) => page.props.auth.permissions.includes(permission);
-
-async function findPages(): Promise<void> {
-    if (!open.value || !can.value.managePages) return;
-    search.search = typed.value;
-    hits.value = await search.submit();
-}
-
-watch([open, typed], findPages);
 
 function go(url: string): void {
     open.value = false;
     router.visit(url);
 }
 
+const fromModules = commands.map((add) => add({ t, props: page.props, go }));
+const searches = fromModules.flatMap((groups) => (groups.search ? [groups.search] : []));
+const found = ref<Record<string, CommandPaletteItem[]>>({});
+const finding = ref(false);
+
+async function find(): Promise<void> {
+    if (!open.value) return;
+    const term = typed.value;
+    finding.value = true;
+    try {
+        const results = await Promise.all(searches.map((search) => search.find(term)));
+        found.value = Object.fromEntries(searches.map((search, index) => [search.id, results[index]]));
+    } finally {
+        finding.value = false;
+    }
+}
+
+watch([open, typed], find);
+
 const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [
-    {
-        id: 'pages',
-        label: t('Pages'),
+    ...searches.map((search) => ({
+        id: search.id,
+        label: search.label,
         // The server already matched these; don't filter them again here.
         ignoreFilter: true,
-        items: hits.value.map((hit) => ({
-            label: hit.title,
-            suffix: hit.status === 'draft' ? t('Draft') : undefined,
-            icon: 'i-lucide-file-text',
-            onSelect: () =>
-                go(
-                    hit.content_type === 'page'
-                        ? route('pages.admin.pages.edit', { page: hit.id })
-                        : route('pages.admin.entries.edit', { content_type: hit.content_type, page: hit.id }),
-                ),
-        })),
-    },
+        items: found.value[search.id] ?? [],
+    })),
     {
         id: 'actions',
         label: t('Actions'),
         items: [
-            ...(may('pages.create')
-                ? [
-                      {
-                          label: t('New page'),
-                          icon: 'i-lucide-file-plus',
-                          onSelect: () => go(route('pages.admin.pages.create')),
-                      },
-                  ]
-                : []),
+            ...fromModules.flatMap((groups) => groups.actions ?? []),
             ...(can.value.manageMedia
                 ? [
                       {
@@ -122,7 +111,7 @@ const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [
         v-model:search-term="searchTerm"
         :groups="groups"
         :color-mode="false"
-        :loading="search.processing"
+        :loading="finding"
         :placeholder="t('Search pages, screens and actions…')"
         shortcut="meta_k"
     />

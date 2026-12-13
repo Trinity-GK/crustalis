@@ -1,7 +1,7 @@
 // The frontend half of modules (src/modules/mod.rs is the Rust half). For each bundle, the virtual
 // module `virtual:cms-modules/site` or `virtual:cms-modules/admin` exports the pages the installed
 // modules add (loaded on demand, like core pages) and, for the admin, their sidebar entries from
-// `modules/<name>/resources/js/admin/nav.ts` and their overview cards from `…/admin/DashboardCard.vue`, editor panels from
+// `modules/<name>/resources/js/admin/nav.ts`, their command palette entries from `…/admin/commands.ts`, and their overview cards from `…/admin/DashboardCard.vue`, editor panels from
 // `…/admin/EditorPanel.vue` and items in the admin's top bar from `…/admin/HeaderItem.vue`; for the site, the sections they show under pages from
 // `modules/<name>/resources/js/site/PageSection.vue` and items in its footer from `…/site/FooterItem.vue`. Nothing of a module reaches a bundle it doesn't serve.
 import { existsSync } from 'node:fs';
@@ -39,6 +39,7 @@ export default function modules(): Plugin {
             const lines: string[] = [];
             const loaders: string[] = [];
             const navs: string[] = [];
+            const commands: string[] = [];
             const sections: string[] = [];
             const cards: string[] = [];
             const panels: string[] = [];
@@ -55,6 +56,11 @@ export default function modules(): Plugin {
                 if (bundle === 'admin' && existsSync(nav)) {
                     lines.push(`import nav_${module.name} from ${JSON.stringify(nav.replaceAll('\\', '/'))};`);
                     navs.push(`nav_${module.name}`);
+                }
+                const command = join(module.dir, 'resources', 'js', 'admin', 'commands.ts');
+                if (bundle === 'admin' && existsSync(command)) {
+                    lines.push(`import commands_${module.name} from ${JSON.stringify(command.replaceAll('\\', '/'))};`);
+                    commands.push(`commands_${module.name}`);
                 }
                 const card = join(module.dir, 'resources', 'js', 'admin', 'DashboardCard.vue');
                 if (bundle === 'admin' && existsSync(card)) {
@@ -100,6 +106,7 @@ export default function modules(): Plugin {
             lines.push(`export const settingsNav = [${settingsNavs.join(', ')}];`);
             if (bundle === 'admin') {
                 lines.push(`export const nav = [${navs.join(', ')}];`);
+                lines.push(`export const commands = [${commands.join(', ')}];`);
                 lines.push(`export const cards = {\n${cards.join('\n')}\n};`);
                 lines.push(`export const panels = {\n${panels.join('\n')}\n};`);
                 lines.push(`export const headerItems = {\n${headerItems.join('\n')}\n};`);

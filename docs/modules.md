@@ -89,6 +89,7 @@ modules/examples/
 ├── resources/js/site/pages/    # site pages (Inertia components), optional
 ├── resources/js/admin/pages/   # admin pages, optional
 ├── resources/js/admin/nav.ts   # admin sidebar entries, optional
+├── resources/js/admin/commands.ts      # command palette search and actions, optional
 ├── resources/js/admin/DashboardCard.vue  # a card on the overview, optional
 ├── resources/js/admin/EditorPanel.vue    # a panel in the page and entry editors, optional
 ├── lang/<locale>/              # site.json, admin.json, server.json, optional
@@ -358,6 +359,7 @@ Migrations in `database/migrations/` run with the core's, in name order, once th
   - A module with a single, occasional screen can file it under one of the core's groups instead, with `under: 'settings'` or `under: 'system'`. Webhooks sit under Settings, CSP reports, Import and Examples under System.
   - Or under another entry, by its address: `under: '/admin/pages'` (the pages module's) or `under: '/admin/messages'` (another module's). That entry gets a submenu with its own screen first, named by the entry's `ownLabel` (Pages → All pages, Messages → Inbox). Calendar and Broken links sit under Pages, Forms under Messages. If the target isn't shown (its module is off, or the person can't open it), the entry is a main one after all.
   - Every link, submenus included, is also in the command palette (Ctrl+K).
+- **Command palette.** `resources/js/admin/commands.ts` default-exports a `ModuleCommands` ([resources/js/admin/modules.ts](../resources/js/admin/modules.ts)): given `t`, the shared props and `go` (close the palette and visit a URL), a `search` the palette runs as staff type, shown as a group of its own, and `actions` for its Actions group. It runs in the palette's setup, so it can use `useHttp`. The pages module's finds pages by title and offers "New page".
 - **Translations.** Strings a module's pages pass to `t()` may be in the core catalogs or in its own `lang/<locale>/`. The server merges them, and the core's wording wins on a clash. `npm run translations:check` checks module strings too.
 - **Styles and icons.** Tailwind and `<Icon>` scan `modules/` like the core's folders.
 
