@@ -1,0 +1,25 @@
+[package]
+name = "cms-module-qr_codes"
+description = "QR codes for pages and links: short addresses that keep working when a page is renamed, counted as their own campaign, and a qr block."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+# The module's tests run inside the site (tests/modules.rs), where the app with every module exists.
+autotests = false
+
+[dependencies]
+cms-kernel.workspace = true
+cms-module-pages = { path = "../pages" }
+laravel-rust.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+ts-rs.workspace = true
+qrcodegen.workspace = true
+image.workspace = true
+getrandom.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true

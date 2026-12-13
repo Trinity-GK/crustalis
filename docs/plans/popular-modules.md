@@ -339,6 +339,8 @@ The `qrcode` crate is already used for two-factor setup. This module puts it to 
 
 **Done when:** a printed code keeps working after the page is renamed, and its visits show as their own campaign.
 
+**Done:** [QR codes](../features/qr-codes.md). The short address names the page by id, so it follows renames and moves without the redirects module, which isn't needed for it. A code can send visitors to one language. The `qr` block's picture is served by a signed `/qr.svg`, because the page sanitizer keeps neither inline SVG nor `data:` images, and the signature keeps the site from drawing codes for anyone's link. Codes are listed under Admin → Pages → QR codes for staff with `qr_codes.manage`, and SVGs draw each row's dark modules as one rectangle, about half the size.
+
 ### 12. `bookings`: appointments in free slots
 
 **Like:** Cal.com embeds, Opening Hours and Filament calendars.

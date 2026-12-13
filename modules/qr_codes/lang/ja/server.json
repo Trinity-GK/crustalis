@@ -1,0 +1,14 @@
+{
+    "messages": {
+        "Qr codes": "QRコード",
+        "See and remove every QR code": "すべてのQRコードの閲覧と削除",
+        "QR code": "QRコード",
+        "Link": "リンク",
+        "A page on this site, such as /pages/menu, or a full https:// address.": "このサイトのページ（例: /pages/menu）、または https:// から始まる完全なアドレス。",
+        "Caption": "キャプション",
+        "Choose one of the site’s languages.": "サイトの言語から選んでください。",
+        "Use letters, numbers, spaces, - and _ only.": "文字、数字、スペース、- と _ だけを使ってください。",
+        "QR code made.": "QRコードを作成しました。",
+        "QR code removed.": "QRコードを削除しました。"
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "QR codes": "QRコード",
+    "The page’s own language": "ページの元の言語",
+    "A code leads to this page even after its address changes. Visits through it count as their own campaign in analytics.": "アドレスが変わっても、コードはこのページに案内します。コードからの訪問はアクセス解析で独立したキャンペーンとして数えられます。",
+    "Codes lead nowhere until this page is published.": "このページを公開するまで、コードはどこにも案内しません。",
+    "QR code for :address": ":address のQRコード",
+    "Campaign: :name": "キャンペーン: :name",
+    "Download :address as SVG": ":address をSVGでダウンロード",
+    "Download :address as PNG": ":address をPNGでダウンロード",
+    "Remove the code :code?": "コード :code を削除しますか？",
+    "Printed copies of it will lead nowhere. This can’t be undone.": "印刷済みのコードはどこにも案内しなくなります。元に戻せません。",
+    "Campaign": "キャンペーン",
+    "such as spring flyer": "例: 春のチラシ",
+    "Make a code": "コードを作成",
+    "Made": "作成日時",
+    "Each code leads to its page even after the page’s address changes, and visits through it count as their own campaign in analytics. Make and download codes in a page’s editor.": "ページのアドレスが変わっても、各コードはそのページに案内します。コードからの訪問はアクセス解析で独立したキャンペーンとして数えられます。コードの作成とダウンロードは各ページの編集画面で行います。",
+    "No QR codes yet.": "QRコードはまだありません。",
+    "A removed page": "削除されたページ"
+}

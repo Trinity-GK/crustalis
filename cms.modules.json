@@ -41,6 +41,7 @@
         "events",
         "maps",
         "web_push",
-        "pdf"
+        "pdf",
+        "qr_codes"
     ]
 }

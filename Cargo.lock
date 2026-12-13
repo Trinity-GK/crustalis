@@ -1910,6 +1910,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-qr_codes"
+version = "2.0.0-dev"
+dependencies = [
+ "cms-kernel",
+ "cms-module-pages",
+ "getrandom 0.4.4",
+ "hex",
+ "hmac 0.13.0",
+ "image",
+ "laravel-rust",
+ "qrcodegen",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-rate_limits"
 version = "2.0.0-dev"
 dependencies = [
@@ -2564,6 +2583,7 @@ dependencies = [
  "cms-module-pdf",
  "cms-module-plugins",
  "cms-module-previews",
+ "cms-module-qr_codes",
  "cms-module-rate_limits",
  "cms-module-redirects",
  "cms-module-routes",

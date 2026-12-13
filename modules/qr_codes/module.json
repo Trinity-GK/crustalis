@@ -1,0 +1,19 @@
+{
+    "name": "qr_codes",
+    "description": "QR codes for pages and links: short addresses (/q/…) that keep working when a page is renamed, each counted as its own campaign in analytics, made and downloaded as SVG or PNG from the page editor, and a qr block for any link.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "requires": ["pages"],
+    "bundles": ["admin"],
+    "env": {
+        "QR_CODES_ENABLED": {
+            "default": "true",
+            "description": "Serve QR codes: the short addresses, the editor panel and the qr block."
+        }
+    },
+    "tables": ["qr_codes"],
+    "guide": {
+        "title": "QR codes",
+        "path": "features/qr-codes.md"
+    }
+}
