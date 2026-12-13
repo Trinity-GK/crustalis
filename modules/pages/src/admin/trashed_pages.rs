@@ -4,9 +4,9 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
+use crate::support::editing;
 use cms_kernel::models::{Page as CmsPage, PagePolicy, User};
 use cms_kernel::support::audit::Entry;
-use cms_kernel::support::editing;
 
 pub use cms_kernel::models::TRASH_DAYS;
 

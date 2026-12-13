@@ -6,9 +6,9 @@ use laravel::prelude::*;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::support::globals;
 use cms_kernel::http::precognition::Form;
 use cms_kernel::models::{ContentGlobal, User};
-use cms_kernel::support::globals;
 
 /// A global in the list.
 #[derive(Serialize, TS)]

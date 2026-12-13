@@ -5,8 +5,8 @@ use laravel::inertia;
 use laravel::prelude::*;
 
 use crate::admin::pages;
+use crate::support::editing::{self, Saved};
 use cms_kernel::models::{Page as CmsPage, PageRevision, User};
-use cms_kernel::support::editing::{self, Saved};
 
 pub async fn update(
     Authenticated(user): Authenticated<User>,

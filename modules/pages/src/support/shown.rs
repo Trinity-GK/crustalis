@@ -4,10 +4,10 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::models::Page as CmsPage;
-use crate::pages::Crumb;
-use crate::support::content_types::{self, FieldKind};
-use crate::support::markdown;
+use cms_kernel::models::Page as CmsPage;
+use cms_kernel::pages::Crumb;
+use cms_kernel::support::content_types::{self, FieldKind};
+use cms_kernel::support::markdown;
 
 /// One of a type's own fields as the site shows it. `value` depends on `kind`: text for `text`,
 /// `long_text`, `date` (formatted in the reader's language), `link` and `colour`; sanitized HTML
@@ -31,7 +31,7 @@ pub struct ShownFile {
     url: String,
     alt: String,
     /// `None` for documents, which are linked rather than shown.
-    sources: Option<crate::models::ImageSources>,
+    sources: Option<cms_kernel::models::ImageSources>,
 }
 
 /// `values` as the site shows them, field by field in `fields`' order: Markdown as safe HTML,
@@ -105,7 +105,7 @@ async fn shown_value(
             options
                 .iter()
                 .find(|(option, _)| Some(*option) == value.as_str())
-                .map(|(_, label)| crate::support::i18n::trans(label).into()),
+                .map(|(_, label)| cms_kernel::support::i18n::trans(label).into()),
         ),
         FieldKind::Toggle => (
             "toggle",
@@ -139,8 +139,8 @@ async fn shown_value(
 
 /// The files, in the order the field lists them; `None` when none of them is left.
 async fn shown_files(ids: &[u64]) -> laravel::Result<Option<serde_json::Value>> {
-    let files = crate::models::Media::in_library()
-        .filter(crate::models::Media::id.is_in(ids.to_vec()))
+    let files = cms_kernel::models::Media::in_library()
+        .filter(cms_kernel::models::Media::id.is_in(ids.to_vec()))
         .get()
         .await?;
     let shown: Vec<ShownFile> = ids

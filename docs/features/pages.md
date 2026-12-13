@@ -57,7 +57,7 @@ for page in &newest {
 
 `Page::on_site()` is the starting point for anything else (drafts, the trash). Never use `Page::query()` or `db::table("pages")` for content: a test fails if code outside the models does ([multi-site](multi-site.md)).
 
-To save content the way the editor does, with its permission checks, approvals, audit entries and cache refresh, use `support::editing::{create, update, trash}` ([src/support/editing.rs](../../src/support/editing.rs)). The admin's handlers and the AI assistant tools both go through it.
+To save content the way the editor does, with its permission checks, approvals, audit entries and cache refresh, use the module's `support::editing::{create, update, trash}` ([editing.rs](../../modules/pages/src/support/editing.rs)); another module reaches it as `cms_module_pages::support::editing` and requires `pages`. The admin's handlers and the AI assistant tools both go through it.
 
 Scheduled pages need no job of their own: `Page::live()` hides them until their time. The scheduler only refreshes cached lists and emits `PageWentLive` ([Events and listeners](events-and-listeners.md)):
 
@@ -86,4 +86,4 @@ let binned = Page::factory().trashed().create().await?;
 ## See also
 
 - [Content](../content.md#pages) and the PAGE, TAG and SEO rules in [Business rules](../business-rules.md#pages-content)
-- [src/models/page.rs](../../src/models/page.rs), [modules/pages/src/admin/pages.rs](../../modules/pages/src/admin/pages.rs), [src/support/page_paths.rs](../../src/support/page_paths.rs), [src/support/tags.rs](../../src/support/tags.rs)
+- [src/models/page.rs](../../src/models/page.rs), [modules/pages/src/admin/pages.rs](../../modules/pages/src/admin/pages.rs), [modules/pages/src/support/page_paths.rs](../../modules/pages/src/support/page_paths.rs), [modules/pages/src/listeners.rs](../../modules/pages/src/listeners.rs), [src/support/tags.rs](../../src/support/tags.rs)

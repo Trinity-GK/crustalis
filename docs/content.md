@@ -4,7 +4,7 @@
 
 Pages have a title, slug, excerpt, Markdown body and status (`draft` or `published`). Published pages live at `/pages/{slug}`.
 
-- **Nesting:** a page can have a parent page; its address then spells out the chain (`/pages/about/team`) and it shows a breadcrumb trail. Each page stores its full path ([page_paths.rs](../src/support/page_paths.rs)), recomputed whenever a slug or a parent changes, and any older path to a page redirects to the current one. Slugs are unique within a site (each site of a [multi-site](multi-site.md) installation has its own), so the last segment always identifies the page.
+- **Nesting:** a page can have a parent page; its address then spells out the chain (`/pages/about/team`) and it shows a breadcrumb trail. Each page stores its full path ([page_paths.rs](../modules/pages/src/support/page_paths.rs)), recomputed whenever a slug or a parent changes, and any older path to a page redirects to the current one. Slugs are unique within a site (each site of a [multi-site](multi-site.md) installation has its own), so the last segment always identifies the page.
 - **Scheduling:** a publisher can give a published page a publish time in the future. It stays hidden from visitors until then and goes live by itself; `pages:publish-scheduled` (every minute, `SCHEDULE_PUBLISH`) refreshes the cached lists, menus and sitemap when it does.
 - **Tags:** up to 10 per page, typed freely in the editor ([tags.rs](../src/support/tags.rs)). Names are tidied and matched by their address, so `Rust` and `rust` are one tag. A page shows its tags; each tag has a page at `/tags/{slug}` listing its live pages, newest first, and its own feed. Tags change with a direct save; changes sent for approval carry text only (like the parent page and publish time).
 - **Feeds** (the `feeds` module, `FEEDS_ENABLED`): `/feed.xml` (Atom) has the 20 newest live pages with their full, sanitized HTML; `/tags/{slug}/feed.xml` has one tag's. Every public page links the site feed in its `<head>`, tag pages their own too. Feeds are cached with the rest of the site.
@@ -274,4 +274,4 @@ Publishing with errors asks for confirmation first; warnings never do. **Block p
 
 ## Old addresses
 
-Renaming a page or translation keeps its old address working: the old slug is stored in `page_redirects` and answers with a `301` to the current address. It works whatever changed the slug (a save, an approved change, a restored revision), because a listener on the model's update records it ([listeners/mod.rs](../src/listeners/mod.rs)). Redirects only lead to live pages.
+Renaming a page or translation keeps its old address working: the old slug is stored in `page_redirects` and answers with a `301` to the current address. It works whatever changed the slug (a save, an approved change, a restored revision), because a listener on the model's update records it (the pages module's [listeners.rs](../modules/pages/src/listeners.rs)). Redirects only lead to live pages.

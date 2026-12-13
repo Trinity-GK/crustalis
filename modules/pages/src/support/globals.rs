@@ -13,9 +13,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use crate::models::{ContentGlobal, User};
-use crate::support::content_model::{self, FieldDef, MAX_FIELDS};
-use crate::support::content_types::{self, ContentType};
+use cms_kernel::models::{ContentGlobal, User};
+use cms_kernel::support::content_model::{self, FieldDef, MAX_FIELDS};
+use cms_kernel::support::content_types::{self, ContentType};
 
 /// A global's definition as submitted in the admin or by an AI tool.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -115,7 +115,7 @@ pub async fn define(
     };
 
     record(user, row.id, action, text).await;
-    crate::support::content_cache::changed().await?;
+    cms_kernel::support::content_cache::changed().await?;
     Ok(row)
 }
 
@@ -125,7 +125,7 @@ pub async fn remove(user: &User, row: ContentGlobal) -> laravel::Result<()> {
     row.delete().await?;
 
     record(user, id, "global.deleted", text).await;
-    crate::support::content_cache::changed().await?;
+    cms_kernel::support::content_cache::changed().await?;
     Ok(())
 }
 
@@ -161,7 +161,7 @@ fn translations(row: &ContentGlobal) -> BTreeMap<String, BTreeMap<String, Value>
 /// place of the original's where it has them.
 pub fn values_in(row: &ContentGlobal, locale: &str) -> BTreeMap<String, Value> {
     let mut shown = values(row, None);
-    if locale != crate::support::i18n::locales().content_default() {
+    if locale != cms_kernel::support::i18n::locales().content_default() {
         shown.extend(values(row, Some(locale)));
     }
     shown
@@ -184,7 +184,7 @@ pub async fn save(
             update!(row { values: values }).await?;
         }
         Some(locale) => {
-            let languages = crate::support::i18n::locales();
+            let languages = cms_kernel::support::i18n::locales();
             if locale == languages.content_default() || !languages.is_supported(locale) {
                 laravel::validation::invalid!(locale => "Choose another of the site's languages.");
             }
@@ -207,12 +207,12 @@ pub async fn save(
         Some(locale) => format!("Edited the global {} in {locale}", row.name),
     };
     record(user, row.id, "global.saved", text).await;
-    crate::support::content_cache::changed().await?;
+    cms_kernel::support::content_cache::changed().await?;
     Ok(row)
 }
 
 async fn record(user: &User, id: u64, action: &'static str, text: String) {
-    crate::support::audit::Entry::new(action, text)
+    cms_kernel::support::audit::Entry::new(action, text)
         .by(user.id)
         .on("global", id)
         .record()
@@ -223,7 +223,7 @@ async fn record(user: &User, id: u64, action: &'static str, text: String) {
 /// each value as an item's field is shown (Markdown as safe HTML, a choice by its label, files and
 /// items looked up) and a group as a list of `{field: value}` entries. Cached with the content.
 pub async fn shown(locale: &str) -> laravel::Result<BTreeMap<String, Map<String, Value>>> {
-    crate::support::content_cache::remember(&format!("globals:{locale}"), || async move {
+    cms_kernel::support::content_cache::remember(&format!("globals:{locale}"), || async move {
         let mut shown = BTreeMap::new();
         for row in ContentGlobal::on_site().order_by(ContentGlobal::key).get().await? {
             let kind = schema(&row);

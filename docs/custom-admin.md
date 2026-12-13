@@ -56,10 +56,10 @@ checks, approvals and audit entries.
 | To | Use |
 | --- | --- |
 | Do anything an AI assistant can, across the core and every switched-on module | `tools::offered(&user, &config, can_write)` lists the tools this person may use, with JSON schemas; `tools::call(&user, &config, can_write, name, args)` runs one |
-| Create, edit, trash and restore content of any type | `support::editing::{create, update, trash, untrash, restore_revision}` |
-| Translations and approvals | `support::translating::{save, remove}`, `support::reviewing::{approve, drop}` |
+| Create, edit, trash and restore content of any type | `cms_module_pages::support::editing::{create, update, trash, untrash, restore_revision}` (the pages module; require it) |
+| Translations and approvals | `cms_module_pages::support::translating::{save, remove}`, `cms_module_pages::support::reviewing::{approve, drop}` |
 | Content types and their fields | `support::content_types::{all, find}`, `ContentType::check`; defining them `support::content_model::define` |
-| Globals | `support::globals::{values, save, define}` |
+| Globals | `cms_module_pages::support::globals::{values, save, define}` |
 | Site settings | `support::settings::{current, save}` |
 | Module settings and page fields | `modules::settings::{of, save}`, `pages::fields::{sections, accept, save, of}` |
 | Permissions | `Permission::all()` (the core's, modules' and defined types'), `user.can_do(permission)` |

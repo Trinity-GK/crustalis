@@ -17,6 +17,7 @@ semver = "1"
 sha2.workspace = true
 zip.workspace = true
 cms-kernel.workspace = true
+cms-module-pages = { path = "../pages" }
 laravel-rust.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -92,7 +92,7 @@ pub async fn index() -> laravel::Result<Page> {
         .await?
         .into_iter()
         .map(|row| {
-            let fields = cms_kernel::support::globals::definition(&row).fields.len();
+            let fields = crate::support::globals::definition(&row).fields.len();
             serde_json::json!({ "id": row.id, "key": row.key, "name": row.name, "fields": fields })
         })
         .collect();

@@ -6,10 +6,10 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 
 use crate::admin::pages;
+use crate::support::editing::Saved;
+use crate::support::translating::{self, Translation};
 use cms_kernel::http::precognition::Form;
 use cms_kernel::models::{Page as CmsPage, PagePolicy, User};
-use cms_kernel::support::editing::Saved;
-use cms_kernel::support::translating::{self, Translation};
 
 #[laravel::input]
 #[validate(authorize(PagePolicy::update, route("page")))]

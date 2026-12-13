@@ -10,7 +10,7 @@ Pages, posts, content types and entries, tags, globals and the content model: th
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Content](../content.md) |
 | In the presets | `blog`, `site` |
-| Required by | [`examples`](examples.md), [`feeds`](feeds.md), [`newsletter`](newsletter.md), [`previews`](previews.md) |
+| Required by | [`examples`](examples.md), [`feeds`](feeds.md), [`import`](import.md), [`newsletter`](newsletter.md), [`plugins`](plugins.md), [`previews`](previews.md) |
 
 ```shell
 npm run module:add pages

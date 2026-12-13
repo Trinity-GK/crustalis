@@ -1,6 +1,6 @@
 //! Saving pages and items of other content types: permissions, publishing rules, fields, locks,
 //! approvals, revisions, the audit log and the content cache, in one place. The admin screens call
-//! it after checking their forms, and so do the AI tools (`crate::tools`), so an edit made either
+//! it after checking their forms, and so do the AI tools (`cms_kernel::tools`), so an edit made either
 //! way is held to the same rules.
 
 use laravel::model::{Fill, create, update};
@@ -10,15 +10,18 @@ use laravel::validation::{Validate, invalid};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use crate::events::PageSaved;
-use crate::models::{
+use cms_kernel::events::PageSaved;
+use cms_kernel::models::{
     Page, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, TranslationText, User,
 };
-use crate::pages::fields as page_fields;
-use crate::support::audit::Entry;
-use crate::support::content_checks::{self, Draft};
-use crate::support::content_types::{self, Action, ContentType, PAGE};
-use crate::support::{content_cache, page_paths, seo, tags};
+use cms_kernel::pages::fields as page_fields;
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::content_checks::{self, Draft};
+use cms_kernel::support::content_types::{self, Action, ContentType, PAGE};
+use cms_kernel::support::tags;
+use cms_kernel::support::{content_cache, seo};
+
+use crate::support::page_paths;
 
 /// What a save sets. The admin forms build it from their checked input; the AI tools from what
 /// the model sent, checked here with the same rules.
@@ -72,7 +75,7 @@ impl Changes {
             seo_title: self.seo_title.clone(),
             seo_description: self.seo_description.clone(),
             has_share_image: self.seo_image_id.is_some(),
-            has_generated_card: crate::support::seo::draws_share_cards(),
+            has_generated_card: cms_kernel::support::seo::draws_share_cards(),
         }
     }
 
@@ -534,15 +537,18 @@ async fn announce(page: &Page, user: &User, proposed: bool) {
 /// Edits to a live item of another type by someone who can't publish it are refused: only pages
 /// have the approval workflow so far (see [`update`]).
 pub async fn refuse_unapprovable(user: &User, page: &Page) -> laravel::Result<()> {
-    let needs_approval = user.can(crate::models::PagePolicy::edits_need_approval, page).await?;
+    let needs_approval = user
+        .can(cms_kernel::models::PagePolicy::edits_need_approval, page)
+        .await?;
     laravel::abort_if(
-        needs_approval && crate::support::content_types::of(page).key != crate::support::content_types::PAGE.key,
+        needs_approval
+            && cms_kernel::support::content_types::of(page).key != cms_kernel::support::content_types::PAGE.key,
         403,
     )
 }
 
-/// Whether `user` may write pages: the editor's helpers (previews, the media picker) need it.
+/// Whether `user` writes content, the condition for the editor's helpers (previews, block types).
 pub async fn may_write_pages(user: &User) -> laravel::Result<bool> {
-    Ok(user.can_do(crate::models::Permission::PagesEdit).await?
-        || user.can_do(crate::models::Permission::PagesCreate).await?)
+    Ok(user.can_do(cms_kernel::models::Permission::PagesEdit).await?
+        || user.can_do(cms_kernel::models::Permission::PagesCreate).await?)
 }
