@@ -73,6 +73,7 @@ fn sanitizer() -> Builder<'static> {
     for (element, classes) in crate::hooks::block_classes() {
         builder.add_allowed_classes(*element, classes.iter().copied());
     }
+    builder.add_generic_attribute_prefixes(crate::hooks::block_attribute_prefixes().iter().copied());
 
     builder
 }

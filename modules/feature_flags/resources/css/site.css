@@ -1,0 +1,7 @@
+/* Until the module's script has picked (and for visitors who don't count), a flag's content is
+   hidden and an experiment shows its first version. */
+.feature_flags-flag:not(.feature_flags-on),
+.feature_flags-experiment:not(.feature_flags-chosen) > .feature_flags-version:not(:first-child),
+.feature_flags-experiment.feature_flags-chosen > .feature_flags-version:not(.feature_flags-shown) {
+    display: none;
+}

@@ -96,7 +96,7 @@ fn block_types(&self) -> Vec<BlockType> {
 
 Inputs are `Text`, `Long` (a text area; its line breaks become spaces), `Url`, `Image` (picked from the media library) and `Button` (a label and an address, written `Label | /address`). `.help("…")` adds help under the last field, `.images()` makes a gallery-style list of images with captions, and `.example("…")` is what a block without fields starts with. Labels and help are English, translated like the admin's other strings (the module's `lang/ja/admin.json`). Keys the form doesn't know stay in the fence when it's saved. A plugin's blocks get a form from the `key: value` lines of their `example`. The editor reads the list from `GET /admin/block-types`.
 
- `render` is synchronous and can't read the database: put what it needs in the fence, or in a [page field](content-types.md#module-page-fields). Escape every value. Its output goes through the same sanitizer, which keeps only the classes listed in `classes` (each starting with the module's name and a dash).
+ `render` is synchronous and can't read the database: put what it needs in the fence, or in a [page field](content-types.md#module-page-fields). Escape every value. Its output goes through the same sanitizer, which keeps only the classes listed in `classes` (each starting with the module's name and a dash), and attributes named `data-<module>-…`, such as `data-feature_flags-key`, for the module's own script on the site to read. Style the block in the module's `resources/css/site.css`, which the site bundle loads.
 
 ## Limits and gotchas
 

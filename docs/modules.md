@@ -55,6 +55,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`csp_reports`](modules/csp_reports.md) | Content-Security-Policy violation reports: an endpoint browsers report to, and Admin → CSP reports. | [CSP reports](features/csp-reports.md) |
 | [`email`](modules/email.md) | Email templates written in MJML, with versions, a preview and the site's email style; the path every email is sent through, with the suppression list, bounce handling and the sending log. | [Email templates](features/email.md) |
 | [`examples`](modules/examples.md) | One small, working demo per feature: the public /examples page and staff-only demos under Admin → Examples. | [Examples](features/examples.md) |
+| [`feature_flags`](modules/feature_flags.md) | Feature flags and A/B tests: switch features per role, share of visitors or site, and test versions of a block. |  |
 | [`feeds`](modules/feeds.md) | Atom feeds of the newest pages, for the whole site and for each tag. | [Feeds](features/feeds.md) |
 | [`fonts`](modules/fonts.md) | Self-hosted web fonts: the families in vite.config.ts are downloaded at build time, and staff choose the body and heading fonts under Admin → Settings → Fonts. | [Frontend: fonts](frontend.md#fonts) |
 | [`forms`](modules/forms.md) | A form builder: forms editors make in the admin and put on pages with a block. | [Forms](features/forms.md) |
@@ -94,6 +95,7 @@ modules/examples/
 ├── resources/js/admin/commands.ts      # command palette search and actions, optional
 ├── resources/js/admin/DashboardCard.vue  # a card on the overview, optional
 ├── resources/js/admin/EditorPanel.vue    # a panel in the page and entry editors, optional
+├── resources/css/site.css      # styles for the site bundle (its blocks), optional; admin.css for the admin
 ├── lang/<locale>/              # site.json, admin.json, server.json, optional
 ├── database/migrations/        # migrations, optional
 └── tests/mod.rs                # feature tests, optional
@@ -155,6 +157,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `shared_props(bundle, locale)` | Like `props`, but a future, for props that read the database or depend on the visitor's language; merged into `modules.<name>`. Asked only while the module is on, on every page, so cache what it reads. The menus module's site menus are one. |
 | `props_for(bundle, user)` | Like `shared_props`, for the signed-in person, such as what they may open; merged into `modules.<name>`. Asked only while someone is signed in and the module is on. The pages module's admin sidebar list of content types is one. |
 | `web_middleware()` | Middleware for every web request, as a `MiddlewareGroup`, run right after the site is resolved, so it wraps the account check, imported redirects, the locale, Inertia and the handler (and sees their response). Added whether the module is on or not, so the middleware checks for itself. |
+| `plain_cookies()` | Cookies the module's own script on the site sets and its server code reads: left unencrypted, since the browser writes them, so check their values like any input. The consent module's `cms_consent` is one; the feature_flags module reads it. |
 | `report(error)` | Called for each failure the app reports (server errors, failed jobs and tasks) after it's logged; return at once and spawn any work. Asked of every installed module, on or not. The insights module counts errors this way. |
 | `dashboard(user)` | A card on the admin overview: a future yielding the data (or `None`, to leave it out), shown by the module's `resources/js/admin/DashboardCard.vue` as its `data` prop, and refreshed whenever content changes. Check permissions here. The pages module's approval queue is one. |
 | `overview_tiles(user)` | Counts at the top of the overview, after Users and before Images: `Tile { label, value, icon, to }`, with `to` set only when the person may open the list. Asked again whenever content changes. The pages module's Pages and Published are two. |

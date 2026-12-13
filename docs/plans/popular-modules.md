@@ -42,7 +42,7 @@ Status in the table:
 | 18 | Markdown content | `@next/mdx` 9M, `@nuxtjs/mdc` 1.6M, `@nuxt/content` 1.3M | ✅ |
 | 19 | Queue dashboard | `laravel/horizon` 8.9M | 🟡 failed jobs. ✅ [insights](../features/insights.md) |
 | 20 | Icons | `blade-ui-kit/blade-icons` 8.3M, `@nuxt/icon` 6.3M | ✅ |
-| 21 | Feature flags and A/B tests | `@openfeature/web-sdk` 7.4M, `laravel/pennant` 2.7M, `@growthbook/growthbook-react` 2.5M | 🆕 [feature_flags](#3-feature_flags-switches-and-ab-tests) |
+| 21 | Feature flags and A/B tests | `@openfeature/web-sdk` 7.4M, `laravel/pennant` 2.7M, `@growthbook/growthbook-react` 2.5M | ✅ [feature_flags](../features/feature-flags.md) |
 | 22 | Admin panel builder | `filament/filament` 7.2M, `backpack/crud` 172k | ✅ `npm run make:resource` |
 | 23 | OAuth server | `laravel/passport` 7.2M | 📋 [API writes](api-writes.md) |
 | 24 | Activity log | `spatie/laravel-activitylog` 6.4M, `owen-it/laravel-auditing` 2.5M | ✅ audit log |
@@ -164,6 +164,8 @@ MCP lets an outside assistant work in the CMS. This module brings a model into t
 **Done when:** an editor gets a search description suggestion for a page, accepts it, and the change is a normal revision. With no key set, the buttons don't appear at all.
 
 ### 3. `feature_flags`: switches and A/B tests
+
+**Done:** [Feature flags and A/B tests](../features/feature-flags.md). Flags are made in the admin rather than listed from `#[flag]` functions (the CMS defines none, and the framework stores each scope's first answer, which admin rules would have to purge). The goal is a page's path for now; goals from the analytics module, a form sent and a link clicked come with the analytics additions. Versions of a page's hero, rather than a block, are still to do.
 
 **Like:** Pennant, GrowthBook, OpenFeature and Vercel Flags.
 

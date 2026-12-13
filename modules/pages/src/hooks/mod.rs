@@ -187,6 +187,22 @@ pub fn block_classes() -> &'static [(&'static str, Vec<&'static str>)] {
         classes
     })
 }
+/// The attribute prefixes module blocks may keep, for the sanitizer: `data-<module>-` for each
+/// module with blocks, so a block can carry what its module's script on the site reads.
+pub fn block_attribute_prefixes() -> &'static [&'static str] {
+    static PREFIXES: OnceLock<Vec<&'static str>> = OnceLock::new();
+    PREFIXES.get_or_init(|| {
+        let mut prefixes: Vec<&'static str> = Vec::new();
+        for (module, _) in declared_blocks() {
+            let prefix: &'static str = Box::leak(format!("data-{module}-").into_boxed_str());
+            if !prefixes.contains(&prefix) {
+                prefixes.push(prefix);
+            }
+        }
+        prefixes
+    })
+}
+
 fn declared_blocks() -> &'static [(&'static str, Block)] {
     static BLOCKS: OnceLock<Vec<(&'static str, Block)>> = OnceLock::new();
     BLOCKS.get_or_init(|| collect_blocks(&of(installed())))

@@ -34,6 +34,7 @@
         "plugins",
         "rate_limits",
         "insights",
-        "ai"
+        "ai",
+        "feature_flags"
     ]
 }

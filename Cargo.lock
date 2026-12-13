@@ -1391,6 +1391,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-feature_flags"
+version = "2.0.0-dev"
+dependencies = [
+ "cms-kernel",
+ "cms-module-pages",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-feeds"
 version = "2.0.0-dev"
 dependencies = [
@@ -2178,6 +2193,7 @@ dependencies = [
  "cms-module-csp_reports",
  "cms-module-email",
  "cms-module-examples",
+ "cms-module-feature_flags",
  "cms-module-feeds",
  "cms-module-fonts",
  "cms-module-forms",

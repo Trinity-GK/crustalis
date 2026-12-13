@@ -451,6 +451,17 @@ These come from the `link_checker` module.
 - **LINKS-6** `links:check` is scheduled (`SCHEDULE_LINKS`, daily by default).
 - **LINKS-7** With `LINK_CHECKER_ENABLED=false`, Admin → Broken links is a 404, the overview has no broken-links card and `links:check` isn't scheduled.
 
+## Feature flags and experiments
+
+These come from the `feature_flags` module; without it (or with `FEATURE_FLAGS_ENABLED=false`) every flag is off.
+
+- **FLAGS-1** Only staff with `feature_flags.manage` add, change and remove flags; keys are unique per site, and each change is audited (test `flags_1`).
+- **FLAGS-2** A flag is off, on for everyone, or on for some: the roles listed, and a share of visitors that stays with the same visitors as it grows. Guests count toward a share only after agreeing to analytics, and bots never (test `flags_2`).
+- **FLAGS-3** `flag` and `experiment` blocks keep their key through the page sanitizer, so the site's script can follow them (test `flags_3`).
+- **FLAGS-4** An experiment counts signed-in people and visitors who agreed to analytics, never staff or bots; it keeps only per-version counts, and works out each visitor's version itself (test `flags_4`).
+- **FLAGS-5** Keeping a version writes it into each page with the block, keeps the page before as a revision, ends the experiment and shows that version to everyone (test `flags_5`).
+- **FLAGS-6** With the module off, its admin is gone, the site gets no flags, and `active` says off (test `flags_6`).
+
 ## AI writing assistant
 
 These come from the `ai` module; without it (or with `AI_ENABLED=false`, or with no provider set up) the editor shows no assistant.
