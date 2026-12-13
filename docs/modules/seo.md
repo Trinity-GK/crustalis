@@ -26,4 +26,6 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `describe_page`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`.
+
+Of [`PageHooks`](../modules.md#page-hooks): `describe_page`.

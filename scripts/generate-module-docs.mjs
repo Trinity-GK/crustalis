@@ -53,9 +53,9 @@ function rust(name) {
         : '';
 }
 
-/** The body of `impl Module for …`. */
-function moduleImpl(source) {
-    const at = source.search(/impl Module for \w+ \{/);
+/** The body of `impl <Trait> for …`: `Module`, or `PageHooks` for what it adds to pages. */
+function traitImpl(source, name) {
+    const at = source.search(new RegExp(`impl ${name} for \\w+ \\{`));
     return at === -1 ? '' : bracketed(source, source.indexOf('{', at));
 }
 
@@ -91,7 +91,8 @@ function page(name) {
     const data = manifests[name];
     const dir = join(root, 'modules', name);
     const source = rust(name);
-    const impl = moduleImpl(source);
+    const impl = traitImpl(source, 'Module');
+    const pageImpl = traitImpl(source, 'PageHooks');
     const lines = [
         `# ${name}`,
         '',
@@ -140,7 +141,7 @@ function page(name) {
         ['settings', 'Settings', 'Edited under Admin → Settings → the module by staff with `settings.manage`:'],
         ['page_fields', 'Page fields', 'Extra fields in the page form:'],
     ]) {
-        const settings = declared(source, impl, hook);
+        const settings = declared(source, hook === 'page_fields' ? pageImpl : impl, hook);
         if (!settings.length) continue;
         lines.push('', `## ${title}`, '', intro, '', '| Key | Kind | Label |', '| --- | --- | --- |');
         for (const [kind, key, label] of settings)
@@ -167,14 +168,18 @@ function page(name) {
     }
     if (places.length) lines.push('', '## Where it shows up', '', ...places.map((place) => `- ${place}`));
 
-    const hooks = [...impl.matchAll(/^ {4}fn (\w+)/gm)].map((match) => match[1]).filter((hook) => hook !== 'name');
-    if (hooks.length) {
-        lines.push(
-            '',
-            '## Hooks',
-            '',
-            `What it implements of [\`Module\`](../modules.md#the-rust-half): ${hooks.map(code).join(', ')}.`,
-        );
+    const methods = (body) => [...body.matchAll(/^ {4}fn (\w+)/gm)].map((match) => match[1]);
+    const hooks = methods(impl).filter((hook) => !['name', 'extend'].includes(hook));
+    const pageHooks = methods(pageImpl);
+    if (hooks.length || pageHooks.length) {
+        lines.push('', '## Hooks', '');
+        if (hooks.length)
+            lines.push(
+                `What it implements of [\`Module\`](../modules.md#the-rust-half): ${hooks.map(code).join(', ')}.`,
+            );
+        if (hooks.length && pageHooks.length) lines.push('');
+        if (pageHooks.length)
+            lines.push(`Of [\`PageHooks\`](../modules.md#page-hooks): ${pageHooks.map(code).join(', ')}.`);
     }
 
     const tables = data.tables ?? [];

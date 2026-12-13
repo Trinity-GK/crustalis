@@ -30,7 +30,9 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools`, `routes`, `forget`, `editor_panel`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools`, `routes`, `forget`.
+
+Of [`PageHooks`](../modules.md#page-hooks): `editor_panel`.
 
 ## Data
 

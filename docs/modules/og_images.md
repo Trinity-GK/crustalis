@@ -19,4 +19,6 @@ npm run module:remove og_images
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `routes`, `share_image`.
+What it implements of [`Module`](../modules.md#the-rust-half): `routes`.
+
+Of [`PageHooks`](../modules.md#page-hooks): `share_image`.

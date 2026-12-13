@@ -26,6 +26,8 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `content_checks`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`.
+
+Of [`PageHooks`](../modules.md#page-hooks): `content_checks`.
 
 Translations: `ja`.
