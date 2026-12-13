@@ -19,7 +19,8 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::Permission;
-use cms_kernel::modules::{Block, BlockInput, BlockType, Fields, Module, escape};
+use cms_kernel::modules::{Extensions, Module, escape};
+use cms_kernel::pages::{Block, BlockInput, BlockType, Fields, PageHooks};
 use cms_kernel::support::i18n::{self, Bundle};
 
 pub static MODULE: Forms = Forms;
@@ -91,6 +92,10 @@ impl Module for Forms {
         config.section::<FormsConfig>().enabled
     }
 
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn PageHooks>(self);
+    }
+
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
     }
@@ -130,6 +135,16 @@ impl Module for Forms {
         &[(MANAGE, "Manage forms")]
     }
 
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<FormsConfig>().enabled })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl PageHooks for Forms {
     fn blocks(&self) -> &'static [Block] {
         BLOCKS
     }
@@ -143,13 +158,5 @@ impl Module for Forms {
                 .field("text", "Text", BlockInput::Long)
                 .field("button", "Button label", BlockInput::Text),
         ]
-    }
-
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<FormsConfig>().enabled })),
-            Bundle::Site => None,
-        }
     }
 }

@@ -7,7 +7,7 @@ A contact form at /contact, its messages in the admin, and an email for each.
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.10.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Contact form](../features/contact.md) |
 | In the presets | none (add it yourself) |
 | Required by | [`forms`](forms.md) |

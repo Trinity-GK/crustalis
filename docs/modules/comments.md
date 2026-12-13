@@ -7,7 +7,7 @@ Comments under posts and pages: guests or signed-in people, replies, a moderatio
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Comments](../features/comments.md) |
 | In the presets | `blog` |
 
@@ -59,7 +59,9 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools`, `notices`, `routes`, `permissions`, `settings`, `page_fields`, `personal_data`, `forget`, `showcase`, `page_section`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools`, `notices`, `routes`, `permissions`, `settings`, `personal_data`, `forget`, `showcase`, `props`.
+
+Of [`PageHooks`](../modules.md#page-hooks): `page_fields`, `page_section`.
 
 ## Data
 

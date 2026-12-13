@@ -18,7 +18,8 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Block, BlockInput, BlockType, Check, Content, Fields, Module, Problem, Setting, escape};
+use cms_kernel::modules::{Check, Extensions, Module, Setting, escape};
+use cms_kernel::pages::{Block, BlockInput, BlockType, Content, Fields, PageHooks, Problem};
 use cms_kernel::routes::channels::is_staff;
 use cms_kernel::support::content_types::{ContentType, Field as ContentField, FieldKind};
 use cms_kernel::support::i18n::Bundle;
@@ -145,6 +146,10 @@ impl Module for Examples {
         config.section::<ExamplesConfig>().enabled
     }
 
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn PageHooks>(self);
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route.get("/examples", site::index);
@@ -172,10 +177,6 @@ impl Module for Examples {
         ]
     }
 
-    fn content_types(&self) -> &'static [ContentType] {
-        CONTENT_TYPES
-    }
-
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
     }
@@ -191,6 +192,20 @@ impl Module for Examples {
                 "EXAMPLES_ENABLED is on without APP_DEBUG: the demos aren't meant for production.                  Set EXAMPLES_ENABLED=false or remove the module.",
             )],
         }
+    }
+
+    /// Tells the admin whether to show the Examples entry (resources/js/admin/nav.ts).
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": enabled() })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl PageHooks for Examples {
+    fn content_types(&self) -> &'static [ContentType] {
+        CONTENT_TYPES
     }
 
     /// A module's own content check: placeholder text left in the body.
@@ -231,14 +246,6 @@ impl Module for Examples {
 
     fn page_fields(&self) -> &'static [Setting] {
         PAGE_FIELDS
-    }
-
-    /// Tells the admin whether to show the Examples entry (resources/js/admin/nav.ts).
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": enabled() })),
-            Bundle::Site => None,
-        }
     }
 }
 

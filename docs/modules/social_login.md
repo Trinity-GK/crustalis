@@ -7,7 +7,7 @@ Signing in and signing up with Google, GitHub or Microsoft, offered on the site'
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.3.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Social sign-in](../features/social-sign-in.md) |
 | In the presets | `blog`, `site` |
 

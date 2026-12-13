@@ -1,7 +1,7 @@
 //! Checks a page or entry before it's published. The rules run on the body as the site renders it,
 //! so the editor's Checks panel, the save and anything else that writes content see the same
 //! problems. The kernel checks links to the site's own pages; the rest come from modules through
-//! [`Module::content_checks`](crate::modules::Module::content_checks): the content_checks module's
+//! [`PageHooks::content_checks`](crate::pages::PageHooks::content_checks): the content_checks module's
 //! alt text, headings, vague links, search snippets, walls of text and share image, and plugins'.
 //! See docs/content.md.
 
@@ -112,7 +112,7 @@ pub async fn run(draft: Draft) -> laravel::Result<Vec<Problem>> {
     // The parsed body can't cross an await, so everything that reads it runs first.
     let (mut problems, hrefs) = {
         let content = Content::new(draft);
-        let problems = crate::modules::content_problems(&content, &laravel::config());
+        let problems = crate::pages::content_problems(&content, &laravel::config());
         (problems, hrefs(&content))
     };
     problems.extend(internal_links(&hrefs).await?);

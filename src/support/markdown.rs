@@ -70,7 +70,7 @@ fn sanitizer() -> Builder<'static> {
             ("input", "type") if value != "checkbox" => Some("checkbox".into()),
             _ => Some(value.into()),
         });
-    for (element, classes) in crate::modules::block_classes() {
+    for (element, classes) in crate::pages::block_classes() {
         builder.add_allowed_classes(*element, classes.iter().copied());
     }
 

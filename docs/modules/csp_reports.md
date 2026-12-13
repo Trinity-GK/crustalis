@@ -7,7 +7,7 @@ Content-Security-Policy violation reports: an endpoint browsers report to, and A
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [CSP reports](../features/csp-reports.md) |
 | In the presets | `blog`, `site` |
 

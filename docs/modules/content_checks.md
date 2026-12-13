@@ -7,7 +7,7 @@ The editor's built-in checks in the Checks panel: missing alt text, skipped head
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.10.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Content checks](../content.md#checks-before-publishing) |
 | In the presets | `blog`, `site` |
 
@@ -26,6 +26,8 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `content_checks`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`.
+
+Of [`PageHooks`](../modules.md#page-hooks): `content_checks`.
 
 Translations: `ja`.

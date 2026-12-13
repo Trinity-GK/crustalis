@@ -1,6 +1,6 @@
 # Plan: 2.0, everything is a module
 
-Status: steps 1 to 3 (passkeys, seo, content checks) done; step 4 next. 1.10.0 is released. The roadmap entry is [2.0: everything is a module](../roadmap.md#20-everything-is-a-module); the background is [Kernel and modules](../module-plan.md#kernel-and-modules-everything-optional).
+Status: steps 1 to 4 (passkeys, seo, content checks, page hooks) done; step 5 next. 1.10.0 is released; the `1.x` branch holds 1.x after it, steps 2 and 3 included. The roadmap entry is [2.0: everything is a module](../roadmap.md#20-everything-is-a-module); the background is [Kernel and modules](../module-plan.md#kernel-and-modules-everything-optional).
 
 ## Goal
 
@@ -30,7 +30,7 @@ The hard part is that the `Module` trait names pages and users. Moving pages out
 2. **Modules depend on modules through Cargo, not only the manifest.** `cms-module-comments` depends on `cms-module-pages` in its `Cargo.toml` and in `module.json` `requires`, and imports `cms_module_pages::models::Page`. This is the 2.0 breaking change for module authors, and the upgrade guide gives the import map.
 3. **A module's hooks for others live in that module.** The page hooks (`page_fields`, `content_types`, `blocks`, `block_types`, `content_checks`, `serves_home`, `share_image`) move from the kernel's `Module` trait to a `PageHooks` trait in `pages`, which other modules implement and register when they install. The kernel's trait keeps only what any module can use without pages.
 4. **Migrations keep their file names and permissions keep their keys**, as in every extraction so far, so a site that ran them doesn't run them again and its role grants stay.
-5. **Main stays releasable.** The steps that don't break the module API (1 to 3) can ship in 1.x minor releases. Before step 4, main moves to `2.0.0-dev`, and 1.x gets fixes from a `1.x` branch.
+5. **Main stays releasable.** The steps that don't break the module API (1 to 3) can ship in 1.x minor releases, from the `1.x` branch, which starts where main was before step 4. Main keeps the 1.x version number until 2.0.0 is released, rather than a `2.0.0-dev` one: the build checks each module's `cms` range against it and ignores pre-release tags, so `2.0.0-dev` would refuse every module until all ranges change at the release.
 
 ## Steps
 

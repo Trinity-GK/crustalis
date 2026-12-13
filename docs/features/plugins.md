@@ -92,7 +92,7 @@ PLUGINS_SIGNING_KEY=<secret> cargo run -- plugins:pack modules/plugins/examples/
 | Key | |
 | --- | --- |
 | `id` | 2 to 40 lowercase letters, digits and `-`, starting with a letter. Its permissions and blocks are named after it. Ids of the CMS's modules and permission groups are refused |
-| `name`, `version`, `cms` | The name (up to 80 characters), a semantic version, and the CMS versions it works with (`">=1.6, <2"`) |
+| `name`, `version`, `cms` | The name (up to 80 characters), a semantic version, and the versions of the plugin API it works with (`">=1.6, <2"`). The plugin API is numbered apart from the CMS since 2.0, which didn't change it: CMS 2.0 offers plugin API 1.10, and its version goes up when a release adds to what plugins can do (`PLUGIN_API` in [package.rs](../../modules/plugins/src/package.rs)). |
 | `description`, `author`, `homepage` | Shown in the admin; the homepage is an `https://` address |
 | `permissions` | Up to 20 of `{ "key": "<id>.<what>", "label": "…" }` |
 | `settings` | Up to 30 of `{ "key", "label", "help"?, "kind", "default"? }`. Kinds: `text` and `long_text` (with `max`), `toggle`, `number` (with `min` and `max`), `choice` (with `options`: `{ "value", "label" }`) |

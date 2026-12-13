@@ -50,7 +50,7 @@ pub fn site_base() -> String {
 
 /// Whether a module draws share cards, so a page without its own share image still gets one.
 pub fn draws_share_cards() -> bool {
-    crate::modules::share_image(None).is_some()
+    crate::pages::share_image(None).is_some()
 }
 
 /// Keeps a page out of search engines (drafts previewed by staff).
@@ -91,7 +91,7 @@ pub async fn page_seo(page: &LocalizedPage) -> laravel::Result<PageSeo> {
     Ok(PageSeo {
         title: own(&page.page.seo_title).unwrap_or_else(|| page.page.title.clone()),
         description: own(&page.page.seo_description).or_else(|| own(&page.page.excerpt)),
-        image: image.or_else(|| crate::modules::share_image(Some(page))),
+        image: image.or_else(|| crate::pages::share_image(Some(page))),
         noindex: page.page.noindex || !page.page.is_live(),
     })
 }

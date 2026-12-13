@@ -7,7 +7,7 @@ Self-hosted web fonts: the families in vite.config.ts are downloaded at build ti
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.3.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Frontend: fonts](../frontend.md#fonts) |
 | In the presets | `blog`, `site` |
 

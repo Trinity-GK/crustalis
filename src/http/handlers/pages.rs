@@ -139,7 +139,7 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
     search.noindex |= preview;
     seo::describe(&search.title, search.description.as_deref()).await?;
     if page.page.is_live() && !preview {
-        crate::modules::describe_page(Some(&page), &rendered.ancestors).await?;
+        crate::pages::describe_page(Some(&page), &rendered.ancestors).await?;
     }
     if search.noindex || preview {
         seo::hide_from_search();
@@ -150,7 +150,7 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
     // A shared preview link shows the page alone: comments and the like belong to the live page.
     let sections = match preview {
         true => serde_json::Map::new(),
-        false => crate::modules::page_sections(&original).await?,
+        false => crate::pages::page_sections(&original).await?,
     };
 
     Ok(inertia::render(
@@ -332,7 +332,7 @@ async fn build(original: &CmsPage, page: &LocalizedPage) -> laravel::Result<Rend
         alternates,
         ancestors: ancestors(original, &page.locale).await?,
         tags: original.tags().get().await?.iter().map(Tag::link).collect(),
-        fields: crate::modules::page_fields::json(original.id).await?,
+        fields: crate::pages::fields::json(original.id).await?,
     })
 }
 

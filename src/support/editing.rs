@@ -14,7 +14,7 @@ use crate::events::PageSaved;
 use crate::models::{
     Page, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, Proposal, TranslationText, User,
 };
-use crate::modules::page_fields;
+use crate::pages::fields as page_fields;
 use crate::support::audit::Entry;
 use crate::support::content_checks::{self, Draft};
 use crate::support::content_types::{self, Action, ContentType, PAGE};

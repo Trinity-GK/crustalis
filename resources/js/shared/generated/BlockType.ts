@@ -5,7 +5,7 @@ import type { BlockField } from "./BlockField";
  * How the visual editor shows a block: its name in the menu, an icon, and the form that writes its
  * fence. A block with `fields` is a form of `key: value` lines; with `images`, a list of images
  * with captions (the gallery); with neither, the fence's text as it is. Modules describe theirs
- * with [`Module::block_types`](crate::modules::Module::block_types).
+ * with [`PageHooks::block_types`](crate::pages::PageHooks::block_types).
  */
 export type BlockType = { kind: string, label: string, icon: string, fields: Array<BlockField>, images: boolean, 
 /**

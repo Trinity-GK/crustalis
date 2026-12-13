@@ -2,7 +2,7 @@
     "name": "calendar",
     "description": "A content calendar: scheduled and published items by day, rescheduled by dragging.",
     "version": "1.0.0",
-    "cms": ">=1.0.0, <2.0.0",
+    "cms": ">=2.0.0, <3.0.0",
     "guide": {
         "title": "Calendar",
         "path": "features/calendar.md"

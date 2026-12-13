@@ -46,7 +46,7 @@ const items = computed<NavigationMenuItem[][]>(() => {
             ownLabel: t('All pages'),
         })),
         ...entry(t('Posts'), 'i-lucide-newspaper', '/admin/content/post', can.value.managePosts),
-        // Content types modules add, those this person may view (Module::content_types).
+        // Content types modules add, those this person may view (PageHooks::content_types).
         ...page.props.auth.content_types.map((kind) => ({
             label: t(kind.plural),
             icon: kind.icon,

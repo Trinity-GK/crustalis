@@ -7,7 +7,7 @@ Makes the site an installable web app with an offline page.
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Installable web app](../features/web-app.md) |
 | In the presets | none (add it yourself) |
 | Requires | [`og_images`](og_images.md) |

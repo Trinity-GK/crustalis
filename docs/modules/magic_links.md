@@ -7,7 +7,7 @@ Signing in with a one-time link by email, offered on the site's and the admin's 
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.9.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Magic links](../features/magic-links.md) |
 | In the presets | `blog`, `site` |
 

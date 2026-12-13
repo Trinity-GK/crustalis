@@ -3,7 +3,7 @@ import { defineAsyncComponent, type Component } from 'vue';
 import { panels as loaders } from 'virtual:cms-modules/admin';
 
 // Panels installed modules add to the page and entry editors: each module's
-// `resources/js/admin/EditorPanel.vue`, given the data its `Module::editor_panel` sent.
+// `resources/js/admin/EditorPanel.vue`, given the data its `PageHooks::editor_panel` sent.
 defineProps<{ pageId: number; panels: Record<string, unknown> }>();
 
 const components: Record<string, Component> = Object.fromEntries(

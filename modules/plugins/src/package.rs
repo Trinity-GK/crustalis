@@ -15,6 +15,11 @@ use sha2::{Digest, Sha256};
 use cms_kernel::models::Permission;
 
 /// The most a package may weigh, and each file in it once unpacked (`plugin.wasm` may be larger).
+/// The plugin API's version, which a plugin's `cms` range is checked against. It goes up with each
+/// release that adds to what plugins can do, and its major only when that breaks plugins: CMS 2.0
+/// changed the module API, not this one, so it stayed 1.x. make-plugin.mjs reads it from here.
+pub const PLUGIN_API: &str = "1.10.0";
+
 pub const MAX_PACKAGE_BYTES: usize = 5 * 1024 * 1024;
 const MAX_FILE_BYTES: u64 = 256 * 1024;
 const MAX_CODE_BYTES: u64 = 8 * 1024 * 1024;
@@ -535,9 +540,12 @@ pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>, has_code: bo
     semver::Version::parse(&manifest.version).map_err(|_| "The version must be a semantic version, such as 1.0.0.")?;
     let range = semver::VersionReq::parse(&manifest.cms)
         .map_err(|_| "\"cms\" must be a version range, such as \">=1.6, <2\".")?;
-    let running = semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("the CMS has a semantic version");
+    let running = semver::Version::parse(PLUGIN_API).expect("the plugin API has a semantic version");
     if !range.matches(&running) {
-        return Err(format!("The plugin needs CMS {}; this is {running}.", manifest.cms));
+        return Err(format!(
+            "The plugin needs plugin API {}; this CMS offers {running}.",
+            manifest.cms
+        ));
     }
 
     match (&manifest.code, has_code) {
@@ -581,7 +589,7 @@ pub fn check(manifest: &Manifest, files: &BTreeMap<String, String>, has_code: bo
                 .strip_prefix(id)
                 .is_some_and(|rest| rest.starts_with('-') && rest.len() > 1);
         let taken = cms_kernel::support::blocks::KINDS.contains(&kind)
-            || cms_kernel::modules::block(kind).is_some()
+            || cms_kernel::pages::block(kind).is_some()
             || manifest.blocks[..index].iter().any(|other| other.kind == kind);
         if !named || taken || kind.len() > 60 || !is_name(&block.label, 60) || block.example.len() > 2000 {
             return Err(format!(

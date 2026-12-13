@@ -2,7 +2,7 @@
     "name": "csp_reports",
     "description": "Content-Security-Policy violation reports: an endpoint browsers report to, and Admin → CSP reports.",
     "version": "1.0.0",
-    "cms": ">=1.0.0, <2.0.0",
+    "cms": ">=2.0.0, <3.0.0",
     "guide": {
         "title": "CSP reports",
         "path": "features/csp-reports.md"

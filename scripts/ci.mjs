@@ -19,7 +19,8 @@ import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } 
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { planFor } from './lib/ci-plan.mjs';
-import { registry as registered } from './lib/sources.mjs';
+import { cmsVersion, compatible } from './lib/modules.mjs';
+import { fetchModule, registry as registered } from './lib/sources.mjs';
 import { KITS, currentKit } from './lib/ui.mjs';
 
 const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
@@ -392,8 +393,9 @@ function uiKits() {
     });
 }
 
-// Every module in modules.registry.json installs, builds and passes its tests with this CMS, so a
-// release (which runs --full) is checked against them all. Not --locked: they add crates.
+// Every module in modules.registry.json made for this CMS version installs, builds and passes its
+// tests, so a release (which runs --full) is checked against them all. One whose `cms` range leaves
+// this version out (made for the last major, say) is skipped and named. Not --locked: they add crates.
 function registry() {
     const entries = registered(ROOT);
     if (entries.length === 0) {
@@ -401,12 +403,23 @@ function registry() {
         return;
     }
     throwaway('registry', (dir) => {
-        for (const { name, source } of entries) {
+        const version = cmsVersion(dir);
+        const fitting = entries.filter(({ name, source, commit }) => {
+            fetchModule(dir, source, { commit, name });
+            const folder = join(dir, 'modules', name);
+            const { cms } = JSON.parse(readFileSync(join(folder, 'module.json'), 'utf8'));
+            rmSync(folder, { recursive: true, force: true });
+            const fits = compatible(cms, version);
+            if (!fits) console.log(`Skipped registry module ${name}: it needs CMS ${cms}, and this is ${version}.`);
+            return fits;
+        });
+        if (fitting.length === 0) return;
+        for (const { name, source } of fitting) {
             heading(`registry module ${name} (${source})`);
             run('npm', ['run', 'module:add', '--', name], dir);
         }
         run('cargo', ['clippy', '--all-targets', '--', '-D', 'warnings'], dir);
-        run('cargo', ['test', '--test', 'modules', '--', ...entries.map(({ name }) => `${name}::`)], dir);
+        run('cargo', ['test', '--test', 'modules', '--', ...fitting.map(({ name }) => `${name}::`)], dir);
         frontend(dir);
     });
 }

@@ -7,7 +7,7 @@ Posts page and entry changes as signed JSON to the addresses staff add.
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Webhooks](../features/webhooks.md) |
 | In the presets | none (add it yourself) |
 

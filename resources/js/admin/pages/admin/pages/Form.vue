@@ -78,7 +78,7 @@ const form = useForm(props.page ? 'put' : 'post', props.page ? `/admin/pages/${p
     noindex: props.page?.noindex ?? false,
     parent_id: props.page?.parent_id ?? 0,
     tags: [...props.tags],
-    // Module page fields, `{ module: { key: value } }` (Module::page_fields in Rust).
+    // Module page fields, `{ module: { key: value } }` (PageHooks::page_fields in Rust).
     fields: Object.fromEntries(
         Object.entries(props.fieldValues).map(([module, values]) => [module, { ...values }]),
     ) as Record<string, Record<string, string | number | boolean | null>>,

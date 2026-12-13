@@ -7,7 +7,7 @@ What search engines read besides the pages: /sitemap.xml with every live page an
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.10.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Search engines](../features/seo.md) |
 | In the presets | `blog`, `site` |
 
@@ -26,4 +26,6 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `describe_page`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`.
+
+Of [`PageHooks`](../modules.md#page-hooks): `describe_page`.

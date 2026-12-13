@@ -34,7 +34,8 @@ use cms_kernel::http::middleware::{
 };
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{BlockType, Card, Csp, Module, SectionFuture};
+use cms_kernel::modules::{Card, Csp, Extensions, Module, SectionFuture};
+use cms_kernel::pages::{BlockType, PageHooks};
 use cms_kernel::support::blocks::Fields;
 use cms_kernel::support::content_checks::{Content, Problem};
 use cms_kernel::support::i18n::Bundle;
@@ -97,6 +98,10 @@ impl Module for Plugins {
 
     fn enabled(&self, config: &Config) -> bool {
         config.section::<PluginsConfig>().enabled
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn PageHooks>(self);
     }
 
     fn configure(&self, config: &mut Config) {
@@ -202,39 +207,6 @@ impl Module for Plugins {
         }))
     }
 
-    /// The page fields of the plugins on for this site, each under the plugin's id.
-    fn page_fields_now(&self) -> Vec<cms_kernel::modules::page_fields::Group> {
-        registry::here()
-            .iter()
-            .map(|active| cms_kernel::modules::page_fields::Group {
-                name: registry::intern(&active.plugin.manifest.id),
-                title: registry::translate(&active.plugin, &active.plugin.manifest.name),
-                fields: active.plugin.page_fields,
-            })
-            .collect()
-    }
-
-    /// The sections of the plugins on for this site that show one under `page`, sanitized.
-    fn page_section<'a>(&'a self, page: &'a cms_kernel::models::Page) -> SectionFuture<'a> {
-        Box::pin(async move {
-            let mut sections = Vec::new();
-            for active in registry::here() {
-                let shows = active.plugin.manifest.code.as_ref().is_some_and(|code| code.section);
-                let Some(code) = active.plugin.code.as_ref().filter(|_| shows) else {
-                    continue;
-                };
-                let Some(html) = code.page_section(&active.caller, page.clone()).await else {
-                    continue;
-                };
-                let html = cms_kernel::support::markdown::clean(&html);
-                if !html.trim().is_empty() {
-                    sections.push(json!({ "key": active.plugin.manifest.id, "html": html }));
-                }
-            }
-            Ok((!sections.is_empty()).then(|| json!({ "sections": sections })))
-        })
-    }
-
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
             let records = models::PluginRecord::query()
@@ -321,46 +293,6 @@ impl Module for Plugins {
             .collect()
     }
 
-    fn block_now(&self, kind: &str, source: &str) -> Option<String> {
-        registry::here().iter().find_map(|active| {
-            if let Some(template) = active.plugin.blocks.get(kind) {
-                return Some(template::render(
-                    template,
-                    &BlockValues {
-                        fields: Fields::parse(source),
-                        active,
-                    },
-                ));
-            }
-            let declared = active.plugin.manifest.blocks.iter().any(|block| block.kind == kind);
-            let code = active.plugin.code.as_ref().filter(|_| declared)?;
-            Some(code.render_block(&active.caller, kind, source).unwrap_or_default())
-        })
-    }
-
-    fn block_types_now(&self) -> Vec<BlockType> {
-        registry::here()
-            .iter()
-            .flat_map(|active| active.plugin.manifest.blocks.iter())
-            .map(|block| BlockType::from_example(&block.kind, &block.label, &block.example).icon("i-lucide-puzzle"))
-            .collect()
-    }
-
-    fn is_block_now(&self, kind: &str) -> bool {
-        registry::here()
-            .iter()
-            .any(|active| active.plugin.manifest.blocks.iter().any(|block| block.kind == kind))
-    }
-
-    fn content_checks(&self, content: &Content) -> Vec<Problem> {
-        registry::here()
-            .iter()
-            .filter(|active| active.plugin.manifest.code.as_ref().is_some_and(|code| code.checks))
-            .filter_map(|active| Some(active.plugin.code.as_ref()?.content_checks(&active.caller, content)))
-            .flatten()
-            .collect()
-    }
-
     fn translations_now(&self, locale: &str, _bundle: Bundle) -> Vec<(String, String)> {
         registry::here()
             .iter()
@@ -436,6 +368,81 @@ impl Module for Plugins {
             }
             Ok(Some(json!({ "links": links })))
         })
+    }
+}
+
+impl PageHooks for Plugins {
+    /// The page fields of the plugins on for this site, each under the plugin's id.
+    fn page_fields_now(&self) -> Vec<cms_kernel::pages::fields::Group> {
+        registry::here()
+            .iter()
+            .map(|active| cms_kernel::pages::fields::Group {
+                name: registry::intern(&active.plugin.manifest.id),
+                title: registry::translate(&active.plugin, &active.plugin.manifest.name),
+                fields: active.plugin.page_fields,
+            })
+            .collect()
+    }
+
+    /// The sections of the plugins on for this site that show one under `page`, sanitized.
+    fn page_section<'a>(&'a self, page: &'a cms_kernel::models::Page) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let mut sections = Vec::new();
+            for active in registry::here() {
+                let shows = active.plugin.manifest.code.as_ref().is_some_and(|code| code.section);
+                let Some(code) = active.plugin.code.as_ref().filter(|_| shows) else {
+                    continue;
+                };
+                let Some(html) = code.page_section(&active.caller, page.clone()).await else {
+                    continue;
+                };
+                let html = cms_kernel::support::markdown::clean(&html);
+                if !html.trim().is_empty() {
+                    sections.push(json!({ "key": active.plugin.manifest.id, "html": html }));
+                }
+            }
+            Ok((!sections.is_empty()).then(|| json!({ "sections": sections })))
+        })
+    }
+
+    fn block_now(&self, kind: &str, source: &str) -> Option<String> {
+        registry::here().iter().find_map(|active| {
+            if let Some(template) = active.plugin.blocks.get(kind) {
+                return Some(template::render(
+                    template,
+                    &BlockValues {
+                        fields: Fields::parse(source),
+                        active,
+                    },
+                ));
+            }
+            let declared = active.plugin.manifest.blocks.iter().any(|block| block.kind == kind);
+            let code = active.plugin.code.as_ref().filter(|_| declared)?;
+            Some(code.render_block(&active.caller, kind, source).unwrap_or_default())
+        })
+    }
+
+    fn block_types_now(&self) -> Vec<BlockType> {
+        registry::here()
+            .iter()
+            .flat_map(|active| active.plugin.manifest.blocks.iter())
+            .map(|block| BlockType::from_example(&block.kind, &block.label, &block.example).icon("i-lucide-puzzle"))
+            .collect()
+    }
+
+    fn is_block_now(&self, kind: &str) -> bool {
+        registry::here()
+            .iter()
+            .any(|active| active.plugin.manifest.blocks.iter().any(|block| block.kind == kind))
+    }
+
+    fn content_checks(&self, content: &Content) -> Vec<Problem> {
+        registry::here()
+            .iter()
+            .filter(|active| active.plugin.manifest.code.as_ref().is_some_and(|code| code.checks))
+            .filter_map(|active| Some(active.plugin.code.as_ref()?.content_checks(&active.caller, content)))
+            .flatten()
+            .collect()
     }
 }
 

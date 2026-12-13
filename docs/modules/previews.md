@@ -7,7 +7,7 @@ Shareable links to a page's draft, lasting 1, 7 or 30 days.
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Preview links](../features/previews.md) |
 | In the presets | `blog`, `site` |
 
@@ -30,7 +30,9 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools`, `routes`, `forget`, `editor_panel`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `tools`, `routes`, `forget`.
+
+Of [`PageHooks`](../modules.md#page-hooks): `editor_panel`.
 
 ## Data
 

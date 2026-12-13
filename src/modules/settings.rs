@@ -158,7 +158,7 @@ impl Setting {
     }
 
     /// The stored value as JSON for the form: a string, a boolean or a number.
-    pub(super) fn json(&self, stored: &str) -> Value {
+    pub(crate) fn json(&self, stored: &str) -> Value {
         match self.kind {
             Kind::Toggle => Value::Bool(stored == "1"),
             Kind::Number { .. } => stored.parse::<i64>().map(Value::from).unwrap_or(Value::Null),
@@ -233,7 +233,7 @@ pub struct ModuleSettings {
 
 impl ModuleSettings {
     /// `declared` with their defaults, then each stored value that is still valid.
-    pub(super) fn new<'a>(declared: &'static [Setting], stored: impl IntoIterator<Item = (&'a str, String)>) -> Self {
+    pub(crate) fn new<'a>(declared: &'static [Setting], stored: impl IntoIterator<Item = (&'a str, String)>) -> Self {
         let mut values: BTreeMap<&'static str, String> = declared
             .iter()
             .map(|setting| (setting.key, setting.default.to_owned()))

@@ -79,7 +79,7 @@ cargo test --test modules reviews
     "name": "reviews",
     "description": "Reader reviews under each page.",
     "version": "1.0.0",
-    "cms": ">=1.0.0, <2.0.0",
+    "cms": ">=2.0.0, <3.0.0",
     "bundles": ["site", "admin"],
     "env": { "REVIEWS_ENABLED": { "default": "true", "description": "Show reviews and Admin → Reviews." } },
     "tables": ["reviews"],
@@ -96,7 +96,8 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use cms_kernel::models::{Page, Permission, User};
-use cms_kernel::modules::{Block, Card, Check, Csp, Fields, Module, SectionFuture, Setting, Task, escape};
+use cms_kernel::modules::{Card, Check, Csp, Extensions, Module, SectionFuture, Setting, Task, escape};
+use cms_kernel::pages::{Block, Fields, PageHooks};
 use cms_kernel::support::i18n::Bundle;
 
 use crate::models::Review;
@@ -139,28 +140,17 @@ impl Module for Reviews {
         config.section::<ReviewsConfig>().enabled
     }
 
+    /// Registers the page hooks below.
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn PageHooks>(self);
+    }
+
     fn permissions(&self) -> &'static [(Permission, &'static str)] {
         &[(MANAGE, "Manage reviews")]
     }
 
     fn settings(&self) -> &'static [Setting] {
         SETTINGS
-    }
-
-    fn page_fields(&self) -> &'static [Setting] {
-        PAGE_FIELDS
-    }
-
-    fn blocks(&self) -> &'static [Block] {
-        BLOCKS
-    }
-
-    /// Shown under each live page by resources/js/site/PageSection.vue.
-    fn page_section<'a>(&'a self, page: &'a Page) -> SectionFuture<'a> {
-        Box::pin(async move {
-            let reviews = Review::query().filter(Review::page_id.eq(page.id)).get().await?;
-            Ok(Some(json!({ "reviews": reviews })))
-        })
     }
 
     /// A card on the admin overview, shown by resources/js/admin/DashboardCard.vue.
@@ -202,6 +192,25 @@ impl Module for Reviews {
         }
     }
 }
+
+/// What the module adds to pages, registered in `extend` above.
+impl PageHooks for Reviews {
+    fn page_fields(&self) -> &'static [Setting] {
+        PAGE_FIELDS
+    }
+
+    fn blocks(&self) -> &'static [Block] {
+        BLOCKS
+    }
+
+    /// Shown under each live page by resources/js/site/PageSection.vue.
+    fn page_section<'a>(&'a self, page: &'a Page) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let reviews = Review::query().filter(Review::page_id.eq(page.id)).get().await?;
+            Ok(Some(json!({ "reviews": reviews })))
+        })
+    }
+}
 ```
 
 Read settings and page fields in handlers:
@@ -210,7 +219,7 @@ Read settings and page fields in handlers:
 let settings = cms_kernel::modules::settings::of("reviews".to_owned()).await?;
 let per_page = settings.number("per_page");
 
-let fields = cms_kernel::modules::page_fields::of(page.id, "reviews").await?;
+let fields = cms_kernel::pages::fields::of(page.id, "reviews").await?;
 let shown = fields.toggle("reviews");
 ```
 

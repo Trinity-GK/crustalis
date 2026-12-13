@@ -228,7 +228,7 @@ pub async fn edit(
             "values" => values,
             "tags" => item.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
             "seoImage" => seo::share_image_thumb(item.seo_image_id).await?,
-            "panels" => crate::modules::editor_panels(&item, &user).await?,
+            "panels" => crate::pages::editor_panels(&item, &user).await?,
             "checks" => content_checks::run(saved_draft(&item)).await?,
             "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
             "entry" => item,

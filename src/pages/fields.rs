@@ -1,9 +1,9 @@
-//! Fields a module adds to pages: declared with [`Module::page_fields`](super::Module::page_fields),
+//! Fields a module adds to pages: declared with [`PageHooks::page_fields`](super::PageHooks::page_fields),
 //! edited in a section of the page form under the module's name, and stored per page in
 //! `page_fields`. A module reads a page's values with [`of`]:
 //!
 //! ```ignore
-//! let fields = crate::modules::page_fields::of(page.id, "reviews").await?;
+//! let fields = crate::pages::fields::of(page.id, "reviews").await?;
 //! let show_stars = fields.toggle("show_stars");
 //! ```
 //!
@@ -18,8 +18,8 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use super::settings::{ModuleSettings, Setting, SettingField};
-use super::{installed, title};
+use crate::modules::settings::{ModuleSettings, Setting, SettingField};
+use crate::modules::{installed, title};
 
 /// One module's section of the page form.
 #[derive(Debug, Serialize, TS)]
@@ -42,18 +42,19 @@ pub struct Group {
 
 /// Every group of page fields: the installed modules', then those added while running.
 fn groups() -> Vec<Group> {
-    let mut groups: Vec<Group> = installed()
+    let modules = super::of(installed());
+    let mut groups: Vec<Group> = modules
         .iter()
-        .filter(|module| !module.page_fields().is_empty())
-        .map(|module| Group {
-            name: module.name(),
-            title: title(module.name()),
-            fields: module.page_fields(),
+        .filter(|(_, hooks)| !hooks.page_fields().is_empty())
+        .map(|(module, hooks)| Group {
+            name: module,
+            title: title(module),
+            fields: hooks.page_fields(),
         })
         .collect();
-    for module in installed() {
+    for (_, hooks) in &modules {
         groups.extend(
-            module
+            hooks
                 .page_fields_now()
                 .into_iter()
                 .filter(|group| !group.fields.is_empty()),

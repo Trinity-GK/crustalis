@@ -17,7 +17,8 @@ use serde_json::json;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Page, PagePolicy, Permission, User};
-use cms_kernel::modules::{Module, SectionFuture, Task};
+use cms_kernel::modules::{Extensions, Module, SectionFuture, Task};
+use cms_kernel::pages::PageHooks;
 
 pub static MODULE: Previews = Previews;
 
@@ -37,6 +38,10 @@ impl Module for Previews {
 
     fn enabled(&self, config: &Config) -> bool {
         config.section::<PreviewsConfig>().enabled
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn PageHooks>(self);
     }
 
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
@@ -78,7 +83,9 @@ impl Module for Previews {
             Ok(())
         })
     }
+}
 
+impl PageHooks for Previews {
     fn editor_panel<'a>(&'a self, page: &'a Page, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
             if !user.can(PagePolicy::update, page).await? {

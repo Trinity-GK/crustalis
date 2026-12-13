@@ -7,7 +7,7 @@ One small, working demo per feature: the public /examples page and staff-only de
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.9.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Examples](../features/examples.md) |
 | In the presets | none (add it yourself) |
 
@@ -64,6 +64,8 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `channels`, `permissions`, `content_types`, `tools`, `settings`, `checks`, `content_checks`, `blocks`, `block_types`, `page_fields`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `channels`, `permissions`, `tools`, `settings`, `checks`, `props`.
+
+Of [`PageHooks`](../modules.md#page-hooks): `content_types`, `content_checks`, `blocks`, `block_types`, `page_fields`.
 
 Translations: `ja`.

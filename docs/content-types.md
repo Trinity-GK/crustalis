@@ -45,7 +45,7 @@ are cached in the content cache under the same keys; titles and descriptions are
 with `seo::describe`; the list page is cached per locale and page number.
 
 **Modules.** A module declares a type the same way the core does, as a `ContentType` constant, and
-lists it in `Module::content_types` (see [A module's own type](#a-modules-own-type)).
+lists it in `PageHooks::content_types` (see [A module's own type](#a-modules-own-type)).
 
 ### What we gave up
 
@@ -205,12 +205,13 @@ pub const RECIPE: ContentType = ContentType::new(
     // `.required()` makes a field required.
 ]);
 
-impl Module for Examples {
+// Registered with `extensions.add::<dyn PageHooks>(self)` in the module's `extend`.
+impl PageHooks for Examples {
     fn content_types(&self) -> &'static [ContentType] {
         &[RECIPE]
     }
-    // List the five permissions in `permissions` too, so the roles editor offers them.
 }
+// List the five permissions in `Module::permissions` too, so the roles editor offers them.
 ```
 
 With the module switched on, the kernel does the rest:

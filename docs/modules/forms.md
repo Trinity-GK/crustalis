@@ -7,7 +7,7 @@ A form builder: forms editors make in the admin and put on pages with a block.
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.9.0, <2.0.0` |
+| CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Forms](../features/forms.md) |
 | In the presets | `site` |
 | Requires | [`contact`](contact.md) |
@@ -41,7 +41,9 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `site_scoped`, `enabled`, `tools`, `routes`, `permissions`, `blocks`, `block_types`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `site_scoped`, `enabled`, `tools`, `routes`, `permissions`, `props`.
+
+Of [`PageHooks`](../modules.md#page-hooks): `blocks`, `block_types`.
 
 ## Data
 

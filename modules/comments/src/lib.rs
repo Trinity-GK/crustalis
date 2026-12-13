@@ -24,7 +24,8 @@ use crate::models::{Comment, CommentView};
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Page, Permission, User};
-use cms_kernel::modules::{Module, SectionFuture, Setting, Task, page_fields, settings};
+use cms_kernel::modules::{Extensions, Module, SectionFuture, Setting, Task, settings};
+use cms_kernel::pages::{PageHooks, fields as page_fields};
 use cms_kernel::support::content_types;
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::{honeypot, turnstile};
@@ -119,6 +120,10 @@ impl Module for Comments {
         config.section::<CommentsConfig>().enabled
     }
 
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn PageHooks>(self);
+    }
+
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
     }
@@ -159,10 +164,6 @@ impl Module for Comments {
 
     fn settings(&self) -> &'static [Setting] {
         SETTINGS
-    }
-
-    fn page_fields(&self) -> &'static [Setting] {
-        PAGE_FIELDS
     }
 
     /// The approved comments under a page that takes them, as a thread, and what the form needs.
@@ -250,6 +251,20 @@ impl Module for Comments {
         })
     }
 
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<CommentsConfig>().enabled })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl PageHooks for Comments {
+    fn page_fields(&self) -> &'static [Setting] {
+        PAGE_FIELDS
+    }
+
     fn page_section<'a>(&'a self, page: &'a Page) -> SectionFuture<'a> {
         Box::pin(async move {
             if !open(page).await? {
@@ -263,14 +278,6 @@ impl Module for Comments {
                 "turnstile": turnstile::site_key(),
             })))
         })
-    }
-
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<CommentsConfig>().enabled })),
-            Bundle::Site => None,
-        }
     }
 }
 
