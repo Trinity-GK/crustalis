@@ -19,7 +19,7 @@ Open **Admin → Audit log** (permission `audit.view`). The newest entries come 
 
 **Filter by person.** The address takes `?actor=<user id>`, for example `/admin/audit?actor=3`, to list only what one person did. `?event=redirect.` works for any prefix, including modules' events.
 
-**Recent activity** on **Admin → Overview** shows the latest entries too.
+**Recent activity** on **Admin → Overview** shows the latest entries too; each links to the page, entry, user or role it's about while that still exists and you may open it. The count tiles above it open their lists.
 
 Entries are stored in English and shown in your language. An action an AI assistant took shows as its person's, with `"via": "AI assistant (<name>)"` in its details.
 

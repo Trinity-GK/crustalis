@@ -11,7 +11,18 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
   - The contact inbox, forms and newsletter campaigns have pages: everything past the first page was out of reach.
   - "Set up two-factor authentication to use the admin panel" stays on the two-factor page as a notice instead of passing as a green toast.
   - The error page offers to go back, and on an expired page (419) to reload it.
-- **Upgrade notes:** a test that opens one of those screens now needs a confirmed password in its session (`.with_session(sudo())`), and one that creates a page, entry or user is sent to its editor (`/admin/pages/<id>/edit`), not the list. A new shared prop `notice` carries a message to act on; `require_staff_two_factor` sends its message there instead of `status`.
+- Content screens, from the same review:
+  - Pages: the status filter also finds scheduled pages and pages waiting for approval. The trash, which posts and other types share, says what each item was and where it lived.
+  - Entries: the list puts the last edited first, as pages does, so a new draft no longer sinks to the end; it links to the trash, and its button says what it makes ("New Post"). A writer opening a live entry they can't change is told so, with the form read-only, instead of failing on Save.
+  - Media: "Used in" links to each page, deleting a file names the pages that use it, a batch upload ends with one toast, a new filter finds images without alt text, and an empty filtered view offers to clear the filters.
+  - Content model and globals: field changes count as unsaved changes, the editors have a Back button, a content type with items says why it can't be deleted, and the empty globals list links to defining one.
+  - The overview's tiles open their lists, and recent activity links to the page, entry, user or role it's about.
+  - Redirects: the list has search and pages; the 404 log puts the most requested paths first, and a redirect made from it returns there for the next one.
+  - Forms: a field added in the admin saves again (it was refused as "Choose what kind of field this is." because of its empty key), a new form's slug follows its name; the list links to the form on the site and to its submissions, which the inbox now shows one form at a time with the sender's address.
+  - Menus: switching to another item with unsaved changes asks first, the item being edited is highlighted, and the page picker says what each item is (page, post…).
+  - Comments: a reply shows what it answers; moderation buttons show they're working.
+  - Import: a Back link, a spinner on Start, and links to the pages and images once it's done. The calendar shows times in the viewer's time zone. The link checker opens entries in their own editor.
+- **Upgrade notes:** a test that opens one of those screens now needs a confirmed password in its session (`.with_session(sudo())`), and one that creates a page, entry or user is sent to its editor (`/admin/pages/<id>/edit`), not the list. A new shared prop `notice` carries a message to act on; `require_staff_two_factor` sends its message there instead of `status`. The redirects list's `redirects` prop is now paginated (`redirects.data`), and a media upload sent with `batch: true` doesn't flash its own toast.
 
 ## [1.9.0] - 2026-12-13
 

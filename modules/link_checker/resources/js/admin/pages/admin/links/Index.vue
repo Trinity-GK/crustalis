@@ -60,12 +60,7 @@ function checkNow() {
             </div>
             <p v-if="report.link.note" class="text-xs text-muted">{{ report.link.note }}</p>
             <div class="flex flex-wrap gap-2">
-                <ULink
-                    v-for="page in report.pages"
-                    :key="page.id"
-                    :to="`/admin/pages/${page.id}/edit`"
-                    class="text-xs text-primary"
-                >
+                <ULink v-for="page in report.pages" :key="page.id" :to="page.editUrl" class="text-xs text-primary">
                     {{ page.title }}
                 </ULink>
             </div>

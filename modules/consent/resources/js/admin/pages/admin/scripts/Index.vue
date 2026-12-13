@@ -69,7 +69,9 @@ const columns = computed<TableColumn<ThirdPartyScript>[]>(() => [
                 <ConfirmDelete
                     :url="route('consent.admin.destroy', { third_party_script: row.original.id })"
                     :title="t('Remove the :name script?', { name: row.original.name })"
-                    :description="t('This can\'t be undone.')"
+                    :description="
+                        t('This can\'t be undone. To stop it for a while instead, edit it and switch it off.')
+                    "
                 />
             </div>
         </template>

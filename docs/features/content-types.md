@@ -22,7 +22,7 @@ The list filters by status and searches the title or slug, like **Admin → Page
 3. Press **Add a field** for each extra field: its **Label**, **Key** and **Kind** (text, long text, Markdown, number, yes or no, date, choice, files from the library, other items, link, colour or a repeating group), its limits, and whether it's **Required**. A **Repeating group** has its own fields; add them under **Fields of each entry**.
 4. Press **Save content type**. The type appears in the sidebar with its own list and editor, its items are at `/{address}/{slug}`, and the roles editor lists its five permissions under **Content types**.
 
-The key can't change once the type exists, and the address can't change while it has items. To remove a type, delete its items, including those in the trash; the bin then appears next to it.
+The key can't change once the type exists, and the address can't change while it has items. To remove a type, delete its items, including those in the trash; until then its bin is greyed out and says how many are left.
 
 ### Globals
 

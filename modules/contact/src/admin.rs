@@ -6,8 +6,18 @@ use laravel::prelude::*;
 
 use crate::models::ContactMessage;
 
-pub async fn index() -> laravel::Result<Page> {
-    let messages = ContactMessage::on_site()
+#[laravel::query]
+pub struct InboxFilters {
+    /// Only this form's submissions (the forms module links here).
+    form: Option<String>,
+}
+
+pub async fn index(Query(filters): Query<InboxFilters>) -> laravel::Result<Page> {
+    let mut messages = ContactMessage::on_site();
+    if let Some(form) = &filters.form {
+        messages = messages.filter(ContactMessage::form.eq(form.clone()));
+    }
+    let messages = messages
         .order_by(ContactMessage::id.desc())
         .paginate(25)
         .await?
@@ -19,7 +29,7 @@ pub async fn index() -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "admin/messages/Index",
-        props! { "inbox" => messages, unread },
+        props! { "inbox" => messages, unread, "form" => filters.form },
     ))
 }
 

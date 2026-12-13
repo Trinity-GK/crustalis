@@ -18,11 +18,11 @@ The media library holds the site's images and documents. Images are checked, re-
 - **Delete folder** only deletes an empty folder, unless you tick **Move what is inside to the parent folder first**.
 - To move files, tick them (or **Select all**) and pick **Move to…**, or drag them onto a folder in the sidebar. Dragging a ticked file carries every ticked one.
 
-**Search and filter.** The bar searches the file name, alt text and caption, and filters by **Type** (**Images**, **Documents**), **Shape** (**Landscape**, **Portrait**, **Square**), **File size** (**Under 500 KB**, **500 KB to 5 MB**, **Over 5 MB**), **Uploaded** (**Today**, **This week**, **This month**, **This year**) and **Unused only**. **Sort** orders by newest, oldest, name or size. Without a search or filter a folder shows only its own files; with one it looks through every folder inside it. The view is in the address, so a reload or a shared link opens the same one.
+**Search and filter.** The bar searches the file name, alt text and caption, and filters by **Type** (**Images**, **Documents**), **Shape** (**Landscape**, **Portrait**, **Square**), **File size** (**Under 500 KB**, **500 KB to 5 MB**, **Over 5 MB**), **Uploaded** (**Today**, **This week**, **This month**, **This year**), **Unused only** and **Missing alt text** (images nobody has described yet, which screen readers can't read out). When nothing matches, **Clear filters** shows the folder again. **Sort** orders by newest, oldest, name or size. Without a search or filter a folder shows only its own files; with one it looks through every folder inside it. The view is in the address, so a reload or a shared link opens the same one.
 
-**Where a file is used.** Each file says **Used in: :places** or **Not used**: pages and entries whose body, translation or module fields point at it, pages using it as their share image, and settings holding its address. Check this before deleting.
+**Where a file is used.** Each file says **Used in:** with a link to each page, or **Not used**: pages and entries whose body, translation or module fields point at it, pages using it as their share image, and settings holding its address. Check this before deleting.
 
-**Delete a file.** The bin asks first; pages that use an image then show a broken image, and links to a document stop working.
+**Delete a file.** The bin asks first and names the pages that use it: they then show a broken image, or their links to a document stop working.
 
 **Prepare sizes** and **Framing** are covered in [Responsive images](responsive-images.md) and [Focal points and crops](image-framing.md).
 

@@ -21,9 +21,12 @@ pub(crate) struct LinkReport {
 
 #[derive(Serialize, TS)]
 #[ts(export)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct LinkedPage {
     id: u64,
     title: String,
+    /// Its editor: a post's or another type's is not the page editor.
+    edit_url: String,
 }
 
 pub async fn index() -> laravel::Result<Page> {
@@ -65,6 +68,7 @@ pub(crate) async fn reports() -> laravel::Result<Vec<LinkReport>> {
             .into_iter()
             .map(|page| LinkedPage {
                 id: page.id,
+                edit_url: page.admin_path(),
                 title: page.title,
             })
             .collect();

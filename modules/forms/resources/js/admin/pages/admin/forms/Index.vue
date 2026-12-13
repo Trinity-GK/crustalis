@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import type { TableColumn } from '@nuxt/ui';
 import { computed } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
@@ -8,10 +9,17 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { Form, Paginated } from '@/shared/types';
+import { useSiteUrl } from '@/admin/lib/site';
 
 defineProps<{ forms: Paginated<Form> }>();
 
 const { t } = useI18n();
+const siteUrl = useSiteUrl();
+const readsMessages = usePage().props.auth.permissions.includes('contact.read');
+
+function submissionsUrl(form: Form): string {
+    return `${route('contact.admin.index')}?${new URLSearchParams({ form: form.name })}`;
+}
 
 const columns = computed<TableColumn<Form>[]>(() => [
     { accessorKey: 'name', header: t('Name') },
@@ -31,6 +39,24 @@ const columns = computed<TableColumn<Form>[]>(() => [
         <template #empty>{{ t('No forms yet.') }}</template>
         <template #actions-cell="{ row }">
             <div class="flex justify-end gap-1">
+                <UButton
+                    v-if="readsMessages"
+                    icon="i-lucide-inbox"
+                    color="neutral"
+                    variant="ghost"
+                    size="sm"
+                    :aria-label="t('Submissions')"
+                    :to="submissionsUrl(row.original)"
+                />
+                <UButton
+                    icon="i-lucide-eye"
+                    color="neutral"
+                    variant="ghost"
+                    size="sm"
+                    :aria-label="t('View')"
+                    :to="siteUrl(`/forms/${row.original.slug}`)"
+                    target="_blank"
+                />
                 <UButton
                     icon="i-lucide-pencil"
                     color="neutral"

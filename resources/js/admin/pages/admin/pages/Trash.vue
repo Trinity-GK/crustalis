@@ -10,7 +10,11 @@ import type { CmsPage, Paginated } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 import LocalTime from '@/shared/components/LocalTime.vue';
 
-defineProps<{ pages: Paginated<CmsPage & { deleted_at: string }>; trashDays: number }>();
+defineProps<{
+    pages: Paginated<CmsPage & { deleted_at: string }>;
+    kinds: Record<number, { type: string; address: string }>;
+    trashDays: number;
+}>();
 
 const { t } = useI18n();
 
@@ -38,7 +42,7 @@ function restore(page: CmsPage): void {
     </PageActions>
 
     <p class="mb-4 text-sm text-muted">
-        {{ t('Pages here are deleted for good after :days days.', { days: trashDays }) }}
+        {{ t('Pages, posts and entries here are deleted for good after :days days.', { days: trashDays }) }}
     </p>
 
     <UTable
@@ -50,7 +54,9 @@ function restore(page: CmsPage): void {
         <template #title-cell="{ row }">
             <div>
                 <p class="font-medium text-highlighted">{{ row.original.title }}</p>
-                <p class="text-xs text-muted">/pages/{{ row.original.slug }}</p>
+                <p class="text-xs text-muted">
+                    {{ t(kinds[row.original.id]?.type ?? 'Page') }} · {{ kinds[row.original.id]?.address }}
+                </p>
             </div>
         </template>
         <template #deleted_at-cell="{ row }">

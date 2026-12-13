@@ -26,6 +26,7 @@ export type MediaFilterState = {
     size: string;
     date: string;
     unused: boolean;
+    no_alt: boolean;
     sort: string;
 };
 
@@ -33,7 +34,17 @@ export type MediaFilterState = {
 export const ANY = 'any';
 
 export function emptyFilters(folder: number | null = null): MediaFilterState {
-    return { folder, search: '', kind: ANY, orientation: ANY, size: ANY, date: ANY, unused: false, sort: 'newest' };
+    return {
+        folder,
+        search: '',
+        kind: ANY,
+        orientation: ANY,
+        size: ANY,
+        date: ANY,
+        unused: false,
+        no_alt: false,
+        sort: 'newest',
+    };
 }
 
 /** Reads the state from a query string (the Media page's URL). */
@@ -46,6 +57,7 @@ export function filtersFromUrl(search: string): MediaFilterState {
         filters[key] = params.get(key) || filters[key];
     }
     filters.unused = params.get('unused') === 'true';
+    filters.no_alt = params.get('no_alt') === 'true';
     return filters;
 }
 
@@ -58,6 +70,7 @@ export function filterQuery(filters: MediaFilterState): Record<string, string> {
         if (filters[key] !== ANY) query[key] = filters[key];
     }
     if (filters.unused) query.unused = 'true';
+    if (filters.no_alt) query.no_alt = 'true';
     if (filters.sort !== 'newest') query.sort = filters.sort;
     return query;
 }

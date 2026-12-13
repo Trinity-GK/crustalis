@@ -38,13 +38,21 @@ function setName(name: string): void {
 
 const errors = computed(() => form.errors as Record<string, string | undefined>);
 
-useUnsavedChanges(form);
+// The fields are kept outside the form, so their changes are tracked against what was last saved.
+let savedFields = JSON.stringify(fields.value);
+const fieldsChanged = () => JSON.stringify(fields.value) !== savedFields;
+
+function submit(): void {
+    form.submit({ preserveScroll: true, onSuccess: () => (savedFields = JSON.stringify(fields.value)) });
+}
+
+useUnsavedChanges(form, fieldsChanged);
 </script>
 
 <template>
     <PageMeta :title="global ? t('Edit global') : t('New global')" />
 
-    <form class="max-w-4xl space-y-5" @submit.prevent="form.submit({ preserveScroll: true })">
+    <form class="max-w-4xl space-y-5" @submit.prevent="submit">
         <div class="grid gap-4 sm:grid-cols-2">
             <UFormField :label="t('Name')" name="name" required :error="form.errors.name">
                 <UInput
@@ -79,6 +87,9 @@ useUnsavedChanges(form);
             <FieldDefinitions v-model="fields" name="fields" :errors :types />
         </section>
 
-        <UButton type="submit" :label="t('Save global')" :loading="form.processing" />
+        <div class="flex gap-2">
+            <UButton type="submit" :label="t('Save global')" :loading="form.processing" />
+            <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/content-model" />
+        </div>
     </form>
 </template>

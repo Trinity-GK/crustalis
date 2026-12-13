@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::MODERATE;
-use crate::admin::{counts, here, moderate, on_site, row};
+use crate::admin::{counts, here, moderate, on_site, parents_of, row};
 use crate::models::{Comment, Status};
 use cms_kernel::models::{Page, User};
 use cms_kernel::tools::{Effect, Tool, ToolFuture, args, limit};
@@ -63,7 +63,11 @@ fn list(_user: &User, input: Value) -> ToolFuture<'_> {
             .get()
             .await?;
         let pages = Page::find_many(comments.iter().map(|comment| comment.page_id).collect::<Vec<_>>()).await?;
-        let items: Vec<_> = comments.into_iter().map(|comment| row(comment, &pages)).collect();
+        let parents = parents_of(&comments).await?;
+        let items: Vec<_> = comments
+            .into_iter()
+            .map(|comment| row(comment, &pages, &parents))
+            .collect();
 
         Ok(json!({ "status": status.as_str(), "counts": counts().await?, "items": items }))
     })

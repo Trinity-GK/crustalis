@@ -71,7 +71,7 @@ function announce(page: Page) {
 
 test('a post with its fields shows in the blog', async ({ page }) => {
     await page.goto(`${ADMIN_URL}/admin/content/post`);
-    await page.getByRole('link', { name: 'New', exact: true }).click();
+    await page.getByRole('link', { name: 'New Post', exact: true }).click();
 
     await page.getByRole('textbox', { name: /^Title\*?$/ }).fill('Notes from the field');
     await page.getByRole('textbox', { name: 'Byline', exact: true }).fill('By the browser tests');
@@ -111,7 +111,14 @@ test("a focal point changes the image's resized copies", async ({ page }) => {
     await card.getByRole('button', { name: 'Framing', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Focal point and crop' });
     const frame = dialog.getByTestId('framing-image');
-    const box = await frame.boundingBox();
+    // The dialog animates open: measure the image once it has stopped moving.
+    let box = await frame.boundingBox();
+    await expect(async () => {
+        const settled = await frame.boundingBox();
+        const same = JSON.stringify(settled) === JSON.stringify(box);
+        box = settled;
+        expect(same && settled !== null).toBe(true);
+    }).toPass({ intervals: [100] });
     if (!box) throw new Error('the framing image has no size');
     await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.75);
     await expect(dialog.getByText(/Focal point: 2\d(\.\d+)?% across, 7\d(\.\d+)?% down/)).toBeVisible();

@@ -197,7 +197,7 @@ async fn redirects_6_staff_edit_and_delete_and_see_page_moves(app: Application) 
         .acting_as(&staff)
         .await
         .assert_inertia()
-        .equals("redirects.0.from_path", "/a")
+        .equals("redirects.data.0.from_path", "/a")
         .equals("pageMoves.0.fromPath", "/pages/people")
         .equals("pageMoves.0.to", "/pages/team");
 
@@ -392,6 +392,54 @@ async fn redirects_11_each_site_has_its_own_redirects_and_404s(app: Application)
         .acting_as(&staff)
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn redirects_12_the_404_log_puts_the_most_hit_first_and_a_fix_returns_to_it(
+    app: Application,
+) -> laravel::Result<()> {
+    let staff = manager().await?;
+    create!(NotFoundPath { path: "/rare", hits: 1i64 }).await?;
+    create!(NotFoundPath { path: "/popular", hits: 40i64 }).await?;
+
+    app.get("/admin/not-found")
+        .acting_as(&staff)
+        .await
+        .assert_inertia()
+        .equals("paths.data.0.path", "/popular")
+        .equals("paths.data.1.path", "/rare");
+
+    let mut from_log = redirect("/popular", "/pages/offers");
+    from_log["from_log"] = json!(true);
+    app.post("/admin/redirects")
+        .acting_as(&staff)
+        .json(from_log)
+        .await
+        .assert_redirect_to("/admin/not-found");
+    app.post("/admin/redirects")
+        .acting_as(&staff)
+        .json(redirect("/by-hand", "/pages/offers"))
+        .await
+        .assert_redirect_to("/admin/redirects");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn redirects_13_the_list_is_searched_by_either_address(app: Application) -> laravel::Result<()> {
+    let staff = manager().await?;
+    for (from, to) in [("/spring", "/pages/offers"), ("/team-old", "/pages/team"), ("/x", "/pages/offers-2")] {
+        create!(SiteRedirect { from_path: from, to: to, status: 301i64, hits: 0i64 }).await?;
+    }
+
+    app.get("/admin/redirects?search=offers")
+        .acting_as(&staff)
+        .await
+        .assert_inertia()
+        .has_count("redirects.data", 2)
+        .equals("search", "offers");
 
     Ok(())
 }

@@ -129,6 +129,14 @@ impl Page {
         content_types::of(self).path(locale, address)
     }
 
+    /// Where staff edit this item: the page editor, or its content type's.
+    pub fn admin_path(&self) -> String {
+        match self.content_type.as_str() {
+            key if key == content_types::PAGE.key => format!("/admin/pages/{}/edit", self.id),
+            key => format!("/admin/content/{key}/{}/edit", self.id),
+        }
+    }
+
     pub fn is_trashed(&self) -> bool {
         self.deleted_at.is_some()
     }

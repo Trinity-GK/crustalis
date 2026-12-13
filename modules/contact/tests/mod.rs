@@ -348,3 +348,27 @@ async fn contact_tools_read_the_inbox(_app: Application) -> laravel::Result<()> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn contact_the_inbox_shows_one_forms_submissions(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    create!(ContactMessage { name: "Ada", email: "ada@example.com", message: "Hi", locale: "en" }).await?;
+    create!(ContactMessage {
+        name: "Quote request",
+        email: "bo@example.com",
+        message: "Budget: 10",
+        locale: "en",
+        form: Some("Quote request".to_owned()),
+    })
+    .await?;
+
+    app.get("/admin/messages?form=Quote%20request")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("inbox.data", 1)
+        .equals("inbox.data.0.email", "bo@example.com")
+        .equals("form", "Quote request");
+
+    Ok(())
+}

@@ -20,6 +20,7 @@ const form = useForm(
         to: props.redirect?.to ?? '',
         status: props.redirect?.status ?? 301,
         note: props.redirect?.note ?? '',
+        from_log: !props.redirect && props.from !== '',
     },
 );
 
@@ -59,6 +60,14 @@ useUnsavedChanges(form);
         <UFormField :label="t('Note')" name="note" :error="form.errors.note">
             <UTextarea v-model="form.note" class="w-full" :rows="2" maxlength="500" />
         </UFormField>
-        <UButton type="submit" :label="t('Save redirect')" :loading="form.processing" />
+        <div class="flex gap-2">
+            <UButton type="submit" :label="t('Save redirect')" :loading="form.processing" />
+            <UButton
+                :label="t('Back')"
+                color="neutral"
+                variant="outline"
+                :to="form.from_log ? '/admin/not-found' : '/admin/redirects'"
+            />
+        </div>
     </form>
 </template>

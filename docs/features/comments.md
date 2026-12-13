@@ -14,7 +14,7 @@ Press **Save settings**. This needs `settings.manage`.
 
 **Turn comments on or off for one page.** In the page or post form, the **Comments** section has **As set for this content type**, **On** and **Off**.
 
-**Moderate.** Open **Admin → Comments** (needs **Moderate comments**, `comments.moderate`). The queue has **Waiting**, **Approved** and **Spam** tabs. On each comment:
+**Moderate.** Open **Admin → Comments** (needs **Moderate comments**, `comments.moderate`). The queue has **Waiting**, **Approved** and **Spam** tabs. A reply shows the start of the comment it answers. On each comment:
 
 - **Approve** shows it on the page;
 - **Spam** hides it and marks the address as spam;

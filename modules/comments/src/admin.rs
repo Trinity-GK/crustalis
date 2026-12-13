@@ -36,6 +36,8 @@ pub(crate) struct Row {
     html: String,
     page_title: Option<String>,
     page_url: Option<String>,
+    /// For a reply: who it answers and the start of what they wrote, so it's moderated in context.
+    replying_to: Option<String>,
 }
 
 /// Comments on this site's pages: staff moderate one site at a time, like its pages.
@@ -59,7 +61,8 @@ pub async fn index(Query(filters): Query<CommentFilters>) -> laravel::Result<Pag
 
     let page_ids: Vec<u64> = page.items().iter().map(|comment| comment.page_id).collect();
     let pages = CmsPage::find_many(page_ids).await?;
-    let comments = page.map(|comment| row(comment, &pages));
+    let parents = parents_of(page.items()).await?;
+    let comments = page.map(|comment| row(comment, &pages, &parents));
     let counts = counts().await?;
 
     Ok(inertia::render(
@@ -68,10 +71,30 @@ pub async fn index(Query(filters): Query<CommentFilters>) -> laravel::Result<Pag
     ))
 }
 
-/// A comment with the page it's on, found in `pages`.
-pub(crate) fn row(comment: Comment, pages: &[CmsPage]) -> Row {
+/// The comments `comments` reply to.
+pub(crate) async fn parents_of(comments: &[Comment]) -> laravel::Result<Vec<Comment>> {
+    Comment::find_many(
+        comments
+            .iter()
+            .filter_map(|comment| comment.parent_id)
+            .collect::<Vec<_>>(),
+    )
+    .await
+}
+
+/// A comment with the page it's on, found in `pages`, and the comment it replies to, in `parents`.
+pub(crate) fn row(comment: Comment, pages: &[CmsPage], parents: &[Comment]) -> Row {
     let on = pages.iter().find(|page| page.id == comment.page_id);
+    let replying_to = comment
+        .parent_id
+        .and_then(|id| parents.iter().find(|parent| parent.id == id))
+        .map(|parent| {
+            let excerpt: String = parent.body.chars().take(120).collect();
+            let more = if parent.body.chars().count() > 120 { "…" } else { "" };
+            format!("{}: {excerpt}{more}", parent.name)
+        });
     Row {
+        replying_to,
         html: comment.view().html,
         page_title: on.map(|page| page.title.clone()),
         page_url: on

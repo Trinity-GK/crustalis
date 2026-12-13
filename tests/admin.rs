@@ -1,5 +1,6 @@
-use app::models::User;
+use app::models::{AuditLog, Page, User};
 use app::testing::sudo;
+use laravel::model::create;
 use laravel::testing::prelude::*;
 
 const PASSWORD: &str = "Correct-Horse-42";
@@ -179,6 +180,36 @@ async fn two_fa_9_staff_2fa_can_be_made_optional(app: Application) -> laravel::R
     let editor = User::factory().editor().create().await?;
 
     app.get("/admin").acting_as(&editor).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admin_3_overview_activity_links_to_what_it_is_about(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let post = create!(Page::factory().post() { title: "News", slug: "news" }).await?;
+    let gone = create!(Page::factory() { slug: "gone", deleted_at: Some(laravel::now()) }).await?;
+    let about = |event: &'static str, id: u64| {
+        create!(AuditLog {
+            event: event,
+            description: event,
+            subject_type: Some("page"),
+            subject_id: Some(id as i64),
+            created_at: laravel::now(),
+        })
+    };
+    let about_post = about("entry.created", post.id).await?;
+    let about_gone = about("page.trashed", gone.id).await?;
+
+    app.get("/admin")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals(
+            &format!("activityLinks.{}", about_post.id),
+            format!("/admin/content/post/{}/edit", post.id),
+        )
+        .missing(&format!("activityLinks.{}", about_gone.id));
 
     Ok(())
 }

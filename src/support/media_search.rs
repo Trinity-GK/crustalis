@@ -27,6 +27,9 @@ pub struct MediaFilters {
     pub date: Option<String>,
     #[default]
     pub unused: bool,
+    /// Images without alt text, which screen readers can't describe.
+    #[default]
+    pub no_alt: bool,
     /// `newest` (the default), `oldest`, `name`, `largest` or `smallest`.
     pub sort: Option<String>,
 }
@@ -39,6 +42,7 @@ impl MediaFilters {
             || self.size.is_some()
             || self.date.is_some()
             || self.unused
+            || self.no_alt
     }
 
     pub async fn query(&self, folders: &[MediaFolder]) -> laravel::Result<Builder<Media>> {
@@ -92,6 +96,10 @@ impl MediaFilters {
         };
         if let Some(days) = since {
             query = query.filter(Media::created_at.ge(laravel::now().minus(days.days()).timestamp()));
+        }
+
+        if self.no_alt {
+            query = query.filter(Media::mime.like("image/%") & (Media::alt.is_null() | Media::alt.eq("")));
         }
 
         if self.unused {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { slug as slugFrom } from '@/admin/lib/field-definitions';
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
@@ -30,6 +31,12 @@ const form = useForm(
         notify: props.form?.notify ?? '',
     },
 );
+
+// A new form's slug follows its name until typed by hand.
+function setName(name: string): void {
+    if (!props.form && (form.slug === '' || form.slug === slugFrom(form.name))) form.slug = slugFrom(name);
+    form.name = name;
+}
 
 const kinds = computed<{ label: string; value: FormFieldKind }[]>(() => [
     { label: t('Text'), value: 'text' },
@@ -71,7 +78,13 @@ useUnsavedChanges(form);
     <PageMeta :title="props.form ? t('Edit form') : t('New form')" />
     <form class="max-w-3xl space-y-5" novalidate @submit.prevent="save">
         <UFormField :label="t('Name')" name="name" required :error="form.errors.name">
-            <UInput v-model="form.name" class="w-full" maxlength="120" @blur="form.validate('name')" />
+            <UInput
+                :model-value="form.name"
+                class="w-full"
+                maxlength="120"
+                @update:model-value="setName"
+                @blur="form.validate('name')"
+            />
         </UFormField>
         <UFormField
             :label="t('Slug')"

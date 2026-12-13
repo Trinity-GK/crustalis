@@ -83,7 +83,11 @@ pub async fn index(Query(query): Query<MenuQuery>) -> laravel::Result<Page> {
         .get()
         .await?
         .into_iter()
-        .map(|page| serde_json::json!({ "id": page.id, "title": page.title, "status": page.status }))
+        .map(|page| {
+            // Pages, posts and other types are picked from one list: each says what it is.
+            let kind = cms_kernel::support::content_types::of(&page).singular;
+            serde_json::json!({ "id": page.id, "title": page.title, "status": page.status, "type": kind })
+        })
         .collect();
 
     let titles: BTreeMap<u64, String> = pages

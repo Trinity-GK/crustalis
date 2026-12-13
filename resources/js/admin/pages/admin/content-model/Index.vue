@@ -76,6 +76,19 @@ const columns = computed<TableColumn<DefinedType>[]>(() => [
                     :title="t('Remove the content type :name?', { name: row.original.plural })"
                     :description="t('Its sidebar entry, address and permissions go too.')"
                 />
+                <UTooltip
+                    v-else
+                    :text="t('Delete or move its :count items first.', { count: String(row.original.items) })"
+                >
+                    <UButton
+                        icon="i-lucide-trash-2"
+                        color="neutral"
+                        variant="ghost"
+                        size="sm"
+                        disabled
+                        :aria-label="t('Delete or move its :count items first.', { count: String(row.original.items) })"
+                    />
+                </UTooltip>
             </div>
         </template>
         <template #empty>

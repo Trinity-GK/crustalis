@@ -3,7 +3,7 @@
 use app::models::{Media, MediaFolder, Page, PageTranslation, Role, User};
 use laravel::db::{self, values};
 use laravel::http::client::Attachment;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::queue;
 use laravel::storage;
 use laravel::testing::prelude::*;
@@ -399,6 +399,27 @@ async fn media_folders_7_alt_and_caption_save_together(app: Application) -> lara
     let saved = photo.fresh().await?.unwrap();
     assert_eq!(saved.alt.as_deref(), Some("A dog"));
     assert_eq!(saved.caption.as_deref(), Some("Our office dog"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn media_folders_8_missing_alt_finds_images_without_a_description(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    let mut described = file("described.jpg", "image/jpeg", (10, 10), 100, None).await?;
+    update!(described {
+        alt: Some("A dog".to_owned())
+    })
+    .await?;
+    let bare = file("bare.jpg", "image/jpeg", (10, 10), 100, None).await?;
+    file("report.pdf", "application/pdf", (0, 0), 100, None).await?;
+
+    app.get("/admin/media?no_alt=true")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .has_count("media.data", 1)
+        .equals("media.data.0.id", bare.id);
 
     Ok(())
 }

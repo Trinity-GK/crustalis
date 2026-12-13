@@ -506,3 +506,21 @@ async fn comments_are_announced_for_plugins(app: Application) -> laravel::Result
     }
     Ok(())
 }
+
+#[laravel::test]
+async fn comments_replies_are_moderated_with_what_they_answer(app: Application) -> laravel::Result<()> {
+    let moderator = moderator().await?;
+    let post = post().await?;
+    let first =
+        create!(Comment::factory() { page_id: post.id, status: "approved", name: "Ada", body: "Lovely post" }).await?;
+    create!(Comment::factory() { page_id: post.id, status: "pending", parent_id: Some(first.id), body: "Agreed" })
+        .await?;
+
+    app.get("/admin/comments")
+        .acting_as(&moderator)
+        .await
+        .assert_inertia()
+        .equals("comments.data.0.replyingTo", "Ada: Lovely post");
+
+    Ok(())
+}

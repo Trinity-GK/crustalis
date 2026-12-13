@@ -15,7 +15,7 @@ The site has two menus: the **Main menu** in the header and the **Footer menu**.
 5. Optionally pick an **Icon**, and tick **Open in a new tab**.
 6. Press **Add item**. When editing an item, the button is **Save item**.
 
-**Reorder** with **Move up** and **Move down**. **Edit** changes an item; the bin removes it ("Its submenu is removed with it. The pages they link to stay as they are.").
+**Reorder** with **Move up** and **Move down**. **Edit** changes an item, highlighted in the list while it's open (switching to another with unsaved changes asks first); the bin removes it ("Its submenu is removed with it. The pages they link to stay as they are.").
 
 Until the main menu has items, the header shows a Home link ("Empty: the site shows a Home link until you add items."). An item whose page was deleted shows as **Page removed**. **Choose a page** marks drafts with **(Draft)**; a link to one stays hidden on the site until the page is live.
 

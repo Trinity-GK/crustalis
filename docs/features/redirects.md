@@ -14,12 +14,12 @@ Renamed pages need nothing from this module: their old addresses redirect by the
 4. **Type**: **Permanent (301)** or **Temporary (302)**.
 5. Add a **Note** if it helps, and press **Save redirect**.
 
-The list shows each redirect's **Hits**. **Edit** changes one; removing one makes the address a `404` again. Below the list, **Renamed pages** shows the automatic old addresses of pages, read-only.
+The list shows each redirect's **Hits**, 50 to a page; **Search addresses** finds one by either address. **Edit** changes one; removing one makes the address a `404` again. Below the list, **Renamed pages** shows the automatic old addresses of pages, read-only.
 
 **Use the 404 log**
 
-1. Open **Admin → 404 log**. It lists each **Path** that answered "not found", with a **Count** and when it was **Last seen**.
-2. Press **Create redirect** on a path: the redirect form opens with **From** filled in. Saving it clears the path from the log.
+1. Open **Admin → 404 log**. It lists each **Path** that answered "not found", with a **Count** and when it was **Last seen**, the most requested first.
+2. Press **Create redirect** on a path: the redirect form opens with **From** filled in. Saving it clears the path from the log and takes you back to the log for the next one.
 3. Or press **Dismiss** to remove a path you don't care about.
 
 Adding, changing and removing redirects is in the audit log.

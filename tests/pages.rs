@@ -357,3 +357,47 @@ async fn admin_4_the_command_palette_finds_pages_by_title(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test]
+async fn page_19_the_list_shows_scheduled_pages_on_their_own(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    create!(Page::factory().published() { title: "Live", slug: "live" }).await?;
+    create!(Page::factory() { title: "Draft", slug: "draft" }).await?;
+    let later = create!(Page::factory().published() {
+        title: "Later",
+        slug: "later",
+        published_at: laravel::now().plus(2.days()),
+    })
+    .await?;
+
+    app.get("/admin/pages?show=scheduled")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .has_count("pages.data", 1)
+        .equals("pages.data.0.id", later.id)
+        .equals("filters.show", "scheduled");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn page_20_the_trash_says_what_each_item_was_and_where_it_lived(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    let post =
+        create!(Page::factory().post() { title: "Old news", slug: "old-news", deleted_at: Some(laravel::now()) })
+            .await?;
+    let page =
+        create!(Page::factory() { title: "Old page", slug: "old-page", deleted_at: Some(laravel::now()) }).await?;
+
+    app.get("/admin/pages/trash")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals(&format!("kinds.{}.type", post.id), "Post")
+        .equals(&format!("kinds.{}.address", post.id), "/blog/old-news")
+        .equals(&format!("kinds.{}.type", page.id), "Page")
+        .equals(&format!("kinds.{}.address", page.id), "/pages/old-page");
+
+    Ok(())
+}
