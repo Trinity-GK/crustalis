@@ -3,12 +3,22 @@
 // so the page body stays the Markdown the site renders.
 import { Node } from '@tiptap/core';
 import { type NodeViewProps, VueNodeViewRenderer } from '@tiptap/vue-3';
-import type { Component } from 'vue';
+import { type Component, type Ref, ref } from 'vue';
 import BlockNodeView from '@modules/pages/resources/js/admin/components/BlockNodeView.vue';
 import { fence } from '@modules/pages/resources/js/admin/lib/blocks';
 import type { BlockType } from '@/shared/types';
 
 export type BlockNodeOptions = { types: BlockType[] };
+
+/**
+ * Where other people have a block's form open, for an editor several people share: a module that
+ * shares the editor fills `others` and hears `opened` (the position of the block whose form this
+ * person opened, or null when they close it). Alone, nothing uses it.
+ */
+export type BlockNodeStorage = {
+    others: Ref<{ pos: number; name: string }[]>;
+    opened: (pos: number | null) => void;
+};
 
 export const BlockNode = Node.create<BlockNodeOptions>({
     name: 'cmsBlock',
@@ -22,6 +32,10 @@ export const BlockNode = Node.create<BlockNodeOptions>({
 
     addOptions() {
         return { types: [] };
+    },
+
+    addStorage(): BlockNodeStorage {
+        return { others: ref([]), opened: () => {} };
     },
 
     addAttributes() {

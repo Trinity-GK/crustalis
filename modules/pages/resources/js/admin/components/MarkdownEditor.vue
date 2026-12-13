@@ -13,14 +13,18 @@ import { blockTypes, fence, opening, starter } from '@modules/pages/resources/js
 import { mediaMarkdown } from '@/admin/lib/media';
 import type { BlockType, MarkdownPreview, MediaItem } from '@/shared/types';
 
-defineProps<{ rows?: number; lang?: string }>();
+import type { AnyExtension } from '@tiptap/core';
+
+// `collaboration`: a shared editor's extensions (BlockEditor). The body is the shared document's
+// then: it was checked when the document started, and the Markdown can't be edited apart from it.
+const props = defineProps<{ rows?: number; lang?: string; collaboration?: AnyExtension[] }>();
 const body = defineModel<string>({ required: true });
 const emit = defineEmits<{ blur: [] }>();
 
 const { t } = useI18n();
 
 const editor = useLocalStorage<'visual' | 'markdown'>('cms.body-editor', 'visual');
-const mode = ref<'visual' | 'write' | 'preview'>(editor.value === 'visual' ? 'visual' : 'write');
+const mode = ref<'visual' | 'write' | 'preview'>(editor.value === 'visual' || props.collaboration ? 'visual' : 'write');
 const previewHtml = ref('');
 const preview = useHttp<{ body: string }, MarkdownPreview>('post', route('pages.admin.markdown_previews.store'), {
     body: '',
@@ -38,6 +42,7 @@ async function showPreview(): Promise<void> {
 
 function show(next: 'visual' | 'write'): void {
     mode.value = next;
+    if (props.collaboration) return;
     editor.value = next === 'visual' ? 'visual' : 'markdown';
     if (next === 'visual') checked.value = false;
 }
@@ -54,7 +59,7 @@ const checked = ref(false);
 const kept = ref(true);
 
 async function check(markdown: string): Promise<void> {
-    if (markdown.trim() === body.value.trim()) {
+    if (props.collaboration || markdown.trim() === body.value.trim()) {
         kept.value = true;
     } else {
         try {
@@ -151,6 +156,7 @@ function insertText(markdown: string): void {
                     size="xs"
                     color="neutral"
                     variant="ghost"
+                    :disabled="!!collaboration && mode !== 'visual'"
                 />
             </UDropdownMenu>
             <UButton
@@ -159,6 +165,7 @@ function insertText(markdown: string): void {
                 size="xs"
                 color="neutral"
                 variant="ghost"
+                :disabled="!!collaboration && mode !== 'visual'"
                 @click="openPicker"
             />
         </div>
@@ -185,6 +192,7 @@ function insertText(markdown: string): void {
             :types="types"
             :editable="checked && kept"
             :lang="lang"
+            :collaboration="collaboration"
             @ready="check"
             @blur="emit('blur')"
         />
@@ -196,6 +204,7 @@ function insertText(markdown: string): void {
             class="w-full font-mono"
             :rows="rows ?? 16"
             :lang="lang"
+            :readonly="!!collaboration"
             @blur="emit('blur')"
         />
 

@@ -37,7 +37,7 @@ Status in the table:
 | 13 | Roles and permissions | `spatie/laravel-permission` 11M | ✅ |
 | 14 | Error tracking | `sentry/sentry-laravel` 10.7M, `bugsnag/bugsnag-laravel` 1M | 🟡 traces export to Sentry. ✅ [insights](../features/insights.md) |
 | 15 | Image processing | `intervention/image` 10.5M, `spatie/image-optimizer` 5.4M | ✅ |
-| 16 | Real-time | `pusher/pusher-php-server` 10.4M, `laravel/reverb` 6.6M, `@liveblocks/react` 2M | ✅ Reverb. 🆕 [co-editing](#16-co_editing-two-people-in-one-page), later |
+| 16 | Real-time | `pusher/pusher-php-server` 10.4M, `laravel/reverb` 6.6M, `@liveblocks/react` 2M | ✅ Reverb, and [co-editing](#16-co_editing-two-people-in-one-page) |
 | 17 | Social login | `laravel/socialite` 10.2M | ✅ |
 | 18 | Markdown content | `@next/mdx` 9M, `@nuxtjs/mdc` 1.6M, `@nuxt/content` 1.3M | ✅ |
 | 19 | Queue dashboard | `laravel/horizon` 8.9M | 🟡 failed jobs. ✅ [insights](../features/insights.md) |
@@ -440,7 +440,9 @@ Co-editing would let them edit the same page at once:
 
 **Done when:** the design note is agreed. The module's own "done when" comes from it.
 
-**Design note:** [Co-editing](co-editing.md), waiting for agreement. It ends with three questions to settle before any code.
+**Design note:** [Co-editing](co-editing.md), agreed with its three questions settled: a writer working in a live page locks it against publishing, behind a warning a publisher can override; unsaved work is kept for 14 days; and the Markdown tab is read-only while a page is shared.
+
+**Done:** [Co-editing](../features/co-editing.md). The server keeps each page's Yjs document with `yrs` and passes changes on over the page's presence channel; cursors and open block forms are whispers, named by the WebSocket server's record of the sender. The first browser in starts the document from the saved page and checks the body survives the visual editor, or the page keeps its lock. The pages module gained three `PageHooks` (`editing_session`, `session_saving`, `session_saved`) and an `EditingSession.vue` slot, and knows nothing of Yjs. Translations and content model entries keep the lock for now.
 
 ## Smaller additions
 

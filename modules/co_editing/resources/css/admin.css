@@ -1,0 +1,22 @@
+/* Other people's cursors in a shared page body (resources/js/admin/EditingSession.vue). */
+.co-editing-caret {
+    position: relative;
+    margin-inline: -1px;
+    border-inline-start: 2px solid;
+    pointer-events: none;
+    word-break: normal;
+}
+
+.co-editing-caret-name {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: -2px;
+    padding: 0 0.25rem;
+    border-radius: 0.25rem 0.25rem 0.25rem 0;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    user-select: none;
+}

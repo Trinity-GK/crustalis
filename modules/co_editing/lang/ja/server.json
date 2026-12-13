@@ -1,0 +1,21 @@
+{
+    "messages": {
+        "That isn't a state vector.": "状態ベクトルではありません。",
+        "Someone else is editing this page on their own.": "別の人がこのページを単独で編集しています。",
+        "Someone saved this page after you opened it. Load the latest version.": "あなたが開いた後に、別の人がこのページを保存しました。最新の版を読み込んでください。",
+        "That isn't a document this editor can share.": "このエディターで共有できる文書ではありません。",
+        "That isn't base64.": "base64 ではありません。",
+        "That change is too big to share. Save the page, then go on.": "この変更は大きすぎて共有できません。ページを保存してから続けてください。",
+        "That isn't a change to this document.": "この文書への変更ではありません。",
+        "This page is too big to edit together. Save it to keep your work.": "このページは大きすぎて共同編集できません。保存して作業内容を残してください。",
+        "This editing session has ended. Reload the page to go on.": "この共同編集は終了しました。ページを再読み込みして続けてください。",
+        "A writer is working in this page. Their changes need approval.": "ライターがこのページで作業中です。この人の変更には承認が必要です。",
+        "Live updates are off (BROADCAST_CONNECTION), so pages keep their lock instead of being shared.": "ライブ更新がオフ（BROADCAST_CONNECTION）のため、ページは共有されず、ロックが使われます。",
+        "Discarded unsaved changes to “:title”": "「:title」の未保存の変更を破棄しました",
+        "Published changes by :names to “:title”": "「:title」への :names の変更を公開しました",
+        "Saved “:title” from a shared session": "共同編集から「:title」を保存しました",
+        "Saved “:title” with :names": ":names と共同で「:title」を保存しました",
+        "Sent changes to “:title” from a shared session": "共同編集から「:title」の変更を承認依頼に送りました",
+        "Sent changes to “:title” with :names": ":names と共同で「:title」の変更を承認依頼に送りました"
+    }
+}

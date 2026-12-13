@@ -7,7 +7,9 @@ import type { SharedProps } from '@/shared/types';
 
 // Who else has this page open, and a warning when one of them saves, so two editors don't
 // silently overwrite each other. Shows nothing when live updates are off.
-const props = defineProps<{ pageId: number }>();
+// `shared`: the page is edited together (a module's `EditingSession.vue`), so a save reaches
+// everyone's form by itself and needs no warning here.
+const props = defineProps<{ pageId: number; shared?: boolean }>();
 
 type PageSaved = { page_id: number; by: string; proposed: boolean };
 
@@ -16,7 +18,9 @@ const page = usePage<SharedProps>();
 const saved = ref<PageSaved | null>(null);
 
 const { others } = usePresence<PageSaved>(`pages.${props.pageId}`, page.props.auth.user?.id, {
-    PageSaved: (event) => (saved.value = event),
+    PageSaved: (event) => {
+        if (!props.shared) saved.value = event;
+    },
 });
 
 const names = computed(() => others.value.map((member) => member.name).join(', '));

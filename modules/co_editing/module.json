@@ -1,0 +1,23 @@
+{
+    "name": "co_editing",
+    "description": "Several people edit a page at once: their typing merges live, with each other's cursors and block forms shown, and unsaved work is kept for 14 days. Replaces the page's lock while live updates work.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "requires": ["pages"],
+    "guide": {
+        "title": "Co-editing",
+        "path": "features/co-editing.md"
+    },
+    "bundles": ["admin"],
+    "env": {
+        "CO_EDITING_ENABLED": {
+            "default": "true",
+            "description": "Share pages between the people editing them; off, every page uses its lock."
+        },
+        "SCHEDULE_CO_EDITING_PRUNE": {
+            "default": "10 4 * * *",
+            "description": "When co_editing:prune deletes sessions unchanged for 14 days (cron, UTC; off stops it)."
+        }
+    },
+    "tables": ["co_editing_sessions", "co_editing_updates", "co_editing_authors"]
+}
