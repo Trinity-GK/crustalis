@@ -135,7 +135,7 @@ async fn page_13_publishers_approve_or_reject_changes(app: Application) -> larav
         .acting_as(&publisher)
         .await
         .assert_inertia()
-        .equals("approvals.0.pageTitle", "Live");
+        .equals("cards.pages.0.pageTitle", "Live");
 
     app.post(format!("/admin/page-changes/{}/approval", change.id))
         .acting_as(&publisher)

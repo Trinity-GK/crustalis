@@ -41,7 +41,7 @@ create!(Site {
 .await?;
 ```
 
-**How a request gets its site.** The `sites::resolve_site` middleware picks the site by the request's host (lower-cased, port removed); a host no site lists falls back to the default site. The admin uses the site stored in the session by `PUT /admin/current-site`. Console commands and queued jobs run on the default site, except that a queued job keeps the site of the request that dispatched it. The core's scheduled tasks loop over every site: `cms:prune` empties each site's trash and `pages:publish-scheduled` refreshes each site whose scheduled pages went live.
+**How a request gets its site.** The `sites::resolve_site` middleware picks the site by the request's host (lower-cased, port removed); a host no site lists falls back to the default site. The admin uses the site stored in the session by `PUT /admin/current-site`. Console commands and queued jobs run on the default site, except that a queued job keeps the site of the request that dispatched it. The scheduled tasks that work on content loop over every site: the pages module's `pages:prune` empties each site's trash and `pages:publish-scheduled` refreshes each site whose scheduled pages went live.
 
 **Query through the current site.** Every per-site model has `on_site()`, a query already filtered to the current site. `Page::live()`, `settings::current` and `settings::put` start from it:
 

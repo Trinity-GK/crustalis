@@ -1,4 +1,4 @@
-use app::models::{AuditLog, Media, Page, PageStatus, Role, User};
+use app::models::{AuditLog, Media, PageStatus, Role, User};
 use app::support::image_sizes::PrepareImageSizes;
 use app::testing::sudo;
 use laravel::http::client::{self, Attachment};
@@ -342,22 +342,6 @@ async fn perm_3_built_in_and_in_use_roles_cannot_be_deleted(app: Application) ->
             .await
             .assert_forbidden();
     }
-
-    Ok(())
-}
-
-// --- Trash and revisions ------------------------------------------------------------------------
-
-#[laravel::test]
-async fn page_8_the_trash_empties_itself_after_30_days(app: Application) -> laravel::Result<()> {
-    let old = Page::factory().trashed().create().await?;
-    app.travel(31.days());
-    let recent = Page::factory().trashed().create().await?;
-
-    app.command("cms:prune").await.assert_successful();
-
-    assert!(old.fresh().await?.is_none());
-    assert!(recent.fresh().await?.is_some());
 
     Ok(())
 }

@@ -124,3 +124,17 @@ async fn page_9_every_save_keeps_a_restorable_revision(app: Application) -> lara
 
     Ok(())
 }
+
+#[laravel::test]
+async fn page_8_the_trash_empties_itself_after_30_days(app: Application) -> laravel::Result<()> {
+    let old = Page::factory().trashed().create().await?;
+    app.travel(31.days());
+    let recent = Page::factory().trashed().create().await?;
+
+    app.command("pages:prune").await.assert_successful();
+
+    assert!(old.fresh().await?.is_none());
+    assert!(recent.fresh().await?.is_some());
+
+    Ok(())
+}

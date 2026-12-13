@@ -13,7 +13,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 
 **The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
 - Its methods and their signatures:
-  - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`, `props_for`;
+  - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`, `props_for`, `overview_tiles`, `activity_link`, `media_uses`;
   - `web_middleware`, `dashboard`;
   - `personal_data`, `forget`, `reclaim`, `key_sign_in`, `account_choices`, `set_account_choice`;
   - `restyle_mail` (see [Email templates](features/email.md#account-emails));

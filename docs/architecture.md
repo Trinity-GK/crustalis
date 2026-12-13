@@ -28,7 +28,7 @@ In Docker Compose: `site`, `admin`, `worker`, `scheduler`, `ssr` (Node, renders 
 | `src/support/` | Domain helpers: audit log, backups, content cache, i18n, Markdown, images, realtime, deployment checks |
 | `src/events/`, `src/listeners/` | Auth and content events; audit log and cache listeners |
 | `src/config/` | Typed config sections (`Cms`, database pool, schedule, CORS) |
-| `src/console/` | Commands (`user:create-admin`, `cms:prune`, `backup:run`) and the schedule |
+| `src/console/` | Commands (`user:create-admin`, `cms:prune`, `backup:run`) and the schedule; modules add their own (`pages:prune`, `pages:publish-scheduled`) |
 | `database/migrations/`, `database/seeders/` | Schema and seed data |
 | `resources/js/site`, `resources/js/admin` | The two frontends |
 | `resources/js/shared` | Code both use: i18n, realtime, theme, transitions, generated types and routes |

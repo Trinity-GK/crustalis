@@ -62,7 +62,7 @@ To save content the way the editor does, with its permission checks, approvals, 
 Scheduled pages need no job of their own: `Page::live()` hides them until their time. The scheduler only refreshes cached lists and emits `PageWentLive` ([Events and listeners](events-and-listeners.md)):
 
 ```sh
-cargo run -- pages:publish-scheduled
+cargo run -- pages:publish-scheduled   # the pages module's command
 cargo run -- schedule:list
 ```
 

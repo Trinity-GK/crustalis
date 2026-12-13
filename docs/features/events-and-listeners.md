@@ -127,7 +127,7 @@ Use `broadcast::fake()` to assert broadcasts and `queue::fake()` to assert jobs 
 ## Limits and gotchas
 
 - A module's listeners stay registered while the module is switched off with its `*_ENABLED` setting. Check for yourself, as the webhooks module does (`if !crate::enabled() { return; }`).
-- Model events fire for every site's rows. Console commands run on the default site unless they choose one, but the core's scheduled tasks loop over every site: `cms:prune` and `pages:publish-scheduled` enter each site in turn, so `PageWentLive` fires with the page's own site current ([Multi-site](multi-site.md)).
+- Model events fire for every site's rows. Console commands run on the default site unless they choose one, but the scheduled tasks that work on content loop over every site: the pages module's `pages:prune` and `pages:publish-scheduled` enter each site in turn, so `PageWentLive` fires with the page's own site current ([Multi-site](multi-site.md)).
 - `PageWentLive` is only sent by the scheduler. Without a running scheduler (`schedule:work`), scheduled pages still go live for visitors, but listeners never hear of it.
 - Broadcasts that update an open screen should be `immediately`; queued ones wait for the worker's next poll.
 - The account and content events are part of the stable module API; the others may change in a minor release ([The module API](../module-api.md#stable)).

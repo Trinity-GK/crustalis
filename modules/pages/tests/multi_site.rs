@@ -501,7 +501,7 @@ async fn site_17_scheduled_tasks_run_on_every_site(app: Application) -> laravel:
         .await?;
 
     // The shop's trash is emptied too, not only the default site's.
-    app.command("cms:prune").await.assert_successful();
+    app.command("pages:prune").await.assert_successful();
     let left = Page::query().filter(Page::slug.eq("old-shop-trash")).count().await?;
     assert_eq!(left, 0);
 

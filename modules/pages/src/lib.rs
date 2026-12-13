@@ -5,18 +5,22 @@
 //! pages and the admin no editors.
 
 pub mod admin;
+mod console;
+mod media_uses;
+mod overview;
 pub mod site;
 mod tools;
 
 use laravel::auth::Authenticate;
+use laravel::broadcast::{Channels, Member};
 use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
-use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Module, SectionFuture, installed};
+use cms_kernel::models::{Page, PagePolicy, Permission, User};
+use cms_kernel::modules::{Card, LinkFuture, MediaUsesFuture, Module, SectionFuture, TilesFuture, installed};
 use cms_kernel::support::content_types::{self, Action};
 use cms_kernel::support::globals;
 use cms_kernel::support::i18n::Bundle;
@@ -60,6 +64,42 @@ impl Module for Pages {
                 }
             }
             Ok(Some(json!({ "content_types": visible })))
+        })
+    }
+
+    fn channels(&self, channels: &mut Channels) {
+        channels.presence("pages.{page}", page_editors);
+    }
+
+    fn dashboard(&self, user: &User) -> Option<Card> {
+        Some(Box::pin(overview::approvals(user.clone())))
+    }
+
+    fn overview_tiles<'a>(&'a self, user: &'a User) -> TilesFuture<'a> {
+        Box::pin(overview::tiles(user))
+    }
+
+    fn activity_link<'a>(&'a self, subject_type: &'a str, id: u64, _user: &'a User) -> LinkFuture<'a> {
+        Box::pin(overview::activity_link(subject_type, id))
+    }
+
+    fn media_uses(&self) -> MediaUsesFuture<'_> {
+        Box::pin(media_uses::all())
+    }
+
+    /// The pages and posts they wrote, for their data export.
+    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let pages: Vec<serde_json::Value> = Page::on_site()
+                .filter(Page::author_id.eq(user.id))
+                .get()
+                .await?
+                .into_iter()
+                .map(
+                    |page| json!({ "id": page.id, "title": page.title, "path": page.address(), "status": page.status }),
+                )
+                .collect();
+            Ok(Some(json!({ "pages_written": pages })))
         })
     }
 
@@ -199,4 +239,16 @@ fn admin_routes(route: &mut Router) {
                         .middleware(precognitive);
                 });
         });
+}
+
+/// Who else has this page's editor open. Members see each other's name only.
+async fn page_editors(page: Page, user: Authenticated<User>) -> laravel::Result<Option<Member>> {
+    if !user.can(PagePolicy::update, &page).await? || user.owes_two_factor().await? {
+        return Ok(None);
+    }
+
+    Ok(Some(Member::new(
+        user.id.to_string(),
+        json!({ "id": user.id, "name": user.name }),
+    )?))
 }

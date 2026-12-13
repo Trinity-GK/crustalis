@@ -66,7 +66,7 @@ if let Err(error) = laravel::broadcast::event(saved).to_others().await {
 
 ```rust
 channel.private("staff", staff);
-channel.presence("pages.{page}", page_editors);
+channel.presence("pages.{page}", page_editors); // the pages module's `channels` hook
 ```
 
 A private rule returns `bool`; a presence rule returns `Option<Member>` with what others may see.
@@ -77,7 +77,7 @@ A private rule returns `bool`; a presence rule returns `Option<Member>` with wha
 
   ```rust
   props! {
-      stats => inertia::lazy(stats).live(inertia::on(&ContentChanged {})?),
+      tiles => inertia::lazy(async move || tiles(&viewer).await).live(inertia::on(&ContentChanged {})?),
   }
   ```
 

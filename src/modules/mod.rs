@@ -152,6 +152,26 @@ pub trait Module: Sync {
         None
     }
 
+    /// Tiles at the top of the admin overview for `user`, after Users: counts of what the module
+    /// keeps, each opening its list for those who may see it. Asked again whenever content changes,
+    /// and only while the module is on.
+    fn overview_tiles<'a>(&'a self, _user: &'a User) -> TilesFuture<'a> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    /// Where an audit entry about `subject_type` `id` leads in the admin for `user` (the overview's
+    /// recent activity): `None` when the module doesn't record that subject, it's gone, or `user`
+    /// may not open it. Only asked while the module is on.
+    fn activity_link<'a>(&'a self, _subject_type: &'a str, _id: u64, _user: &'a User) -> LinkFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
+
+    /// Places on this site that use media-library files, for the library's "Used in" and its
+    /// unused filter (`support::media_usage`). Only asked while the module is on.
+    fn media_uses(&self) -> MediaUsesFuture<'_> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
     /// What the module keeps about `user` (by their id or email address), added to their data
     /// export (Settings → Your data) under the module's name. `None` when it keeps nothing. Never
     /// include secrets such as tokens. Asked of every installed module, switched on or not, since
@@ -620,6 +640,48 @@ pub fn installed() -> &'static [&'static dyn Module] {
 /// Whether the module called `name` is compiled in.
 pub fn is_installed(name: &str) -> bool {
     installed().iter().any(|module| module.name() == name)
+}
+
+/// What [`Module::overview_tiles`] returns.
+pub type TilesFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<Tile>>> + Send + 'a>>;
+
+/// What [`Module::activity_link`] returns.
+pub type LinkFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<String>>> + Send + 'a>>;
+
+/// What [`Module::media_uses`] returns.
+pub type MediaUsesFuture<'a> =
+    std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<crate::support::media_usage::MediaUse>>> + Send + 'a>>;
+
+/// A count at the top of the admin overview (see [`Module::overview_tiles`]).
+#[derive(Clone, Debug, serde::Serialize, ts_rs::TS)]
+#[ts(export, rename = "OverviewTile")]
+pub struct Tile {
+    /// In English; the overview translates it.
+    pub label: &'static str,
+    pub value: u64,
+    /// A Nuxt UI icon name, such as `i-lucide-file-text`.
+    pub icon: &'static str,
+    /// The list it opens, when the person may see it.
+    pub to: Option<String>,
+}
+
+/// Every switched-on module's overview tiles for `user`, in install order.
+pub async fn overview_tiles(user: &User) -> laravel::Result<Vec<Tile>> {
+    let mut tiles = Vec::new();
+    for module in enabled(&laravel::config()) {
+        tiles.extend(module.overview_tiles(user).await?);
+    }
+    Ok(tiles)
+}
+
+/// Where a module's audit subject leads for `user` (see [`Module::activity_link`]).
+pub async fn activity_link(subject_type: &str, id: u64, user: &User) -> laravel::Result<Option<String>> {
+    for module in enabled(&laravel::config()) {
+        if let Some(link) = module.activity_link(subject_type, id, user).await? {
+            return Ok(Some(link));
+        }
+    }
+    Ok(None)
 }
 
 /// The data of an overview card (see [`Module::dashboard`]).

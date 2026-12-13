@@ -352,6 +352,21 @@ async fn media_folders_6_unused_finds_files_no_page_setting_or_share_image_uses(
         .insert(values! { key: "footer_text", value: format!("/storage/media/{}/thumb.jpg", in_setting.directory) })
         .await?;
 
+    // Without the pages module, nothing reports the page's files as used.
+    if !app::modules::is_installed("pages") {
+        app.get("/admin/media?unused=true")
+            .acting_as(&editor)
+            .await
+            .assert_inertia()
+            .has_count("media.data", 4);
+        app.get("/admin/media?search=setting")
+            .acting_as(&editor)
+            .await
+            .assert_inertia()
+            .equals("media.data.0.usages.0.label", "Setting: footer_text");
+        return Ok(());
+    }
+
     app.get("/admin/media?unused=true")
         .acting_as(&editor)
         .await
