@@ -1,0 +1,8 @@
+{
+    "messages": {
+        "View insights and the log": "インサイトとログを閲覧",
+        "A scheduled task started failing": "スケジュールタスクが失敗し始めた",
+        "The scheduled task “:task” failed": "スケジュールタスク「:task」が失敗しました",
+        "Marked as resolved.": "解決済みにしました。"
+    }
+}

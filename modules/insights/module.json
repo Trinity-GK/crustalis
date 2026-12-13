@@ -1,0 +1,34 @@
+{
+    "name": "insights",
+    "description": "How the site is running: slow requests and queries, the queue, scheduled tasks, errors and the log, plus Prometheus metrics.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "guide": {
+        "title": "Insights",
+        "path": "features/insights.md"
+    },
+    "bundles": ["admin"],
+    "env": {
+        "INSIGHTS_ENABLED": {
+            "default": "true",
+            "description": "Count requests, slow queries, jobs, scheduled tasks and errors, and show them under Admin → System → Insights."
+        },
+        "INSIGHTS_SLOW_REQUEST_MS": {
+            "default": "1000",
+            "description": "A request taking at least this many milliseconds counts as slow."
+        },
+        "INSIGHTS_SLOW_QUERY_MS": {
+            "default": "100",
+            "description": "Database queries taking at least this many milliseconds are kept; faster ones aren't counted."
+        },
+        "INSIGHTS_FLUSH_SECONDS": {
+            "default": "10",
+            "description": "How often each process writes what it counted."
+        },
+        "INSIGHTS_KEEP_DAYS": {
+            "default": "7",
+            "description": "Counts and errors older than this many days are deleted."
+        }
+    },
+    "tables": ["insight_requests", "insight_queries", "insight_jobs", "insight_tasks", "insight_errors"]
+}

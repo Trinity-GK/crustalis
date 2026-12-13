@@ -118,7 +118,14 @@ pub fn configure() -> ApplicationBuilder {
                 api.append(crate::support::sites::resolve_api_site);
             });
         })
-        .with_errors(crate::support::error_reporting::register)
+        .with_errors(|errors, config| {
+            crate::support::error_reporting::register(errors, config);
+            errors.report_all(|error| {
+                for module in crate::modules::installed() {
+                    module.report(error);
+                }
+            });
+        })
         .booted(async |_| {
             for module in crate::modules::enabled(&laravel::config()) {
                 module.booted().await;

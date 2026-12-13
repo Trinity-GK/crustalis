@@ -55,6 +55,10 @@ Each installed module has a switch that turns it off without removing it; `npm r
 | `FONTS_ENABLED` | `true` | Use the fonts chosen under Admin → Settings → Fonts. Off, pages use the visitor's system fonts |
 | `FORMS_ENABLED` | `true` | Serve the forms on the site (`/forms/<slug>`) and Admin → Forms |
 | `IMPORT_ENABLED` | `true` | Serve Admin → Import and redirect imported content's old addresses |
+| `INSIGHTS_ENABLED` | `true` | Count requests, slow queries, jobs, scheduled tasks and errors, show them under Admin → System → Insights and Log, and serve `/metrics` ([Insights](features/insights.md)) |
+| `INSIGHTS_SLOW_REQUEST_MS` / `INSIGHTS_SLOW_QUERY_MS` | `1000` / `100` | A request taking at least this long counts as slow; queries faster than this aren't counted |
+| `INSIGHTS_FLUSH_SECONDS` | `10` | How often each process writes what it counted |
+| `INSIGHTS_KEEP_DAYS` | `7` | Counts and errors older than this are deleted by `insights:prune` (with `SCHEDULE_PRUNE`) |
 | `LINK_CHECKER_ENABLED` | `true` | Check the links in published pages and serve Admin → Broken links |
 | `SCHEDULE_LINKS` | `0 4 * * *` | When `links:check` runs (cron, UTC, or `off`) |
 | `LINK_CHECK_CONCURRENCY` / `LINK_CHECK_HOST_DELAY_MS` / `LINK_CHECK_TIMEOUT_SECONDS` | `4` / `1000` / `10` | The link checker: hosts checked at once, the pause between requests to one host, and each request's time limit |
