@@ -440,6 +440,8 @@ Co-editing would let them edit the same page at once:
 
 **Done when:** the design note is agreed. The module's own "done when" comes from it.
 
+**Design note:** [Co-editing](co-editing.md), waiting for agreement. It ends with three questions to settle before any code.
+
 ## Smaller additions
 
 These are too small for a module, or belong in one that exists. They're done when someone needs them:
