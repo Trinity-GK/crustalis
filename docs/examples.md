@@ -20,7 +20,7 @@ Handlers are in `modules/examples/src/admin/`, pages in `modules/examples/resour
 
 ## Site (`/examples`)
 
-Server rendering and hydration, a server-set title and description (`head::merge`), prefetching links, Markdown with a responsive image, the `company` global (`page.props.globals`), color mode, and live announcements from the admin's Events example on a public channel. Files: [site.rs](../modules/examples/src/site.rs), [Examples.vue](../modules/examples/resources/js/site/pages/Examples.vue).
+Server rendering and hydration, a server-set title and description (`head::merge`), prefetching links, Markdown with a responsive image, the `company` global (`page.props.modules.pages.globals`), color mode, and live announcements from the admin's Events example on a public channel. Files: [site.rs](../modules/examples/src/site.rs), [Examples.vue](../modules/examples/resources/js/site/pages/Examples.vue).
 
 ## Plugins
 
