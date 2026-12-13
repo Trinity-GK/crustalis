@@ -24,7 +24,7 @@ In `.env`, written to `.env.example` when the module is added:
 | Setting | Default | |
 | --- | --- | --- |
 | `CO_EDITING_ENABLED` | `true` | Share pages between the people editing them; off, every page uses its lock. |
-| `SCHEDULE_CO_EDITING_PRUNE` | `10 4 * * *` | When co_editing:prune deletes sessions unchanged for 14 days (cron, UTC; off stops it). |
+| `SCHEDULE_CO_EDITING_PRUNE` | `"10 4 * * *"` | When co_editing:prune deletes sessions unchanged for 14 days (cron, UTC; off stops it). |
 
 ## Hooks
 
