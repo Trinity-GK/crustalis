@@ -5,7 +5,7 @@ import ContentFields from '@/admin/components/ContentFields.vue';
 import { emptyValue, type FieldValue } from '@/admin/lib/content-fields';
 import SeoFields from '@/admin/components/SeoFields.vue';
 import ModulePanels from '@/admin/components/ModulePanels.vue';
-import { useUnsavedChanges } from '@/admin/lib/unsaved';
+import { confirmDiscardingChanges, useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import PageTranslationForm from '@/admin/components/PageTranslationForm.vue';
@@ -151,7 +151,7 @@ const shownRevisions = computed(() =>
 );
 
 function restore(revision: PageRevision): void {
-    if (!props.entry) return;
+    if (!props.entry || !confirmDiscardingChanges()) return;
     router.put(
         `/admin/pages/${props.entry.id}/revisions/${revision.id}`,
         {},
@@ -176,7 +176,8 @@ function submit(): void {
                 published_at: toUtc(data.published_at),
                 version: props.entry?.updated_at ?? null,
             }))
-            .submit({ preserveScroll: true });
+            // A new entry opens in its editor, the same component: it starts from the saved entry.
+            .submit({ preserveScroll: true, ...(props.entry ? {} : { preserveState: 'errors' as const }) });
     if (checksPanel.value) checksPanel.value.guard(form.status === 'published', save);
     else save();
 }

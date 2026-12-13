@@ -186,10 +186,11 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
 }
 
 pub async fn store(Authenticated(user): Authenticated<User>, Form(input): Form<NewPage>) -> laravel::Result<Redirect> {
-    editing::create(&user, &content_types::PAGE, input.into()).await?;
+    let page = editing::create(&user, &content_types::PAGE, input.into()).await?;
     inertia::flash("toast", "Page created.")?;
 
-    Ok(redirect!(index))
+    // Translations, the preview link and copies need a saved page: they're in its editor.
+    Ok(editor(&page))
 }
 
 /// Back to `page`'s editor: the page form, or its type's (`admin::entries`).

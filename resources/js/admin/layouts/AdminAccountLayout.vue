@@ -59,6 +59,14 @@ const sections = computed<NavigationMenuItem[]>(() => [
         <div class="max-w-xl">
             <h2 class="text-lg font-semibold text-highlighted">{{ title }}</h2>
             <p v-if="description" class="mb-6 text-sm text-muted">{{ description }}</p>
+            <UAlert
+                v-if="page.props.notice"
+                :title="page.props.notice"
+                color="warning"
+                variant="subtle"
+                icon="i-lucide-shield-alert"
+                class="mb-6"
+            />
             <slot />
         </div>
     </div>

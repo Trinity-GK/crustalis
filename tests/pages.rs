@@ -69,7 +69,7 @@ async fn page_4_published_at_is_kept_on_edits_and_cleared_on_unpublish(app: Appl
             ("status", "published"),
         ])
         .await
-        .assert_redirect_to("/admin/pages");
+        .assert_redirect_contains("/admin/pages/");
 
     let page = Page::first_where(Page::slug.eq("about")).await?.unwrap();
     let first_published = page.published_at.expect("published pages get published_at");
@@ -204,7 +204,7 @@ async fn page_17_pages_nest_under_parents(app: Application) -> laravel::Result<(
         .acting_as(&editor)
         .json(json!({ "title": "Team", "slug": "team", "body": "x", "status": "published", "parent_id": about.id }))
         .await
-        .assert_redirect_to("/admin/pages");
+        .assert_redirect_contains("/admin/pages/");
 
     app.get("/pages/about/team")
         .await

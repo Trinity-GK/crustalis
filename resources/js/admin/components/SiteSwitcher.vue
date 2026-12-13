@@ -2,6 +2,7 @@
 import { router, usePage } from '@inertiajs/vue3';
 import type { DropdownMenuItem } from '@nuxt/ui';
 import { computed } from 'vue';
+import { confirmDiscardingChanges } from '@/admin/lib/unsaved';
 import { useI18n } from '@/shared/i18n';
 import type { SharedProps } from '@/shared/types';
 
@@ -16,7 +17,11 @@ const items = computed<DropdownMenuItem[]>(() =>
         label: site.name,
         type: 'checkbox' as const,
         checked: site.id === page.props.sites?.current,
-        onSelect: () => router.put('/admin/current-site', { site: site.id }),
+        onSelect: () => {
+            if (site.id !== page.props.sites?.current && confirmDiscardingChanges()) {
+                router.put('/admin/current-site', { site: site.id, section: window.location.pathname });
+            }
+        },
     })),
 );
 </script>

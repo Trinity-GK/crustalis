@@ -20,6 +20,11 @@ messages: Record<string, string>, appName: string, site: SharedSite,
  */
 status: string | null, 
 /**
+ * Something to do before going on, from the previous request, like "Set up two-factor
+ * authentication to use the admin panel": shown until the page changes, not as a passing toast.
+ */
+notice: string | null, 
+/**
  * The demo logins of a showcase on fake data where nothing is saved (`SHOWCASE_MODE`);
  * `null` on a real site.
  */

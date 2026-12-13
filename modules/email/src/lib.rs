@@ -190,7 +190,7 @@ impl Module for Email {
                     route.get("/suppressions", admin::suppressions::index);
                     route.post("/suppressions", admin::suppressions::store);
                     route.delete("/suppressions/{suppression}", admin::suppressions::destroy);
-                    route.get("/bounces", admin::bounces::edit);
+                    route.get("/bounces", admin::bounces::edit).middleware(require_password);
                     // Shared by every site, with a mailbox password and the webhook secrets: the
                     // permission on every site, and the password.
                     route

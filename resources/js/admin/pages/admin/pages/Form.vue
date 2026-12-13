@@ -3,7 +3,7 @@ import EditLock from '@/admin/components/EditLock.vue';
 import ContentChecks from '@/admin/components/ContentChecks.vue';
 import SeoFields from '@/admin/components/SeoFields.vue';
 import ModulePanels from '@/admin/components/ModulePanels.vue';
-import { useUnsavedChanges } from '@/admin/lib/unsaved';
+import { confirmDiscardingChanges, useUnsavedChanges } from '@/admin/lib/unsaved';
 import PageActions from '@/admin/components/PageActions.vue';
 import ModuleFields from '@/admin/components/ModuleFields.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
@@ -184,7 +184,7 @@ const shownRevisions = computed(() =>
 );
 
 function restore(revision: PageRevision): void {
-    if (!props.page) return;
+    if (!props.page || !confirmDiscardingChanges()) return;
     // The restored text replaces the form's, so its state is rebuilt rather than kept...
     router.put(
         `/admin/pages/${props.page.id}/revisions/${revision.id}`,
@@ -220,6 +220,8 @@ function submit(): void {
             }))
             .submit({
                 preserveScroll: true,
+                // A new page opens in its editor, the same component: it starts from the saved page.
+                ...(props.page ? {} : { preserveState: 'errors' as const }),
             });
     if (checksPanel.value) checksPanel.value.guard(form.status === 'published', save);
     else save();

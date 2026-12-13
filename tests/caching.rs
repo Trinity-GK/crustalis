@@ -121,7 +121,7 @@ async fn page_16_scheduled_pages_go_live_at_their_time(app: Application) -> lara
         .acting_as(&editor)
         .json(json!({ "title": "Launch", "slug": "launch", "body": "soon", "status": "published", "published_at": at }))
         .await
-        .assert_redirect_to("/admin/pages");
+        .assert_redirect_contains("/admin/pages/");
 
     let page = Page::first_where(Page::slug.eq("launch")).await?.unwrap();
     assert!(page.is_scheduled());

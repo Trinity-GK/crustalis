@@ -73,7 +73,7 @@ async fn role_4_admins_can_create_users_with_a_role(app: Application) -> laravel
             ("password_confirmation", PASSWORD),
         ])
         .await
-        .assert_redirect_to("/admin/users");
+        .assert_redirect_contains("/admin/users/");
 
     app.assert_database_has("users", json!({ "email": "ed@example.com", "role": "editor" }))
         .await;

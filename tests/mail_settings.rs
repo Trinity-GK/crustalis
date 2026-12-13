@@ -25,11 +25,13 @@ async fn mail_1_only_settings_admins_open_the_page(app: Application) -> laravel:
     let editor = User::factory().editor().with_two_factor().create().await?;
     app.get("/admin/settings/email")
         .acting_as(&editor)
+        .with_session(sudo())
         .await
         .assert_forbidden();
 
     app.get("/admin/settings/email")
         .acting_as(&admin().await?)
+        .with_session(sudo())
         .await
         .assert_inertia()
         .component("admin/EmailSettings")
@@ -57,7 +59,11 @@ async fn mail_2_the_key_is_stored_encrypted_and_never_shown(app: Application) ->
     let stored: Option<String> = laravel::db::table("mail_settings").value("secret").await?;
     assert!(!stored.unwrap_or_default().contains("pm-secret-token"));
 
-    let page = app.get("/admin/settings/email").acting_as(&admin).await;
+    let page = app
+        .get("/admin/settings/email")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await;
     assert!(!page.text().contains("pm-secret-token"));
     page.assert_inertia()
         .equals("hasSecret", true)
@@ -337,7 +343,11 @@ async fn mail_11_backups_are_added_tested_and_take_over_when_the_main_one_goes(
         .await
         .assert_invalid(&["provider"]);
 
-    let page = app.get("/admin/settings/email").acting_as(&admin).await;
+    let page = app
+        .get("/admin/settings/email")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await;
     assert!(!page.text().contains("re_key"));
     page.assert_inertia()
         .equals("setting.provider", "postmark")

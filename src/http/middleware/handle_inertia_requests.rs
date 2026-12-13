@@ -85,6 +85,10 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .session()
                 .ok()
                 .and_then(|session| session.get::<String>("status")),
+            notice: request
+                .session()
+                .ok()
+                .and_then(|session| session.get::<String>("notice")),
             showcase: crate::support::showcase::shared(),
             can_register: cms.role().serves_site() && cms.registration_enabled,
             impersonated_by: impersonator,
@@ -192,6 +196,9 @@ pub struct SharedProps {
     site: SharedSite,
     /// A one-off notice from the previous request, like "Profile updated."
     status: Option<String>,
+    /// Something to do before going on, from the previous request, like "Set up two-factor
+    /// authentication to use the admin panel": shown until the page changes, not as a passing toast.
+    notice: Option<String>,
     /// The demo logins of a showcase on fake data where nothing is saved (`SHOWCASE_MODE`);
     /// `null` on a real site.
     showcase: Option<crate::support::showcase::Showcase>,

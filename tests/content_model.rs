@@ -5,6 +5,7 @@ use app::support::content_model::ICONS;
 use app::support::content_model::RESERVED_PREFIXES;
 use app::support::content_types;
 use app::testing::staff_with;
+use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -85,7 +86,7 @@ async fn type_9_a_defined_type_works_like_a_declared_one(app: Application) -> la
         .acting_as(&admin)
         .json(question("shipping-time"))
         .await
-        .assert_redirect_to("/admin/content/faq");
+        .assert_redirect_contains("/admin/content/faq/");
 
     // The site lists and shows it at its own address, in every language.
     app.get("/questions")
@@ -299,6 +300,7 @@ async fn type_12_defined_types_have_permissions(app: Application) -> laravel::Re
 
     app.get("/admin/roles/create")
         .acting_as(&admin)
+        .with_session(sudo())
         .await
         .assert_inertia()
         .satisfies("permissions", |options: Vec<serde_json::Value>| {

@@ -3,6 +3,7 @@
 
 use app::models::{AuditLog, User};
 use app::support::i18n;
+use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -176,6 +177,7 @@ async fn i18n_9_every_permission_has_a_japanese_name(app: Application) -> larave
     let admin = User::factory().admin().with_two_factor().create().await?;
     app.get("/admin/roles/create")
         .acting_as(&admin)
+        .with_session(sudo())
         .header("accept-language", "ja")
         .await
         .assert_inertia()

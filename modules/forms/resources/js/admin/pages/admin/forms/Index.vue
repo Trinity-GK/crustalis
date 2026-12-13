@@ -2,13 +2,14 @@
 import type { TableColumn } from '@nuxt/ui';
 import { computed } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
+import ListPagination from '@/admin/components/ListPagination.vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
-import type { Form } from '@/shared/types';
+import type { Form, Paginated } from '@/shared/types';
 
-defineProps<{ forms: { data: Form[] } }>();
+defineProps<{ forms: Paginated<Form> }>();
 
 const { t } = useI18n();
 
@@ -46,4 +47,5 @@ const columns = computed<TableColumn<Form>[]>(() => [
             </div>
         </template>
     </UTable>
+    <ListPagination :list="forms" :per-page="20" />
 </template>

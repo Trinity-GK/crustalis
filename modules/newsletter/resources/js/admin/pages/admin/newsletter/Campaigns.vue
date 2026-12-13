@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui';
 import { computed } from 'vue';
+import ListPagination from '@/admin/components/ListPagination.vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
@@ -57,4 +58,5 @@ const statusLabel = (value: string): string =>
             </span>
         </template>
     </UTable>
+    <ListPagination :list="campaigns" :per-page="20" />
 </template>

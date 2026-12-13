@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { useUnsavedChanges } from '@/admin/lib/unsaved';
+import { confirmDiscardingChanges, useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { EmailDraft, EmailPreview, EmailTemplate, EmailVersionRow } from '@/shared/types';
@@ -102,7 +102,7 @@ function sendTest(): void {
 }
 
 function restore(version: number): void {
-    if (!props.template) return;
+    if (!props.template || !confirmDiscardingChanges()) return;
     router.post(
         route('email.admin.restorations.store', { template: props.template.id }),
         { version },

@@ -69,7 +69,9 @@ impl Module for Webhooks {
                 ))
                 .group(|route| {
                     route.get("/", admin::webhooks::index);
-                    route.get("/create", admin::webhooks::create);
+                    route
+                        .get("/create", admin::webhooks::create)
+                        .middleware(require_password);
                     route
                         .post("/", admin::webhooks::store)
                         .middleware((require_password, precognitive));

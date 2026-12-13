@@ -174,7 +174,11 @@ fn account(route: &mut Router) {
                     route.post("/settings/two-factor/recovery-codes", recovery_codes::store);
                 });
 
-            route.get("/settings/account", accounts::show);
+            // The export downloads a file: asked here, the password confirmation can't land a
+            // background (Inertia) visit on it.
+            route
+                .get("/settings/account", accounts::show)
+                .middleware(require_password);
             route
                 .get("/settings/account/export", account_exports::show)
                 .middleware((require_password, Throttle::per_minute(3).bucket("account-export")));
@@ -326,11 +330,17 @@ fn admin(route: &mut Router) {
                 .middleware(require_permission(Permission::UsersManage))
                 .group(|route| {
                     route.get("/users", admin::users::index);
-                    route.get("/users/create", admin::users::create);
+                    // The forms whose saving asks for the password ask when they open, so nothing typed
+                    // is lost on the way to /confirm-password.
+                    route
+                        .get("/users/create", admin::users::create)
+                        .middleware(require_password);
                     route
                         .post("/users", admin::users::store)
                         .middleware((require_password, precognitive));
-                    route.get("/users/{user}/edit", admin::users::edit);
+                    route
+                        .get("/users/{user}/edit", admin::users::edit)
+                        .middleware(require_password);
                     route
                         .put("/users/{user}", admin::users::update)
                         .middleware((require_password, precognitive));
@@ -352,11 +362,15 @@ fn admin(route: &mut Router) {
                 .middleware(require_permission(Permission::RolesManage))
                 .group(|route| {
                     route.get("/roles", admin::roles::index);
-                    route.get("/roles/create", admin::roles::create);
+                    route
+                        .get("/roles/create", admin::roles::create)
+                        .middleware(require_password);
                     route
                         .post("/roles", admin::roles::store)
                         .middleware((require_password, precognitive));
-                    route.get("/roles/{role}/edit", admin::roles::edit);
+                    route
+                        .get("/roles/{role}/edit", admin::roles::edit)
+                        .middleware(require_password);
                     route
                         .put("/roles/{role}", admin::roles::update)
                         .middleware((require_password, precognitive));
@@ -378,7 +392,9 @@ fn admin(route: &mut Router) {
             route
                 .middleware(require_permission_everywhere(Permission::SettingsManage))
                 .group(|route| {
-                    route.get("/settings/email", admin::mail_settings::edit);
+                    route
+                        .get("/settings/email", admin::mail_settings::edit)
+                        .middleware(require_password);
                     route
                         .put("/settings/email", admin::mail_settings::update)
                         .middleware((require_password, precognitive));
@@ -408,11 +424,15 @@ fn admin(route: &mut Router) {
 
             // Admins only; the handlers check.
             route.get("/sites", admin::sites::index);
-            route.get("/sites/create", admin::sites::create);
+            route
+                .get("/sites/create", admin::sites::create)
+                .middleware(require_password);
             route
                 .post("/sites", admin::sites::store)
                 .middleware((require_password, precognitive));
-            route.get("/sites/{site}/edit", admin::sites::edit);
+            route
+                .get("/sites/{site}/edit", admin::sites::edit)
+                .middleware(require_password);
             route
                 .put("/sites/{site}", admin::sites::update)
                 .middleware((require_password, precognitive));
@@ -421,7 +441,7 @@ fn admin(route: &mut Router) {
             route
                 .middleware(require_permission_everywhere(Permission::SystemManage))
                 .group(|route| {
-                    route.get("/system", admin::system::show);
+                    route.get("/system", admin::system::show).middleware(require_password);
                     route.get("/modules", admin::modules::index);
                     route.post("/system/jobs/{job}/retry", admin::system::retry);
                     route.delete("/system/jobs/{job}", admin::system::forget);

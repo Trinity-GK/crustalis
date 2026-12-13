@@ -104,7 +104,13 @@ async fn site_3_the_admin_cannot_reach_another_sites_pages_by_id(app: Applicatio
         .acting_as(&admin)
         .json(json!({ "site": shop.id }))
         .await
-        .assert_redirect();
+        .assert_redirect_to("/admin");
+    // Switching from a page's editor stays with the pages, on the other site.
+    app.put("/admin/current-site")
+        .acting_as(&admin)
+        .json(json!({ "site": shop.id, "section": format!("/admin/pages/{}/edit", page.id) }))
+        .await
+        .assert_redirect_to("/admin/pages");
     app.get(format!("/admin/pages/{}/edit", page.id))
         .acting_as(&admin)
         .with_session(json!({ "admin_site": shop.id }))
@@ -255,6 +261,7 @@ async fn site_11_admins_set_each_persons_role_per_site(app: Application) -> lara
 
     app.get(format!("/admin/users/{}/edit", editor.id))
         .acting_as(&admin)
+        .with_session(sudo())
         .await
         .assert_inertia()
         .equals("siteRoles.1.site_name", "Shop")
