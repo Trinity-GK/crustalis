@@ -50,6 +50,7 @@ default-members = [
     "modules/web_push",
     "modules/pdf",
     "modules/qr_codes",
+    "modules/bookings",
 ]
 
 [workspace.package]
@@ -196,6 +197,7 @@ cms-module-maps = { path = "modules/maps" }
 cms-module-web_push = { path = "modules/web_push" }
 cms-module-pdf = { path = "modules/pdf" }
 cms-module-qr_codes = { path = "modules/qr_codes" }
+cms-module-bookings = { path = "modules/bookings" }
 # modules-end
 
 [dev-dependencies]

@@ -1,0 +1,19 @@
+{
+    "name": "bookings",
+    "description": "Appointments in free slots: bookable services with opening hours, bookings by visitors with emails and calendar files, and a week view for staff.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "requires": ["pages"],
+    "bundles": ["site", "admin"],
+    "env": {
+        "BOOKINGS_ENABLED": {
+            "default": "true",
+            "description": "Let visitors book services, and serve Admin → Bookings."
+        }
+    },
+    "tables": ["booking_services", "bookings"],
+    "guide": {
+        "title": "Bookings",
+        "path": "features/bookings.md"
+    }
+}

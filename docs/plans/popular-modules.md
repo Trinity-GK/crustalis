@@ -366,6 +366,8 @@ The `qrcode` crate is already used for two-factor setup. This module puts it to 
 
 **Done when:** two visitors pressing the last slot at once get one booking and one "just taken" message, and a moved booking sends the new `.ics` file.
 
+**Done:** [Bookings](../features/bookings.md). A "resource" is a service with its own hours and time zone, and the unique index is on the service and the time a booking holds, which is emptied when it's cancelled so the time can be booked again. Slots come from the pages module's hours through a new `Hours::periods`. A service can ask staff to confirm bookings, which hold their time meanwhile. Staff booking by hand may choose any clear time, not only a slot. The admin shows one week at a time (a day view wasn't needed beside it), and the staff feed is one signed address for the whole site.
+
 ### 13. `sms`: a notification channel
 
 **Like:** the Twilio SDK and the Vonage channel.

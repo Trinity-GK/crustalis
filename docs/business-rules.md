@@ -574,6 +574,19 @@ These come from the `qr_codes` module ([guide](features/qr-codes.md)); without i
 - **QR-2** Only people who may edit a page make, download and remove its codes; listing every code, and removing any, needs `qr_codes.manage`. Making and removing are audited (test `qr_codes_2`).
 - **QR-3** The `qr` block's picture is drawn only for links signed with the app key, so the site makes codes for no one else's links; links are `http(s)` or paths on the site, and captions are escaped (test `qr_codes_3` and the block's unit tests).
 
+## Bookings
+
+These come from the `bookings` module ([guide](features/bookings.md)); without it, or with `BOOKINGS_ENABLED=false`, `/bookings` and its admin are `404`.
+
+- **BOOK-1** A service's slots start at each opening of its hours, on its own clock, and every length plus gap after, while a booking fits before closing; closed dates have none. A slot is free when it's past the notice, within the days ahead, and clear of other bookings with the gap on both sides (test `bookings_1` and the opening-hours unit tests).
+- **BOOK-2** A visitor books only a free slot, past the honeypot; anything else is refused with the times still free (test `bookings_1`).
+- **BOOK-3** One time holds one booking: the check runs in a transaction and a unique index on service and held time settles two at once, so one books and the other is told it's just been taken (test `bookings_2`).
+- **BOOK-4** Every email carries a calendar file with the booking's `UID`; moving raises its `SEQUENCE` so the entry is replaced, and cancelling sends `METHOD:CANCEL` and frees the time (test `bookings_3`).
+- **BOOK-5** `bookings:send-reminders` (hourly) emails each confirmed booking once, in the day before it; waiting and cancelled bookings get none (test `bookings_4`).
+- **BOOK-6** Only staff with `bookings.manage` see the week, confirm, cancel and book by hand; by hand takes any time clear of other bookings. Each is audited. The staff feed is served only with its signature (test `bookings_5`).
+- **BOOK-7** A service needs times, a time zone from the list and an address of its own; removing one removes its bookings (test `bookings_6`).
+- **BOOK-8** Bookings made with an account or its email address are in its data export and deleted with it (test `bookings_7`).
+
 ## Addresses
 
 These come from the `routes` module ([Addresses](features/addresses.md)); without it (or with `ROUTES_ENABLED=false`) the default language has no prefix, other languages use their code, slugs follow the built-in rules (PAGE-20) and mistyped addresses are a `404`.
