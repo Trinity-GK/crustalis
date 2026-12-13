@@ -308,15 +308,22 @@ async fn media_folders_5_search_filters_and_sort(app: Application) -> laravel::R
         .assert_inertia()
         .has_count("media.data", 0);
 
-    // The picker gets the same filters and the folders, for anyone who can write pages.
+    // The picker gets the same filters and the folders, for anyone who can write pages. Those are
+    // the pages module's permissions, so without it a writer holds nothing the picker accepts.
     let writer = writer().await?;
-    app.get(format!("/admin/media-library?folder={}&search=tower", events.id))
+    let picked = app
+        .get(format!("/admin/media-library?folder={}&search=tower", events.id))
         .acting_as(&writer)
-        .await
-        .assert_ok()
-        .assert_json_count_at("folders", 2)
-        .assert_json_count_at("items", 1)
-        .assert_json_path("items.0.id", tall.id);
+        .await;
+    if app::modules::is_installed("pages") {
+        picked
+            .assert_ok()
+            .assert_json_count_at("folders", 2)
+            .assert_json_count_at("items", 1)
+            .assert_json_path("items.0.id", tall.id);
+    } else {
+        picked.assert_forbidden();
+    }
     app.get("/admin/media").acting_as(&writer).await.assert_forbidden();
 
     Ok(())
