@@ -46,6 +46,9 @@ struct Manifest {
 struct Style {
     file: Option<String>,
     inline: Option<String>,
+    /// Each family's `@font-face` rules, by alias.
+    #[serde(default, rename = "familyStyles")]
+    family_styles: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -100,6 +103,41 @@ pub fn available() -> Vec<FontChoice> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// The family name of the font `alias` stands for, as its files name it.
+pub fn family(alias: &str) -> Option<String> {
+    manifest()?.families.remove(alias).map(|family| family.family)
+}
+
+/// The built files of `alias`'s family, for drawing text outside a browser (the pdf module): the
+/// files its `@font-face` rules load, Basic Latin's first, as each covers part of the alphabet.
+pub fn files(alias: &str) -> Vec<std::path::PathBuf> {
+    let Some(css) = manifest().and_then(|mut manifest| manifest.style.family_styles.remove(alias)) else {
+        return Vec::new();
+    };
+    let public = laravel::config().app.public_path("");
+
+    let mut files: Vec<(bool, std::path::PathBuf)> = Vec::new();
+    for rule in css.split("@font-face").skip(1) {
+        let latin = rule.contains("U+0000");
+        for (start, _) in rule.match_indices("url(") {
+            let url = rule[start + 4..]
+                .split(')')
+                .next()
+                .unwrap_or_default()
+                .trim_matches(['"', '\'', ' ']);
+            let Some(path) = url.strip_prefix("/build/") else {
+                continue;
+            };
+            let file = public.join("build").join(path);
+            if !files.iter().any(|(_, known)| *known == file) {
+                files.push((latin, file));
+            }
+        }
+    }
+    files.sort_by_key(|(latin, _)| !latin);
+    files.into_iter().map(|(_, file)| file).collect()
 }
 
 /// Whether `choice` is the system font or a configured font.

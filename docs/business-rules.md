@@ -556,6 +556,16 @@ These come from the `redirects` module; without it (or with `REDIRECTS_ENABLED=f
 - **REDIR-4** Public `GET`s answering 404 are counted by path (no query string), with the first and last time seen; no address, browser or referrer is stored, bots and the admin aren't logged, at most 5,000 paths are kept, and paths not seen for 30 days are pruned by `redirects:prune`, scheduled with `cms:prune`. Each can be turned into a redirect, which clears it from the log, or dismissed.
 - **REDIR-5** Renamed pages' old addresses (SEO-2) are listed beside the redirects, read-only.
 
+## PDF
+
+These come from the `pdf` module ([guide](features/pdf.md)); without it, or with `PDF_ENABLED=false`, pages have no PDF link and `/pdf/pages/{id}` is `404`.
+
+- **PDF-1** A live page of a type chosen in the settings gets a link and a PDF with its title, fields, text and media library images. The PDF is kept on the media disk and served again until the page, its template, the accent colour or the font changes; then the next request builds a new one and deletes the old (test `pdf_1`).
+- **PDF-2** Drafts and pages of types not chosen have no link and no PDF (test `pdf_2`).
+- **PDF-3** What a writer types is printed as text, never run as Typst, and a template reads only the files the module gives it (the Markdown unit tests).
+- **PDF-4** A template is saved only when it typesets, each save is a new version written to the audit log, and restoring copies an old version or the module's own as the newest (test `pdf_3`).
+- **PDF-5** Other modules render their own templates with data, and a broken template is an error rather than an empty PDF (test `pdf_4`).
+
 ## Addresses
 
 These come from the `routes` module ([Addresses](features/addresses.md)); without it (or with `ROUTES_ENABLED=false`) the default language has no prefix, other languages use their code, slugs follow the built-in rules (PAGE-20) and mistyped addresses are a `404`.

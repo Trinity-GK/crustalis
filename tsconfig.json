@@ -102,6 +102,8 @@
         "modules/maps/resources/js/**/*.vue",
         "modules/web_push/resources/js/**/*.ts",
         "modules/web_push/resources/js/**/*.vue",
+        "modules/pdf/resources/js/**/*.ts",
+        "modules/pdf/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

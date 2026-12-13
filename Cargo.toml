@@ -48,6 +48,7 @@ default-members = [
     "modules/events",
     "modules/maps",
     "modules/web_push",
+    "modules/pdf",
 ]
 
 [workspace.package]
@@ -78,6 +79,12 @@ p256 = { version = "0.13", default-features = false, features = ["ecdsa", "pkcs8
 phonenumber = "0.3.10"
 web-push-native = "0.6.0"
 maxminddb = "0.33"
+typst = "0.15"
+typst-pdf = "0.15"
+typst-layout = "0.15"
+typst-render = "0.15"
+typst-assets = { version = "0.15", features = ["fonts"] }
+wuff = "0.2"
 flate2 = "1"
 tar = { version = "0.4", default-features = false }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "logging", "tls12"] }
@@ -185,6 +192,7 @@ cms-module-exports = { path = "modules/exports" }
 cms-module-events = { path = "modules/events" }
 cms-module-maps = { path = "modules/maps" }
 cms-module-web_push = { path = "modules/web_push" }
+cms-module-pdf = { path = "modules/pdf" }
 # modules-end
 
 [dev-dependencies]

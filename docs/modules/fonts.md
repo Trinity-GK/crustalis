@@ -10,6 +10,7 @@ Self-hosted web fonts: the families in vite.config.ts are downloaded at build ti
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Frontend: fonts](../frontend.md#fonts) |
 | In the presets | `blog`, `site` |
+| Required by | [`pdf`](pdf.md) |
 
 ```shell
 npm run module:add fonts

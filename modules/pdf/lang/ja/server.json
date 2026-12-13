@@ -1,0 +1,18 @@
+{
+    "messages": {
+        "Pdf": "PDF",
+        "PDF": "PDF",
+        "Manage PDF templates": "PDFテンプレートを管理",
+        "Page types with a PDF link": "PDFリンクを付けるページの種類",
+        "The content types whose pages get a PDF link, by key and separated by commas, such as page or menu. Empty for none.": "PDFリンクを付けるコンテンツタイプのキーをカンマ区切りで入力します（例: page, menu）。空欄ならリンクは付きません。",
+        "Paper size": "用紙サイズ",
+        "A4": "A4",
+        "US Letter": "USレター",
+        "Accent colour": "アクセントカラー",
+        "Headings and links, as #rrggbb.": "見出しとリンクの色（#rrggbb 形式）。",
+        "Template saved.": "テンプレートを保存しました。",
+        "Version restored.": "版を復元しました。",
+        "Yes": "はい",
+        "No": "いいえ"
+    }
+}
