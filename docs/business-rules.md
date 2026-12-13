@@ -158,6 +158,19 @@ These come from the `csp_reports` module; without it (or with `CSP_REPORTS_ENABL
 - **CSP-4** The endpoint needs no session or CSRF token, refuses bodies over 32 KB, and allows 30 requests a minute per client.
 - **CSP-5** Only roles with `csp_reports.view` see them (`/admin/csp-reports`). Reports not seen for 30 days are deleted by `csp-reports:prune`, scheduled with `cms:prune`.
 
+## Insights
+
+These come from the `insights` module; without it (or with `INSIGHTS_ENABLED=false`) nothing is counted and `/metrics` doesn't exist.
+
+- **INSIGHTS-1** A request is counted by its method and route pattern, never its path, query string, visitor address or user. Requests no route matched aren't counted (test `insights_1`).
+- **INSIGHTS-2** A query taking at least `INSIGHTS_SLOW_QUERY_MS` keeps its SQL with literals replaced by `?`, never the bound values. The module's own writes aren't counted (test `insights_2`).
+- **INSIGHTS-3** Only roles with `insights.view` see Admin → System → Insights and Log (test `insights_3`).
+- **INSIGHTS-4** Server errors (status 500 and up) are grouped by type and place with emails, tokens and secrets scrubbed from the message; other outcomes aren't errors. Resolving one deletes it, and the audit log records who did (tests `insights_5`, `insights_6`).
+- **INSIGHTS-5** A scheduled task keeps its run and failure counts and its latest status and error; when a task that was passing fails, holders of `insights.view` get a notice (tests `insights_7`, `insights_13`).
+- **INSIGHTS-6** `/metrics` needs the `/health` token or an address in `HEALTH_ALLOWED_IPS`, and answers 404 when neither is set (tests `insights_8`, `insights_9`).
+- **INSIGHTS-7** Counts and errors older than `INSIGHTS_KEEP_DAYS` are deleted by `insights:prune`, scheduled with `cms:prune` (test `insights_10`).
+- **INSIGHTS-8** The log page only opens files named for a date in the log folder (test `insights_11`).
+
 ## Sign in as a user (impersonation)
 
 - **IMP-1** An admin with `users.manage` can sign in to the public site as a customer to see what they see. A banner shows it the whole time, and ending it signs back out without touching the customer's sessions or "remember me" cookies on their own devices. Only an impersonated session can end one (anyone else gets `404`, so customers never learn the admin URL). The hand-off token works once, for 60 seconds.

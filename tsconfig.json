@@ -86,6 +86,8 @@
         "modules/plugins/resources/js/**/*.vue",
         "modules/rate_limits/resources/js/**/*.ts",
         "modules/rate_limits/resources/js/**/*.vue",
+        "modules/insights/resources/js/**/*.ts",
+        "modules/insights/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

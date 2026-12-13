@@ -1451,6 +1451,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-insights"
+version = "2.0.0-dev"
+dependencies = [
+ "cms-kernel",
+ "hex",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-link_checker"
 version = "2.0.0-dev"
 dependencies = [
@@ -2153,6 +2168,7 @@ dependencies = [
  "cms-module-forms",
  "cms-module-image_providers",
  "cms-module-import",
+ "cms-module-insights",
  "cms-module-link_checker",
  "cms-module-magic_links",
  "cms-module-mcp",

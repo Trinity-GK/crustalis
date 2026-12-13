@@ -35,12 +35,12 @@ Status in the table:
 | 11 | Event calendars | `@fullcalendar/react` 12.6M, `spatie/icalendar-generator` 1M, `spatie/calendar-links` 381k | 🆕 [events](#5-events-dates-people-can-come-to) (the calendar module is the editorial schedule) |
 | 12 | Payments | `stripe/stripe-php` 11.3M, `laravel/cashier` 3.1M, `@polar-sh/sdk` 2.1M, `@lemonsqueezy/lemonsqueezy.js` 617k | 📋 [building blocks](building-blocks.md) (payments, memberships) |
 | 13 | Roles and permissions | `spatie/laravel-permission` 11M | ✅ |
-| 14 | Error tracking | `sentry/sentry-laravel` 10.7M, `bugsnag/bugsnag-laravel` 1M | 🟡 traces export to Sentry. 🆕 [insights](#1-insights-how-the-site-is-running) |
+| 14 | Error tracking | `sentry/sentry-laravel` 10.7M, `bugsnag/bugsnag-laravel` 1M | 🟡 traces export to Sentry. ✅ [insights](../features/insights.md) |
 | 15 | Image processing | `intervention/image` 10.5M, `spatie/image-optimizer` 5.4M | ✅ |
 | 16 | Real-time | `pusher/pusher-php-server` 10.4M, `laravel/reverb` 6.6M, `@liveblocks/react` 2M | ✅ Reverb. 🆕 [co-editing](#16-co_editing-two-people-in-one-page), later |
 | 17 | Social login | `laravel/socialite` 10.2M | ✅ |
 | 18 | Markdown content | `@next/mdx` 9M, `@nuxtjs/mdc` 1.6M, `@nuxt/content` 1.3M | ✅ |
-| 19 | Queue dashboard | `laravel/horizon` 8.9M | 🟡 failed jobs. 🆕 [insights](#1-insights-how-the-site-is-running) |
+| 19 | Queue dashboard | `laravel/horizon` 8.9M | 🟡 failed jobs. ✅ [insights](../features/insights.md) |
 | 20 | Icons | `blade-ui-kit/blade-icons` 8.3M, `@nuxt/icon` 6.3M | ✅ |
 | 21 | Feature flags and A/B tests | `@openfeature/web-sdk` 7.4M, `laravel/pennant` 2.7M, `@growthbook/growthbook-react` 2.5M | 🆕 [feature_flags](#3-feature_flags-switches-and-ab-tests) |
 | 22 | Admin panel builder | `filament/filament` 7.2M, `backpack/crud` 172k | ✅ `npm run make:resource` |
@@ -50,7 +50,7 @@ Status in the table:
 | 26 | Fonts | `@nuxt/fonts` 6.2M | ✅ |
 | 27 | Colour mode | `@nuxtjs/color-mode` 5.5M | ✅ |
 | 28 | SMS | `twilio/sdk` 5.3M, `laravel/vonage-notification-channel` 268k | 🆕 [sms](#13-sms-a-notification-channel) |
-| 29 | Request monitoring | `laravel/telescope` 4.9M, `laravel/nightwatch` 3.1M, `laravel/pulse` 2.2M | 🆕 [insights](#1-insights-how-the-site-is-running) |
+| 29 | Request monitoring | `laravel/telescope` 4.9M, `laravel/nightwatch` 3.1M, `laravel/pulse` 2.2M | ✅ [insights](../features/insights.md) |
 | 30 | UI library | `@nuxt/ui` 4.8M | ✅ |
 | 31 | Translations | `@nuxtjs/i18n` 4.7M, `spatie/laravel-translatable` 2.4M | ✅ |
 | 32 | Booking | `@calcom/embed-react` 4.3M, `spatie/opening-hours` 322k | 🆕 [bookings](#12-bookings-appointments-in-free-slots) |
@@ -62,14 +62,14 @@ Status in the table:
 | 38 | Backups | `spatie/laravel-backup` 2.4M | ✅ |
 | 39 | Sitemap, robots, SEO | `@nuxtjs/sitemap` 1.9M, `@nuxtjs/robots` 1.6M, `spatie/laravel-sitemap` 1.3M, `@nuxtjs/seo` 737k | ✅ |
 | 40 | Third-party scripts | `@nuxt/scripts` 1.7M | ✅ |
-| 41 | Health checks | `spatie/laravel-health` 1.5M, `spatie/laravel-schedule-monitor` 545k | 🟡 `doctor`, `/health`. 🆕 [insights](#1-insights-how-the-site-is-running) |
-| 42 | Log viewer | `opcodesio/log-viewer` 1.3M | 🆕 [insights](#1-insights-how-the-site-is-running) |
+| 41 | Health checks | `spatie/laravel-health` 1.5M, `spatie/laravel-schedule-monitor` 545k | 🟡 `doctor`, `/health`. ✅ [insights](../features/insights.md) |
+| 42 | Log viewer | `opcodesio/log-viewer` 1.3M | ✅ [insights](../features/insights.md) |
 | 43 | Settings | `spatie/laravel-settings` 1.3M | ✅ |
 | 44 | Multi-tenancy | `stancl/tenancy` 1.3M | ✅ multi-site |
 | 45 | Impersonation | `lab404/laravel-impersonate` 1.3M | ✅ |
 | 46 | Web push | `laravel-notification-channels/webpush` 1.1M, `laravel-notification-channels/fcm` 725k | 🆕 [web_push](#8-web_push-browser-notifications) |
 | 47 | Webhooks | `spatie/laravel-webhook-client` 1.1M, `spatie/laravel-webhook-server` 822k | ✅ outgoing. 📋 incoming, in [API writes](api-writes.md) |
-| 48 | Metrics export | `spatie/laravel-prometheus` 265k | 🆕 [insights](#1-insights-how-the-site-is-running) |
+| 48 | Metrics export | `spatie/laravel-prometheus` 265k | ✅ [insights](../features/insights.md) |
 | 49 | Accessibility checks | `@nuxt/a11y` 197k | 🆕 [accessibility](#14-accessibility-a-check-of-every-page) |
 | 50 | Surveys and feedback | `@formbricks/js` 172k | 🆕 [feedback](#15-feedback-polls-and-was-this-helpful) |
 
@@ -98,6 +98,8 @@ These are the same as for the building blocks:
 ## The modules
 
 ### 1. `insights`: how the site is running
+
+**Done:** [Insights](../features/insights.md).
 
 **Like:** Pulse, Telescope, Horizon, Nightwatch, Sentry, Log Viewer, Laravel Health, Schedule Monitor and Prometheus.
 

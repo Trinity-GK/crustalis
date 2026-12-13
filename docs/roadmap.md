@@ -231,7 +231,7 @@ needs them builds that module itself.
 Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we don't have yet
 ([plan](plans/popular-modules.md)), in this order:
 
-1. insights (monitoring, errors, logs)
+1. insights (monitoring, errors, logs): done, [Insights](features/insights.md)
 2. an AI writing assistant
 3. feature flags with A/B tests
 4. exports to CSV and Excel
