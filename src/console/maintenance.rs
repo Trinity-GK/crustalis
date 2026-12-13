@@ -5,7 +5,23 @@ use laravel::time::Timestamp;
 
 use crate::http::handlers::admin::{audit_logs, trashed_pages};
 use crate::models::Page;
-use crate::support::{backups, content_cache, heartbeat, sites};
+use crate::support::{backups, content_cache, heartbeat, sites, updates};
+
+/// Asks for the newest CMS release; Admin → System shows the answer (src/support/updates.rs).
+#[command("cms:check-updates")]
+pub async fn check_updates(console: &mut Console) -> laravel::Result<()> {
+    let status = updates::check().await?;
+    match (&status.error, &status.latest) {
+        (Some(error), _) => console.error(error),
+        (None, Some(latest)) if status.available => console.info(format!(
+            "Crustalis {} is out; this site runs {}. Bring it in with `npm run cms:update`.",
+            latest.version, status.current
+        )),
+        _ => console.info(format!("Crustalis {} is the newest release.", status.current)),
+    }
+
+    Ok(())
+}
 
 /// Daily housekeeping: purge pages trashed over 30 days ago (on every site) and audit entries past
 /// retention. Modules schedule their own pruning at the same time (`SCHEDULE_PRUNE`).

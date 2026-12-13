@@ -55,13 +55,13 @@ const items = computed<NavigationMenuItem[][]>(() => {
         ...entry(t('Roles'), 'i-lucide-shield', '/admin/roles', can.value.manageRoles),
         ...modules.main,
         ...group(t('Settings'), 'i-lucide-settings', [
-            ...link(t('Settings'), '/admin/settings', can.value.manageSettings),
+            ...link(t('General'), '/admin/settings', can.value.manageSettings),
             ...link(t('Content model'), '/admin/content-model', can.value.manageContentModel),
             ...link(t('Email delivery'), '/admin/settings/email', can.value.manageMailDelivery),
             ...(modules.under.get('settings') ?? []),
         ]),
         ...group(t('System'), 'i-lucide-server', [
-            ...link(t('System'), '/admin/system', can.value.manageSystem),
+            ...link(t('Status'), '/admin/system', can.value.manageSystem),
             ...link(t('Modules'), '/admin/modules', can.value.manageSystem),
             ...link(t('Sites'), '/admin/sites', can.value.manageSites),
             ...link(t('Audit log'), '/admin/audit', can.value.viewAudit),

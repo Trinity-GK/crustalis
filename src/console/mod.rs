@@ -20,6 +20,7 @@ fn schedule(schedule: &mut Schedule, config: &Config) {
         ("backup:run", &times.backup),
         ("queue:flush --hours=720", &times.queue_flush),
         ("pages:publish-scheduled", &times.publish),
+        ("cms:check-updates", &times.update_check),
     ];
     let heartbeat = config
         .section::<HeartbeatConfig>()

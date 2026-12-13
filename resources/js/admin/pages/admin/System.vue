@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageMeta from '@/admin/components/PageMeta.vue';
-import type { BackupFile, FailedJob, ModuleCheck } from '@/shared/types';
+import UpdateNotice from '@/admin/components/UpdateNotice.vue';
+import type { BackupFile, FailedJob, ModuleCheck, UpdateStatus } from '@/shared/types';
 import type { OffsiteStatus } from '@/shared/generated/OffsiteStatus';
 import { router } from '@inertiajs/vue3';
 import { route } from '@/shared/routes';
@@ -16,6 +17,7 @@ defineProps<{
     // Null unless BACKUP_OFFSITE_DISK is set.
     offsite: { disk: string; encrypted: boolean; last: OffsiteStatus | null } | null;
     version: string;
+    update: UpdateStatus;
     // Configuration problems installed modules report (`Module::checks`), also logged at startup.
     checks: ModuleCheck[];
 }>();
@@ -63,9 +65,7 @@ function backupNow(): void {
 
 <template>
     <PageMeta :title="t('System')" />
-    <p class="mb-4 text-sm text-muted">
-        {{ t('Version :version. See CHANGELOG.md before upgrading.', { version }) }}
-    </p>
+    <UpdateNotice :status="update" class="mb-6" />
     <UCard v-if="checks.length" class="mb-6">
         <template #header>
             <p class="font-medium text-highlighted">{{ t('Module checks') }}</p>

@@ -2,7 +2,8 @@
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { computed } from 'vue';
 import ModuleCards from '@/admin/components/ModuleCards.vue';
-import type { Approval, AuditEntry } from '@/shared/types';
+import UpdateNotice from '@/admin/components/UpdateNotice.vue';
+import type { Approval, AuditEntry, UpdateStatus } from '@/shared/types';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
 import { usePage } from '@inertiajs/vue3';
 import LocalTime from '@/shared/components/LocalTime.vue';
@@ -15,6 +16,8 @@ const props = defineProps<{
     approvals: Approval[];
     /** Data for the cards installed modules add, by module name. */
     cards: Record<string, unknown>;
+    /** A newer CMS release, for staff who manage the system; null otherwise. */
+    update: UpdateStatus | null;
 }>();
 
 const { t, locale } = useI18n();
@@ -51,6 +54,7 @@ const tiles = computed(() => [
 
 <template>
     <PageMeta :title="t('Overview')" />
+    <UpdateNotice v-if="update" :status="update" short class="mb-4" />
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <UCard
             v-for="tile in tiles"

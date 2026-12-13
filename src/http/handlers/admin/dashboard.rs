@@ -33,6 +33,11 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
 
     let links = activity_links(&activity, &user).await?;
     let can_approve = user.can_do(Permission::PagesPublish).await?;
+    // Only those who look after the installation hear about releases; nobody else can act on one.
+    let update = match user.can_do_everywhere(Permission::SystemManage).await? {
+        true => Some(crate::support::updates::status().await?).filter(|status| status.available),
+        false => None,
+    };
     let viewer: User = (*user).clone();
 
     // Counts and the approval queue update while the overview is open (see `ContentChanged`).
@@ -42,6 +47,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
             stats => inertia::lazy(stats).live(inertia::on(&ContentChanged {})?),
             activity,
             "activityLinks" => links,
+            update,
             approvals => inertia::lazy(async move || match can_approve {
                 true => approvals().await,
                 false => Ok(Vec::new()),

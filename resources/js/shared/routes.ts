@@ -90,6 +90,7 @@ export const routes = {
     'admin.trashed_pages.index': { methods: ['GET'], uri: '/admin/pages/trash' },
     'admin.trashed_pages.update': { methods: ['PUT'], uri: '/admin/pages/trash/{page}' },
     'admin.two_factor_resets.destroy': { methods: ['DELETE'], uri: '/admin/users/{user}/two-factor' },
+    'admin.update_checks.store': { methods: ['POST'], uri: '/admin/system/update-checks' },
     'admin.user_site_roles.update': { methods: ['PUT'], uri: '/admin/users/{user}/site-roles' },
     'admin.users.create': { methods: ['GET'], uri: '/admin/users/create' },
     'admin.users.destroy': { methods: ['DELETE'], uri: '/admin/users/{user}' },
