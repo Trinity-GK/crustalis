@@ -39,5 +39,6 @@
     "Staff confirm": "スタッフ確認",
     "Open": "受付中",
     "Remove :name?": ":name を削除しますか？",
-    "Its bookings are removed too, without emails. To stop new bookings and keep these, switch it off instead. This can’t be undone.": "このサービスの予約もメールなしで削除されます。既存の予約を残して新しい予約だけを止めるには、受付をオフにしてください。この操作は元に戻せません。"
+    "Its bookings are removed too, without emails. To stop new bookings and keep these, switch it off instead. This can’t be undone.": "このサービスの予約もメールなしで削除されます。既存の予約を残して新しい予約だけを止めるには、受付をオフにしてください。この操作は元に戻せません。",
+    "Mobile number for a reminder by text": "SMSリマインダー用の携帯電話番号"
 }

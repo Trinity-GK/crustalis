@@ -67,6 +67,7 @@ pub async fn demo() -> laravel::Result<()> {
             user_id: None,
             locale: "en",
             notes: "",
+            phone: None,
             created_by: Some(admin.id),
         };
         let _ = slots::take(&consultation, at.timestamp(), booker, true).await?;

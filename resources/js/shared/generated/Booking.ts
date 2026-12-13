@@ -4,4 +4,8 @@ export type Booking = { id: number, site_id: number, service_id: number, starts_
 /**
  * `confirmed`, `pending` or `cancelled`.
  */
-status: string, notes: string, reminded_at: string | null, created_by: number | null, created_at: string, updated_at: string, };
+status: string, notes: string, 
+/**
+ * For a reminder by text, when the site sends texts.
+ */
+phone: string | null, reminded_at: string | null, created_by: number | null, created_at: string, updated_at: string, };

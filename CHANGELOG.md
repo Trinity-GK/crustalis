@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- New `sms` module ([Text messages](docs/features/sms.md)): staff check their phone number with a texted code and choose notices by text, a new **Text message** channel (`Channel::Sms`) that's off until chosen. Texts go through the framework's sender (Telnyx or the log), Twilio or Vonage (`SMS_PROVIDER`), within a monthly limit per site; past it they're held back and admins get one notice. Admin → Text messages shows the month's texts to staff with the new **See the site’s text messages** permission (`sms.manage`).
+- Kernel: `support::texts` sends a text through whichever module can (`texts::send`, `texts::available`, `texts::normalize`), so modules text without depending on `sms`.
+- Bookings: an optional mobile number on the booking form while texts can be sent, and the reminder the day before goes by text too.
 - New `bookings` module ([Bookings](docs/features/bookings.md)): services people book in free slots of their opening hours, shown in the visitor's time zone, with an email and calendar file for each booking, a link to move or cancel it, and a reminder the day before. Under Admin → Bookings, staff with the new **Manage bookings** permission (`bookings.manage`) see the week, book by hand, confirm bookings for services that ask for it, and follow them all in a private calendar feed. Two people can't take the same time.
 - Pages: opening hours give a day's times as moments (`Hours::periods`), for modules that work out times from them.
 

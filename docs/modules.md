@@ -84,6 +84,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`routes`](modules/routes.md) | Addresses: languages in addresses (/en/, /jp/), the rules for slugs made from titles, and tidying mistyped addresses. | [Addresses](features/addresses.md) |
 | [`search`](modules/search.md) | Site search at /search (the magnifier in the header) over live pages and posts, in the visitor's language. | [Search](features/search.md) |
 | [`seo`](modules/seo.md) | What search engines read besides the pages: /sitemap.xml with every live page and its translations, /robots.txt, and structured data (JSON-LD) on the home page and live pages. | [Search engines](features/seo.md) |
+| [`sms`](modules/sms.md) | Text messages: an SMS channel for notices to staff with a checked phone number, Twilio and Vonage beside the framework's Telnyx, texts for other modules such as booking reminders, and a monthly limit per site. | [Text messages](features/sms.md) |
 | [`social_login`](modules/social_login.md) | Signing in and signing up with Google, GitHub or Microsoft, offered on the site's and the admin's login pages. | [Social sign-in](features/social-sign-in.md) |
 | [`web_app`](modules/web_app.md) | Makes the site an installable web app with an offline page. | [Installable web app](features/web-app.md) |
 | [`web_push`](modules/web_push.md) | Browser notifications: staff get their notices in the browser, and visitors can ask for new posts, all of them or by tag. | [Browser notifications](features/web-push.md) |

@@ -5,7 +5,8 @@ use laravel::console::{Console, command};
 use laravel::model::update;
 use laravel::time::ToSpan;
 
-use cms_kernel::support::sites;
+use cms_kernel::support::texts::{self, Text};
+use cms_kernel::support::{i18n, sites};
 
 use crate::mail::Kind;
 use crate::models::{Booking, CONFIRMED, Service};
@@ -34,6 +35,9 @@ pub async fn send_reminders(console: &mut Console) -> laravel::Result<()> {
                 .first()
                 .await?
             {
+                if let Some(phone) = booking.phone.clone() {
+                    text_reminder(&booking, &service, phone).await?;
+                }
                 send(booking, service, Kind::Reminder).await?;
                 sent += 1;
             }
@@ -44,5 +48,22 @@ pub async fn send_reminders(console: &mut Console) -> laravel::Result<()> {
     if sent > 0 {
         console.info(format!("Sent {sent} booking reminders."));
     }
+    Ok(())
+}
+
+/// The reminder by text, for a booking with a number: short, since texts are paid per part.
+async fn text_reminder(booking: &Booking, service: &Service, phone: String) -> laravel::Result<()> {
+    let local = booking.starts_at.to_zoned_datetime(service.zone());
+    let time = local.strftime("%H:%M").to_string();
+    let body = i18n::translate_with(
+        &booking.locale,
+        "Reminder: :service tomorrow at :time. To move or cancel: :url",
+        &[
+            ("service", &service.name),
+            ("time", &time),
+            ("url", &crate::site::manage_url(booking)),
+        ],
+    );
+    texts::send(Text::new(phone, body, "bookings.reminder")).await?;
     Ok(())
 }

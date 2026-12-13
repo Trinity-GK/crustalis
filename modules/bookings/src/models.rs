@@ -96,6 +96,9 @@ pub struct Booking {
     pub sequence: i64,
     #[default]
     pub notes: String,
+    /// For a reminder by text, when the site sends texts.
+    #[ts(type = "string | null")]
+    pub phone: Option<String>,
     #[ts(type = "string | null")]
     pub reminded_at: Option<Timestamp>,
     pub created_by: Option<u64>,

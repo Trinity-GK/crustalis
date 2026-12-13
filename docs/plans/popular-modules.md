@@ -381,6 +381,8 @@ The framework has [SMS](https://laravel.com/rust/docs/sms) with Telnyx and room 
 
 **Done when:** a booking reminder goes out by SMS through the fake sender in tests, and the monthly limit stops the next one with a notice to admins.
 
+**Done:** [Text messages](../features/sms.md). The helper is in the kernel (`support::texts`) with a module hook behind it, so `bookings` texts without depending on `sms`. Twilio and Vonage are called from the module with the HTTP client, since the framework's senders are a closed list. The limit counts per calendar month in UTC, and held texts are counted too, so the notice goes once. The number is checked with a six-digit code (15 minutes, five tries), and only its last three digits are kept with each text.
+
 ### 14. `accessibility`: a check of every page
 
 **Like:** `@nuxt/a11y` and axe-based checkers.

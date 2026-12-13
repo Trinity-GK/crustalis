@@ -2012,6 +2012,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-sms"
+version = "2.0.0-dev"
+dependencies = [
+ "cms-kernel",
+ "getrandom 0.4.4",
+ "hex",
+ "hmac 0.13.0",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-social_login"
 version = "2.0.0-dev"
 dependencies = [
@@ -2606,6 +2622,7 @@ dependencies = [
  "cms-module-routes",
  "cms-module-search",
  "cms-module-seo",
+ "cms-module-sms",
  "cms-module-social_login",
  "cms-module-web_app",
  "cms-module-web_push",

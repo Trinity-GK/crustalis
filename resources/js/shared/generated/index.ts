@@ -182,6 +182,7 @@ export type * from './SiteRoleChoice';
 export type * from './SiteSettings';
 export type * from './SiteSwitcher';
 export type * from './SlugSuggestion';
+export type * from './SmsMessage';
 export type * from './ThirdPartyScript';
 export type * from './TopCampaign';
 export type * from './TopCountry';

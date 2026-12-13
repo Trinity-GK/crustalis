@@ -12,7 +12,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use cms_kernel::models::User;
-use cms_kernel::support::{honeypot, i18n, seo};
+use cms_kernel::support::{honeypot, i18n, seo, texts};
 
 use crate::mail::{BookingEmail, Kind};
 use crate::models::{Booking, Service};
@@ -58,6 +58,7 @@ pub async fn show(Params(slug): Params<String>, Query(week): Query<Week>, auth: 
             "service" => described(&service),
             "week" => week_of(&service, week.from.as_deref(), None).await?,
             "honeypot" => honeypot::issue()?,
+            "texts" => texts::available(),
             "signedIn" => user.as_ref().map(|user| json!({ "name": user.name, "email": user.email })),
         },
     ))
@@ -75,6 +76,9 @@ pub struct BookingInput {
     email: String,
     #[validate(max_length(1000))]
     notes: Option<String>,
+    /// For a reminder by text; offered only when the site sends texts.
+    #[validate(max_length(30))]
+    phone: Option<String>,
     #[serde(default)]
     website: Option<String>,
     #[serde(default)]
@@ -96,6 +100,9 @@ pub async fn store(
         invalid!(starts => "Choose one of the free times.");
     };
     let user = auth.user().await?;
+    let Ok(phone) = phone_number(input.phone.as_deref()) else {
+        invalid!(phone => "Enter the number with its country code, such as +31 6 1234 5678.");
+    };
     let email = input.email.trim().to_lowercase();
     let locale = i18n::current();
     let booker = Booker {
@@ -104,6 +111,7 @@ pub async fn store(
         user_id: user.as_ref().map(|user| user.id),
         locale: &locale,
         notes: input.notes.as_deref().unwrap_or_default().trim(),
+        phone,
         created_by: None,
     };
     let Ok(booking) = slots::take(&service, starts, booker, false).await? else {
@@ -169,12 +177,11 @@ pub async fn week_of(service: &Service, from: Option<&str>, moving: Option<u64>)
 
 /// Emails the person who booked, with the calendar file and their link.
 pub async fn send(booking: Booking, service: Service, kind: Kind) -> laravel::Result<()> {
-    let base = seo::site_base().trim_end_matches('/').to_owned();
     let email = booking.email.clone();
     mail::to(email.as_str())
         .queue(BookingEmail {
             kind,
-            manage_url: format!("{base}/bookings/manage/{}", booking.token),
+            manage_url: manage_url(&booking),
             organizer: laravel::config().mail.from.email().to_owned(),
             host: host(),
             booking,
@@ -192,4 +199,27 @@ pub fn host() -> String {
         .rsplit_once(':')
         .map_or(authority, |(host, _)| host)
         .to_owned()
+}
+
+/// A typed phone number that isn't one.
+#[derive(Debug)]
+pub struct NotAPhone;
+
+/// A phone number as typed, in international form; nothing when left empty or when the site sends
+/// no texts.
+pub fn phone_number(typed: Option<&str>) -> Result<Option<String>, NotAPhone> {
+    match typed.map(str::trim).filter(|typed| !typed.is_empty()) {
+        Some(_) if !texts::available() => Ok(None),
+        Some(typed) => texts::normalize(typed).map(Some).ok_or(NotAPhone),
+        None => Ok(None),
+    }
+}
+
+/// The booking's own page, where its person moves or cancels it.
+pub fn manage_url(booking: &Booking) -> String {
+    format!(
+        "{}/bookings/manage/{}",
+        seo::site_base().trim_end_matches('/'),
+        booking.token
+    )
 }
