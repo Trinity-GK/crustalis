@@ -100,6 +100,8 @@
         "modules/events/resources/js/**/*.vue",
         "modules/maps/resources/js/**/*.ts",
         "modules/maps/resources/js/**/*.vue",
+        "modules/web_push/resources/js/**/*.ts",
+        "modules/web_push/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

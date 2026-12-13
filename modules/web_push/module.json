@@ -1,0 +1,31 @@
+{
+    "name": "web_push",
+    "description": "Browser notifications: staff get their notices in the browser, and visitors can ask for new posts, all of them or by tag.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "bundles": ["site", "admin"],
+    "requires": ["pages", "notifications"],
+    "env": {
+        "WEB_PUSH_ENABLED": {
+            "default": "true",
+            "description": "Offer browser notifications: staff notices, and new posts for visitors who ask."
+        },
+        "WEB_PUSH_PUBLIC_KEY": {
+            "default": "",
+            "description": "The VAPID public key that push services know this site by. Make a pair with `laravel web-push:keys`."
+        },
+        "WEB_PUSH_PRIVATE_KEY": {
+            "default": "",
+            "description": "The VAPID private key that signs each push. Keep it secret; changing it ends every subscription."
+        },
+        "WEB_PUSH_CONTACT": {
+            "default": "",
+            "description": "A mailto: or https: address push services can reach the site's owner at. Defaults to the site's address."
+        }
+    },
+    "tables": ["web_push_subscriptions", "web_push_announcements"],
+    "guide": {
+        "title": "Browser notifications",
+        "path": "features/web-push.md"
+    }
+}

@@ -923,3 +923,23 @@ async fn ex_17_a_module_offers_an_ai_tool(_app: Application) -> laravel::Result<
 
     Ok(())
 }
+
+#[cfg(module = "notifications")]
+#[laravel::test(app = examples_on)]
+async fn ex_19_a_module_sends_a_notice(app: Application) -> laravel::Result<()> {
+    use app::modules::notifications::models::Notification;
+
+    let staff = staff_with(&["admin.access"]).await?;
+
+    app.post("/admin/examples/notices")
+        .acting_as(&staff)
+        .await
+        .assert_redirect();
+
+    let mine = Notification::query().filter(Notification::user_id.eq(staff.id)).get().await?;
+    assert_eq!(mine.len(), 1);
+    assert_eq!(mine[0].kind, "examples.test");
+    assert!(mine[0].view("en").text.contains(&staff.name));
+
+    Ok(())
+}

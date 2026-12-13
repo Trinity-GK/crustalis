@@ -29,6 +29,15 @@ pub static MODULE: Examples = Examples;
 /// A module's own permission: sending to the public site, granted in Admin → Roles.
 pub const ANNOUNCE: Permission = Permission::Module("examples.announce");
 
+/// The notice the notices example sends to whoever presses its button.
+pub const TEST_NOTICE: &str = "examples.test";
+
+const NOTICES: &[cms_kernel::notices::Kind] =
+    &[
+        cms_kernel::notices::Kind::new(TEST_NOTICE, "Test notices I send from the examples")
+            .defaults(&[cms_kernel::notices::Channel::InApp]),
+    ];
+
 /// A module's own content type: recipes, at `/recipes` on the site and Admin → Recipes, stored and
 /// edited like pages. Its five permissions are the module's own, granted in Admin → Roles.
 pub const RECIPE: ContentType = ContentType::new(
@@ -167,6 +176,10 @@ impl Module for Examples {
         channel.presence("examples.chat", lobby);
     }
 
+    fn notices(&self) -> &'static [cms_kernel::notices::Kind] {
+        NOTICES
+    }
+
     fn permissions(&self) -> &'static [(Permission, &'static str)] {
         &[
             (ANNOUNCE, "Send example announcements to the public site"),
@@ -276,6 +289,9 @@ fn admin_routes(route: &mut Router) {
             route
                 .post("/chat", admin::chat::store)
                 .middleware(Throttle::per_minute(30).bucket("example-chat"));
+            route
+                .post("/notices", admin::notices::store)
+                .middleware(Throttle::per_minute(10).bucket("example-notices"));
             route.get("/{example}", admin::show);
         });
 }

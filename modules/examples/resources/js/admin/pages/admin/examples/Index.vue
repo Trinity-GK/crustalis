@@ -1,11 +1,24 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { route } from '@/shared/routes';
 
 // One working demo per feature (EXAMPLES_ENABLED). Each page lists the files it's made of.
 const siteUrl = useSiteUrl();
+
+// modules/examples/src/admin/notices.rs: a notice to yourself, delivered as your choices on
+// Admin → Notifications say.
+const sending = ref(false);
+
+function sendNotice(): void {
+    router.post(
+        route('examples.admin.notices.store'),
+        {},
+        { preserveScroll: true, onStart: () => (sending.value = true), onFinish: () => (sending.value = false) },
+    );
+}
 
 const examples = [
     {
@@ -82,6 +95,17 @@ const examples = [
                 <p class="text-sm text-muted">{{ example.description }}</p>
             </UCard>
         </Link>
+        <UCard class="h-full">
+            <div class="mb-2 flex items-center gap-2 font-medium">
+                <UIcon name="i-lucide-bell" class="size-5 text-primary" />
+                Notices
+            </div>
+            <p class="text-sm text-muted">
+                A module declares a kind of notice and sends it with notices::send; each reader gets it in the bell, by
+                email, in chat or in their browser, as they chose.
+            </p>
+            <UButton class="mt-3" size="sm" label="Send me a test notice" :loading="sending" @click="sendNotice" />
+        </UCard>
         <a :href="siteUrl('/examples')" target="_blank" class="block">
             <UCard class="h-full transition hover:ring-primary">
                 <div class="mb-2 flex items-center gap-2 font-medium">

@@ -67,7 +67,7 @@ Status in the table:
 | 43 | Settings | `spatie/laravel-settings` 1.3M | ✅ |
 | 44 | Multi-tenancy | `stancl/tenancy` 1.3M | ✅ multi-site |
 | 45 | Impersonation | `lab404/laravel-impersonate` 1.3M | ✅ |
-| 46 | Web push | `laravel-notification-channels/webpush` 1.1M, `laravel-notification-channels/fcm` 725k | 🆕 [web_push](#8-web_push-browser-notifications) |
+| 46 | Web push | `laravel-notification-channels/webpush` 1.1M, `laravel-notification-channels/fcm` 725k | ✅ [web_push](../features/web-push.md) |
 | 47 | Webhooks | `spatie/laravel-webhook-client` 1.1M, `spatie/laravel-webhook-server` 822k | ✅ outgoing. 📋 incoming, in [API writes](api-writes.md) |
 | 48 | Metrics export | `spatie/laravel-prometheus` 265k | ✅ [insights](../features/insights.md) |
 | 49 | Accessibility checks | `@nuxt/a11y` 197k | 🆕 [accessibility](#14-accessibility-a-check-of-every-page) |
@@ -269,6 +269,8 @@ These are new field kinds in the pages module, added through `page_fields`, not 
 **Done when:** each field type round-trips through a revision, a translation and the API, and "open now" is right across midnight and on an exception date.
 
 ### 8. `web_push`: browser notifications
+
+**Done:** [Browser notifications](../features/web-push.md). The module serves its own small service worker on `/web-push/` rather than using the web_app module's, so it needs only `pages` and `notifications` and works in the admin, which has no web app. It uses `web-push-native` (pure Rust) instead of the `web-push` crate, which needs OpenSSL, and sends through the framework's HTTP client. The Browser column follows the bell until someone chooses otherwise. A post's push is in the site's main language, and there's no list of subscribers in the admin yet.
 
 **Like:** the Web Push and FCM notification channels.
 

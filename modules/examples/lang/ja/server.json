@@ -36,6 +36,9 @@
         "Ingredients": "材料",
         "Amount": "分量",
         "Ingredient": "材料名",
-        "Can be left out": "なくても可"
+        "Can be left out": "なくても可",
+        "Test notices I send from the examples": "サンプルから自分に送るテスト通知",
+        "A test notice for :name, from the examples": "サンプルから:nameさんへのテスト通知",
+        "Test notice sent.": "テスト通知を送信しました。"
     }
 }

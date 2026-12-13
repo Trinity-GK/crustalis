@@ -1,0 +1,14 @@
+{
+    "New posts in your browser": "新しい投稿をブラウザで受け取る",
+    "Notifications are on": "通知はオンです",
+    "Get a notification when a post goes live, even with the site closed. You can stop any time.": "投稿が公開されたときに、サイトを閉じていても通知を受け取れます。いつでも停止できます。",
+    "Which posts": "受け取る投稿",
+    "Every new post": "すべての新しい投稿",
+    "Only posts with these tags": "これらのタグの投稿のみ",
+    "Your browser said no. You can allow notifications for this site in its settings.": "ブラウザで通知が拒否されました。ブラウザの設定でこのサイトの通知を許可できます。",
+    "This browser can’t get notifications from this site.": "このブラウザではこのサイトからの通知を受け取れません。",
+    "Turn off": "オフにする",
+    "Not now": "今はしない",
+    "Save": "保存",
+    "Turn on": "オンにする"
+}
