@@ -43,6 +43,7 @@
         "web_push",
         "pdf",
         "qr_codes",
-        "bookings"
+        "bookings",
+        "sms"
     ]
 }

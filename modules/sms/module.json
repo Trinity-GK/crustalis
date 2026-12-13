@@ -1,0 +1,26 @@
+{
+    "name": "sms",
+    "description": "Text messages: an SMS channel for notices to staff with a checked phone number, Twilio and Vonage beside the framework's Telnyx, texts for other modules such as booking reminders, and a monthly limit per site.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "bundles": ["admin"],
+    "env": {
+        "SMS_ENABLED": {
+            "default": "true",
+            "description": "Send text messages and serve Admin → Text messages."
+        },
+        "SMS_PROVIDER": {
+            "default": "laravel",
+            "description": "Who carries texts: laravel (the framework's SMS_SENDER: telnyx, or log), twilio or vonage. SMS_FROM is the number they come from."
+        },
+        "TWILIO_ACCOUNT_SID": { "default": "", "description": "With SMS_PROVIDER=twilio: the account SID." },
+        "TWILIO_AUTH_TOKEN": { "default": "", "description": "With SMS_PROVIDER=twilio: the auth token." },
+        "VONAGE_API_KEY": { "default": "", "description": "With SMS_PROVIDER=vonage: the API key." },
+        "VONAGE_API_SECRET": { "default": "", "description": "With SMS_PROVIDER=vonage: the API secret." }
+    },
+    "tables": ["sms_phones", "sms_messages"],
+    "guide": {
+        "title": "Text messages",
+        "path": "features/sms.md"
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "messages": {
+        "Sms": "SMS",
+        "Texts a month": "月あたりの SMS 数",
+        "Each text costs money, so the site stops sending at this many a calendar month (UTC) and tells its admins. 0 sends none.": "SMS は 1 件ごとに費用がかかるため、暦月（UTC）にこの件数に達すると送信を止め、管理者に知らせます。0 にすると送信しません。",
+        "Text messages stopped at the monthly limit": "SMS が月の上限で停止しました",
+        "Text messages have stopped: this month’s limit of :limit is used up.": "SMS を停止しました: 今月の上限 :limit 件に達しました。",
+        "See the site’s text messages": "サイトの SMS を表示",
+        "Enter the number with its country code, such as +31 6 1234 5678.": "+81 90 1234 5678 のように、国番号から入力してください。",
+        "Texts can’t be sent at the moment. Try again later.": "現在 SMS を送信できません。しばらくしてからもう一度お試しください。",
+        "Code sent.": "コードを送信しました。",
+        "Phone number removed.": "電話番号を削除しました。",
+        "Add your number first.": "先に電話番号を追加してください。",
+        "This code has run out. Save your number again for a new one.": "このコードは期限切れです。新しいコードを受け取るには、番号をもう一度保存してください。",
+        "That isn’t the code we sent.": "送信したコードと一致しません。",
+        "Phone number checked.": "電話番号を確認しました。"
+    }
+}

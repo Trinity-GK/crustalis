@@ -9,6 +9,10 @@ export type NotificationKindChoice = { key: string, label: string, in_app: boole
  */
 push: boolean, 
 /**
+ * By text message, offered once the sms module has checked their number.
+ */
+sms: boolean, 
+/**
  * Channels that can't be switched off (security notices email always).
  */
 required: Array<string>, 

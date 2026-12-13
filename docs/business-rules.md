@@ -587,6 +587,18 @@ These come from the `bookings` module ([guide](features/bookings.md)); without i
 - **BOOK-7** A service needs times, a time zone from the list and an address of its own; removing one removes its bookings (test `bookings_6`).
 - **BOOK-8** Bookings made with an account or its email address are in its data export and deleted with it (test `bookings_7`).
 
+## Text messages
+
+These come from the `sms` module ([guide](features/sms.md)); without it, `texts::send` answers `Unavailable`, nothing is texted and bookings asks for no number.
+
+- **SMS-1** A booking with a mobile number gets its reminder by text as well, with the time in the service's zone and the link to move or cancel; a number on the booking form must have its country code (test `sms_1`).
+- **SMS-2** A site sends at most its monthly limit of texts, counted per calendar month in UTC; later texts are held back, and admins who manage settings get one notice the first time (test `sms_2`).
+- **SMS-3** A staff member's number counts once they type the code texted to it, within 15 minutes and five tries; only a hash of the code is kept (test `sms_3`).
+- **SMS-4** Notices go by text only for kinds the person ticked under Text message, to a checked number (test `sms_3`).
+- **SMS-5** Twilio and Vonage get the text with the site's keys, and a refusal is an error so the queue tries again (test `sms_4`).
+- **SMS-6** A person's number is in their data export and deleted with their account; their texts stay counted without them (test `sms_5`).
+- **SMS-7** With `SMS_ENABLED=false` nothing is texted and Admin → Text messages is a `404` (test `sms_6`).
+
 ## Addresses
 
 These come from the `routes` module ([Addresses](features/addresses.md)); without it (or with `ROUTES_ENABLED=false`) the default language has no prefix, other languages use their code, slugs follow the built-in rules (PAGE-20) and mistyped addresses are a `404`.

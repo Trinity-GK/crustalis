@@ -23,6 +23,10 @@ const page = usePage();
 // The web_push module adds a Browser column once its keys are set; each browser is switched on
 // from the top bar. Without the column nothing is sent for it, so it keeps following the bell.
 const browser = computed(() => page.props.modules.web_push !== undefined);
+// The sms module adds a Text message column once the reader's number is checked
+// (Admin → Notifications → Phone number).
+const sms = computed(() => page.props.modules.sms as { enabled?: boolean; phone?: string | null } | undefined);
+const texts = computed(() => Boolean(sms.value?.enabled && sms.value?.phone));
 
 const form = useForm({
     choices: Object.fromEntries(
@@ -33,6 +37,7 @@ const form = useForm({
                 mail: choice.mail,
                 chat: choice.chat,
                 ...(browser.value ? { push: choice.push } : {}),
+                ...(texts.value ? { sms: choice.sms } : {}),
             },
         ]),
     ),
@@ -143,6 +148,7 @@ function open(notification: NotificationView): void {
                             <th class="px-1 pb-2 font-normal">{{ t('Email') }}</th>
                             <th v-if="hook" class="px-1 pb-2 font-normal">{{ t('Chat') }}</th>
                             <th v-if="browser" class="px-1 pb-2 font-normal">{{ t('Browser') }}</th>
+                            <th v-if="texts" class="px-1 pb-2 font-normal">{{ t('Text message') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -178,6 +184,13 @@ function open(notification: NotificationView): void {
                                     class="inline-flex"
                                 />
                             </td>
+                            <td v-if="texts" class="py-2 text-center">
+                                <UCheckbox
+                                    v-model="form.choices[choice.key].sms"
+                                    :aria-label="`${t(choice.label)}: ${t('Text message')}`"
+                                    class="inline-flex"
+                                />
+                            </td>
                         </tr>
                     </tbody>
                 </table>
@@ -188,6 +201,11 @@ function open(notification: NotificationView): void {
                 />
                 <p class="text-xs text-muted">
                     {{ t('Security notices about your account are always emailed, straight away.') }}
+                </p>
+                <p v-if="sms?.enabled && !texts" class="text-xs text-muted">
+                    <ULink to="/admin/sms/phone" class="underline">{{
+                        t('Add your phone number to get notices by text message too.')
+                    }}</ULink>
                 </p>
                 <UButton type="submit" :label="t('Save')" :loading="form.processing" />
             </form>

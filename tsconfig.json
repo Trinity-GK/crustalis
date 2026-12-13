@@ -108,6 +108,8 @@
         "modules/qr_codes/resources/js/**/*.vue",
         "modules/bookings/resources/js/**/*.ts",
         "modules/bookings/resources/js/**/*.vue",
+        "modules/sms/resources/js/**/*.ts",
+        "modules/sms/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

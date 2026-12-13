@@ -22,6 +22,8 @@ const props = defineProps<{
     };
     week: { from: string; previous: string | null; next: string | null; slots: string[] };
     honeypot: Honeypot;
+    /** Whether the site sends texts, so a reminder by text can be offered. */
+    texts: boolean;
     signedIn: { name: string; email: string } | null;
 }>();
 
@@ -32,6 +34,7 @@ const form = useForm({
     name: props.signedIn?.name ?? '',
     email: props.signedIn?.email ?? '',
     notes: '',
+    phone: '',
     website: '',
     form_token: props.honeypot.token,
 });
@@ -83,6 +86,19 @@ function book(): void {
                         :aria-invalid="Boolean(form.errors.email)"
                     />
                     <InputError :message="form.errors.email" />
+                </div>
+                <div v-if="texts" class="grid gap-2">
+                    <Label for="booking-phone">{{ t('Mobile number for a reminder by text (optional)') }}</Label>
+                    <Input
+                        id="booking-phone"
+                        v-model="form.phone"
+                        type="tel"
+                        autocomplete="tel"
+                        maxlength="30"
+                        placeholder="+31 6 1234 5678"
+                        :aria-invalid="Boolean(form.errors.phone)"
+                    />
+                    <InputError :message="form.errors.phone" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="booking-notes">{{ t('Anything we should know? (optional)') }}</Label>

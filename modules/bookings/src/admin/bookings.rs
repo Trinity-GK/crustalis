@@ -78,6 +78,7 @@ pub async fn index(Query(week): Query<Week>) -> laravel::Result<Page> {
                     "name": booking.name,
                     "email": booking.email,
                     "notes": booking.notes,
+                    "phone": booking.phone,
                     "status": booking.status,
                 })
             })
@@ -110,6 +111,7 @@ pub async fn index(Query(week): Query<Week>) -> laravel::Result<Page> {
             "pending" => json!({ "count": waiting.len(), "first": first_waiting }),
             "services" => choices,
             "feed" => crate::feed::url(),
+            "texts" => cms_kernel::support::texts::available(),
         },
     ))
 }
@@ -130,6 +132,8 @@ pub struct ByHand {
     email: String,
     #[validate(max_length(1000))]
     notes: Option<String>,
+    #[validate(max_length(30))]
+    phone: Option<String>,
     #[serde(default)]
     send_email: bool,
 }
@@ -143,6 +147,9 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
     let Ok(starts) = DateTime::from_parts(date, time).to_zoned_datetime(service.zone()) else {
         invalid!(time => "Enter a date and a time.");
     };
+    let Ok(phone) = crate::site::phone_number(input.phone.as_deref()) else {
+        invalid!(phone => "Enter the number with its country code, such as +31 6 1234 5678.");
+    };
     let email = input.email.trim().to_lowercase();
     let locale = i18n::locales().content_default();
     let booker = Booker {
@@ -151,6 +158,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid
         user_id: None,
         locale: &locale,
         notes: input.notes.as_deref().unwrap_or_default().trim(),
+        phone,
         created_by: Some(user.id),
     };
     let Ok(booking) = slots::take(&service, starts.timestamp(), booker, true).await? else {

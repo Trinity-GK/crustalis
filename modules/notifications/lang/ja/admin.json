@@ -15,5 +15,7 @@
     "Webhook address": "Webhook のアドレス",
     "Replace": "置き換える",
     "Add": "追加",
-    "Browser": "ブラウザ"
+    "Browser": "ブラウザ",
+    "Text message": "SMS",
+    "Add your phone number to get notices by text message too.": "電話番号を登録すると、お知らせをSMSでも受け取れます。"
 }

@@ -243,7 +243,7 @@ Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we d
 10. PDFs: done, [PDF](features/pdf.md) (receipts and tickets from other modules to follow)
 11. QR codes: done, [QR codes](features/qr-codes.md)
 12. bookings: done, [Bookings](features/bookings.md) (payment and two-way calendar sync to follow)
-13. SMS
+13. SMS: done, [Text messages](features/sms.md)
 14. an accessibility check
 15. polls and feedback
 16. co-editing, which starts as a design note

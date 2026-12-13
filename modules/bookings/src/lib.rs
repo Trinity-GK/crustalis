@@ -130,6 +130,7 @@ impl Module for Bookings {
                         "email": booking.email,
                         "status": booking.status,
                         "notes": booking.notes,
+                        "phone": booking.phone,
                         "created_at": booking.created_at.to_string(),
                     }))
                     .collect::<Vec<_>>()

@@ -15,6 +15,7 @@ type Entry = {
     name: string;
     email: string;
     notes: string;
+    phone: string | null;
     status: 'confirmed' | 'pending' | 'cancelled';
 };
 const props = defineProps<{
@@ -26,6 +27,7 @@ const props = defineProps<{
     pending: { count: number; first: string | null };
     services: { value: number; label: string }[];
     feed: string | null;
+    texts: boolean;
 }>();
 
 const { t, locale } = useI18n();
@@ -55,6 +57,7 @@ const form = useForm({
     name: '',
     email: '',
     notes: '',
+    phone: '',
     send_email: true,
 });
 
@@ -161,6 +164,21 @@ async function copyFeed(): Promise<void> {
         <UFormField :label="t('Email')" name="email" required :error="form.errors.email">
             <UInput v-model="form.email" type="email" class="w-full" maxlength="255" />
         </UFormField>
+        <UFormField
+            v-if="texts"
+            :label="t('Mobile number for a reminder by text')"
+            name="phone"
+            class="sm:col-span-2"
+            :error="form.errors.phone"
+        >
+            <UInput
+                v-model="form.phone"
+                type="tel"
+                class="w-full sm:w-72"
+                maxlength="30"
+                placeholder="+31 6 1234 5678"
+            />
+        </UFormField>
         <UFormField :label="t('Notes')" name="notes" class="sm:col-span-2" :error="form.errors.notes">
             <UTextarea v-model="form.notes" class="w-full" :rows="2" maxlength="1000" />
         </UFormField>
@@ -198,6 +216,7 @@ async function copyFeed(): Promise<void> {
                         <span class="ms-2 font-medium">{{ booking.service }}</span>
                         <span class="ms-2">{{ booking.name }}</span>
                         <ULink :to="`mailto:${booking.email}`" class="ms-2 text-muted">{{ booking.email }}</ULink>
+                        <span v-if="booking.phone" class="ms-2 font-mono text-muted">{{ booking.phone }}</span>
                         <UBadge v-if="booking.status === 'pending'" color="warning" variant="subtle" class="ms-2">{{
                             t('To confirm')
                         }}</UBadge>

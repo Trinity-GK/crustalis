@@ -39,7 +39,7 @@ The emails (booked, requested, confirmed, moved, cancelled, reminder) are in the
 
 On the booking's page, the visitor sees it in their own time zone, can move it to another free time, or cancel it, until it starts. A cancelled booking frees its time at once.
 
-`bookings:send-reminders` runs every hour and emails each confirmed booking once, in the day before it starts. Moving a booking sends its reminder again for the new time.
+`bookings:send-reminders` runs every hour and emails each confirmed booking once, in the day before it starts. Moving a booking sends its reminder again for the new time. With the [sms](sms.md) module, the booking form (and the staff form) also asks for an optional mobile number, and a booking with one gets the reminder by text too.
 
 ## For staff
 

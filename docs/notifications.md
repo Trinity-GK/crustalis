@@ -11,6 +11,8 @@ delivers them:
   Discord, or any other address that takes JSON.
 - **In the browser**, with the `web_push` module, on each browser a staff member switches on from
   the top bar ([Browser notifications](features/web-push.md)).
+- **By text message**, with the `sms` module, to staff who checked their phone number
+  ([Text messages](features/sms.md)).
 
 Each person chooses, per kind of notice, whether they get it in the admin, by email, both or
 neither, at the bottom of Admin → Notifications. Security notices about someone's own account
@@ -46,6 +48,13 @@ ticks or clears its boxes, it follows **In the admin**: a browser switched on wi
 top bar shows what the bell does. Only the kinds ticked there are pushed, to every browser the
 person has switched on ([Browser notifications](features/web-push.md)). Code asks
 `notices::wants(user, kind, Channel::Push)`, which answers the same way.
+
+### Text message
+
+With the `sms` module, a person who checked their phone number gets a **Text message** column, with
+nothing ticked: each text costs money, so no kind is on until they choose it. The notice's text goes
+to their number, prefixed with the site's name, within the site's [monthly limit](features/sms.md#the-monthly-limit).
+Code asks `notices::wants(user, kind, Channel::Sms)`.
 
 Without the module (`NOTIFICATIONS_ENABLED=false`, or `npm run module:remove notifications`), notices
 are sent into the void: nothing breaks, nobody is told. Modules that email for themselves, such as

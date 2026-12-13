@@ -155,6 +155,8 @@ pub struct Booker<'a> {
     pub user_id: Option<u64>,
     pub locale: &'a str,
     pub notes: &'a str,
+    /// In international form, for a reminder by text.
+    pub phone: Option<String>,
     pub created_by: Option<u64>,
 }
 
@@ -191,6 +193,7 @@ pub async fn take(
             token: Booking::new_token(),
             sequence: 0i64,
             notes: booker.notes,
+            phone: booker.phone.clone(),
             created_by: booker.created_by,
         })
         .await

@@ -35,6 +35,8 @@
         "Service removed.": "サービスを削除しました。",
         "Booking made.": "予約しました。",
         "Booking confirmed.": "予約を確定しました。",
-        "Booking cancelled.": "予約をキャンセルしました。"
+        "Booking cancelled.": "予約をキャンセルしました。",
+        "Enter the number with its country code, such as +31 6 1234 5678.": "+81 90 1234 5678 のように、国番号から入力してください。",
+        "Reminder: :service tomorrow at :time. To move or cancel: :url": "リマインダー: 明日 :time から :service のご予約があります。変更・キャンセル: :url"
     }
 }

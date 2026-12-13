@@ -32,6 +32,7 @@ pub mod settings;
 pub mod showcase;
 pub mod sites;
 pub mod template_mail;
+pub mod texts;
 pub mod turnstile;
 pub mod two_factor;
 pub mod ui_kit;

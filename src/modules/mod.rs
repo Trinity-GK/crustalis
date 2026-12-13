@@ -402,7 +402,21 @@ pub trait Module: Sync {
     fn send_template<'a>(&'a self, _mail: &'a crate::support::template_mail::TemplateMail) -> SendFuture<'a> {
         Box::pin(async { Ok(None) })
     }
+
+    /// Whether it sends text messages for other modules ([`crate::support::texts`]).
+    fn sends_texts(&self) -> bool {
+        false
+    }
+
+    /// Sends a text message, or says why it didn't; `None` leaves it to the next module.
+    fn send_text<'a>(&'a self, _text: &'a crate::support::texts::Text) -> TextFuture<'a> {
+        Box::pin(async { Ok(None) })
+    }
 }
+
+/// What [`Module::send_text`] returns.
+pub type TextFuture<'a> =
+    std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<crate::support::texts::Outcome>>> + Send + 'a>>;
 
 /// What [`Module::mail_templates`] returns.
 pub type TemplatesFuture<'a> =

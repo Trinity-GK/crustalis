@@ -81,6 +81,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Maps](maps.md) | Places on maps: a location field, map blocks and store locators, tiles without a key or self-hosted, and address search on the server |
 | [Events](events.md) | Events with repeats and time zones, a calendar, iCalendar feeds and sign-ups with a waiting list |
 | [PDF](pdf.md) | Printable pages as PDFs in the site's fonts, and documents from Typst templates staff can change |
+| [Text messages](sms.md) | Notices by text to staff with a checked number, booking reminders by text, Twilio and Vonage, and a monthly limit per site |
 | [Bookings](bookings.md) | Appointments in free slots of opening hours, with calendar files, moving and cancelling by link, reminders and a staff week view |
 | [QR codes](qr-codes.md) | Codes for print that follow a page when it moves, counted as their own campaign, and a QR block for any link |
 | [AI writing assistant](ai.md) | Search descriptions, headlines, summaries and plainer text in the page editor |

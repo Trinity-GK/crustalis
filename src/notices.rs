@@ -34,10 +34,19 @@ pub enum Channel {
     /// A notification from the reader's browser (the web_push module), on each browser they
     /// switched it on in. Off for every kind until they choose it.
     Push,
+    /// A text message to the reader's checked phone number (the sms module). Off for every kind
+    /// until they choose it, since each message costs money.
+    Sms,
 }
 
 impl Channel {
-    pub const ALL: [Channel; 4] = [Channel::InApp, Channel::Mail, Channel::Chat, Channel::Push];
+    pub const ALL: [Channel; 5] = [
+        Channel::InApp,
+        Channel::Mail,
+        Channel::Chat,
+        Channel::Push,
+        Channel::Sms,
+    ];
 
     pub fn key(self) -> &'static str {
         match self {
@@ -45,6 +54,7 @@ impl Channel {
             Channel::Mail => "mail",
             Channel::Chat => "chat",
             Channel::Push => "push",
+            Channel::Sms => "sms",
         }
     }
 

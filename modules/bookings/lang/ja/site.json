@@ -24,5 +24,6 @@
     "Earlier": "前へ",
     "Later": "次へ",
     "No free times this week.": "この週に空きはありません。",
-    "Times are in :zone.": "時刻は :zone の時間です。"
+    "Times are in :zone.": "時刻は :zone の時間です。",
+    "Mobile number for a reminder by text (optional)": "SMSでリマインダーを受け取る携帯電話番号（任意）"
 }
