@@ -54,7 +54,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`content_checks`](modules/content_checks.md) | The editor's built-in checks in the Checks panel: missing alt text, skipped headings, empty or vague links, search titles and descriptions that don't fit, walls of text, and a missing share image. | [Content checks](content.md#checks-before-publishing) |
 | [`csp_reports`](modules/csp_reports.md) | Content-Security-Policy violation reports: an endpoint browsers report to, and Admin → CSP reports. | [CSP reports](features/csp-reports.md) |
 | [`email`](modules/email.md) | Email templates written in MJML, with versions, a preview and the site's email style; the path every email is sent through, with the suppression list, bounce handling and the sending log. | [Email templates](features/email.md) |
-| [`events`](modules/events.md) | Events with dates, repeats and time zones: a list and calendar grid, iCalendar feeds, add-to-calendar links, sign-ups with a waiting list and reminders. |  |
+| [`events`](modules/events.md) | Events with dates, repeats and time zones: a list and calendar grid, iCalendar feeds, add-to-calendar links, sign-ups with a waiting list and reminders. | [Events](features/events.md) |
 | [`examples`](modules/examples.md) | One small, working demo per feature: the public /examples page and staff-only demos under Admin → Examples. | [Examples](features/examples.md) |
 | [`exports`](modules/exports.md) | Any admin list as a CSV or Excel download, following the list's own filters and permission. |  |
 | [`feature_flags`](modules/feature_flags.md) | Feature flags and A/B tests: switch features per role, share of visitors or site, and test versions of a block. |  |
@@ -66,6 +66,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`insights`](modules/insights.md) | How the site is running: slow requests and queries, the queue, scheduled tasks, errors and the log, plus Prometheus metrics. | [Insights](features/insights.md) |
 | [`link_checker`](modules/link_checker.md) | Finds broken links in published pages, daily or on demand, under Admin → Broken links. | [Broken links](features/link-checker.md) |
 | [`magic_links`](modules/magic_links.md) | Signing in with a one-time link by email, offered on the site's and the admin's login pages. | [Magic links](features/magic-links.md) |
+| [`maps`](modules/maps.md) | Places on a map: a location field picked on a map, map blocks and lists of places, with tiles that need no key or can be self-hosted, and address search from the server. | [Maps](features/maps.md) |
 | [`mcp`](modules/mcp.md) | Lets AI assistants (MCP clients) work with the CMS as you: an MCP server with OAuth sign-in and personal tokens. | [AI assistants (MCP)](features/mcp.md) |
 | [`menus`](modules/menus.md) | The site's main and footer menus, with a label per language and submenus, edited under Admin → Menus. | [Menus](features/menus.md) |
 | [`newsletter`](modules/newsletter.md) | A newsletter: double opt-in sign-up, tagged subscribers, and campaigns on email templates, sent to an audience in batches, now or later, with counts and optional tracking. | [Newsletter](features/newsletter.md) |
@@ -385,6 +386,10 @@ Migrations in `database/migrations/` run with the core's, in name order, once th
 - **Styles and icons.** Tailwind and `<Icon>` scan `modules/` like the core's folders.
 
 A module can add an item to the site's footer with `resources/js/site/FooterItem.vue` (no props; it reads what it needs from the shared props and decides itself whether to show). The consent module's **Privacy choices** link and banner are one.
+
+### Field inputs and views
+
+A module can give a content field kind its own input in the admin and its own view on the site with `resources/js/admin/fields/<kind>.vue` and `resources/js/site/fields/<kind>.vue`, such as `fields/location.vue`. The pages module uses it instead of its own for that kind, and falls back to its own when no installed module has one (the first module in install order wins). The input gets `field` (a `ContentField`) and `disabled`, and `v-model` for the value; the view gets `field` (a `ShownField`). The maps module's map picker and map are the example.
 
 A module can offer another way to sign in under the login form with `resources/js/site/LoginOption.vue` and `resources/js/admin/LoginOption.vue` (no props; each decides from the module's shared props whether to show). Each gets `on` (`login`, or `register` on the site's sign-up page) to decide where it belongs. The passkeys module's **Sign in with a passkey**, the magic_links module's **Email me a sign-in link instead** and the social_login module's **Continue with …** buttons are three. They show in install order.
 

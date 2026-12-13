@@ -470,7 +470,8 @@
         "Couldn't check for updates. Admin → System says why.": "アップデートを確認できませんでした。理由は 管理画面 → システム にあります。",
         "A newer release is out.": "新しいリリースが公開されています。",
         "This site runs the newest release.": "このサイトは最新のリリースです。",
-        "The :field must be a date and a time.": ":fieldは日付と時刻で入力してください。"
+        "The :field must be a date and a time.": ":fieldは日付と時刻で入力してください。",
+        "The :field must be a place with a latitude and a longitude.": ":fieldは緯度と経度のある場所で入力してください。"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

@@ -1,0 +1,6 @@
+{
+    "Map": "地図",
+    "Place": "場所",
+    "Show the map": "地図を表示",
+    "The map loads from :host, which may set cookies.": "地図は:hostから読み込まれ、Cookieが設定される場合があります。"
+}

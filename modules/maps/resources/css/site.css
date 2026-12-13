@@ -1,0 +1,58 @@
+/* MapLibre's own styles, for the maps the module draws (resources/js/map.ts), and the map block's
+   layout (src/blocks.rs). */
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+.maps-map {
+    display: grid;
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+
+@media (min-width: 768px) {
+    .maps-map:has(.maps-canvas) {
+        grid-template-columns: 2fr 1fr;
+    }
+}
+
+.maps-canvas {
+    min-height: 20rem;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.maps-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+}
+
+.maps-ask {
+    display: grid;
+    place-content: center;
+    gap: 0.5rem;
+    min-height: 20rem;
+    padding: 1rem;
+    border: 1px dashed currentColor;
+    border-radius: 0.5rem;
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+/* MapLibre's popups are white in both themes, so their text can't take the page's colour. */
+.maplibregl-popup-content {
+    color: #18181b;
+    font-size: 0.875rem;
+}
+
+.maplibregl-popup-content :is(a, strong) {
+    display: block;
+    color: inherit;
+    font-weight: 600;
+}
+
+.maplibregl-popup-content a {
+    text-decoration: underline;
+}

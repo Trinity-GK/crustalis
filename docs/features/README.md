@@ -78,6 +78,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [AI assistants (MCP)](mcp.md) | AI assistants (MCP clients) working as you |
 | [Feature flags and A/B tests](feature-flags.md) | Switch features per role or share of visitors, and test versions of a block |
 | [Exports](exports.md) | Download admin lists as Excel or CSV, with their filters, in the reader's language |
+| [Maps](maps.md) | Places on maps: a location field, map blocks and store locators, tiles without a key or self-hosted, and address search on the server |
 | [Events](events.md) | Events with repeats and time zones, a calendar, iCalendar feeds and sign-ups with a waiting list |
 | [AI writing assistant](ai.md) | Search descriptions, headlines, summaries and plainer text in the page editor |
 | [Newsletter](newsletter.md) | Double opt-in sign-up and campaigns |

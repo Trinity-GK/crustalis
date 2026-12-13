@@ -1551,6 +1551,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-maps"
+version = "2.0.0-dev"
+dependencies = [
+ "cms-kernel",
+ "cms-module-pages",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
 name = "cms-module-mcp"
 version = "2.0.0-dev"
 dependencies = [
@@ -2246,6 +2261,7 @@ dependencies = [
  "cms-module-insights",
  "cms-module-link_checker",
  "cms-module-magic_links",
+ "cms-module-maps",
  "cms-module-mcp",
  "cms-module-menus",
  "cms-module-newsletter",

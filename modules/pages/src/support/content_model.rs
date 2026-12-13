@@ -121,6 +121,7 @@ pub const RESERVED_PREFIXES: &[&str] = &[
     "events.ics",
     "events.json",
     "event-sign-ups",
+    "maps",
     "dashboard",
     "verify-email",
     "csp-reports",
@@ -159,6 +160,7 @@ pub enum KindDef {
     Reference { types: Vec<String>, many: bool },
     Link,
     Colour,
+    Location,
     Group { fields: Vec<FieldDef>, max: usize },
 }
 
@@ -310,6 +312,7 @@ fn leak_fields(fields: &[FieldDef]) -> &'static [Field] {
                 },
                 KindDef::Link => FieldKind::Link,
                 KindDef::Colour => FieldKind::Colour,
+                KindDef::Location => FieldKind::Location,
                 KindDef::Group { fields, max } => FieldKind::Group {
                     fields: leak_fields(fields),
                     max: *max,

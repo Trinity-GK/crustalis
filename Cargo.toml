@@ -46,6 +46,7 @@ default-members = [
     "modules/feature_flags",
     "modules/exports",
     "modules/events",
+    "modules/maps",
 ]
 
 [workspace.package]
@@ -176,6 +177,7 @@ cms-module-ai = { path = "modules/ai" }
 cms-module-feature_flags = { path = "modules/feature_flags" }
 cms-module-exports = { path = "modules/exports" }
 cms-module-events = { path = "modules/events" }
+cms-module-maps = { path = "modules/maps" }
 # modules-end
 
 [dev-dependencies]

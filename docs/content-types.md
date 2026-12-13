@@ -140,6 +140,7 @@ the site (`TypeFields.vue`); values are stored as typed JSON in `pages.fields`.
 | `Reference { types, many }` | id, or list of ids | items of this site of `types` (any when empty), not itself; up to 50 | search by title, reorderable | links to the items that are live |
 | `Link` | string | `https://`, `http://`, `mailto:` or a path on the site | text input | a link under the title |
 | `Colour` | `#rrggbb` | six hex digits, stored lowercase | colour picker | a swatch under the title |
+| `Location` | `{lat, lng, name?, address?}` | both coordinates in range (rounded to six decimals), a name up to 200 and an address up to 300 characters | name, address and coordinates; with the `maps` module, a map and address search | the name and address; with `maps`, a map beside them |
 | `Group { fields, max }` | list of objects | up to `max` entries, each checked against `fields` (any kind but another group) | a list of entries with add, remove and reorder | a section with one block per entry |
 
 An empty value isn't stored. A value saved before its field changed kind is kept but not shown.

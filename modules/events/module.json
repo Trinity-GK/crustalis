@@ -10,5 +10,9 @@
             "description": "Serve events: the event type, /events, its feeds and sign-ups."
         }
     },
-    "tables": ["event_signups"]
+    "tables": ["event_signups"],
+    "guide": {
+        "title": "Events",
+        "path": "features/events.md"
+    }
 }

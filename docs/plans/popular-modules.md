@@ -25,7 +25,7 @@ Status in the table:
 | 1 | AI in the app | `@ai-sdk/react` 58.6M, `laravel/ai` 4.4M, `openai-php/laravel` 1.2M, `prism-php/prism` 0.95M | ✅ [ai](../features/ai.md) (alt text, translations and a content check to follow) |
 | 2 | Email templates | `@react-email/components` 47.3M | ✅ email module |
 | 3 | Rich text editor | `@lexical/react` 36.2M | ✅ Markdown and the visual editor |
-| 4 | Maps | `@googlemaps/js-api-loader` 35.7M, `@nuxtjs/leaflet` 68k | 🆕 [maps](#6-maps-places-on-a-map) |
+| 4 | Maps | `@googlemaps/js-api-loader` 35.7M, `@nuxtjs/leaflet` 68k | ✅ [maps](../features/maps.md) |
 | 5 | Spreadsheets | `phpoffice/phpspreadsheet` 19.2M, `league/csv` 13.1M, `maatwebsite/excel` 8.2M | ✅ [exports](../features/exports.md) (pages, entries and large exports to follow); 🟡 import |
 | 6 | QR codes | `bacon/bacon-qr-code` 20.2M, `endroid/qr-code` 4.7M, `simplesoftwareio/simple-qrcode` 1.7M | 🆕 [qr_codes](#11-qr_codes-a-code-for-any-page) |
 | 7 | PDF | `dompdf/dompdf` 17.1M, `barryvdh/laravel-dompdf` 10M, `mpdf/mpdf` 4.6M, `spatie/browsershot` 3M, `spatie/laravel-pdf` 1.4M | 🆕 [pdf](#10-pdf-documents-from-templates) |
@@ -230,6 +230,8 @@ The calendar module plans publishing. This module is for events on the site.
 **Done when:** a weekly event with one cancelled date shows correctly in the grid and in Google Calendar through the feed, and a sign-up past capacity goes on the waiting list.
 
 ### 6. `maps`: places on a map
+
+**Done:** [Maps](../features/maps.md). The location field is a field kind of the pages module, and modules can now give a field kind its own input and view (`fields/<kind>.vue`). Any MapLibre style with a key stands in for Google Maps and Mapbox, whose own styles are still to do. Providers that set cookies wait behind a **Show the map** button rather than the consent banner. Events' place stays text for now.
 
 **Like:** the Google Maps loader, Leaflet and MapLibre.
 

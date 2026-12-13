@@ -1,9 +1,11 @@
 <script setup lang="ts">
-// One of a content type's own fields in the entry form, drawn by its kind (see ContentFields.vue).
-import { reactive, ref } from 'vue';
+// One of a content type's own fields in the entry form, drawn by its kind (see ContentFields.vue),
+// or by a module's `fields/<kind>.vue` when one has it, such as the maps module's place picker.
+import { defineAsyncComponent, reactive, ref } from 'vue';
+import { fields as moduleInputs } from 'virtual:cms-modules/admin';
 import MarkdownEditor from '@modules/pages/resources/js/admin/components/MarkdownEditor.vue';
 import MediaPicker from '@/admin/components/MediaPicker.vue';
-import type { FieldValue } from '@modules/pages/resources/js/admin/lib/content-fields';
+import type { FieldValue, Place } from '@modules/pages/resources/js/admin/lib/content-fields';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { ContentField, ContentFieldPreviews, ItemPreview, MediaItem, MediaPreview, PageHit } from '@/shared/types';
@@ -31,6 +33,17 @@ function text(): string {
 
 function choices(options: Array<[string, string]>): Array<{ value: string; label: string }> {
     return options.map(([option, label]) => ({ value: option, label: t(label) }));
+}
+
+const moduleInput = moduleInputs[props.field.kind] ? defineAsyncComponent(moduleInputs[props.field.kind]) : null;
+
+function place(): Place {
+    const current = value.value;
+    return current && typeof current === 'object' && !Array.isArray(current) ? (current as Place) : {};
+}
+
+function setPlace(change: Place): void {
+    set({ ...place(), ...change });
 }
 
 function setColour(event: Event): void {
@@ -96,8 +109,9 @@ function choose(hit: PageHit): void {
 </script>
 
 <template>
+    <component :is="moduleInput" v-if="moduleInput" v-model="value" :field :disabled />
     <UInput
-        v-if="field.kind === 'text'"
+        v-else-if="field.kind === 'text'"
         :model-value="text()"
         @update:model-value="(next: string) => set(next)"
         class="w-full"
@@ -169,6 +183,42 @@ function choose(hit: PageHit): void {
         class="w-full"
         :disabled
     />
+    <div v-else-if="field.kind === 'location'" class="grid gap-2 sm:grid-cols-2">
+        <UInput
+            :model-value="place().name ?? ''"
+            :placeholder="t('Name of the place')"
+            :aria-label="t('Name of the place')"
+            maxlength="200"
+            class="sm:col-span-2"
+            :disabled
+            @update:model-value="(next: string) => setPlace({ name: next })"
+        />
+        <UInput
+            :model-value="place().address ?? ''"
+            :placeholder="t('Address')"
+            :aria-label="t('Address')"
+            maxlength="300"
+            class="sm:col-span-2"
+            :disabled
+            @update:model-value="(next: string) => setPlace({ address: next })"
+        />
+        <UInput
+            :model-value="String(place().lat ?? '')"
+            :placeholder="t('Latitude')"
+            :aria-label="t('Latitude')"
+            inputmode="decimal"
+            :disabled
+            @update:model-value="(next: string) => setPlace({ lat: next })"
+        />
+        <UInput
+            :model-value="String(place().lng ?? '')"
+            :placeholder="t('Longitude')"
+            :aria-label="t('Longitude')"
+            inputmode="decimal"
+            :disabled
+            @update:model-value="(next: string) => setPlace({ lng: next })"
+        />
+    </div>
     <div v-else-if="field.kind === 'colour'" class="flex items-center gap-2">
         <input
             type="color"

@@ -4,7 +4,8 @@
 // items, groups) as sections after the body. A group's entries are drawn by this same component,
 // `nested`. Markdown arrives as HTML sanitized on the server.
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, defineAsyncComponent } from 'vue';
+import { fields as moduleViews } from 'virtual:cms-modules/site';
 import Image from '@/shared/components/Image.vue';
 import { formatDate, useI18n } from '@/shared/i18n';
 import type { PageCrumb, ShownField, ShownFile } from '@/shared/types';
@@ -14,7 +15,10 @@ const props = defineProps<{ fields: ShownField[]; place: 'header' | 'body'; nest
 
 const { t, locale } = useI18n();
 
-const LONG = ['long_text', 'markdown', 'media', 'reference', 'group'];
+const LONG = ['long_text', 'markdown', 'media', 'reference', 'group', 'location'];
+
+// A module's way of showing a kind (`fields/<kind>.vue`), such as the maps module's map of a place.
+const views = Object.fromEntries(Object.entries(moduleViews).map(([kind, load]) => [kind, defineAsyncComponent(load)]));
 const shown = computed(() => props.fields.filter((field) => LONG.includes(field.kind) === (props.place === 'body')));
 
 function short(field: ShownField): string {
@@ -26,6 +30,7 @@ function short(field: ShownField): string {
 const files = (field: ShownField) => field.value as ShownFile[];
 const items = (field: ShownField) => field.value as PageCrumb[];
 const entries = (field: ShownField) => field.value as ShownField[][];
+const placeOf = (field: ShownField) => field.value as { name?: string; address?: string; lat: number; lng: number };
 </script>
 
 <template>
@@ -68,7 +73,14 @@ const entries = (field: ShownField) => field.value as ShownField[][];
             <component :is="nested ? 'h3' : 'h2'" class="mb-3 font-semibold" :class="nested ? 'text-sm' : 'text-lg'">{{
                 t(field.label)
             }}</component>
-            <p v-if="field.kind === 'long_text'" class="whitespace-pre-line">{{ field.value }}</p>
+            <component :is="views[field.kind]" v-if="views[field.kind]" :field />
+            <p v-else-if="field.kind === 'long_text'" class="whitespace-pre-line">{{ field.value }}</p>
+            <address v-else-if="field.kind === 'location'" class="not-italic">
+                <span v-if="placeOf(field).name" class="block font-medium">{{ placeOf(field).name }}</span>
+                <span v-if="placeOf(field).address" class="block whitespace-pre-line">{{
+                    placeOf(field).address
+                }}</span>
+            </address>
             <!-- Rendered from Markdown and allowlist-sanitized on the server (src/support/markdown.rs). -->
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div

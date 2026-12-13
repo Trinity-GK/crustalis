@@ -38,6 +38,7 @@
         "ai",
         "feature_flags",
         "exports",
-        "events"
+        "events",
+        "maps"
     ]
 }

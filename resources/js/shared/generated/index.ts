@@ -80,6 +80,8 @@ export type * from './LinkedPage';
 export type * from './LocalizedPage';
 export type * from './LockClaim';
 export type * from './LockHolder';
+export type * from './MapMarker';
+export type * from './MapPlace';
 export type * from './MarkdownPreview';
 export type * from './McpConnection';
 export type * from './Media';
