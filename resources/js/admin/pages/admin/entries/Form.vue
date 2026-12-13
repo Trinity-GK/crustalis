@@ -38,7 +38,7 @@ const props = defineProps<{
     languages?: { original: string; translations: string[] };
     tags: string[];
     canPublish: boolean;
-    canEdit?: boolean;
+    canEdit: boolean;
     seoImage: string | null;
     panels?: Record<string, unknown>;
     lock?: LockClaim;
@@ -230,9 +230,9 @@ useUnsavedChanges(form);
     </div>
 
     <form v-show="activeTab === 'original'" class="max-w-3xl space-y-5" @submit.prevent="submit">
-        <fieldset :disabled="readOnly || canEdit === false" class="min-w-0 space-y-5">
+        <fieldset :disabled="readOnly || !canEdit" class="min-w-0 space-y-5">
             <UAlert
-                v-if="canEdit === false"
+                v-if="!canEdit"
                 color="info"
                 variant="subtle"
                 icon="i-lucide-lock"

@@ -213,6 +213,11 @@ async fn type_5_changes_are_audited_and_live_posts_need_a_publisher(app: Applica
         .await
         .assert_inertia()
         .equals("canEdit", true);
+    app.get("/admin/content/post/create")
+        .acting_as(&writer)
+        .await
+        .assert_inertia()
+        .equals("canEdit", true);
 
     app.put(format!("/admin/content/post/{}", live.id))
         .acting_as(&writer)

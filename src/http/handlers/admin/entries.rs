@@ -178,6 +178,7 @@ pub async fn create(Authenticated(user): Authenticated<User>, Params(key): Param
             "tags" => Vec::<String>::new(),
             "revisions" => Vec::<PageRevision>::new(),
             "canPublish" => kind.allows(&user, Action::Publish).await?,
+            "canEdit" => true,
             "checks" => Vec::<content_checks::Problem>::new(),
             "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,
         },
