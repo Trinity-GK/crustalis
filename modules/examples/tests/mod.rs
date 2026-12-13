@@ -579,7 +579,7 @@ async fn ex_11_the_modules_page_describes_each_module(app: Application) -> larav
             };
             examples["enabled"] == true
                 && examples["version"] == "1.0.0"
-                && examples["cms"] == ">=1.0.0, <2.0.0"
+                && examples["cms"] == ">=1.9.0, <2.0.0"
                 && examples["env"] == serde_json::json!(["EXAMPLES_ENABLED"])
                 && examples["hasSettings"] == true
                 && examples["permissions"][0]["key"] == "examples.announce"
