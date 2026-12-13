@@ -45,6 +45,8 @@ export type * from './ContrastPair';
 export type * from './CspReport';
 export type * from './DefinedType';
 export type * from './EditableMenuItem';
+export type * from './EditingSession';
+export type * from './EditingSessionClaim';
 export type * from './EmailDraft';
 export type * from './EmailPreview';
 export type * from './EmailProblem';

@@ -38,7 +38,8 @@ const { members, others } = usePresence('examples.lobby', page.props.auth.user?.
                 'modules/examples/src/lib.rs                  (channel.presence(&quot;examples.lobby&quot;, lobby))',
                 'resources/js/shared/realtime.ts              (usePresence)',
                 'modules/examples/resources/js/admin/pages/admin/examples/Presence.vue',
-                'resources/js/admin/components/EditorPresence.vue (the same thing in the page editor)',
+                'modules/pages/resources/js/admin/components/EditorPresence.vue (the same thing in the page editor)',
+                'modules/co_editing/resources/js/admin/EditingSession.vue (whispers carrying cursors, named by the sender’s user id)',
             ]"
         />
     </div>

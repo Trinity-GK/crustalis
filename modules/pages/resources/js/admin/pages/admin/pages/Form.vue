@@ -9,8 +9,10 @@ import ModuleFields from '@/admin/components/ModuleFields.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import type { TabsItem } from '@nuxt/ui';
-import { computed, provide, ref, useTemplateRef } from 'vue';
+import { computed, defineAsyncComponent, provide, ref, shallowRef, useTemplateRef } from 'vue';
+import { sessions } from 'virtual:cms-modules/admin';
 import { editorForm } from '@modules/pages/resources/js/admin/lib/editor-form';
+import type { SharedEditing } from '@modules/pages/resources/js/admin/lib/shared-editing';
 import EditorPresence from '@modules/pages/resources/js/admin/components/EditorPresence.vue';
 import MarkdownEditor from '@modules/pages/resources/js/admin/components/MarkdownEditor.vue';
 import PageTranslationForm from '@modules/pages/resources/js/admin/components/PageTranslationForm.vue';
@@ -46,7 +48,9 @@ const props = defineProps<{
     canPublish: boolean;
     seoImage: string | null;
     panels?: Record<string, unknown>;
-    lock?: LockClaim;
+    lock?: LockClaim | null;
+    /** How to join the session in which several people edit this page, from the module that shares it. */
+    session?: { module: string; data: unknown } | null;
     checks: Problem[];
     blockPublishingWithErrors: boolean;
 }>();
@@ -55,6 +59,23 @@ const props = defineProps<{
 // form is read-only because someone else is editing.
 const lockHeld = ref(true);
 const readOnly = ref(false);
+
+// A page several people edit at once: the module's component joins the session, then binds the
+// form and the body to the shared document. If the body can't be shared, the page uses its lock.
+const sessionLoader = props.session ? sessions[props.session.module] : undefined;
+const sessionComponent = sessionLoader ? defineAsyncComponent(sessionLoader) : null;
+const sessionMode = ref<'joining' | 'shared' | 'lock'>(sessionComponent ? 'joining' : 'lock');
+const shared = shallowRef<SharedEditing | null>(null);
+
+function onShared(binding: SharedEditing): void {
+    shared.value = binding;
+    sessionMode.value = 'shared';
+}
+
+function onLockFallback(): void {
+    shared.value = null;
+    sessionMode.value = 'lock';
+}
 
 const { t, locale } = useI18n();
 const siteUrl = useSiteUrl();
@@ -202,7 +223,7 @@ function duplicate(): void {
 // Errors about the save itself rather than a field: someone else holds the lock or saved first.
 const saveConflict = computed(() => {
     const errors = form.errors as Record<string, string | undefined>;
-    return errors.version ?? errors.lock;
+    return errors.version ?? errors.lock ?? errors.session;
 });
 
 const problems = ref<Problem[]>(props.checks);
@@ -217,17 +238,20 @@ async function submit(): Promise<void> {
                 published_at: toUtc(data.published_at),
                 parent_id: data.parent_id || null,
                 version: props.page?.updated_at ?? null,
+                ...shared.value?.saveData(),
             }))
             .submit({
                 preserveScroll: true,
                 // A new page opens in its editor, the same component: it starts from the saved page.
-                ...(props.page ? {} : { preserveState: 'errors' as const }),
+                // A shared page keeps its editor, bound to the document, and everyone keeps typing.
+                ...(shared.value ? { preserveState: true } : props.page ? {} : { preserveState: 'errors' as const }),
             });
     if (checksPanel.value) checksPanel.value.guard(form.status === 'published', save);
     else save();
 }
 
-useUnsavedChanges(form);
+// A shared page keeps unsaved work in its session, so leaving loses nothing.
+useUnsavedChanges(() => sessionMode.value !== 'shared' && form.isDirty);
 </script>
 
 <template>
@@ -254,9 +278,18 @@ useUnsavedChanges(form);
         />
     </PageActions>
 
-    <EditorPresence v-if="page" :page-id="page.id" />
+    <EditorPresence v-if="page" :page-id="page.id" :shared="sessionMode !== 'lock'" />
+    <component
+        :is="sessionComponent"
+        v-if="page && session && sessionComponent && sessionMode !== 'lock'"
+        :page="page"
+        :data="session.data"
+        @ready="onShared"
+        @fallback="onLockFallback"
+        @save="submit"
+    />
     <EditLock
-        v-if="page && lock"
+        v-if="page && sessionMode === 'lock' && (lock || session)"
         v-model:held="lockHeld"
         v-model:read-only="readOnly"
         :page-id="page.id"
@@ -342,7 +375,14 @@ useUnsavedChanges(form);
                 </UFormField>
 
                 <UFormField :label="t('Body')" name="body" required :help="bodyHelp" :error="form.errors.body">
-                    <MarkdownEditor v-model="form.body" @blur="form.validate('body')" />
+                    <MarkdownEditor
+                        v-if="sessionMode !== 'joining'"
+                        :key="sessionMode"
+                        v-model="form.body"
+                        :collaboration="shared?.extensions"
+                        @blur="form.validate('body')"
+                    />
+                    <USkeleton v-else class="h-72 w-full" />
                 </UFormField>
 
                 <UFormField
@@ -414,7 +454,7 @@ useUnsavedChanges(form);
                         type="submit"
                         :label="page ? t('Save') : t('Create page')"
                         :loading="form.processing"
-                        :disabled="!lockHeld"
+                        :disabled="!lockHeld || sessionMode === 'joining'"
                     />
                     <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/pages" />
                 </div>

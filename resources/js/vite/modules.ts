@@ -44,6 +44,7 @@ export default function modules(): Plugin {
             const sections: string[] = [];
             const cards: string[] = [];
             const panels: string[] = [];
+            const sessions: string[] = [];
             const headerItems: string[] = [];
             const footerItems: string[] = [];
             const fields = new Map<string, string>();
@@ -73,6 +74,11 @@ export default function modules(): Plugin {
                 if (bundle === 'admin' && existsSync(panel)) {
                     const file = panel.replaceAll('\\', '/');
                     panels.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
+                }
+                const session = join(module.dir, 'resources', 'js', 'admin', 'EditingSession.vue');
+                if (bundle === 'admin' && existsSync(session)) {
+                    const file = session.replaceAll('\\', '/');
+                    sessions.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
                 }
                 const headerItem = join(module.dir, 'resources', 'js', 'admin', 'HeaderItem.vue');
                 if (bundle === 'admin' && existsSync(headerItem)) {
@@ -127,6 +133,7 @@ export default function modules(): Plugin {
                 lines.push(`export const commands = [${commands.join(', ')}];`);
                 lines.push(`export const cards = {\n${cards.join('\n')}\n};`);
                 lines.push(`export const panels = {\n${panels.join('\n')}\n};`);
+                lines.push(`export const sessions = {\n${sessions.join('\n')}\n};`);
                 lines.push(`export const headerItems = {\n${headerItems.join('\n')}\n};`);
             } else {
                 lines.push(`export const sections = {\n${sections.join('\n')}\n};`);

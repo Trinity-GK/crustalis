@@ -3,6 +3,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::json;
 
+use crate::hooks::SessionSave;
 use crate::hooks::fields as page_fields;
 use crate::models::{Page as CmsPage, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation};
 use crate::support::content_checks::{self, saved_draft};
@@ -87,6 +88,14 @@ pub struct EditPage {
     #[fill(skip)]
     #[serde(default)]
     version: Option<Timestamp>,
+    /// The editing session the save comes from (`PageHooks::editing_session`), if the page is shared.
+    #[fill(skip)]
+    #[serde(default)]
+    session: Option<u64>,
+    /// Saves even though the session warned that a writer is working in the page.
+    #[fill(skip)]
+    #[serde(default)]
+    publish_anyway: bool,
 }
 
 #[laravel::query]
@@ -203,6 +212,12 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
     only_pages(&page)?;
     user.authorize(PagePolicy::update, &page).await?;
 
+    // A page several people edit at once has a session instead of a lock.
+    let session = crate::hooks::editing_session(&page, &user).await?;
+    let lock = match session {
+        Some(_) => None,
+        None => Some(PageLock::claim(&page, &user, false).await?),
+    };
     let revisions = PageRevision::latest(page.id, "", 20).await?;
     let translation_revisions = PageRevision::query()
         .filter(PageRevision::page_id.eq(page.id) & PageRevision::locale.ne(""))
@@ -229,7 +244,8 @@ pub async fn edit(user: Authenticated<User>, page: CmsPage) -> laravel::Result<P
             "languages" => languages(),
             "parents" => parents().await?,
             "canPublish" => user.can(PagePolicy::publish, ()).await?,
-            "lock" => PageLock::claim(&page, &user, false).await?,
+            "lock" => lock,
+            "session" => session,
         },
     ))
 }
@@ -240,8 +256,23 @@ pub async fn update(
     Form(input): Form<EditPage>,
 ) -> laravel::Result<Redirect> {
     only_pages(&page)?;
-    let version = input.version;
-    let toast = match editing::update(&user, &mut page, input.into(), version).await? {
+    let session = input.session.map(|session| SessionSave {
+        session,
+        goes_live: input.status == PageStatus::Published,
+        publish_anyway: input.publish_anyway,
+    });
+    let mut version = input.version;
+    if let Some(save) = &session
+        && let Some(base) = crate::hooks::session_saving(&page, &user, save).await?
+    {
+        version = Some(base);
+    }
+
+    let saved = editing::update(&user, &mut page, input.into(), version).await?;
+    if let Some(save) = &session {
+        crate::hooks::session_saved(&page, &user, save, matches!(saved, Saved::Proposed)).await?;
+    }
+    let toast = match saved {
         Saved::Saved => "Page saved.",
         Saved::Proposed => "Your changes were sent for approval.",
     };

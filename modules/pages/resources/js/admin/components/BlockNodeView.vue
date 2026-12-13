@@ -6,6 +6,7 @@ import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3';
 import { computed, onMounted, ref, watch } from 'vue';
 import BlockForm from '@modules/pages/resources/js/admin/components/BlockForm.vue';
 import { fence, isBlank, opening } from '@modules/pages/resources/js/admin/lib/blocks';
+import type { BlockNodeStorage } from '@modules/pages/resources/js/admin/lib/block-node';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { BlockType, MarkdownPreview } from '@/shared/types';
@@ -42,6 +43,12 @@ watch(source, render);
 
 const editing = ref(false);
 
+// In a shared editor, someone else may have this block's form open: the whole block is one value,
+// so the last form saved wins, and others wait.
+const blocks = (props.editor.storage as unknown as Record<string, BlockNodeStorage | undefined>).cmsBlock;
+const editingBy = computed(() => blocks?.others.value.find((other) => other.pos === props.getPos())?.name ?? null);
+watch(editing, (open) => blocks?.opened(open ? (props.getPos() ?? null) : null));
+
 onMounted(() => {
     // A block just added from the menu opens its form at once.
     if (!opening.next) return;
@@ -63,13 +70,23 @@ function save(next: string): void {
         <div class="flex items-center gap-2 border-b border-default bg-elevated/50 px-3 py-1.5" data-drag-handle>
             <UIcon :name="type.icon" class="size-4 text-muted" />
             <span class="text-sm font-medium">{{ t(type.label) }}</span>
-            <div class="ms-auto flex gap-1">
+            <div class="ms-auto flex items-center gap-1">
+                <UBadge
+                    v-if="editingBy"
+                    :label="t(':name is editing this block', { name: editingBy })"
+                    icon="i-lucide-pencil-line"
+                    color="info"
+                    variant="subtle"
+                    size="sm"
+                    data-testid="block-editing-by"
+                />
                 <UButton
                     :label="t('Edit')"
                     icon="i-lucide-pencil"
                     size="xs"
                     color="neutral"
                     variant="ghost"
+                    :disabled="!!editingBy"
                     @click="editing = true"
                 />
                 <UButton

@@ -114,6 +114,8 @@
         "modules/accessibility/resources/js/**/*.vue",
         "modules/feedback/resources/js/**/*.ts",
         "modules/feedback/resources/js/**/*.vue",
+        "modules/co_editing/resources/js/**/*.ts",
+        "modules/co_editing/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

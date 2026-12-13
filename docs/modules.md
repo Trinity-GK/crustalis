@@ -50,6 +50,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`api`](modules/api.md) | A headless API: personal access tokens, token-authenticated endpoints and their OpenAPI reference. | [API](features/api.md) |
 | [`bookings`](modules/bookings.md) | Appointments in free slots: bookable services with opening hours, bookings by visitors with emails and calendar files, and a week view for staff. | [Bookings](features/bookings.md) |
 | [`calendar`](modules/calendar.md) | A content calendar: scheduled and published items by day, rescheduled by dragging. | [Calendar](features/calendar.md) |
+| [`co_editing`](modules/co_editing.md) | Several people edit a page at once: their typing merges live, with each other's cursors and block forms shown, and unsaved work is kept for 14 days. Replaces the page's lock while live updates work. | [Co-editing](features/co-editing.md) |
 | [`comments`](modules/comments.md) | Comments under posts and pages: guests or signed-in people, replies, a moderation queue and live updates. | [Comments](features/comments.md) |
 | [`consent`](modules/consent.md) | Third-party scripts (analytics, marketing) behind a consent banner, listed under Admin → Settings → Scripts. | [Third-party scripts](features/third-party-scripts.md) |
 | [`contact`](modules/contact.md) | A contact form at /contact, its messages in the admin, and an email for each. | [Contact form](features/contact.md) |
@@ -106,6 +107,7 @@ modules/examples/
 ├── resources/js/admin/commands.ts      # command palette search and actions, optional
 ├── resources/js/admin/DashboardCard.vue  # a card on the overview, optional
 ├── resources/js/admin/EditorPanel.vue    # a panel in the page and entry editors, optional
+├── resources/js/admin/EditingSession.vue # shared editing of a page (see editing_session), optional
 ├── resources/css/site.css      # styles for the site bundle (its blocks), optional; admin.css for the admin
 ├── lang/<locale>/              # site.json, admin.json, server.json, optional
 ├── database/migrations/        # migrations, optional
@@ -242,6 +244,7 @@ Every method has a default.
 | `is_block_now(kind)` | Whether `kind` is one of those blocks. Asked for every fence that isn't a core or module block, so answer from memory; by default it calls `block_now(kind, "")`. |
 | `content_checks(&content)` | Problems in a page or entry, listed in the editor's Checks panel with the core's. See [Content checks](#content-checks). |
 | `editor_panel(page, user)` | A panel in the page and entry editors: a future yielding the data (or `None`, to leave it off that page), shown by the module's `resources/js/admin/EditorPanel.vue` with `data` and `page-id` props. Check permissions here. The previews module's links are one. |
+| `editing_session(page, user)` | Shares the page's editor between the people in it instead of its lock: data for the module's `resources/js/admin/EditingSession.vue`, which binds the form to a shared document (the contract is in the pages module's `lib/shared-editing.ts`), or `None` for the lock. The first switched-on module that answers wins. A save from it names the session: `session_saving(page, user, save)` may refuse it and gives the version it's checked against, and `session_saved(page, user, save, proposed)` is told after. The co_editing module is the example ([Co-editing](features/co-editing.md)). |
 | `page_section(page)` | Data for the module's section under a live page on the site, rendered by its `resources/js/site/PageSection.vue`; `None` leaves it off. See [Page sections](#page-sections). |
 | `share_image(page)` | A share image (`og:image`) the module draws for a live page with none of its own. The first switched-on module that answers wins; with none, the page gets the site's (`Module::share_image`). The og_images module's cards are the example. |
 | `language_addresses()` | How addresses name languages: `LanguageAddresses { prefix_default, names }` gives the default language a prefix too, or a language another name than its code (`ja` → `jp`). The pages module builds and serves every address with them and redirects the other forms. The first module that answers wins; the routes module is the example ([Addresses](features/addresses.md)). Asked for every address built, so answer from memory. |

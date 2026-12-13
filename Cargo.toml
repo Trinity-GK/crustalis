@@ -54,6 +54,7 @@ default-members = [
     "modules/sms",
     "modules/accessibility",
     "modules/feedback",
+    "modules/co_editing",
 ]
 
 [workspace.package]
@@ -83,6 +84,8 @@ hex = "0.4.3"
 p256 = { version = "0.13", default-features = false, features = ["ecdsa", "pkcs8", "std"] }
 phonenumber = "0.3.10"
 web-push-native = "0.6.0"
+# Shared documents for co-editing (Yjs's Rust port).
+yrs = { version = "0.28", default-features = false }
 maxminddb = "0.33"
 typst = "0.15"
 typst-pdf = "0.15"
@@ -204,6 +207,7 @@ cms-module-bookings = { path = "modules/bookings" }
 cms-module-sms = { path = "modules/sms" }
 cms-module-accessibility = { path = "modules/accessibility" }
 cms-module-feedback = { path = "modules/feedback" }
+cms-module-co_editing = { path = "modules/co_editing" }
 # modules-end
 
 [dev-dependencies]
@@ -238,6 +242,7 @@ zip.workspace = true
 futures-util.workspace = true
 scraper.workspace = true
 web-push-native.workspace = true
+yrs.workspace = true
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [build-dependencies]

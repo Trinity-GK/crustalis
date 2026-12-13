@@ -1,0 +1,20 @@
+[package]
+name = "cms-module-co_editing"
+description = "Several people edit a page at once: their typing merges live, with cursors and block forms shown, and unsaved work kept for 14 days."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+# The module's tests run inside the site (tests/modules.rs), where the app with every module exists.
+autotests = false
+
+[dependencies]
+base64.workspace = true
+cms-kernel.workspace = true
+cms-module-pages = { path = "../pages" }
+laravel-rust.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ts-rs.workspace = true
+yrs.workspace = true

@@ -695,11 +695,21 @@ These come from the `rate_limits` module; without it (or with `RATE_LIMITS_ENABL
 
 ## Editing locks
 
-- **LOCK-1** Opening a page's or entry's editor claims a soft lock on it. Someone else who opens it sees who is editing and a read-only form, and can't save until they choose "Take over".
+- **LOCK-1** Opening a page's or entry's editor claims a soft lock on it. Someone else who opens it sees who is editing and a read-only form, and can't save until they choose "Take over". With the `co_editing` module and live updates, a page's original is shared instead (COEDIT-1); entries and translations keep the lock.
 - **LOCK-2** Taking over tells the previous editor at once (`PageLockTaken` on the page's presence channel). Their form keeps its text so they can copy it, but it can't be saved until they take the lock back.
 - **LOCK-3** The open editor renews its lock every 30 seconds while its user is active. A lock with no renewal for 90 seconds (the user left, closed the tab or was idle for 5 minutes) lapses and anyone may claim it. Leaving the editor lets go at once.
 - **LOCK-4** A save carries the `updated_at` the form was loaded with. If the page was saved since, the save is refused with a validation error, so no one silently overwrites someone else's work.
 - **LOCK-5** Only people who may edit the page can claim, renew or take over its lock, or join its presence channel.
+
+## Co-editing
+
+- **COEDIT-1** With the `co_editing` module on and live updates working, a page's editor joins the page's shared document instead of claiming its lock. Other content types, and every page when the module is off or live updates aren't, keep the lock (test `co_editing_1`).
+- **COEDIT-2** The first editor in starts the document from the saved page; others wait for it. A start made from a version that's no longer the saved one, or by someone who didn't claim it, is refused, and a page someone holds the lock of isn't shared until they leave (test `co_editing_2`).
+- **COEDIT-3** Changes are taken only from people who may edit the page, only when they're valid Yjs updates within 256 KB and the document stays within 2 MB, and are passed on to the others on the page's presence channel. A browser that missed some gets only what it lacks (test `co_editing_3`).
+- **COEDIT-4** While a writer (a role that can't publish pages) has changes in the document that aren't live, a publisher's save that would put the page live is refused until they choose **Publish anyway**, which the audit log records as approving the writer's changes. A writer's own save is sent for approval (test `co_editing_4`).
+- **COEDIT-5** A save from the document is checked against the version the document was last saved as, so a page saved some other way meanwhile isn't overwritten (test `co_editing_5`).
+- **COEDIT-6** Discarding the document's unsaved work ends it for everyone in it, is in the audit log, and the next one to open the page starts from the saved version (test `co_editing_6`).
+- **COEDIT-7** Documents nobody has changed for 14 days are deleted daily with their unsaved work (test `co_editing_7`).
 
 ## Sites
 

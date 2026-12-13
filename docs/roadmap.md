@@ -246,7 +246,7 @@ Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we d
 13. SMS: done, [Text messages](features/sms.md)
 14. an accessibility check: done, [Accessibility](features/accessibility.md)
 15. polls and feedback: done, [Feedback and polls](features/feedback.md)
-16. co-editing, which starts as a design note: [written](plans/co-editing.md), waiting for agreement
+16. co-editing: done, [Co-editing](features/co-editing.md) (translations and content model entries to follow)
 
 - **Done:** Meilisearch in one step (`search:setup`, the Compose profile, the configuration checks).
 - **Done:** the routes module: languages in addresses (`/en/`, `/jp/`), the interface following the address, slug rules per site, and tidying mistyped addresses ([Addresses](features/addresses.md)).

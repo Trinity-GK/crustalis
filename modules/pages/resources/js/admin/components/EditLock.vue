@@ -8,7 +8,9 @@ import type { LockClaim, LockHolder, SharedProps } from '@/shared/types';
 // The editor's soft lock (`models::PageLock`). While held, a heartbeat renews it every half minute
 // as long as the editor is active; idle or gone, it lapses on the server. Someone else's lock makes
 // the form read-only until "Take over"; being taken over keeps the form's text so it can be copied.
-const props = defineProps<{ pageId: number; lock: LockClaim }>();
+// Without `lock`, the editor didn't claim it when the page loaded (a shared page whose body can't
+// be shared falls back to it), so it's claimed here.
+const props = defineProps<{ pageId: number; lock?: LockClaim | null }>();
 const held = defineModel<boolean>('held', { required: true });
 const readOnly = defineModel<boolean>('readOnly', { required: true });
 
@@ -19,13 +21,13 @@ const IDLE_MS = 5 * 60_000;
 
 const { t } = useI18n();
 const page = usePage<SharedProps>();
-const holder = ref<LockHolder | null>(props.lock.holder);
+const holder = ref<LockHolder | null>(props.lock?.holder ?? null);
 const takenBy = ref<string | null>(null);
 const url = `/admin/pages/${props.pageId}/lock`;
 const claimRequest = useHttp<{ take_over: boolean }, LockClaim>('post', url, { take_over: false });
 const releaseRequest = useHttp<Record<string, never>, LockClaim>('delete', url, {});
 
-held.value = props.lock.held;
+held.value = props.lock?.held ?? false;
 watchEffect(() => (readOnly.value = !held.value && !takenBy.value));
 
 usePresence<LockTaken>(`pages.${props.pageId}`, page.props.auth.user?.id, {
@@ -63,6 +65,7 @@ onMounted(() => {
     for (const event of ['keydown', 'pointerdown', 'input']) window.addEventListener(event, markActive);
     window.addEventListener('pagehide', release);
     timer = setInterval(tick, HEARTBEAT_MS);
+    if (!props.lock) void claim(false).catch(() => {});
 });
 
 onBeforeUnmount(() => {

@@ -76,6 +76,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Import](import.md) | WordPress exports and Markdown files |
 | [Broken links](link-checker.md) | Links in published pages that lead nowhere |
 | [Accessibility](accessibility.md) | Every live page checked for alt text, wordless links and buttons, heading levels and form labels, and the theme's colour contrast |
+| [Co-editing](co-editing.md) | Several people in one page at once, with each other's cursors, and unsaved work kept for 14 days |
 | [Feedback and polls](feedback.md) | "Was this page helpful?" under chosen pages, and a poll block with live results; one answer a day per visitor, without a cookie |
 | [AI assistants (MCP)](mcp.md) | AI assistants (MCP clients) working as you |
 | [Feature flags and A/B tests](feature-flags.md) | Switch features per role or share of visitors, and test versions of a block |

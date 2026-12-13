@@ -1,20 +1,24 @@
 <script setup lang="ts">
 // The visual page body editor: Nuxt UI's TipTap editor reading and writing the same Markdown as the
 // Markdown editor, with page blocks as cards edited in forms (lib/block-node.ts).
-import type { Editor } from '@tiptap/core';
+import type { AnyExtension, Editor } from '@tiptap/core';
 import type { EditorToolbarItem } from '@nuxt/ui';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { BlockNode } from '@modules/pages/resources/js/admin/lib/block-node';
 import { useI18n } from '@/shared/i18n';
 import type { BlockType } from '@/shared/types';
 
-const props = defineProps<{ types: BlockType[]; editable: boolean; lang?: string }>();
+// `collaboration`: the extensions of a module that shares the editor between several people
+// (`EditingSession.vue`). The document is theirs then, so the editor starts empty and its undo is
+// theirs too.
+const props = defineProps<{ types: BlockType[]; editable: boolean; lang?: string; collaboration?: AnyExtension[] }>();
 const body = defineModel<string>({ required: true });
 const emit = defineEmits<{ ready: [markdown: string]; blur: [] }>();
 
 const { t } = useI18n();
 
-const extensions = [BlockNode.configure({ types: props.types })];
+const extensions = [BlockNode.configure({ types: props.types }), ...(props.collaboration ?? [])];
+const starterKit = props.collaboration ? { undoRedo: false as const } : true;
 
 // Nuxt UI exposes the TipTap editor once it exists; its `onCreate` can fire before this component
 // is listening, so the editor is taken from there instead.
@@ -24,16 +28,20 @@ const editor = computed(() => root.value?.editor);
 // The editor gets the body once and writes back only edits made after the body was checked
 // (`editable`): reading Markdown in and writing it out again isn't always the same text, and a body
 // the visual editor can't keep must never be replaced just by opening it here.
-const initial = body.value;
+const initial = props.collaboration ? '' : body.value;
 let written = body.value;
 
 function changed(markdown: string): void {
-    if (!props.editable) return;
+    // A shared document changes under the editor too: the body follows it from the start.
+    if (!props.editable && !props.collaboration) return;
     written = markdown;
     body.value = markdown;
 }
 
 watch(body, (markdown) => {
+    // A shared document is the source of the body, never the other way round: setting it from the
+    // form (after a save, say) would overwrite what the others typed meanwhile.
+    if (props.collaboration) return;
     if (markdown !== written) {
         written = markdown;
         editor.value?.commands.setContent(markdown, { contentType: 'markdown', emitUpdate: false });
@@ -147,6 +155,7 @@ const toolbar = computed<EditorToolbarItem[][]>(() => [
         @update:model-value="changed"
         content-type="markdown"
         :extensions="extensions"
+        :starter-kit="starterKit"
         :mention="false"
         :placeholder="t('Write, or add a block…')"
         :lang="lang"
