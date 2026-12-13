@@ -416,6 +416,8 @@ The editor's content checks look at what an editor writes. This module looks at 
 
 **Done when:** a poll's results update in two browsers at once, and a second vote from the same visitor that day is refused.
 
+**Done:** [Feedback and polls](../features/feedback.md). The daily hash is `support::fingerprint::visitor` in the kernel, so other modules can count visitors the same way. A poll's block is plain text in the page's HTML, so cached pages stay the same for everyone; the module's page section turns each into a form and asks for what this visitor already sent. A vote's broadcast carries no counts, since some polls keep their results for staff. Polls are named by an optional `key`, or their place on the page.
+
 ### 16. `co_editing`: two people in one page
 
 **Like:** Liveblocks, and Yjs with Tiptap or Lexical.

@@ -1,0 +1,23 @@
+/* The poll block (src/polls.rs): the question and its choices as plain text, until the page
+   section (resources/js/site/PageSection.vue) puts the form with results in their place. */
+.feedback-poll {
+    margin: 1.5rem 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+}
+
+.feedback-poll-question {
+    margin: 0 0 0.75rem;
+    font-weight: 600;
+}
+
+.feedback-poll-choices {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+}
+
+.feedback-poll-live > .feedback-poll-choices {
+    display: none;
+}

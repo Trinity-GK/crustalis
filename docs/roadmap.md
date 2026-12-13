@@ -245,7 +245,7 @@ Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we d
 12. bookings: done, [Bookings](features/bookings.md) (payment and two-way calendar sync to follow)
 13. SMS: done, [Text messages](features/sms.md)
 14. an accessibility check: done, [Accessibility](features/accessibility.md)
-15. polls and feedback
+15. polls and feedback: done, [Feedback and polls](features/feedback.md)
 16. co-editing, which starts as a design note
 
 - **Done:** Meilisearch in one step (`search:setup`, the Compose profile, the configuration checks).

@@ -45,6 +45,7 @@
         "qr_codes",
         "bookings",
         "sms",
-        "accessibility"
+        "accessibility",
+        "feedback"
     ]
 }

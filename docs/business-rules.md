@@ -453,6 +453,17 @@ These come from the `accessibility` module ([guide](features/accessibility.md)).
 - **A11Y-4** With `ACCESSIBILITY_ENABLED=false` nothing is checked, Admin → Accessibility is a `404` and `accessibility:check` isn't scheduled (test `accessibility_4`).
 - **A11Y-5** Each site's pages are checked and listed on their own (test `accessibility_5`).
 
+## Feedback
+
+These come from the `feedback` module ([guide](features/feedback.md)).
+
+- **FEEDBACK-1** A visitor votes once a day in each poll: a second vote from the same address and browser that day is refused, and the next day they may vote again. A signed-in person votes once for good. Each vote is broadcast on the public channel `feedback.{page}` without its counts (tests `feedback_1`, `feedback_3`).
+- **FEEDBACK-2** A vote must fit its poll: one choice, or several where the poll allows them, each one of its answers; a poll that isn't on a live page is a `404`. Voters see the results once they've voted, unless the poll keeps them for staff; staff who can view pages always see them (test `feedback_2`).
+- **FEEDBACK-3** Posts ask "Was this page helpful?" by default and pages don't; a page's own switch wins over its type's setting. A visitor answers once a day, or once with an account; the honeypot turns bots away, and Turnstile checks answers with a comment when it's set up (test `feedback_4`).
+- **FEEDBACK-4** Admin → Feedback lists pages with answers, the least helpful first with their comments, and every live poll's results, for staff who can view pages. Others get `403` (test `feedback_5`).
+- **FEEDBACK-5** A signed-in person's answers and votes are in their data export and go with their account (test `feedback_6`).
+- **FEEDBACK-6** With `FEEDBACK_ENABLED=false` nothing is asked or taken and Admin → Feedback is a `404` (test `feedback_7`).
+
 ## Broken links
 
 These come from the `link_checker` module.

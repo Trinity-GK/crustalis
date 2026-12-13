@@ -1637,6 +1637,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-feedback"
+version = "2.0.0-dev"
+dependencies = [
+ "cms-kernel",
+ "cms-module-pages",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-feeds"
 version = "2.0.0-dev"
 dependencies = [
@@ -2611,6 +2623,7 @@ dependencies = [
  "cms-module-examples",
  "cms-module-exports",
  "cms-module-feature_flags",
+ "cms-module-feedback",
  "cms-module-feeds",
  "cms-module-fonts",
  "cms-module-forms",

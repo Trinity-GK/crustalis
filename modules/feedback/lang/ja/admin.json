@@ -1,0 +1,15 @@
+{
+    "Feedback": "フィードバック",
+    "Answers to “Was this page helpful?” and the results of every poll. Each visitor counts once a day, or once with an account. Choose which pages ask under Admin → Settings → Feedback, or for one page in its editor.": "「このページは役に立ちましたか？」への回答と、すべてのアンケートの結果です。訪問者は1日に1回、アカウントでは1回だけ数えられます。質問するページは 管理 → 設定 → フィードバック、または各ページの編集画面で選べます。",
+    "Least helpful first": "役に立たなかった順",
+    ":percent% helpful": ":percent% が役に立った",
+    "Yes: :yes · No: :no": "はい: :yes · いいえ: :no",
+    "Helpful": "役に立った",
+    "Not helpful": "役に立たなかった",
+    "No answers yet.": "まだ回答はありません。",
+    "Polls": "アンケート",
+    "Votes: :count": "投票数: :count",
+    "Results shown to staff only": "結果はスタッフにのみ表示",
+    "Several answers allowed": "複数回答可",
+    "No polls on live pages. Add a Poll block to a page.": "公開中のページにアンケートはありません。ページにアンケートブロックを追加してください。"
+}
