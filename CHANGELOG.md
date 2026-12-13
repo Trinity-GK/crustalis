@@ -4,7 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
-- The sidebar's Settings and System groups no longer open with an entry of the same name: their first screens are now **General** and **Status**.
+- No sidebar submenu opens with its own name again: Settings → **General**, System → **Status**, Pages → **All pages**, Messages → **Inbox**, Redirects → **Rules**. Module entries that get a submenu name their own screen with `ownLabel`.
 - Update notices: the installation checks daily for a newer CMS release (`cms:check-updates`, `SCHEDULE_UPDATE_CHECK`, `UPDATE_CHECK_URL`). Admin → System shows it with its release notes, how to update and **Check now**; the overview shows it to staff who manage the system; staff with `system.manage` get one notice per release (`system.update_available`). Only the CMS version is sent.
 - Admin flows, from a review of every admin screen against the tasks people come to it for:
   - Screens that ask for the password before saving (users, roles, sites, the email provider, bounce settings, third-party scripts, new webhooks) now ask when they open, so what was typed is no longer lost on the way to the confirmation. System and Your data ask when they open too, so backups and the data export download after confirming instead of failing (SUDO-5).
