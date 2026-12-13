@@ -7,7 +7,6 @@ use laravel::validation::{Validate, invalid};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use crate::http::handlers::admin::pages;
 use crate::models::{Page, PageChange, PageLock, PagePolicy, PageTranslation, Proposal, TranslationText, User};
 use crate::support::audit::Entry;
 use crate::support::content_cache;
@@ -43,7 +42,7 @@ pub async fn save(
 ) -> laravel::Result<Saved> {
     user.authorize(PagePolicy::update, page).await?;
     let locale = translatable(locale)?;
-    pages::refuse_unapprovable(user, page).await?;
+    crate::support::editing::refuse_unapprovable(user, page).await?;
     translation.slug = translation.slug.trim().to_lowercase();
     translation.validate().await?;
     check_save(page, user, &locale, version, new).await?;

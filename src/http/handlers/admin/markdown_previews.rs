@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::models::{Permission, User};
+use crate::models::User;
 use crate::support::{markdown, responsive_images};
 
 #[laravel::input]
@@ -33,6 +33,4 @@ pub async fn store(
     Ok(Json(MarkdownPreview { html }))
 }
 
-pub async fn may_write_pages(user: &User) -> laravel::Result<bool> {
-    Ok(user.can_do(Permission::PagesEdit).await? || user.can_do(Permission::PagesCreate).await?)
-}
+pub use crate::support::editing::may_write_pages;

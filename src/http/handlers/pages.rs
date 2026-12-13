@@ -5,7 +5,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::models::{LocalizedPage, Page as CmsPage, PagePolicy, PageRedirect, PageTranslation, Tag, TagLink, User};
-use crate::support::content_types::{self, ContentType, FieldKind};
+use crate::pages::Crumb;
+use crate::support::content_types::{self, ContentType};
+use crate::support::shown::{ShownField, shown};
 use crate::support::{content_cache, markdown, page_paths, responsive_images, seo};
 
 /// A language the page can be read in, for the language links and `hreflang` tags.
@@ -14,14 +16,6 @@ use crate::support::{content_cache, markdown, page_paths, responsive_images, seo
 pub struct Alternate {
     locale: String,
     url: String,
-}
-
-/// A live page above this one, for the breadcrumb trail.
-#[derive(Clone, Serialize, Deserialize, TS)]
-#[ts(export, rename = "PageCrumb")]
-pub struct Crumb {
-    pub title: String,
-    pub url: String,
 }
 
 /// What it costs to show a page: its Markdown rendered and sanitized, its other languages, and the
@@ -37,31 +31,6 @@ struct Rendered {
     /// Module page fields, `{ module: { key: value } }`.
     #[serde(default)]
     fields: serde_json::Map<String, serde_json::Value>,
-}
-
-/// One of a type's own fields as the site shows it. `value` depends on `kind`: text for `text`,
-/// `long_text`, `date` (formatted in the reader's language), `link` and `colour`; sanitized HTML
-/// for `markdown`; the option's label for `choice`; a number; `true` for `toggle` (a "no" isn't
-/// shown); a list of `ShownFile` for `media` and of `PageCrumb` (live items only) for `reference`.
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export, rename = "ShownField")]
-pub struct ShownField {
-    pub key: String,
-    pub label: String,
-    pub kind: String,
-    #[ts(type = "unknown")]
-    pub value: serde_json::Value,
-}
-
-/// A media-library file in a field, as the site shows it.
-#[derive(Serialize, TS)]
-#[ts(export)]
-pub struct ShownFile {
-    name: String,
-    url: String,
-    alt: String,
-    /// `None` for documents, which are linked rather than shown.
-    sources: Option<crate::models::ImageSources>,
 }
 
 /// `/pages/{path}`. Slugs are unique, so the last segment finds the page; any other path to it
@@ -173,142 +142,6 @@ async fn show_page(original: CmsPage, translation: Option<&PageTranslation>, pre
 async fn shown_fields(page: &CmsPage) -> laravel::Result<Vec<ShownField>> {
     let kind = content_types::of(page);
     shown(kind.fields, &kind.values(page)).await
-}
-
-/// `values` as the site shows them, field by field in `fields`' order: Markdown as safe HTML,
-/// choices by their label, files and items looked up. Fields with nothing to show are left out.
-pub async fn shown(
-    fields: &'static [content_types::Field],
-    values: &std::collections::BTreeMap<String, serde_json::Value>,
-) -> laravel::Result<Vec<ShownField>> {
-    let mut shown = Vec::new();
-
-    for field in fields {
-        let Some(value) = values.get(field.key) else { continue };
-        let shown_value = match field.kind {
-            FieldKind::Group { fields, .. } => shown_group(fields, value).await?,
-            _ => shown_value(field, value).await?,
-        };
-        if let Some((name, value)) = shown_value {
-            shown.push(ShownField {
-                key: field.key.to_owned(),
-                label: field.label.to_owned(),
-                kind: name.to_owned(),
-                value,
-            });
-        }
-    }
-    Ok(shown)
-}
-
-/// A group's entries, each as the list of its fields that have something to show; `None` when no
-/// entry has.
-async fn shown_group(
-    fields: &'static [content_types::Field],
-    value: &serde_json::Value,
-) -> laravel::Result<Option<(&'static str, serde_json::Value)>> {
-    let mut rows = Vec::new();
-    for row in value.as_array().into_iter().flatten().filter_map(|row| row.as_object()) {
-        let mut shown = Vec::new();
-        for field in fields {
-            let Some(value) = row.get(field.key) else { continue };
-            if let Some((name, value)) = shown_value(field, value).await? {
-                shown.push(ShownField {
-                    key: field.key.to_owned(),
-                    label: field.label.to_owned(),
-                    kind: name.to_owned(),
-                    value,
-                });
-            }
-        }
-        if !shown.is_empty() {
-            rows.push(shown);
-        }
-    }
-    Ok((!rows.is_empty())
-        .then(|| serde_json::to_value(rows))
-        .transpose()?
-        .map(|rows| ("group", rows)))
-}
-
-/// One value as the site shows it, by its field's kind; `None` when there's nothing to show.
-async fn shown_value(
-    field: &content_types::Field,
-    value: &serde_json::Value,
-) -> laravel::Result<Option<(&'static str, serde_json::Value)>> {
-    let (name, value) = match field.kind {
-        FieldKind::Markdown { .. } => (
-            "markdown",
-            value.as_str().map(|text| markdown::to_safe_html(text).into()),
-        ),
-        FieldKind::Choice { options } => (
-            "choice",
-            options
-                .iter()
-                .find(|(option, _)| Some(*option) == value.as_str())
-                .map(|(_, label)| crate::support::i18n::trans(label).into()),
-        ),
-        FieldKind::Toggle => (
-            "toggle",
-            (value == &serde_json::Value::Bool(true)).then_some(value.clone()),
-        ),
-        FieldKind::Number { .. } => ("number", value.is_i64().then_some(value.clone())),
-        FieldKind::Media { .. } => ("media", shown_files(&content_types::ids(value)).await?),
-        FieldKind::Reference { .. } => ("reference", shown_items(&content_types::ids(value)).await?),
-        FieldKind::Text { .. } => ("text", value.is_string().then_some(value.clone())),
-        FieldKind::LongText { .. } => ("long_text", value.is_string().then_some(value.clone())),
-        FieldKind::Date => ("date", value.is_string().then_some(value.clone())),
-        FieldKind::Link => (
-            "link",
-            value
-                .as_str()
-                .filter(|text| content_types::is_link(text))
-                .map(Into::into),
-        ),
-        FieldKind::Colour => (
-            "colour",
-            value
-                .as_str()
-                .filter(|text| content_types::is_colour(text))
-                .map(Into::into),
-        ),
-        // Groups don't nest; a group is shown by `shown_group`.
-        FieldKind::Group { .. } => ("group", None),
-    };
-    Ok(value.map(|value| (name, value)))
-}
-
-/// The files, in the order the field lists them; `None` when none of them is left.
-async fn shown_files(ids: &[u64]) -> laravel::Result<Option<serde_json::Value>> {
-    let files = crate::models::Media::in_library()
-        .filter(crate::models::Media::id.is_in(ids.to_vec()))
-        .get()
-        .await?;
-    let shown: Vec<ShownFile> = ids
-        .iter()
-        .filter_map(|id| files.iter().find(|file| file.id == *id))
-        .map(|file| ShownFile {
-            name: file.original_name.clone(),
-            url: file.urls().original,
-            alt: file.alt.clone().unwrap_or_default(),
-            sources: file.sources(1200),
-        })
-        .collect();
-    Ok((!shown.is_empty()).then(|| serde_json::to_value(shown)).transpose()?)
-}
-
-/// The live items, in the order the field lists them, as links; `None` when none is live.
-async fn shown_items(ids: &[u64]) -> laravel::Result<Option<serde_json::Value>> {
-    let items = CmsPage::live().filter(CmsPage::id.is_in(ids.to_vec())).get().await?;
-    let shown: Vec<Crumb> = ids
-        .iter()
-        .filter_map(|id| items.iter().find(|item| item.id == *id))
-        .map(|item| Crumb {
-            title: item.title.clone(),
-            url: item.url_in("", item.address()),
-        })
-        .collect();
-    Ok((!shown.is_empty()).then(|| serde_json::to_value(shown)).transpose()?)
 }
 
 /// `original` is the page as stored, in its own language; `page` is what this reader gets.

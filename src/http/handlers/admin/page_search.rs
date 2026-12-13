@@ -5,8 +5,8 @@ use laravel::prelude::*;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::http::handlers::admin::pages::escape_like;
 use crate::models::{Page, PagePolicy, PageStatus, User};
+use crate::support::queries::escape_like;
 
 #[laravel::query]
 pub struct PageSearch {

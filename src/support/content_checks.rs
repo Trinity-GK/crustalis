@@ -210,6 +210,19 @@ fn internal_target(href: &str) -> Option<(&'static ContentType, String)> {
         .map(|kind| (kind, address.to_owned()))
 }
 
+/// What the checks see of a saved page or entry.
+pub fn saved_draft(page: &Page) -> Draft {
+    Draft {
+        title: page.title.clone(),
+        body: page.body.clone(),
+        excerpt: page.excerpt.clone(),
+        seo_title: page.seo_title.clone(),
+        seo_description: page.seo_description.clone(),
+        has_share_image: page.seo_image_id.is_some(),
+        has_generated_card: crate::support::seo::draws_share_cards(),
+    }
+}
+
 /// Refuses to publish a draft with errors when the site's settings say so; otherwise the editor
 /// asks before publishing and this lets it through.
 pub async fn guard_publishing(draft: Draft) -> laravel::Result<()> {

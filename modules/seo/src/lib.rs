@@ -10,9 +10,9 @@ use laravel::config::{Config, Section};
 use laravel::prelude::*;
 
 use cms_kernel::config::cms::AppRole;
-use cms_kernel::http::handlers::pages::Crumb;
 use cms_kernel::models::LocalizedPage;
 use cms_kernel::modules::{Extensions, Module, Task};
+use cms_kernel::pages::Crumb;
 use cms_kernel::pages::PageHooks;
 
 pub static MODULE: Seo = Seo;

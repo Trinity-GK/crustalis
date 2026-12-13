@@ -9,25 +9,11 @@ use crate::models::{
     Page as CmsPage, PageChange, PageLock, PagePolicy, PageRevision, PageStatus, PageTranslation, User,
 };
 use crate::pages::fields as page_fields;
-use crate::support::content_checks::{self, Draft};
+use crate::support::content_checks::{self, saved_draft};
 use crate::support::editing::{self, Changes, Saved};
+use crate::support::queries::escape_like;
 use crate::support::{content_types, seo, settings};
 use ts_rs::TS;
-
-/// The checks' view of a page or entry form's input.
-macro_rules! draft {
-    ($input:expr) => {
-        Draft {
-            title: $input.title.clone(),
-            body: $input.body.clone(),
-            excerpt: $input.excerpt.clone(),
-            seo_title: $input.seo_title.clone(),
-            seo_description: $input.seo_description.clone(),
-            has_share_image: $input.seo_image_id.is_some(),
-            has_generated_card: crate::support::seo::draws_share_cards(),
-        }
-    };
-}
 
 #[laravel::input(fills = CmsPage)]
 #[validate(authorize(PagePolicy::create))]
@@ -207,16 +193,6 @@ pub fn editor(page: &CmsPage) -> Redirect {
     Redirect::to(page.admin_path())
 }
 
-/// Edits to a live item of another type by someone who can't publish it are refused: only pages
-/// have the approval workflow so far (see `editing::update`).
-pub async fn refuse_unapprovable(user: &User, page: &CmsPage) -> laravel::Result<()> {
-    let needs_approval = user.can(PagePolicy::edits_need_approval, page).await?;
-    laravel::abort_if(
-        needs_approval && content_types::of(page).key != content_types::PAGE.key,
-        403,
-    )
-}
-
 /// 404 unless `page` is a page: other content types have their own screens and permissions
 /// (`admin::entries`), which these handlers' page-only checks would skip.
 pub fn only_pages(page: &CmsPage) -> laravel::Result<()> {
@@ -275,10 +251,6 @@ pub async fn update(
 }
 
 /// The checks' view of a saved page or entry.
-pub fn saved_draft(page: &CmsPage) -> Draft {
-    draft!(page)
-}
-
 /// Changes waiting for approval, with who proposed them.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -338,11 +310,6 @@ pub fn languages() -> serde_json::Value {
         .collect();
 
     json!({ "original": original, "translations": translations })
-}
-
-/// Escapes `%`, `_` and `\` so user search text matches literally.
-pub fn escape_like(text: &str) -> String {
-    text.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
 }
 
 impl From<NewPage> for Changes {

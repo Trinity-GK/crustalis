@@ -7,9 +7,10 @@ use laravel::model::create;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::handlers::admin::pages::{escape_like, only_pages};
+use crate::http::handlers::admin::pages::only_pages;
 use crate::models::{Page, PagePolicy, PageStatus, PageTranslation, User};
 use crate::support::audit::Entry;
+use crate::support::queries::escape_like;
 use crate::support::{content_cache, tags};
 
 pub async fn store(Authenticated(user): Authenticated<User>, page: Page) -> laravel::Result<Redirect> {

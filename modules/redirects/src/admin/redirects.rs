@@ -55,7 +55,7 @@ pub async fn index(Query(query): Query<ListQuery>) -> laravel::Result<Page> {
     let mut redirects = SiteRedirect::on_site();
     let search = query.search.trim().to_owned();
     if !search.is_empty() {
-        let pattern = format!("%{}%", cms_kernel::http::handlers::admin::pages::escape_like(&search));
+        let pattern = format!("%{}%", cms_kernel::support::queries::escape_like(&search));
         redirects = redirects.filter(SiteRedirect::from_path.like(pattern.clone()) | SiteRedirect::to.like(pattern));
     }
     let redirects = redirects

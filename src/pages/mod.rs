@@ -22,7 +22,6 @@ use std::sync::OnceLock;
 
 use serde_json::{Map, Value};
 
-use crate::http::handlers::pages::Crumb;
 use crate::models::{LocalizedPage, Page, User};
 use crate::modules::settings::Setting;
 use crate::modules::{Module, SectionFuture, Task, enabled, hooks, installed, running};
@@ -30,6 +29,14 @@ use crate::support::content_types::ContentType;
 
 pub use crate::support::blocks::{Block, BlockInput, BlockType, Fields};
 pub use crate::support::content_checks::{Content, Problem};
+
+/// A live page above this one, for the breadcrumb trail.
+#[derive(Clone, serde::Serialize, serde::Deserialize, ts_rs::TS)]
+#[ts(export, rename = "PageCrumb")]
+pub struct Crumb {
+    pub title: String,
+    pub url: String,
+}
 
 /// What a module adds to pages. Every method has a default, so a module implements only what it
 /// uses. Only a switched-on module's hooks are asked, except where a method says otherwise.

@@ -5,9 +5,9 @@
 use laravel::db::{self, Builder};
 use laravel::prelude::*;
 
-use crate::http::handlers::admin::pages::escape_like;
 use crate::models::{Media, MediaFolder};
 use crate::support::media_usage;
+use crate::support::queries::escape_like;
 
 const SMALL_BYTES: i64 = 500 * 1024;
 const LARGE_BYTES: i64 = 5 * 1024 * 1024;
