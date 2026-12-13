@@ -229,6 +229,8 @@ OAuth apps and integrations, configured in Admin → Settings → API and off un
 needs them builds that module itself.
 
 - **Done:** Meilisearch in one step (`search:setup`, the Compose profile, the configuration checks).
+- **Done:** the routes module: languages in addresses (`/en/`, `/jp/`), the interface following the address, slug rules per site, and tidying mistyped addresses ([Addresses](features/addresses.md)).
+- **Next for addresses:** slugs in the title's own script (`/ja/pages/会社概要`), address patterns per type (`/blog/{year}/{slug}`), pages at the root (`/about`), translated type prefixes (`/ja/ブログ/…`), a home page per language (`/ja`), and a language per domain on multi-site installations.
 
 ## Not planned
 

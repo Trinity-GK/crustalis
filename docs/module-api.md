@@ -27,7 +27,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - `modules::{Extensions, hooks}`: how a module registers hooks that another module defines, and how that module asks for them ([src/modules/extensions.rs](../src/modules/extensions.rs)).
 
 **The `PageHooks` trait** (`cms_module_pages::hooks::PageHooks`, [modules/pages/src/hooks/mod.rs](../modules/pages/src/hooks/mod.rs)), registered with `extensions.add::<dyn PageHooks>(self)` ([Page hooks](modules.md#page-hooks)). It's the pages module's, so a module that implements it depends on `cms-module-pages` and requires `pages`:
-- `serves_home`, `content_types` (see [Content types](content-types.md#a-modules-own-type)), `page_fields`, `blocks`, `block_types` (the visual editor's form for a block), `content_checks`, `editor_panel`, `page_section`, `share_image`, `describe_page`;
+- `serves_home`, `content_types` (see [Content types](content-types.md#a-modules-own-type)), `page_fields`, `blocks`, `block_types` (the visual editor's form for a block), `content_checks`, `editor_panel`, `page_section`, `share_image`, `describe_page`, `language_addresses`, `slug_rules`;
 - the hooks that answer while running: `block_now`, `is_block_now`, `block_types_now`, `page_fields_now`.
 
 For both traits:
@@ -43,14 +43,14 @@ For both traits:
 - **Rendering:** `render_preview` in the pages module (`cms_module_pages::site::pages`), which renders a page as the site would (the previews module's links). It comes from the pages module, not the kernel, so a module that uses it requires `pages`.
 - **Configuration:** `config::cms::AppRole`, `config::cms::Cms` for the site and admin addresses (`admin_url`, `site_url`), and the times in `config::schedule::ScheduleConfig`.
 - **Site menus:** `support::menus::{SiteMenus, MenuLink}`, the shape the site layout draws from `modules.menus`.
-- **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::fingerprint`, `support::content_cache`, `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
+- **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`, `use_address_language`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::fingerprint`, `support::content_cache` (`changed`, `changed_on_every_site`), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
 - **AI tools:** `tools::{Tool, Effect, ToolFuture, args, explain, limit}` (see [AI tools](#ai-tools)). Saving content the way the editors do is the pages module's: `cms_module_pages::support::editing::{Changes, Saved, create, update, trash}`, for a module that requires `pages`.
 
 **Pages module items** (`cms_module_pages::…`, for a module with `cms-module-pages = { path = "../pages" }` in its Cargo.toml and `"requires": ["pages"]` in its manifest)
 - **Models:** `models::{Page, PageStatus, PageTranslation, LocalizedPage, PageRevision, PageChange, Tag, page_path}`, their factories and policies, and the columns they have in 1.0.
 - **Hooks' types:** `hooks::{Block, BlockType, BlockInput, Fields, Content, Problem}` and `hooks::fields::of` (`cms_kernel::pages::…` before 2.0).
 - **Events:** `events::PageWentLive`, and the model events of its models (`Created<Page>`, `Updated<Page>` and the others).
-- **Helpers:** `support::markdown`, `support::blocks`, `support::content_types` (posts and other content types: `ContentType::new`, `Field`, `FieldKind`, `Action`, `all`, `find`, `of`), `support::tags`, `support::content_checks` and `support::page_seo`.
+- **Helpers:** `support::markdown`, `support::blocks`, `support::content_types` (posts and other content types: `ContentType::new`, `Field`, `FieldKind`, `Action`, `all`, `find`, `of`), `support::tags`, `support::content_checks`, `support::page_seo`, `support::addresses` (`LanguageAddresses`, `segment`, `locale_of`, `path`) and `support::slugs` (`SlugRules`, `Fallback`, `generate`, `from_title`).
 
 **Testing** (the site crate, `app::…`)
 - `app::testing::{configure, with_module, staff_with, sudo, set_module_setting}`. These install the site's modules in every test application; the kernel's own `cms_kernel::testing` has none, so module tests use `app::testing`.

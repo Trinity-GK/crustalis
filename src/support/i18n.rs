@@ -7,8 +7,9 @@
 //!   `"The :attribute field is required."`, so a rendered validation message is matched back to its
 //!   template and translated with its values, including the field name.
 //!
-//! The request's locale is the visitor's choice (session), then their saved preference, then
-//! `Accept-Language`, then `APP_LOCALE`.
+//! The request's locale is the language its address names when a module says so
+//! (`use_address_language`), then the visitor's choice (session), then their saved preference,
+//! then `Accept-Language`, then `APP_LOCALE`.
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
@@ -103,14 +104,27 @@ pub enum Bundle {
     Admin,
 }
 
+const ADDRESS_LOCALE: &str = "address_locale";
+
+/// The language the request's address names (`/ja/pages/about`), for this request only: it wins
+/// over the visitor's choice, so a page's interface matches its text. Called by module web
+/// middleware, which runs before `set_locale`; an unsupported language is ignored.
+pub fn use_address_language(locale: &str) {
+    laravel::context::add_hidden(ADDRESS_LOCALE, locale.to_owned());
+}
+
 #[middleware]
 pub async fn set_locale(session: Session, request: Request, next: Next) -> Response {
     let config = locales();
     let supported = config.supported();
 
-    let mut locale = session
-        .get::<String>(SESSION_KEY)
-        .filter(|locale| supported.contains(locale));
+    let mut locale = laravel::context::get_hidden::<String>(ADDRESS_LOCALE)
+        .filter(|locale| supported.contains(locale))
+        .or_else(|| {
+            session
+                .get::<String>(SESSION_KEY)
+                .filter(|locale| supported.contains(locale))
+        });
 
     if locale.is_none() {
         let user: Option<User> = request.user().await.ok().flatten();

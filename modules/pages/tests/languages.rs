@@ -284,3 +284,19 @@ async fn page_11_translation_slugs_are_unique_per_language(app: Application) -> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn page_19_the_default_languages_code_leads_to_its_address_without_it(app: Application) -> laravel::Result<()> {
+    create!(Page::factory().published() { slug: "welcome", title: "Welcome" }).await?;
+    create!(Page::factory().published() { slug: "launch", title: "Launch", content_type: "post" }).await?;
+
+    app.get("/en/pages/welcome")
+        .await
+        .assert_status(301)
+        .assert_redirect_to("/pages/welcome");
+    app.get("/en/blog/launch").await.assert_redirect_to("/blog/launch");
+    // A first part that names no language finds nothing.
+    app.get("/xx/pages/welcome").await.assert_not_found();
+
+    Ok(())
+}

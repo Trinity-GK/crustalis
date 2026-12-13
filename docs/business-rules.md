@@ -127,6 +127,8 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **SVC-6** *(design)* Only the public site is rendered on the server; the admin panel always renders in the browser. If the SSR server is unavailable, pages still work, rendered in the browser.
 - **PAGE-10** A page is written in the default language (`APP_LOCALE`) at `/pages/{path}` and can have one translation per other language at `/{locale}/pages/{path}`. A translation is visible exactly when its page is: drafts and trashed pages return `404` in every language. Each version links to the others and carries `hreflang` tags, the sitemap lists every version, and the home page shows each page in the visitor's language when it has that translation.
 - **PAGE-11** A translation's slug is unique within its language and site. Only staff who can edit the page can translate it, and only into supported languages other than the default.
+- **PAGE-19** An item's address with the default language's code in front (`/en/pages/about`) redirects (`301`) to its address without it, for every content type; a first part that names no language is a `404`.
+- **PAGE-20** The editor suggests a slug for each title from the server, by the site's slug rules: accented Latin letters spelled out (`Crème` → `creme`), full-width letters and digits made plain, other scripts left out. A title with nothing left gets the fallback, the type and eight random letters (`post-k3x9q2ab`), marked as one so the editor keeps the fallback it already shows. Only staff who can list pages may ask, 240 times a minute.
 
 - **TAG-1** Tag names are trimmed and their inner spaces collapsed; names with the same address (`Release notes`, `release  NOTES`) are one tag, and an existing tag keeps its name. A page has at most 10 tags, each up to 40 characters.
 - **TAG-2** Saving a page with a list of tags sets exactly those tags; tags left out are removed from the page.
@@ -460,6 +462,23 @@ These come from the `redirects` module; without it (or with `REDIRECTS_ENABLED=f
 - **REDIR-3** A redirect can't start at the admin, sign-in, account or system paths, can't point at itself, and can't form a chain or a loop: its target may not be redirected, and no redirect may point at its source.
 - **REDIR-4** Public `GET`s answering 404 are counted by path (no query string), with the first and last time seen; no address, browser or referrer is stored, bots and the admin aren't logged, at most 5,000 paths are kept, and paths not seen for 30 days are pruned by `redirects:prune`, scheduled with `cms:prune`. Each can be turned into a redirect, which clears it from the log, or dismissed.
 - **REDIR-5** Renamed pages' old addresses (SEO-2) are listed beside the redirects, read-only.
+
+## Addresses
+
+These come from the `routes` module ([Addresses](features/addresses.md)); without it (or with `ROUTES_ENABLED=false`) the default language has no prefix, other languages use their code, slugs follow the built-in rules (PAGE-20) and mistyped addresses are a `404`.
+
+- **ROUTES-1** `ROUTES_LANGUAGE_NAMES` gives languages other names in addresses, as `code:name` pairs (`ja:jp`); spaces around them don't matter.
+- **ROUTES-2** A name that isn't `code:name`, names a language the site doesn't offer or one already named, isn't 2 to 20 lowercase letters, digits and dashes (starting and ending with a letter or digit), names two languages, is another language's code, or starts other addresses (a content type's prefix, `admin`, `api`, `tags`) is left out, so its language keeps its code. A language may keep its own code as its name.
+- **ROUTES-3** With a name, a translation lives at `/{name}/{prefix}/{path}`, its `hreflang` links and the sitemap use it, and the code's address redirects (`301`) to it for every content type. A first part that's neither a name nor a code is a `404`.
+- **ROUTES-4** With `ROUTES_LANGUAGE_PREFIX=all`, the default language has a prefix too (`/en/pages/about`), its address without one redirects (`301`) there, and other languages are unchanged.
+- **ROUTES-5** On an item whose address names a language, the interface is in that language for that request, whatever the visitor chose; it doesn't change their choice, and addresses without a language keep it.
+- **ROUTES-6** `ROUTES_ADDRESS_LANGUAGE=false` keeps the visitor's language on those items.
+- **ROUTES-7** With the module switched off, addresses work as without it: names and tidying don't apply.
+- **ROUTES-8** Each site sets its slug rules in Admin → Settings → Routes: the longest slug (20 to 200 characters, 80 by default; a longer one ends at the last whole word that fits), words to leave out (unless that leaves nothing), and the fallback for a title with no Latin letters, the type and random letters or today's date. The editor's suggestion, the AI assistant's new items, imports and the demo content follow them; slugs staff type are kept as they are.
+- **ROUTES-9** A public `GET` or `HEAD` for a content item's address (a type's prefix, with or without a language before it) that answers `404` is tried with doubled slashes collapsed, the trailing slash dropped and ASCII letters lowercased. When a live item (or an address one used to have) answers there, it redirects (`301`) to it with its query string; otherwise it stays a `404`. Percent-encoded addresses keep their case, other addresses and the admin aren't tidied, an address that answers is never touched, and each site can switch tidying off.
+- **ROUTES-10** Mistakes in `ROUTES_LANGUAGE_PREFIX` and `ROUTES_LANGUAGE_NAMES` fail `doctor` and show in the admin's module checks, and the site runs with the default for each.
+- **ROUTES-11** Tidying only ever leads to a path on the same site: a path with a backslash or anything but visible ASCII is left alone.
+- **ROUTES-12** The default language can have a name too: with `ROUTES_LANGUAGE_PREFIX=all` and `en:english`, originals live at `/english/…`, and `/en/…` and the address without a prefix redirect (`301`) there.
 
 ## Plugins
 

@@ -1,0 +1,15 @@
+{
+    "messages": {
+        "Routes": "アドレス",
+        "Slug for a title without Latin letters": "ラテン文字のないタイトルのスラッグ",
+        "Slugs use Latin letters and digits, so a Japanese title gets this instead. Staff can always type their own.": "スラッグはラテン文字と数字でできているため、日本語のタイトルにはこちらを使います。スタッフはいつでも自分で入力できます。",
+        "The type and random letters (page-k3x9q2ab)": "種類とランダムな文字（page-k3x9q2ab）",
+        "Today's date (2026-12-14)": "今日の日付（2026-12-14）",
+        "Longest slug": "スラッグの最大の長さ",
+        "In characters. A longer slug ends at the last whole word that fits.": "文字数です。これより長いスラッグは、収まる最後の単語で終わります。",
+        "Words to leave out of slugs": "スラッグから省く単語",
+        "Separated by commas, such as: a, an, the, of. A title made only of them keeps them.": "a, an, the, of のようにカンマで区切ります。これらの単語だけのタイトルでは省きません。",
+        "Tidy mistyped addresses": "打ち間違えたアドレスを整える",
+        "A content address that finds nothing is tried in lowercase, without doubled slashes or a trailing slash, and redirected there when a live item is at that address.": "何も見つからないコンテンツのアドレスは、小文字にし、重なったスラッシュと末尾のスラッシュをなくした形で試し、そこに公開中の項目があればリダイレクトします。"
+    }
+}

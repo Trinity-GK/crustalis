@@ -16,7 +16,7 @@ Pages have a title, slug, excerpt, Markdown body and status (`draft` or `publish
 
 ## Translations
 
-Each extra language in `APP_LOCALES` gets a tab in the editor. A translation has its own title, slug, excerpt and body and lives at `/{locale}/pages/{path}`, where the path uses the parents' translated slugs where they have them. Publishing and the trash follow the original page. The sitemap includes `hreflang` alternates.
+Each extra language in `APP_LOCALES` gets a tab in the editor. A translation has its own title, slug, excerpt and body and lives at `/{locale}/pages/{path}`, where the path uses the parents' translated slugs where they have them. The [routes module](features/addresses.md) can name languages differently in addresses (`/jp/…`) and give the default language a prefix (`/en/…`). Publishing and the trash follow the original page. The sitemap includes `hreflang` alternates.
 
 ## Markdown
 

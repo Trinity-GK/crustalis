@@ -194,13 +194,21 @@ fn internal_target(href: &str) -> Option<(&'static ContentType, String)> {
     if !path.starts_with('/') || path.starts_with("//") {
         return None;
     }
-    let path = path.split(['?', '#']).next().unwrap_or_default();
-    let mut segments = path.trim_matches('/').splitn(2, '/');
-    let prefix = segments.next()?;
-    let address = segments.next()?.trim_end_matches('/');
-
-    let locales = cms_kernel::support::i18n::locales().supported();
-    if locales.iter().any(|locale| locale == prefix) || address.is_empty() {
+    let path = path.split(['?', '#']).next().unwrap_or_default().trim_matches('/');
+    // A link in another language has an address of its own; one naming the default language is
+    // checked like a link without the prefix.
+    let path = match path.split_once('/') {
+        Some((first, rest)) if let Some(locale) = crate::support::addresses::locale_of(first) => {
+            match locale == cms_kernel::support::i18n::locales().content_default() {
+                true => rest,
+                false => return None,
+            }
+        }
+        _ => path,
+    };
+    let (prefix, address) = path.split_once('/')?;
+    let address = address.trim_end_matches('/');
+    if address.is_empty() {
         return None;
     }
 

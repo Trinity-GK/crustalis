@@ -15,6 +15,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 import MarkdownEditor from '@modules/pages/resources/js/admin/components/MarkdownEditor.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { LANGUAGE_NAMES, useI18n } from '@/shared/i18n';
+import { useSlugSuggestion } from '@modules/pages/resources/js/admin/lib/slug-suggestion';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import type {
     CmsPage,
@@ -97,17 +98,12 @@ const scheduled = computed(
 
 const slugTouched = ref(props.entry !== null);
 
-function slugify(value: string): string {
-    return value
-        .normalize('NFKD')
-        .replace(/[̀-ͯ]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-}
+const suggestSlug = useSlugSuggestion(props.contentType.key, (slug) => {
+    if (!slugTouched.value) form.slug = slug;
+});
 
 function onTitleInput(): void {
-    if (!slugTouched.value) form.slug = slugify(form.title);
+    if (!slugTouched.value) suggestSlug(form.title);
 }
 
 function languageName(code: string): string {

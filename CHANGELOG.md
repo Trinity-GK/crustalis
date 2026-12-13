@@ -4,6 +4,15 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- A new `routes` module manages addresses ([Addresses](docs/features/addresses.md)):
+  - A language can have another name in addresses (`ROUTES_LANGUAGE_NAMES=ja:jp` → `/jp/pages/about`), and the default language can have a prefix too (`ROUTES_LANGUAGE_PREFIX=all` → `/en/pages/about`). Every other form of an address redirects to the current one.
+  - A page whose address names a language shows the interface in it.
+  - Admin → Settings → Routes sets each site's slug rules: the longest slug, words to leave out, and what a title without Latin letters gets.
+  - A mistyped content address (`/Pages/About/`, `//pages/about`) redirects to the item when one is at the tidy form and nothing else answered.
+  - Without the module, slugs are made the same way everywhere: the editor now asks the server, so accented letters are spelled out (`Crème` → `creme`, `Straße` → `strasse`), and a Japanese title gets `page-` and random letters instead of an empty slug. The AI assistant's and imports' slugs follow the same rules (`Café` → `cafe`, where the assistant made `caf`). `/en/pages/about` redirects to `/pages/about`.
+  - New hooks: `PageHooks::language_addresses` and `PageHooks::slug_rules`, `i18n::use_address_language` and `content_cache::changed_on_every_site` in the kernel, and `support::addresses` and `support::slugs` in the pages module.
+  - **Upgrade notes:** build content addresses with `Page::url_in` or `ContentType::path`, not `format!("/{locale}/…")`, so they follow the language rules.
+
 - Meilisearch is easier to add: `search:setup` checks that it answers, creates the indexes with their settings and fills them with the live pages, safe on every deploy. Docker Compose has a `meilisearch` profile with a `search-setup` step after migrations. Admin → System and `doctor` warn about a missing or short key in production and a key sent unencrypted to a public address. New plans: [building blocks for member-driven sites](docs/plans/building-blocks.md) and [an API that can write](docs/plans/api-writes.md).
 
 - The page models, `PageHooks`, content types, the content model, tags, Markdown and blocks, the page content checks and `PageWentLive` move from the kernel to the pages module (step 5b of [the 2.0 plan](docs/plans/everything-a-module.md)). The 18 modules that use them depend on it and require `pages`. A new `Module::share_image` hook gives the site's share image, and `PageHooks::share_image` now takes the page. Each installed module sets `cfg(module = "<name>")` in the site crate, so tests that need a module can leave builds without it out (`#[cfg(module = "pages")]`). The module generator's `--block` writes the pages dependency.
