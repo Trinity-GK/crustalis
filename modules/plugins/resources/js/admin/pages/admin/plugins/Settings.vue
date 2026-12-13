@@ -9,7 +9,7 @@ import type { SettingField } from '@/shared/types';
 // A plugin's settings on this site, drawn from its plugin.json and checked on the server like a
 // module's (modules/plugins/src/admin/plugin_settings.rs).
 const props = defineProps<{
-    plugin: { id: number; name: string };
+    plugin: { id: number; name: string; enabled: boolean };
     fields: SettingField[];
     values: Record<string, string | number | boolean | null>;
 }>();
@@ -26,6 +26,14 @@ useUnsavedChanges(form);
 
 <template>
     <PageMeta :title="t('Settings: :name', { name: plugin.name })" />
+    <UAlert
+        v-if="!plugin.enabled"
+        class="mb-5 max-w-xl"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-power-off"
+        :title="t('Off for this site: these settings apply once it is switched on.')"
+    />
     <form class="max-w-xl space-y-5" @submit.prevent="save">
         <ModuleFields v-model="form.values" :fields="fields" prefix="values" :errors="form.errors" />
         <div class="flex gap-2">

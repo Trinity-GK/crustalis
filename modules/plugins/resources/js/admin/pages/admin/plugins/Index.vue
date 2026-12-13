@@ -69,7 +69,13 @@ function upload(): void {
     </UCard>
 
     <UCard v-if="installed.length === 0">
-        <p class="text-sm text-muted">{{ t('No plugins are installed.') }}</p>
+        <p class="text-sm text-muted">
+            {{
+                canInstall
+                    ? t('No plugins are installed. Drop a .cmsplugin package above to add one.')
+                    : t('No plugins are installed.')
+            }}
+        </p>
     </UCard>
     <div v-else class="grid gap-4 md:grid-cols-2">
         <UCard v-for="plugin in installed" :key="plugin.id">
@@ -85,11 +91,23 @@ function upload(): void {
                     <UBadge
                         :color="plugin.enabled ? 'success' : 'neutral'"
                         variant="subtle"
-                        :label="plugin.enabled ? t('On for this site') : t('Off')"
+                        :label="plugin.enabled ? t('On for this site') : t('Installed, off on this site')"
                     />
                 </div>
             </div>
             <p v-if="plugin.description" class="mt-2 text-sm">{{ plugin.description }}</p>
+            <div v-if="plugin.enabled && plugin.code?.screens.length" class="mt-2 flex flex-wrap gap-1">
+                <UButton
+                    v-for="screen in plugin.code.screens"
+                    :key="screen.key"
+                    :label="screen.label"
+                    icon="i-lucide-panel-top"
+                    size="xs"
+                    color="neutral"
+                    variant="outline"
+                    :to="`/admin/plugins/${plugin.key}/screens${screen.key}`"
+                />
+            </div>
             <p class="mt-2 text-xs text-muted">
                 {{
                     t(':permissions permissions, :settings settings, :blocks blocks, :links links', {

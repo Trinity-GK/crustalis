@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { router, useForm } from '@inertiajs/vue3';
+import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
+import { ref } from 'vue';
 import { useI18n } from '@/shared/i18n';
 import type { PluginMailSummary, PluginSummary, SettingField } from '@/shared/types';
 
@@ -33,8 +35,14 @@ function recipientLabel(kind: string): string {
     return labels[kind] ?? kind;
 }
 
+const switching = ref(false);
+
 function switchTo(enabled: boolean): void {
-    router.put(`/admin/plugins/${props.plugin.id}/site`, { enabled }, { preserveScroll: true });
+    router.put(
+        `/admin/plugins/${props.plugin.id}/site`,
+        { enabled },
+        { preserveScroll: true, onStart: () => (switching.value = true), onFinish: () => (switching.value = false) },
+    );
 }
 
 function eventLabel(event: string): string {
@@ -78,12 +86,6 @@ function capabilityLabel(capability: string): string {
             return capability;
     }
 }
-
-function remove(): void {
-    if (window.confirm(t('Remove this plugin from every site, with its settings?'))) {
-        router.delete(`/admin/plugins/${props.plugin.id}`);
-    }
-}
 </script>
 
 <template>
@@ -93,7 +95,7 @@ function remove(): void {
             <UBadge
                 :color="plugin.enabled ? 'success' : 'neutral'"
                 variant="subtle"
-                :label="plugin.enabled ? t('On for this site') : t('Off')"
+                :label="plugin.enabled ? t('On for this site') : t('Installed, off on this site')"
             />
             <UBadge
                 :color="plugin.signedBy ? 'neutral' : 'warning'"
@@ -109,20 +111,44 @@ function remove(): void {
             <ULink v-if="plugin.homepage" :to="plugin.homepage" target="_blank">{{ plugin.homepage }}</ULink>
         </p>
 
+        <UAlert
+            v-if="plugin.enabled && settingFields.length"
+            color="success"
+            variant="subtle"
+            icon="i-lucide-circle-check"
+            :title="t('It’s on for this site.')"
+            :description="t('Check its settings next, so it works the way you want.')"
+            :actions="[
+                {
+                    label: t('Open its settings'),
+                    to: `/admin/plugins/${plugin.id}/settings`,
+                    color: 'neutral',
+                    variant: 'outline',
+                },
+            ]"
+        />
+        <p v-if="!plugin.enabled" class="text-sm text-muted">
+            {{ t('Read what it adds and what its code may do below; you can switch it on at the end.') }}
+        </p>
+
         <div class="flex flex-wrap gap-2">
             <UButton
-                v-if="!plugin.enabled"
-                icon="i-lucide-power"
-                :label="t('Switch on for this site')"
-                @click="switchTo(true)"
-            />
-            <UButton
-                v-else
+                v-if="plugin.enabled"
                 icon="i-lucide-power-off"
                 color="neutral"
                 variant="outline"
                 :label="t('Switch off for this site')"
+                :loading="switching"
                 @click="switchTo(false)"
+            />
+            <UButton
+                v-for="screen in plugin.enabled ? (plugin.code?.screens ?? []) : []"
+                :key="screen.key"
+                :label="screen.label"
+                icon="i-lucide-panel-top"
+                color="neutral"
+                variant="outline"
+                :to="`/admin/plugins/${plugin.key}/screens${screen.key}`"
             />
             <UButton
                 v-if="settingFields.length"
@@ -132,13 +158,11 @@ function remove(): void {
                 :label="t('Settings')"
                 :to="`/admin/plugins/${plugin.id}/settings`"
             />
-            <UButton
+            <ConfirmDelete
                 v-if="canInstall"
-                icon="i-lucide-trash-2"
-                color="error"
-                variant="ghost"
-                :label="t('Remove')"
-                @click="remove"
+                :url="`/admin/plugins/${plugin.id}`"
+                :title="t('Remove :name?', { name: plugin.name })"
+                :description="t('It is removed from every site, with its settings and the data it kept.')"
             />
         </div>
 
@@ -286,6 +310,15 @@ function remove(): void {
                 <UButton type="submit" :label="t('Save limits')" :loading="limits.processing" color="neutral" />
             </form>
         </UCard>
-        <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/plugins" />
+        <div class="flex flex-wrap gap-2">
+            <UButton
+                v-if="!plugin.enabled"
+                icon="i-lucide-power"
+                :label="t('Switch on for this site')"
+                :loading="switching"
+                @click="switchTo(true)"
+            />
+            <UButton :label="t('Back')" color="neutral" variant="outline" to="/admin/plugins" />
+        </div>
     </div>
 </template>

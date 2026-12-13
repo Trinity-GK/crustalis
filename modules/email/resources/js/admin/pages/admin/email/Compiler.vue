@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
@@ -18,7 +19,7 @@ const form = useForm({
     api_secret: '',
 });
 
-const compilers = [
+const compilers = computed(() => [
     {
         value: 'builtin',
         label: t('Built-in'),
@@ -33,7 +34,7 @@ const compilers = [
             'The official MJML service, with every component. Each template’s MJML is sent to it to compile.',
         ),
     },
-];
+]);
 
 function save(): void {
     form.put(route('email.admin.compiler.update'), {

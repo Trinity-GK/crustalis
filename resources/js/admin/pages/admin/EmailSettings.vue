@@ -423,6 +423,11 @@ function statusLabel(status: DnsRecord['status']): string {
             <p v-if="form.isDirty" class="text-sm text-warning">
                 {{ t('Save your changes first: the test uses the saved settings.') }}
             </p>
+            <!-- The email module receives bounce reports; only shown where it's installed and switched on. -->
+            <p v-if="($page.props.modules.email as { enabled?: boolean } | undefined)?.enabled" class="text-sm">
+                {{ t('Next, let your provider tell the site about bounces and spam complaints:') }}
+                <ULink to="/admin/email/bounces" class="text-primary hover:underline">{{ t('Bounces') }}</ULink>
+            </p>
             <UAlert
                 v-if="errors?.test"
                 color="error"

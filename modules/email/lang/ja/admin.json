@@ -90,5 +90,17 @@
     "Webhook for :provider (main provider)": ":provider のWebhook（メインのプロバイダ）",
     "What changed": "変更内容",
     "What turns email templates written in MJML into HTML, for every site.": "MJMLで書かれたメールテンプレートをHTMLに変換する仕組みです（全サイト共通）。",
-    "With the MJML API, the MJML of templates and campaigns is sent to api.mjml.io when it’s saved, previewed or first sent. Compiled emails are kept for 30 days, so a campaign is sent once, not once per person. If the service doesn’t answer, the built-in compiler is used.": "MJML APIを使うと、テンプレートとキャンペーンのMJMLは保存・プレビュー・初回送信時に api.mjml.io へ送信されます。コンパイル結果は30日間保持されるため、キャンペーンは受信者ごとではなく1回だけ送信されます。サービスが応答しない場合は内蔵のコンパイラを使います。"
+    "With the MJML API, the MJML of templates and campaigns is sent to api.mjml.io when it’s saved, previewed or first sent. Compiled emails are kept for 30 days, so a campaign is sent once, not once per person. If the service doesn’t answer, the built-in compiler is used.": "MJML APIを使うと、テンプレートとキャンペーンのMJMLは保存・プレビュー・初回送信時に api.mjml.io へ送信されます。コンパイル結果は30日間保持されるため、キャンペーンは受信者ごとではなく1回だけ送信されます。サービスが応答しない場合は内蔵のコンパイラを使います。",
+    "Address copied.": "アドレスをコピーしました。",
+    "When an email can’t be delivered or is marked as spam, your mail provider can tell the site, which then stops emailing that address. Without this, the site keeps sending to dead addresses, and providers start treating its mail as spam.": "メールが届かなかったり迷惑メールとして報告されたりすると、メールプロバイダーがサイトに知らせ、サイトはそのアドレスへの送信を止めます。これがないと、存在しないアドレスへ送り続け、プロバイダーにサイトのメールを迷惑メール扱いされるようになります。",
+    "Plugin: :name": "プラグイン：:name",
+    "Newsletter": "ニュースレター",
+    "Test sends": "テスト送信",
+    "Sent to": "送信先",
+    "Exact email address": "メールアドレス（完全一致）",
+    "Nothing sent matches these filters.": "この条件に一致する送信はありません。",
+    "Find": "検索",
+    "Show all": "すべて表示",
+    "Type the whole address: the list keeps only a hash of each, so parts of one can’t be matched.": "アドレス全体を入力してください。リストにはハッシュしか保存されないため、一部だけでは一致しません。",
+    "Save first: the test sends the saved version.": "先に保存してください。テストでは保存済みの版が送信されます。"
 }

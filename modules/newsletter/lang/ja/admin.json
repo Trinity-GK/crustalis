@@ -111,5 +111,20 @@
     "Text": "テキスト",
     "Button label": "ボタンのラベル",
     "Tag": "タグ",
-    "Gives people who sign up here this tag, if the site has a tag by that name.": "ここから登録した人にこのタグを付けます（サイトにその名前のタグがある場合）。"
+    "Gives people who sign up here this tag, if the site has a tag by that name.": "ここから登録した人にこのタグを付けます（サイトにその名前のタグがある場合）。",
+    "Saving under an existing name replaces that audience.": "既存の名前で保存すると、そのオーディエンスを置き換えます。",
+    "Campaigns already written keep their audience.": "作成済みのキャンペーンのオーディエンスは変わりません。",
+    "Write the first one": "最初のキャンペーンを書く",
+    "Nobody is in this audience yet.": "このオーディエンスにはまだ誰もいません。",
+    "Stop sending this campaign?": "このキャンペーンの送信を停止しますか？",
+    ":sent have it already. The other :left won't get it, and it can't be restarted.": ":sent 人にはすでに届いています。残りの :left 人には届かず、再開もできません。",
+    "Keep sending": "送信を続ける",
+    "Stop sending": "送信を停止",
+    "Template name": "テンプレート名",
+    "It appears under Admin → Email, ready for the next campaign.": "管理画面 → メールに表示され、次のキャンペーンで使えます。",
+    "The first row names the columns: email is required; locale, status (confirmed only where you have their consent) and tags (separated by |) are optional. An export has the same layout.": "1行目に列名を書きます。email は必須で、locale、status（confirmed は同意を得た場合のみ）、tags（| 区切り）は任意です。エクスポートも同じ形式です。",
+    ":count subscribers": "購読者 :count 人",
+    "Nobody matches these filters.": "この条件に一致する人はいません。",
+    "No subscribers yet. People sign up on /newsletter or with a sign-up block on a page.": "購読者はまだいません。/newsletter またはページの登録ブロックから登録できます。",
+    "Only they can subscribe again, by signing up themselves.": "再購読は本人が自分で登録した場合のみ可能です。"
 }

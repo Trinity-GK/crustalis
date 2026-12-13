@@ -13,7 +13,7 @@ const props = defineProps<{
     sends: Paginated<EmailSendRow>;
     sources: string[];
     week: { sent: number; bounced: number; complained: number };
-    filters: { source: string; status: string; from: string; until: string };
+    filters: { source: string; status: string; from: string; until: string; address: string };
 }>();
 
 const { t } = useI18n();
@@ -23,6 +23,8 @@ const source = ref(props.filters.source || 'all');
 const status = ref(props.filters.status || 'all');
 const from = ref(props.filters.from);
 const until = ref(props.filters.until);
+const address = ref(props.filters.address);
+const filtered = computed(() => Object.values(props.filters).some(Boolean));
 
 const statusLabels = computed<Record<string, string>>(() => ({
     queued: t('Queued'),
@@ -37,10 +39,23 @@ const statuses = computed(() => [
     { label: t('Any status'), value: 'all' },
     ...Object.entries(statusLabels.value).map(([value, label]) => ({ label, value })),
 ]);
+const sourceLabel = (value: string): string =>
+    value.startsWith('plugin:')
+        ? t('Plugin: :name', { name: value.slice('plugin:'.length) })
+        : (({ newsletter: t('Newsletter'), test: t('Test sends') } as Record<string, string>)[value] ?? value);
 const sourceItems = computed(() => [
     { label: t('Any source'), value: 'all' },
-    ...props.sources.map((value) => ({ label: value, value })),
+    ...props.sources.map((value) => ({ label: sourceLabel(value), value })),
 ]);
+
+function clearFilters(): void {
+    source.value = 'all';
+    status.value = 'all';
+    from.value = '';
+    until.value = '';
+    address.value = '';
+    filter();
+}
 
 const rate = (count: number): string =>
     props.week.sent > 0 ? `${((count / props.week.sent) * 100).toFixed(1)}%` : '0%';
@@ -51,6 +66,7 @@ function query(): Record<string, string> {
     if (status.value !== 'all') filters.status = status.value;
     if (from.value) filters.from = from.value;
     if (until.value) filters.until = until.value;
+    if (address.value.trim()) filters.address = address.value.trim();
     return filters;
 }
 
@@ -99,6 +115,17 @@ const color = (value: string): 'success' | 'error' | 'warning' | 'neutral' =>
     </div>
 
     <div class="mb-4 flex flex-wrap items-end gap-2">
+        <UFormField :label="t('Sent to')">
+            <UInput
+                v-model="address"
+                type="email"
+                icon="i-lucide-search"
+                :placeholder="t('Exact email address')"
+                class="w-64"
+                @keyup.enter="filter"
+                @change="filter"
+            />
+        </UFormField>
         <USelect v-model="source" :items="sourceItems" class="w-48" @update:model-value="filter" />
         <USelect v-model="status" :items="statuses" class="w-48" @update:model-value="filter" />
         <UFormField :label="t('From')">
@@ -107,16 +134,36 @@ const color = (value: string): 'success' | 'error' | 'warning' | 'neutral' =>
         <UFormField :label="t('Until')">
             <UInput v-model="until" type="date" @change="filter" />
         </UFormField>
+        <UButton
+            v-if="filtered"
+            :label="t('Clear filters')"
+            icon="i-lucide-x"
+            color="neutral"
+            variant="ghost"
+            @click="clearFilters"
+        />
     </div>
 
     <UTable :data="sends.data" :columns="columns" class="rounded-lg border border-default">
-        <template #empty>{{ t('Nothing sent yet.') }}</template>
+        <template #empty>
+            <p class="py-6 text-center text-sm text-muted">
+                {{ filtered ? t('Nothing sent matches these filters.') : t('Nothing sent yet.') }}
+            </p>
+        </template>
         <template #createdAt-cell="{ row }">
             <LocalTime :value="row.original.createdAt" class="whitespace-nowrap text-muted" />
         </template>
-        <template #template-cell="{ row }">{{ row.original.template ?? '—' }}</template>
+        <template #template-cell="{ row }">
+            <ULink
+                v-if="row.original.templateId && row.original.template"
+                :to="route('email.admin.templates.edit', { template: row.original.templateId })"
+                class="hover:underline"
+                >{{ row.original.template }}</ULink
+            >
+            <template v-else>{{ row.original.template ?? '—' }}</template>
+        </template>
         <template #recipient-cell="{ row }">{{ row.original.recipient ?? '—' }}</template>
-        <template #source-cell="{ row }"><code>{{ row.original.source }}</code></template>
+        <template #source-cell="{ row }">{{ sourceLabel(row.original.source) }}</template>
         <template #status-cell="{ row }">
             <UBadge
                 :color="color(row.original.status)"

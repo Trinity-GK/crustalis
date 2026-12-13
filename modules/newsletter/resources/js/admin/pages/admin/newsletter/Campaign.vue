@@ -146,24 +146,36 @@ watch(savedId, (id) => {
     };
 });
 
+// The audience dialogs: naming one to save, and confirming a deletion.
+const audienceDialog = ref<'name' | 'delete' | null>(null);
+const audienceName = ref('');
+const currentAudience = computed(() => props.audiences.find((audience) => audience.id === savedId.value));
+
+function startSavingAudience(): void {
+    audienceName.value = currentAudience.value?.name ?? '';
+    audienceDialog.value = 'name';
+}
+
 function saveAudience(): void {
-    const current = props.audiences.find((audience) => audience.id === savedId.value);
-    const name = window.prompt(t('Name this audience:'), current?.name ?? '')?.trim();
+    const name = audienceName.value.trim();
     if (!name) return;
     router.post(
         route('newsletter.admin.audiences.store'),
         { name, ...counted() },
-        { preserveScroll: true, preserveState: true },
+        { preserveScroll: true, preserveState: true, onSuccess: () => (audienceDialog.value = null) },
     );
 }
 
 function deleteAudience(): void {
-    const current = props.audiences.find((audience) => audience.id === savedId.value);
-    if (!current || !window.confirm(t('Delete the saved audience “:name”?', { name: current.name }))) return;
+    const current = currentAudience.value;
+    if (!current) return;
     router.delete(route('newsletter.admin.audiences.destroy', { saved_audience: current.id }), {
         preserveScroll: true,
         preserveState: true,
-        onSuccess: () => (savedId.value = undefined),
+        onSuccess: () => {
+            savedId.value = undefined;
+            audienceDialog.value = null;
+        },
     });
 }
 
@@ -250,7 +262,7 @@ useUnsavedChanges(form);
                         icon="i-lucide-bookmark-plus"
                         color="neutral"
                         variant="outline"
-                        @click="saveAudience"
+                        @click="startSavingAudience"
                     />
                     <UButton
                         v-if="savedId !== undefined"
@@ -258,7 +270,7 @@ useUnsavedChanges(form);
                         icon="i-lucide-trash-2"
                         color="neutral"
                         variant="ghost"
-                        @click="deleteAudience"
+                        @click="audienceDialog = 'delete'"
                     />
                 </div>
                 <UFormField
@@ -352,4 +364,38 @@ useUnsavedChanges(form);
             />
         </div>
     </form>
+
+    <UModal
+        :open="audienceDialog === 'name'"
+        :title="t('Save this audience')"
+        @update:open="(open: boolean) => !open && (audienceDialog = null)"
+    >
+        <template #body>
+            <form id="name-audience" @submit.prevent="saveAudience">
+                <UFormField :label="t('Name')" :help="t('Saving under an existing name replaces that audience.')">
+                    <UInput v-model="audienceName" maxlength="100" class="w-full" autofocus />
+                </UFormField>
+            </form>
+        </template>
+        <template #footer>
+            <div class="flex w-full justify-end gap-2">
+                <UButton :label="t('Cancel')" color="neutral" variant="outline" @click="audienceDialog = null" />
+                <UButton type="submit" form="name-audience" :label="t('Save')" :disabled="!audienceName.trim()" />
+            </div>
+        </template>
+    </UModal>
+
+    <UModal
+        :open="audienceDialog === 'delete'"
+        :title="t('Delete the saved audience “:name”?', { name: currentAudience?.name ?? '' })"
+        :description="t('Campaigns already written keep their audience.')"
+        @update:open="(open: boolean) => !open && (audienceDialog = null)"
+    >
+        <template #footer>
+            <div class="flex w-full justify-end gap-2">
+                <UButton :label="t('Cancel')" color="neutral" variant="outline" @click="audienceDialog = null" />
+                <UButton :label="t('Delete')" color="error" @click="deleteAudience" />
+            </div>
+        </template>
+    </UModal>
 </template>
