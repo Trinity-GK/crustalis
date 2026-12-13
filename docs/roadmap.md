@@ -219,6 +219,17 @@ The steps, in order, are in [the 2.0 plan](plans/everything-a-module.md): first 
 features (passkeys, the sitemap and structured data, the core's content checks) in 1.x releases, then
 the split of the `Module` trait, pages, media, account flows and the admin shell.
 
+## After 2.0: building blocks
+
+General modules for sites where members post, talk, review and pay, each useful on its own: profiles,
+reports, member submissions, private conversations, reviews, saved searches, search facets, payments
+to the site and memberships ([plan](plans/building-blocks.md)). The API learns to write, with scopes,
+OAuth apps and integrations, configured in Admin → Settings → API and off until staff turn it on
+([plan](plans/api-writes.md)). Holding money for others, payouts and orders stay out: a site that
+needs them builds that module itself.
+
+- **Done:** Meilisearch in one step (`search:setup`, the Compose profile, the configuration checks).
+
 ## Not planned
 
 - **CI on GitHub for every pull request.** CI runs on the maintainer's machine (`npm run ci`, `--full` before a release); the GitHub workflow stays for starting by hand.

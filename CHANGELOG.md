@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Meilisearch is easier to add: `search:setup` checks that it answers, creates the indexes with their settings and fills them with the live pages, safe on every deploy. Docker Compose has a `meilisearch` profile with a `search-setup` step after migrations. Admin → System and `doctor` warn about a missing or short key in production and a key sent unencrypted to a public address. New plans: [building blocks for member-driven sites](docs/plans/building-blocks.md) and [an API that can write](docs/plans/api-writes.md).
+
 - The page models, `PageHooks`, content types, the content model, tags, Markdown and blocks, the page content checks and `PageWentLive` move from the kernel to the pages module (step 5b of [the 2.0 plan](docs/plans/everything-a-module.md)). The 18 modules that use them depend on it and require `pages`. A new `Module::share_image` hook gives the site's share image, and `PageHooks::share_image` now takes the page. Each installed module sets `cfg(module = "<name>")` in the site crate, so tests that need a module can leave builds without it out (`#[cfg(module = "pages")]`). The module generator's `--block` writes the pages dependency.
   - **Upgrade notes (import map for modules):**
     - `cms_kernel::models::{Page, PageStatus, PageTranslation, LocalizedPage, PageRevision, PageChange, PageLock, PageRedirect, Tag, ContentModel, ContentGlobal, page_path, …}` → `cms_module_pages::models::…`.

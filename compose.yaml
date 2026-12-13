@@ -6,6 +6,8 @@
 #
 # Many instances? Put PgBouncer between them and Postgres:
 #   COMPOSE_PROFILES=pgbouncer DB_HOST=pgbouncer docker compose --env-file docker/compose.env up
+# Typo-tolerant search with Meilisearch (set SEARCH_ENGINE and MEILISEARCH_* in compose.env first):
+#   COMPOSE_PROFILES=meilisearch docker compose --env-file docker/compose.env up
 #
 #   cp docker/compose.env.example docker/compose.env   # then set APP_KEY, DB_PASSWORD, REDIS_PASSWORD and REVERB_APP_*
 #   docker compose --env-file docker/compose.env up --build
@@ -178,6 +180,43 @@ services:
             db:
                 condition: service_healthy
 
+    # Optional search engine (profile `meilisearch`): typo-tolerant site search that stays fast on
+    # large sites. In compose.env set SEARCH_ENGINE=meilisearch, MEILISEARCH_HOST=http://meilisearch:7700
+    # and MEILISEARCH_KEY (16 characters or more: openssl rand -hex 32), then start with
+    # COMPOSE_PROFILES=meilisearch. It runs in production mode, so it refuses to start without that key.
+    meilisearch:
+        image: getmeili/meilisearch:v1.60.1
+        profiles: [meilisearch]
+        restart: unless-stopped
+        environment:
+            MEILI_ENV: production
+            MEILI_MASTER_KEY: ${MEILISEARCH_KEY:-}
+            MEILI_NO_ANALYTICS: 'true'
+        volumes:
+            - search-data:/meili_data
+        networks: [backend]
+        healthcheck:
+            test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:7700/health']
+            interval: 5s
+            timeout: 3s
+            retries: 20
+
+    # Creates the search indexes and fills them with the live pages after every migration, so a new
+    # or emptied Meilisearch is ready without a manual step (`app search:setup`).
+    search-setup:
+        <<: *app
+        profiles: [meilisearch]
+        restart: 'no'
+        command: ['app', 'search:setup']
+        environment:
+            <<: *app-env
+            APP_ROLE: admin
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+            meilisearch:
+                condition: service_healthy
+
     # Migrations talk to Postgres directly, never through the pooler.
     migrate:
         <<: *app
@@ -278,5 +317,6 @@ networks:
 volumes:
     db-data:
     redis-data:
+    search-data:
     media:
     backups:

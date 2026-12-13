@@ -397,6 +397,8 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 - **SEARCH-1** `/search` finds only live pages, never drafts or the trash, matching titles, excerpts and bodies regardless of case. Queries under two characters return nothing, and `%` and `_` match themselves.
 - **SEARCH-2** Visitors search in their language: matching translations first, then pages matching in their original language, linked in the visitor's language when a translation exists.
 - **SEARCH-3** Result snippets are plain text (no HTML from page bodies), and result pages are hidden from search engines. Text whose letters change length when lowercased (`İ`, `K`) never breaks a snippet.
+- **SEARCH-4** `search:setup` makes a dedicated engine ready: it does nothing for `database` or `discard`, stops with a clear message when Meilisearch doesn't answer (before touching any index), then creates the indexes with their settings before importing the pages.
+- **SEARCH-5** A Meilisearch setup that would expose the index is reported on Admin → System and by `doctor`: no key or one under 16 characters in production, or a key sent over plain `http://` to a public address (service names, `.internal`, `.local` and private addresses count as private).
 
 ## Fonts
 
