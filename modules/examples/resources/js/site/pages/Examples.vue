@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ClientOnly from '@/shared/components/ClientOnly.vue';
+import { onGoal, reach } from '@/shared/goals';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import { realtimeEnabled, usePublicRealtime } from '@/shared/realtime';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Badge } from '@/site/components/ui/badge';
+import { Button } from '@/site/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/site/components/ui/card';
 
 // The public site's features in one page (EXAMPLES_ENABLED). Server side: modules/examples/src/site.rs.
@@ -41,6 +43,16 @@ const globals = computed(
         (page.props.modules.pages as { globals?: Record<string, Record<string, unknown>> } | undefined)?.globals ?? {},
 );
 const company = computed(() => globals.value.company as Record<string, string | undefined> | undefined);
+
+// Goals this page hears, as analytics and experiments hear them (resources/js/shared/goals.ts).
+const heard = ref<string[]>([]);
+let stopGoals: VoidFunction | undefined;
+onMounted(() => {
+    stopGoals = onGoal((goal) => {
+        heard.value = [goal, ...heard.value].slice(0, 5);
+    });
+});
+onBeforeUnmount(() => stopGoals?.());
 </script>
 
 <template>
@@ -180,6 +192,30 @@ const company = computed(() => globals.value.company as Record<string, string | 
                 <CardContent>
                     <!-- Sanitized by the server (ammonia) before it reaches v-html. -->
                     <div class="prose max-w-none dark:prose-invert" v-html="markdown" />
+                </CardContent>
+            </Card>
+
+            <Card class="md:col-span-2">
+                <CardHeader>
+                    <CardTitle>Goals</CardTitle>
+                    <CardDescription>
+                        A click on anything with <code>data-goal</code> or on a link, and a <code>reach()</code> call,
+                        as analytics counts them once Admin → System → Goals has a goal for the name.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent class="space-y-3 text-sm">
+                    <div class="flex flex-wrap gap-2">
+                        <Button data-goal="examples-button" variant="outline" size="sm"
+                            >data-goal="examples-button"</Button
+                        >
+                        <Button variant="outline" size="sm" @click="reach('examples-reach')"
+                            >reach('examples-reach')</Button
+                        >
+                    </div>
+                    <p v-if="heard.length" class="text-muted-foreground">
+                        Heard: <code v-for="goal in heard" :key="goal" class="mr-2">{{ goal }}</code>
+                    </p>
+                    <p v-else class="text-muted-foreground">Nothing heard yet.</p>
                 </CardContent>
             </Card>
 

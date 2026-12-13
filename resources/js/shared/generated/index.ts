@@ -2,6 +2,11 @@
 
 export type * from './AiAction';
 export type * from './AiSuggestion';
+export type * from './AnalyticsCountrySource';
+export type * from './AnalyticsGoal';
+export type * from './AnalyticsGoalResult';
+export type * from './AnalyticsReportedGoal';
+export type * from './AnalyticsSlowPage';
 export type * from './AnalyticsSummary';
 export type * from './AnalyticsTotals';
 export type * from './ApiPage';
@@ -169,6 +174,8 @@ export type * from './SiteSettings';
 export type * from './SiteSwitcher';
 export type * from './SlugSuggestion';
 export type * from './ThirdPartyScript';
+export type * from './TopCampaign';
+export type * from './TopCountry';
 export type * from './TopPage';
 export type * from './TopReferrer';
 export type * from './UpdateStatus';

@@ -1,13 +1,13 @@
 {
     "name": "analytics",
-    "description": "Page views counted without cookies or personal data, and a \"Site visits\" card on the overview.",
+    "description": "Page views counted without cookies or personal data, with countries, campaigns, goals and Core Web Vitals, on a \"Site visits\" card on the overview.",
     "version": "1.0.0",
     "cms": ">=2.0.0, <3.0.0",
     "guide": {
         "title": "Analytics",
         "path": "features/analytics.md"
     },
-    "bundles": ["admin"],
+    "bundles": ["site", "admin"],
     "env": {
         "ANALYTICS_ENABLED": {
             "default": "true",
@@ -24,7 +24,43 @@
         "SCHEDULE_ANALYTICS": {
             "default": "\"*/10 * * * *\"",
             "description": "When analytics:aggregate rolls up page views (cron, UTC), or off."
+        },
+        "ANALYTICS_COUNTRIES": {
+            "default": "true",
+            "description": "Keep each view's country, from a local IP database (the address is never kept)."
+        },
+        "ANALYTICS_GEOIP_DATABASE": {
+            "default": "storage/app/geoip/country.mmdb",
+            "description": "Where the country database is kept."
+        },
+        "ANALYTICS_MAXMIND_ACCOUNT_ID": {
+            "default": "",
+            "description": "A MaxMind account ID and GeoLite2 licence key, to use MaxMind's country database instead of DB-IP's."
+        },
+        "ANALYTICS_MAXMIND_LICENSE_KEY": {
+            "default": "",
+            "description": "The GeoLite2 licence key for that account."
+        },
+        "SCHEDULE_ANALYTICS_GEOIP": {
+            "default": "\"23 4 * * *\"",
+            "description": "When analytics:geoip checks the country database and fetches it if it's missing or a month old (cron, UTC), or off."
+        },
+        "ANALYTICS_WEB_VITALS": {
+            "default": "true",
+            "description": "Visitors' browsers report Core Web Vitals (LCP, INP, CLS) for each page."
         }
     },
-    "tables": ["page_views", "page_view_totals", "page_view_referrers"]
+    "tables": [
+        "page_views",
+        "page_view_days",
+        "page_view_totals",
+        "page_view_referrers",
+        "page_view_countries",
+        "page_view_campaigns",
+        "analytics_goal_hits",
+        "analytics_goal_totals",
+        "analytics_goals",
+        "web_vitals",
+        "web_vital_totals"
+    ]
 }

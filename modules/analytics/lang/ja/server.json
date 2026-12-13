@@ -2,6 +2,14 @@
     "messages": {
         "View site analytics": "サイトのアクセス解析を閲覧",
         "Count page views": "ページの表示回数を数える",
-        "Analytics": "アクセス解析"
+        "Analytics": "アクセス解析",
+        "Manage analytics goals": "アクセス解析の目標を管理",
+        "Goal added. It counts from now on.": "目標を追加しました。これからの訪問を数えます。",
+        "Goal removed, with what it counted.": "目標を集計ごと削除しました。",
+        "Enter a path on this site, starting with /.": "このサイトのパスを / から入力してください。",
+        "Enter a link’s address, or a name in lowercase letters, numbers, - and _.": "リンクのアドレス、または英小文字・数字・-・_ の名前を入力してください。",
+        "Enter the form’s slug, as in its address.": "フォームのスラッグ（アドレスの一部）を入力してください。",
+        "A site can have up to 50 goals.": "目標は1サイトにつき50件までです。",
+        "There’s a goal for this already.": "これと同じ目標がすでにあります。"
     }
 }

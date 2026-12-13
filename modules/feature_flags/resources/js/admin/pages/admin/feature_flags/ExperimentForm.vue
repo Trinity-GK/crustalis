@@ -37,7 +37,11 @@ useUnsavedChanges(form);
             :label="t('Goal')"
             name="goal"
             required
-            :help="t('The page that counts as a success, such as /contact/thanks.')"
+            :help="
+                t(
+                    'What counts as a success: a page reached, such as /contact/thanks; a link clicked, by its full address; a button’s data-goal name; or a form sent, as form:contact.',
+                )
+            "
             :error="form.errors.goal"
         >
             <UInput v-model="form.goal" class="w-full font-mono" maxlength="255" />

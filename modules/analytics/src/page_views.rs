@@ -4,9 +4,14 @@
 //! the path, the referring site's host and a visitor hash. The hash is SHA-256 of a salt that is
 //! random per day and lives only in the cache, with the address, browser and site: the same visitor
 //! counts once a day, and after the salt expires nobody (us included) can link a hash back to them
-//! or to the next day's. `analytics:aggregate` (scheduled) rolls those rows up into daily totals per
-//! path and per referrer, then deletes raw rows older than yesterday.
+//! or to the next day's. `analytics:aggregate` (scheduled) rolls those rows up into daily totals for
+//! the site, per path and per referrer, then deletes raw rows older than yesterday.
+//!
+//! A view also keeps the visitor's country, looked up in a local database (`countries`) and never
+//! with the address kept, and a campaign's `utm_source`, `utm_medium` and `utm_campaign` when the
+//! link had them. Both roll up as counts per day.
 
+use std::net::IpAddr;
 use std::sync::Mutex;
 
 use laravel::auth::Auth;
@@ -39,6 +44,23 @@ pub struct AnalyticsConfig {
     /// A batch is also written once its oldest view is this old, on the next view.
     #[env("ANALYTICS_FLUSH_SECONDS", default = 10)]
     pub flush_seconds: i64,
+    /// Whether views keep the visitor's country, from a local database (see `countries`).
+    #[env("ANALYTICS_COUNTRIES", default = true)]
+    pub countries: bool,
+    /// Where the country database is kept.
+    #[env("ANALYTICS_GEOIP_DATABASE", default = "storage/app/geoip/country.mmdb")]
+    pub geoip_database: String,
+    /// A MaxMind account and GeoLite2 licence key, to use MaxMind's database instead of DB-IP's.
+    #[env("ANALYTICS_MAXMIND_ACCOUNT_ID", default = "")]
+    pub maxmind_account_id: String,
+    #[env("ANALYTICS_MAXMIND_LICENSE_KEY", default = "")]
+    pub maxmind_license_key: String,
+    /// When `analytics:geoip` checks the country database is there and current (cron, UTC).
+    #[env("SCHEDULE_ANALYTICS_GEOIP", default = "23 4 * * *")]
+    pub geoip_schedule: String,
+    /// Whether visitors' browsers report Core Web Vitals.
+    #[env("ANALYTICS_WEB_VITALS", default = true)]
+    pub vitals: bool,
 }
 
 /// One buffered view.
@@ -49,7 +71,17 @@ struct View {
     path: String,
     referrer: Option<String>,
     visitor: String,
+    country: Option<String>,
+    campaign: Option<Campaign>,
     at: laravel::time::Timestamp,
+}
+
+/// A link's `utm_` parameters, lowercased; a missing one is empty.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Campaign {
+    pub source: String,
+    pub medium: String,
+    pub campaign: String,
 }
 
 static BUFFER: Mutex<Vec<View>> = Mutex::new(Vec::new());
@@ -74,10 +106,12 @@ pub async fn count_page_views(auth: Auth<User>, request: Request, next: Next) ->
 
     let view = View {
         site_id: sites::for_host(&view.host).await?,
-        visitor: visitor_hash(&view.day, &view.ip, &view.agent, &view.host).await?,
+        visitor: visitor_hash(&view.day, &view.ip.to_string(), &view.agent, &view.host).await?,
+        country: crate::countries::of(view.ip),
         day: view.day,
         path: view.path,
         referrer: view.referrer,
+        campaign: view.campaign,
         at: laravel::now().timestamp(),
     };
     if let Err(error) = record(view).await {
@@ -92,7 +126,8 @@ struct Candidate {
     day: String,
     path: String,
     referrer: Option<String>,
-    ip: String,
+    campaign: Option<Campaign>,
+    ip: IpAddr,
     agent: String,
     host: String,
 }
@@ -126,14 +161,60 @@ fn candidate(request: &Request) -> Option<Candidate> {
         day: today(),
         path: path.chars().take(255).collect(),
         referrer,
-        ip: request.ip().to_string(),
+        campaign: request.uri().query().and_then(campaign),
+        ip: request.ip(),
         agent: agent.to_owned(),
         host,
     })
 }
 
+/// The campaign a link's query names, if it names one.
+pub fn campaign(query: &str) -> Option<Campaign> {
+    let mut found = Campaign::default();
+    for (key, value) in url::form_urlencoded::parse(query.as_bytes()) {
+        let slot = match key.as_ref() {
+            "utm_source" => &mut found.source,
+            "utm_medium" => &mut found.medium,
+            "utm_campaign" => &mut found.campaign,
+            _ => continue,
+        };
+        *slot = value.trim().to_lowercase().chars().take(100).collect();
+    }
+
+    (found != Campaign::default()).then_some(found)
+}
+
+/// A visitor a beacon from the site counts for: today, their daily hash and the site, or `None`
+/// for bots, staff, and while counting is off.
+pub struct Visit {
+    pub site_id: u64,
+    pub day: String,
+    pub visitor: String,
+}
+
+pub async fn visit(auth: &Auth<User>, request: &Request) -> laravel::Result<Option<Visit>> {
+    let agent = request.header("user-agent").unwrap_or_default();
+    if is_bot(agent) || !crate::counting().await? {
+        return Ok(None);
+    }
+    if let Some(user) = auth.user().await?
+        && user.can_do(Permission::AdminAccess).await?
+    {
+        return Ok(None);
+    }
+
+    let host = request.header("host").unwrap_or_default().to_ascii_lowercase();
+    let day = today();
+
+    Ok(Some(Visit {
+        site_id: sites::for_host(&host).await?,
+        visitor: visitor_hash(&day, &request.ip().to_string(), agent, &host).await?,
+        day,
+    }))
+}
+
 /// Account screens, feeds, images and other machinery aren't pages people read.
-fn is_counted_path(path: &str) -> bool {
+pub fn is_counted_path(path: &str) -> bool {
     const SKIPPED: [&str; 19] = [
         "/settings",
         "/login",
@@ -280,6 +361,10 @@ async fn write(views: Vec<View>) -> laravel::Result<()> {
                 path: view.path.as_str(),
                 referrer: view.referrer.as_deref(),
                 visitor: view.visitor.as_str(),
+                country: view.country.as_deref(),
+                utm_source: view.campaign.as_ref().map(|campaign| campaign.source.as_str()),
+                utm_medium: view.campaign.as_ref().map(|campaign| campaign.medium.as_str()),
+                utm_campaign: view.campaign.as_ref().map(|campaign| campaign.campaign.as_str()),
                 created_at: view.at,
             }
         })
@@ -289,13 +374,33 @@ async fn write(views: Vec<View>) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Rolls raw views up into `page_view_totals` and `page_view_referrers` (recounting each day that
-/// still has raw rows), then deletes raw rows from before yesterday. Returns the rows deleted.
+/// Rolls raw views up into daily totals per path, referrer, country and campaign (recounting each
+/// day that still has raw rows), then deletes raw rows from before yesterday, and does the same for
+/// goals and Web Vitals. Returns the views deleted.
 pub async fn aggregate() -> laravel::Result<u64> {
     let days: Vec<String> = db::table("page_views").select(["day"]).distinct().pluck("day").await?;
 
     for day in &days {
         db::transaction(async |_| {
+            db::table("page_view_days")
+                .filter(col("day").eq(day.as_str()))
+                .delete()
+                .await?;
+            db::table("page_view_days")
+                .insert_using(
+                    ["site_id", "day", "views", "visitors"],
+                    db::table("page_views")
+                        .select((
+                            "site_id",
+                            "day",
+                            col("*").count().alias("views"),
+                            col("visitor").count_distinct().alias("visitors"),
+                        ))
+                        .filter(col("day").eq(day.as_str()))
+                        .group_by(["site_id", "day"]),
+                )
+                .await?;
+
             db::table("page_view_totals")
                 .filter(col("day").eq(day.as_str()))
                 .delete()
@@ -330,14 +435,64 @@ pub async fn aggregate() -> laravel::Result<u64> {
                 )
                 .await?;
 
+            db::table("page_view_countries")
+                .filter(col("day").eq(day.as_str()))
+                .delete()
+                .await?;
+            db::table("page_view_countries")
+                .insert_using(
+                    ["site_id", "day", "country", "views", "visitors"],
+                    db::table("page_views")
+                        .select((
+                            "site_id",
+                            "day",
+                            "country",
+                            col("*").count().alias("views"),
+                            col("visitor").count_distinct().alias("visitors"),
+                        ))
+                        .filter(col("day").eq(day.as_str()) & col("country").is_not_null())
+                        .group_by(["site_id", "day", "country"]),
+                )
+                .await?;
+
+            // A view with a campaign has all three parts, empty when the link left one out.
+            db::table("page_view_campaigns")
+                .filter(col("day").eq(day.as_str()))
+                .delete()
+                .await?;
+            db::table("page_view_campaigns")
+                .insert_using(
+                    ["site_id", "day", "source", "medium", "campaign", "views", "visitors"],
+                    db::table("page_views")
+                        .select((
+                            "site_id",
+                            "day",
+                            "utm_source",
+                            "utm_medium",
+                            "utm_campaign",
+                            col("*").count().alias("views"),
+                            col("visitor").count_distinct().alias("visitors"),
+                        ))
+                        .filter(col("day").eq(day.as_str()) & col("utm_source").is_not_null())
+                        .group_by(["site_id", "day", "utm_source", "utm_medium", "utm_campaign"]),
+                )
+                .await?;
+
             Ok(())
         })
         .await?;
     }
 
     let yesterday = laravel::now().minus(1.days()).format("%Y-%m-%d").to_string();
+    let pruned = db::table("page_views")
+        .filter(col("day").lt(yesterday.as_str()))
+        .delete()
+        .await?;
 
-    db::table("page_views").filter(col("day").lt(yesterday)).delete().await
+    crate::goals::aggregate(&yesterday).await?;
+    crate::vitals::aggregate(&yesterday).await?;
+
+    Ok(pruned)
 }
 
 /// The overview's numbers, from the daily totals.
@@ -350,6 +505,13 @@ pub struct AnalyticsSummary {
     /// The last 30 days.
     pub top_pages: Vec<TopPage>,
     pub top_referrers: Vec<TopReferrer>,
+    pub countries: Vec<TopCountry>,
+    /// Where the countries come from, to credit it; `None` when countries are off.
+    pub country_source: Option<crate::countries::Source>,
+    pub campaigns: Vec<TopCampaign>,
+    pub goals: Vec<crate::goals::GoalResult>,
+    /// The pages with the slowest 75th-percentile LCP.
+    pub slow_pages: Vec<crate::vitals::SlowPage>,
 }
 
 #[derive(Debug, Default, Serialize, TS, db::FromRow)]
@@ -377,27 +539,53 @@ pub struct TopReferrer {
     pub views: i64,
 }
 
+#[derive(Debug, Serialize, TS, db::FromRow)]
+pub struct TopCountry {
+    /// Two letters, like `NL`.
+    pub country: String,
+    #[ts(type = "number")]
+    pub views: i64,
+    #[ts(type = "number")]
+    pub visitors: i64,
+}
+
+#[derive(Debug, Serialize, TS, db::FromRow)]
+pub struct TopCampaign {
+    pub source: String,
+    pub medium: String,
+    pub campaign: String,
+    #[ts(type = "number")]
+    pub views: i64,
+    #[ts(type = "number")]
+    pub visitors: i64,
+}
+
 pub async fn summary() -> laravel::Result<AnalyticsSummary> {
     Ok(AnalyticsSummary {
         last7: totals(7).await?,
         last30: totals(30).await?,
         top_pages: top_pages(30, 10).await?,
         top_referrers: top_referrers(30, 10).await?,
+        countries: top_countries(30, 10).await?,
+        country_source: crate::countries::source(),
+        campaigns: top_campaigns(30, 10).await?,
+        goals: crate::goals::results(30).await?,
+        slow_pages: crate::vitals::slowest(30, 5).await?,
     })
 }
 
 /// The first day of the last `days` days, today included.
-fn since(days: i64) -> String {
+pub fn since(days: i64) -> String {
     laravel::now().minus((days - 1).days()).format("%Y-%m-%d").to_string()
 }
 
 /// Views and visitors over the last `days` days.
 pub async fn totals(days: i64) -> laravel::Result<AnalyticsTotals> {
-    let views: Option<i64> = db::table("page_view_totals")
+    let views: Option<i64> = db::table("page_view_days")
         .filter(col("site_id").eq(sites::current_id()) & col("day").ge(since(days)))
         .sum("views")
         .await?;
-    let visitors: Option<i64> = db::table("page_view_totals")
+    let visitors: Option<i64> = db::table("page_view_days")
         .filter(col("site_id").eq(sites::current_id()) & col("day").ge(since(days)))
         .sum("visitors")
         .await?;
@@ -438,6 +626,42 @@ pub async fn top_referrers(days: i64, count: u64) -> laravel::Result<Vec<TopRefe
         .await
 }
 
+/// The `count` countries most views came from over the last `days` days.
+pub async fn top_countries(days: i64, count: u64) -> laravel::Result<Vec<TopCountry>> {
+    db::table("page_view_countries")
+        .select((
+            "country",
+            col("views").sum().alias("views"),
+            col("visitors").sum().alias("visitors"),
+        ))
+        .filter(col("site_id").eq(sites::current_id()) & col("day").ge(since(days)))
+        .group_by(["country"])
+        .order_by(col("views").sum().desc())
+        .order_by("country")
+        .limit(count)
+        .get()
+        .await
+}
+
+/// The `count` campaigns that brought the most views over the last `days` days.
+pub async fn top_campaigns(days: i64, count: u64) -> laravel::Result<Vec<TopCampaign>> {
+    db::table("page_view_campaigns")
+        .select((
+            "source",
+            "medium",
+            "campaign",
+            col("views").sum().alias("views"),
+            col("visitors").sum().alias("visitors"),
+        ))
+        .filter(col("site_id").eq(sites::current_id()) & col("day").ge(since(days)))
+        .group_by(["source", "medium", "campaign"])
+        .order_by(col("views").sum().desc())
+        .order_by("source")
+        .limit(count)
+        .get()
+        .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -454,6 +678,27 @@ mod tests {
         );
         assert_eq!(referrer_host("android-app://com.example"), None);
         assert_eq!(referrer_host("not a url"), None);
+    }
+
+    #[test]
+    fn reads_a_campaign_from_the_query() {
+        assert_eq!(
+            campaign("utm_source=Newsletter&utm_medium=email&utm_campaign=Spring%20Sale&x=1"),
+            Some(Campaign {
+                source: "newsletter".into(),
+                medium: "email".into(),
+                campaign: "spring sale".into(),
+            })
+        );
+        assert_eq!(
+            campaign("utm_source=mastodon"),
+            Some(Campaign {
+                source: "mastodon".into(),
+                ..Campaign::default()
+            })
+        );
+        assert_eq!(campaign("page=2"), None);
+        assert_eq!(campaign("utm_source=&utm_medium="), None);
     }
 
     #[test]

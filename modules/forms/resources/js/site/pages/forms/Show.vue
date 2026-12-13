@@ -9,6 +9,7 @@ import { Button } from '@/site/components/ui/button';
 import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
+import { reach } from '@/shared/goals';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import type { FormField, Honeypot } from '@/shared/types';
@@ -47,6 +48,8 @@ function send(): void {
         onSuccess: () => {
             sent.value = true;
             submission.values = blank();
+            // A goal for analytics and experiments (resources/js/shared/goals.ts).
+            reach(`form:${props.form.slug}`);
         },
         onFinish: () => captcha.value?.reset(),
     });

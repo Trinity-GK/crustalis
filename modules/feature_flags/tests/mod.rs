@@ -300,3 +300,25 @@ async fn flags_6_the_module_can_be_switched_off(app: Application) -> laravel::Re
 fn feature_flags_off() -> Application {
     with_module("feature_flags", false).create()
 }
+
+#[laravel::test]
+async fn flags_7_an_experiments_goal_is_a_page_link_name_or_form(app: Application) -> laravel::Result<()> {
+    let manager = admin().await?;
+
+    for (key, goal) in [("a", "/contact"), ("b", "https://shop.example.com/"), ("c", "booked"), ("d", "form:contact")] {
+        app.post("/admin/feature-flags/experiments")
+            .acting_as(&manager)
+            .json(json!({ "key": key, "name": "Test", "goal": goal }))
+            .await
+            .assert_redirect();
+    }
+    for goal in ["contact us", "Booked", "form:", "javascript:alert(1)"] {
+        app.post("/admin/feature-flags/experiments")
+            .acting_as(&manager)
+            .json(json!({ "key": "e", "name": "Test", "goal": goal }))
+            .await
+            .assert_unprocessable();
+    }
+
+    Ok(())
+}

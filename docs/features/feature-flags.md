@@ -47,7 +47,7 @@ A hidden button doesn't protect the route behind it: check the flag in the handl
 
 ## Experiments
 
-**New experiment** asks for a name, a key and a goal: the path of the page that counts as success, such as `/contact/thanks`. Then put an `experiment` block with that key in a page. A line of `---` starts each next version, up to 10:
+**New experiment** asks for a name, a key and a goal, which is one of the [analytics goals](analytics.md#in-the-admin): the path of a page reached, such as `/contact/thanks`; a link clicked, by its full address; a `data-goal` name; or a form sent, as `form:contact`. Then put an `experiment` block with that key in a page. A line of `---` starts each next version, up to 10:
 
 ````markdown
 ```experiment

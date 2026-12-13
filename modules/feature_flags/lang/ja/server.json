@@ -6,7 +6,6 @@
         "Use lowercase letters, numbers, - and _.": "小文字の英字、数字、- と _ を使ってください。",
         "There’s a flag with this key already.": "このキーのフラグはすでにあります。",
         "There’s an experiment with this key already.": "このキーの実験はすでにあります。",
-        "Enter a path on this site, starting with /.": "このサイトのパスを / から入力してください。",
         "This experiment has ended already.": "この実験はすでに終了しています。",
         "There’s no such version.": "そのバージョンはありません。",
         "Flag added.": "フラグを追加しました。",
@@ -14,6 +13,7 @@
         "Flag removed. Code that asks for it now gets off.": "フラグを削除しました。これを参照するコードはオフになります。",
         "Experiment started. Add an experiment block with its key to a page.": "実験を開始しました。そのキーの実験ブロックをページに追加してください。",
         "Experiment removed. Its blocks show their first version.": "実験を削除しました。ブロックは最初のバージョンを表示します。",
-        "Version kept. The pages now show it to everyone.": "バージョンを採用しました。ページは全員にそれを表示します。"
+        "Version kept. The pages now show it to everyone.": "バージョンを採用しました。ページは全員にそれを表示します。",
+        "Enter a path starting with /, a link’s full address, a goal name, or form: and a form’s slug.": "/ から始まるパス、リンクの完全なアドレス、目標の名前、または form: とフォームのスラッグを入力してください。"
     }
 }

@@ -58,6 +58,8 @@ fn sanitizer() -> Builder<'static> {
         .url_relative(UrlRelative::PassThrough)
         .link_rel(Some("noopener noreferrer nofollow"))
         .add_tag_attributes("input", ["type", "checked", "disabled"])
+        // A goal's name, which analytics and experiments count clicks by (resources/js/shared/goals.ts).
+        .add_tag_attributes("a", ["data-goal"])
         .add_tags(["input"])
         .add_allowed_classes("div", blocks::CLASSES[0].1.iter().copied())
         .add_allowed_classes("h2", blocks::CLASSES[1].1.iter().copied())
@@ -100,6 +102,14 @@ mod tests {
         for forbidden in ["<script", "onerror", "javascript:", "<iframe", "style="] {
             assert!(!html.contains(forbidden), "{forbidden} survived: {html}");
         }
+    }
+
+    #[test]
+    fn page_6_keeps_a_goal_name_on_links() {
+        let html = to_safe_html("<a href=\"/book\" data-goal=\"booked\">Book</a> <span data-goal=\"x\">s</span>");
+
+        assert!(html.contains(r#"data-goal="booked""#), "{html}");
+        assert!(!html.contains(r#"<span data-goal"#), "{html}");
     }
 
     #[test]
