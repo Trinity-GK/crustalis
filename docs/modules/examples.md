@@ -7,7 +7,7 @@ One small, working demo per feature: the public /examples page and staff-only de
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.0.0, <2.0.0` |
+| CMS | `>=1.9.0, <2.0.0` |
 | Guide | [Examples](../features/examples.md) |
 | In the presets | none (add it yourself) |
 

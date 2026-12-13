@@ -2,7 +2,7 @@
     "name": "newsletter",
     "description": "A newsletter: double opt-in sign-up, tagged subscribers, and campaigns on email templates, sent to an audience in batches, now or later, with counts and optional tracking.",
     "version": "1.0.0",
-    "cms": ">=1.8.0, <2.0.0",
+    "cms": ">=1.9.0, <2.0.0",
     "guide": {
         "title": "Newsletter",
         "path": "features/newsletter.md"

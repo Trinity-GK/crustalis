@@ -15,7 +15,7 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.6](#16-content-modelling-and-declarative-plugins) | Content modelling and declarative plugins | Released (`v1.6.0`) |
 | [1.7](#17-webassembly-plugins) | WebAssembly plugins | Released (`v1.7.0`) |
 | [1.8](#18-email) | Email | Released (`v1.8.0`) |
-| [1.9](#19-the-visual-editor) | The visual editor | In progress |
+| [1.9](#19-the-visual-editor) | The visual editor | Released (`v1.9.0`) |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Later |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with
@@ -175,7 +175,8 @@ Editing pages without writing Markdown, over the same Markdown.
   same Markdown, with blocks as cards edited in forms each block declares (`Module::block_types`;
   a plugin's from its example), and a check that keeps a body it would change (a table, raw HTML)
   in Markdown ([markdown and blocks](features/markdown-and-blocks.md)).
-- **Next:** a slash menu and drag handles for blocks, tables, and the side-by-side live preview.
+- **Later:** a slash menu and drag handles for blocks, and tables (the side-by-side live preview
+  is in the ideas below).
 
 ## Ideas, by value
 

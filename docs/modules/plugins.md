@@ -7,7 +7,7 @@ Plugins admins install from Admin → System → Plugins without rebuilding: set
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=1.8.0, <2.0.0` |
+| CMS | `>=1.9.0, <2.0.0` |
 | Guide | [Plugins](../features/plugins.md) |
 | In the presets | none (add it yourself) |
 
