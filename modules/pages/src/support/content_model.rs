@@ -128,6 +128,13 @@ pub const RESERVED_PREFIXES: &[&str] = &[
     "icons",
     "feed.xml",
     "_workflow",
+    "analytics",
+    "web-push",
+    "pdf",
+    "q",
+    "qr.svg",
+    "bookings",
+    "feedback",
 ];
 
 /// A field of a defined type, in the same JSON shape as a declared `Field` (`ContentField` in
