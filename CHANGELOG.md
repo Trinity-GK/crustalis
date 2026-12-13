@@ -18,7 +18,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
   - Content model and globals: field changes count as unsaved changes, the editors have a Back button, a content type with items says why it can't be deleted, and the empty globals list links to defining one.
   - The overview's tiles open their lists, and recent activity links to the page, entry, user or role it's about.
   - Redirects: the list has search and pages; the 404 log puts the most requested paths first, and a redirect made from it returns there for the next one.
-  - Forms: a new form's slug follows its name; the list links to the form on the site and to its submissions, which the inbox now shows one form at a time with the sender's address.
+  - Forms: a field added in the admin saves again (it was refused as "Choose what kind of field this is." because of its empty key), a new form's slug follows its name; the list links to the form on the site and to its submissions, which the inbox now shows one form at a time with the sender's address.
   - Menus: switching to another item with unsaved changes asks first, the item being edited is highlighted, and the page picker says what each item is (page, post…).
   - Comments: a reply shows what it answers; moderation buttons show they're working.
   - Import: a Back link, a spinner on Start, and links to the pages and images once it's done. The calendar shows times in the viewer's time zone. The link checker opens entries in their own editor.

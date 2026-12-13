@@ -431,3 +431,24 @@ async fn forms_submissions_are_announced_for_plugins(app: Application) -> larave
     });
     Ok(())
 }
+
+/// What the admin form sends for a field just added: an empty key and help, options as text.
+#[laravel::test]
+async fn forms_2_a_new_field_from_the_admin_form_saves(app: Application) -> laravel::Result<()> {
+    app.post("/admin/forms")
+        .acting_as(&manager().await?)
+        .json(json!({
+            "name": "Quote request",
+            "slug": "quote-request",
+            "fields": [{ "key": "", "label": "Your budget", "kind": "text", "required": false, "help": null, "options": [] }],
+            "success_message": "Thanks.",
+            "notify": ""
+        }))
+        .await
+        .assert_redirect();
+
+    let form = Form::first_where(Form::slug.eq("quote-request")).await?.expect("it was saved");
+    assert_eq!(form.questions()[0].key, "your_budget");
+
+    Ok(())
+}

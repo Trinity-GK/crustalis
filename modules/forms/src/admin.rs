@@ -142,8 +142,11 @@ async fn accept(input: &FormInput, editing: Option<u64>) -> laravel::Result<Acce
 
     for (index, field) in input.fields.iter().take(MAX_FIELDS).enumerate() {
         let mut field = field.clone();
-        if field.get("label").is_some_and(serde_json::Value::is_null) {
-            field["label"] = "".into();
+        // A new field's empty key and label arrive as nulls too; the key is made from the label below.
+        for text in ["key", "label"] {
+            if field.get(text).is_some_and(serde_json::Value::is_null) {
+                field[text] = "".into();
+            }
         }
         // Blank lines arrive as nulls (empty strings are read as missing).
         if let Some(options) = field.get_mut("options").and_then(serde_json::Value::as_array_mut) {
