@@ -122,7 +122,8 @@ async fn dep_2_the_content_security_policy_allows_the_cdns(app: Application) {
         .await
         .assert_header_contains(
             "content-security-policy",
-            "img-src 'self' data: https://media.example.com https://assets.example.com;",
+            // Modules that are on may add their own origins after these (the maps module's tiles).
+            "img-src 'self' data: https://media.example.com https://assets.example.com",
         )
         .assert_header_contains("content-security-policy", "font-src 'self' https://assets.example.com;")
         .assert_header_contains("content-security-policy", "script-src 'nonce-");
