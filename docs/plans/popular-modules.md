@@ -26,7 +26,7 @@ Status in the table:
 | 2 | Email templates | `@react-email/components` 47.3M | ✅ email module |
 | 3 | Rich text editor | `@lexical/react` 36.2M | ✅ Markdown and the visual editor |
 | 4 | Maps | `@googlemaps/js-api-loader` 35.7M, `@nuxtjs/leaflet` 68k | 🆕 [maps](#6-maps-places-on-a-map) |
-| 5 | Spreadsheets | `phpoffice/phpspreadsheet` 19.2M, `league/csv` 13.1M, `maatwebsite/excel` 8.2M | 🟡 import exists. 🆕 [exports](#4-exports-any-list-as-csv-or-excel) |
+| 5 | Spreadsheets | `phpoffice/phpspreadsheet` 19.2M, `league/csv` 13.1M, `maatwebsite/excel` 8.2M | ✅ [exports](../features/exports.md) (pages, entries and large exports to follow); 🟡 import |
 | 6 | QR codes | `bacon/bacon-qr-code` 20.2M, `endroid/qr-code` 4.7M, `simplesoftwareio/simple-qrcode` 1.7M | 🆕 [qr_codes](#11-qr_codes-a-code-for-any-page) |
 | 7 | PDF | `dompdf/dompdf` 17.1M, `barryvdh/laravel-dompdf` 10M, `mpdf/mpdf` 4.6M, `spatie/browsershot` 3M, `spatie/laravel-pdf` 1.4M | 🆕 [pdf](#10-pdf-documents-from-templates) |
 | 8 | Sign-in and API tokens | `laravel/sanctum` 17.8M, `@clerk/nextjs` 16.8M, `laravel/fortify` 9M | ✅ |
@@ -186,6 +186,8 @@ The framework already has [feature flags](https://laravel.com/rust/docs/feature-
 **Done when:** a block is shown to half the visitors, the overview shows the two conversion rates, and keeping the winner turns the experiment into a normal block.
 
 ### 4. `exports`: any list as CSV or Excel
+
+**Done:** [Exports](../features/exports.md), for the inbox (a form's submissions), comments, redirects and the audit log. The newsletter keeps its own export, which its import reads back. Pages, entries and the 404 log, large exports on the queue, times in the person's time zone (the CMS has none yet) and importing spreadsheets are still to do.
 
 **Like:** Laravel Excel, PhpSpreadsheet, `league/csv` and Simple Excel.
 

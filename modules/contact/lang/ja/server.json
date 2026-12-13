@@ -8,6 +8,15 @@
         "Open the inbox": "受信箱を開く",
         "Read contact form messages": "お問い合わせメッセージを閲覧",
         "Reply to this email to answer them.": "このメールに返信すると相手に届きます。",
-        "Thank you! Your message was sent.": "ありがとうございます。メッセージを送信しました。"
+        "Thank you! Your message was sent.": "ありがとうございます。メッセージを送信しました。",
+        "Inbox": "受信箱",
+        "Received": "受信日時",
+        "Form": "フォーム",
+        "Read": "既読",
+        "Message": "メッセージ",
+        "Name": "名前",
+        "Email": "メールアドレス",
+        "Language": "言語",
+        "Status": "ステータス"
     }
 }

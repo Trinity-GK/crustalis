@@ -14,7 +14,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 **The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
 - Its methods and their signatures:
   - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`, `props_for`, `overview_tiles`, `activity_link`, `media_uses`, `share_image`;
-  - `web_middleware`, `plain_cookies`, `dashboard`, `report`;
+  - `web_middleware`, `plain_cookies`, `exports`, `dashboard`, `report`;
   - `personal_data`, `forget`, `reclaim`, `key_sign_in`, `account_choices`, `set_account_choice`;
   - `restyle_mail` (see [Email templates](features/email.md#account-emails));
   - `mail_templates`, `mail_audiences`, `send_template` (template email by key, for code that doesn't know which module sends it, such as plugins: `support::template_mail`);

@@ -77,6 +77,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Broken links](link-checker.md) | Links in published pages that lead nowhere |
 | [AI assistants (MCP)](mcp.md) | AI assistants (MCP clients) working as you |
 | [Feature flags and A/B tests](feature-flags.md) | Switch features per role or share of visitors, and test versions of a block |
+| [Exports](exports.md) | Download admin lists as Excel or CSV, with their filters, in the reader's language |
 | [AI writing assistant](ai.md) | Search descriptions, headlines, summaries and plainer text in the page editor |
 | [Newsletter](newsletter.md) | Double opt-in sign-up and campaigns |
 | [Plugins](plugins.md) | Signed packages admins install and switch on per site: settings, permissions, blocks, links and sandboxed code |

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExportButton from '@/admin/components/ExportButton.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { router } from '@inertiajs/vue3';
 import type { TableColumn } from '@nuxt/ui';
@@ -89,6 +90,7 @@ function details(entry: AuditEntry): string | null {
 
 <template>
     <PageMeta :title="t('Audit log')" />
+    <ExportButton list="audit-log" />
     <div class="mb-4 flex items-center gap-2">
         <USelect v-model="event" :items="groups" class="w-64" @update:model-value="filter" />
         <UBadge v-if="filters.actor" color="neutral" variant="subtle" size="lg">

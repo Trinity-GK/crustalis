@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import ListPagination from '@/admin/components/ListPagination.vue';
+import ExportButton from '@/admin/components/ExportButton.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import { useI18n } from '@/shared/i18n';
@@ -14,6 +15,7 @@ const { t } = useI18n();
 
 <template>
     <PageMeta :title="t('Messages')" />
+    <ExportButton list="inbox" />
 
     <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted">
         <p>{{ unread ? t(':count unread', { count: String(unread) }) : t('Everything is read.') }}</p>

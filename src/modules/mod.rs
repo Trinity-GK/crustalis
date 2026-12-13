@@ -13,6 +13,7 @@
 //! (pages, admin navigation, translations) is wired up by resources/js/vite/modules.ts from the
 //! same list.
 
+pub mod exports;
 mod extensions;
 pub mod settings;
 
@@ -142,6 +143,12 @@ pub trait Module: Sync {
     /// Installed modules add theirs whether they're on or not, so each middleware checks for itself.
     fn web_middleware(&self) -> MiddlewareGroup {
         MiddlewareGroup::new()
+    }
+
+    /// Lists staff can download as CSV or Excel through the exports module, such as the contact
+    /// module's inbox. Asked while the module is on; see [`exports::Export`].
+    fn exports(&self) -> &'static [exports::Export] {
+        &[]
     }
 
     /// Cookies the module's own script on the site sets and its server code reads, such as the

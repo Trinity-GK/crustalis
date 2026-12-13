@@ -7,6 +7,7 @@
 //! Off with `COMMENTS_ENABLED=false`, removed with `npm run module:remove comments`.
 
 pub mod admin;
+pub mod exports;
 pub mod mail;
 pub mod markdown;
 pub mod models;
@@ -24,6 +25,7 @@ use crate::models::{Comment, CommentView};
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
+use cms_kernel::modules::exports::Export;
 use cms_kernel::modules::{Extensions, Module, SectionFuture, Setting, Task, settings};
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::{honeypot, turnstile};
@@ -157,6 +159,15 @@ impl Module for Comments {
                     // `npm run make:resource -- … --module=comments` adds admin routes above this line.
                 });
         }
+    }
+
+    fn exports(&self) -> &'static [Export] {
+        &[Export {
+            key: "comments",
+            label: "Comments",
+            permission: MODERATE,
+            table: |request, _user| Box::pin(exports::table(request)),
+        }]
     }
 
     fn permissions(&self) -> &'static [(Permission, &'static str)] {

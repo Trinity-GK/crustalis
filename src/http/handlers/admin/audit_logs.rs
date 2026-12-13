@@ -26,9 +26,8 @@ struct Row {
     actor_name: Option<String>,
 }
 
-pub async fn index(user: Authenticated<User>, Query(filters): Query<AuditFilters>) -> laravel::Result<Page> {
-    laravel::abort_unless(user.can_do(Permission::AuditView).await?, 403)?;
-
+/// The site's entries as the list's filters narrow them; the exports module downloads the same.
+pub fn filtered(filters: &AuditFilters) -> laravel::db::Builder<AuditLog> {
     let mut query = AuditLog::on_site();
 
     let event = filters.event.trim().to_owned();
@@ -40,7 +39,13 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<AuditFilters
         query = query.filter(AuditLog::actor_id.eq(actor));
     }
 
-    let page = query
+    query
+}
+
+pub async fn index(user: Authenticated<User>, Query(filters): Query<AuditFilters>) -> laravel::Result<Page> {
+    laravel::abort_unless(user.can_do(Permission::AuditView).await?, 403)?;
+
+    let page = filtered(&filters)
         .order_by(AuditLog::id.desc())
         .paginate(50)
         .await?
@@ -78,7 +83,7 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<AuditFilters
         props! {
             logs,
             kinds,
-            "filters" => json!({ "event": event, "actor": filters.actor, "actorName": actor_name }),
+            "filters" => json!({ "event": filters.event.trim(), "actor": filters.actor, "actorName": actor_name }),
         },
     ))
 }

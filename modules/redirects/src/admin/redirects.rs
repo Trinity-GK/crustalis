@@ -52,14 +52,19 @@ pub(crate) struct PageMove {
     to: String,
 }
 
-pub async fn index(Query(query): Query<ListQuery>) -> laravel::Result<Page> {
+/// The redirects the list's search finds; the exports module downloads the same.
+pub fn filtered(query: &ListQuery) -> laravel::db::Builder<SiteRedirect> {
     let mut redirects = SiteRedirect::on_site();
     let search = query.search.trim().to_owned();
     if !search.is_empty() {
         let pattern = format!("%{}%", cms_kernel::support::queries::escape_like(&search));
         redirects = redirects.filter(SiteRedirect::from_path.like(pattern.clone()) | SiteRedirect::to.like(pattern));
     }
-    let redirects = redirects
+    redirects
+}
+
+pub async fn index(Query(query): Query<ListQuery>) -> laravel::Result<Page> {
+    let redirects = filtered(&query)
         .order_by(SiteRedirect::from_path)
         .paginate(50)
         .await?
@@ -67,7 +72,7 @@ pub async fn index(Query(query): Query<ListQuery>) -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "admin/redirects/Index",
-        props! { redirects, search, "pageMoves" => page_moves().await? },
+        props! { redirects, "search" => query.search.trim(), "pageMoves" => page_moves().await? },
     ))
 }
 

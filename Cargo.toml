@@ -44,6 +44,7 @@ default-members = [
     "modules/routes",
     "modules/ai",
     "modules/feature_flags",
+    "modules/exports",
 ]
 
 [workspace.package]
@@ -172,6 +173,7 @@ cms-module-insights = { path = "modules/insights" }
 cms-module-routes = { path = "modules/routes" }
 cms-module-ai = { path = "modules/ai" }
 cms-module-feature_flags = { path = "modules/feature_flags" }
+cms-module-exports = { path = "modules/exports" }
 # modules-end
 
 [dev-dependencies]

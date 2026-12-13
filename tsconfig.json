@@ -94,6 +94,8 @@
         "modules/ai/resources/js/**/*.vue",
         "modules/feature_flags/resources/js/**/*.ts",
         "modules/feature_flags/resources/js/**/*.vue",
+        "modules/exports/resources/js/**/*.ts",
+        "modules/exports/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",
