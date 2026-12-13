@@ -23,9 +23,9 @@ The kernel's tests are in `tests/`; they pass with no modules installed (the `mi
 | `realtime.rs` | Channels and broadcasts |
 | `showcase.rs` | Showcase mode |
 | `modules.rs` | Every installed module's tests (`modules/<name>/tests/mod.rs`) |
-| `audit_translations.rs`, `demo.rs` | Audit log translations, demo seeder |
+| `audit_translations.rs`, `demo.rs` | Audit log translations, the demo accounts |
 
-Each module's tests are in `modules/<name>/tests/`. The pages module's ([modules/pages/tests](../modules/pages/tests)) cover pages, posts and other types (`page_screens.rs`, `posts.rs`, `content_model.rs`, `globals.rs`, `tags.rs`), revisions, the trash and approvals (`trash_and_revisions.rs`, `approvals.rs`), translations (`languages.rs`), locks and live updates (`editing_locks.rs`, `live_updates.rs`), checks before publishing (`content_checks.rs`), the page cache and SEO (`caching.rs`, `seo.rs`, `page_seo.rs`), several sites (`multi_site.rs`), the editor's JSON endpoints and live validation (`editor_api.rs`, `live_validation.rs`), and the content AI tools (`ai_tools.rs`). Run one module's with `cargo test --test modules -- pages::`.
+Each module's tests are in `modules/<name>/tests/`. The pages module's ([modules/pages/tests](../modules/pages/tests)) cover pages, posts and other types (`page_screens.rs`, `posts.rs`, `content_model.rs`, `globals.rs`, `tags.rs`), revisions, the trash and approvals (`trash_and_revisions.rs`, `approvals.rs`), translations (`languages.rs`), locks and live updates (`editing_locks.rs`, `live_updates.rs`), checks before publishing (`content_checks.rs`), the page cache and SEO (`caching.rs`, `seo.rs`, `page_seo.rs`), several sites (`multi_site.rs`), the editor's JSON endpoints and live validation (`editor_api.rs`, `live_validation.rs`), the content AI tools (`ai_tools.rs`), and the welcome page, demo and showcase content (`seeding.rs`). Run one module's with `cargo test --test modules -- pages::`.
 
 Fakes: `storage::fake("s3")`, `broadcast::fake()`, `mail::fake()`, `queue::fake()`. Inertia pages: `.assert_inertia().component(..).equals(..)`; server head: `.assert_head().title(..)`.
 

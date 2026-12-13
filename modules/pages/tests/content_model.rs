@@ -305,7 +305,32 @@ async fn type_12_defined_types_have_permissions(app: Application) -> laravel::Re
         .assert_inertia()
         .satisfies("permissions", |options: Vec<serde_json::Value>| {
             options.iter().any(|option| {
-                option["key"] == "content.faq.publish" && option["label"] == "Publish and unpublish Questions"
+                option["key"] == "content.faq.publish"
+                    && option["label"] == "Publish and unpublish Questions"
+                    && option["module"] == "Content types"
+            })
+        });
+
+    Ok(())
+}
+
+/// TYPE-12: the roles editor names a defined type's permissions in the viewer's language.
+#[laravel::test]
+async fn type_12_type_permissions_are_named_in_the_viewers_language(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    app.post("/admin/content-model").acting_as(&admin).json(faq()).await;
+
+    app.get("/admin/roles/create")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .header("accept-language", "ja")
+        .await
+        .assert_inertia()
+        .satisfies("permissions", |options: Vec<serde_json::Value>| {
+            options.iter().any(|option| {
+                option["key"] == "content.faq.publish"
+                    && option["label"] == "Questionsの公開・非公開"
+                    && option["module"] == "コンテンツタイプ"
             })
         });
 

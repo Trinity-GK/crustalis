@@ -17,6 +17,7 @@ mod page_screens;
 mod page_seo;
 mod posts;
 mod responsive_images;
+mod seeding;
 mod seo;
 mod tags;
 mod trash_and_revisions;

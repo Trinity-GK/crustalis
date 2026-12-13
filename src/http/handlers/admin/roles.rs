@@ -214,22 +214,23 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, role: Role) -> la
 fn options() -> Vec<PermissionOption> {
     Permission::all()
         .into_iter()
-        .map(|permission| PermissionOption {
-            key: permission.key(),
-            label: match crate::support::content_model::permission_template(permission.key()) {
-                Some((template, plural)) => i18n::translate_with(&i18n::current(), template, &[("type", plural)]),
-                None => i18n::trans(permission.label()),
-            },
-            module: match permission {
-                Permission::Module(key) => crate::modules::permission(key)
-                    .copied()
-                    .or_else(|| crate::modules::permission_now(key))
-                    .map(|declared| crate::modules::title(declared.module))
-                    .or_else(|| {
-                        crate::support::content_model::permission_template(key).map(|_| i18n::trans("Content types"))
-                    }),
-                _ => None,
-            },
+        .map(|permission| {
+            let text = crate::modules::permission_text(permission.key());
+            PermissionOption {
+                key: permission.key(),
+                label: match &text {
+                    Some((label, _)) => label.clone(),
+                    None => i18n::trans(permission.label()),
+                },
+                module: match (permission, text) {
+                    (_, Some((_, heading))) => Some(heading),
+                    (Permission::Module(key), None) => crate::modules::permission(key)
+                        .copied()
+                        .or_else(|| crate::modules::permission_now(key))
+                        .map(|declared| crate::modules::title(declared.module)),
+                    _ => None,
+                },
+            }
         })
         .collect()
 }

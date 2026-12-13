@@ -1,15 +1,14 @@
-//! The core's other tools: an overview of the site, tags, media, people, settings, the audit log
-//! and system status.
+//! The core's other tools: an overview of the site, media, people, settings, the audit log and
+//! system status.
 
 use laravel::model::update;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{Effect, Tool, ToolFuture, args, limit};
-use crate::models::{AuditLog, Media, Page, Permission, Role, User, role};
+use crate::models::{AuditLog, Media, Permission, Role, User, role};
 use crate::modules;
 use crate::support::audit::Entry;
-use crate::support::content_types::{self, Action};
 use crate::support::queries::escape_like;
 use crate::support::{deployment_checks, queue_info, settings, sites};
 
@@ -101,30 +100,6 @@ fn overview(user: &User, _input: Value) -> ToolFuture<'_> {
         let config = laravel::config();
         let site = settings::current().await?;
 
-        let mut types = Vec::new();
-        for kind in content_types::all() {
-            if !kind.allows(user, Action::View).await? {
-                continue;
-            }
-            let items = Page::on_site()
-                .filter(Page::content_type.eq(kind.key) & Page::deleted_at.is_null())
-                .count()
-                .await?;
-            types.push(json!({
-                "key": kind.key,
-                "name": kind.plural,
-                "items": items,
-                // Each with its kind and limits (`max`, `options`, `types`), so the assistant sends values that fit.
-                "fields": kind.fields,
-                "you_may": {
-                    "create": kind.allows(user, Action::Create).await?,
-                    "edit": kind.allows(user, Action::Edit).await?,
-                    "publish": kind.allows(user, Action::Publish).await?,
-                    "delete": kind.allows(user, Action::Delete).await?,
-                },
-            }));
-        }
-
         let modules: Vec<Value> = modules::manifests()
             .iter()
             .map(|(name, manifest)| {
@@ -141,14 +116,20 @@ fn overview(user: &User, _input: Value) -> ToolFuture<'_> {
         let held = role::permissions_for(user.role_here().await?).await?;
         let locales = crate::support::i18n::locales();
 
-        Ok(json!({
+        let mut overview = json!({
             "site": { "id": sites::current_id(), "name": site.site_name, "tagline": site.tagline },
             "languages": { "default": locales.content_default(), "all": locales.supported() },
-            "content_types": types,
             "modules": modules,
             "you": { "id": user.id, "name": user.name, "role": user.role_here().await?, "permissions": held.iter().map(|permission| permission.key()).collect::<Vec<_>>() },
             "markdown": "Bodies are Markdown. Module blocks are fenced code blocks named after the block, such as ```form.",
-        }))
+        });
+        // Modules add their own sections (the pages module's content types), never replacing the core's.
+        if let Value::Object(fields) = &mut overview {
+            for (key, value) in modules::site_overview(user).await? {
+                fields.entry(key).or_insert(value);
+            }
+        }
+        Ok(overview)
     })
 }
 
