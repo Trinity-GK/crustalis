@@ -228,7 +228,7 @@ pub async fn shown(locale: &str) -> laravel::Result<BTreeMap<String, Map<String,
         for row in ContentGlobal::on_site().order_by(ContentGlobal::key).get().await? {
             let kind = schema(&row);
             let mut fields = Map::new();
-            for field in crate::http::handlers::pages::shown(kind.fields, &values_in(&row, locale)).await? {
+            for field in crate::support::shown::shown(kind.fields, &values_in(&row, locale)).await? {
                 let value = match field.kind.as_str() {
                     "group" => entries(field.value),
                     _ => field.value,
@@ -249,7 +249,7 @@ fn entries(rows: Value) -> Value {
     };
     rows.into_iter()
         .map(|row| {
-            let fields: Vec<crate::http::handlers::pages::ShownField> = serde_json::from_value(row).unwrap_or_default();
+            let fields: Vec<crate::support::shown::ShownField> = serde_json::from_value(row).unwrap_or_default();
             Value::Object(fields.into_iter().map(|field| (field.key, field.value)).collect())
         })
         .collect()

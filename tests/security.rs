@@ -310,9 +310,9 @@ async fn two_fa_11_wrong_codes_are_capped_per_day(app: Application) -> laravel::
 async fn svc_5_visitors_are_not_told_the_admin_address(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
 
-    app.get("/").await.assert_inertia().equals("links.admin", "");
+    app.get("/login").await.assert_inertia().equals("links.admin", "");
 
-    app.get("/")
+    app.get("/settings/profile")
         .acting_as(&admin)
         .await
         .assert_inertia()
@@ -386,7 +386,7 @@ async fn imp_4_only_an_impersonated_session_can_stop_impersonating(app: Applicat
 
 #[laravel::test]
 async fn zap_90004_only_public_files_may_be_loaded_cross_origin(app: Application) {
-    app.get("/")
+    app.get("/login")
         .await
         .assert_header("cross-origin-resource-policy", "same-origin");
 

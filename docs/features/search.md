@@ -75,4 +75,4 @@ From then on, saves keep the index in step (through the queue with `SEARCH_QUEUE
 ## See also
 
 - [Content → Search](../content.md#search), [Configuration → Search](../configuration.md#search), the SEARCH rules in [Business rules](../business-rules.md#search)
-- [modules/search/src/site.rs](../../modules/search/src/site.rs), [src/http/handlers/admin/page_search.rs](../../src/http/handlers/admin/page_search.rs)
+- [modules/search/src/site.rs](../../modules/search/src/site.rs), [modules/pages/src/admin/page_search.rs](../../modules/pages/src/admin/page_search.rs)

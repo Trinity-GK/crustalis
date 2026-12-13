@@ -275,7 +275,7 @@ async fn save(
 pub async fn restore_revision(user: &User, page: &mut Page, revision: &PageRevision) -> laravel::Result<Saved> {
     user.authorize(PagePolicy::update, &*page).await?;
     laravel::abort_unless(revision.page_id == page.id, 404)?;
-    crate::http::handlers::admin::pages::refuse_unapprovable(user, page).await?;
+    refuse_unapprovable(user, page).await?;
     if !revision.locale.is_empty() {
         return restore_translation(user, page, revision).await;
     }
@@ -529,4 +529,20 @@ async fn announce(page: &Page, user: &User, proposed: bool) {
     if let Err(error) = laravel::broadcast::event(saved).to_others().await {
         laravel::report(error);
     }
+}
+
+/// Edits to a live item of another type by someone who can't publish it are refused: only pages
+/// have the approval workflow so far (see [`update`]).
+pub async fn refuse_unapprovable(user: &User, page: &Page) -> laravel::Result<()> {
+    let needs_approval = user.can(crate::models::PagePolicy::edits_need_approval, page).await?;
+    laravel::abort_if(
+        needs_approval && crate::support::content_types::of(page).key != crate::support::content_types::PAGE.key,
+        403,
+    )
+}
+
+/// Whether `user` may write pages: the editor's helpers (previews, the media picker) need it.
+pub async fn may_write_pages(user: &User) -> laravel::Result<bool> {
+    Ok(user.can_do(crate::models::Permission::PagesEdit).await?
+        || user.can_do(crate::models::Permission::PagesCreate).await?)
 }

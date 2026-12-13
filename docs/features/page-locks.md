@@ -22,7 +22,7 @@ Without a WebSocket server (`BROADCAST_CONNECTION=log`), locks still work: a tak
 
 ## For developers
 
-The editor talks to two JSON endpoints ([page_locks.rs](../../src/http/handlers/admin/page_locks.rs)):
+The editor talks to two JSON endpoints ([page_locks.rs](../../modules/pages/src/admin/page_locks.rs)):
 
 | Request | Does |
 | --- | --- |
@@ -44,7 +44,7 @@ pub struct PageLockTaken {
 }
 ```
 
-The admin's [EditLock.vue](../../resources/js/admin/components/EditLock.vue) listens for it with `usePresence` and turns the form read-only for the user named in `from`.
+The admin's [EditLock.vue](../../modules/pages/resources/js/admin/components/EditLock.vue) listens for it with `usePresence` and turns the form read-only for the user named in `from`.
 
 ## Limits and gotchas
 
@@ -55,4 +55,4 @@ The admin's [EditLock.vue](../../resources/js/admin/components/EditLock.vue) lis
 ## See also
 
 - LOCK-1 to LOCK-5 in [Business rules](../business-rules.md#editing-locks), [Realtime](../realtime.md)
-- [src/models/page_lock.rs](../../src/models/page_lock.rs), [src/http/handlers/admin/page_locks.rs](../../src/http/handlers/admin/page_locks.rs), [resources/js/admin/components/EditorPresence.vue](../../resources/js/admin/components/EditorPresence.vue)
+- [src/models/page_lock.rs](../../src/models/page_lock.rs), [modules/pages/src/admin/page_locks.rs](../../modules/pages/src/admin/page_locks.rs), [modules/pages/resources/js/admin/components/EditorPresence.vue](../../modules/pages/resources/js/admin/components/EditorPresence.vue)

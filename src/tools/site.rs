@@ -6,11 +6,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{Effect, Tool, ToolFuture, args, limit};
-use crate::http::handlers::admin::pages::escape_like;
 use crate::models::{AuditLog, Media, Page, Permission, Role, Tag, User, role};
 use crate::modules;
 use crate::support::audit::Entry;
 use crate::support::content_types::{self, Action};
+use crate::support::queries::escape_like;
 use crate::support::{deployment_checks, queue_info, settings, sites};
 
 pub const TOOLS: &[Tool] = &[

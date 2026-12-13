@@ -71,6 +71,6 @@ Built (the foundation):
 - Roles per site: Admin → Users → a person → **Roles on each site** (admins only) sets a role for one site, in place of their role everywhere else. Permission checks use the role on the site the request is for.
 - Admin → System → **Sites** (admins only): add sites and change their name, key, host names, languages and whether they share the media library. Each host name belongs to one site; the default site also answers on every host no other site lists. Sites can't be deleted from the admin.
 - A site switcher (`PUT /admin/current-site`) listing the sites each person works on, when there are two or more. The admin opens on the site chosen last, or the first one they work on.
-- Tests (`tests/multi_site.rs`): host resolution and the default-site fallback; another site's pages can't be opened, saved, deleted, locked or copied by ID in the admin, and its menu links can't be changed or deleted; settings and menus differ per host; the API lists only its host's pages; people switch only to sites they work on; and no code queries content outside `on_site()`.
+- Tests (`modules/pages/tests/multi_site.rs`): host resolution and the default-site fallback; another site's pages can't be opened, saved, deleted, locked or copied by ID in the admin, and its menu links can't be changed or deleted; settings and menus differ per host; the API lists only its host's pages; people switch only to sites they work on; and no code queries content outside `on_site()`.
 
 Nothing from the 1.2 plan remains.

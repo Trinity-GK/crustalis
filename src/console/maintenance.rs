@@ -3,7 +3,7 @@ use laravel::console::{Console, command};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 
-use crate::http::handlers::admin::{audit_logs, trashed_pages};
+use crate::http::handlers::admin::audit_logs;
 use crate::models::Page;
 use crate::support::{backups, content_cache, heartbeat, sites, updates};
 
@@ -60,7 +60,7 @@ async fn purge_every_site() -> laravel::Result<u64> {
     let mut pages = 0;
     for site in sites::ids().await? {
         sites::enter(site);
-        pages += trashed_pages::purge().await?;
+        pages += Page::purge_trash().await?;
     }
     sites::leave();
 

@@ -1,6 +1,6 @@
 # Plan: 2.0, everything is a module
 
-Status: steps 1 to 4 (passkeys, seo, content checks, page hooks) done; step 5 next. 1.10.0 is released; the `1.x` branch holds 1.x after it, steps 2 and 3 included. The roadmap entry is [2.0: everything is a module](../roadmap.md#20-everything-is-a-module); the background is [Kernel and modules](../module-plan.md#kernel-and-modules-everything-optional).
+Status: steps 1 to 4 (passkeys, seo, content checks, page hooks) done. Step 5 is in two parts: 5a (the page handlers, routes, admin screens, site pages and their tests in `modules/pages`) is done; 5b (the models and support code, and the kernel's other uses of pages) is next. 1.10.0 is released; the `1.x` branch holds 1.x after it, steps 2 and 3 included. The roadmap entry is [2.0: everything is a module](../roadmap.md#20-everything-is-a-module); the background is [Kernel and modules](../module-plan.md#kernel-and-modules-everything-optional).
 
 ## Goal
 

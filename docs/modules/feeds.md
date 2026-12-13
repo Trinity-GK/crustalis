@@ -10,6 +10,7 @@ Atom feeds of the newest pages, for the whole site and for each tag.
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Feeds](../features/feeds.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`pages`](pages.md) |
 
 ```shell
 npm run module:add feeds

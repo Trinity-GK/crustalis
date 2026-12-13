@@ -6,11 +6,11 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::http::handlers::admin::pages::escape_like;
 use crate::http::precognition::Form;
 use crate::models::{Role, User, UserPolicy};
 use crate::support::audit::Entry;
 use crate::support::breached_passwords::NotBreached;
+use crate::support::queries::escape_like;
 use ts_rs::TS;
 
 #[laravel::input(fills = User)]

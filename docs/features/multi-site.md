@@ -53,7 +53,7 @@ let pages = Page::on_site().filter(Page::deleted_at.is_null()).count().await?;
 let site_id = sites::current_id();
 ```
 
-Never call `Page::query()`, `Page::find()` or `db::table("pages")` for content. A test (`site_9` in [tests/multi_site.rs](../../tests/multi_site.rs)) fails if any file outside the models does.
+Never call `Page::query()`, `Page::find()` or `db::table("pages")` for content. A test (`site_9` in [modules/pages/tests/multi_site.rs](../../modules/pages/tests/multi_site.rs)) fails if any file outside the models does.
 
 Behind that, writes are stamped with the current site, an update or delete of another site's row is refused, and route parameters naming a per-site row (`{page}`, `{menu_item}`) answer `404` when the row belongs to another site.
 

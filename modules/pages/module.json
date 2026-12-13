@@ -1,0 +1,12 @@
+{
+    "name": "pages",
+    "description": "Pages, posts, content types and entries, tags, globals and the content model: the site's pages, the admin's editors with revisions, translations, approvals and the trash.",
+    "version": "2.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "guide": {
+        "title": "Content",
+        "path": "content.md"
+    },
+    "bundles": ["site", "admin"],
+    "env": {}
+}

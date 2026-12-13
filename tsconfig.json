@@ -13,12 +13,15 @@
         "paths": {
             "@/site/components/ui/*": ["./resources/js/site/ui/shadcn/*"],
             "@/site/ui-kit": ["./resources/js/site/ui/shadcn/setup.ts"],
-            "@/*": ["./resources/js/*"]
+            "@/*": ["./resources/js/*"],
+            "@modules/*": ["./modules/*"]
         }
     },
     "include": [
         "resources/js/**/*.ts",
         "resources/js/**/*.vue",
+        "modules/pages/resources/js/**/*.ts",
+        "modules/pages/resources/js/**/*.vue",
         "modules/examples/resources/js/**/*.ts",
         "modules/examples/resources/js/**/*.vue",
         "modules/contact/resources/js/**/*.ts",
@@ -57,6 +60,10 @@
         "modules/mcp/resources/js/**/*.vue",
         "modules/feeds/resources/js/**/*.ts",
         "modules/feeds/resources/js/**/*.vue",
+        "modules/seo/resources/js/**/*.ts",
+        "modules/seo/resources/js/**/*.vue",
+        "modules/content_checks/resources/js/**/*.ts",
+        "modules/content_checks/resources/js/**/*.vue",
         "modules/notifications/resources/js/**/*.ts",
         "modules/notifications/resources/js/**/*.vue",
         "modules/menus/resources/js/**/*.ts",
@@ -69,10 +76,10 @@
         "modules/fonts/resources/js/**/*.vue",
         "modules/image_providers/resources/js/**/*.ts",
         "modules/image_providers/resources/js/**/*.vue",
-        "modules/magic_links/resources/js/**/*.ts",
-        "modules/magic_links/resources/js/**/*.vue",
         "modules/passkeys/resources/js/**/*.ts",
         "modules/passkeys/resources/js/**/*.vue",
+        "modules/magic_links/resources/js/**/*.ts",
+        "modules/magic_links/resources/js/**/*.vue",
         "modules/social_login/resources/js/**/*.ts",
         "modules/social_login/resources/js/**/*.vue",
         "modules/plugins/resources/js/**/*.ts",

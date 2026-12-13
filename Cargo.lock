@@ -1379,6 +1379,7 @@ name = "cms-module-feeds"
 version = "2.0.0-dev"
 dependencies = [
  "cms-kernel",
+ "cms-module-pages",
  "laravel-rust",
  "serde",
  "serde_json",
@@ -1544,6 +1545,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-pages"
+version = "2.0.0-dev"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-passkeys"
 version = "2.0.0-dev"
 dependencies = [
@@ -1586,6 +1599,7 @@ name = "cms-module-previews"
 version = "2.0.0-dev"
 dependencies = [
  "cms-kernel",
+ "cms-module-pages",
  "laravel-rust",
  "serde",
  "serde_json",
@@ -2128,6 +2142,7 @@ dependencies = [
  "cms-module-newsletter",
  "cms-module-notifications",
  "cms-module-og_images",
+ "cms-module-pages",
  "cms-module-passkeys",
  "cms-module-plugins",
  "cms-module-previews",

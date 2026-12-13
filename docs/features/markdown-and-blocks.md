@@ -111,4 +111,4 @@ Inputs are `Text`, `Long` (a text area; its line breaks become spaces), `Url`, `
 ## See also
 
 - [Content: Markdown](../content.md#markdown), [Modules: blocks](../modules.md#blocks), PAGE-6 and BLOCK-1 in [Business rules](../business-rules.md#pages-content)
-- [src/support/markdown.rs](../../src/support/markdown.rs), [src/support/blocks.rs](../../src/support/blocks.rs), [resources/js/admin/components/MarkdownEditor.vue](../../resources/js/admin/components/MarkdownEditor.vue), [BlockEditor.vue](../../resources/js/admin/components/BlockEditor.vue)
+- [src/support/markdown.rs](../../src/support/markdown.rs), [src/support/blocks.rs](../../src/support/blocks.rs), [modules/pages/resources/js/admin/components/MarkdownEditor.vue](../../modules/pages/resources/js/admin/components/MarkdownEditor.vue), [BlockEditor.vue](../../modules/pages/resources/js/admin/components/BlockEditor.vue)

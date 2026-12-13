@@ -10,7 +10,7 @@ A newsletter: double opt-in sign-up, tagged subscribers, and campaigns on email 
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Newsletter](../features/newsletter.md) |
 | In the presets | `site` |
-| Requires | [`email`](email.md) |
+| Requires | [`pages`](pages.md), [`email`](email.md) |
 
 ```shell
 npm run module:add newsletter

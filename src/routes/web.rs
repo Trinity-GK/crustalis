@@ -5,10 +5,9 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
-    account_choices, account_exports, accounts, admin, browser_sessions, content_lists, dashboard, email_verifications,
-    health, home, image_variants, impersonations, locales, page_translations, pages, password, password_confirmations,
-    password_reset_links, password_resets, posts, profile, recovery_codes, registrations, sessions, tags, two_factor,
-    two_factor_challenges, two_factor_confirmations,
+    account_choices, account_exports, accounts, admin, browser_sessions, dashboard, email_verifications, health,
+    image_variants, impersonations, locales, password, password_confirmations, password_reset_links, password_resets,
+    profile, recovery_codes, registrations, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{
     require_password, require_permission, require_permission_everywhere, require_staff_two_factor,
@@ -32,7 +31,7 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
         .without_middleware::<PreventRequestForgery>();
 
     if role.serves_site() {
-        site(route, modules);
+        site(route);
     } else {
         route.get("/", async || Redirect::to("/admin"));
     }
@@ -47,33 +46,9 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
     }
 
     crate::modules::routes(route, role, modules);
-
-    // Types defined in the admin have no routes of their own (see `content_lists::defined`).
-    route
-        .fallback(content_lists::defined)
-        .without_middleware::<PreventRequestForgery>();
 }
 
-fn site(route: &mut Router, modules: &[&'static dyn crate::modules::Module]) {
-    if !crate::pages::home_served(modules) {
-        route.get("/", home::show);
-    }
-    route.get("/pages/{*path}", pages::show);
-    route.get("/{locale}/pages/{*path}", page_translations::show);
-    route.get("/blog", posts::index);
-    route.get("/blog/{*path}", posts::show);
-    route.get("/{locale}/blog/{*path}", posts::translated);
-    // The modules' content types (`PageHooks::content_types`).
-    for kind in crate::pages::content_types(modules) {
-        route.get(&format!("/{}", kind.prefix), content_lists::index);
-        route.get(&format!("/{}/{{*path}}", kind.prefix), content_lists::show);
-        route.get(
-            &format!("/{{locale}}/{}/{{*path}}", kind.prefix),
-            content_lists::translated,
-        );
-    }
-    route.get("/tags/{slug}", tags::show);
-
+fn site(route: &mut Router) {
     route
         .get("/impersonate/{token}", impersonations::show)
         .middleware(Throttle::per_minute(10).bucket("impersonate"));
@@ -198,95 +173,7 @@ fn admin(route: &mut Router) {
             route.get("/", admin::dashboard::show);
             route.put("/current-site", admin::current_site::update);
 
-            route.get("/pages", admin::pages::index);
-            route.get("/pages/create", admin::pages::create);
-            route.post("/pages", admin::pages::store).middleware(precognitive);
-            route.get("/pages/trash", admin::trashed_pages::index);
-            route.put("/pages/trash/{page}", admin::trashed_pages::update);
-            route.delete("/pages/trash/{page}", admin::trashed_pages::destroy);
-            route.get("/pages/{page}/edit", admin::pages::edit);
-            route
-                .put("/pages/{page}", admin::pages::update)
-                .middleware(precognitive);
-            route.delete("/pages/{page}", admin::pages::destroy);
-            route.post("/pages/{page}/copies", admin::page_copies::store);
-            route
-                .post("/pages/{page}/lock", admin::page_locks::store)
-                .middleware(Throttle::per_minute(30).bucket("page-locks"));
-            route.delete("/pages/{page}/lock", admin::page_locks::destroy);
-            route.put("/pages/{page}/revisions/{revision}", admin::page_revisions::update);
-            route
-                .put("/pages/{page}/translations/{locale}", admin::page_translations::update)
-                .middleware(precognitive);
-            route.delete("/pages/{page}/translations/{locale}", admin::page_translations::destroy);
-            route.post(
-                "/page-changes/{page_change}/approval",
-                admin::page_change_approvals::store,
-            );
-            route.delete("/page-changes/{page_change}", admin::page_changes::destroy);
-            route.get("/block-types", admin::block_types::index);
-            route
-                .post("/markdown-previews", admin::markdown_previews::store)
-                .middleware(Throttle::per_minute(120).bucket("markdown-previews"));
-            route
-                .post("/content-checks", admin::content_checks::store)
-                .middleware(Throttle::per_minute(120).bucket("content-checks"));
             route.get("/media-library", admin::media_library::index);
-            route.get("/page-search", admin::page_search::index);
-            route.get("/content/{content_type}", admin::entries::index);
-            route.get("/content/{content_type}/create", admin::entries::create);
-            route
-                .post("/content/{content_type}", admin::entries::store)
-                .middleware(precognitive);
-            route.get("/content/{content_type}/{page}/edit", admin::entries::edit);
-            route
-                .put("/content/{content_type}/{page}", admin::entries::update)
-                .middleware(precognitive);
-            route.delete("/content/{content_type}/{page}", admin::entries::destroy);
-
-            route
-                .middleware(require_permission(Permission::ContentModelManage))
-                .group(|route| {
-                    route.get("/content-model", admin::content_models::index);
-                    route.get("/content-model/create", admin::content_models::create);
-                    route
-                        .post("/content-model", admin::content_models::store)
-                        .middleware(precognitive);
-                    route.get("/content-model/{content_model}/edit", admin::content_models::edit);
-                    route
-                        .put("/content-model/{content_model}", admin::content_models::update)
-                        .middleware(precognitive);
-                    route.delete("/content-model/{content_model}", admin::content_models::destroy);
-                    route.get("/content-model/globals/create", admin::global_definitions::create);
-                    route
-                        .post("/content-model/globals", admin::global_definitions::store)
-                        .middleware(precognitive);
-                    route.get(
-                        "/content-model/globals/{content_global}/edit",
-                        admin::global_definitions::edit,
-                    );
-                    route
-                        .put(
-                            "/content-model/globals/{content_global}",
-                            admin::global_definitions::update,
-                        )
-                        .middleware(precognitive);
-                    route.delete(
-                        "/content-model/globals/{content_global}",
-                        admin::global_definitions::destroy,
-                    );
-                });
-
-            route
-                .middleware(require_permission(Permission::GlobalsEdit))
-                .group(|route| {
-                    route.get("/globals", admin::globals::index);
-                    route.get("/globals/{content_global}/edit", admin::globals::edit);
-                    route
-                        .put("/globals/{content_global}", admin::globals::update)
-                        .middleware(precognitive);
-                });
-
             route
                 .middleware(require_permission(Permission::MediaManage))
                 .group(|route| {

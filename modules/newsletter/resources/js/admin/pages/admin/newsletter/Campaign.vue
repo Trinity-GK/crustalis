@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router, useForm, useHttp } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import MarkdownEditor from '@/admin/components/MarkdownEditor.vue';
+import MarkdownEditor from '@modules/pages/resources/js/admin/components/MarkdownEditor.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import { useI18n } from '@/shared/i18n';

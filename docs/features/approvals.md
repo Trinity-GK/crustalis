@@ -78,4 +78,4 @@ To try approvals locally, `cargo run -- db:seed demo` adds a writer who needs ap
 ## See also
 
 - PAGE-12 and PAGE-13 in [Business rules](../business-rules.md#pages-content); [Content: approval and checks](../content.md#checks-before-publishing)
-- [src/models/page_change.rs](../../src/models/page_change.rs), [src/http/handlers/admin/page_change_approvals.rs](../../src/http/handlers/admin/page_change_approvals.rs), [src/support/content_checks.rs](../../src/support/content_checks.rs), [resources/js/admin/components/ContentChecks.vue](../../resources/js/admin/components/ContentChecks.vue)
+- [src/models/page_change.rs](../../src/models/page_change.rs), [modules/pages/src/admin/page_change_approvals.rs](../../modules/pages/src/admin/page_change_approvals.rs), [src/support/content_checks.rs](../../src/support/content_checks.rs), [modules/pages/resources/js/admin/components/ContentChecks.vue](../../modules/pages/resources/js/admin/components/ContentChecks.vue)

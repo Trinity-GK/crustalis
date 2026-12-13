@@ -99,7 +99,20 @@ impl Hooks for Page {
     }
 }
 
+/// Days a page stays in the trash before it's deleted for good.
+pub const TRASH_DAYS: i64 = 30;
+
 impl Page {
+    /// Deletes the current site's pages that have been in the trash for longer than [`TRASH_DAYS`].
+    pub async fn purge_trash() -> laravel::Result<u64> {
+        let cutoff = laravel::now().minus(TRASH_DAYS.days()).timestamp();
+
+        Page::on_site()
+            .filter(Page::deleted_at.is_not_null() & Page::deleted_at.lt(cutoff))
+            .delete()
+            .await
+    }
+
     /// Every page query starts here: the current site's pages only. Never `Page::query()`.
     pub fn on_site() -> Builder<Self> {
         Self::query().filter(Self::site_id.eq(sites::current_id()))

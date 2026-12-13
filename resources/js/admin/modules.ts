@@ -1,6 +1,6 @@
 // Sidebar entries from installed modules. A module adds them in
 // `modules/<name>/resources/js/admin/nav.ts`, which default-exports a `ModuleNav`.
-import type { NavigationMenuItem } from '@nuxt/ui';
+import type { CommandPaletteItem, NavigationMenuItem } from '@nuxt/ui';
 import type { SharedProps } from '@/shared/types';
 
 /** The core's sidebar groups a module can file an entry under, instead of adding a main entry. */
@@ -31,10 +31,30 @@ export interface ModuleNavEntry extends ModuleNavLink {
      * that entry isn't shown (its module is off, say), this one is a main entry after all.
      */
     under?: NavSection | `/admin/${string}`;
+    /** Content editors work on (pages, posts): shown at the top of the sidebar, before Media. */
+    content?: boolean;
 }
 
 /** Given the translator and the shared props, the entries to show (permissions are checked again on the server). */
 export type ModuleNav = (context: { t: (text: string) => string; props: SharedProps }) => ModuleNavEntry[];
+
+/** What a module adds to the command palette: things found as staff type, and common tasks. */
+export interface ModuleCommandGroups {
+    /** A group of its own for what the server finds for the typed text (already matched there). */
+    search?: { id: string; label: string; find: (term: string) => Promise<CommandPaletteItem[]> };
+    /** Entries for the Actions group, such as "New page". */
+    actions?: CommandPaletteItem[];
+}
+
+/**
+ * `modules/<name>/resources/js/admin/commands.ts` default-exports one. It runs in the palette's
+ * setup, so it may use composables such as `useHttp`; `go` closes the palette and visits a URL.
+ */
+export type ModuleCommands = (context: {
+    t: (text: string) => string;
+    props: SharedProps;
+    go: (url: string) => void;
+}) => ModuleCommandGroups;
 
 /** The link the current page belongs to: the longest `to` the URL starts with. */
 export function activeLink(url: string, links: string[]): string | undefined {
@@ -70,19 +90,21 @@ export function navItem(entry: ModuleNavEntry, url: string): NavigationMenuItem 
     };
 }
 
-/** The modules' entries, split into main entries and those filed under another entry or group. */
+/** The modules' entries: content entries, other main entries, and those filed under another entry or group. */
 export function moduleEntries(
     navs: ModuleNav[],
     context: Parameters<ModuleNav>[0],
-): { main: ModuleNavEntry[]; under: Map<string, ModuleNavEntry[]> } {
+): { content: ModuleNavEntry[]; main: ModuleNavEntry[]; under: Map<string, ModuleNavEntry[]> } {
+    const content: ModuleNavEntry[] = [];
     const main: ModuleNavEntry[] = [];
     const under = new Map<string, ModuleNavEntry[]>();
     for (const entry of navs.flatMap((nav) => nav(context))) {
         if (entry.under) under.set(entry.under, [...(under.get(entry.under) ?? []), entry]);
+        else if (entry.content) content.push(entry);
         else main.push(entry);
     }
 
-    return { main, under };
+    return { content, main, under };
 }
 
 /**

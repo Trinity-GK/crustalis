@@ -4,8 +4,8 @@
 use laravel::head::schema::{Article, Breadcrumbs, Organization, WebSite};
 use laravel::head::{self, Head};
 
-use cms_kernel::http::handlers::pages::Crumb;
 use cms_kernel::models::LocalizedPage;
+use cms_kernel::pages::Crumb;
 use cms_kernel::support::seo::site_base;
 use cms_kernel::support::settings;
 

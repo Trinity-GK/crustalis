@@ -20,7 +20,7 @@ In production the app logs a startup warning when `CACHE_STORE=memory`.
 
 ## For developers
 
-Cache anything you build from content with `content_cache::remember(name, compute)`. The name is per site and per content version, so you don't have to forget it yourself. Put the locale in the name when the result depends on it. From the blog's list ([src/http/handlers/posts.rs](../../src/http/handlers/posts.rs)):
+Cache anything you build from content with `content_cache::remember(name, compute)`. The name is per site and per content version, so you don't have to forget it yourself. Put the locale in the name when the result depends on it. From the blog's list ([modules/pages/src/site/posts.rs](../../modules/pages/src/site/posts.rs)):
 
 ```rust
 use cms_kernel::support::content_cache;

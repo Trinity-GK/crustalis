@@ -73,7 +73,9 @@ async fn built_in_screens_go_and_modules_stay(app: Application) -> laravel::Resu
 
     // The public site, modules' site pages and their permissions are all still there.
     create!(Page::factory().published() { title: "Hello", slug: "hello" }).await?;
-    app.get("/pages/hello").await.assert_ok();
+    if app::modules::is_installed("pages") {
+        app.get("/pages/hello").await.assert_ok();
+    }
     // (Presets leave some modules out.)
     if app::modules::is_installed("contact") {
         app.get("/contact").await.assert_ok();

@@ -2,8 +2,8 @@
 
 use laravel::prelude::*;
 
-use cms_kernel::http::handlers::{home, tags};
 use cms_kernel::support::{content_cache, i18n, settings};
+use cms_module_pages::site::{home, tags};
 
 use crate::atom;
 
