@@ -325,6 +325,8 @@ These are additions to the analytics module, not a new one:
 
 **Done when:** a page with a table and an image becomes a PDF in the site's fonts in under a second, and saving the page makes the next request build a new one.
 
+**Done:** [PDF](../features/pdf.md). A demo menu page with two tables typesets in 0.3 seconds in a debug build, in Inter and Lora, and a kept PDF is served from the media disk until anything in it changes. The site's fonts come from the `fonts` module's built files, so the module requires it; with the system font, PDFs use Libertinus Serif, which Typst ships. Templates are versions of Typst markup, saved only when they typeset. The preview shows the first pages as pictures, because the admin's pages can't be shown in a frame. Images come only from the media library, other modules' blocks are left out, and no fonts for Japanese, Chinese or Korean are bundled.
+
 ### 11. `qr_codes`: a code for any page
 
 **Like:** Bacon QR Code, Endroid QR Code and Simple QrCode.

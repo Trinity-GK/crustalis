@@ -1,0 +1,19 @@
+{
+    "name": "pdf",
+    "description": "PDFs made in Rust with Typst, with no browser to install: printable pages of chosen types, linked under them and kept until they change, and documents from templates for other modules. Templates are Typst, kept as versions and previewed in the admin.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "requires": ["pages", "fonts"],
+    "bundles": ["site", "admin"],
+    "env": {
+        "PDF_ENABLED": {
+            "default": "true",
+            "description": "Make PDFs: printable pages, the template admin and other modules' documents."
+        }
+    },
+    "tables": ["pdf_templates", "pdf_template_versions"],
+    "guide": {
+        "title": "PDF",
+        "path": "features/pdf.md"
+    }
+}

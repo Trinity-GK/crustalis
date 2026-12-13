@@ -1,0 +1,23 @@
+{
+    "PDF templates": "PDFテンプレート",
+    "Settings": "設定",
+    "PDFs are typeset on the server with Typst, in the site’s fonts and accent colour. Each template comes from a module; change it here, and every save is kept.": "PDFはサーバー上でTypstにより、サイトのフォントとアクセントカラーで組版されます。テンプレートは各モジュールが用意したもので、ここで変更でき、保存のたびに履歴が残ります。",
+    "No templates yet.": "テンプレートはまだありません。",
+    "Template": "テンプレート",
+    "Changed": "変更日時",
+    "As the module ships it": "モジュールの初期状態",
+    "Printable page": "印刷用ページ",
+    "The PDF of a page, linked under pages of the types chosen in Settings → PDF.": "ページのPDFです。設定 → PDF で選んだ種類のページの下にリンクが表示されます。",
+    "Open as PDF": "PDFで開く",
+    "Save": "保存",
+    "Templates are written in Typst. They import site.typ for the site’s look and read their data from data.json; the preview fills them with sample data.": "テンプレートはTypstで書きます。site.typ を読み込んでサイトの見た目を使い、data.json からデータを読みます。プレビューにはサンプルデータが入ります。",
+    "Typst markup": "Typstマークアップ",
+    "What changed": "変更内容",
+    "Preview": "プレビュー",
+    "The template doesn’t typeset": "テンプレートを組版できません",
+    "Typesetting…": "組版中…",
+    "Page :number of the preview": "プレビューの:numberページ目",
+    "Saved versions": "保存された版",
+    "Someone since removed": "削除されたユーザー",
+    "Restore": "復元"
+}
