@@ -1,6 +1,7 @@
 //! `Idempotency-Key` on `POST`: a client that sends the same key again within a day gets the first
 //! answer back, marked `Idempotent-Replayed: true`, instead of a second page. The key is the
-//! token's own; reusing it for a different request is refused.
+//! credential's own (a personal token, or an app's connection); reusing it for a different
+//! request is refused.
 
 use std::future::Future;
 
@@ -10,7 +11,7 @@ use serde_json::{Value, json};
 
 use cms_kernel::support::fingerprint;
 
-use crate::guard;
+use crate::guard::{self, Credential};
 use crate::models::IdempotencyKey;
 use crate::tokens::say;
 
@@ -57,7 +58,7 @@ where
     F: FnOnce() -> Fut,
     Fut: Future<Output = laravel::Result<Answer>>,
 {
-    let (Some(key), Some(token)) = (request.header("idempotency-key"), guard::token_id()) else {
+    let (Some(key), Some(credential)) = (request.header("idempotency-key"), guard::credential()) else {
         return write().await?.into_response();
     };
     let key = key.trim().to_owned();
@@ -69,10 +70,7 @@ where
     }
     let print = fingerprint::sha256(format!("{} {}\n{body}", request.method(), request.path()));
 
-    let earlier = IdempotencyKey::query()
-        .filter(IdempotencyKey::token_id.eq(token) & IdempotencyKey::key.eq(key.as_str()))
-        .first()
-        .await?;
+    let earlier = sent_by(credential, &key).first().await?;
     if let Some(earlier) = earlier {
         let now = laravel::now();
         let expired = earlier.created_at <= now.minus(KEEP_HOURS.hours()).timestamp();
@@ -95,8 +93,13 @@ where
     }
 
     // Claimed before the work starts, so a retry sent meanwhile waits instead of writing again.
+    let (token_id, oauth_connection_id) = match credential {
+        Credential::Token(id) => (Some(id), None),
+        Credential::App(id) => (None, Some(id)),
+    };
     let claimed = create!(IdempotencyKey {
-        token_id: token,
+        token_id,
+        oauth_connection_id,
         key: key.as_str(),
         fingerprint: print.as_str(),
         status: 0,
@@ -105,7 +108,7 @@ where
     let mut claim = match claimed {
         Ok(claim) => claim,
         // The same key, claimed by a request that arrived a moment earlier.
-        Err(_) if claimed_already(token, &key).await? => return Err(still_running()),
+        Err(_) if sent_by(credential, &key).exists().await? => return Err(still_running()),
         Err(error) => return Err(error),
     };
 
@@ -148,11 +151,12 @@ pub async fn prune() -> laravel::Result<u64> {
         .await
 }
 
-async fn claimed_already(token: u64, key: &str) -> laravel::Result<bool> {
-    IdempotencyKey::query()
-        .filter(IdempotencyKey::token_id.eq(token) & IdempotencyKey::key.eq(key))
-        .exists()
-        .await
+fn sent_by(credential: Credential, key: &str) -> laravel::db::Builder<IdempotencyKey> {
+    let query = IdempotencyKey::query().filter(IdempotencyKey::key.eq(key));
+    match credential {
+        Credential::Token(id) => query.filter(IdempotencyKey::token_id.eq(Some(id))),
+        Credential::App(id) => query.filter(IdempotencyKey::oauth_connection_id.eq(Some(id))),
+    }
 }
 
 fn still_running() -> laravel::Error {

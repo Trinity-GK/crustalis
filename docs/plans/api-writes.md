@@ -1,6 +1,6 @@
 # Plan: an API that can write
 
-Status: in progress for 2.1, the first release after 2.0. Steps 1 (scopes, the settings screen, problem details and tokens bound to their site), 2 (content writes with versions and idempotency keys) and 3 (media uploads and comment moderation) are done, and step 4 has begun: the OAuth server is its own `oauth` module ([Apps and sign-in](../features/oauth.md)) ([API](../features/api.md)); see the [roadmap](../roadmap.md#21-an-api-that-can-write). Part of [building blocks](building-blocks.md) (step 10), and useful without any of them: scripts that publish content, an editorial app, an import from another system, a mobile app.
+Status: in progress for 2.1, the first release after 2.0. Steps 1 (scopes, the settings screen, problem details and tokens bound to their site), 2 (content writes with versions and idempotency keys) and 3 (media uploads and comment moderation) are done, and 4 (apps: the OAuth server is its own `oauth` module, [Apps and sign-in](../features/oauth.md), and staff register apps that use the API) ([API](../features/api.md)); see the [roadmap](../roadmap.md#21-an-api-that-can-write). Part of [building blocks](building-blocks.md) (step 10), and useful without any of them: scripts that publish content, an editorial app, an import from another system, a mobile app.
 
 ## Today
 
@@ -48,7 +48,7 @@ A new screen from the api module, for staff with a new `api.manage` permission:
 - **Token limits:** the longest lifetime for write tokens, and how many tokens a person can have.
 - **Rate limits:** writes per minute per token and per site, separate from reads.
 - **Browser apps (CORS):** the origins allowed to call the API from a browser. Empty by default, so only servers and native apps can.
-- **Apps:** register an OAuth app (name, redirect URIs, the scopes it may ask for, whether it's trusted), see who approved it, and revoke it for everyone.
+- **Apps:** register an OAuth app (name, redirect URIs, the scopes it may ask for), see who approved it, and revoke it for everyone. Done without the "trusted" switch that would skip the consent screen: everyone approves an app themselves, so a registered app can't act for anyone who never agreed to it.
 - **Integrations:** make one (name, role, scopes, expiry, IP allowlist), see when it was last used, and rotate or revoke its token.
 - **Tokens:** every token on the site, with its owner, scopes, last use and expiry, and revoke for any of them.
 - **Recent writes:** the audit log filtered to API writes, by token or app.
@@ -84,7 +84,8 @@ Modules add theirs (menus, forms entries, and later submissions, conversations, 
 
 ## Data changes
 
-- `personal_access_tokens` gains `site_id`, `kind` (personal or integration), `allowed_ips` and `client_id` for app tokens, and becomes the api module's table (its migration moves with it).
+- `personal_access_tokens` gains `site_id`, `kind` (personal or integration) and `allowed_ips`, and becomes the api module's table (its migration moves with it). App tokens stay in the oauth module's `oauth_tokens`, whose `oauth_clients` gained `site_id`, `registered_by` and `scopes` for the apps staff register.
+- `api_idempotency_keys` belongs to a personal token or an app's connection (`token_id` or `oauth_connection_id`).
 - New `api_idempotency_keys` (token, key, request hash, response, created at), cleaned up daily.
 - The api settings live in module settings, so they follow the site and appear in the settings export.
 
@@ -103,7 +104,7 @@ Modules add theirs (menus, forms entries, and later submissions, conversations, 
 1. Scopes hook, settings screen, problem details and the site binding of tokens (no new writes yet).
 2. Content writes over the shared tools, with `If-Match` and idempotency keys.
 3. Media uploads and comment moderation.
-4. The OAuth server moves out of mcp into the `oauth` module (done), then staff can register apps and the API takes their tokens.
+4. The OAuth server moves out of mcp into the `oauth` module, then staff can register apps and the API takes their tokens (done).
 5. Integrations with service accounts.
 
 Each step is its own pull request with docs, Japanese strings and tests, and leaves writing off until staff turn it on.

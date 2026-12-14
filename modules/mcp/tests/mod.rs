@@ -422,7 +422,14 @@ async fn mcp_12_notifications_get_no_answer_and_streams_arent_offered(app: Appli
 #[laravel::test(app = mcp_off)]
 async fn mcp_13_the_module_can_be_switched_off(app: Application) {
     app.post("/api/mcp").json(json!({})).await.assert_not_found();
-    app.get("/.well-known/oauth-authorization-server").await.assert_not_found();
+    app.get("/.well-known/oauth-protected-resource/api/mcp").await.assert_not_found();
+    app.get("/settings/ai-assistants").await.assert_not_found();
+    // Sign-in stays for the API's apps, without the assistants' scopes.
+    let discovery = app.get("/.well-known/oauth-authorization-server").await;
+    if discovery.status().is_success() {
+        let scopes = discovery.json()["scopes_supported"].to_string();
+        assert!(!scopes.contains("mcp:"), "{scopes}");
+    }
 }
 
 fn mcp_off() -> Application {

@@ -3,8 +3,7 @@
 
 use app::models::User;
 use app::modules::oauth::hooks::servers;
-use app::modules::oauth::models::OauthConnection;
-use app::modules::oauth::tokens::{self, Kind};
+use app::modules::oauth::models::OauthClient;
 use app::testing::sudo;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -75,7 +74,7 @@ async fn oauth_1_discovery_lists_every_servers_scopes(app: Application) {
         .collect();
     for server in servers() {
         for scope in server.oauth_scopes() {
-            assert!(listed.contains(scope), "{scope} is listed");
+            assert!(listed.contains(&scope), "{scope} is listed");
         }
     }
 }
@@ -107,6 +106,9 @@ async fn oauth_2_a_sign_in_for_no_server_here_is_refused(app: Application) -> la
 #[cfg(module = "mcp")]
 #[laravel::test]
 async fn oauth_3_tokens_stay_bound_to_their_server(app: Application) -> laravel::Result<()> {
+    use app::modules::oauth::models::OauthConnection;
+    use app::modules::oauth::tokens::{self, Kind};
+
     let admin = admin().await?;
     let client_id = register(&app).await;
     let issuer = issuer(&app).await;
@@ -150,6 +152,28 @@ async fn oauth_3_tokens_stay_bound_to_their_server(app: Application) -> laravel:
         .await
         .assert_unauthorized();
 
+    Ok(())
+}
+
+/// Pruning deletes apps that registered themselves and that nobody connected within a day, never
+/// apps staff registered.
+#[laravel::test]
+async fn oauth_pruning_keeps_apps_staff_registered(app: Application) -> laravel::Result<()> {
+    let unused = register(&app).await;
+    let registered = create!(OauthClient {
+        client_id: "staff-app",
+        name: "Staff app",
+        redirect_uris: json!([REDIRECT]).to_string(),
+        site_id: Some(1),
+        scopes: Some("pages:read".to_owned()),
+    })
+    .await?;
+
+    app.travel(2.days());
+    app.command("oauth:prune").await.assert_successful();
+
+    assert!(OauthClient::first_where(OauthClient::client_id.eq(unused.as_str())).await?.is_none());
+    assert!(OauthClient::find(registered.id).await?.is_some());
     Ok(())
 }
 

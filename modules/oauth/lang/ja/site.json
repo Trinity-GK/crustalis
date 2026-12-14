@@ -4,5 +4,6 @@
     "Connect :app?": ":app を接続しますか？",
     "It wants to work in the CMS as you.": "このアプリはあなたとして CMS で作業しようとしています。",
     "Only connect apps you trust. You return to :place afterwards.": "信頼できるアプリだけを接続してください。完了後は :place に戻ります。",
-    "Connect": "接続"
+    "Connect": "接続",
+    "Registered by this site's staff.": "このサイトのスタッフが登録したアプリです。"
 }

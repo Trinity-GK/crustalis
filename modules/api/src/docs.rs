@@ -24,6 +24,11 @@ pub async fn show() -> laravel::Result<Page> {
 /// The OpenAPI document. Keep it in step with `endpoints.rs` (the tests compare them).
 pub async fn document() -> laravel::Result<Value> {
     let site = settings::current().await?;
+    let base = seo::site_base();
+    let scopes: serde_json::Map<String, Value> = crate::scopes::all(&laravel::config())
+        .iter()
+        .map(|scope| (scope.key.to_owned(), json!(scope.title)))
+        .collect();
 
     let problem = |description: &str| {
         json!({
@@ -85,10 +90,10 @@ pub async fn document() -> laravel::Result<Value> {
         "info": {
             "title": format!("{} API", site.site_name),
             "version": env!("CARGO_PKG_VERSION"),
-            "description": "JSON API. Create a personal access token at /settings/api-tokens and send it as `Authorization: Bearer cms_…`. A token works on the site it was made on, and its scopes decide which endpoints it may call. Errors are problem details (RFC 9457).",
+            "description": "JSON API. Create a personal access token at /settings/api-tokens and send it as `Authorization: Bearer cms_…`, or sign people in with an app staff registered (OAuth 2.1 with PKCE). A token works on the site it was made on, and its scopes decide which endpoints it may call. Errors are problem details (RFC 9457).",
         },
-        "servers": [{ "url": format!("{}/api", seo::site_base()) }],
-        "security": [{ "token": [] }],
+        "servers": [{ "url": format!("{base}/api") }],
+        "security": [{ "token": [] }, { "app": [] }],
         "paths": {
             "/version": {
                 "get": {
@@ -129,6 +134,18 @@ pub async fn document() -> laravel::Result<Value> {
         "components": {
             "securitySchemes": {
                 "token": { "type": "http", "scheme": "bearer", "description": "A personal access token (cms_…)." },
+                "app": {
+                    "type": "oauth2",
+                    "description": "An app staff registered under Admin → Settings → API. It has no secret: the authorization code needs PKCE (S256), and `resource` should name this API.",
+                    "flows": {
+                        "authorizationCode": {
+                            "authorizationUrl": format!("{base}/oauth/authorize"),
+                            "tokenUrl": format!("{base}/api/oauth/token"),
+                            "refreshUrl": format!("{base}/api/oauth/token"),
+                            "scopes": scopes,
+                        },
+                    },
+                },
             },
             "schemas": {
                 "Problem": {

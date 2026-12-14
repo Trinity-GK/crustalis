@@ -28,7 +28,9 @@ impl Kind {
         }
     }
 
-    fn prefix(self) -> &'static str {
+    /// What its tokens start with, so a server can tell them from its own, and secret scanners
+    /// can find leaked ones.
+    pub fn prefix(self) -> &'static str {
         match self {
             Kind::Access => "cms_oauth_a_",
             Kind::Refresh => "cms_oauth_r_",
@@ -128,7 +130,7 @@ pub async fn revoke_all(user_id: u64) -> laravel::Result<u64> {
 }
 
 /// Deletes what can't be used any more: expired tokens and connections, and apps that registered
-/// over a day ago but nobody connected. A used refresh token stays until it expires, so its reuse
+/// themselves over a day ago but nobody connected (staff remove the apps they registered). A used refresh token stays until it expires, so its reuse
 /// is still noticed. Returns how many tokens, connections and apps went.
 pub async fn prune() -> laravel::Result<(u64, u64, u64)> {
     let now = laravel::now().timestamp();
@@ -149,6 +151,7 @@ pub async fn prune() -> laravel::Result<(u64, u64, u64)> {
         .collect();
     let clients = OauthClient::query()
         .filter(OauthClient::created_at.lt(laravel::now().minus(1.days()).timestamp()))
+        .filter(OauthClient::site_id.is_null())
         .filter(OauthClient::id.is_not_in(connected))
         .delete()
         .await?;

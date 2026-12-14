@@ -12,12 +12,18 @@ import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
 import { useI18n } from '@/shared/i18n';
-import type { ApiScope, PersonalAccessToken as ApiToken } from '@/shared/types';
+import type { ApiScope, PersonalAccessToken as ApiToken, ConnectedApp } from '@/shared/types';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import Placeholders from '@/shared/components/Placeholders.vue';
 
-// Server side: modules/api/src/tokens.rs.
-const props = defineProps<{ tokens: ApiToken[]; scopes: ApiScope[]; maxDays: number; createdToken: string | null }>();
+// Server side: modules/api/src/tokens.rs (apps: connected_apps.rs).
+const props = defineProps<{
+    tokens: ApiToken[];
+    scopes: ApiScope[];
+    maxDays: number;
+    createdToken: string | null;
+    apps: ConnectedApp[];
+}>();
 
 const { t } = useI18n();
 const copied = ref(false);
@@ -38,6 +44,12 @@ function submit(): void {
 function revoke(token: ApiToken): void {
     if (confirm(t(`Revoke “:name”? Apps using it stop working immediately.`, { name: token.name }))) {
         router.delete(`/settings/api-tokens/${token.id}`, { preserveScroll: true });
+    }
+}
+
+function disconnect(app: ConnectedApp): void {
+    if (confirm(t(`Disconnect “:name”? It stops working immediately.`, { name: app.name }))) {
+        router.delete(`/settings/connected-apps/${app.id}`, { preserveScroll: true });
     }
 }
 
@@ -172,6 +184,35 @@ function abilityList(json: string): string[] {
                 </li>
                 <li v-if="tokens.length === 0" class="p-4 text-sm text-muted-foreground">{{ t(`No tokens yet.`) }}</li>
             </ul>
+
+            <section v-if="apps.length" class="grid gap-3">
+                <h2 class="text-base font-semibold">{{ t(`Connected apps`) }}</h2>
+                <p class="text-sm text-muted-foreground">
+                    {{ t(`Apps you approved. They use the API as you, for what you let them.`) }}
+                </p>
+                <ul class="divide-y rounded-lg border bg-card">
+                    <li v-for="app in apps" :key="app.id" class="flex items-center gap-4 p-4">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-medium">{{ app.name }}</p>
+                            <p class="text-xs text-muted-foreground">
+                                <Placeholders v-if="app.lastUsedAt" :text="t(`Last used :date`)">
+                                    <template #date
+                                        ><LocalTime :value="app.lastUsedAt" :options="{ dateStyle: 'medium' }" utc
+                                    /></template>
+                                </Placeholders>
+                                <template v-else>{{ t(`Never used`) }}</template>
+                            </p>
+                            <div class="mt-1 flex flex-wrap gap-1">
+                                <Badge v-for="scope in app.scopes" :key="scope" variant="secondary">{{ scope }}</Badge>
+                            </div>
+                        </div>
+                        <Button variant="ghost" size="sm" @click="disconnect(app)">
+                            <Icon name="lucide:unplug" />
+                            {{ t(`Disconnect`) }}
+                        </Button>
+                    </li>
+                </ul>
+            </section>
         </div>
     </SettingsLayout>
 </template>

@@ -1,6 +1,9 @@
 //! Admin → Settings → API (`api.manage`): whether the API may write on this site and to what, who
-//! may make tokens that write, how long those last, and every token that works here.
+//! may make tokens that write, how long those last, every token that works here, and the apps
+//! registered for the site (`apps`).
 
+pub mod app_connections;
+pub mod apps;
 pub mod tokens;
 
 use std::collections::BTreeMap;
@@ -101,6 +104,8 @@ pub async fn index() -> laravel::Result<Page> {
         props! {
             "settings" => ApiSettings::of_site().await?,
             "resources" => scopes::writable_resources(&laravel::config()),
+            "scopes" => scopes::listed(&laravel::config()),
+            "apps" => apps::listed().await?,
             roles,
             tokens,
         },

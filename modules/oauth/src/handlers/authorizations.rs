@@ -28,7 +28,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, request: Request) ->
         Err(Refusal::Redirect(url)) => return Ok(Redirect::to(url).into_response()),
         Err(Refusal::Page(problem)) => return Ok(refused(problem, None).into_response()),
     };
-    let consent = match server.oauth_consent(&user, &asked.asked()).await? {
+    let consent = match server.oauth_consent(&client, &user, &asked.asked()).await? {
         Ok(consent) => consent,
         Err(problem) => {
             let cancel = asked.back("access_denied", &request);
@@ -47,6 +47,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, request: Request) ->
     Ok(inertia::render(
         "oauth/Authorize",
         props! {
+            "registered" => client.is_registered(),
             "app" => client.name,
             "returnsTo" => returns_to,
             "consent" => consent,
@@ -87,7 +88,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         Err(Refusal::Page(_)) => return Err(laravel::abort(400)),
     };
     // Asked again, not taken from the form: what the person may grant can have changed.
-    let consent = server.oauth_consent(&user, &asked.asked()).await?;
+    let consent = server.oauth_consent(&client, &user, &asked.asked()).await?;
     let Ok(consent) = consent.map_err(|_| ()) else {
         return leave(asked.back("access_denied", &request));
     };
@@ -101,6 +102,11 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         .filter(|scope| !scope.optional || decision.allowed.iter().any(|allowed| allowed == scope.key))
         .map(|scope| scope.key)
         .collect();
+    // Nothing granted (only optional scopes, none ticked) is a refusal, not a connection that can't
+    // do anything.
+    if scopes.is_empty() {
+        return leave(asked.back("access_denied", &request));
+    }
     let code = Code {
         user_id: user.id,
         client: client.id,

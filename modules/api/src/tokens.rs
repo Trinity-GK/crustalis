@@ -52,6 +52,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, session: Session) -
             tokens,
             "scopes" => scopes::offered_to(&user, &settings).await?,
             "maxDays" => settings.max_days,
+            "apps" => crate::connected_apps::of(&user).await?,
             "createdToken" => created,
         },
     ))

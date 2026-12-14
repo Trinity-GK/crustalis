@@ -3,7 +3,7 @@
 
 use cms_kernel::models::{Permission, User};
 use cms_module_oauth::hooks::{Consent, ConsentFuture, ConsentScope, OauthHooks};
-use cms_module_oauth::models::OauthConnection;
+use cms_module_oauth::models::{OauthClient, OauthConnection};
 
 use crate::Mcp;
 
@@ -29,17 +29,17 @@ impl OauthHooks for Mcp {
         "/api/mcp"
     }
 
-    fn oauth_scopes(&self) -> &'static [&'static str] {
-        &SCOPES
+    fn oauth_scopes(&self) -> Vec<&'static str> {
+        SCOPES.to_vec()
     }
 
     fn oauth_default_scope(&self) -> Option<&'static str> {
         Some(READ)
     }
 
-    /// Staff only. Reading always comes with the connection; making changes only when the app
-    /// asked and the person ticks it.
-    fn oauth_consent<'a>(&'a self, user: &'a User, asked: &'a [String]) -> ConsentFuture<'a> {
+    /// Staff only, with any app. Reading always comes with the connection; making changes only
+    /// when the app asked and the person ticks it.
+    fn oauth_consent<'a>(&'a self, _client: &'a OauthClient, user: &'a User, asked: &'a [String]) -> ConsentFuture<'a> {
         Box::pin(async move {
             if !user.can_do(Permission::AdminAccess).await? {
                 return Ok(Err("Only staff can connect AI assistants to the CMS."));
