@@ -160,6 +160,12 @@ impl Module for Examples {
         extensions.add::<dyn PageHooks>(self);
     }
 
+    /// `/examples` shows only stored content (recent pages, the module's settings), so the response
+    /// cache may keep it: staff tick it under Admin → Settings → Response cache.
+    fn cacheable_routes(&self) -> Vec<String> {
+        vec!["/examples".to_owned()]
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route.get("/examples", site::index);

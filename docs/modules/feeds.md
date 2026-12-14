@@ -27,4 +27,4 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `head`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `cacheable_routes`, `routes`, `head`, `props`.

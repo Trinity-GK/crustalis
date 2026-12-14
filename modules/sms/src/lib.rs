@@ -73,6 +73,11 @@ impl Module for Sms {
         config.section::<SmsConfig>().enabled
     }
 
+    /// Messages sent, for the admin.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["sms_messages"]
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if !role.serves_admin() {
             return;

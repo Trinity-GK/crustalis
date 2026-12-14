@@ -117,8 +117,11 @@ pub fn configure() -> ApplicationBuilder {
                 }
                 web.append(ensure_account_is_active)
                     .append(set_locale)
-                    .append(translate_messages)
-                    .append(inertia::middleware(HandleInertiaRequests));
+                    .append(translate_messages);
+                for module in crate::modules::installed() {
+                    web.append(module.page_middleware());
+                }
+                web.append(inertia::middleware(HandleInertiaRequests));
             });
             middleware.api(|api| {
                 if showcase {

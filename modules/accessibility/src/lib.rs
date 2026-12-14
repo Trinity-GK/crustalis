@@ -42,6 +42,11 @@ impl Module for Accessibility {
         config.section::<AccessibilityConfig>().enabled
     }
 
+    /// Scan results, for the admin.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["accessibility_problems", "accessibility_runs"]
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if !role.serves_admin() {
             return;

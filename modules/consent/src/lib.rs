@@ -55,6 +55,11 @@ impl Module for Consent {
         config.section::<ConsentConfig>().enabled
     }
 
+    /// Each visitor's choice is recorded when they make it; pages don't show it.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["consent_records"]
+    }
+
     fn plain_cookies(&self) -> &'static [&'static str] {
         &["cms_consent"]
     }

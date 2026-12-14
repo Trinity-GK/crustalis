@@ -68,8 +68,26 @@ impl Module for FeatureFlags {
         config.section::<FeatureFlagsConfig>().enabled
     }
 
+    /// Experiment results are counted as visitors convert.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["experiment_results"]
+    }
+
     fn extend(&'static self, extensions: &mut Extensions) {
         extensions.add::<dyn PageHooks>(self);
+    }
+
+    /// A visitor's flags and experiment buckets are on every page, so cached pages are kept per
+    /// combination of them.
+    fn page_variant(&self) -> cms_kernel::modules::VariantFuture<'_> {
+        Box::pin(async {
+            let flags = flags::site_props().await?;
+            if flags.flags.is_empty() && flags.experiments.is_empty() {
+                return Ok(None);
+            }
+
+            Ok(Some(serde_json::to_string(&flags)?))
+        })
     }
 
     fn web_middleware(&self) -> MiddlewareGroup {

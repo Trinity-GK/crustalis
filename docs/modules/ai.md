@@ -53,7 +53,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `permissions`, `settings`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `traffic_tables`, `routes`, `permissions`, `settings`.
 
 Of [`PageHooks`](../modules.md#page-hooks): `editor_panel`.
 

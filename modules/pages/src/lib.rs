@@ -48,6 +48,11 @@ impl Module for Pages {
         "pages"
     }
 
+    /// Editing locks, renewed while staff edit.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["page_locks"]
+    }
+
     /// The site's country and time zone, for phone, address and opening-hours fields.
     fn settings(&self) -> &'static [cms_kernel::modules::Setting] {
         crate::support::local::SETTINGS
@@ -186,6 +191,10 @@ impl Module for Pages {
         })
     }
 
+    fn cacheable_routes(&self) -> Vec<String> {
+        cacheable_routes()
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             site_routes(route);
@@ -201,6 +210,34 @@ impl MediaHooks for Pages {
     fn media_uses(&self) -> MediaUsesFuture<'_> {
         Box::pin(media_uses::all())
     }
+}
+
+/// The public pages' routes, which change only when stored content does (scheduled pages refresh
+/// the content cache as they go live, `pages:publish-scheduled`).
+fn cacheable_routes() -> Vec<String> {
+    let mut routes = Vec::new();
+    if !crate::hooks::home_served(installed()) {
+        routes.push("/".to_owned());
+    }
+    for route in [
+        "/pages/{*path}",
+        "/{locale}/pages/{*path}",
+        "/blog",
+        "/blog/{*path}",
+        "/{locale}/blog/{*path}",
+    ] {
+        routes.push(route.to_owned());
+    }
+    for kind in crate::hooks::content_types(installed()) {
+        if !kind.own_list {
+            routes.push(format!("/{}", kind.prefix));
+        }
+        routes.push(format!("/{}/{{*path}}", kind.prefix));
+        routes.push(format!("/{{locale}}/{}/{{*path}}", kind.prefix));
+    }
+    routes.push("/tags/{slug}".to_owned());
+
+    routes
 }
 
 fn site_routes(route: &mut Router) {

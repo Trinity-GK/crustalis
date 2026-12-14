@@ -62,6 +62,11 @@ impl Module for WebPush {
         config.section::<WebPushConfig>().enabled
     }
 
+    /// Visitors' subscriptions to notifications.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["web_push_subscriptions"]
+    }
+
     fn site_scoped(&self) -> &'static [Scoped] {
         &[Scoped::Site("web_push_subscription", "web_push_subscriptions")]
     }

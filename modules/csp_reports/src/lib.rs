@@ -53,6 +53,11 @@ impl Module for CspReports {
         config.section::<CspReportsConfig>().enabled
     }
 
+    /// Browsers report violations as visitors browse.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["csp_reports"]
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         // Browsers post without a session or CSRF token.
         route

@@ -72,6 +72,22 @@ impl Module for Analytics {
         config.section::<AnalyticsConfig>().enabled
     }
 
+    /// Page views, campaigns, goals and web vitals are counted as visitors browse; no page shows them.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &[
+            "analytics_goal_hits",
+            "analytics_goal_totals",
+            "page_view_campaigns",
+            "page_view_countries",
+            "page_view_days",
+            "page_view_referrers",
+            "page_view_totals",
+            "page_views",
+            "web_vital_totals",
+            "web_vitals",
+        ]
+    }
+
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
     }

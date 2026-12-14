@@ -7,6 +7,9 @@ use laravel::testing::prelude::*;
 /// One example of every description the app records, filled in the way the code fills it.
 const DESCRIPTIONS: &[&str] = &[
     "Added “Home” to the main menu",
+    "Cached 3 route(s) for visitors",
+    "Turned the response cache off",
+    "Emptied the response cache",
     "Changed “Home” in the main menu",
     "Removed “Home” from the main menu",
     "Reordered the main menu",

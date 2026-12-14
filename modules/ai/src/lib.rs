@@ -71,6 +71,11 @@ impl Module for Ai {
         config.section::<AiConfig>().enabled
     }
 
+    /// What the assistant used, for the admin.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["ai_usage"]
+    }
+
     fn extend(&'static self, extensions: &mut Extensions) {
         extensions.add::<dyn PageHooks>(self);
     }

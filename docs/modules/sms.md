@@ -52,7 +52,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `permissions`, `settings`, `notices`, `checks`, `demo`, `sends_texts`, `send_text`, `props_for`, `personal_data`, `forget`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `traffic_tables`, `routes`, `permissions`, `settings`, `notices`, `checks`, `demo`, `sends_texts`, `send_text`, `props_for`, `personal_data`, `forget`, `props`.
 
 ## Data
 

@@ -125,6 +125,11 @@ impl Module for Newsletter {
         config.section::<NewsletterConfig>().enabled
     }
 
+    /// Sign-ups; no page lists subscribers.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["newsletter_subscriber_tags", "newsletter_subscribers"]
+    }
+
     fn extend(&'static self, extensions: &mut Extensions) {
         extensions.add::<dyn PageHooks>(self);
     }

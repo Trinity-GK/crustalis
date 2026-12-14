@@ -11,7 +11,7 @@ export const PRESETS = {
     },
     blog: {
         description:
-            'A blog: the admin panel, the account screens, pages and posts, the media library, passkeys, menus, search, consent for third-party scripts, comments, feeds, a sitemap, content checks, scheduling, preview links, analytics, redirects, address rules, rate limits and importing from WordPress.',
+            'A blog: the admin panel, the account screens, pages and posts, the media library, passkeys, menus, search, consent for third-party scripts, comments, feeds, a sitemap, content checks, scheduling, preview links, analytics, redirects, address rules, rate limits, a page cache and importing from WordPress.',
         modules: [
             'admin',
             'accounts',
@@ -39,11 +39,12 @@ export const PRESETS = {
             'rate_limits',
             'import',
             'csp_reports',
+            'response_cache',
         ],
     },
     site: {
         description:
-            'A company or marketing site: the admin panel, the account screens, pages, the media library, passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, a sitemap, content checks, preview links, analytics, redirects, address rules and rate limits.',
+            'A company or marketing site: the admin panel, the account screens, pages, the media library, passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, a sitemap, content checks, preview links, analytics, redirects, address rules, rate limits and a page cache.',
         modules: [
             'admin',
             'accounts',
@@ -72,6 +73,7 @@ export const PRESETS = {
             'routes',
             'rate_limits',
             'csp_reports',
+            'response_cache',
         ],
     },
     headless: {

@@ -85,6 +85,11 @@ impl Module for Contact {
         config.section::<ContactConfig>().enabled
     }
 
+    /// Messages visitors send, for staff.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["contact_messages"]
+    }
+
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
     }

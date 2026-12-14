@@ -1,0 +1,18 @@
+{
+    "name": "response_cache",
+    "description": "Serves visitors' pages from a cache until the data they show changes.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "guide": {
+        "title": "Response cache",
+        "path": "features/response-cache.md"
+    },
+    "bundles": ["admin"],
+    "env": {
+        "RESPONSE_CACHE_ENABLED": {
+            "default": "true",
+            "description": "Serve the pages a site chose under Admin → Settings → Response cache from the cache, and serve that screen."
+        }
+    },
+    "tables": []
+}

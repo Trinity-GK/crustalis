@@ -57,6 +57,11 @@ impl Module for Mcp {
         config.section::<McpConfig>().enabled
     }
 
+    /// When each assistant connection was last used.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["mcp_connections"]
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route.get("/.well-known/oauth-protected-resource", resource_metadata::show);
