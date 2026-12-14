@@ -9,7 +9,7 @@ The media library: uploads and folders, image sizes, framing and placeholders, a
 | Version | 2.0.0 |
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Media library](../features/media-library.md) |
-| In the presets | none (add it yourself) |
+| In the presets | `blog`, `site` |
 | Required by | [`accessibility`](accessibility.md), [`examples`](examples.md), [`image_providers`](image_providers.md), [`import`](import.md), [`pages`](pages.md), [`pdf`](pdf.md) |
 
 ```shell
