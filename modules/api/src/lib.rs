@@ -4,9 +4,11 @@
 //! `API_ENABLED=false`, removed with `npm run module:remove api`.
 
 pub mod admin;
+pub mod content;
 pub mod docs;
 pub mod endpoints;
 pub mod guard;
+pub mod idempotency;
 pub mod legacy;
 pub mod models;
 pub mod problem;
@@ -16,12 +18,15 @@ pub mod tokens;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
+use laravel::console::{Console, command};
 use laravel::event::{Event, listener};
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{LimitBody, Throttle};
 use laravel::prelude::*;
+use laravel::schedule::{self, Schedule};
 use serde_json::{Value, json};
 
 use cms_kernel::config::cms::AppRole;
+use cms_kernel::config::schedule::ScheduleConfig;
 use cms_kernel::events::SignedOutElsewhere;
 use cms_kernel::http::middleware::{
     forbid_while_impersonating, require_password, require_permission, require_staff_two_factor, require_verified_email,
@@ -37,6 +42,9 @@ pub static MODULE: Api = Api;
 
 pub const MANAGE: Permission = Permission::Module("api.manage");
 
+/// The largest JSON body a write takes.
+pub const MAX_BODY_BYTES: usize = 1024 * 1024;
+
 pub struct Api;
 
 #[derive(Debug, Clone, Section)]
@@ -44,6 +52,9 @@ pub struct ApiConfig {
     /// Whether the token-authenticated API, its docs and Settings → API tokens are served.
     #[env("API_ENABLED", default = true)]
     pub enabled: bool,
+    /// When `api:prune` runs, as a cron expression in UTC; `off` stops it.
+    #[env("SCHEDULE_API_PRUNE", default = "20 4 * * *")]
+    pub prune_schedule: String,
 }
 
 pub fn enabled() -> bool {
@@ -128,6 +139,17 @@ impl Module for Api {
             v1(route, |route| {
                 route.get("/me", endpoints::me);
                 route.get("/pages", endpoints::pages);
+                route.middleware(LimitBody::bytes(MAX_BODY_BYTES)).group(|route| {
+                    route.get("/content/{type}", content::index);
+                    route.post("/content/{type}", content::store);
+                    route.get("/content/{type}/{id}", content::show);
+                    route.patch("/content/{type}/{id}", content::update);
+                    route.delete("/content/{type}/{id}", content::destroy);
+                    route.put(
+                        "/content/{type}/{id}/translations/{locale}",
+                        content::translations::update,
+                    );
+                });
             });
         }
     }
@@ -136,9 +158,10 @@ impl Module for Api {
         &[(MANAGE, "Manage the API: what it may write, and everyone's tokens")]
     }
 
-    /// Recording when a token was last used isn't a change any page shows.
+    /// Recording when a token was last used, or an answer kept for retries, isn't a change any
+    /// page shows.
     fn traffic_tables(&self) -> &'static [&'static str] {
-        &["personal_access_tokens"]
+        &["personal_access_tokens", "api_idempotency_keys"]
     }
 
     /// Their tokens' names, abilities and dates; never the hashes.
@@ -153,6 +176,32 @@ impl Module for Api {
     /// admin's navigation whether to list Settings → API.
     fn props(&self, _bundle: Bundle) -> Option<Value> {
         Some(json!({ "enabled": enabled() }))
+    }
+}
+
+/// Deletes the answers kept for `Idempotency-Key` retries once they're a day old.
+#[command("api:prune")]
+pub async fn prune(console: &mut Console) -> laravel::Result<()> {
+    let deleted = idempotency::prune().await?;
+    console.info(format!(
+        "Deleted {deleted} idempotency key(s) older than {} hours.",
+        idempotency::KEEP_HOURS
+    ));
+    Ok(())
+}
+
+#[schedule::tasks]
+fn schedule(schedule: &mut Schedule, config: &Config) {
+    let api = config.section::<ApiConfig>();
+    if !api.enabled {
+        return;
+    }
+    if let Some(expression) = ScheduleConfig::when(&api.prune_schedule) {
+        schedule
+            .command("api:prune")
+            .cron(expression)
+            .on_one_runner()
+            .without_overlapping();
     }
 }
 

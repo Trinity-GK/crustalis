@@ -58,7 +58,7 @@ function abilityList(json: string): string[] {
 <template>
     <SettingsLayout
         :title="t(`API tokens`)"
-        :description="t(`Tokens let scripts and apps read your account and published pages through the API.`)"
+        :description="t(`Tokens let scripts and apps use the API as you: read your account and the site's pages and, where staff allow it, write them.`)"
     >
         <div class="grid gap-6">
             <p class="text-sm text-muted-foreground">

@@ -25,6 +25,7 @@ In `.env`, written to `.env.example` when the module is added:
 | Setting | Default | |
 | --- | --- | --- |
 | `API_ENABLED` | `true` | Serve the API under /api, its docs, Settings → API tokens and Admin → Settings → API. |
+| `SCHEDULE_API_PRUNE` | `"20 4 * * *"` | When api:prune deletes answers kept a day for Idempotency-Key retries (cron, UTC; off stops it). |
 
 ## Permissions
 
@@ -47,6 +48,6 @@ What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `route
 
 ## Data
 
-Tables: `personal_access_tokens`. They stay when the module is removed, since migrations only go forward.
+Tables: `personal_access_tokens`, `api_idempotency_keys`. They stay when the module is removed, since migrations only go forward.
 
 Translations: `ja`.

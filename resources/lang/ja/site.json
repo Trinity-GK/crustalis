@@ -89,7 +89,6 @@
     "This device": "この端末",
     "This is a sensitive action. Confirm your password to continue; we won't ask again for a few hours.": "重要な操作です。続けるにはパスワードを確認してください。数時間は再確認しません。",
     "This page is a draft. Only editors and admins can see it.": "このページは下書きです。編集者と管理者だけが閲覧できます。",
-    "Tokens let scripts and apps read your account and published pages through the API.": "トークンを使うと、スクリプトやアプリがAPI経由でアカウント情報や公開ページを読み取れます。",
     "Turn it on": "オンにする",
     "Turn off": "オフにする",
     "Turn off two-factor authentication": "二要素認証をオフにする",

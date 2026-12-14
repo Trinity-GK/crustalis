@@ -7,7 +7,7 @@ use crate::models::PersonalAccessToken;
 use crate::scopes;
 use crate::settings::ApiSettings;
 use cms_kernel::models::User;
-use cms_kernel::support::{fingerprint, sites};
+use cms_kernel::support::{audit, fingerprint, sites};
 
 pub const TOKEN_PREFIX: &str = "cms_";
 
@@ -44,6 +44,9 @@ impl RequestGuard for ApiTokens {
         }
 
         laravel::context::add_hidden("api_token_abilities", record.abilities.clone());
+        laravel::context::add_hidden("api_token_id", record.id);
+        // The audit log says each write came through the API, and with which token.
+        audit::via(format!("API ({})", record.name));
 
         // Recording use at most once a minute keeps hot tokens from writing on every request...
         let stale = record
@@ -58,6 +61,11 @@ impl RequestGuard for ApiTokens {
 
         Ok(Some(user))
     }
+}
+
+/// The id of the token on the current API request.
+pub fn token_id() -> Option<u64> {
+    laravel::context::get_hidden::<u64>("api_token_id")
 }
 
 /// Whether the token on the current API request grants `ability`, like `pages:read`.

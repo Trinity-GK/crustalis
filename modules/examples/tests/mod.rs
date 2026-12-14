@@ -761,6 +761,48 @@ async fn ex_7_a_module_adds_a_content_type(app: Application) -> laravel::Result<
     Ok(())
 }
 
+/// Like every content type, recipes are written and read over the API, fields and all.
+#[laravel::test(app = examples_on)]
+async fn ex_7b_a_module_content_type_works_over_the_api(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    ApiSettings {
+        writing: true,
+        resources: vec!["pages".to_owned()],
+        ..ApiSettings::default()
+    }
+    .save()
+    .await?;
+    let token = "cms_recipes-script";
+    create!(app::modules::api::models::PersonalAccessToken {
+        user_id: admin.id,
+        name: "Recipes",
+        token_hash: app::support::fingerprint::sha256(token),
+        prefix: "cms_reci",
+        abilities: r#"["pages:read","pages:write"]"#,
+    })
+    .await?;
+    let mut input = recipe("api-soup");
+    input.as_object_mut().unwrap().remove("status");
+
+    let created = app
+        .post("/api/v1/content/recipe")
+        .header("authorization", format!("Bearer {token}"))
+        .json(input)
+        .await;
+    created
+        .assert_created()
+        .assert_json_path("type", "recipe")
+        .assert_json_path("status", "draft")
+        .assert_json_path("fields.serves", "2");
+    app.get("/api/v1/content/recipe")
+        .header("authorization", format!("Bearer {token}"))
+        .await
+        .assert_ok()
+        .assert_json_path("items.0.slug", "api-soup");
+
+    Ok(())
+}
+
 #[laravel::test(app = examples_off)]
 async fn ex_7_a_switched_off_modules_type_leaves_the_site(app: Application) -> laravel::Result<()> {
     create!(Page::factory().published() { slug: "miso-soup", content_type: "recipe" }).await?;

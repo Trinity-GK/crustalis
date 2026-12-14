@@ -97,7 +97,8 @@ async fn find(id: u64) -> laravel::Result<Page> {
         .ok_or_else(|| laravel::abort(404))
 }
 
-fn summary(page: &Page) -> Value {
+/// An item as lists show it: id, type, title, slug, status, whether it's live, its path and dates.
+pub fn summary(page: &Page) -> Value {
     json!({
         "id": page.id,
         "type": page.content_type,
@@ -213,48 +214,8 @@ fn create(user: &User, input: Value) -> ToolFuture<'_> {
 
 fn update(user: &User, input: Value) -> ToolFuture<'_> {
     Box::pin(async move {
-        let mut input = object(input)?;
-        let id = input
-            .remove("id")
-            .and_then(|id| id.as_u64())
-            .ok_or_else(|| laravel::abort_with(422, "Say which item: `id`."))?;
-        let version: Option<Timestamp> = match input.remove("version") {
-            Some(version) => Some(args(version)?),
-            None => None,
-        };
-        let mut page = find(id).await?;
-
-        // Starts from what's saved, so only what the assistant sent changes.
-        let mut current = json!({
-            "title": page.title,
-            "slug": page.slug,
-            "excerpt": page.excerpt,
-            "body": page.body,
-            "status": page.status,
-            "published_at": page.published_at,
-            "seo_title": page.seo_title,
-            "seo_description": page.seo_description,
-            "seo_image_id": page.seo_image_id,
-            "noindex": page.noindex,
-            "parent_id": page.parent_id,
-            "tags": page.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
-        });
-        let kind = content_types::of(&page);
-        if kind.key != content_types::PAGE.key {
-            let mut fields: Map<String, Value> = kind
-                .values(&page)
-                .into_iter()
-                .map(|(key, value)| (key, json!(value)))
-                .collect();
-            if let Some(Value::Object(sent)) = input.remove("fields") {
-                fields.extend(sent);
-            }
-            current["fields"] = Value::Object(fields);
-        }
-        current.as_object_mut().unwrap().extend(input);
-
-        let changes: Changes = args(current)?;
-        let result = match editing::update(user, &mut page, changes, version).await? {
+        let (saved, page) = edit(user, input, false).await?;
+        let result = match saved {
             Saved::Saved => "saved",
             Saved::Proposed => {
                 "sent for approval (you can't publish, so an editor has to approve changes to a live page)"
@@ -262,6 +223,58 @@ fn update(user: &User, input: Value) -> ToolFuture<'_> {
         };
         Ok(json!({ "result": result, "item": summary(&page) }))
     })
+}
+
+/// content_update's work, which the API shares: `input` holds the `id`, an optional `version` and
+/// only what changes. With `review`, nothing is published or unpublished and changes to a live
+/// page wait for a publisher (`editing::update_for_review`).
+pub async fn edit(user: &User, input: Value, review: bool) -> laravel::Result<(Saved, Page)> {
+    let mut input = object(input)?;
+    let id = input
+        .remove("id")
+        .and_then(|id| id.as_u64())
+        .ok_or_else(|| laravel::abort_with(422, "Say which item: `id`."))?;
+    let version: Option<Timestamp> = match input.remove("version") {
+        Some(version) => Some(args(version)?),
+        None => None,
+    };
+    let mut page = find(id).await?;
+
+    // Starts from what's saved, so only what the assistant sent changes.
+    let mut current = json!({
+        "title": page.title,
+        "slug": page.slug,
+        "excerpt": page.excerpt,
+        "body": page.body,
+        "status": page.status,
+        "published_at": page.published_at,
+        "seo_title": page.seo_title,
+        "seo_description": page.seo_description,
+        "seo_image_id": page.seo_image_id,
+        "noindex": page.noindex,
+        "parent_id": page.parent_id,
+        "tags": page.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
+    });
+    let kind = content_types::of(&page);
+    if kind.key != content_types::PAGE.key {
+        let mut fields: Map<String, Value> = kind
+            .values(&page)
+            .into_iter()
+            .map(|(key, value)| (key, json!(value)))
+            .collect();
+        if let Some(Value::Object(sent)) = input.remove("fields") {
+            fields.extend(sent);
+        }
+        current["fields"] = Value::Object(fields);
+    }
+    current.as_object_mut().unwrap().extend(input);
+
+    let changes: Changes = args(current)?;
+    let saved = match review {
+        true => editing::update_for_review(user, &mut page, changes, version).await?,
+        false => editing::update(user, &mut page, changes, version).await?,
+    };
+    Ok((saved, page))
 }
 
 fn trash(user: &User, input: Value) -> ToolFuture<'_> {

@@ -1,8 +1,8 @@
 # API
 
-The `api` module adds a JSON API under `/api/v1`, for scripts and apps that work with a person's profile or the site's pages. Requests authenticate with a personal access token the person makes in their account settings. A token works only on the site it was made on, and its scopes decide what it may do.
+The `api` module adds a JSON API under `/api/v1`, for scripts and apps that work with a person's profile or the site's content: they list, read, create, change, translate and trash pages, posts and other items. Requests authenticate with a personal access token the person makes in their account settings. A token works only on the site it was made on, and its scopes decide what it may do.
 
-The API reads until staff let it write (**Admin → Settings → API**), and even then a token can only ever do what its owner's role allows. The plan for the rest of 2.1, the endpoints that write, is in [docs/plans/api-writes.md](../plans/api-writes.md).
+The API reads until staff let it write (**Admin → Settings → API**), and even then a token can only ever do what its owner's role allows. The plan for the rest of 2.1 is in [docs/plans/api-writes.md](../plans/api-writes.md).
 
 ## In the admin
 
@@ -33,8 +33,9 @@ Tokens are made by each person for themselves:
 | Setting | Default | Effect |
 | --- | --- | --- |
 | `API_ENABLED` | `true` | Serve the API under `/api`, its docs, Settings → API tokens and Admin → Settings → API |
+| `SCHEDULE_API_PRUNE` | `20 4 * * *` | When `api:prune` deletes the answers kept a day for `Idempotency-Key` retries (cron, UTC; `off` stops it) |
 
-Remove it with `npm run module:remove api`. Its table, `personal_access_tokens`, stays, since migrations only go forward.
+Remove it with `npm run module:remove api`. Its tables, `personal_access_tokens` and `api_idempotency_keys`, stay, since migrations only go forward.
 
 ## Scopes
 
@@ -43,18 +44,20 @@ A scope is `<resource>:<action>`. The ones the API itself offers:
 | Scope | Allows | The owner needs |
 | --- | --- | --- |
 | `profile:read` | Their name, email address and role | Nothing |
-| `pages:read` | Pages and posts that are live | Nothing |
-| `pages:write` | Creating pages and posts and changing drafts | `pages.edit` |
-| `pages:publish` | Publishing, scheduling and unpublishing | `pages.publish` |
+| `pages:read` | Live pages, and the items of each content type the owner may view in the admin, drafts included | Nothing |
+| `pages:write` | Creating pages, posts and other items, changing and translating them | `pages.edit` |
+| `pages:publish` | Publishing, scheduling and unpublishing, and changing live items directly | `pages.publish` |
 | `pages:delete` | Moving to the trash | `pages.delete` |
 
-The write scopes are offered once staff let the API write to `pages`; their endpoints come later in 2.1. Other modules add theirs (see below). A request may use a scope only while all of these hold, checked on every request:
+The `pages` scopes cover every content type; what an item of a type needs beyond that is the type's own permission (`posts.edit` for posts, and so on), as in the admin. The write scopes are offered once staff let the API write to `pages`. Other modules add theirs (see below). A request may use a scope only while all of these hold, checked on every request:
 
 1. the token holds the scope;
 2. the token's owner still holds the scope's permission on this site;
 3. for a write, staff let the API write to the scope's resource here, and the owner's role is one that may write.
 
 Tokens made before 2.1 may hold `*`. It still reads everything, and never writes: a write needs its scope named.
+
+A token without `pages:publish` never changes what visitors see, even when its owner could: its changes to a live item, and translations of one, wait for an editor's approval, and it can't change an item's status. Live posts and entries of other types, which have no approvals yet, can't be changed without it.
 
 ## For developers
 
@@ -73,6 +76,37 @@ curl https://example.com/api/openapi.json      # the OpenAPI 3.1 document, no to
 
 `/api/me` and `/api/pages`, the paths from before 2.1, answer the same way, for the clients that use them. `/api/v1/pages` lists only the pages of the site whose host the request was sent to.
 
+**Content.** Pages, posts and the items of every other content type, under `/api/v1/content/{type}` (`page`, `post`, …). These do what the AI assistant's content tools do ([MCP](mcp.md)), through the same code. So the same permissions, checks, approvals, locks, audit entries, webhooks and live updates apply. The audit log names the token: `"via": "API (Importer)"`.
+
+| Endpoint | Scope | Same as MCP tool |
+| --- | --- | --- |
+| `GET /api/v1/content/{type}` | `pages:read` | `content_list` |
+| `GET /api/v1/content/{type}/{id}` | `pages:read` | `content_get` |
+| `POST /api/v1/content/{type}` | `pages:write` (`pages:publish` to create it published) | `content_create` |
+| `PATCH /api/v1/content/{type}/{id}` | `pages:write` (`pages:publish` to change `status`) | `content_update` |
+| `PUT /api/v1/content/{type}/{id}/translations/{locale}` | `pages:write` | `content_translate` |
+| `DELETE /api/v1/content/{type}/{id}` | `pages:delete` | `content_trash` |
+
+```sh
+# Create a draft. A retry with the same Idempotency-Key within 24 hours gets the first answer.
+curl -X POST https://example.com/api/v1/content/page \
+  -H "Authorization: Bearer cms_…" -H "Idempotency-Key: import-2027-01-13-42" \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Spring sale", "body": "Everything **half** price.", "tags": ["sale"]}'
+# → 201, Location: /api/v1/content/page/42, ETag: "2027-01-13T09:30:00Z", the item
+
+# Change it: send only what changes, with the ETag you read.
+curl -X PATCH https://example.com/api/v1/content/page/42 \
+  -H "Authorization: Bearer cms_…" -H 'If-Match: "2027-01-13T09:30:00Z"' \
+  -H "Content-Type: application/json" -d '{"title": "Spring sale: half price"}'
+# → 200, { "result": "saved", "item": {…} } and the new ETag
+```
+
+- **Reading.** A list comes newest first, `limit` (up to 100, 20 by default) at a time, filtered by `status` and `search`. Its `next_cursor` goes in `cursor` for the next ones and is `null` after the last. An item comes with its Markdown body, fields, tags, translations (each with its own `version`) and what the SEO, readability and link checks find, and with an `ETag`. Sending that in `If-None-Match` gets `304` while the item is unchanged.
+- **Versions.** A `PATCH` needs the item's `ETag` in `If-Match`; `If-Match: *` overwrites whatever is saved. A `DELETE` takes one too, optionally. A translation's version is the `version` in the item's `translations`. A `PUT` without `If-Match` only creates a translation, and `*` replaces whatever is saved.
+- **Answers to a write** say what happened: `"result": "saved"`, or `"sent_for_approval"` when an editor has to approve it, with the item as it is now and its new `ETag`.
+- **Safe retries.** A `POST` with an `Idempotency-Key` (1 to 255 characters, new for each request) runs once. Sending it again within 24 hours answers as the first time, with `Idempotent-Replayed: true`. Sending it with a different body is refused, and so is a retry while the first is still running (`409`). A request that failed keeps nothing, so it can be fixed and sent again with the same key. Each token has its own keys. `api:prune` deletes them after a day (`SCHEDULE_API_PRUNE`).
+
 **Errors** are problem details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), as `application/problem+json`:
 
 ```json
@@ -81,9 +115,16 @@ curl https://example.com/api/openapi.json      # the OpenAPI 3.1 document, no to
 
 | Status | When |
 | --- | --- |
+| `304` | The item hasn't changed since the `ETag` in `If-None-Match`. |
+| `400` | A `cursor` this API didn't give out, or an `Idempotency-Key` that's empty or too long. |
 | `401` | No token, a wrong, expired or revoked one, one made on another site, or a suspended owner. Sent with `WWW-Authenticate: Bearer`. |
 | `403` | The token lacks the scope, the owner's role no longer allows it, or the site doesn't allow writing that resource. `detail` says which. |
-| `422` | Invalid input; `errors` lists each field's messages. |
+| `404` | No such content type, or no such item of that type on this site (items in the trash included), or a language the site doesn't have. |
+| `409` | Someone is editing the item in the admin (`detail` says who), or a request with this `Idempotency-Key` is still running. |
+| `412` | Someone saved the item (or translation) after the version in `If-Match`. Read it again and resend your changes. |
+| `413` | The body is larger than 1 MB. |
+| `422` | Invalid input; `errors` lists each field's messages, in the admin forms' shape. |
+| `428` | A `PATCH` without `If-Match`. |
 | `429` | Too many requests. |
 
 **Add an endpoint from a module.** Register it with `cms_module_api::v1` in `api_routes`, which puts it under `/api/v1` behind the token guard, the limits and problem details. Check the scope first in the handler. To give it a scope of its own, implement `ApiHooks` and register it in `extend`; the token form, the settings screen and the checks pick it up while the module is switched on. The examples module does all of this ([modules/examples/src/api.rs](../../modules/examples/src/api.rs)):
@@ -154,7 +195,8 @@ app.get("/api/v1/pages")
 
 ## Limits and gotchas
 
-- No endpoint of the API's own writes yet; they come later in 2.1. Staff who want an assistant to change content use the [MCP module](mcp.md).
+- Media uploads, comment moderation, apps that sign in with OAuth, and integrations come in the next steps of 2.1 ([plan](../plans/api-writes.md)).
+- A write's JSON body may be up to 1 MB. A list returns at most 100 items.
 - Tokens are stored as SHA-256 hashes; a lost token can't be shown again, only replaced.
 - A token works only on the site it was made on. Tokens made before 2.1 work on every site, as they did, until they're revoked.
 - Changing or resetting a password, an admin setting a new one, signing out other devices or turning on two-factor revokes all of that person's tokens (the module listens for `SignedOutElsewhere`).
@@ -164,4 +206,4 @@ app.get("/api/v1/pages")
 ## See also
 
 - [Users and security → API tokens](../users-and-security.md#api-tokens) and the API rules in [Business rules](../business-rules.md#api-tokens)
-- [modules/api/src/lib.rs](../../modules/api/src/lib.rs), [scopes.rs](../../modules/api/src/scopes.rs), [guard.rs](../../modules/api/src/guard.rs), [settings.rs](../../modules/api/src/settings.rs), [problem.rs](../../modules/api/src/problem.rs), [modules/api/tests/mod.rs](../../modules/api/tests/mod.rs)
+- [modules/api/src/lib.rs](../../modules/api/src/lib.rs), [scopes.rs](../../modules/api/src/scopes.rs), [guard.rs](../../modules/api/src/guard.rs), [settings.rs](../../modules/api/src/settings.rs), [problem.rs](../../modules/api/src/problem.rs), [content.rs](../../modules/api/src/content.rs), [idempotency.rs](../../modules/api/src/idempotency.rs), [modules/api/tests/mod.rs](../../modules/api/tests/mod.rs), [tests/content.rs](../../modules/api/tests/content.rs)

@@ -59,14 +59,14 @@ const BUILT_IN: &[Scope] = &[
     },
     Scope {
         key: "pages:read",
-        title: "Read live pages",
-        description: "Pages and posts that are live on the site.",
+        title: "Read pages and posts",
+        description: "Pages and posts that are live on the site, and for staff, the items they may see in the admin, drafts included.",
         permission: None,
     },
     Scope {
         key: "pages:write",
-        title: "Write drafts",
-        description: "Create pages and posts and change their drafts. Putting them live needs pages:publish.",
+        title: "Write pages and posts",
+        description: "Create, change and translate pages and posts. Without pages:publish, changes to live ones wait for an editor's approval.",
         permission: Some(PAGES_EDIT),
     },
     Scope {

@@ -37,13 +37,43 @@ pub async fn save(
     user: &User,
     page: &Page,
     locale: &str,
+    translation: Translation,
+    version: Option<Timestamp>,
+    new: bool,
+) -> laravel::Result<Saved> {
+    store(user, page, locale, translation, version, new, false).await
+}
+
+/// Like [`save`], for changes made on `user`'s behalf by something that may not publish (an API
+/// token without `pages:publish`): a translation of a live page waits for a publisher, even when
+/// `user` could publish it. Live items of other types, which have no approvals, can't be changed.
+pub async fn save_for_review(
+    user: &User,
+    page: &Page,
+    locale: &str,
+    translation: Translation,
+    version: Option<Timestamp>,
+    new: bool,
+) -> laravel::Result<Saved> {
+    store(user, page, locale, translation, version, new, true).await
+}
+
+async fn store(
+    user: &User,
+    page: &Page,
+    locale: &str,
     mut translation: Translation,
     version: Option<Timestamp>,
     new: bool,
+    review: bool,
 ) -> laravel::Result<Saved> {
     user.authorize(PagePolicy::update, page).await?;
     let locale = translatable(locale)?;
     crate::support::editing::refuse_unapprovable(user, page).await?;
+    let held_back = review && page.is_published();
+    if held_back && content_types::of(page).key != content_types::PAGE.key {
+        invalid!(status => "Live posts and entries can only be changed in the editor.");
+    }
     translation.slug = translation.slug.trim().to_lowercase();
     translation.validate().await?;
     check_save(page, user, &locale, version, new).await?;
@@ -64,7 +94,7 @@ pub async fn save(
         .check_translation(&translation.fields, page.id)
         .await?;
 
-    if user.can(PagePolicy::edits_need_approval, page).await? {
+    if held_back || user.can(PagePolicy::edits_need_approval, page).await? {
         PageChange::propose(
             page,
             &locale,
