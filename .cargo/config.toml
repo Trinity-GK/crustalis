@@ -5,6 +5,11 @@ include = [{ path = "config.local.toml", optional = true }]
 # when the worktree does. Set CARGO_BUILD_BUILD_DIR to keep it on another drive.
 build-dir = "{workspace-root}/target/build"
 
+# LLVM's linker, which ships with Rust, links the app and its many test binaries about 2.5 times as
+# fast as MSVC's link.exe on Windows. Linux already uses lld.
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld.exe"
+
 # `cargo test export_bindings` writes TypeScript types for Rust structs here (see `npm run types:generate`).
 [env]
 TS_RS_EXPORT_DIR = { value = "resources/js/shared/generated", relative = true }

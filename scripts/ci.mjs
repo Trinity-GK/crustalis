@@ -10,6 +10,9 @@
 //   npm run ci -- --full            also scaffold, the presets, the other UI kits and the modules in
 //                                   modules.registry.json, in throwaway worktrees of HEAD
 //   npm run ci -- quick             the checks the pre-push hook runs (.githooks/pre-push)
+//   npm run ci -- --failed          only the jobs that failed last time, with the same tests
+//   npm run ci -- --fail-fast       stop the other jobs at the first failure (by default they finish,
+//                                   so one run reports every failure and --failed reruns just those)
 //
 // Jobs: rust, frontend, audit, e2e, scaffold, presets, ui-kits, registry, quick.
 
@@ -21,6 +24,7 @@ import { join, resolve } from 'node:path';
 import { planFor } from './lib/ci-plan.mjs';
 import { cmsVersion, compatible } from './lib/modules.mjs';
 import { bootLockFailures } from './lib/test-retry.mjs';
+import { hasDocker, testPostgres } from './lib/test-postgres.mjs';
 import { fetchModule, registry as registered } from './lib/sources.mjs';
 import { KITS, currentKit } from './lib/ui.mjs';
 
@@ -37,6 +41,8 @@ const GENERATED = ['resources/js/shared', 'docs/modules', 'docs/modules.md', 'do
 
 const ROOT = resolve('.');
 const LOGS = join(ROOT, 'target', 'ci');
+/** Which jobs failed in the last run (`--failed`). */
+const LAST_RUN = join(LOGS, 'last-run.json');
 /** Each throwaway checkout's own Cargo target folder, so they build side by side. */
 const targets = new Map();
 
@@ -82,25 +88,34 @@ if (sccache) {
 }
 
 const args = process.argv.slice(2);
+/**
+ * The presets the `presets` job checks. The two without the admin module run the tests, which
+ * catches a missing `#[cfg(module = …)]`; blog and site only build, so they wait for `--full`
+ * (or `preset:blog` and `preset:site` by name).
+ */
+const CHECKED_PRESETS = args.includes('--full') ? PRESETS : NO_ADMIN;
 const baseIndex = args.indexOf('--base');
 const base = baseIndex >= 0 ? args[baseIndex + 1] : null;
 // A unit is one or more jobs run one after the other in a process of its own (`--unit rust`).
 const unitIndex = args.indexOf('--unit');
 const valueIndexes = [baseIndex, unitIndex].filter((index) => index >= 0).map((index) => index + 1);
 const named = args.filter((arg, index) => !arg.startsWith('--') && !valueIndexes.includes(index));
-const changedOnly = named.length === 0 && !args.includes('--full') && !args.includes('--all');
+const rerun = args.includes('--failed');
+const changedOnly = named.length === 0 && !rerun && !args.includes('--full') && !args.includes('--all');
 /** What `rust` tests: everything, unless the plan for the changes narrowed it. */
 let rustTests = 'all';
 const jobs =
     unitIndex >= 0
         ? args[unitIndex + 1].split('+')
-        : named.length > 0
-          ? named
-          : changedOnly
-            ? plannedJobs()
-            : args.includes('--full')
-              ? FULL
-              : DEFAULT;
+        : rerun
+          ? failedLastTime()
+          : named.length > 0
+            ? named
+            : changedOnly
+              ? plannedJobs()
+              : args.includes('--full')
+                ? FULL
+                : DEFAULT;
 
 const unknown = jobs.filter(
     (job) => !JOBS.includes(job) && job !== 'round-trip' && !PRESETS.some((preset) => job === `preset:${preset}`),
@@ -121,10 +136,13 @@ if (unitIndex >= 0) {
 const started = Date.now();
 const units = unitsOf(jobs);
 if (units.length === 1) {
+    // Recorded as failed until it passes: a failure exits on the spot.
+    remember(units.map((unit) => unit.join('+')));
     for (const step of units[0]) {
         heading(step);
         stepFunction(step)();
     }
+    remember([]);
 } else {
     await parallel(units);
 }
@@ -157,7 +175,8 @@ function unitsOf(list) {
         if (job === 'quick' && list.includes('rust')) continue;
         if (job === 'frontend' && list.includes('e2e')) units.push(['frontend', 'e2e']);
         else if (job === 'rust' && list.includes('quick')) units.push(['rust', 'quick']);
-        else if (job === 'presets') units.push(...PRESETS.map((preset) => [`preset:${preset}`]), ['round-trip']);
+        else if (job === 'presets')
+            units.push(...CHECKED_PRESETS.map((preset) => [`preset:${preset}`]), ['round-trip']);
         else units.push([job]);
     }
     return units;
@@ -201,22 +220,57 @@ async function parallel(units) {
                 }),
             ),
     );
-    // Reported as each finishes; the first failure stops the others.
+    // Reported as each finishes. A failure stops the others only with --fail-fast; otherwise they
+    // finish, and the failures are listed again at the end.
+    const failed = [];
+    const passed = new Set();
     await Promise.all(
         runs.map((run) =>
             run.then((result) => {
                 if (result.ok) {
+                    passed.add(result.name);
                     console.log(`  ok  ${result.name} (${result.time}s)`);
                     return;
                 }
-                for (const child of children) stop(child);
+                failed.push(result.name);
                 const lines = readFileSync(result.log, 'utf8').trimEnd().split(/\r?\n/);
                 console.log(`\n  failed  ${result.name} (${result.time}s), the end of ${result.log}:\n`);
                 console.log(lines.slice(-60).join('\n'));
-                fail(`${result.name} failed.`);
+                if (args.includes('--fail-fast')) {
+                    for (const child of children) stop(child);
+                    // The stopped jobs didn't pass either.
+                    remember(names.filter((name) => !passed.has(name)));
+                    fail(`${result.name} failed.`);
+                }
             }),
         ),
     );
+    remember(failed);
+    if (failed.length > 0) {
+        fail(
+            `${failed.join(', ')} failed. \`npm run ci -- --failed\` runs just ${failed.length === 1 ? 'that' : 'those'} again.`,
+        );
+    }
+}
+
+/** Records which units failed (and the tests `rust` ran), for `--failed`. */
+function remember(failedUnits) {
+    mkdirSync(LOGS, { recursive: true });
+    writeFileSync(
+        LAST_RUN,
+        `${JSON.stringify({ failed: failedUnits, rustTests: rustTests === 'all' ? 'all' : JSON.parse(toJson(rustTests)) }, null, 4)}\n`,
+    );
+}
+
+/** The jobs of the units that failed last time, and the tests `rust` ran then. */
+function failedLastTime() {
+    const last = existsSync(LAST_RUN) ? JSON.parse(readFileSync(LAST_RUN, 'utf8')) : null;
+    if (!last || last.failed.length === 0) {
+        console.log(last ? 'Nothing failed last time.' : 'No CI run recorded yet: run `npm run ci` first.');
+        process.exit(0);
+    }
+    if (last.rustTests !== 'all') rustTests = fromJson(JSON.stringify(last.rustTests));
+    return [...new Set(last.failed.flatMap((unit) => unit.split('+')))];
 }
 
 function stop(child) {
@@ -241,6 +295,12 @@ function rust(cwd = '.') {
     const before = snapshot(GENERATED, cwd);
     run('cargo', ['fmt', '--check'], cwd);
     clippy(cwd);
+    // On PostgreSQL, what sites run in production, when Docker is here (CI_DATABASE=sqlite keeps
+    // SQLite). The presets test on SQLite, so a full run covers both.
+    if (process.env.CI_DATABASE !== 'sqlite' && hasDocker()) {
+        process.env.TEST_DATABASE_URL = testPostgres();
+        console.log(`\nTesting on PostgreSQL: ${process.env.TEST_DATABASE_URL}`);
+    }
     if (rustTests === 'all') {
         cargoTest(['--locked'], cwd);
     } else {
@@ -279,7 +339,7 @@ function plannedJobs() {
         const { targets, modules, crates } = rustTests;
         console.log(
             `  Rust tests: ${[...targets]
-                .map((t) => `tests/${t}.rs`)
+                .map((t) => `--test ${t}`)
                 .concat(
                     [...modules].map((m) => `modules/${m}`),
                     [...crates],
@@ -430,10 +490,10 @@ function registry() {
     });
 }
 
-// Every preset sets up, builds and passes its tests; removing every module and adding them back
-// restores the committed files.
+// Each checked preset sets up, builds and passes its tests; removing every module and adding them
+// back restores the committed files.
 function presets() {
-    for (const preset of PRESETS) {
+    for (const preset of CHECKED_PRESETS) {
         heading(`preset ${preset}`);
         runPreset(preset);
     }

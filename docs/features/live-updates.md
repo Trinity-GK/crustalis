@@ -108,7 +108,7 @@ broadcasts.assert_broadcasted_where::<CommentPublished>(|event| {
 });
 ```
 
-Test channel rules by posting to `/broadcasting/auth` ([tests/realtime.rs](../../tests/realtime.rs)).
+Test channel rules by posting to `/broadcasting/auth` ([tests/kernel/realtime.rs](../../tests/kernel/realtime.rs)).
 
 ## Limits and gotchas
 

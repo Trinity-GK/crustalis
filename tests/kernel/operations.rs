@@ -132,22 +132,19 @@ async fn ops_1_backups_are_encrypted_and_copied_off_site(_app: Application) -> l
 async fn ops_1_encrypted_backups_restore_only_into_their_kind_of_database(app: Application) -> laravel::Result<()> {
     let _local = storage::fake("local")?;
     let _offsite = storage::fake("backups")?;
-    backups::save("backup-20260101-000000-abc.dump", b"pg".to_vec()).await?;
+    let (_, other) = app::testing::backup_kinds();
+    let name = format!("backup-20260101-000000-abc{other}");
+    backups::save(&name, b"another database".to_vec()).await?;
 
     app.command_args(["backup:list", "--offsite"])
         .await
         .assert_successful()
-        .assert_output_contains("backup-20260101-000000-abc.dump.enc");
+        .assert_output_contains(&format!("{name}.enc"));
 
-    app.command_args([
-        "backup:restore",
-        "backup-20260101-000000-abc.dump.enc",
-        "--offsite",
-        "--force",
-    ])
-    .await
-    .assert_failed()
-    .assert_error_output_contains("another kind of database");
+    app.command_args(["backup:restore", &format!("{name}.enc"), "--offsite", "--force"])
+        .await
+        .assert_failed()
+        .assert_error_output_contains("another kind of database");
 
     Ok(())
 }

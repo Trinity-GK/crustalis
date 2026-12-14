@@ -32,7 +32,7 @@ route
 - Lists: paginate (`.paginate(20).await?.with_query_string()`), filters via `#[laravel::query]` + `Query<T>`.
 - Forms: `#[laravel::input]` struct holds the only copy of the rules; take `Form<T>` (from `crate::http::precognition`) for live validation.
 - After a change: `Entry::new("report.created", format!("Created report “{}”", name)).by(user.id).on("report", id).record().await;` then `inertia::flash("toast", "Report created.")?;` and `Ok(redirect!(index))`.
-- Every new audit description needs a Japanese pattern in `server.json` and an entry in `tests/audit_translations.rs`.
+- Every new audit description needs a Japanese pattern in `server.json` and an entry in `tests/kernel/audit_translations.rs`.
 - Data that updates while open: a live prop (see `cms-realtime`).
 
 ## 4. Vue page (Nuxt UI, components auto-imported)
