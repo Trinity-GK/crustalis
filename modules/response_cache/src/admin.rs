@@ -32,15 +32,18 @@ pub struct RulesInput {
 }
 
 pub async fn index() -> laravel::Result<Page> {
-    let state = State::current();
+    let (stats, last_change) = match State::current() {
+        Some(state) => (Some(state.stats.of_site().await?), state.changes.last().await),
+        None => (None, None),
+    };
 
     Ok(inertia::render(
         "admin/response_cache/Index",
         props! {
             "rules" => Rules::of_site().await?,
             "offered" => rules::offered(),
-            "stats" => state.as_ref().map(|state| state.stats.of_site()),
-            "lastChange" => state.and_then(|state| state.changes.last()),
+            "stats" => stats,
+            "lastChange" => last_change,
         },
     ))
 }

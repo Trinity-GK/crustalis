@@ -5,6 +5,6 @@
  */
 export type ResponseCacheStats = { hits: number, misses: number, stored: number, 
 /**
- * When this process started counting.
+ * When counting began, or `null` before the first visit.
  */
-since: string, };
+since: string | null, };

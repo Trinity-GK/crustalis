@@ -242,7 +242,8 @@ impl ValidationRule for Routes {
         if let Some(problem) = routes_problem(&routes) {
             return Err(field.reject(problem.message()));
         }
-        match routes.iter().find(|route| AppRole::current().is_admin_path(route)) {
+        // Asked as of the site: on the admin service every path is the admin's.
+        match routes.iter().find(|route| AppRole::All.is_admin_path(route)) {
             Some(route) => Err(field.reject(
                 Message::new("“:route” is in the admin panel, which is never cached.").with("route", route.as_str()),
             )),

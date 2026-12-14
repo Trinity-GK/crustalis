@@ -44,8 +44,11 @@ struct Inner {
     last: Mutex<Option<LastChange>>,
 }
 
-/// The latest change this process saw, for the admin screen.
-#[derive(Clone, Debug, serde::Serialize, ts_rs::TS)]
+/// Where the latest change any process counted is kept, for the admin screen.
+const LAST_CHANGE: &str = "response_cache:last_change";
+
+/// The latest change, for the admin screen.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, ts_rs::TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export, rename = "ResponseCacheChange")]
 pub struct LastChange {
@@ -134,11 +137,22 @@ impl Changes {
             return Err(error);
         }
 
+        let last = self.inner.last.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        if let Some(last) = last
+            && let Err(error) = cache::put(LAST_CHANGE, &last, 3650.days()).await
+        {
+            tracing::warn!(%error, "the response cache's last change couldn't be kept");
+        }
+
         Ok(())
     }
 
-    pub fn last(&self) -> Option<LastChange> {
-        self.inner.last.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    /// The latest change any process counted (the site's servers, a queue worker, the admin's).
+    pub async fn last(&self) -> Option<LastChange> {
+        match cache::get::<LastChange>(LAST_CHANGE).await {
+            Ok(Some(last)) => Some(last),
+            _ => self.inner.last.lock().unwrap_or_else(PoisonError::into_inner).clone(),
+        }
     }
 }
 

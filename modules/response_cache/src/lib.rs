@@ -11,8 +11,10 @@ pub mod serve;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use laravel::auth::Authenticate;
+use laravel::cache;
 use laravel::config::cache::{Cache, StoreConfig};
 use laravel::config::{Config, Section};
 use laravel::http::MiddlewareGroup;
@@ -85,12 +87,16 @@ impl State {
     }
 }
 
-/// How the cache answered on each site since this process started.
+/// How the cache answered on each site, counted by every process together: each keeps its counts
+/// here and adds them to the cache store's at most every [`PUBLISH_EVERY`], so counting costs a
+/// page nothing.
 #[derive(Clone, Default)]
 pub struct Stats {
-    sites: Arc<Mutex<HashMap<u64, Arc<Counts>>>>,
-    since: Arc<std::sync::OnceLock<Timestamp>>,
+    unpublished: Arc<Mutex<HashMap<u64, Arc<Counts>>>>,
+    published_at: Arc<Mutex<Option<Instant>>>,
 }
+
+const PUBLISH_EVERY: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
 struct Counts {
@@ -109,41 +115,103 @@ pub struct SiteStats {
     pub misses: u64,
     #[ts(type = "number")]
     pub stored: u64,
-    /// When this process started counting.
-    #[ts(type = "string")]
-    pub since: Timestamp,
+    /// When counting began, or `null` before the first visit.
+    #[ts(type = "string | null")]
+    pub since: Option<Timestamp>,
 }
 
 impl Stats {
-    fn counts(&self) -> Arc<Counts> {
-        self.since.get_or_init(|| laravel::now().timestamp());
-        let mut sites = self.sites.lock().unwrap_or_else(PoisonError::into_inner);
-        Arc::clone(sites.entry(sites::current_id()).or_default())
-    }
-
     pub fn hit(&self) {
-        self.counts().hits.fetch_add(1, Ordering::Relaxed);
+        self.count(|counts| &counts.hits);
     }
 
     pub fn miss(&self) {
-        self.counts().misses.fetch_add(1, Ordering::Relaxed);
+        self.count(|counts| &counts.misses);
     }
 
     pub fn stored(&self) {
-        self.counts().stored.fetch_add(1, Ordering::Relaxed);
+        self.count(|counts| &counts.stored);
     }
 
-    /// The current site's counts.
-    pub fn of_site(&self) -> SiteStats {
-        let counts = self.counts();
-        SiteStats {
-            hits: counts.hits.load(Ordering::Relaxed),
-            misses: counts.misses.load(Ordering::Relaxed),
-            stored: counts.stored.load(Ordering::Relaxed),
-            since: self.since.get().cloned().unwrap_or_else(|| laravel::now().timestamp()),
+    fn count(&self, which: fn(&Counts) -> &AtomicU64) {
+        let counts = Arc::clone(
+            self.unpublished
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .entry(sites::current_id())
+                .or_default(),
+        );
+        which(&counts).fetch_add(1, Ordering::Relaxed);
+
+        let mut published_at = self.published_at.lock().unwrap_or_else(PoisonError::into_inner);
+        if published_at.is_none_or(|at| at.elapsed() >= PUBLISH_EVERY) {
+            *published_at = Some(Instant::now());
+            let stats = self.clone();
+            // Shutting down: the counts since the last publish are lost, which a count can afford.
+            let _ = laravel::task::background(async move {
+                stats.publish().await;
+                Ok(())
+            });
         }
     }
+
+    /// Adds this process's counts to the cache store's.
+    async fn publish(&self) {
+        let sites: Vec<(u64, Arc<Counts>)> = self
+            .unpublished
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .map(|(site, counts)| (*site, Arc::clone(counts)))
+            .collect();
+
+        for (site, counts) in sites {
+            let amounts = [
+                ("hits", &counts.hits),
+                ("misses", &counts.misses),
+                ("stored", &counts.stored),
+            ]
+            .map(|(name, count)| (name, count.swap(0, Ordering::Relaxed)));
+            if amounts.iter().all(|(_, amount)| *amount == 0) {
+                continue;
+            }
+            let prefix = Self::prefix(site);
+            let added = async {
+                cache::add(&format!("{prefix}:since"), laravel::now().timestamp(), KEEP).await?;
+                for (name, amount) in amounts.into_iter().filter(|(_, amount)| *amount > 0) {
+                    cache::increment_or_add(&format!("{prefix}:{name}"), amount as i64, KEEP).await?;
+                }
+                Ok::<(), laravel::Error>(())
+            };
+            if let Err(error) = added.await {
+                tracing::warn!(%error, "the response cache's counts couldn't be kept");
+            }
+        }
+    }
+
+    fn prefix(site: u64) -> String {
+        format!("response_cache:stats:{site}")
+    }
+
+    /// The current site's counts from every process.
+    pub async fn of_site(&self) -> laravel::Result<SiteStats> {
+        self.publish().await;
+        let prefix = Self::prefix(sites::current_id());
+        let counts: Vec<Option<i64>> =
+            cache::many(["hits", "misses", "stored"].map(|name| format!("{prefix}:{name}"))).await?;
+        let count = |index: usize| counts[index].unwrap_or(0).max(0) as u64;
+
+        Ok(SiteStats {
+            hits: count(0),
+            misses: count(1),
+            stored: count(2),
+            since: cache::get(&format!("{prefix}:since")).await?,
+        })
+    }
 }
+
+/// How long shared counts are kept.
+const KEEP: Duration = Duration::from_secs(3650 * 24 * 60 * 60);
 
 impl Module for ResponseCache {
     fn name(&self) -> &'static str {

@@ -119,10 +119,10 @@ function empty(): void {
                 <span v-else>{{ t('The database’s structure') }}</span>
             </p>
             <p v-if="lastChange" class="text-sm text-muted"><LocalTime :value="lastChange.at" /></p>
-            <p v-else class="text-sm text-muted">{{ t('None since the server started.') }}</p>
+            <p v-else class="text-sm text-muted">{{ t('None counted yet.') }}</p>
         </UCard>
-        <p class="text-sm text-muted sm:col-span-3">
-            <Placeholders :text="t('Counted by this server since :when.')">
+        <p v-if="stats.since" class="text-sm text-muted sm:col-span-3">
+            <Placeholders :text="t('Counted on every server since :when, up to the last few seconds.')">
                 <template #when><LocalTime :value="stats.since" /></template>
             </Placeholders>
         </p>

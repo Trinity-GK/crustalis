@@ -17,7 +17,7 @@ Open **Admin → Settings → Response cache** (staff with `response_cache.manag
 
 Press **Save**. Saving empties the cache, so the new rules apply at once. **Empty the cache** builds every page of this site afresh on its next visit, which is only needed after a change the cache can't see (see below).
 
-The cards above the form count, for this site and since this server started, how many visits were answered from the cache, how many pages were built and kept, and the last change that emptied it (a table, or the database's structure).
+The cards above the form count, for this site, how many visits were answered from the cache, how many pages were built and kept, and the last change that emptied it (a table, or the database's structure). Every server counts (on a split deployment, the admin service shows what the site's servers served), adding its counts to the cache store every 10 seconds at most, so the last few seconds may not show yet.
 
 Each response from a cached route says how the cache answered in its `X-Response-Cache` header: `hit` or `miss`. A response without the header wasn't cached at all.
 

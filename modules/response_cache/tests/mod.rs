@@ -9,6 +9,7 @@ use app::support::content_cache;
 use app::testing::{staff_with, with_module};
 use cms_module_pages::models::Page;
 use cms_module_response_cache::rules::Rules;
+use cms_module_response_cache::Stats;
 use cms_module_response_cache::serve::HEADER;
 use laravel::db::{self, col};
 use laravel::model::create;
@@ -350,6 +351,12 @@ async fn response_cache_11_staff_with_the_permission_choose_what_is_cached(app: 
         }))
         .await
         .assert_redirect();
+    // The save is the last change, as every process sees it.
+    app.get("/admin/response-cache")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("lastChange.table", "settings");
     let rules = Rules::of_site().await?;
     assert!(rules.on);
     assert_eq!(rules.routes, ["/pages/{*path}", "/events"]);
@@ -407,6 +414,51 @@ async fn response_cache_12_rules_that_cant_work_are_refused(app: Application) ->
         .assert_invalid(&["lifetime"]);
 
     assert!(!Rules::of_site().await?.on, "nothing was saved");
+
+    Ok(())
+}
+
+#[cfg(module = "admin")]
+fn admin_service() -> Application {
+    app::testing::configure().with_env("APP_ROLE", "admin").create()
+}
+
+/// On a separate admin service, where every path is the admin's, the site's routes can still be
+/// chosen, and only the admin's are refused (CACHE-12).
+#[cfg(module = "admin")]
+#[laravel::test(app = admin_service)]
+async fn response_cache_12_the_admin_service_saves_the_sites_routes(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let save = |routes: serde_json::Value| {
+        app.put("/admin/response-cache").acting_as(&admin).json(
+            json!({ "on": true, "routes": routes, "lifetime": 60, "max_pages": 500, "parameters": ["page"] }),
+        )
+    };
+
+    save(json!(["/", "/pages/{*path}"])).await.assert_redirect();
+    assert_eq!(Rules::of_site().await?.routes, ["/", "/pages/{*path}"]);
+    save(json!(["/admin/pages"])).await.assert_invalid(&["routes"]);
+
+    Ok(())
+}
+
+/// The counts on the admin screen add up what every process served: on a split deployment, the
+/// admin service shows the site service's visits (CACHE-11).
+#[laravel::test]
+async fn response_cache_11_every_process_counts_together(_app: Application) -> laravel::Result<()> {
+    let (site_server, other_site_server, admin_server) = (Stats::default(), Stats::default(), Stats::default());
+    assert!(admin_server.of_site().await?.since.is_none(), "nothing counted yet");
+
+    site_server.hit();
+    site_server.hit();
+    other_site_server.miss();
+    other_site_server.stored();
+    site_server.of_site().await?;
+    other_site_server.of_site().await?;
+
+    let counted = admin_server.of_site().await?;
+    assert_eq!((counted.hits, counted.misses, counted.stored), (2, 1, 1));
+    assert!(counted.since.is_some());
 
     Ok(())
 }
