@@ -4,8 +4,9 @@
 //   app.Dockerfile  the Dockerfile
 //   ssr.Dockerfile  docker/ssr.Dockerfile
 // It also checks that docker/ssr.Dockerfile builds its bundle exactly like the Dockerfile's frontend
-// stage, so the two images can't drift apart.
+// stage, so the two images can't drift apart, and that every file they copy is in the repository.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { missingSources } from './lib/dockerfiles.mjs';
 
 const header = (source) =>
     `# Made from ${source} by scripts/railway-dockerfiles.mjs, for Railway, which refuses cache mounts.\n` +
@@ -43,6 +44,17 @@ if (assetsStage(app) !== assetsStage(ssr)) {
         "docker/ssr.Dockerfile's `assets` stage differs from the Dockerfile's: copy the Dockerfile's into it.",
     );
     process.exit(1);
+}
+
+for (const [file, text] of [
+    ['Dockerfile', app],
+    ['docker/ssr.Dockerfile', ssr],
+]) {
+    const missing = missingSources(text, '.');
+    if (missing.length > 0) {
+        console.error(`${file} copies what isn't in the repository: ${missing.join(', ')}`);
+        process.exit(1);
+    }
 }
 
 mkdirSync('docker/railway', { recursive: true });

@@ -65,7 +65,7 @@ Things to know:
 
 - **GitHub access.** Railway builds from GitHub, so its GitHub app needs access to the repository. If a build says Railway can't see it, install the app at <https://github.com/apps/railway-app/installations/new>, then redeploy. If you can't do that yet, deploy an export of the branch by hand: `git archive --format=tar.gz -o /tmp/site.tgz HEAD`, unpack it in an empty folder, link it, and run `railway up --service <name>` for each service.
 - **Your own settings.** The file owns the variables it declares: a later run sets them back. Set mail (`MAIL_*`), error reporting (`SENTRY_*`), `HEARTBEAT_URL`, Turnstile, `APP_NAME` and `APP_LOCALES` on the services in the dashboard: the command leaves those alone.
-- **The Dockerfiles.** Railway refuses BuildKit cache mounts, so it builds `docker/railway/app.Dockerfile` and `docker/railway/ssr.Dockerfile`. They're the repository's Dockerfiles without the mounts. `npm run railway:dockerfiles` writes them, and CI fails when they're out of date.
+- **The Dockerfiles.** Railway refuses BuildKit cache mounts, so it builds `docker/railway/app.Dockerfile` and `docker/railway/ssr.Dockerfile`. They're the repository's Dockerfiles without the mounts. `npm run railway:dockerfiles` writes them, and CI fails when they're out of date or when a Dockerfile copies a file that isn't in the repository (CI builds no image, so a file that moved would otherwise only fail on the server).
 - **Buckets** are path-style with region `auto` (`AWS_USE_PATH_STYLE_ENDPOINT=true`, `BACKUP_S3_PATH_STYLE=true`), and `TRUSTED_PROXIES=100.64.0.0/10` trusts Railway's edge. Both are set for you.
 - **The first admin:** `railway ssh --service admin -- app user:create-admin`.
 
