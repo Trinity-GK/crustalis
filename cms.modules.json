@@ -1,5 +1,6 @@
 {
     "modules": [
+        "media",
         "pages",
         "examples",
         "contact",
@@ -47,7 +48,6 @@
         "sms",
         "accessibility",
         "feedback",
-        "co_editing",
-        "media"
+        "co_editing"
     ]
 }
