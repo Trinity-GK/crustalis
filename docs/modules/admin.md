@@ -18,7 +18,7 @@ npm run module:remove admin
 
 ## Where it shows up
 
-- 9 admin pages
+- 15 admin pages
 
 ## Hooks
 

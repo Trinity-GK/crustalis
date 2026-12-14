@@ -13,6 +13,7 @@
         "paths": {
             "@/site/components/ui/*": ["./resources/js/site/ui/shadcn/*"],
             "@/site/ui-kit": ["./resources/js/site/ui/shadcn/setup.ts"],
+            "@/admin/*": ["./modules/admin/resources/js/admin/*", "./resources/js/admin/*"],
             "@/*": ["./resources/js/*"],
             "@modules/*": ["./modules/*"]
         }

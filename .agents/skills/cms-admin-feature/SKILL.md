@@ -67,7 +67,7 @@ const form = useForm('post', route('admin.reports.store'), { name: '' });
 
 ## 5. Navigation
 
-For a kernel screen, add an `entry(t('Reports'), 'i-lucide-chart-bar', '/admin/reports', can.value.viewReports)` in `resources/js/admin/layouts/AdminLayout.vue`, and expose the flag in `Can` (`src/http/middleware/handle_inertia_requests.rs`). For a module's screen, return the entry from the module's `resources/js/admin/nav.ts`, checking `props.auth.permissions` (docs/modules.md, "Admin sidebar"); the pages module's nav.ts is the example.
+For one of the admin module's own screens, add an `entry(…)` in `modules/admin/resources/js/admin/layouts/AdminLayout.vue`, exposing the flag in `Can` (`src/http/middleware/handle_inertia_requests.rs`). For a site's own staff page, return the entry from `resources/js/admin/nav.ts`, a `ModuleNav` like a module's. For a module's screen, return the entry from the module's `resources/js/admin/nav.ts`, checking `props.auth.permissions` (docs/modules.md, "Admin sidebar"); the pages module's nav.ts is the example.
 
 ## 6. Tests (`tests/<area>.rs`)
 

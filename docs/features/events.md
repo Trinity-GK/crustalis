@@ -69,7 +69,7 @@ Staff with `events.manage` see sign-ups under **Event sign-ups**, filtered by ev
 | `/events`, the grid and `/events.json` | `modules/events/src/site.rs`, `resources/js/site/pages/events/Index.vue` |
 | The event page's section, structured data and the block | `modules/events/src/pages.rs`, `resources/js/site/PageSection.vue`, `FooterItem.vue` |
 | Sign-ups, emails and reminders | `modules/events/src/sign_ups.rs`, `mail.rs`, table `event_signups` |
-| Admin | `modules/events/src/admin.rs`, `resources/js/admin/pages/admin/events/Index.vue` |
+| Admin | `modules/events/src/admin.rs`, `modules/events/resources/js/admin/pages/admin/events/Index.vue` |
 
 The type is built with `.own_list()` and `.own_fields()`, so the pages module leaves `/events` and the event page's fields to this module ([Content types](../content-types.md#a-modules-own-type)). Its start and end use the `DateTime` field kind, a date and time without a zone, read in the event's time zone.
 

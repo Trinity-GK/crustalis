@@ -18,10 +18,17 @@ export default function modules(): Plugin {
 
     return {
         name: 'cms-modules',
-        // `@modules/<name>/…` for a module's code that another module requires uses.
+        // `@modules/<name>/…` for a module's code that another module requires uses, and `@/admin/…`
+        // for the admin panel's shell (layouts, components, helpers), which is the admin module's.
         config: () => ({
             resolve: {
-                alias: [{ find: /^@modules\//, replacement: `${join(root, 'modules').split(sep).join('/')}/` }],
+                alias: [
+                    { find: /^@modules\//, replacement: `${join(root, 'modules').split(sep).join('/')}/` },
+                    {
+                        find: /^@\/admin\//,
+                        replacement: `${join(root, 'modules', 'admin', 'resources', 'js', 'admin').split(sep).join('/')}/`,
+                    },
+                ],
             },
         }),
         resolveId(id) {
@@ -122,6 +129,14 @@ export default function modules(): Plugin {
                     const file = section.replaceAll('\\', '/');
                     sections.push(`    ${JSON.stringify(module.name)}: () => import(${JSON.stringify(file)}),`);
                 }
+            }
+
+            // The site's own sidebar entries, for its own staff pages (`make:page -- admin/…`), after
+            // the modules'.
+            const ownNav = join(root, 'resources', 'js', 'admin', 'nav.ts');
+            if (bundle === 'admin' && existsSync(ownNav)) {
+                lines.push(`import nav_site from ${JSON.stringify(ownNav.replaceAll('\\', '/'))};`);
+                navs.push('nav_site');
             }
 
             lines.push(`export const pages = {\n${loaders.join('\n')}\n};`);

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A page's title (and, on account and sign-in pages, its description) for the persistent layout
 // around it, like Nuxt's definePageMeta. Renders nothing itself. The layout stays mounted while
-// pages change (see the layout resolver in resources/js/admin/app.ts), so pages describe themselves
+// pages change (see the layout resolver in app.ts), so pages describe themselves
 // instead of wrapping themselves in a layout.
 import { setLayoutProps, usePage } from '@inertiajs/vue3';
 import { watchEffect } from 'vue';

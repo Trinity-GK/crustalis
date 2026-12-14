@@ -7,7 +7,7 @@
 | Role | Serves | Frontend bundle |
 | --- | --- | --- |
 | `site` | Public pages, sign-up, customer accounts, `/api` | `resources/js/site` (Tailwind + a UI kit, shadcn-vue by default), server-rendered |
-| `admin` | `/admin` (the admin module's panel, or a custom admin), staff sign-in and account settings; refuses to start without an admin | `resources/js/admin` (Nuxt UI), browser-rendered |
+| `admin` | `/admin` (the admin module's panel, or a custom admin), staff sign-in and account settings; refuses to start without an admin | `modules/admin/resources/js/admin` (Nuxt UI), browser-rendered |
 | `all` | Everything (tests only) | both |
 
 Routes a role doesn't serve are never registered, so they return 404 whatever the user's permissions. Each role sends its own content security policy. The same binary also runs `migrate --force`, `queue:work`, `schedule:work` and `reverb:start`.
@@ -30,7 +30,7 @@ In Docker Compose: `site`, `admin`, `worker`, `scheduler`, `ssr` (Node, renders 
 | `src/config/` | Typed config sections (`Cms`, database pool, schedule, CORS) |
 | `src/console/` | Commands (`user:create-admin`, `cms:prune`, `backup:run`) and the schedule; modules add their own (`pages:prune`, `pages:publish-scheduled`) |
 | `database/migrations/`, `database/seeders/` | Schema and seed data |
-| `resources/js/site`, `resources/js/admin` | The two frontends |
+| `resources/js/site`, `modules/admin/resources/js/admin` | The two frontends: the site's, and the admin panel's shell (the admin module's). `resources/js/admin/` holds only the site's own staff pages and sidebar entries |
 | `resources/js/shared` | Code both use: i18n, realtime, theme, transitions, generated types and routes |
 | `resources/lang/<locale>/` | `site.json`, `admin.json`, `server.json` |
 | `resources/views/` | Root HTML for each bundle |

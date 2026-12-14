@@ -15,7 +15,7 @@ Run them from the repository root, with arguments after `--`. `npm run make` lis
 | Command | Writes |
 | --- | --- |
 | `npm run make:page -- pricing` | A public page at `/pricing`: handler, route, Vue page and test |
-| `npm run make:page -- admin/reports` | A staff page at `/admin/reports` |
+| `npm run make:page -- admin/reports` | A staff page at `/admin/reports`, with the admin module installed; give it a sidebar entry in the site's own `resources/js/admin/nav.ts` |
 | `npm run make:resource -- projects title:string done:bool` | Admin CRUD: migration, model and factory, handlers, routes, list and form pages, translations, tests |
 | `npm run make:model -- projects title:string` | Migration, model and factory, and a test; no screens |
 | `npm run make:migration -- add_rating_to_reviews` | One migration |
@@ -77,7 +77,7 @@ cargo run -- migrate
 ## Limits and gotchas
 
 - `make:page` and `make:resource --module` add routes at marker comments (in `src/routes/web.rs` for pages, and the one `make:module` writes in a module's admin group). A module written by hand, or a site-only module, has no marker: the generator says so and changes nothing.
-- `make:resource` in the core doesn't add a sidebar entry: add one in `resources/js/admin/layouts/AdminLayout.vue` if the screen should have one.
+- `make:resource` in the core doesn't add a sidebar entry: add one in the site's own `resources/js/admin/nav.ts` (a `ModuleNav`, like a module's) if the screen should have one.
 - Model names share one TypeScript folder, so a model name the core or another module already uses is refused.
 - Migrations only go forward. Write a new one instead of editing one that may have run.
 - Generated English strings still need their Japanese translations; `npm run translations:check` fails until they have them.

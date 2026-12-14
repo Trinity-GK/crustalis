@@ -31,7 +31,7 @@ declare module '@inertiajs/core' {
             toast?: string;
         };
         sharedPageProps: SharedProps;
-        // Props pages give the admin's persistent layouts (see resources/js/admin/components/PageMeta.vue).
+        // Props pages give the admin's persistent layouts (see modules/admin/resources/js/admin/components/PageMeta.vue).
         namedLayoutProps: {
             app: { title?: string };
             account: { title?: string; description?: string };

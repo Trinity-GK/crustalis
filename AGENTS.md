@@ -17,7 +17,7 @@ The repository is a Cargo workspace: the kernel (`crates/cms-kernel`, whose code
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `src/modules/` & `modules/` — The module system, and the modules: crates (`cms-module-<name>`) that use the kernel as `cms_kernel::…`, installed by `cms.modules.json` (see `docs/modules.md`).
 - `database/migrations/` — SQL migrations.
-- `resources/js/site/` & `resources/js/admin/` — The two Vue bundles: Inertia pages, layouts and components for the public site and the admin panel. A module's own pages are in `modules/<name>/resources/js/`.
+- `resources/js/site/` & `modules/admin/resources/js/admin/` — The two Vue bundles: Inertia pages, layouts and components for the public site and the admin panel (the admin module's; `@/admin/…` resolves there). `resources/js/admin/` holds only the site's own staff pages. A module's own pages are in `modules/<name>/resources/js/`.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
 ## Commands

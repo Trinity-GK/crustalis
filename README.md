@@ -5,7 +5,7 @@ Crustalis is a CMS built on Laravel for Rust, Inertia and Vue 3 ([github.com/Tri
 | Service | `APP_ROLE` | Serves | Frontend |
 | --- | --- | --- | --- |
 | Site | `site` | Public pages, sign-up, customer accounts | Tailwind + typography and a UI kit: shadcn-vue, Reka UI, Nuxt UI, PrimeVue, Vuetify, plain Tailwind or none (`resources/js/site`) |
-| Admin | `admin` | `/admin`, staff sign-in and account settings | Nuxt UI (`resources/js/admin`) |
+| Admin | `admin` | `/admin`, staff sign-in and account settings (the `admin` module) | Nuxt UI (`modules/admin/resources/js/admin`) |
 
 Both share the models, policies, migrations and business rules in `src/`. Each service registers only its own routes, renders only its own bundle, and sends its own content security policy. The same image also runs `migrate --force`, `queue:work` and `schedule:work`.
 
@@ -103,7 +103,7 @@ The same ideas, with Rust on the server and Inertia instead of Nuxt's router:
 | --- | --- |
 | `pages/` and `nuxi add page` | Rust routes in [src/routes/web.rs](src/routes/web.rs); `npm run make:page -- pricing` (or `admin/reports`) scaffolds the handler, route, Vue page and test |
 | `useFetch` / `useAsyncData` | The handler returns the page's props; no API layer for pages. For data that isn't a page visit, Inertia's `useHttp` with response types generated from Rust (the page editor's live preview and image picker in [MarkdownEditor.vue](modules/pages/resources/js/admin/components/MarkdownEditor.vue)) |
-| `layouts/` and `definePageMeta` | Persistent layouts chosen by page name in [resources/js/admin/app.ts](resources/js/admin/app.ts); pages set their title with `<PageMeta>` and header buttons with `<PageActions>`. The sidebar, menus and toasts stay mounted between pages. The public site keeps per-page layouts so its SEO tags render on the server |
+| `layouts/` and `definePageMeta` | Persistent layouts chosen by page name in [modules/admin/resources/js/admin/app.ts](modules/admin/resources/js/admin/app.ts); pages set their title with `<PageMeta>` and header buttons with `<PageActions>`. The sidebar, menus and toasts stay mounted between pages. The public site keeps per-page layouts so its SEO tags render on the server |
 | `pageTransition` | Page content cross-fades with the View Transitions API ([resources/js/shared/transitions.ts](resources/js/shared/transitions.ts)); off for reduced motion |
 | `<ClientOnly>` | [ClientOnly.vue](resources/js/shared/components/ClientOnly.vue), with `<LocalTime>` built on it to show dates and times as `<time>` elements in the visitor's time zone |
 | Typed `$fetch` and route types | Props and shared props generated from Rust structs (`npm run types:generate`); `route('accounts.admin.users.edit', { user: 3 })` from the Rust router |
