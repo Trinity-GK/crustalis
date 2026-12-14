@@ -17,7 +17,7 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.8](#18-email) | Email | Released (`v1.8.0`) |
 | [1.9](#19-the-visual-editor) | The visual editor | Released (`v1.9.0`) |
 | [1.10](#110-update-notices-and-admin-flows) | Update notices and admin flows | Released (`v1.10.0`) |
-| [2.0](#20-everything-is-a-module) | Everything is a module | In progress |
+| [2.0](#20-everything-is-a-module) | Everything is a module | Released (`v2.0.0`) |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with
 Japanese translations for every new string.
@@ -218,6 +218,17 @@ that wait for it, with an upgrade guide and data migrations, so a 1.x site upgra
 The steps, in order, are in [the 2.0 plan](plans/everything-a-module.md): first the provisional
 features (passkeys, the sitemap and structured data, the core's content checks) in 1.x releases, then
 the split of the `Module` trait, pages, media, account flows and the admin shell.
+
+Released in `v2.0.0` ([CHANGELOG](../CHANGELOG.md)):
+
+- **Every feature is a module:** pages, media, accounts and the admin panel left the kernel, with
+  hooks (`PageHooks`, `MediaHooks`) for what modules add to them.
+- **Presets for every kind of site:** `minimal` (the kernel alone), `headless` (pages, media and the
+  API), `blog` and `site`; CI builds each and tests the ones without the admin.
+- **Upgrading in place:** `cms:update` adds the modules of features that left the kernel, and
+  [the guide](upgrading.md#upgrading-a-1x-site-to-20) maps every moved import.
+- **New modules:** the [response cache](features/response-cache.md), co-editing, feedback and polls,
+  accessibility, text messages, bookings and QR codes.
 
 ## After 2.0: building blocks
 

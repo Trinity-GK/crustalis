@@ -10,6 +10,7 @@ use app::testing::{staff_with, with_module};
 use cms_module_pages::models::Page;
 use cms_module_response_cache::rules::Rules;
 use cms_module_response_cache::Stats;
+use cms_module_response_cache::changes::DATA_VERSION;
 use cms_module_response_cache::serve::HEADER;
 use laravel::db::{self, col};
 use laravel::model::create;
@@ -438,6 +439,42 @@ async fn response_cache_12_the_admin_service_saves_the_sites_routes(app: Applica
     save(json!(["/", "/pages/{*path}"])).await.assert_redirect();
     assert_eq!(Rules::of_site().await?.routes, ["/", "/pages/{*path}"]);
     save(json!(["/admin/pages"])).await.assert_invalid(&["routes"]);
+
+    Ok(())
+}
+
+/// A write outside any request (a queue worker's, a command's) counts in the background, without
+/// waiting for a request on that process (CACHE-2).
+#[laravel::test]
+async fn response_cache_2_a_write_outside_a_request_counts_in_the_background(_app: Application) -> laravel::Result<()> {
+    let page = published("about", "About us").await?;
+    let before: Option<i64> = laravel::cache::get(DATA_VERSION).await?;
+
+    retitle(&page, "Moved on").await?;
+    let mut counted = false;
+    for _ in 0..40 {
+        if laravel::cache::get::<i64>(DATA_VERSION).await? != before {
+            counted = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert!(counted, "the write was counted without a request");
+
+    Ok(())
+}
+
+/// A schema change (a migration) empties the cache too, counted at the next request rather than in
+/// the background while the migration's transaction is still open (CACHE-2).
+#[laravel::test]
+async fn response_cache_2_a_schema_change_counts_at_the_next_request(app: Application) -> laravel::Result<()> {
+    published("about", "About us").await?;
+    cache(&["/pages/{*path}"]).await?;
+    app.get("/pages/about").await.assert_header(HEADER, "miss");
+    app.get("/pages/about").await.assert_header(HEADER, "hit");
+
+    db::query!("CREATE TABLE response_cache_scratch (id integer)").statement().await?;
+    app.get("/pages/about").await.assert_header(HEADER, "miss");
 
     Ok(())
 }

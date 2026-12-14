@@ -26,7 +26,9 @@ pub const DATA_VERSION: &str = "response_cache:data";
 pub enum Written {
     Nothing,
     Tables(Vec<String>),
-    /// A schema change, or a statement it can't read: anything may have changed.
+    /// A change to the database's structure (`CREATE`, `ALTER`, `DROP`, `RENAME`): a migration.
+    Structure,
+    /// A statement it can't read: anything may have changed.
     Everything,
 }
 
@@ -40,6 +42,8 @@ pub struct Changes {
 struct Inner {
     changed: AtomicBool,
     flush_planned: AtomicBool,
+    /// Whether this process changed the database's structure: it's running migrations.
+    migrating: AtomicBool,
     flushing: tokio::sync::Mutex<()>,
     last: Mutex<Option<LastChange>>,
 }
@@ -72,6 +76,11 @@ impl Changes {
         db::listen(move |query: &QueryInfo| {
             let table = match written_tables(&query.sql) {
                 Written::Nothing => return,
+                Written::Structure => {
+                    // Set at once, before the migration's own writes are counted at its commit.
+                    changes.inner.migrating.store(true, Ordering::SeqCst);
+                    None
+                }
                 Written::Everything => None,
                 Written::Tables(tables) => match tables.into_iter().find(|table| !ignored.contains(table.as_str())) {
                     Some(table) => Some(table),
@@ -109,11 +118,22 @@ impl Changes {
         });
         self.inner.changed.store(true, Ordering::SeqCst);
 
+        // A process that changes the database's structure is running migrations, each in a
+        // transaction that a flush from another connection could hold up on SQLite, so its changes
+        // wait for its next request. New migrations come with a new build, whose pages are kept
+        // apart anyway; queue workers and other commands, which don't migrate, flush in the
+        // background.
+        if self.inner.migrating.load(Ordering::SeqCst) {
+            return;
+        }
         if !self.inner.flush_planned.swap(true, Ordering::SeqCst) {
             let changes = self.clone();
             let planned = laravel::task::background(async move {
                 changes.inner.flush_planned.store(false, Ordering::SeqCst);
-                changes.flush().await
+                if let Err(error) = changes.flush().await {
+                    tracing::warn!(%error, "the response cache couldn't count a change; it will try again");
+                }
+                Ok(())
             });
             if planned.is_err() {
                 // Shutting down: the next request flushes.
@@ -132,7 +152,13 @@ impl Changes {
         if !self.inner.changed.swap(false, Ordering::SeqCst) {
             return Ok(());
         }
-        if let Err(error) = cache::increment_or_add(DATA_VERSION, 1, 3650.days()).await {
+        // A new version, not an increment: a single write that waits for another connection's
+        // transaction, where an increment's locking read could hold that transaction up on SQLite.
+        let moved = match new_version() {
+            Ok(version) => cache::put(DATA_VERSION, &version, 3650.days()).await,
+            Err(error) => Err(error),
+        };
+        if let Err(error) = moved {
             self.inner.changed.store(true, Ordering::SeqCst);
             return Err(error);
         }
@@ -156,6 +182,15 @@ impl Changes {
     }
 }
 
+/// A data version no process has used: readers only compare it with the one their pages were
+/// kept under.
+fn new_version() -> laravel::Result<i64> {
+    let mut bytes = [0; 8];
+    getrandom::fill(&mut bytes).map_err(|error| laravel::Error::msg(error.to_string()))?;
+
+    Ok(i64::from_le_bytes(bytes) & i64::MAX)
+}
+
 /// The tables `sql` writes. Reads, transaction control and settings write nothing; schema changes
 /// and anything unfamiliar may change everything.
 pub fn written_tables(sql: &str) -> Written {
@@ -177,6 +212,7 @@ pub fn written_tables(sql: &str) -> Written {
             | "END" | "ROLLBACK" | "SAVEPOINT" | "RELEASE" | "SET" | "RESET" | "PRAGMA" | "ANALYZE" | "VACUUM"
             | "CHECKPOINT" | "DISCARD" | "DEALLOCATE" | "LISTEN" | "UNLISTEN" | "NOTIFY" | "USE" | "LOCK",
         ) => return Written::Nothing,
+        Some("CREATE" | "ALTER" | "DROP" | "RENAME") => return Written::Structure,
         // A common table expression before the statement: the write after it, if any.
         Some("WITH") => match (0..tokens.len()).find(|&index| {
             matches!(
@@ -445,11 +481,16 @@ mod tests {
     }
 
     #[test]
-    fn schema_changes_and_strange_statements_change_everything() {
+    fn schema_changes_are_told_apart_and_strange_statements_change_everything() {
         for sql in [
             "CREATE TABLE pages (id integer)",
             "ALTER TABLE pages ADD COLUMN x text",
-            "DROP TABLE pages",
+            "drop table pages",
+            "RENAME TABLE a TO b",
+        ] {
+            assert_eq!(written_tables(sql), Written::Structure, "{sql}");
+        }
+        for sql in [
             "MERGE INTO pages USING x ON true",
             "COPY pages FROM stdin",
             "INSERT pages VALUES (1)",
