@@ -58,3 +58,57 @@ Things to check:
 - `cms.modules.json` lists every first-party module (`everything`). If you edited it by hand, run `npm run module:list`, and `npm run module:add <name>` for anything you want back. The build names a missing requirement, such as `forms` without `contact`.
 - Modules' routes are now named after the module (`contact.site.…`, `api.tokens.…`). Code of your own that calls `route('…')` with an old name fails `npm run types:check`, which names it.
 - The data export lists module data under `modules` (`modules.contact`, `modules.api` and so on) instead of top-level keys.
+
+## Upgrading a 1.x site to 2.0
+
+In 2.0 the kernel keeps only what every site needs: people, roles and signing in, settings, sites, the audit log, email delivery, backups and the module system ([Kernel and modules](module-plan.md#kernel-and-modules-everything-optional)). The rest is modules, so a site can leave out the admin panel, the account pages, pages or the media library. Your data, role grants and settings carry over.
+
+1. **Start from 1.10** (or 1.11). Read the steps above, and back up first.
+2. **Run `npm run cms:update`.** Besides the merge, it adds the modules your site had as part of the kernel, so it keeps doing what it did:
+
+   | Module | A module since |
+   | --- | --- |
+   | `passkeys` | 1.10.0 |
+   | `seo`, `content_checks` | 1.11.0 on the `1.x` branch, and 2.0.0 |
+   | `admin`, `accounts`, `media`, `pages` | 2.0.0 |
+
+   A module your site already lists, or removed after it became one, is left as it is. If the merge stops on conflicts, fix them, `git commit`, then run `npm run cms:update -- --finish`. Without `cms:update`, add them yourself: `npm run module:add admin` and so on.
+3. **Migrate.** `migrate` records the migrations that moved into these modules under the names they had, and changes nothing.
+4. **Remove what you don't need**, now that you can: `npm run module:remove accounts` for a site where nobody signs up or manages their own account, or `admin` for a site that brings [its own admin](custom-admin.md). The `minimal` preset is the kernel alone; `headless` is pages, media and the API without the admin.
+
+What changes for a site:
+
+- **Settings:** none were renamed. `cms:prune` no longer empties the trash; the pages module's `pages:prune` does, at the same time (`SCHEDULE_PRUNE`).
+- **Addresses:** every URL is unchanged.
+- **Route names:** names of moved handlers gained their module's prefix: `admin.pages.edit` is `pages.admin.pages.edit`, `pages.show` is `pages.site.pages.show`, `admin.users.index` is `accounts.admin.users.index`, `profile.edit` is `accounts.settings.profile.edit`. The admin module's own screens keep theirs (`admin.settings.edit`). `npm run types:check` names every `route('…')` call that needs changing.
+- **Shared props:** page and module data moved under `modules.<name>`: globals are `modules.pages.globals`, content types `modules.pages.content_types`. The `auth.can` flags for pages, posts, the content model, globals and media are gone; check `auth.permissions` (`pages.view`, `media.manage`, …). `accountPages` says whether the account pages are installed.
+- **Data export:** module data is under `modules` (`modules.pages.pages_written`, `modules.media.uploaded`).
+- **The admin bundle** is the admin module's: `modules/admin/resources/js/admin`. `@/admin/…` imports still work. Your own staff pages stay in `resources/js/admin/pages/`, and their sidebar entries go in `resources/js/admin/nav.ts`.
+- **Tests** that open admin screens need `#[cfg(module = "admin")]`, and tests that use the account screens need `#[cfg(module = "accounts")]`, if your site may run without them.
+
+### Import map for your own code and modules
+
+A module that uses one of these adds the crate to its `Cargo.toml` (`cms-module-pages = { path = "../pages" }`) and the module to `requires` in its `module.json`, with `"cms": ">=2.0.0, <3.0.0"`.
+
+| 1.x | 2.0 |
+| --- | --- |
+| `cms_kernel::models::{Page, PageTranslation, LocalizedPage, PageRevision, PageLock, PageRedirect, Tag, ContentModel, ContentGlobal, …}` | `cms_module_pages::models::…` |
+| Page hooks on `impl Module` (`content_types`, `page_fields`, `blocks`, `block_types`, `content_checks`, `editor_panel`, `page_section`, `share_image`, `describe_page`, …) | `impl PageHooks for YourModule`, registered with `extensions.add::<dyn PageHooks>(self)` in `Module::extend` |
+| `cms_kernel::support::{content_types, content_model, markdown, blocks, editing, translating, reviewing, globals, page_paths, shown}`, `seo::{page_seo, PageSeo}` | `cms_module_pages::support::…` |
+| `cms_kernel::events::PageWentLive` | `cms_module_pages::events::PageWentLive` |
+| Page, post, content model and globals handlers | `cms_module_pages::{site, admin}::…` |
+| `Permission::PagesView` and the other page permissions | `cms_module_pages::permissions::PAGES_VIEW`, … (the old names are deprecated constants) |
+| `cms_kernel::models::{Media, MediaFolder, ImageSources, MediaUrls}`, the image and media helpers | `cms_module_media::models::…`, `cms_module_media::support::…` |
+| `Module::media_uses`, `Module::image_providers` | `impl MediaHooks` |
+| `Permission::MediaManage` | `cms_module_media::MANAGE` |
+| Registration, password reset, profile, password, sessions, data export and account handlers | `cms_module_accounts::{registrations, password_reset_links, password_resets}`, `cms_module_accounts::settings::…` |
+| User, role, two-factor reset and impersonation handlers | `cms_module_accounts::admin::…`, `cms_module_accounts::impersonations` |
+| `ResetPasswordEmail`, `EmailChangedEmail`, `NotBreached` | `cms_module_accounts::mail::…`, `cms_module_accounts::breached_passwords::NotBreached` |
+| Overview, settings, email, sites, audit log, system and modules handlers | `cms_module_admin::…` |
+| The audit log's filters and pruning (`http::handlers::admin::audit_logs`) | `cms_kernel::support::audit::{AuditFilters, filtered, prune, RETENTION_DAYS}` |
+| `support::seo::{describe_site, describe_article}` | the seo module's `structured_data::{site, article}` |
+| `support::content_checks::{rules, images, headings, links, …}` | the content_checks module's `rules` |
+| `@/admin/components/MarkdownEditor.vue` and the editor's `@/admin/lib/{blocks, block-node, content-fields, content-icons}` | `@modules/pages/resources/js/admin/…` |
+| `@/site/components/{PageCards, TypeFields, ModuleSections}` | `@modules/pages/resources/js/site/components/…` |
+
+The CHANGELOG's **Upgrade notes** for 2.0.0 list every move, including the provisional parts.

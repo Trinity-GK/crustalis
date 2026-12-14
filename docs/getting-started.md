@@ -37,7 +37,7 @@ npm run cms:update               # the newest release; --to v1.2.0 for another, 
 npm run ci                       # format, lint, tests, audit and browser tests
 ```
 
-`cms:update` fetches `upstream`, shows the [CHANGELOG](../CHANGELOG.md) since your version with its upgrade notes and asks before merging. Then it installs packages, installs anything a module now requires, and runs the migrations. If the merge stops on conflicts, fix them and commit, then run `npm install` and `cargo run -- migrate` yourself.
+`cms:update` fetches `upstream`, shows the [CHANGELOG](../CHANGELOG.md) since your version with its upgrade notes and asks before merging. Then it installs packages, installs anything a module now requires and the modules of features that left the kernel since your version ([upgrading to 2.0](upgrading.md#upgrading-a-1x-site-to-20)), and runs the migrations. If the merge stops on conflicts, fix them and commit, then run `npm run cms:update -- --finish`.
 
 `npm run dev` uses ports 8000 and 8001 in every copy, so run one site's dev servers at a time.
 

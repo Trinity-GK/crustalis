@@ -293,6 +293,7 @@ function plannedJobs() {
 function quick() {
     run('cargo', ['fmt', '--check']);
     run('npm', ['run', 'check']);
+    run('npm', ['run', 'test:scripts']);
     run('npm', ['run', 'translations:check']);
     generated();
 }

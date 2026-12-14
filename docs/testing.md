@@ -27,7 +27,7 @@ The kernel's tests are in `tests/`; they pass with no modules installed (the `mi
 
 Each module's tests are in `modules/<name>/tests/`. The pages module's ([modules/pages/tests](../modules/pages/tests)) cover pages, posts and other types (`page_screens.rs`, `posts.rs`, `content_model.rs`, `globals.rs`, `tags.rs`), revisions, the trash and approvals (`trash_and_revisions.rs`, `approvals.rs`), translations (`languages.rs`), locks and live updates (`editing_locks.rs`, `live_updates.rs`), checks before publishing (`content_checks.rs`), the page cache and SEO (`caching.rs`, `seo.rs`, `page_seo.rs`), several sites (`multi_site.rs`), the editor's JSON endpoints and live validation (`editor_api.rs`, `live_validation.rs`), the content AI tools (`ai_tools.rs`), the welcome page, demo and showcase content (`seeding.rs`), and the media library's record of what pages use (`media_usage.rs`). Run one module's with `cargo test --test modules -- pages::`.
 
-A test that needs a module its own module (or the kernel) doesn't require goes behind `#[cfg(module = "pages")]`: each installed module sets that cfg in the site crate, so the `minimal` preset builds the kernel's tests without the pages module's types. The kernel's tests do this where they check what pages add (the data export, a deleted author's pages).
+A test that needs a module its own module (or the kernel) doesn't require goes behind `#[cfg(module = "pages")]`: each installed module sets that cfg in the site crate, so the `minimal` preset builds the kernel's tests without the pages module's types. The kernel's tests do this where they check what pages add (the data export, a deleted author's pages). The admin panel and the account pages are modules too: a test that opens an `/admin` screen needs `#[cfg(module = "admin")]`, and one that uses the account pages `#[cfg(module = "accounts")]`, since the `minimal` and `headless` presets run the tests without them.
 
 Fakes: `storage::fake("s3")`, `broadcast::fake()`, `mail::fake()`, `queue::fake()`. Inertia pages: `.assert_inertia().component(..).equals(..)`; server head: `.assert_head().title(..)`.
 
@@ -68,8 +68,8 @@ CI runs on your machine: `npm run ci` ([scripts/ci.mjs](../scripts/ci.mjs)) runs
 - **audit:** `cargo deny check advisories` and `npm run audit`.
 - **e2e:** the browser tests on the production build. `npm run dev` can keep running.
 
-Every `git push` first runs the quick checks (`npm run ci -- quick`: formatting, lint, translations and the generated types and routes, a minute or two). `npm install` turns this hook on (`.githooks/pre-push`); `git push --no-verify` skips it.
+Every `git push` first runs the quick checks (`npm run ci -- quick`: formatting, lint, the scripts' own tests (`npm run test:scripts`), translations and the generated types and routes, a minute or two). `npm install` turns this hook on (`.githooks/pre-push`); `git push --no-verify` skips it.
 
-`npm run ci -- rust frontend` runs only the jobs you name. `npm run ci -- --full` also checks the `make:resource` scaffold, every module preset, the other UI kits and the modules in `modules.registry.json`, each in a throwaway worktree of `HEAD`. This takes much longer. On Windows, set `CARGO_TARGET_DIR=target/test` so a running dev server's locked exe doesn't block the build.
+`npm run ci -- rust frontend` runs only the jobs you name. `npm run ci -- --full` also checks the `make:resource` scaffold, every module preset (building each, and running the tests of `minimal` and `headless`, the two without the admin module), the other UI kits and the modules in `modules.registry.json`, each in a throwaway worktree of `HEAD`. This takes much longer. On Windows, set `CARGO_TARGET_DIR=target/test` so a running dev server's locked exe doesn't block the build.
 
 [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs the same jobs on GitHub, but only when started by hand (Actions → CI → Run workflow).

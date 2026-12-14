@@ -6,12 +6,17 @@
 //   npm run cms:update                   the newest release
 //   npm run cms:update -- --to v1.2.0    a given release (or `--to main` for unreleased work)
 //   npm run cms:update -- --yes          without asking
+//   npm run cms:update -- --finish       after fixing a merge that stopped on conflicts
+//
+// Features that left the kernel for a module since the site's version are kept: their modules are
+// added to cms.modules.json (scripts/lib/upgrades.mjs).
 //
 // Back up the database first: migrations only move forward (docs/upgrading.md).
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import * as p from '@clack/prompts';
+import { leftTheKernel, withKernelModules } from './lib/upgrades.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -20,6 +25,11 @@ const option = (name) => {
 };
 
 p.intro(' Update the CMS ');
+
+if (args.includes('--finish')) {
+    // The merge commit is in; the version before it is the first parent's.
+    finish(version(git('show', 'HEAD^1:Cargo.toml')), 'the merge');
+}
 
 if (git('status', '--porcelain').trim() !== '') {
     stop('Commit or set aside your changes first, so the update is a merge of its own.');
@@ -61,20 +71,30 @@ if (!args.includes('--yes')) {
 
 if (spawnSync('git', ['merge', '--no-edit', target], { stdio: 'inherit' }).status !== 0) {
     stop(
-        'The merge stopped on conflicts. Fix them, `git commit`, then run `npm install` and `cargo run -- migrate`. ' +
+        'The merge stopped on conflicts. Fix them, `git commit`, then run `npm run cms:update -- --finish`. ' +
             '`git merge --abort` puts everything back.',
     );
 }
 
-run('npm', ['install', '--no-audit', '--no-fund']);
-// A module may have gained a requirement: setting the same list installs it.
-const { modules } = JSON.parse(readFileSync('cms.modules.json', 'utf8'));
-run(process.execPath, ['scripts/modules.mjs', 'set', modules.join(',')]);
-run('cargo', ['run', '--quiet', '--', 'migrate']);
+finish(current, target);
 
-p.outro(
-    `Updated to ${target}. Check the upgrade notes above, run \`npm run ci\`, and commit any files the module step changed.`,
-);
+/** Packages, the module list (requirements, and features that left the kernel) and migrations. */
+function finish(from, to) {
+    run('npm', ['install', '--no-audit', '--no-fund']);
+    const { modules } = JSON.parse(readFileSync('cms.modules.json', 'utf8'));
+    const kept = leftTheKernel(from, version(readFileSync('Cargo.toml', 'utf8')), modules);
+    for (const module of kept) {
+        p.log.info(`Installing "${module}": it was part of the CMS in ${from}, and is a module now.`);
+    }
+    // Setting the list also installs what a module has come to require.
+    run(process.execPath, ['scripts/modules.mjs', 'set', withKernelModules(modules, kept).join(',')]);
+    run('cargo', ['run', '--quiet', '--', 'migrate']);
+
+    p.outro(
+        `Updated to ${to}. Check the upgrade notes above, run \`npm run ci\`, and commit any files the module step changed.`,
+    );
+    process.exit(0);
+}
 
 function version(cargoToml) {
     return /^\[workspace\.package\][^[]*?^version\s*=\s*"([^"]+)"/m.exec(cargoToml)?.[1] ?? '0.0.0';
