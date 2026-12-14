@@ -193,11 +193,22 @@ struct Manifest {
     conflicts: Vec<String>,
 }
 
+/// The newest release that moved features out of the kernel into modules (`KERNEL_LAST_SHRANK` in
+/// scripts/lib/upgrades.mjs). A module list written before it would build the site without them.
+const KERNEL_LAST_SHRANK: &str = "2.0.0";
+
 fn installed(root: &Path) -> Result<Vec<String>, String> {
     let path = root.join("cms.modules.json");
     let source = fs::read_to_string(&path).map_err(|error| format!("can't read cms.modules.json: {error}"))?;
     let json: serde_json::Value =
         serde_json::from_str(&source).map_err(|error| format!("cms.modules.json isn't valid JSON: {error}"))?;
+    if is_before(json["cms_version"].as_str().unwrap_or("0.0.0"), KERNEL_LAST_SHRANK) {
+        return Err(format!(
+            "cms.modules.json is from before CMS {KERNEL_LAST_SHRANK}, which made the admin panel, the account pages, \
+             pages and the media library modules. Run `npm run module:list` to install the ones this site had built in, \
+             then build again (docs/upgrading.md)."
+        ));
+    }
     let names = json["modules"]
         .as_array()
         .ok_or("cms.modules.json needs a `modules` list")?
@@ -345,4 +356,17 @@ fn slashes(path: &Path) -> String {
 fn fail(message: &str) -> ! {
     eprintln!("error: {message}");
     std::process::exit(1);
+}
+
+/// Whether version `a` comes before release `b`; a pre-release (`2.0.0-dev`) counts as its release.
+fn is_before(a: &str, b: &str) -> bool {
+    let parts = |version: &str| -> Vec<u64> {
+        let release = version.split('-').next().unwrap_or_default();
+        release.split('.').map(|part| part.parse().unwrap_or(0)).collect()
+    };
+    let (a, b) = (parts(a), parts(b));
+    (0..3)
+        .map(|i| (a.get(i).copied().unwrap_or(0), b.get(i).copied().unwrap_or(0)))
+        .find(|(x, y)| x != y)
+        .is_some_and(|(x, y)| x < y)
 }

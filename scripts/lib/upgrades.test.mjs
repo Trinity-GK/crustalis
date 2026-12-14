@@ -1,7 +1,8 @@
 // `npm run test:scripts`: the module list `npm run cms:update` gives a site.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { before, leftTheKernel, withKernelModules } from './upgrades.mjs';
+import { KERNEL_LAST_SHRANK, before, leftTheKernel, withKernelModules } from './upgrades.mjs';
 
 test('a 1.10 site gains every feature that left the kernel in 2.0', () => {
     assert.deepEqual(leftTheKernel('1.10.0', '2.0.0', ['passkeys', 'menus']), [
@@ -42,4 +43,13 @@ test('a pre-release counts as its release', () => {
     assert.ok(!before('2.0.0-dev', '2.0.0'));
     assert.ok(before('1.9.9', '1.10.0'));
     assert.ok(!before('2.0.0', '2.0.0'));
+});
+
+test('the build refuses lists from before the same release', () => {
+    assert.equal(KERNEL_LAST_SHRANK, '2.0.0');
+    const build = readFileSync(new URL('../../build.rs', import.meta.url), 'utf8');
+    assert.ok(
+        build.includes(`const KERNEL_LAST_SHRANK: &str = "${KERNEL_LAST_SHRANK}";`),
+        'build.rs has another release',
+    );
 });

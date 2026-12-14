@@ -8,15 +8,14 @@
 //   npm run cms:update -- --yes          without asking
 //   npm run cms:update -- --finish       after fixing a merge that stopped on conflicts
 //
-// Features that left the kernel for a module since the site's version are kept: their modules are
-// added to cms.modules.json (scripts/lib/upgrades.mjs).
+// Features that left the kernel for a module since the site's version are kept: the module step
+// adds their modules to cms.modules.json (scripts/lib/upgrades.mjs).
 //
 // Back up the database first: migrations only move forward (docs/upgrading.md).
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import * as p from '@clack/prompts';
-import { leftTheKernel, withKernelModules } from './lib/upgrades.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -26,10 +25,7 @@ const option = (name) => {
 
 p.intro(' Update the CMS ');
 
-if (args.includes('--finish')) {
-    // The merge commit is in; the version before it is the first parent's.
-    finish(version(git('show', 'HEAD^1:Cargo.toml')), 'the merge');
-}
+if (args.includes('--finish')) finish('the merge');
 
 if (git('status', '--porcelain').trim() !== '') {
     stop('Commit or set aside your changes first, so the update is a merge of its own.');
@@ -76,18 +72,14 @@ if (spawnSync('git', ['merge', '--no-edit', target], { stdio: 'inherit' }).statu
     );
 }
 
-finish(current, target);
+finish(target);
 
 /** Packages, the module list (requirements, and features that left the kernel) and migrations. */
-function finish(from, to) {
+function finish(to) {
     run('npm', ['install', '--no-audit', '--no-fund']);
+    // Setting the same list installs what a module has come to require, and what left the kernel.
     const { modules } = JSON.parse(readFileSync('cms.modules.json', 'utf8'));
-    const kept = leftTheKernel(from, version(readFileSync('Cargo.toml', 'utf8')), modules);
-    for (const module of kept) {
-        p.log.info(`Installing "${module}": it was part of the CMS in ${from}, and is a module now.`);
-    }
-    // Setting the list also installs what a module has come to require.
-    run(process.execPath, ['scripts/modules.mjs', 'set', withKernelModules(modules, kept).join(',')]);
+    run(process.execPath, ['scripts/modules.mjs', 'set', modules.join(',')]);
     run('cargo', ['run', '--quiet', '--', 'migrate']);
 
     p.outro(

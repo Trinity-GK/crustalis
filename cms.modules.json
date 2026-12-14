@@ -1,4 +1,5 @@
 {
+    "cms_version": "2.0.0-dev",
     "modules": [
         "admin",
         "accounts",
