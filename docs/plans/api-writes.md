@@ -1,6 +1,6 @@
 # Plan: an API that can write
 
-Status: in progress for 2.1, the first release after 2.0. Steps 1 (scopes, the settings screen, problem details and tokens bound to their site), 2 (content writes with versions and idempotency keys) and 3 (media uploads and comment moderation) are done, and 4 (apps: the OAuth server is its own `oauth` module, [Apps and sign-in](../features/oauth.md), and staff register apps that use the API) ([API](../features/api.md)); see the [roadmap](../roadmap.md#21-an-api-that-can-write). Part of [building blocks](building-blocks.md) (step 10), and useful without any of them: scripts that publish content, an editorial app, an import from another system, a mobile app.
+Status: done, released in `v2.1.0`. Steps 1 (scopes, the settings screen, problem details and tokens bound to their site), 2 (content writes with versions and idempotency keys), 3 (media uploads and comment moderation), 4 (apps: the OAuth server is its own `oauth` module, [Apps and sign-in](../features/oauth.md), and staff register apps that use the API), 5 (integrations with service accounts) and 6 (browser websites, write limits and recent writes) ([API](../features/api.md)); see the [roadmap](../roadmap.md#21-an-api-that-can-write). Part of [building blocks](building-blocks.md) (step 10), and useful without any of them: scripts that publish content, an editorial app, an import from another system, a mobile app.
 
 ## Today
 
