@@ -4,7 +4,7 @@
 import { defineAsyncComponent, reactive, ref } from 'vue';
 import { fields as moduleInputs } from 'virtual:cms-modules/admin';
 import MarkdownEditor from '@modules/pages/resources/js/admin/components/MarkdownEditor.vue';
-import MediaPicker from '@/admin/components/MediaPicker.vue';
+import MediaPicker from './MediaPicker.vue';
 import AddressInput from '@modules/pages/resources/js/admin/components/AddressInput.vue';
 import HoursInput from '@modules/pages/resources/js/admin/components/HoursInput.vue';
 import MoneyInput from '@modules/pages/resources/js/admin/components/MoneyInput.vue';

@@ -1,7 +1,8 @@
 //! The media library's "Used in" and unused filter for what pages use (`media_uses`): bodies,
 //! translations and share images.
 
-use app::models::{Media, User};
+use app::models::User;
+use cms_module_media::models::Media;
 use cms_module_pages::models::{Page, PageTranslation};
 use laravel::db::{self, values};
 use laravel::model::create;

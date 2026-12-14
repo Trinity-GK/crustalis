@@ -1,9 +1,7 @@
 use app::config::schedule::ScheduleConfig;
-use app::models::{Media, User};
+use app::models::User;
 use app::support::{backups, deployment_checks};
 use app::testing::sudo;
-use laravel::http::client::Attachment;
-use laravel::queue;
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -56,30 +54,6 @@ fn single_server() -> Application {
 }
 
 // --- Object storage and CDNs ---------------------------------------------------------------------
-
-#[laravel::test(app = object_storage)]
-async fn dep_1_uploads_go_to_the_media_disk_and_are_served_from_media_url(app: Application) -> laravel::Result<()> {
-    let _queue = queue::fake();
-    let bucket = storage::fake("s3")?;
-    let editor = User::factory().editor().with_two_factor().create().await?;
-
-    app.post("/admin/media")
-        .acting_as(&editor)
-        .form([("alt", "A photo")])
-        .attach("file", Attachment::fake_image("photo.png", 1600, 900))
-        .await
-        .assert_redirect();
-
-    let media = Media::first_where(Media::original_name.eq("photo.png")).await?.unwrap();
-    assert_eq!(media.disk, "s3");
-    bucket.assert_exists(&media.path("original")).await;
-    assert_eq!(
-        media.urls().large,
-        format!("https://cdn.example.com/{}", media.path("large"))
-    );
-
-    Ok(())
-}
 
 #[laravel::test(app = object_storage)]
 async fn dep_1_backups_go_to_the_backup_disk_and_only_the_newest_are_kept(app: Application) -> laravel::Result<()> {

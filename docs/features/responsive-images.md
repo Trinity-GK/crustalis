@@ -34,7 +34,7 @@ cargo run -- cache:clear
 
 ## For developers
 
-**Send sources from a handler.** `Media::sources(max)` returns the `srcset`s up to `max` pixels wide, the placeholder, the size and the focal point; `Media::preset_sources(name)` takes `max` from a preset. Both return `None` for documents. The admin's media list does it like this ([media.rs](../../src/http/handlers/admin/media.rs)):
+**Send sources from a handler.** `Media::sources(max)` returns the `srcset`s up to `max` pixels wide, the placeholder, the size and the focal point; `Media::preset_sources(name)` takes `max` from a preset. Both return `None` for documents. The admin's media list does it like this ([media.rs](../../modules/media/src/admin/media.rs)):
 
 ```rust
 use cms_kernel::models::{ImageSources, Media};
@@ -63,7 +63,7 @@ Run `npm run types:generate` after adding the struct, so Vue gets its type.
 
 ```vue
 <script setup lang="ts">
-import Image from '@/shared/components/Image.vue';
+import Image from '@modules/media/resources/js/shared/Image.vue';
 import type { MediaItem } from '@/shared/types';
 
 defineProps<{ item: MediaItem }>();
@@ -76,7 +76,7 @@ defineProps<{ item: MediaItem }>();
 
 Props: `sources` and `alt` (required), `preset`, `sizes` and `loading` (`lazy` by default; use `eager` for the first image on a page). Other attributes such as `class` go on the `<img>`.
 
-**Presets** are defined once in [image-presets.json](../../resources/js/shared/image-presets.json), shared by the server and both bundles. Each has the widest copy (`width`, one of the fixed widths), `sizes`, and Tailwind classes for its shape. `thumbnail`, `content`, `hero` and `og` are built in. Add one there, then use its name in `preset_sources` and `preset`. A `sizes` or `class` on the component adds to or overrides the preset's.
+**Presets** are defined once in [image-presets.json](../../modules/media/resources/js/shared/image-presets.json), shared by the server and both bundles. Each has the widest copy (`width`, one of the fixed widths), `sizes`, and Tailwind classes for its shape. `thumbnail`, `content`, `hero` and `og` are built in. Add one there, then use its name in `preset_sources` and `preset`. A `sizes` or `class` on the component adds to or overrides the preset's.
 
 **Placeholders.** Each upload stores a 16 px blurred JPEG as a `data:` URI. `<Image>` shows it behind the image until the image loads. For images uploaded before placeholders existed:
 
@@ -86,10 +86,10 @@ cargo run -- media:placeholders
 
 It only fills in missing ones and skips files it can't read.
 
-**Prepare sizes in code** is the `PrepareImageSizes` job ([src/support/image_sizes.rs](../../src/support/image_sizes.rs)). Test it directly, and fake the queue around uploads (from [tests/image_sizes.rs](../../tests/image_sizes.rs)):
+**Prepare sizes in code** is the `PrepareImageSizes` job ([modules/media/src/support/image_sizes.rs](../../modules/media/src/support/image_sizes.rs)). Test it directly, and fake the queue around uploads (from [modules/media/tests/image_sizes.rs](../../modules/media/tests/image_sizes.rs)):
 
 ```rust
-use app::support::image_sizes::PrepareImageSizes;
+use cms_module_media::support::image_sizes::PrepareImageSizes;
 use laravel::queue;
 
 let queue = queue::fake();
@@ -116,4 +116,4 @@ app.job(PrepareImageSizes { media: media.clone() })
 
 - [Content → Image providers](../content.md#image-providers), [Configuration → Storage and CDN](../configuration.md#storage-and-cdn), the IMAGE rules in [Business rules](../business-rules.md#pages-content)
 - [Focal points and crops](image-framing.md), [Media library](media-library.md)
-- [src/models/media.rs](../../src/models/media.rs), [src/support/image_providers.rs](../../src/support/image_providers.rs), [modules/image_providers](../../modules/image_providers/src/lib.rs), [src/support/responsive_images.rs](../../src/support/responsive_images.rs), [resources/js/shared/components/Image.vue](../../resources/js/shared/components/Image.vue)
+- [modules/media/src/models/media.rs](../../modules/media/src/models/media.rs), [modules/media/src/support/image_providers.rs](../../modules/media/src/support/image_providers.rs), [modules/image_providers](../../modules/image_providers/src/lib.rs), [modules/media/src/support/responsive_images.rs](../../modules/media/src/support/responsive_images.rs), [modules/media/resources/js/shared/Image.vue](../../modules/media/resources/js/shared/Image.vue)

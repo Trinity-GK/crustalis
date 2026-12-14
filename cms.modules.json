@@ -47,6 +47,7 @@
         "sms",
         "accessibility",
         "feedback",
-        "co_editing"
+        "co_editing",
+        "media"
     ]
 }

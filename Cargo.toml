@@ -55,6 +55,7 @@ default-members = [
     "modules/accessibility",
     "modules/feedback",
     "modules/co_editing",
+    "modules/media",
 ]
 
 [workspace.package]
@@ -210,6 +211,7 @@ cms-module-sms = { path = "modules/sms" }
 cms-module-accessibility = { path = "modules/accessibility" }
 cms-module-feedback = { path = "modules/feedback" }
 cms-module-co_editing = { path = "modules/co_editing" }
+cms-module-media = { path = "modules/media" }
 # modules-end
 
 [dev-dependencies]

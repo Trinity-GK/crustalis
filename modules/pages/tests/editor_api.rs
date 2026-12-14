@@ -1,6 +1,7 @@
 //! JSON endpoints behind the page editor: live Markdown preview and the image picker.
 
-use app::models::{Media, User};
+use app::models::User;
+use cms_module_media::models::Media;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 

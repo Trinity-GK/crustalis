@@ -25,7 +25,7 @@ Give the role to people under **Admin → Users** → **Edit** → **Role**.
 | `content_model.manage` | Define content types and globals in **Admin → Content model** (pages module) |
 | `globals.edit` | Fill in the site's globals in **Admin → Globals** (pages module) |
 | `content.{key}.view` … `.delete` | The same five for each type defined in the admin, listed under **Content types** (pages module) |
-| `media.manage` | Upload, move and delete media |
+| `media.manage` | Upload, move and delete media (media module) |
 | `users.manage`, `users.impersonate`, `roles.manage` | Users, signing in as a customer, roles |
 | `settings.manage` | Site settings, scripts and webhooks |
 | `audit.view`, `system.manage` | The audit log; failed jobs, backups and Admin → Modules |
@@ -79,7 +79,7 @@ Translate the label in the module's `lang/<locale>/server.json`. A key not named
 
 The page, post, content model and globals permissions are the pages module's constants (`cms_module_pages::permissions::PAGES_VIEW` and so on). Before 2.0 they were `Permission` variants; those names still work but are deprecated.
 
-In Vue, hide what the user can't use with the shared `auth` prop. `auth.permissions` holds the keys; `auth.can` has shortcuts for the kernel's screens, such as `manageMedia` and `manageUsers`:
+In Vue, hide what the user can't use with the shared `auth` prop. `auth.permissions` holds the keys; `auth.can` has shortcuts for the kernel's screens, such as `manageUsers` and `manageSettings`:
 
 ```ts
 import { usePage } from '@inertiajs/vue3';

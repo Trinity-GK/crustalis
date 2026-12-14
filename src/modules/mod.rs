@@ -199,12 +199,6 @@ pub trait Module: Sync {
         None
     }
 
-    /// Places on this site that use media-library files, for the library's "Used in" and its
-    /// unused filter (`support::media_usage`). Only asked while the module is on.
-    fn media_uses(&self) -> MediaUsesFuture<'_> {
-        Box::pin(async { Ok(Vec::new()) })
-    }
-
     /// What the module keeps about `user` (by their id or email address), added to their data
     /// export (Settings → Your data) under the module's name. `None` when it keeps nothing. Never
     /// include secrets such as tokens. Asked of every installed module, switched on or not, since
@@ -367,12 +361,6 @@ pub trait Module: Sync {
     /// Route parameters naming rows of this module's per-site tables. A request on one site naming
     /// another site's row is answered 404 before any handler runs (docs/multi-site.md).
     fn site_scoped(&self) -> &'static [crate::support::sites::Scoped] {
-        &[]
-    }
-
-    /// Image services the module adds, chosen with `IMAGE_PROVIDER` by name (docs/features/
-    /// responsive-images.md). They work while the module is installed, whatever its own switch says.
-    fn image_providers(&self) -> &'static [&'static dyn crate::support::image_providers::ImageProvider] {
         &[]
     }
 
@@ -733,10 +721,6 @@ pub type TilesFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result
 
 /// What [`Module::activity_link`] returns.
 pub type LinkFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<String>>> + Send + 'a>>;
-
-/// What [`Module::media_uses`] returns.
-pub type MediaUsesFuture<'a> =
-    std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<crate::support::media_usage::MediaUse>>> + Send + 'a>>;
 
 /// A count at the top of the admin overview (see [`Module::overview_tiles`]).
 #[derive(Clone, Debug, serde::Serialize, ts_rs::TS)]

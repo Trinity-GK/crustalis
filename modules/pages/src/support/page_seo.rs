@@ -1,7 +1,7 @@
 //! What search engines and link previews get for a page: the kernel's head helpers
 //! (`cms_kernel::support::seo`) with the page's own SEO fields.
 
-use cms_kernel::models::Media;
+use cms_module_media::models::Media;
 
 use crate::models::LocalizedPage;
 
@@ -40,5 +40,27 @@ pub async fn page_seo(page: &LocalizedPage) -> laravel::Result<PageSeo> {
         description: own(&page.page.seo_description).or_else(|| own(&page.page.excerpt)),
         image: image.or_else(|| crate::hooks::share_image(page)),
         noindex: page.page.noindex || !page.page.is_live(),
+    })
+}
+
+/// A share image must be an image in the media library.
+pub async fn check_share_image(id: Option<u64>) -> laravel::Result<()> {
+    if let Some(id) = id
+        && !Media::in_library()
+            .find(id)
+            .await?
+            .is_some_and(|media| media.is_image())
+    {
+        laravel::validation::invalid!(seo_image_id => "Choose an image from the media library.");
+    }
+
+    Ok(())
+}
+
+/// The chosen share image's thumbnail, for the admin form.
+pub async fn share_image_thumb(id: Option<u64>) -> laravel::Result<Option<String>> {
+    Ok(match id {
+        Some(id) => Media::find(id).await?.map(|media| media.urls().thumb),
+        None => None,
     })
 }

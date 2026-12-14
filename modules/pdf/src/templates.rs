@@ -13,8 +13,8 @@ use ts_rs::TS;
 use crate::markdown;
 use crate::typesetting::{self, Files};
 use cms_kernel::config::cms::Cms;
-use cms_kernel::models::Media;
 use cms_kernel::modules::{hooks, running, settings};
+use cms_module_media::models::Media;
 
 /// A template as a module ships it.
 pub struct Starter {

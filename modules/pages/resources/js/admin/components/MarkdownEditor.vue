@@ -8,9 +8,9 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import { useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import BlockEditor from '@modules/pages/resources/js/admin/components/BlockEditor.vue';
-import MediaPicker from '@/admin/components/MediaPicker.vue';
+import MediaPicker from './MediaPicker.vue';
 import { blockTypes, fence, opening, starter } from '@modules/pages/resources/js/admin/lib/blocks';
-import { mediaMarkdown } from '@/admin/lib/media';
+import { mediaMarkdown } from '@modules/media/resources/js/admin/lib/media';
 import type { BlockType, MarkdownPreview, MediaItem } from '@/shared/types';
 
 import type { AnyExtension } from '@tiptap/core';

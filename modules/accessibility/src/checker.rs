@@ -7,7 +7,8 @@ use laravel::model::{create, update};
 use laravel::queue::{Queueable, job};
 use serde_json::{Map, Value};
 
-use cms_kernel::support::{responsive_images, sites};
+use cms_kernel::support::sites;
+use cms_module_media::support::responsive_images;
 use cms_module_pages::models::{LocalizedPage, Page, PageTranslation};
 use cms_module_pages::support::markdown;
 

@@ -31,7 +31,7 @@ export interface ModuleNavEntry extends ModuleNavLink {
      * that entry isn't shown (its module is off, say), this one is a main entry after all.
      */
     under?: NavSection | `/admin/${string}`;
-    /** Content editors work on (pages, posts): shown at the top of the sidebar, before Media. */
+    /** Content editors work on (pages, posts, media): shown at the top of the sidebar, before Users. */
     content?: boolean;
 }
 

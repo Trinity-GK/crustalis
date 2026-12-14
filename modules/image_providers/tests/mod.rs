@@ -1,7 +1,7 @@
 //! Image services: every size of a media-library image is the service's URL, built on the server,
 //! with the editor's crop and focal point, and the service's origin in the content security policy.
 
-use app::models::Media;
+use cms_module_media::models::Media;
 #[cfg(module = "pages")]
 use cms_module_pages::models::Page;
 use laravel::model::{create, update};
@@ -274,9 +274,9 @@ async fn image_3_imgproxy_without_a_key_falls_back_to_local(app: Application) ->
             html.contains(&format!("/img/{}/w640.avif 640w", media.id)) && !html.contains("images.example.com")
         });
     assert!(
-        app::support::deployment_checks::warnings(&laravel::config())
+        app::modules::checks(&laravel::config())
             .iter()
-            .any(|warning| warning.contains("IMGPROXY_KEY"))
+            .any(|check| check.module == "media" && check.message.contains("IMGPROXY_KEY"))
     );
 
     Ok(())
@@ -288,9 +288,9 @@ async fn image_9_imgix_without_a_token_falls_back_to_local(_app: Application) ->
 
     assert!(media.sources(640).unwrap().srcset.contains(&format!("/img/{}/w320.jpg", media.id)));
     assert!(
-        app::support::deployment_checks::warnings(&laravel::config())
+        app::modules::checks(&laravel::config())
             .iter()
-            .any(|warning| warning.contains("IMGIX_TOKEN"))
+            .any(|check| check.module == "media" && check.message.contains("IMGIX_TOKEN"))
     );
 
     Ok(())

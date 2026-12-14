@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use std::collections::BTreeMap;
 
 use crate::events::ContentChanged;
-use crate::models::{AuditLog, Media, Permission, User};
+use crate::models::{AuditLog, Permission, User};
 use crate::modules::Tile;
 
 pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
@@ -68,7 +68,6 @@ async fn activity_links(activity: &[AuditLog], user: &User) -> laravel::Result<B
         let link = match kind {
             "user" if manages_users => Some(format!("/admin/users/{id}/edit")),
             "role" if manages_roles => Some(format!("/admin/roles/{id}/edit")),
-            "media" | "media_folder" => Some("/admin/media".to_owned()),
             kind => crate::modules::activity_link(kind, id as u64, user).await?,
         };
         if let Some(link) = link {
@@ -79,7 +78,7 @@ async fn activity_links(activity: &[AuditLog], user: &User) -> laravel::Result<B
     Ok(links)
 }
 
-/// The kernel's tiles around the modules' (`Module::overview_tiles`): people first, images last.
+/// The kernel's tile, people, then the modules' (`Module::overview_tiles`).
 async fn tiles(user: &User) -> laravel::Result<Vec<Tile>> {
     let mut tiles = vec![Tile {
         label: "Users",
@@ -91,14 +90,5 @@ async fn tiles(user: &User) -> laravel::Result<Vec<Tile>> {
             .then(|| "/admin/users".to_owned()),
     }];
     tiles.extend(crate::modules::overview_tiles(user).await?);
-    tiles.push(Tile {
-        label: "Images",
-        value: Media::in_library().count().await?,
-        icon: "i-lucide-image",
-        to: user
-            .can_do(Permission::MediaManage)
-            .await?
-            .then(|| "/admin/media".to_owned()),
-    });
     Ok(tiles)
 }

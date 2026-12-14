@@ -10,6 +10,7 @@ Image services that resize media-library images instead of this server: imgproxy
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Responsive images](../features/responsive-images.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`media`](media.md) |
 
 ```shell
 npm run module:add image_providers
@@ -29,9 +30,5 @@ In `.env`, written to `.env.example` when the module is added:
 | `IMGIX_URL` | (empty) | IMAGE_PROVIDER=imgix: the imgix source's domain, such as https://example.imgix.net, a Web Folder source whose base is where media is served (APP_URL or MEDIA_URL). |
 | `IMGIX_TOKEN` | (empty) | The imgix source's secure URL token. Required: unsigned URLs would let anyone make imgix render any size. |
 | `BUNNY_URL` | (empty) | IMAGE_PROVIDER=bunny: a bunny.net pull zone with Bunny Optimizer on, whose origin is where media is served, such as https://example.b-cdn.net. |
-
-## Hooks
-
-What it implements of [`Module`](../modules.md#the-rust-half): `image_providers`.
 
 Translations: `ja`.

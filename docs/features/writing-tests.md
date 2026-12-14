@@ -97,7 +97,7 @@ async fn webhooks_switched_off_send_nothing(app: Application) -> laravel::Result
 | `broadcast::fake()` | `assert_broadcasted_where::<T>(…)`, with the event's `channels` and `payload` |
 | `storage::fake("public")` | A disk in memory: `put`, `exists`, `assert_exists` |
 
-Wrap image uploads in `queue::fake()`. Otherwise the job that makes every image size runs inline and the request times out. Test the job on its own with `app.job(..)` ([tests/image_sizes.rs](../../tests/image_sizes.rs)):
+Wrap image uploads in `queue::fake()`. Otherwise the job that makes every image size runs inline and the request times out. Test the job on its own with `app.job(..)` ([modules/media/tests/image_sizes.rs](../../modules/media/tests/image_sizes.rs)):
 
 ```rust
 #[laravel::test]

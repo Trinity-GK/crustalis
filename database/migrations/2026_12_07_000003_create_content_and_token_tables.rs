@@ -1,22 +1,8 @@
 use laravel::db::AnyTransaction;
 
+/// Settings and API tokens. Until 2.0 this also made the media table, which the media module
+/// makes now (`create_media_table`).
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
-    tx.schema()
-        .create("media", |table| {
-            table.id();
-            table.foreign_id("uploaded_by").nullable().references("users").null_on_delete();
-            table.string("disk").length(32);
-            table.string("directory").length(64).unique();
-            table.string("original_name");
-            table.string("mime").length(64);
-            table.big_integer("size");
-            table.integer("width");
-            table.integer("height");
-            table.string("alt").length(255).nullable();
-            table.timestamps();
-        })
-        .await?;
-
     tx.schema()
         .create("settings", |table| {
             table.string("key").length(64).primary();

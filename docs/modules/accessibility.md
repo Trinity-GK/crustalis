@@ -10,7 +10,7 @@ Checks every live page as the site renders it (alt text, links and buttons witho
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Accessibility](../features/accessibility.md) |
 | In the presets | none (add it yourself) |
-| Requires | [`pages`](pages.md) |
+| Requires | [`media`](media.md), [`pages`](pages.md) |
 
 ```shell
 npm run module:add accessibility

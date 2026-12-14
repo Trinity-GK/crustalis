@@ -2,7 +2,7 @@
 // The form for one block in the visual editor, built from the block's type (src/support/blocks.rs):
 // fields, a gallery's images, or the fence's text for a block that describes no form.
 import { ref, watch } from 'vue';
-import MediaPicker from '@/admin/components/MediaPicker.vue';
+import MediaPicker from './MediaPicker.vue';
 import {
     type GalleryImage,
     readButton,

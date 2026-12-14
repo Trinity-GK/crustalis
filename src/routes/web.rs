@@ -6,8 +6,8 @@ use crate::config::cms::AppRole;
 use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
     account_choices, account_exports, accounts, admin, browser_sessions, dashboard, email_verifications, health,
-    image_variants, impersonations, locales, password, password_confirmations, password_reset_links, password_resets,
-    profile, recovery_codes, registrations, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
+    impersonations, locales, password, password_confirmations, password_reset_links, password_resets, profile,
+    recovery_codes, registrations, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{
     require_password, require_permission, require_permission_everywhere, require_staff_two_factor,
@@ -24,11 +24,6 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
         .middleware(Throttle::per_minute(60).bucket("health"))
         .without_middleware::<PreventRequestForgery>();
     route.put("/locale", locales::update);
-    // Both services: page bodies (and their previews in the admin) use these addresses.
-    route
-        .get("/img/{media}/{variant}", image_variants::show)
-        .middleware(Throttle::per_minute(300).bucket("images"))
-        .without_middleware::<PreventRequestForgery>();
 
     if role.serves_site() {
         site(route);
@@ -172,24 +167,6 @@ fn admin(route: &mut Router) {
         .group(|route| {
             route.get("/", admin::dashboard::show);
             route.put("/current-site", admin::current_site::update);
-
-            route.get("/media-library", admin::media_library::index);
-            route
-                .middleware(require_permission(Permission::MediaManage))
-                .group(|route| {
-                    route.get("/media", admin::media::index);
-                    route
-                        .post("/media", admin::media::store)
-                        .middleware(Throttle::per_minute(30).bucket("media-uploads"));
-                    route.put("/media/{media}", admin::media::update);
-                    route.post("/media/sizes", admin::media_sizes::store);
-                    route.put("/media/{media}/framing", admin::media_framing::update);
-                    route.post("/media/moves", admin::media_moves::store);
-                    route.post("/media-folders", admin::media_folders::store);
-                    route.put("/media-folders/{media_folder}", admin::media_folders::update);
-                    route.delete("/media-folders/{media_folder}", admin::media_folders::destroy);
-                    route.delete("/media/{media}", admin::media::destroy);
-                });
 
             route
                 .middleware(require_permission(Permission::UsersManage))

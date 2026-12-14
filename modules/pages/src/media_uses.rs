@@ -7,7 +7,7 @@ use laravel::db;
 
 use crate::models::{Page, PageTranslation};
 use crate::support::content_types;
-use cms_kernel::support::media_usage::MediaUse;
+use cms_module_media::hooks::MediaUse;
 
 pub async fn all() -> laravel::Result<Vec<MediaUse>> {
     let pages = Page::on_site().get().await?;

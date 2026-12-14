@@ -1,7 +1,8 @@
 //! Several sites from one installation (docs/multi-site.md): host resolution, and isolation that
 //! holds even when a request names another site's rows directly.
 
-use app::models::{AuditLog, Media, Site, SiteRole, User};
+use app::models::{AuditLog, Site, SiteRole, User};
+use cms_module_media::models::Media;
 use cms_module_pages::models::{Page, Tag};
 use app::testing::{staff_with, sudo};
 use laravel::model::create;

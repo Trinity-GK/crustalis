@@ -10,6 +10,7 @@ Pages, posts, content types and entries, tags, globals and the content model: th
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Content](../content.md) |
 | In the presets | `blog`, `site` |
+| Requires | [`media`](media.md) |
 | Required by | [`accessibility`](accessibility.md), [`ai`](ai.md), [`api`](api.md), [`bookings`](bookings.md), [`calendar`](calendar.md), [`co_editing`](co_editing.md), [`comments`](comments.md), [`content_checks`](content_checks.md), [`examples`](examples.md), [`feedback`](feedback.md), [`feeds`](feeds.md), [`forms`](forms.md), [`import`](import.md), [`link_checker`](link_checker.md), [`menus`](menus.md), [`newsletter`](newsletter.md), [`og_images`](og_images.md), [`pdf`](pdf.md), [`plugins`](plugins.md), [`previews`](previews.md), [`qr_codes`](qr_codes.md), [`redirects`](redirects.md), [`routes`](routes.md), [`search`](search.md), [`seo`](seo.md), [`web_push`](web_push.md), [`webhooks`](webhooks.md) |
 
 ```shell

@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::support::markdown;
 use cms_kernel::models::User;
-use cms_kernel::support::responsive_images;
+use cms_module_media::support::responsive_images;
 
 #[laravel::input]
 #[validate(authenticated)]

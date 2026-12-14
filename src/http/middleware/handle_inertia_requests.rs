@@ -100,7 +100,6 @@ impl inertia::Middleware for HandleInertiaRequests {
             auth: SharedAuth {
                 can: Can {
                     access_admin: has(Permission::AdminAccess),
-                    manage_media: has(Permission::MediaManage),
                     manage_users: has(Permission::UsersManage),
                     manage_roles: has(Permission::RolesManage),
                     manage_settings: has(Permission::SettingsManage),
@@ -268,7 +267,6 @@ pub struct SharedAuth {
 #[ts(export)]
 pub struct Can {
     access_admin: bool,
-    manage_media: bool,
     manage_users: bool,
     manage_roles: bool,
     manage_settings: bool,

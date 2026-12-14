@@ -17,7 +17,8 @@ use crate::support::opening_hours::Hours;
 use crate::support::page_paths;
 use crate::support::shown::{ShownField, shown};
 use cms_kernel::models::User;
-use cms_kernel::support::{content_cache, responsive_images, seo};
+use cms_kernel::support::{content_cache, seo};
+use cms_module_media::support::responsive_images;
 
 /// A language the page can be read in, for the language links and `hreflang` tags.
 #[derive(Serialize, Deserialize, TS)]

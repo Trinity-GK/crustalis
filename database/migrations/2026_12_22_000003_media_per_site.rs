@@ -1,23 +1,12 @@
 use laravel::db::AnyTransaction;
 
-/// Media and folders per site (docs/multi-site.md). `site_id` null means shared with every site,
-/// which is what all existing files and folders become. `sites.shared_media` chooses which new
-/// uploads on a site get: shared (the default, as before), or the site's own.
+/// `sites.shared_media` chooses which new uploads on a site get: shared with every site (the
+/// default, as before), or the site's own (docs/multi-site.md). Until 2.0 this also added `site_id`
+/// to the media tables, which the media module's `media_and_folders_per_site` does now.
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
-    for table in ["media", "media_folders"] {
-        tx.schema()
-            .alter(table, |table| {
-                table.big_integer("site_id").nullable();
-                table.index(["site_id"]);
-            })
-            .await?;
-    }
-
     tx.schema()
         .alter("sites", |table| {
             table.boolean("shared_media").default(true);
         })
-        .await?;
-
-    Ok(())
+        .await
 }

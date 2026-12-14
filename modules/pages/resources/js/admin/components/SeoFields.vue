@@ -3,7 +3,7 @@
 // previews show. Every field is optional; the server falls back to the title, the excerpt and the
 // generated card (src/support/seo.rs).
 import { ref } from 'vue';
-import MediaPicker from '@/admin/components/MediaPicker.vue';
+import MediaPicker from './MediaPicker.vue';
 import { useI18n } from '@/shared/i18n';
 import type { MediaItem } from '@/shared/types';
 
