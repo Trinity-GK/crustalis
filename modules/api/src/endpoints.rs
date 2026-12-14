@@ -3,7 +3,7 @@
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::guard::token_can;
+use crate::guard::require_scope;
 use cms_kernel::models::User;
 use cms_module_pages::models::Page as CmsPage;
 use cms_module_pages::support::markdown;
@@ -33,7 +33,7 @@ pub struct ApiPage {
 }
 
 pub async fn me(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Me>> {
-    laravel::abort_unless(token_can("profile:read"), 403)?;
+    require_scope(&user, "profile:read").await?;
 
     Ok(Json(Me {
         id: user.id,
@@ -43,8 +43,8 @@ pub async fn me(Authenticated(user): Authenticated<User>) -> laravel::Result<Jso
     }))
 }
 
-pub async fn pages() -> laravel::Result<Json<Vec<ApiPage>>> {
-    laravel::abort_unless(token_can("pages:read"), 403)?;
+pub async fn pages(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Vec<ApiPage>>> {
+    require_scope(&user, "pages:read").await?;
 
     let pages = CmsPage::live()
         .order_by(CmsPage::published_at.desc())

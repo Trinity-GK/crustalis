@@ -5,12 +5,17 @@
 // others go unused.
 #![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
 
-use app::models::{Site, User};
-use cms_module_pages::models::Page;
+use app::models::{AuditLog, Site, User};
+use app::modules::api::guard::grants;
 use app::modules::api::models::PersonalAccessToken;
-use app::testing::sudo;
+use app::modules::api::settings::ApiSettings;
+use app::testing::{staff_with, sudo};
+use cms_module_pages::models::Page;
+use app::support::fingerprint;
+use laravel::db::{self, values};
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use serde_json::json;
 use std::collections::BTreeSet;
 
 const PASSWORD: &str = "Correct-Horse-42";
@@ -141,7 +146,7 @@ async fn api_docs_have_a_readable_page(app: Application) {
         .await
         .assert_inertia()
         .component("ApiDocs")
-        .equals("spec.paths./me.get.x-ability", "profile:read");
+        .equals("spec.paths./v1/me.get.x-scope", "profile:read");
 }
 
 #[laravel::test]
@@ -236,6 +241,7 @@ async fn api_2_changing_a_password_revokes_api_tokens(app: Application) -> larav
     Ok(())
 }
 
+/// API-9: a token works on the site it was made on, and answers about that site.
 #[laravel::test]
 async fn site_7_the_api_serves_the_site_of_its_host(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -243,21 +249,25 @@ async fn site_7_the_api_serves_the_site_of_its_host(app: Application) -> laravel
     create!(Page::factory().published() { slug: "shop-api", title: "Shop API", site_id: shop.id }).await?;
     create!(Page::factory().published() { slug: "main-api", title: "Main API" }).await?;
 
-    let created = app
-        .post("/settings/api-tokens")
-        .acting_as(&user)
-        .with_session(app::testing::sudo())
-        .form([("name", "CLI"), ("abilities[]", "pages:read")])
-        .await;
-    let token = created
-        .session("api_token_created")
-        .and_then(|t| t.as_str().map(str::to_owned))
-        .unwrap();
-
+    let made_on = |host: &'static str| {
+        let app = &app;
+        let user = &user;
+        async move {
+            app.post("/settings/api-tokens")
+                .header("host", host)
+                .acting_as(user)
+                .with_session(sudo())
+                .form([("name", "CLI"), ("abilities[]", "pages:read")])
+                .await
+                .session("api_token_created")
+                .and_then(|t| t.as_str().map(str::to_owned))
+                .unwrap()
+        }
+    };
     let titles = |response: &laravel::testing::TestResponse| -> Vec<String> {
-        response.json()["data"]
+        response
+            .json()
             .as_array()
-            .or(response.json().as_array())
             .cloned()
             .unwrap_or_default()
             .iter()
@@ -265,19 +275,43 @@ async fn site_7_the_api_serves_the_site_of_its_host(app: Application) -> laravel
             .collect()
     };
 
+    let shop_token = made_on(SHOP).await;
     let shop_pages = app
-        .get("/api/pages")
+        .get("/api/v1/pages")
         .header("host", SHOP)
-        .header("authorization", format!("Bearer {token}"))
+        .header("authorization", format!("Bearer {shop_token}"))
         .await;
     shop_pages.assert_ok();
     assert_eq!(titles(&shop_pages), ["Shop API"]);
 
+    // A token made on one site is no key to another.
+    app.get("/api/v1/pages")
+        .header("authorization", format!("Bearer {shop_token}"))
+        .await
+        .assert_unauthorized();
+
+    let main_token = made_on("localhost").await;
     let main_pages = app
-        .get("/api/pages")
-        .header("authorization", format!("Bearer {token}"))
+        .get("/api/v1/pages")
+        .header("authorization", format!("Bearer {main_token}"))
         .await;
     assert_eq!(titles(&main_pages), ["Main API"]);
+    app.get("/api/v1/pages")
+        .header("host", SHOP)
+        .header("authorization", format!("Bearer {main_token}"))
+        .await
+        .assert_unauthorized();
+
+    // One made before 2.1 has no site, and works on every site as it did.
+    db::table("personal_access_tokens")
+        .filter(db::col("token_hash").eq(fingerprint::sha256(&main_token)))
+        .update(values! { site_id: None::<i64> })
+        .await?;
+    app.get("/api/v1/pages")
+        .header("host", SHOP)
+        .header("authorization", format!("Bearer {main_token}"))
+        .await
+        .assert_ok();
 
     Ok(())
 }
@@ -344,4 +378,242 @@ async fn api_tokens_are_off_limits_while_impersonating(app: Application) -> lara
     app.get("/settings/api-tokens").with_cookies_from(&entered).await.assert_forbidden();
 
     Ok(())
+}
+
+async fn bearer(app: &Application, user: &User, abilities: &[&str], expires_in_days: Option<&str>) -> laravel::testing::TestResponse {
+    let mut form: Vec<(&str, &str)> = vec![("name", "Script")];
+    form.extend(abilities.iter().map(|ability| ("abilities[]", *ability)));
+    if let Some(days) = expires_in_days {
+        form.push(("expires_in_days", days));
+    }
+    app.post("/settings/api-tokens")
+        .acting_as(user)
+        .with_session(sudo())
+        .form(form)
+        .await
+}
+
+/// API-4: errors are problem details, so clients read one shape for every failure.
+#[laravel::test]
+async fn api_4_errors_are_problem_details(app: Application) -> laravel::Result<()> {
+    let missing = app.get("/api/v1/me").await;
+    missing
+        .assert_unauthorized()
+        .assert_header("content-type", "application/problem+json")
+        .assert_header("www-authenticate", "Bearer")
+        .assert_json_path("type", "about:blank")
+        .assert_json_path("title", "Unauthorized")
+        .assert_json_path("status", 401);
+
+    let user = User::factory().create().await?;
+    let created = bearer(&app, &user, &["profile:read"], None).await;
+    let token = created.session("api_token_created").and_then(|t| t.as_str().map(str::to_owned)).unwrap();
+    let refused = app
+        .get("/api/v1/pages")
+        .header("authorization", format!("Bearer {token}"))
+        .await;
+    refused
+        .assert_forbidden()
+        .assert_header("content-type", "application/problem+json")
+        .assert_json_path("status", 403)
+        .assert_json_path("detail", "This token doesn't have the pages:read scope.");
+
+    // Answers that worked are untouched, and the paths from before 2.1 still answer.
+    app.get("/api/me")
+        .header("authorization", format!("Bearer {token}"))
+        .await
+        .assert_ok()
+        .assert_header("content-type", "application/json");
+
+    Ok(())
+}
+
+/// API-5: nothing can write until staff let the API write, and then only for the roles they chose;
+/// a token that writes must expire within the site's limit.
+#[cfg(module = "admin")]
+#[laravel::test]
+async fn api_5_write_scopes_wait_for_staff(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let offered = |app: &Application, user: &User| {
+        let request = app.get("/settings/api-tokens").acting_as(user);
+        async move {
+            let page = request.await;
+            let inertia = page.assert_inertia();
+            inertia.component("settings/ApiTokens");
+            inertia
+                .prop("scopes")
+                .and_then(|scopes| scopes.as_array())
+                .expect("the scopes offered")
+                .iter()
+                .map(|scope| scope["key"].as_str().unwrap().to_owned())
+                .collect::<Vec<String>>()
+        }
+    };
+
+    assert_eq!(offered(&app, &admin).await, ["profile:read", "pages:read"]);
+    bearer(&app, &admin, &["pages:write"], Some("30")).await.assert_invalid(&["abilities"]);
+
+    app.put("/admin/api")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(json!({ "writing": true, "resources": ["pages"], "write_roles": ["admin"], "max_days": 30, "max_tokens": 10 }))
+        .await
+        .assert_redirect();
+    let settings = ApiSettings::of_site().await?;
+    assert!(settings.may_write("pages"));
+    assert!(!settings.may_write("media"));
+    assert!(
+        AuditLog::query()
+            .filter(AuditLog::event.eq("api.settings_updated"))
+            .first()
+            .await?
+            .is_some_and(|entry| entry.description == "Let the API write to pages")
+    );
+
+    let scopes = offered(&app, &admin).await;
+    assert!(["pages:write", "pages:publish", "pages:delete"].iter().all(|scope| scopes.iter().any(|s| s == scope)));
+
+    // A role staff didn't choose still only reads, even with the permission to edit pages.
+    let editor = staff_with(&["pages.edit"]).await?;
+    assert!(!offered(&app, &editor).await.iter().any(|scope| scope == "pages:write"));
+
+    bearer(&app, &admin, &["pages:write"], None).await.assert_invalid(&["expires_in_days"]);
+    bearer(&app, &admin, &["pages:write"], Some("31")).await.assert_invalid(&["expires_in_days"]);
+    bearer(&app, &admin, &["pages:write"], Some("30")).await.assert_redirect();
+    let made = PersonalAccessToken::first_where(PersonalAccessToken::user_id.eq(admin.id)).await?.unwrap();
+    assert!(made.can("pages:write"));
+    assert!(made.expires_at.is_some());
+
+    Ok(())
+}
+
+/// API-6: the settings screen is for staff with `api.manage`, asks for the password again, and
+/// refuses what can't work.
+#[cfg(module = "admin")]
+#[laravel::test]
+async fn api_6_staff_with_the_permission_set_what_the_api_may_do(app: Application) -> laravel::Result<()> {
+    let manager = staff_with(&["admin.access", "api.manage"]).await?;
+    let editor = staff_with(&["admin.access", "pages.edit"]).await?;
+
+    app.get("/admin/api").acting_as(&manager).await.assert_redirect_to("/confirm-password");
+    app.get("/admin/api")
+        .acting_as(&manager)
+        .with_session(sudo())
+        .await
+        .assert_inertia()
+        .component("admin/api/Index")
+        .equals("settings.writing", false)
+        .equals("settings.maxDays", 90)
+        .satisfies("resources", |resources: Vec<String>| resources.contains(&"pages".to_owned()));
+    app.get("/admin/api").await.assert_redirect_to("/login");
+    app.get("/admin/api").acting_as(&editor).await.assert_forbidden();
+
+    let save = |body: serde_json::Value| app.put("/admin/api").acting_as(&manager).with_session(sudo()).json(body);
+    // Without a recent password, turning writing on waits for one.
+    app.put("/admin/api")
+        .acting_as(&manager)
+        .json(json!({ "writing": true, "resources": ["pages"], "write_roles": ["admin"], "max_days": 30, "max_tokens": 10 }))
+        .await
+        .assert_status(423);
+    assert!(!ApiSettings::of_site().await?.writing);
+
+    save(json!({ "writing": true, "resources": ["nothing"], "write_roles": ["admin"], "max_days": 30, "max_tokens": 10 }))
+        .await
+        .assert_invalid(&["resources"]);
+    save(json!({ "writing": true, "resources": ["pages"], "write_roles": ["nobody"], "max_days": 30, "max_tokens": 10 }))
+        .await
+        .assert_invalid(&["write_roles"]);
+    save(json!({ "writing": true, "resources": [], "write_roles": [], "max_days": 0, "max_tokens": 1000 }))
+        .await
+        .assert_invalid(&["max_days", "max_tokens"]);
+
+    save(json!({ "writing": false, "resources": ["pages", "pages"], "write_roles": ["admin"], "max_days": 7, "max_tokens": 1 }))
+        .await
+        .assert_redirect();
+    let settings = ApiSettings::of_site().await?;
+    assert_eq!(settings.resources, ["pages"]);
+    assert!(!settings.may_write("pages"), "writing off stops every write");
+
+    // The limit on tokens is the site's.
+    let user = User::factory().create().await?;
+    bearer(&app, &user, &["profile:read"], None).await.assert_redirect();
+    bearer(&app, &user, &["profile:read"], None).await.assert_invalid(&["name"]);
+
+    Ok(())
+}
+
+/// API-7: staff revoke anyone's token that works on their site, and no other.
+#[cfg(module = "admin")]
+#[laravel::test]
+async fn api_7_staff_revoke_tokens_on_their_site(app: Application) -> laravel::Result<()> {
+    let manager = admin().await?;
+    let user = User::factory().create().await?;
+    shop().await?;
+    bearer(&app, &user, &["profile:read"], None).await.assert_redirect();
+    app.post("/settings/api-tokens")
+        .header("host", SHOP)
+        .acting_as(&user)
+        .with_session(sudo())
+        .form([("name", "Shop script")])
+        .await
+        .assert_redirect();
+    let here = PersonalAccessToken::first_where(PersonalAccessToken::name.eq("Script")).await?.unwrap();
+    let there = PersonalAccessToken::first_where(PersonalAccessToken::name.eq("Shop script")).await?.unwrap();
+
+    app.get("/admin/api")
+        .acting_as(&manager)
+        .with_session(sudo())
+        .await
+        .assert_inertia()
+        .satisfies("tokens", |tokens: Vec<serde_json::Value>| {
+            tokens.len() == 1 && tokens[0]["name"] == "Script" && tokens[0].get("token_hash").is_none()
+        });
+
+    app.delete(format!("/admin/api/tokens/{}", there.id))
+        .acting_as(&manager)
+        .with_session(sudo())
+        .await
+        .assert_not_found();
+    app.delete(format!("/admin/api/tokens/{}", here.id))
+        .acting_as(&manager)
+        .with_session(sudo())
+        .await
+        .assert_redirect();
+
+    assert!(PersonalAccessToken::find(here.id).await?.is_none());
+    assert!(PersonalAccessToken::find(there.id).await?.is_some());
+    assert!(
+        AuditLog::query()
+            .filter(AuditLog::event.eq("api_token.revoked"))
+            .first()
+            .await?
+            .is_some_and(|entry| entry.actor_id == Some(manager.id))
+    );
+
+    Ok(())
+}
+
+/// API-8: the wildcard tokens could hold before 2.1 reads everything and writes nothing.
+#[test]
+fn api_8_the_old_wildcard_only_reads() {
+    let wildcard = vec!["*".to_owned()];
+    assert!(grants(&wildcard, "pages:read"));
+    assert!(grants(&wildcard, "profile:read"));
+    assert!(!grants(&wildcard, "pages:write"));
+    assert!(!grants(&wildcard, "pages:publish"));
+    assert!(grants(&["pages:write".to_owned()], "pages:write"));
+}
+
+/// I18N-8 for the module's audit entries: each has a Japanese pattern.
+#[laravel::test]
+async fn api_audit_entries_have_a_japanese_pattern(_app: Application) {
+    for description in [
+        "Let the API write to pages, examples",
+        "Turned on writing through the API, to nothing yet",
+        "Stopped the API writing",
+        "Changed the API settings",
+        "Revoked someone's API token “CLI”",
+    ] {
+        assert_ne!(app::support::i18n::translate("ja", description), description);
+    }
 }

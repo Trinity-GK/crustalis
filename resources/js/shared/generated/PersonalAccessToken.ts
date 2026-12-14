@@ -3,7 +3,12 @@
 /**
  * An API token. Only a SHA-256 hash of the token is stored; the plain text is shown once, at creation.
  */
-export type PersonalAccessToken = { id: number, user_id: number, name: string, 
+export type PersonalAccessToken = { id: number, user_id: number, 
+/**
+ * The site the token was made on, and the only one it works on. `None` for tokens made before
+ * 2.1, which work on every site.
+ */
+site_id: number | null, name: string, 
 /**
  * The first characters of the token, so users can tell their tokens apart.
  */

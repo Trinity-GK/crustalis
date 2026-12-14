@@ -1,6 +1,21 @@
 {
     "messages": {
+        "A token that can write lasts at most :days days on this site.": "このサイトでは書き込みできるトークンの有効期間は最長 :days 日です。",
+        "A token that can write must expire.": "書き込みできるトークンには有効期限が必要です。",
+        "API settings saved.": "API設定を保存しました。",
+        "Changed the API settings": "API設定を変更しました",
+        "Choose from 1 to 100 tokens.": "1〜100個の範囲で選んでください。",
+        "Choose from 1 to 365 days.": "1〜365日の範囲で選んでください。",
+        "Let the API write to :resources": "APIによる :resources への書き込みを許可しました",
+        "Manage the API: what it may write, and everyone's tokens": "APIを管理：書き込める対象と全員のトークン",
+        "Nothing can be written to :resource through the API.": ":resource にはAPIから書き込めません。",
+        "Revoked someone's API token “:name”": "他のユーザーのAPIトークン「:name」を削除しました",
+        "Stopped the API writing": "APIの書き込みを止めました",
+        "There's no role :role.": "ロール :role は存在しません。",
         "Token created. Copy it now; it won't be shown again.": "トークンを作成しました。今すぐコピーしてください。二度と表示されません。",
-        "Token revoked.": "トークンを削除しました。"
+        "Token revoked.": "トークンを削除しました。",
+        "Turned on writing through the API, to nothing yet": "APIの書き込みをオンにしました（対象はまだありません）",
+        "You can have at most :count tokens on this site. Revoke one first.": "このサイトで作成できるトークンは最大 :count 個です。先にどれかを削除してください。",
+        "You can't give a token the :scope scope on this site.": "このサイトではトークンに :scope スコープを付けられません。"
     }
 }

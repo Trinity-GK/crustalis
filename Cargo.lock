@@ -1637,6 +1637,7 @@ name = "cms-module-examples"
 version = "2.0.0"
 dependencies = [
  "cms-kernel",
+ "cms-module-api",
  "cms-module-media",
  "cms-module-pages",
  "laravel-rust",

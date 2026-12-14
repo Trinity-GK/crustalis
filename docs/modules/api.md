@@ -11,6 +11,7 @@ A headless API: personal access tokens, token-authenticated endpoints and their 
 | Guide | [API](../features/api.md) |
 | In the presets | `headless` |
 | Requires | [`pages`](pages.md) |
+| Required by | [`examples`](examples.md) |
 
 ```shell
 npm run module:add api
@@ -23,15 +24,29 @@ In `.env`, written to `.env.example` when the module is added:
 
 | Setting | Default | |
 | --- | --- | --- |
-| `API_ENABLED` | `true` | Serve the API under /api, its docs and Settings → API tokens. |
+| `API_ENABLED` | `true` | Serve the API under /api, its docs, Settings → API tokens and Admin → Settings → API. |
+
+## Permissions
+
+Granted to roles under Admin → Roles; admins hold them all.
+
+| Permission | Label |
+| --- | --- |
+| `api.manage` | Manage the API: what it may write, and everyone's tokens |
 
 ## Where it shows up
 
+- 1 admin page
 - 2 site pages
+- Entries in the admin sidebar
 - Entries in the account settings
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `api_routes`, `personal_data`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `api_routes`, `permissions`, `traffic_tables`, `personal_data`, `props`.
+
+## Data
+
+Tables: `personal_access_tokens`. They stay when the module is removed, since migrations only go forward.
 
 Translations: `ja`.

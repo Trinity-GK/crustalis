@@ -79,6 +79,7 @@ These are still in the kernel and may become modules in 1.x. A minor release may
 - **Other models:** the page models besides `Page` (revisions, locks, translations, changes, redirects: `PageRedirect`), and the media folders.
 - **Content helpers the importer uses:** `support::{images, responsive_images, page_paths, tags}` and `content_checks::Draft`.
 - **`modules::routing()`:** the switched-on modules, for a `routes` hook that depends on the others (the pages module leaves `/` to one that serves the home page).
+- **The API module's hooks** (2.1): `cms_module_api::v1` for routes under `/api/v1` behind the token guard, `scopes::{ApiHooks, Scope}` for a module's own scopes (registered with `extensions.add::<dyn ApiHooks>(self)`), and `guard::require_scope` ([API](features/api.md#for-developers)). They may change while the rest of 2.1's write API lands.
 
 A module that needs one of these should say so in its README.
 
