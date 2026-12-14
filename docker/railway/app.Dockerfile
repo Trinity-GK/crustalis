@@ -36,8 +36,6 @@ COPY app ./app
 COPY crates ./crates
 COPY modules ./modules
 COPY database ./database
-# Image presets are shared with the frontends and compiled into the server.
-COPY resources/js/shared/image-presets.json ./resources/js/shared/image-presets.json
 COPY tests ./tests
 
 RUN \
