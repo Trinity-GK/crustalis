@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { KERNEL_LAST_SHRANK, before, leftTheKernel, withKernelModules } from './upgrades.mjs';
+import { KERNEL_LAST_SHRANK, before, leftTheKernel, whyAdded, withKernelModules } from './upgrades.mjs';
 
 test('a 1.10 site gains every feature that left the kernel in 2.0', () => {
     assert.deepEqual(leftTheKernel('1.10.0', '2.0.0', ['passkeys', 'menus']), [
@@ -32,6 +32,18 @@ test('a module the site already has, or removed after it became one, stays as it
 test('an update within 1.x adds only what left the kernel in it', () => {
     assert.deepEqual(leftTheKernel('1.10.0', '1.11.0', []), ['seo', 'content_checks']);
     assert.deepEqual(leftTheKernel('1.9.0', '1.10.0', []), ['passkeys']);
+});
+
+test('a site with seo gains the sitemap module that took its sitemap over', () => {
+    assert.deepEqual(leftTheKernel('2.1.0', '2.2.0', ['pages', 'seo']), ['sitemap']);
+    assert.deepEqual(leftTheKernel('2.1.0', '2.2.0', ['pages']), []);
+    assert.deepEqual(leftTheKernel('2.1.0', '2.2.0', ['pages', 'seo', 'sitemap']), []);
+    assert.deepEqual(leftTheKernel('2.2.0', '2.3.0', ['pages', 'seo']), []);
+    assert.deepEqual(leftTheKernel('2.1.0', '2.1.5', ['pages', 'seo']), []);
+    assert.ok(leftTheKernel('1.10.0', '2.2.0', []).includes('sitemap'), 'seo, built in, comes with it');
+    assert.ok(!leftTheKernel('1.10.0', '2.0.0', []).includes('sitemap'));
+    assert.match(whyAdded('sitemap'), /"seo" module in CMS 2\.2\.0/);
+    assert.match(whyAdded('admin'), /since CMS 2\.0\.0/);
 });
 
 test('added modules come first, in install order', () => {

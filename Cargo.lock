@@ -2136,6 +2136,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-sitemap"
+version = "2.1.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-sms"
 version = "2.1.0"
 dependencies = [
@@ -2754,6 +2767,7 @@ dependencies = [
  "cms-module-routes",
  "cms-module-search",
  "cms-module-seo",
+ "cms-module-sitemap",
  "cms-module-sms",
  "cms-module-social_login",
  "cms-module-web_app",

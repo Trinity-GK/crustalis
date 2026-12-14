@@ -37,6 +37,14 @@ Migrations only move forward: there are no "down" migrations. To go back, restor
 
 Upgrade one version at a time when several have breaking notes; otherwise jumping straight to the newest is fine, since migrations run in order.
 
+When a feature moves out of one module into a module of its own, the module step of `cms:update` (any module command will do) installs the new module on a site that has the old one, so the site keeps doing what it did:
+
+| Module | Took over | From the module | In |
+| --- | --- | --- | --- |
+| `sitemap` | `/sitemap.xml` | `seo` | 2.2.0 |
+
+Remove it afterwards with `npm run module:remove <name>` if the site doesn't need it.
+
 ## Making a release (maintainers)
 
 1. Move the **Unreleased** entries into a new `## [x.y.z] - YYYY-MM-DD` section and update the compare links at the bottom.

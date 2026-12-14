@@ -1,0 +1,16 @@
+{
+    "Sitemap": "サイトマップ",
+    "Search engines read the sitemap to find the site’s pages. Every module lists the pages it serves to visitors; new ones are listed until you leave them out.": "検索エンジンはサイトマップを読んでサイトのページを見つけます。各モジュールが訪問者に公開しているページを一覧にし、新しいページは除外するまで掲載されます。",
+    ":count addresses listed (search engines read up to :largest).": ":count 件のアドレスを掲載中（検索エンジンが読むのは最大 :largest 件）。",
+    "Find a page by title or address": "タイトルまたはアドレスでページを検索",
+    "No module lists any public pages yet.": "公開ページを一覧にしているモジュールはまだありません。",
+    ":listed of :count listed": ":count 件中 :listed 件を掲載",
+    "List this group and its new pages": "このグループと新しいページを掲載",
+    "List :title": ":title を掲載",
+    "Show all :count": ":count 件すべて表示",
+    "Addresses to add": "追加するアドレス",
+    "One address on this site per line, for pages no module lists.": "モジュールが一覧にしていないページのために、このサイトのアドレスを1行に1つずつ入力します。",
+    "Lists": "一覧ページ",
+    "Added by hand": "手動で追加",
+    "List the :group group and its new pages": "「:group」グループと新しいページを掲載"
+}

@@ -1,0 +1,9 @@
+{
+    "messages": {
+        "Sitemap": "サイトマップ",
+        "Choose what the sitemap lists": "サイトマップの掲載内容を選ぶ",
+        ":address isn't an address on this site, like /about.": ":address はこのサイトのアドレスではありません（例: /about）。",
+        "Add up to 1,000 addresses.": "追加できるアドレスは1,000件までです。",
+        "Sitemap saved.": "サイトマップを保存しました。"
+    }
+}

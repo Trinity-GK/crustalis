@@ -1,6 +1,7 @@
-// What happens to a site's module list when the CMS it updates to moved a feature out of the kernel
-// into a module. The site had the feature before, so the module is installed to keep what the site
-// does; remove it afterwards (`npm run module:remove <name>`) if the site doesn't need it.
+// What happens to a site's module list when the CMS it updates to moved a feature out of the kernel,
+// or out of one module, into a module of its own. The site had the feature before, so the module is
+// installed to keep what the site does; remove it afterwards (`npm run module:remove <name>`) if the
+// site doesn't need it.
 //
 // cms.modules.json records the CMS version that last wrote it (`cms_version`). The module commands
 // (scripts/modules.mjs) add what left the kernel since then before anything else, which also covers
@@ -18,6 +19,12 @@ export const LEFT_THE_KERNEL = [
     ['content_checks', '1.11.0'],
 ];
 
+/**
+ * Each module that took a feature over from another, with the release it did and the module the
+ * feature was in: a site with that module gains it.
+ */
+export const SPLIT_FROM_MODULES = [['sitemap', '2.2.0', 'seo']];
+
 /** The newest release that moved a feature out of the kernel. */
 export const KERNEL_LAST_SHRANK = LEFT_THE_KERNEL.map(([, release]) => release).reduce((a, b) =>
     before(a, b) ? b : a,
@@ -25,12 +32,24 @@ export const KERNEL_LAST_SHRANK = LEFT_THE_KERNEL.map(([, release]) => release).
 
 /**
  * The modules a site updating from version `from` to version `to` must gain to keep its features:
- * those that left the kernel after `from` and by `to`, and that `installed` doesn't list yet.
+ * those that left the kernel, or a module `installed` lists, after `from` and by `to`, and that
+ * `installed` doesn't list yet.
  */
 export function leftTheKernel(from, to, installed) {
-    return LEFT_THE_KERNEL.filter(
-        ([name, release]) => before(from, release) && !before(to, release) && !installed.includes(name),
-    ).map(([name]) => name);
+    const due = (name, release) => before(from, release) && !before(to, release) && !installed.includes(name);
+    const kernel = LEFT_THE_KERNEL.filter(([name, release]) => due(name, release)).map(([name]) => name);
+    // A module the update adds from the kernel counts as the site's too.
+    const has = (name) => installed.includes(name) || kernel.includes(name);
+    const split = SPLIT_FROM_MODULES.filter(([name, release, source]) => has(source) && due(name, release));
+    return [...kernel, ...split.map(([name]) => name)];
+}
+
+/** Why `leftTheKernel` adds `module`, for the message. */
+export function whyAdded(module) {
+    const kernel = LEFT_THE_KERNEL.find(([name]) => name === module);
+    if (kernel) return `it's a module since CMS ${kernel[1]}, and the site had it built in`;
+    const [, release, source] = SPLIT_FROM_MODULES.find(([name]) => name === module);
+    return `it took over part of the "${source}" module in CMS ${release}, which the site has`;
 }
 
 /** `installed` with `added` put first, in their install order, so requirements come before what needs them. */

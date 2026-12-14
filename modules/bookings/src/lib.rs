@@ -24,8 +24,8 @@ use serde_json::json;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Module, SectionFuture, Task};
-use cms_kernel::support::i18n::Bundle;
+use cms_kernel::modules::{Module, PublicPage, PublicPagesFuture, SectionFuture, Task};
+use cms_kernel::support::i18n::{self, Bundle};
 use cms_kernel::support::sites::Scoped;
 
 use crate::models::Booking;
@@ -59,6 +59,23 @@ impl Module for Bookings {
             Scoped::Site("booking_service", "booking_services"),
             Scoped::Site("booking", "bookings"),
         ]
+    }
+
+    /// The list of services and each one that takes bookings.
+    fn public_pages(&self) -> PublicPagesFuture<'_> {
+        Box::pin(async {
+            let services = models::Service::on_site()
+                .filter(models::Service::active.eq(true))
+                .order_by(models::Service::id)
+                .get()
+                .await?;
+            let mut pages = vec![PublicPage::new("/bookings", i18n::trans("Bookings"), "Bookings")];
+            pages.extend(services.into_iter().map(|service| {
+                PublicPage::new(format!("/bookings/{}", service.slug), service.name, "Bookings")
+                    .key(format!("service:{}", service.id))
+            }));
+            Ok(pages)
+        })
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

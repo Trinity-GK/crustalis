@@ -472,12 +472,17 @@ These come from the `web_app` module; without it (or with `WEB_APP_ENABLED=false
 
 ## Search engines and old links
 
-- **SEO-1** Every public page's `<title>` (`Page · Site name`, or the site name on the home page) and description (the excerpt, else the site's tagline) are in the server's HTML, so crawlers and link previews see them without JavaScript. So are the canonical URL and Open Graph/Twitter tags, and the document's language is the page's. Drafts previewed by staff, account and sign-in pages are marked `noindex`. `/sitemap.xml` lists the home page and live pages only, never drafts or trashed pages, and `robots.txt` points to it.
+- **SEO-1** Every public page's `<title>` (`Page · Site name`, or the site name on the home page) and description (the excerpt, else the site's tagline) are in the server's HTML, so crawlers and link previews see them without JavaScript. So are the canonical URL and Open Graph/Twitter tags, and the document's language is the page's. Drafts previewed by staff, account and sign-in pages are marked `noindex`. `robots.txt` keeps crawlers off account and API addresses and points to `/sitemap.xml` while the sitemap module runs (test `seo_module_1`).
 - **SEO-2** When a page's or translation's slug changes, by whatever route (saving, approving a change, restoring a revision), the old address answers with a permanent (`301`) redirect to the current one. Every earlier address points straight at the newest, a slug in use again serves its page, and redirects lead only to live pages: drafts and trashed pages stay `404`. A draft given a live page's old slug doesn't break that page's redirect: visitors still follow it, while staff previewing see the draft.
 
 - **SEO-4** A page's search title, meta description and share image replace its title, excerpt and generated `/og/` card (the og_images module) in the head when set; empty ones fall back. Translations fall back to their own title and excerpt.
 - **SEO-5** A page hidden from search engines is marked `noindex` and left out of the sitemap, and stays open to visitors.
 - **SEO-6** The search title is at most 120 characters, the description at most 300, and the share image must be an image in the media library; the same rules hold for posts.
+- **SITEMAP-1** `/sitemap.xml` lists every page the running modules serve to visitors: the home page, live pages and posts that aren't hidden from search engines (each language version with `hreflang` alternates), each content type's list with live items, tags with live pages, and modules' own pages (contact, events, bookings services that take bookings). Never drafts, scheduled or trashed pages, and each address once (tests `sitemap_1`, `sitemap_2`).
+- **SITEMAP-2** Page edits, translations, unpublishing and scheduled publishing show in the sitemap on the next request (test `sitemap_3`).
+- **SITEMAP-3** Staff with `sitemap.manage` see every public page under its module's groups and can leave pages out (the choice follows a page to a new address), leave whole groups out (their new pages too) and add addresses on the site; new pages are listed until left out. Each change is audited and shows at once. Assistants do the same with `sitemap_pages` and `sitemap_choose` (tests `sitemap_4`, `sitemap_6`, `sitemap_9`).
+- **SITEMAP-4** An added address is a path on the site from `/`: one with a host, `//`, spaces or backslashes is refused, and at most 1,000 are kept (test `sitemap_5`).
+- **SITEMAP-5** Each site has its own choices (test `sitemap_7`). Switched off, `/sitemap.xml` and the screen answer `404` and robots.txt doesn't name a sitemap (test `sitemap_8`).
 - **PREVIEW-1** Staff who may edit a page can make preview links to it lasting 1, 7 or 30 days, and revoke them; both are audited.
 - **PREVIEW-2** A valid link shows the page as currently saved, to anyone, with a preview banner, `noindex` and `no-store`; it's never in the sitemap.
 - **PREVIEW-3** Wrong, changed, expired and revoked tokens, and links to trashed pages, get a 404. A link shows only its own page, never other drafts.
@@ -657,6 +662,7 @@ These come from the `bookings` module ([guide](features/bookings.md)); without i
 - **BOOK-6** Only staff with `bookings.manage` see the week, confirm, cancel and book by hand; by hand takes any time clear of other bookings. Each is audited. The staff feed is served only with its signature (test `bookings_5`).
 - **BOOK-7** A service needs times, a time zone from the list and an address of its own; removing one removes its bookings (test `bookings_6`).
 - **BOOK-8** Bookings made with an account or its email address are in its data export and deleted with it (test `bookings_7`).
+- **BOOK-9** The bookings list and each service that takes bookings are public pages the sitemap lists; a paused service isn't (test `bookings_10`).
 
 ## Text messages
 

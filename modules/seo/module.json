@@ -1,7 +1,7 @@
 {
     "name": "seo",
-    "description": "What search engines read besides the pages: /sitemap.xml with every live page and its translations, /robots.txt, and structured data (JSON-LD) on the home page and live pages.",
-    "version": "1.0.0",
+    "description": "What search engines read besides the pages: /robots.txt, and structured data (JSON-LD) on the home page and live pages. The sitemap module serves /sitemap.xml.",
+    "version": "2.0.0",
     "cms": ">=2.0.0, <3.0.0",
     "requires": ["pages"],
     "guide": {
@@ -12,7 +12,7 @@
     "env": {
         "SEO_ENABLED": {
             "default": "true",
-            "description": "Serve /sitemap.xml and /robots.txt and add structured data to pages. Off, both addresses answer 404."
+            "description": "Serve /robots.txt and add structured data to pages. Off, /robots.txt answers 404."
         }
     }
 }

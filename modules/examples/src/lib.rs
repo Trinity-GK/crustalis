@@ -19,9 +19,9 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Check, Extensions, Module, Setting, escape};
+use cms_kernel::modules::{Check, Extensions, Module, PublicPage, PublicPagesFuture, Setting, escape};
 use cms_kernel::routes::channels::is_staff;
-use cms_kernel::support::i18n::Bundle;
+use cms_kernel::support::i18n::{self, Bundle};
 use cms_module_api::scopes::{ApiHooks, Scope};
 use cms_module_pages::hooks::{Block, BlockInput, BlockType, Content, Fields, PageHooks, Problem};
 use cms_module_pages::support::content_types::{ContentType, Field as ContentField, FieldKind};
@@ -161,6 +161,12 @@ impl Module for Examples {
     fn extend(&'static self, extensions: &mut Extensions) {
         extensions.add::<dyn PageHooks>(self);
         extensions.add::<dyn ApiHooks>(self);
+    }
+
+    /// The demo page, as any module lists the pages it serves to visitors: the sitemap module puts
+    /// it in /sitemap.xml, under the "Examples" group staff can leave out.
+    fn public_pages(&self) -> PublicPagesFuture<'_> {
+        Box::pin(async { Ok(vec![PublicPage::new("/examples", i18n::trans("Examples"), "Examples")]) })
     }
 
     /// `/examples` shows only stored content (recent pages, the module's settings), so the response

@@ -53,6 +53,7 @@
         "accessibility",
         "feedback",
         "co_editing",
-        "response_cache"
+        "response_cache",
+        "sitemap"
     ]
 }

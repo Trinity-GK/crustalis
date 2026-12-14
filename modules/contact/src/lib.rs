@@ -21,8 +21,8 @@ use cms_kernel::http::middleware::{require_permission, require_staff_two_factor,
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::exports::Export;
-use cms_kernel::modules::{Module, SectionFuture, Task};
-use cms_kernel::support::i18n::Bundle;
+use cms_kernel::modules::{Module, PublicPage, PublicPagesFuture, SectionFuture, Task};
+use cms_kernel::support::i18n::{self, Bundle};
 
 use crate::models::ContactMessage;
 
@@ -92,6 +92,10 @@ impl Module for Contact {
 
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
+    }
+
+    fn public_pages(&self) -> PublicPagesFuture<'_> {
+        Box::pin(async { Ok(vec![PublicPage::new("/contact", i18n::trans("Contact"), "Contact")]) })
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

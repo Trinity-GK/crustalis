@@ -4,6 +4,13 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **A sitemap module that knows every public page** ([Sitemap](docs/features/sitemap.md)). `/sitemap.xml` now gathers what every running module serves to visitors, not only pages: besides the home page, live pages and posts (in each language, with `hreflang`), lists and tags, it lists the contact form, the events calendar, the bookings services that take bookings, and any module's own public pages.
+  - **Admin → Settings → Sitemap** (new `sitemap.manage` permission) lists every public page under its module's groups. Staff leave pages out (the choice follows a page to a new address), leave whole groups out with their future pages, and add addresses on the site no module lists. New pages are listed until someone leaves them out. Each site has its own choices; changes are audited and show at once.
+  - AI assistants read and change the same choices with `sitemap_pages` and `sitemap_choose`.
+  - For modules: the kernel's new `Module::public_pages` hook describes the pages a module serves, as `PublicPage::new(path, title, group)`; `cms_kernel::modules::public_pages::all()` gathers them. Modules only describe their pages and need nothing from the sitemap or seo modules.
+  - The seo module keeps `/robots.txt` and structured data, and robots.txt names the sitemap only while the sitemap module runs. Both now start addresses with `SITE_URL` (else `APP_URL`), as canonical links do; the sitemap used `APP_URL` before.
+  - **Upgrade notes:** `npm run cms:update` installs the sitemap module on a site with seo, so `/sitemap.xml` stays; it lists more than before until staff leave things out. To keep the old list, leave the Contact, Events, Bookings and Examples groups out under Admin → Settings → Sitemap. A site without seo can add it with `npm run module:add sitemap`. Grant `sitemap.manage` to roles other than admin in Admin → Roles.
+
 ## [2.1.0] - 2026-12-15
 
 An API that can write. Scripts, imports, editorial and mobile apps, and headless sites with their own frontend create and change content, upload media and moderate comments through `/api/v1`, under the same editing rules, approvals and audit log as the admin. Staff decide everything under **Admin → Settings → API**, and nothing writes until they turn writing on: what may be written and by which roles, how long tokens last, apps that sign people in with OAuth, integrations for servers with service accounts, websites that may write from a browser, write limits, and the latest writes ([API](docs/features/api.md), [plan](docs/plans/api-writes.md)). Upgrade with `npm run cms:update` and `laravel migrate`; the notes below say what else, if anything, needs you.

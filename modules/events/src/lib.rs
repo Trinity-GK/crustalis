@@ -27,8 +27,8 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::Permission;
 use cms_kernel::modules::exports::Export;
-use cms_kernel::modules::{Extensions, Module, Task};
-use cms_kernel::support::i18n::Bundle;
+use cms_kernel::modules::{Extensions, Module, PublicPage, PublicPagesFuture, Task};
+use cms_kernel::support::i18n::{self, Bundle};
 use cms_module_pages::hooks::{Block, BlockType, Crumb, PageHooks};
 use cms_module_pages::models::{LocalizedPage, Page};
 use cms_module_pages::support::content_types::ContentType;
@@ -65,6 +65,10 @@ impl Module for Events {
     fn site_scoped(&self) -> &'static [cms_kernel::support::sites::Scoped] {
         use cms_kernel::support::sites::Scoped;
         &[Scoped::Site("event_signup", "event_signups")]
+    }
+
+    fn public_pages(&self) -> PublicPagesFuture<'_> {
+        Box::pin(async { Ok(vec![PublicPage::new("/events", i18n::trans("Events"), "Events")]) })
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {

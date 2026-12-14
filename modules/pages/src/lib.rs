@@ -13,6 +13,7 @@ mod media_uses;
 pub mod models;
 mod overview;
 pub mod permissions;
+mod public_pages;
 mod seeding;
 pub mod site;
 pub mod support;
@@ -31,7 +32,9 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Card, Extensions, LinkFuture, Module, SectionFuture, Task, TilesFuture, enabled, installed};
+use cms_kernel::modules::{
+    Card, Extensions, LinkFuture, Module, PublicPagesFuture, SectionFuture, Task, TilesFuture, enabled, installed,
+};
 use cms_kernel::support::i18n::{self, Bundle};
 use cms_kernel::support::sites::Scoped;
 use cms_module_media::hooks::{MediaHooks, MediaUsesFuture};
@@ -111,6 +114,11 @@ impl Module for Pages {
             i18n::translate_with(&locale, template, &[("type", plural)]),
             i18n::trans("Content types"),
         ))
+    }
+
+    /// The home page, live pages with their translations, content type lists and tags.
+    fn public_pages(&self) -> PublicPagesFuture<'_> {
+        Box::pin(public_pages::listed())
     }
 
     fn seed(&self) -> Task<'_> {
