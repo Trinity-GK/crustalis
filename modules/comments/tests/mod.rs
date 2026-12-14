@@ -377,6 +377,7 @@ fn comments_off() -> Application {
 
 /// GDPR-1 and GDPR-2 through `Module::personal_data` and `Module::forget`: a person's comments, as a
 /// signed-in author or a guest with their address, are in their export and go with their account.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn comments_are_in_the_data_export_and_go_with_the_account(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { email: "ada@example.com", password: "Correct-Horse-42" }).await?;

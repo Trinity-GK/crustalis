@@ -4,11 +4,11 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::emit;
-use crate::events::PasswordReset;
-use crate::http::handlers::sessions;
-use crate::models::User;
-use crate::support::breached_passwords::NotBreached;
+use crate::breached_passwords::NotBreached;
+use cms_kernel::emit;
+use cms_kernel::events::PasswordReset;
+use cms_kernel::http::handlers::sessions;
+use cms_kernel::models::User;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -47,8 +47,8 @@ pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ResetPassword>
         .await?;
     }
 
-    emit!(crate::events::PasswordChanged { user_id: user.id });
-    emit!(crate::events::SignedOutElsewhere { user_id: user.id });
+    emit!(cms_kernel::events::PasswordChanged { user_id: user.id });
+    emit!(cms_kernel::events::SignedOutElsewhere { user_id: user.id });
     emit!(PasswordReset { user_id: user.id });
 
     Ok(redirect!(sessions::create).with("status", "Your password has been reset. You can log in now."))

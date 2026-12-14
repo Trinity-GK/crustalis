@@ -88,12 +88,7 @@ async fn sudo_5_forms_ask_for_the_password_when_they_open(app: Application) -> l
     let admin = admin().await?;
 
     // Asked when the form opens, nothing typed is lost on the way to /confirm-password.
-    for url in [
-        "/admin/settings/email",
-        "/admin/sites/create",
-        "/admin/system",
-        "/settings/account",
-    ] {
+    for url in ["/admin/settings/email", "/admin/sites/create", "/admin/system"] {
         app.get(url)
             .acting_as(&admin)
             .await
@@ -142,72 +137,6 @@ async fn sudo_2_confirming_lasts_three_hours(app: Application) -> laravel::Resul
 }
 
 // --- Sessions and devices ------------------------------------------------------------------------
-
-#[laravel::test(app = database_sessions)]
-async fn sess_1_session_ids_never_reach_the_browser(app: Application) -> laravel::Result<()> {
-    let user = create!(User::factory() { password: PASSWORD }).await?;
-
-    let login = app
-        .post("/login")
-        .form([("email", user.email.as_str()), ("password", PASSWORD)])
-        .await;
-
-    let page = app.get("/settings/sessions").with_cookies_from(&login).await;
-    page.assert_ok();
-
-    let ids: Vec<String> = laravel::db::table("sessions").pluck::<String>("id").await?;
-    for id in ids {
-        page.assert_dont_see(&id);
-    }
-
-    Ok(())
-}
-
-#[laravel::test(app = database_sessions)]
-async fn sess_2_another_device_can_be_signed_out(app: Application) -> laravel::Result<()> {
-    let user = create!(User::factory() { password: PASSWORD }).await?;
-
-    let phone = app
-        .post("/login")
-        .form([("email", user.email.as_str()), ("password", PASSWORD)])
-        .await;
-    let laptop = app
-        .post("/login")
-        .form([("email", user.email.as_str()), ("password", PASSWORD)])
-        .await;
-
-    let ids: Vec<String> = laravel::db::table("sessions").pluck::<String>("id").await?;
-    assert_eq!(ids.len(), 2);
-
-    let laptop_hash = std::cell::RefCell::new(String::new());
-    app.get("/settings/sessions")
-        .with_cookies_from(&phone)
-        .await
-        .assert_inertia()
-        .satisfies("sessions", |sessions: Vec<serde_json::Value>| {
-            let other = sessions.iter().find(|session| session["isCurrent"] == false);
-            *laptop_hash.borrow_mut() = other
-                .and_then(|session| session["id"].as_str())
-                .unwrap_or_default()
-                .to_owned();
-            other.is_some()
-        });
-    let laptop_hash = laptop_hash.into_inner();
-
-    app.delete(format!("/settings/sessions/{laptop_hash}"))
-        .with_cookies_from(&phone)
-        .with_session(sudo())
-        .await
-        .assert_redirect();
-
-    app.get("/dashboard")
-        .with_cookies_from(&laptop)
-        .await
-        .assert_redirect_to("/login");
-    app.get("/dashboard").with_cookies_from(&phone).await.assert_ok();
-
-    Ok(())
-}
 
 #[laravel::test(app = database_sessions)]
 async fn sess_3_turning_on_2fa_signs_out_other_devices(app: Application) -> laravel::Result<()> {

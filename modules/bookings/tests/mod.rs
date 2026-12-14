@@ -438,6 +438,7 @@ async fn bookings_6_services_are_checked_when_saved(app: Application) -> laravel
 
 /// GDPR-1 and GDPR-2: bookings made with an account or its address are in the export and go with
 /// the account.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn bookings_7_are_in_the_data_export_and_go_with_the_account(app: Application) -> laravel::Result<()> {
     app.travel_to(at("2027-01-03T12:00:00Z"));

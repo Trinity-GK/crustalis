@@ -3,12 +3,12 @@ use laravel::inertia::{self, Page, props};
 use laravel::mail;
 use laravel::prelude::*;
 
-use crate::emit;
-use crate::events::PasswordResetLinkSent;
-use crate::http::handlers::password_resets;
 use crate::mail::ResetPasswordEmail;
-use crate::models::User;
-use crate::support::{honeypot, i18n, sites};
+use crate::password_resets;
+use cms_kernel::emit;
+use cms_kernel::events::PasswordResetLinkSent;
+use cms_kernel::models::User;
+use cms_kernel::support::{honeypot, i18n, sites};
 
 #[laravel::input]
 #[validate(anyone)]

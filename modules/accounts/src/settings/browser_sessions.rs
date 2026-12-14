@@ -12,10 +12,10 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::emit;
-use crate::events::{OtherDeviceLogout, SessionRevoked};
-use crate::models::User;
-use crate::support::{fingerprint, request_info};
+use cms_kernel::emit;
+use cms_kernel::events::{OtherDeviceLogout, SessionRevoked};
+use cms_kernel::models::User;
+use cms_kernel::support::{fingerprint, request_info};
 use ts_rs::TS;
 
 #[derive(FromRow)]
@@ -121,7 +121,7 @@ pub async fn destroy_others(
         .await?;
 
     emit!(OtherDeviceLogout { user_id: user.id });
-    emit!(crate::events::SignedOutElsewhere { user_id: user.id });
+    emit!(cms_kernel::events::SignedOutElsewhere { user_id: user.id });
 
     Ok(Redirect::back().with("status", "You're signed out of all other devices."))
 }

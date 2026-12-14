@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { router, useForm } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 import AuthLayout from '@/site/layouts/AuthLayout.vue';
 import { Button } from '@/site/components/ui/button';
 import { useI18n } from '@/shared/i18n';
 
 defineProps<{ email: string }>();
 
+const page = usePage();
 const { t } = useI18n();
 const form = useForm({});
 </script>
@@ -19,7 +20,7 @@ const form = useForm({});
             <Button class="w-full" :disabled="form.processing" @click="form.post('/verify-email')">
                 {{ t(`Send a new link`) }}
             </Button>
-            <Button variant="ghost" class="w-full" as-child>
+            <Button v-if="page.props.accountPages" variant="ghost" class="w-full" as-child>
                 <a href="/settings/profile">{{ t(`Wrong address? Change it`) }}</a>
             </Button>
             <Button variant="ghost" class="w-full" @click="router.post('/logout')">{{ t(`Log out`) }}</Button>

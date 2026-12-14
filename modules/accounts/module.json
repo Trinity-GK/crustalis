@@ -1,12 +1,12 @@
 {
     "name": "accounts",
-    "description": "People's accounts: the user and role screens, resetting someone's two-factor, their roles on each site, and staff viewing the site as a customer.",
+    "description": "People's accounts: signing up, resetting a forgotten password, the profile, password, sessions and data pages, the user and role screens, resetting someone's two-factor, their roles on each site, and staff viewing the site as a customer.",
     "version": "2.0.0",
     "cms": ">=2.0.0, <3.0.0",
     "guide": {
         "title": "Users and security",
         "path": "users-and-security.md"
     },
-    "bundles": ["admin"],
+    "bundles": ["admin", "site"],
     "tables": []
 }

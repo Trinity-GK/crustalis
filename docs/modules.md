@@ -45,7 +45,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | Module | What it adds | Guide |
 | --- | --- | --- |
 | [`accessibility`](modules/accessibility.md) | Checks every live page as the site renders it (alt text, links and buttons without words, heading levels, form labels, the page language) and the theme's colour contrast, under Admin → Accessibility. | [Accessibility](features/accessibility.md) |
-| [`accounts`](modules/accounts.md) | People's accounts: the user and role screens, resetting someone's two-factor, their roles on each site, and staff viewing the site as a customer. | [Users and security](users-and-security.md) |
+| [`accounts`](modules/accounts.md) | People's accounts: signing up, resetting a forgotten password, the profile, password, sessions and data pages, the user and role screens, resetting someone's two-factor, their roles on each site, and staff viewing the site as a customer. | [Users and security](users-and-security.md) |
 | [`ai`](modules/ai.md) | A writing assistant in the page editor: search descriptions, headlines, summaries and plainer text, from Anthropic, OpenAI or a local model. | [AI writing assistant](features/ai.md) |
 | [`analytics`](modules/analytics.md) | Page views counted without cookies or personal data, with countries, campaigns, goals and Core Web Vitals, on a "Site visits" card on the overview. | [Analytics](features/analytics.md) |
 | [`api`](modules/api.md) | A headless API: personal access tokens, token-authenticated endpoints and their OpenAPI reference. | [API](features/api.md) |

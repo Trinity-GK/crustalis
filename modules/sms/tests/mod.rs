@@ -286,6 +286,7 @@ async fn sms_4_twilio_and_vonage_get_the_text(_app: Application) -> laravel::Res
 }
 
 /// GDPR-1 and GDPR-2: the number is in the export and goes with the account.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn sms_5_the_number_is_in_the_export_and_goes_with_the_account(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { email: "ada@example.com", password: "Correct-Horse-42" }).await?;

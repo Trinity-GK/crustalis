@@ -242,6 +242,7 @@ async fn contact_captcha_4_the_site_allows_the_turnstile_frame(app: Application)
 }
 
 /// GDPR-1 and GDPR-2 through the module's `personal_data` and `forget`.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn contact_messages_are_in_the_data_export_and_go_with_the_account(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { email: "ada@example.com", password: "Correct-Horse-42" }).await?;
@@ -288,6 +289,7 @@ async fn contact_messages_go_when_an_admin_deletes_the_account(app: Application)
 
 /// Anyone can sign up with someone else's address: until it's confirmed, the messages sent from it
 /// are neither shown to nor deleted with that account.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn contact_messages_need_a_confirmed_address(app: Application) -> laravel::Result<()> {
     let squatter =

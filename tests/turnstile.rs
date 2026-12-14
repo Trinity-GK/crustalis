@@ -1,7 +1,6 @@
-//! The optional Turnstile check on sign-up (the contact module tests its form).
+//! The optional Turnstile check: the site's content security policy lets its frame load. The
+//! accounts module tests it on sign-up and the contact module on its form.
 
-use app::models::User;
-use laravel::http::client;
 use laravel::testing::prelude::*;
 
 fn app_with_turnstile() -> Application {
@@ -10,80 +9,6 @@ fn app_with_turnstile() -> Application {
         .with_env("TURNSTILE_SECRET_KEY", "secret-key")
         .with_env("APP_DEBUG", "false")
         .create()
-}
-
-fn form_token() -> String {
-    let issued = laravel::now().timestamp().as_second() - 10;
-    laravel::crypt::encrypt_string(&issued.to_string()).unwrap()
-}
-
-fn sign_up(captcha: &str) -> serde_json::Value {
-    json!({
-        "name": "Ada",
-        "email": "ada@example.com",
-        "password": "Correct-Horse-42",
-        "password_confirmation": "Correct-Horse-42",
-        "website": "",
-        "form_token": form_token(),
-        "captcha": captcha,
-    })
-}
-
-#[laravel::test]
-async fn captcha_1_off_without_keys(app: Application) -> laravel::Result<()> {
-    let http = client::fake();
-
-    app.get("/register")
-        .await
-        .assert_inertia()
-        .equals("turnstile", serde_json::Value::Null);
-    app.post("/register").json(sign_up("")).await.assert_redirect();
-
-    assert_eq!(User::query().count().await?, 1);
-    http.assert_nothing_sent();
-    Ok(())
-}
-
-#[laravel::test(app = app_with_turnstile)]
-async fn captcha_2_forms_need_a_passing_check(app: Application) -> laravel::Result<()> {
-    let http = client::fake().with(
-        "challenges.cloudflare.com/turnstile/v0/siteverify",
-        |request: &client::Request| match request.data()["response"].as_str() {
-            Some("good-token") => json!({ "success": true }),
-            _ => json!({ "success": false, "error-codes": ["invalid-input-response"] }),
-        },
-    );
-
-    app.get("/register")
-        .await
-        .assert_inertia()
-        .equals("turnstile", "site-key");
-    app.post("/register")
-        .json(sign_up("bad-token"))
-        .await
-        .assert_invalid(&["captcha"]);
-    assert_eq!(User::query().count().await?, 0);
-
-    app.post("/register")
-        .json(sign_up("good-token"))
-        .await
-        .assert_redirect();
-    assert_eq!(User::query().count().await?, 1);
-
-    http.assert_sent(|request| request.data()["secret"] == "secret-key");
-    Ok(())
-}
-
-#[laravel::test(app = app_with_turnstile)]
-async fn captcha_3_an_outage_turns_the_form_away(app: Application) -> laravel::Result<()> {
-    let _http = client::fake().with("challenges.cloudflare.com/*", client::failed_connection());
-
-    app.post("/register")
-        .json(sign_up("good-token"))
-        .await
-        .assert_invalid(&["captcha"]);
-    assert_eq!(User::query().count().await?, 0);
-    Ok(())
 }
 
 #[laravel::test(app = app_with_turnstile)]

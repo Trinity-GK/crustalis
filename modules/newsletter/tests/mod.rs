@@ -778,6 +778,7 @@ fn newsletter_off() -> Application {
 
 /// GDPR-1 and GDPR-2 through `Module::personal_data` and `Module::forget`: a person's subscription
 /// is in their export, and deleting their account takes their address off the list.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn the_subscription_is_in_the_data_export_and_goes_with_the_account(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { email: "ada@example.com", password: "Correct-Horse-42" }).await?;
@@ -958,6 +959,7 @@ async fn newsletter_16_audiences_are_saved_to_reuse(app: Application) -> laravel
 
 /// With **Offer the newsletter to members** on, the sign-up form offers it unticked; ticking it
 /// subscribes once the address is confirmed, and the profile page switches it on and off.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn newsletter_17_members_opt_in_from_their_account(app: Application) -> laravel::Result<()> {
     set_module_setting("newsletter", "offer_members", "1").await?;
@@ -1010,6 +1012,7 @@ async fn newsletter_17_members_opt_in_from_their_account(app: Application) -> la
 }
 
 /// Off (the default), nothing is offered and a ticked choice sent anyway changes nothing.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn newsletter_17_the_opt_in_is_off_by_default(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -1032,6 +1035,7 @@ fn without_email_verification() -> Application {
 }
 
 /// A site that doesn't confirm members' addresses: the newsletter's own confirmation email does.
+#[cfg(module = "accounts")]
 #[laravel::test(app = without_email_verification)]
 async fn newsletter_17_unconfirmed_members_get_the_confirmation_link(app: Application) -> laravel::Result<()> {
     set_module_setting("newsletter", "offer_members", "1").await?;

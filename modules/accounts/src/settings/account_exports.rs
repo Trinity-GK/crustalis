@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use crate::models::{AuditLog, User};
+use cms_kernel::models::{AuditLog, User};
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Download> {
     let export = json!({
@@ -19,8 +19,8 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<D
             "email": user.email,
             "email_verified_at": user.email_verified_at,
             "role": user.role,
-            "site_roles": crate::models::SiteRole::query()
-                .filter(crate::models::SiteRole::user_id.eq(user.id))
+            "site_roles": cms_kernel::models::SiteRole::query()
+                .filter(cms_kernel::models::SiteRole::user_id.eq(user.id))
                 .get()
                 .await?
                 .into_iter()
@@ -34,7 +34,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<D
         },
         "sessions": sessions(&user).await?,
         "activity": activity(&user).await?,
-        "modules": crate::modules::personal_data(&user).await?,
+        "modules": cms_kernel::modules::personal_data(&user).await?,
     });
 
     let name = format!("account-data-{}.json", laravel::now().strftime("%Y%m%d"));

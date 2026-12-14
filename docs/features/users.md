@@ -1,6 +1,6 @@
 # Users
 
-Everyone who signs in has one account, shared by the site and the admin. Visitors sign up on the site; staff are customers whose role grants `admin.access`. Admins manage accounts under **Admin → Users**, and can view the site as a customer to help with support. Those screens are the [accounts module](../modules/accounts.md)'s (in the `blog` and `site` presets); without it people still sign in, and `user:create-admin` still makes admins.
+Everyone who signs in has one account, shared by the site and the admin. Visitors sign up on the site; staff are customers whose role grants `admin.access`. Admins manage accounts under **Admin → Users**, and can view the site as a customer to help with support. Those screens, signing up, resetting a forgotten password and the person's own profile, password, sessions and data pages are the [accounts module](../modules/accounts.md)'s (in the `blog` and `site` presets). Without it people still sign in, set up two-factor and confirm their address, and `user:create-admin` makes admins; nobody can sign up or reset a password, and the layouts leave those links out (`accountPages` in the shared props).
 
 ## In the admin
 
@@ -51,10 +51,10 @@ Permissions: `users.manage` for **Admin → Users**, `users.impersonate` to sign
 
 ## For developers
 
-New passwords go through the `NotBreached` rule next to the framework's `password` rule ([src/support/breached_passwords.rs](../../src/support/breached_passwords.rs)):
+New passwords go through the `NotBreached` rule next to the framework's `password` rule ([modules/accounts/src/breached_passwords.rs](../../modules/accounts/src/breached_passwords.rs), in the accounts module):
 
 ```rust
-use crate::support::breached_passwords::NotBreached;
+use cms_module_accounts::breached_passwords::NotBreached;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -109,4 +109,4 @@ let writer = User::factory().role("writer").create().await?;
 
 - [Users and security](../users-and-security.md#accounts) and the AUTH, BOT, IMP and ADMIN rules in [Business rules](../business-rules.md#accounts-and-authentication)
 - [Configuration](../configuration.md#application)
-- [modules/accounts/src/admin/users.rs](../../modules/accounts/src/admin/users.rs), [modules/accounts/src/impersonations.rs](../../modules/accounts/src/impersonations.rs), [src/support/impersonation.rs](../../src/support/impersonation.rs), [src/http/handlers/registrations.rs](../../src/http/handlers/registrations.rs), [src/console/create_admin.rs](../../src/console/create_admin.rs)
+- [modules/accounts/src/admin/users.rs](../../modules/accounts/src/admin/users.rs), [modules/accounts/src/impersonations.rs](../../modules/accounts/src/impersonations.rs), [src/support/impersonation.rs](../../src/support/impersonation.rs), [modules/accounts/src/registrations.rs](../../modules/accounts/src/registrations.rs), [modules/accounts/src/password_resets.rs](../../modules/accounts/src/password_resets.rs), [src/console/create_admin.rs](../../src/console/create_admin.rs)

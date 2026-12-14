@@ -2,7 +2,7 @@
 
 ## Accounts
 
-The kernel signs people in and keeps their accounts, roles and permissions; the user and role screens, resetting someone's two-factor and viewing the site as a customer are the [accounts module](modules/accounts.md)'s, which the `blog` and `site` presets install.
+The kernel signs people in and keeps their accounts, roles and permissions, along with email verification, password confirmation and two-factor setup. Signing up, resetting a forgotten password, the profile, password, sessions and data pages, the user and role screens, resetting someone's two-factor and viewing the site as a customer are the [accounts module](modules/accounts.md)'s, which the `blog` and `site` presets install.
 
 - Sign-up (turn off with `REGISTRATION_ENABLED=false`), sign-in, password reset, profile and password settings.
 - **Email verification:** new accounts get a signed link (60 minutes) and confirm it before the dashboard, API tokens or the admin panel (`REQUIRE_EMAIL_VERIFICATION`, on by default). Changing the address asks again, and the old address is told about the change.

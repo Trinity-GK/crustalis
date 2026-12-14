@@ -93,4 +93,4 @@ app.delete("/settings/account")
 
 - [Users and security](../users-and-security.md#accounts) and the GDPR rules in [Business rules](../business-rules.md#accounts-and-authentication)
 - [Modules: the Rust half](../modules.md#the-rust-half)
-- [src/http/handlers/account_exports.rs](../../src/http/handlers/account_exports.rs), [src/http/handlers/accounts.rs](../../src/http/handlers/accounts.rs), [tests/privacy.rs](../../tests/privacy.rs)
+- [modules/accounts/src/settings/account_exports.rs](../../modules/accounts/src/settings/account_exports.rs), [modules/accounts/src/settings/account.rs](../../modules/accounts/src/settings/account.rs), [modules/accounts/tests/data.rs](../../modules/accounts/tests/data.rs) (the accounts module; modules still add their data through `personal_data` and `forget` in the kernel)

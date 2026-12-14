@@ -63,6 +63,8 @@ impl inertia::Middleware for HandleInertiaRequests {
             _ => None,
         };
 
+        let account_pages = crate::modules::is_installed("accounts");
+
         let shared = SharedProps {
             locales: crate::support::i18n::locales().supported(),
             locale,
@@ -83,7 +85,8 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .ok()
                 .and_then(|session| session.get::<String>("notice")),
             showcase: crate::support::showcase::shared(),
-            can_register: cms.role().serves_site() && cms.registration_enabled,
+            can_register: account_pages && cms.role().serves_site() && cms.registration_enabled,
+            account_pages,
             impersonated_by: impersonator,
             realtime: realtime::client(),
             error_reporting: error_reporting::browser(&config),
@@ -190,7 +193,12 @@ pub struct SharedProps {
     /// The demo logins of a showcase on fake data where nothing is saved (`SHOWCASE_MODE`);
     /// `null` on a real site.
     showcase: Option<crate::support::showcase::Showcase>,
+    /// Whether visitors can sign up here: the accounts module is installed, this service serves the
+    /// site, and `REGISTRATION_ENABLED` is on.
     can_register: bool,
+    /// Whether the accounts module's pages are here (profile, password, sessions, your data, the
+    /// password reset); without it, account links lead to two-factor setup only.
+    account_pages: bool,
     /// The name of the admin viewing the site as this user, if any.
     impersonated_by: Option<String>,
     /// Where to open the WebSocket for live updates; `null` when broadcasting is off.

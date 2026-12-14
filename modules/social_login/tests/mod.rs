@@ -184,6 +184,7 @@ async fn social_4_people_who_cancel_go_back_to_log_in(app: Application) {
 }
 
 /// GDPR-1: linked accounts are in the person's data export, without the provider's ID for them.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn social_5_linked_accounts_are_in_the_data_export(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
