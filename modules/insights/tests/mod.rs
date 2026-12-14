@@ -9,9 +9,10 @@ use app::testing::{staff_with, with_module};
 use laravel::db::{self, col};
 use laravel::testing::prelude::*;
 
-/// The recorder's buffer is one per process: while one test that counts flushes, another's request
-/// would be written to the first test's database. They take turns.
-static COUNTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+/// The recorder's buffer is one per process, and any test's flush (the insights page, `/metrics`, a
+/// test that moved the clock on) writes it to that test's database. A test reading back what it
+/// counted tries a few times, in case another took its counts in between.
+const ATTEMPTS: usize = 5;
 
 /// Writes on every request, so a request's counts land in its own test's database.
 fn counting() -> Application {
@@ -35,15 +36,20 @@ async fn routes_counted() -> laravel::Result<Vec<String>> {
 
 #[laravel::test(app = counting)]
 async fn insights_1_requests_are_counted_by_route_pattern_never_by_path(app: Application) -> laravel::Result<()> {
-    let _turn = COUNTING.lock().await;
     let admin = User::factory().admin().with_two_factor().create().await?;
 
-    app.delete("/admin/insights/errors/424242")
-        .acting_as(&admin)
-        .await
-        .assert_not_found();
+    let mut routes = Vec::new();
+    for _ in 0..ATTEMPTS {
+        app.delete("/admin/insights/errors/424242")
+            .acting_as(&admin)
+            .await
+            .assert_not_found();
 
-    let routes = routes_counted().await?;
+        routes = routes_counted().await?;
+        if routes.contains(&"/admin/insights/errors/{id}".to_owned()) {
+            break;
+        }
+    }
     assert!(routes.contains(&"/admin/insights/errors/{id}".to_owned()), "{routes:?}");
     assert!(routes.iter().all(|route| !route.contains("424242")), "{routes:?}");
 
@@ -58,7 +64,6 @@ async fn insights_1_requests_are_counted_by_route_pattern_never_by_path(app: App
 
 #[laravel::test(app = counting)]
 async fn insights_2_slow_queries_keep_their_sql_but_never_the_values(_app: Application) -> laravel::Result<()> {
-    let _turn = COUNTING.lock().await;
     db::table("users")
         .filter(col("email").eq("secret-person@example.test"))
         .count()
@@ -103,23 +108,36 @@ async fn insights_3_the_page_needs_the_modules_permission(app: Application) -> l
 
 #[laravel::test(app = counting)]
 async fn insights_4_the_page_adds_up_what_was_counted(app: Application) -> laravel::Result<()> {
-    let _turn = COUNTING.lock().await;
     let admin = User::factory().admin().with_two_factor().create().await?;
-    app.get("/login").await.assert_ok();
-    app.get("/login").await.assert_ok();
+    let logins = |page: &laravel::inertia::AssertablePage| {
+        page.prop("routes")
+            .and_then(|routes| routes.as_array().cloned())
+            .unwrap_or_default()
+            .into_iter()
+            .find(|line| line["label"] == "/login" && line["detail"] == "GET")
+            .and_then(|line| line["count"].as_i64())
+            .unwrap_or_default()
+    };
 
-    let page = app
-        .get("/admin/insights?range=1h")
-        .acting_as(&admin)
-        .await
-        .assert_inertia();
+    let mut page = None;
+    for _ in 0..ATTEMPTS {
+        app.get("/login").await.assert_ok();
+        app.get("/login").await.assert_ok();
+
+        let shown = app
+            .get("/admin/insights?range=1h")
+            .acting_as(&admin)
+            .await
+            .assert_inertia();
+        let counted = logins(&shown) >= 2;
+        page = Some(shown);
+        if counted {
+            break;
+        }
+    }
+    let page = page.expect("at least one attempt");
     page.equals("range", "1h");
-    let routes = page.prop("routes").and_then(|routes| routes.as_array()).cloned().unwrap_or_default();
-    let login = routes
-        .iter()
-        .find(|line| line["label"] == "/login" && line["detail"] == "GET")
-        .unwrap_or_else(|| panic!("no /login line in {routes:?}"));
-    assert!(login["count"].as_i64().unwrap_or_default() >= 2, "{login}");
+    assert!(logins(&page) >= 2, "{:?}", page.prop("routes"));
     assert!(page.prop("summary.requests").and_then(|count| count.as_i64()).unwrap_or_default() >= 2);
     page.satisfies("chart", |chart: Vec<serde_json::Value>| !chart.is_empty());
 
