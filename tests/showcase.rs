@@ -1,9 +1,11 @@
 //! Showcase mode (`SHOWCASE_MODE=true`): fake data, and nothing a visitor does is saved.
 
 use app::models::User;
+#[cfg(module = "admin")]
 use app::seeders::DEMO_PASSWORD;
 #[cfg(module = "admin")]
 use app::support::showcase::REFUSED;
+#[cfg(module = "admin")]
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -14,6 +16,7 @@ fn showcase() -> Application {
         .create()
 }
 
+#[cfg(module = "admin")]
 async fn admin() -> laravel::Result<User> {
     create!(User::factory().admin() { password: DEMO_PASSWORD }).await
 }
