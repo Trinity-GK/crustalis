@@ -24,6 +24,9 @@ import { bootLockFailures } from './lib/test-retry.mjs';
 import { fetchModule, registry as registered } from './lib/sources.mjs';
 import { KITS, currentKit } from './lib/ui.mjs';
 
+/** What the last `run(…, { tolerate: true })` printed (declared before the jobs run below use it). */
+let lastOutput = '';
+
 const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
 const FULL = [...DEFAULT, 'scaffold', 'presets', 'ui-kits', 'registry'];
 const JOBS = [...FULL, 'quick'];
@@ -546,9 +549,6 @@ function cargoTest(args, cwd = '.') {
     );
     run('cargo', ['test', ...selection, '--', '--exact', ...names], cwd);
 }
-
-/** What the last `run(…, { tolerate: true })` printed. */
-let lastOutput = '';
 
 /**
  * Runs a command, failing CI if it fails. With `tolerate`, returns whether it succeeded instead, and
