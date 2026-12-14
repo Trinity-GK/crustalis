@@ -18,8 +18,8 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.9](#19-the-visual-editor) | The visual editor | Released (`v1.9.0`) |
 | [1.10](#110-update-notices-and-admin-flows) | Update notices and admin flows | Released (`v1.10.0`) |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Released (`v2.0.0`) |
-| [2.1](#21-an-api-that-can-write) | An API that can write | Next |
-| [2.2](#22-members-profiles-reports-and-submissions) | Members: profiles, reports and submissions | Planned |
+| [2.1](#21-an-api-that-can-write) | An API that can write | Released (`v2.1.0`) |
+| [2.2](#22-members-profiles-reports-and-submissions) | Members: profiles, reports and submissions | Next |
 | [2.3](#23-members-talk-conversations-reviews-and-saved-searches) | Members talk: conversations, reviews and saved searches | Planned |
 | [2.4](#24-payments-and-memberships) | Payments and memberships | Planned |
 | [2.5](#25-editorial-releases-review-stages-and-live-preview) | Editorial: releases, review stages and live preview | Planned |
@@ -237,8 +237,19 @@ from another system, editorial and mobile apps, and headless sites with their ow
 - Scopes on tokens, the settings screen, problem-details errors, and tokens bound to their site.
 - Content writes over the tools the MCP server already shares, with `If-Match` and idempotency keys.
 - Media uploads and comment moderation.
-- OAuth apps staff register (the OAuth server moves from the mcp module to api), and integrations
+- OAuth apps staff register (the OAuth server moves from the mcp module into its own `oauth` module), and integrations
   with service accounts.
+
+Released in `v2.1.0` ([CHANGELOG](../CHANGELOG.md)):
+
+- **Writing, off until staff turn it on:** scopes per resource and action, the roles that may write,
+  token lifetimes and tokens bound to their site, under Admin → Settings → API.
+- **Content, media and comments** through `/api/v1`, over the same tools as the admin and the AI
+  assistant, with `If-Match` versions, idempotency keys and problem-details errors.
+- **Apps and integrations:** the OAuth server is its own `oauth` module; staff register apps that
+  sign people in, and make integrations for servers, each a service account with a role.
+- **Guard rails:** the websites that may write from a browser, write limits per token and per site,
+  and the latest writes from the audit log.
 
 ### 2.2: members: profiles, reports and submissions
 
