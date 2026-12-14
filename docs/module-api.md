@@ -35,7 +35,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - `media_uses` (with `MediaUse`) and `image_providers` (with `ImageProvider`, `Resize` and `CropPixels`).
 
 **The `OauthHooks` trait** (`cms_module_oauth::hooks::OauthHooks`, [modules/oauth/src/hooks.rs](../modules/oauth/src/hooks.rs)), registered with `extensions.add::<dyn OauthHooks>(self)` ([OAuth hooks](modules.md#oauth-hooks)), for a module whose server takes the oauth module's tokens; it depends on `cms-module-oauth` and requires `oauth`:
-- `oauth_resource`, `oauth_scopes`, `oauth_default_scope` and `oauth_consent` (with `Consent`, `ConsentScope` and `ConsentFuture`), and `tokens::authenticate` to check a request's token.
+- `oauth_resource`, `oauth_scopes`, `oauth_default_scope` and `oauth_consent` (told which `OauthClient` asks; with `Consent`, `ConsentScope` and `ConsentFuture`), and `tokens::authenticate` to check a request's token.
 
 For all four traits:
 - New methods may be added in a minor release, always with a default that does nothing. So a module that implements only what it needs keeps compiling.

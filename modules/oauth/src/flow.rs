@@ -87,6 +87,14 @@ impl Authorization {
                 "This app isn't registered here. Start connecting again from the app.",
             )));
         };
+        if client
+            .site_id
+            .is_some_and(|site| site != cms_kernel::support::sites::current_id())
+        {
+            return Ok(Err(Refusal::Page(
+                "This app isn't registered here. Start connecting again from the app.",
+            )));
+        }
         if !client.allows_redirect(&self.redirect_uri) {
             return Ok(Err(Refusal::Page(
                 "This sign-in would return to an address the app didn't register.",

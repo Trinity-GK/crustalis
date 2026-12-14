@@ -3,7 +3,7 @@ use laravel::time::Timestamp;
 use ts_rs::TS;
 
 /// An app that signs people in: one that registered itself (OAuth dynamic client registration),
-/// such as an AI assistant.
+/// such as an AI assistant, or one staff registered for their site (Admin → Settings → API).
 #[model]
 pub struct OauthClient {
     pub id: u64,
@@ -12,6 +12,13 @@ pub struct OauthClient {
     pub name: String,
     /// A JSON list of the exact addresses sign-ins may return to.
     pub redirect_uris: String,
+    /// The site staff registered it for, the only one it signs in to; `None` for an app that
+    /// registered itself.
+    pub site_id: Option<u64>,
+    /// Who registered it, while their account exists.
+    pub registered_by: Option<u64>,
+    /// What staff let it ask for, space-separated; `None` for an app that registered itself.
+    pub scopes: Option<String>,
     pub last_used_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -25,6 +32,16 @@ impl OauthClient {
     /// Whether `uri` is one the app registered, character for character.
     pub fn allows_redirect(&self, uri: &str) -> bool {
         self.redirects().iter().any(|allowed| allowed == uri)
+    }
+
+    /// Whether staff registered it, rather than it registering itself.
+    pub fn is_registered(&self) -> bool {
+        self.site_id.is_some()
+    }
+
+    /// The scopes staff let it ask for; none for an app that registered itself.
+    pub fn allowed_scopes(&self) -> Vec<&str> {
+        self.scopes.as_deref().unwrap_or_default().split_whitespace().collect()
     }
 }
 

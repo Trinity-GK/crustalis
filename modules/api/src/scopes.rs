@@ -158,6 +158,20 @@ pub async fn offered_to(user: &User, settings: &ApiSettings) -> laravel::Result<
     Ok(offered)
 }
 
+/// Every scope, as the settings screen offers them to apps: all of them, since what an app gets
+/// is narrowed again by what each person may grant.
+pub fn listed(config: &Config) -> Vec<Offered> {
+    all(config)
+        .into_iter()
+        .map(|scope| Offered {
+            key: scope.key,
+            title: scope.title,
+            description: scope.description,
+            writes: scope.writes(),
+        })
+        .collect()
+}
+
 /// The resources that have write scopes, for the settings screen's list of what may be written.
 pub fn writable_resources(config: &Config) -> Vec<&'static str> {
     let mut resources: Vec<&'static str> = Vec::new();

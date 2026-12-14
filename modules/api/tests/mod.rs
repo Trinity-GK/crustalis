@@ -5,6 +5,7 @@
 // others go unused.
 #![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
 
+mod apps;
 mod comments;
 mod content;
 mod media;
@@ -451,7 +452,7 @@ async fn api_4_errors_are_problem_details(app: Application) -> laravel::Result<(
     missing
         .assert_unauthorized()
         .assert_header("content-type", "application/problem+json")
-        .assert_header("www-authenticate", "Bearer")
+        .assert_header_contains("www-authenticate", "Bearer resource_metadata=")
         .assert_json_path("type", "about:blank")
         .assert_json_path("title", "Unauthorized")
         .assert_json_path("status", 401);

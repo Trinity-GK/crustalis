@@ -15,6 +15,8 @@ type Scope = { key: string; title: string; optional: boolean };
 // scopes and their wording (OauthHooks::oauth_consent).
 const props = defineProps<{
     app?: string;
+    // Staff registered it for this site, rather than it registering itself.
+    registered?: boolean;
     returnsTo?: string;
     consent?: { scopes: Scope[]; disconnectAt: string };
     request?: Record<string, string | null>;
@@ -53,6 +55,11 @@ function answer(approve: boolean): void {
         :title="t(`Connect :app?`, { app: app ?? '' })"
         :description="t(`It wants to work in the CMS as you.`)"
     >
+        <p v-if="registered" class="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Icon name="lucide:badge-check" class="shrink-0" />
+            {{ t(`Registered by this site's staff.`) }}
+        </p>
+
         <ul class="grid gap-3 text-sm">
             <li v-for="scope in consent?.scopes.filter((scope) => !scope.optional)" :key="scope.key" class="flex gap-2">
                 <Icon name="lucide:check" class="mt-0.5 shrink-0" />

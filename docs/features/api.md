@@ -1,6 +1,6 @@
 # API
 
-The `api` module adds a JSON API under `/api/v1`, for scripts and apps that work with a person's profile or the site's content: they list, read, create, change, translate and trash pages, posts and other items. Requests authenticate with a personal access token the person makes in their account settings. A token works only on the site it was made on, and its scopes decide what it may do.
+The `api` module adds a JSON API under `/api/v1`, for scripts and apps that work with a person's profile or the site's content: they list, read, create, change, translate and trash pages, posts and other items. Requests authenticate with a personal access token the person makes in their account settings, or with the token of an app staff registered, which people connect by approving it ([OAuth](oauth.md)). A token works only on the site it was made on, and its scopes decide what it may do.
 
 The API reads until staff let it write (**Admin → Settings → API**), and even then a token can only ever do what its owner's role allows. The plan for the rest of 2.1 is in [docs/plans/api-writes.md](../plans/api-writes.md).
 
@@ -13,6 +13,7 @@ The API reads until staff let it write (**Admin → Settings → API**), and eve
 - **Who may make tokens that write**: the roles whose members may give a token write scopes and write with it. Only `admin` until you choose others. Taking a role off stops its tokens writing at once. Everyone else can still make tokens that read.
 - **Longest a token that writes lasts (days)**: 90 by default, at most 365. Tokens that only read may last up to a year, or never expire.
 - **Most tokens per person**: 10 by default, per site.
+- **Apps**: apps others use, such as a mobile app or an editorial tool, that sign people in with OAuth. **Register an app** asks for its **Name** (shown on the consent screen), its **Redirect addresses** (one per line: `https`, `http` to `localhost`, `127.0.0.1` or `[::1]`, or the app's own scheme, without a fragment) and **What it may ask for** (its scopes). Give its developers the **Client ID**; apps have no secret. Each app lists who connected it, with what scopes and when it was last used. The pencil changes it: scopes you take away stop working on its tokens at once. **Disconnect everyone** ends every connection and keeps the app, so people can approve it again; the bin removes the app and disconnects everyone.
 - **Tokens that work on this site**: everyone's tokens here, with their owner, scopes (write scopes in amber), last use and expiry, never the token itself. The bin revokes one at once, for a token that leaked or a person who left.
 
 Each site has its own settings ([Multi-site](multi-site.md)).
@@ -25,6 +26,8 @@ Tokens are made by each person for themselves:
 2. Under **Create a token**, give it a **Name**, tick its **Permissions** and, optionally, **Expires after (days)** (1–365; empty means **Never**). Only the scopes your role allows here are listed, and the write scopes only once staff let the API write. A token that can write must expire, within the site's limit.
 3. Press **Create token**. Copy it from **Copy your new token now**: "For your security it won't be shown again."
 4. **Revoke** stops a token at once. The list shows this site's tokens, when each was last used and when it expires.
+
+**Connect an app.** An app staff registered sends you to the site's consent screen, **Connect <app>?**, marked "Registered by this site's staff." Sign in and confirm your password. Reading comes with the connection; writing is a checkbox, unticked, and only what you could put on a token of your own is offered. **Connect** sends you back to the app. Your apps are under **Connected apps** on Settings → API tokens, with their scopes and last use; **Disconnect** stops one at once.
 
 **API reference** links to `/api/docs`, the reference page built from the OpenAPI document.
 
@@ -57,6 +60,8 @@ The `pages` scopes cover every content type; what an item of a type needs beyond
 2. the token's owner still holds the scope's permission on this site;
 3. for a write, staff let the API write to the scope's resource here, and the owner's role is one that may write.
 
+An app's token holds what the person granted, of what staff still let the app ask for: the same four checks apply to it, and taking a scope off the app stops it at once.
+
 Tokens made before 2.1 may hold `*`. It still reads everything, and never writes: a write needs its scope named.
 
 A token without `pages:publish` never changes what visitors see, even when its owner could: its changes to a live item, and translations of one, wait for an editor's approval, and it can't change an item's status. Live posts and entries of other types, which have no approvals yet, can't be changed without it.
@@ -77,6 +82,23 @@ curl https://example.com/api/openapi.json      # the OpenAPI 3.1 document, no to
 | `GET /api/v1/pages` | `pages:read` | The newest 100 live pages: `id`, `title`, `slug`, `excerpt`, `bodyHtml` (sanitized HTML), `publishedAt` |
 
 `/api/me` and `/api/pages`, the paths from before 2.1, answer the same way, for the clients that use them. `/api/v1/pages` lists only the pages of the site whose host the request was sent to.
+
+**Sign people in with an app.** Ask staff to register it under Admin → Settings → API, then use the authorization-code flow with PKCE (S256) against the [oauth module](oauth.md), naming the API as the `resource`:
+
+```sh
+# Send the person to:
+#   https://example.com/oauth/authorize?response_type=code&client_id=…&redirect_uri=https://app.example/callback
+#     &code_challenge=…&code_challenge_method=S256&state=…&scope=pages:read%20pages:write
+#     &resource=https://example.com/api/v1
+# Then trade the code:
+curl -X POST https://example.com/api/oauth/token \
+  -d grant_type=authorization_code -d code=… -d redirect_uri=https://app.example/callback \
+  -d client_id=… -d code_verifier=… -d resource=https://example.com/api/v1
+# → { "access_token": "cms_oauth_a_…", "refresh_token": "cms_oauth_r_…", "expires_in": 3600, "scope": "pages:read" }
+curl -H "Authorization: Bearer cms_oauth_a_…" https://example.com/api/v1/me
+```
+
+The access token lasts an hour; trade the refresh token for a new pair (`grant_type=refresh_token`), once each. A `401` names where to sign in: `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/api/v1"` (RFC 9728), and the OpenAPI document describes the flow as the `app` security scheme. Writes are audited `"via": "API (<app name>)"`, and an `Idempotency-Key` belongs to the connection, so it survives the token's hourly change.
 
 **Content.** Pages, posts and the items of every other content type, under `/api/v1/content/{type}` (`page`, `post`, …). These do what the AI assistant's content tools do ([MCP](mcp.md)), through the same code. So the same permissions, checks, approvals, locks, audit entries, webhooks and live updates apply. The audit log names the token: `"via": "API (Importer)"`.
 
@@ -208,15 +230,17 @@ app.get("/api/v1/pages")
 
 ## Limits and gotchas
 
-- Apps that sign in with OAuth, and integrations, come in the next steps of 2.1 ([plan](../plans/api-writes.md)).
+- Integrations with service accounts come in the next step of 2.1 ([plan](../plans/api-writes.md)).
+- Only apps staff registered for this site use the API. An app that registered itself (as AI assistants do) can't: its consent screen says "Only apps this site's staff registered can use the API."
+- There are no trusted apps that skip the consent screen: everyone approves an app themselves, with their password confirmed.
 - A write's JSON body may be up to 1 MB, and an upload 10 MB. A list returns at most 100 items.
 - Tokens are stored as SHA-256 hashes; a lost token can't be shown again, only replaced.
 - A token works only on the site it was made on. Tokens made before 2.1 work on every site, as they did, until they're revoked.
-- Changing or resetting a password, an admin setting a new one, signing out other devices or turning on two-factor revokes all of that person's tokens (the module listens for `SignedOutElsewhere`).
+- Changing or resetting a password, an admin setting a new one, signing out other devices or turning on two-factor revokes all of that person's tokens and disconnects their apps (the api and oauth modules listen for `SignedOutElsewhere`).
 - Requests are limited to 120 a minute per address before the token is checked, and 60 a minute per token owner after.
 - Accounts must confirm their email before making tokens (`REQUIRE_EMAIL_VERIFICATION`), and tokens can't be managed while an admin is signed in as the person.
 
 ## See also
 
 - [Users and security → API tokens](../users-and-security.md#api-tokens) and the API rules in [Business rules](../business-rules.md#api-tokens)
-- [modules/api/src/lib.rs](../../modules/api/src/lib.rs), [scopes.rs](../../modules/api/src/scopes.rs), [guard.rs](../../modules/api/src/guard.rs), [settings.rs](../../modules/api/src/settings.rs), [problem.rs](../../modules/api/src/problem.rs), [content.rs](../../modules/api/src/content.rs), [media.rs](../../modules/api/src/media.rs), [comments.rs](../../modules/api/src/comments.rs), [idempotency.rs](../../modules/api/src/idempotency.rs), [modules/api/tests/mod.rs](../../modules/api/tests/mod.rs), [tests/content.rs](../../modules/api/tests/content.rs), [tests/media.rs](../../modules/api/tests/media.rs), [tests/comments.rs](../../modules/api/tests/comments.rs)
+- [modules/api/src/lib.rs](../../modules/api/src/lib.rs), [scopes.rs](../../modules/api/src/scopes.rs), [guard.rs](../../modules/api/src/guard.rs), [settings.rs](../../modules/api/src/settings.rs), [problem.rs](../../modules/api/src/problem.rs), [content.rs](../../modules/api/src/content.rs), [media.rs](../../modules/api/src/media.rs), [comments.rs](../../modules/api/src/comments.rs), [idempotency.rs](../../modules/api/src/idempotency.rs), [apps.rs](../../modules/api/src/apps.rs), [admin/apps.rs](../../modules/api/src/admin/apps.rs), [connected_apps.rs](../../modules/api/src/connected_apps.rs), [modules/api/tests/mod.rs](../../modules/api/tests/mod.rs), [tests/content.rs](../../modules/api/tests/content.rs), [tests/media.rs](../../modules/api/tests/media.rs), [tests/comments.rs](../../modules/api/tests/comments.rs), [tests/apps.rs](../../modules/api/tests/apps.rs)

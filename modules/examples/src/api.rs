@@ -1,7 +1,8 @@
 //! A module's own API endpoint: `POST /api/v1/examples/announcements` sends an announcement to the
 //! public `/examples` page, as Admin → Examples → Events does. The module declares the
-//! `examples:announce` scope (`ApiHooks`), so a token can hold it only once staff let the API write
-//! to `examples` (Admin → Settings → API), and it works only while its owner may announce.
+//! `examples:announce` scope (`ApiHooks`), so a token, or an app someone connected, can hold it only
+//! once staff let the API write to `examples` (Admin → Settings → API), and it works only while its
+//! owner may announce.
 
 use laravel::prelude::*;
 use serde_json::{Value, json};

@@ -16,6 +16,12 @@ pub const CONTENT_TYPE: &str = "application/problem+json";
 
 #[middleware]
 pub async fn problem_details(request: Request, next: Next) -> laravel::Result<Response> {
+    // Tells an app where to sign in (RFC 9728 §5.1).
+    let challenge = format!(
+        "Bearer resource_metadata=\"{}/.well-known/oauth-protected-resource{}\"",
+        request.origin(),
+        crate::apps::RESOURCE
+    );
     let response = next.run(request).await;
     let status = response.status();
     let json = response
@@ -47,9 +53,8 @@ pub async fn problem_details(request: Request, next: Next) -> laravel::Result<Re
         .insert(header::CONTENT_TYPE, HeaderValue::from_static(CONTENT_TYPE));
     parts.headers.remove(header::CONTENT_LENGTH);
     if status == http::StatusCode::UNAUTHORIZED {
-        parts
-            .headers
-            .insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
+        let challenge = HeaderValue::from_str(&challenge).unwrap_or(HeaderValue::from_static("Bearer"));
+        parts.headers.insert(header::WWW_AUTHENTICATE, challenge);
     }
 
     Ok(Response::from_http(http::Response::from_parts(

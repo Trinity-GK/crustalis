@@ -7,6 +7,7 @@ use std::pin::Pin;
 
 use serde::Serialize;
 
+use crate::models::OauthClient;
 use cms_kernel::models::User;
 use cms_kernel::modules::{Module, enabled, hooks};
 
@@ -39,7 +40,7 @@ pub trait OauthHooks: Sync {
     fn oauth_resource(&self) -> &'static str;
 
     /// Every scope it knows, for the discovery documents.
-    fn oauth_scopes(&self) -> &'static [&'static str];
+    fn oauth_scopes(&self) -> Vec<&'static str>;
 
     /// The scope an app gets when it asks for none, for a server whose apps may not say what
     /// they want (MCP clients). Sign-ins that name no scope and no resource go to the first
@@ -48,9 +49,11 @@ pub trait OauthHooks: Sync {
         None
     }
 
-    /// What `user` may let an app do here, of the scopes it `asked` for (the default scope when
-    /// it asked for none): the scopes the consent screen lists, or why they can't connect it.
-    fn oauth_consent<'a>(&'a self, user: &'a User, asked: &'a [String]) -> ConsentFuture<'a>;
+    /// What `user` may let `client` do here, of the scopes it `asked` for (the default scope
+    /// when it asked for none): the scopes the consent screen lists, or why they can't connect
+    /// it. A server can take only apps staff registered (`OauthClient::is_registered`), and only
+    /// the scopes staff let them ask for (`OauthClient::allowed_scopes`).
+    fn oauth_consent<'a>(&'a self, client: &'a OauthClient, user: &'a User, asked: &'a [String]) -> ConsentFuture<'a>;
 }
 
 /// The switched-on servers that take these tokens.

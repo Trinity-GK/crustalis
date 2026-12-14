@@ -26,7 +26,21 @@
         "Token revoked.": "トークンを削除しました。",
         "Turned on writing through the API, to nothing yet": "APIの書き込みをオンにしました（対象はまだありません）",
         "You can have at most :count tokens on this site. Revoke one first.": "このサイトで作成できるトークンは最大 :count 個です。先にどれかを削除してください。",
-        "You can't give a token the :scope scope on this site.": "このサイトではトークンに :scope スコープを付けられません。"
+        "You can't give a token the :scope scope on this site.": "このサイトではトークンに :scope スコープを付けられません。",
+        "Registered the app “:name”": "アプリ「:name」を登録しました",
+        "Changed the app “:name”": "アプリ「:name」を変更しました",
+        "Removed the app “:name”": "アプリ「:name」を削除しました",
+        "Disconnected everyone from the app “:name”": "アプリ「:name」の接続をすべて解除しました",
+        "Disconnected the app “:name”": "アプリ「:name」の接続を解除しました",
+        "App registered. Give its developers the client ID.": "アプリを登録しました。開発者にクライアント ID を伝えてください。",
+        "App saved.": "アプリを保存しました。",
+        "App removed. Everyone who connected it is disconnected.": "アプリを削除しました。接続していた全員の接続が解除されました。",
+        "Everyone is disconnected from the app.": "アプリの接続をすべて解除しました。",
+        "App disconnected.": "アプリの接続を解除しました。",
+        ":uri can't be a redirect address: use https, http to localhost, or the app's own scheme, without a fragment.": ":uri はリダイレクト先にできません。https、localhost への http、またはアプリ独自のスキームを、フラグメントなしで使ってください。",
+        "There's no :scope scope on this site.": "このサイトには :scope スコープはありません。",
+        "Only apps this site's staff registered can use the API.": "API を使えるのは、このサイトのスタッフが登録したアプリだけです。",
+        "You can't give this app anything it asks for on this site.": "このアプリが求めるものを、このサイトであなたが許可することはできません。"
     },
     "The status must be approved, spam or pending.": "ステータスは approved、spam、pending のいずれかにしてください。"
 }

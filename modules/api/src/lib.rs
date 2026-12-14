@@ -1,10 +1,13 @@
 //! The headless API (docs/features/api.md): personal access tokens under Settings → API tokens,
+//! apps staff register that people connect with the oauth module's sign-in (`apps`),
 //! token-authenticated endpoints under `/api/v1`, their OpenAPI document and reference page, and
 //! Admin → Settings → API, where staff choose what the API may do on their site. Off with
 //! `API_ENABLED=false`, removed with `npm run module:remove api`.
 
 pub mod admin;
+pub mod apps;
 pub mod comments;
+pub mod connected_apps;
 pub mod content;
 pub mod docs;
 pub mod endpoints;
@@ -34,8 +37,9 @@ use cms_kernel::http::middleware::{
     forbid_while_impersonating, require_password, require_permission, require_staff_two_factor, require_verified_email,
 };
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Module, SectionFuture};
+use cms_kernel::modules::{Extensions, Module, SectionFuture};
 use cms_kernel::support::i18n::Bundle;
+use cms_module_oauth::hooks::OauthHooks;
 
 use crate::guard::ApiTokens;
 use crate::models::PersonalAccessToken;
@@ -74,7 +78,8 @@ pub fn v1(route: &mut Router, register: impl FnOnce(&mut Router)) {
         .group(register);
 }
 
-/// `Authorization: Bearer cms_…` with a personal access token, throttled per token owner.
+/// `Authorization: Bearer cms_…` with a personal access token or an app's access token, throttled
+/// per token owner.
 /// Requests are first throttled per address, so ones with bad tokens (each costing a hash and a
 /// lookup) are limited too.
 fn guarded() -> laravel::http::MiddlewareGroup {
@@ -93,9 +98,14 @@ impl Module for Api {
         config.section::<ApiConfig>().enabled
     }
 
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn OauthHooks>(self);
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route.get("/api/docs", docs::show);
+            route.get("/.well-known/oauth-protected-resource/api/v1", apps::resource_metadata);
             // Like the kernel's account pages, not while staff view the site as this customer.
             route
                 .middleware((Authenticate, forbid_while_impersonating, require_verified_email))
@@ -105,6 +115,7 @@ impl Module for Api {
                         .post("/settings/api-tokens", tokens::store)
                         .middleware((require_password, Throttle::per_minute(6).bucket("api-tokens")));
                     route.delete("/settings/api-tokens/{personal_access_token}", tokens::destroy);
+                    route.delete("/settings/connected-apps/{oauth_connection}", connected_apps::destroy);
                 });
         }
         if role.serves_admin() {
@@ -124,6 +135,16 @@ impl Module for Api {
                     route.put("/", admin::update).middleware(require_password);
                     route
                         .delete("/tokens/{personal_access_token}", admin::tokens::destroy)
+                        .middleware(require_password);
+                    route.post("/apps", admin::apps::store).middleware(require_password);
+                    route
+                        .put("/apps/{oauth_client}", admin::apps::update)
+                        .middleware(require_password);
+                    route
+                        .delete("/apps/{oauth_client}", admin::apps::destroy)
+                        .middleware(require_password);
+                    route
+                        .delete("/apps/{oauth_client}/connections", admin::app_connections::destroy)
                         .middleware(require_password);
                 });
         }

@@ -1,21 +1,27 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import type { TableColumn } from '@nuxt/ui';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import ConfirmDelete from '@/admin/components/ConfirmDelete.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import { useI18n } from '@/shared/i18n';
-import type { ApiRoleOption, ApiSettings, ApiTokenOnSite } from '@/shared/types';
+import type { ApiApp, ApiRoleOption, ApiScope, ApiSettings, ApiTokenOnSite } from '@/shared/types';
+import AppForm from '../../../components/AppForm.vue';
 
-// Server side: modules/api/src/admin/mod.rs.
+// Server side: modules/api/src/admin/mod.rs (apps: admin/apps.rs).
 const props = defineProps<{
     settings: ApiSettings;
     resources: string[];
     roles: ApiRoleOption[];
     tokens: ApiTokenOnSite[];
+    scopes: ApiScope[];
+    apps: ApiApp[];
 }>();
+
+const registering = ref(false);
+const editing = ref<number | null>(null);
 
 const { t } = useI18n();
 
@@ -36,7 +42,7 @@ function save(): void {
 const resourceItems = computed(() => props.resources.map((resource) => ({ label: resource, value: resource })));
 const roleItems = computed(() => props.roles.map((role) => ({ label: role.name, value: role.key })));
 
-function scopes(token: ApiTokenOnSite): string[] {
+function tokenScopes(token: ApiTokenOnSite): string[] {
     try {
         return JSON.parse(token.abilities) as string[];
     } catch {
@@ -115,6 +121,122 @@ const columns = computed<TableColumn<ApiTokenOnSite>[]>(() => [
         <UButton type="submit" :label="t('Save')" :loading="form.processing" />
     </form>
 
+    <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 class="text-base font-semibold">{{ t('Apps') }}</h2>
+        <UModal v-model:open="registering" :title="t('Register an app')">
+            <UButton icon="i-lucide-plus" :label="t('Register an app')" size="sm" />
+            <template #body>
+                <AppForm :scopes="scopes" @saved="registering = false" />
+            </template>
+        </UModal>
+    </div>
+    <p class="mb-4 max-w-3xl text-sm text-muted">
+        {{
+            t(
+                'Apps others use, such as a mobile app, sign people in with OAuth: each person approves it on a consent screen, and it then works as them. Give its developers the client ID; apps have no secret.',
+            )
+        }}
+    </p>
+    <div class="mb-10 grid gap-4">
+        <p v-if="apps.length === 0" class="text-sm text-muted">{{ t('No apps yet.') }}</p>
+        <div v-for="app in apps" :key="app.id" class="rounded-lg border border-default p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="font-medium">{{ app.name }}</p>
+                    <p class="text-xs text-muted">
+                        {{ t('Client ID') }} <code class="font-mono select-all">{{ app.clientId }}</code>
+                    </p>
+                    <p class="text-xs text-muted">
+                        <template v-if="app.registeredBy"
+                            >{{ t('Registered by :name', { name: app.registeredBy }) }} ·
+                        </template>
+                        <LocalTime :value="app.createdAt" />
+                    </p>
+                </div>
+                <div class="flex items-center gap-1">
+                    <UModal
+                        :open="editing === app.id"
+                        :title="t('Change “:name”', { name: app.name })"
+                        @update:open="(open: boolean) => (editing = open ? app.id : null)"
+                    >
+                        <UButton
+                            icon="i-lucide-pencil"
+                            color="neutral"
+                            variant="ghost"
+                            size="sm"
+                            :aria-label="t('Edit')"
+                        />
+                        <template #body>
+                            <AppForm :app="app" :scopes="scopes" @saved="editing = null" />
+                        </template>
+                    </UModal>
+                    <ConfirmDelete
+                        :url="`/admin/api/apps/${app.id}`"
+                        :title="t('Remove “:name”?', { name: app.name })"
+                        :description="
+                            t('Everyone who connected it is disconnected at once, and it can’t sign anyone in again.')
+                        "
+                    />
+                </div>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-1">
+                <UBadge
+                    v-for="scope in app.scopes"
+                    :key="scope"
+                    :label="scope"
+                    :color="scope.endsWith(':read') ? 'neutral' : 'warning'"
+                    variant="subtle"
+                    class="font-mono"
+                />
+            </div>
+            <ul class="mt-2 font-mono text-xs text-muted">
+                <li v-for="uri in app.redirectUris" :key="uri" class="break-all">{{ uri }}</li>
+            </ul>
+
+            <div class="mt-4 flex items-center justify-between gap-3">
+                <h3 class="text-sm font-medium">
+                    {{ t('Connected by :count', { count: app.connections.length }) }}
+                </h3>
+                <UModal
+                    v-if="app.connections.length"
+                    :title="t('Disconnect everyone from “:name”?', { name: app.name })"
+                    :description="
+                        t('Its tokens stop working at once. The app stays registered, and people can approve it again.')
+                    "
+                >
+                    <UButton :label="t('Disconnect everyone')" color="error" variant="outline" size="xs" />
+                    <template #footer="{ close }">
+                        <div class="flex w-full justify-end gap-2">
+                            <UButton :label="t('Cancel')" color="neutral" variant="outline" @click="close" />
+                            <UButton
+                                :label="t('Disconnect everyone')"
+                                color="error"
+                                @click="
+                                    router.delete(`/admin/api/apps/${app.id}/connections`, {
+                                        preserveScroll: true,
+                                        onFinish: close,
+                                    })
+                                "
+                            />
+                        </div>
+                    </template>
+                </UModal>
+            </div>
+            <ul v-if="app.connections.length" class="mt-2 divide-y divide-default text-sm">
+                <li v-for="(connection, index) in app.connections" :key="index" class="flex flex-wrap gap-x-3 py-1.5">
+                    <span>{{ connection.person ?? t('Deleted account') }}</span>
+                    <span class="font-mono text-xs text-muted">{{ connection.scopes.join(' ') }}</span>
+                    <span class="text-xs text-muted">
+                        <template v-if="connection.lastUsedAt">
+                            {{ t('Last used') }} <LocalTime :value="connection.lastUsedAt" />
+                        </template>
+                        <template v-else>{{ t('Never used') }}</template>
+                    </span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
     <h2 class="mb-3 text-base font-semibold">{{ t('Tokens that work on this site') }}</h2>
     <UTable :data="tokens" :columns="columns" class="rounded-lg border border-default" :empty="t('No tokens yet.')">
         <template #name-cell="{ row }">
@@ -128,7 +250,7 @@ const columns = computed<TableColumn<ApiTokenOnSite>[]>(() => [
         <template #abilities-cell="{ row }">
             <div class="flex flex-wrap gap-1">
                 <UBadge
-                    v-for="scope in scopes(row.original)"
+                    v-for="scope in tokenScopes(row.original)"
                     :key="scope"
                     :label="scope"
                     :color="scope.endsWith(':read') || scope === '*' ? 'neutral' : 'warning'"

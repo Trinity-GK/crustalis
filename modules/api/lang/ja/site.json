@@ -23,5 +23,10 @@
     "Tokens let scripts and apps use the API as you: read your account and the site's pages and, where staff allow it, write them.": "トークンを使うと、スクリプトやアプリがあなたとしてAPIを使えます。アカウントとサイトのページを読み取り、スタッフが許可している場合は書き込みもできます。",
     "Upload files": "ファイルのアップロード",
     "Write pages and posts": "ページと投稿の書き込み",
-    "Your name, email address and role.": "名前、メールアドレス、ロール。"
+    "Your name, email address and role.": "名前、メールアドレス、ロール。",
+    "Connected apps": "接続済みのアプリ",
+    "Apps you approved. They use the API as you, for what you let them.": "あなたが承認したアプリです。許可した範囲で、あなたとして API を使います。",
+    "Disconnect “:name”? It stops working immediately.": "「:name」の接続を解除しますか？すぐに使えなくなります。",
+    "Disconnect": "接続を解除",
+    "You can disconnect it any time under Settings → API tokens.": "設定 → API トークンからいつでも接続を解除できます。"
 }

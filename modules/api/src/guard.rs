@@ -3,6 +3,7 @@ use laravel::container::singleton;
 use laravel::model::update;
 use laravel::prelude::*;
 
+use crate::apps;
 use crate::models::PersonalAccessToken;
 use crate::scopes;
 use crate::settings::ApiSettings;
@@ -11,9 +12,18 @@ use cms_kernel::support::{audit, fingerprint, sites};
 
 pub const TOKEN_PREFIX: &str = "cms_";
 
-/// Authenticates `Authorization: Bearer cms_…` API requests against hashed personal access tokens.
-/// Expired tokens, tokens made on another site and suspended users are refused; the token's
-/// abilities are kept in the request context for handlers to check...
+/// What the request came with: a personal access token, or an app's connection (its access token
+/// changes every hour, the connection doesn't).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Credential {
+    Token(u64),
+    App(u64),
+}
+
+/// Authenticates `Authorization: Bearer cms_…` API requests: hashed personal access tokens, or the
+/// access tokens of apps staff registered (`apps`). Expired tokens, tokens made on another site
+/// and suspended users are refused; the credential's abilities are kept in the request context for
+/// handlers to check...
 #[singleton]
 pub struct ApiTokens;
 
@@ -24,6 +34,15 @@ impl RequestGuard for ApiTokens {
         let Some(token) = request.bearer_token().filter(|token| token.starts_with(TOKEN_PREFIX)) else {
             return Ok(None);
         };
+        if apps::is_app_token(token) {
+            let Some(access) = apps::authenticate(token).await? else {
+                return Ok(None);
+            };
+            laravel::context::add_hidden("api_token_abilities", serde_json::to_string(&access.abilities)?);
+            laravel::context::add_hidden("api_connection_id", access.connection.id);
+            audit::via(format!("API ({})", access.client.name));
+            return Ok(Some(access.user));
+        }
 
         let Some(mut record) =
             PersonalAccessToken::first_where(PersonalAccessToken::token_hash.eq(fingerprint::sha256(token))).await?
@@ -63,9 +82,11 @@ impl RequestGuard for ApiTokens {
     }
 }
 
-/// The id of the token on the current API request.
-pub fn token_id() -> Option<u64> {
+/// The personal token or app connection on the current API request.
+pub fn credential() -> Option<Credential> {
     laravel::context::get_hidden::<u64>("api_token_id")
+        .map(Credential::Token)
+        .or_else(|| laravel::context::get_hidden::<u64>("api_connection_id").map(Credential::App))
 }
 
 /// Whether the token on the current API request grants `ability`, like `pages:read`.

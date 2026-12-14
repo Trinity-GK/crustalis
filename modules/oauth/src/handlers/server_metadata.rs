@@ -8,10 +8,7 @@ use crate::hooks::servers;
 
 pub async fn show(request: Request) -> Json<Value> {
     let base = origin(&request);
-    let scopes: Vec<&str> = servers()
-        .iter()
-        .flat_map(|server| server.oauth_scopes().iter().copied())
-        .collect();
+    let scopes: Vec<&str> = servers().iter().flat_map(|server| server.oauth_scopes()).collect();
     Json(json!({
         "issuer": base,
         "authorization_endpoint": format!("{base}/oauth/authorize"),
