@@ -110,3 +110,19 @@ test('an email provider is set up in the admin and handed back to the server', a
     await expect(page.getByText("Email goes out as the server's settings say again.", { exact: true })).toBeVisible();
     await expect(page.getByText('Right now emails are only written to the log')).toBeVisible();
 });
+
+test("the accounts module's screens are in the sidebar and the command palette", async ({ page }) => {
+    await page.goto(`${ADMIN_URL}/admin`);
+    const sidebar = page.getByRole('navigation').first();
+    await expect(sidebar.getByRole('link', { name: 'Roles' })).toBeVisible();
+    await sidebar.getByRole('link', { name: 'Users' }).click();
+    await expect(page).toHaveURL(/\/admin\/users$/);
+    await expect(page.getByRole('cell', { name: 'demo-admin@example.test' })).toBeVisible();
+
+    await page.keyboard.press('ControlOrMeta+k');
+    const palette = page.getByRole('dialog', { name: 'Search…' });
+    await palette.getByRole('textbox').fill('Add user');
+    await palette.getByRole('option', { name: 'Add user' }).click();
+    // Adding someone asks for the password again first.
+    await expect(page).toHaveURL(/\/(confirm-password|admin\/users\/create)/);
+});

@@ -8,11 +8,11 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::http::precognition::Form;
-use crate::models::role::{SUPER_ROLE, encode};
-use crate::models::{Permission, Role, RolePolicy, User};
-use crate::support::audit::Entry;
-use crate::support::i18n;
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::role::{SUPER_ROLE, encode};
+use cms_kernel::models::{Permission, Role, RolePolicy, User};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::i18n;
 use ts_rs::TS;
 
 #[laravel::input]
@@ -215,7 +215,7 @@ fn options() -> Vec<PermissionOption> {
     Permission::all()
         .into_iter()
         .map(|permission| {
-            let text = crate::modules::permission_text(permission.key());
+            let text = cms_kernel::modules::permission_text(permission.key());
             PermissionOption {
                 key: permission.key(),
                 label: match &text {
@@ -224,10 +224,10 @@ fn options() -> Vec<PermissionOption> {
                 },
                 module: match (permission, text) {
                     (_, Some((_, heading))) => Some(heading),
-                    (Permission::Module(key), None) => crate::modules::permission(key)
+                    (Permission::Module(key), None) => cms_kernel::modules::permission(key)
                         .copied()
-                        .or_else(|| crate::modules::permission_now(key))
-                        .map(|declared| crate::modules::title(declared.module)),
+                        .or_else(|| cms_kernel::modules::permission_now(key))
+                        .map(|declared| cms_kernel::modules::title(declared.module)),
                     _ => None,
                 },
             }

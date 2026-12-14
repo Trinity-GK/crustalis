@@ -277,6 +277,7 @@ async fn ex_7_chat_keeps_history_and_tells_everyone_else(app: Application) -> la
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test(app = examples_on)]
 async fn ex_8_the_roles_editor_offers_the_modules_permission(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;

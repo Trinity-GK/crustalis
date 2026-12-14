@@ -171,6 +171,7 @@ async fn previews_switched_off_serve_nothing(app: Application) -> laravel::Resul
 }
 
 /// A deleted account's links stop working with it.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn preview_links_go_with_the_account_that_made_them(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;

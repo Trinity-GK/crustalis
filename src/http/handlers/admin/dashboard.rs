@@ -54,23 +54,16 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     ))
 }
 
-/// Where each activity row leads, by log id: the user or role it's about, or what a module says
-/// (`Module::activity_link`, such as a page), when that still exists and the viewer may open it.
+/// Where each activity row leads, by log id: what a module says (`Module::activity_link`, such as
+/// the user, role or page it's about), when that still exists and the viewer may open it.
 async fn activity_links(activity: &[AuditLog], user: &User) -> laravel::Result<BTreeMap<u64, String>> {
-    let manages_users = user.can_do(Permission::UsersManage).await?;
-    let manages_roles = user.can_do(Permission::RolesManage).await?;
     let mut links = BTreeMap::new();
 
     for entry in activity {
         let (Some(kind), Some(id)) = (entry.subject_type.as_deref(), entry.subject_id) else {
             continue;
         };
-        let link = match kind {
-            "user" if manages_users => Some(format!("/admin/users/{id}/edit")),
-            "role" if manages_roles => Some(format!("/admin/roles/{id}/edit")),
-            kind => crate::modules::activity_link(kind, id as u64, user).await?,
-        };
-        if let Some(link) = link {
+        if let Some(link) = crate::modules::activity_link(kind, id as u64, user).await? {
             links.insert(entry.id, link);
         }
     }
@@ -78,17 +71,7 @@ async fn activity_links(activity: &[AuditLog], user: &User) -> laravel::Result<B
     Ok(links)
 }
 
-/// The kernel's tile, people, then the modules' (`Module::overview_tiles`).
+/// The modules' tiles (`Module::overview_tiles`), in install order: people first, with accounts.
 async fn tiles(user: &User) -> laravel::Result<Vec<Tile>> {
-    let mut tiles = vec![Tile {
-        label: "Users",
-        value: User::query().count().await?,
-        icon: "i-lucide-users",
-        to: user
-            .can_do(Permission::UsersManage)
-            .await?
-            .then(|| "/admin/users".to_owned()),
-    }];
-    tiles.extend(crate::modules::overview_tiles(user).await?);
-    Ok(tiles)
+    crate::modules::overview_tiles(user).await
 }

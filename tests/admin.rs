@@ -1,8 +1,5 @@
 use app::models::User;
-use app::testing::sudo;
 use laravel::testing::prelude::*;
-
-const PASSWORD: &str = "Correct-Horse-42";
 
 fn app_without_staff_two_factor() -> Application {
     app::testing::configure()
@@ -14,125 +11,9 @@ fn app_without_staff_two_factor() -> Application {
 async fn role_2_regular_users_cannot_open_the_admin_panel(app: Application) -> laravel::Result<()> {
     let user = User::factory().with_two_factor().create().await?;
 
-    for url in ["/admin", "/admin/users"] {
+    for url in ["/admin", "/admin/system"] {
         app.get(url).acting_as(&user).await.assert_forbidden();
     }
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn role_4_admins_can_create_users_with_a_role(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().with_two_factor().create().await?;
-
-    app.post("/admin/users")
-        .acting_as(&admin)
-        .with_session(sudo())
-        .form([
-            ("name", "Ed"),
-            ("email", "Ed@Example.com"),
-            ("role", "editor"),
-            ("password", PASSWORD),
-            ("password_confirmation", PASSWORD),
-        ])
-        .await
-        .assert_redirect_contains("/admin/users/");
-
-    app.assert_database_has("users", json!({ "email": "ed@example.com", "role": "editor" }))
-        .await;
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn role_4_admins_can_suspend_another_user(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().with_two_factor().create().await?;
-    let user = User::factory().create().await?;
-
-    app.put(format!("/admin/users/{}", user.id))
-        .acting_as(&admin)
-        .with_session(sudo())
-        .form([
-            ("name", user.name.as_str()),
-            ("email", user.email.as_str()),
-            ("role", "user"),
-            ("suspended", "true"),
-        ])
-        .await
-        .assert_redirect();
-
-    assert!(user.fresh().await?.unwrap().is_suspended());
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn admin_1_admins_cannot_demote_suspend_or_delete_themselves(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().with_two_factor().create().await?;
-    let url = format!("/admin/users/{}", admin.id);
-
-    app.put(&url)
-        .acting_as(&admin)
-        .with_session(sudo())
-        .form([
-            ("name", admin.name.as_str()),
-            ("email", admin.email.as_str()),
-            ("role", "user"),
-        ])
-        .await
-        .assert_invalid(&["role"]);
-
-    app.put(&url)
-        .acting_as(&admin)
-        .with_session(sudo())
-        .form([
-            ("name", admin.name.as_str()),
-            ("email", admin.email.as_str()),
-            ("role", "admin"),
-            ("suspended", "true"),
-        ])
-        .await
-        .assert_invalid(&["suspended"]);
-
-    app.delete(&url)
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await
-        .assert_forbidden();
-
-    let admin = admin.fresh().await?.unwrap();
-    assert!(admin.is_admin() && !admin.is_suspended());
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn admin_2_setting_a_users_password_signs_them_out(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().with_two_factor().create().await?;
-    let user = laravel::model::create!(User::factory() { password: PASSWORD }).await?;
-
-    let users_session = app
-        .post("/login")
-        .form([("email", user.email.as_str()), ("password", PASSWORD)])
-        .await;
-
-    app.put(format!("/admin/users/{}", user.id))
-        .acting_as(&admin)
-        .with_session(sudo())
-        .form([
-            ("name", user.name.as_str()),
-            ("email", user.email.as_str()),
-            ("role", "user"),
-            ("password", "Brand-New-Pass-77"),
-            ("password_confirmation", "Brand-New-Pass-77"),
-        ])
-        .await
-        .assert_redirect();
-
-    app.get("/dashboard")
-        .with_cookies_from(&users_session)
-        .await
-        .assert_redirect_to("/login");
 
     Ok(())
 }

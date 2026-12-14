@@ -2,6 +2,8 @@
 
 ## Accounts
 
+The kernel signs people in and keeps their accounts, roles and permissions; the user and role screens, resetting someone's two-factor and viewing the site as a customer are the [accounts module](modules/accounts.md)'s, which the `blog` and `site` presets install.
+
 - Sign-up (turn off with `REGISTRATION_ENABLED=false`), sign-in, password reset, profile and password settings.
 - **Email verification:** new accounts get a signed link (60 minutes) and confirm it before the dashboard, API tokens or the admin panel (`REQUIRE_EMAIL_VERIFICATION`, on by default). Changing the address asks again, and the old address is told about the change.
 - **Breached passwords:** new passwords are checked against Have I Been Pwned with k-anonymity: only the first five characters of the password's SHA-1 hash leave the server, and the padded reply is searched locally (`PASSWORD_BREACH_CHECK`). If the service doesn't answer within 3 seconds, the password is accepted.

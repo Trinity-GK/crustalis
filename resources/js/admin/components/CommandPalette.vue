@@ -9,7 +9,6 @@ import { computed, ref, watch } from 'vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { useI18n } from '@/shared/i18n';
 import { commands } from 'virtual:cms-modules/admin';
-import { route } from '@/shared/routes';
 import { useTheme } from '@/shared/theme';
 
 const props = defineProps<{ navigation: NavigationMenuItem[] }>();
@@ -22,7 +21,6 @@ const { set: setTheme } = useTheme();
 
 const searchTerm = ref('');
 const typed = refDebounced(searchTerm, 200);
-const can = computed(() => page.props.auth.can);
 
 function go(url: string): void {
     open.value = false;
@@ -61,15 +59,6 @@ const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [
         label: t('Actions'),
         items: [
             ...fromModules.flatMap((groups) => groups.actions ?? []),
-            ...(can.value.manageUsers
-                ? [
-                      {
-                          label: t('Add user'),
-                          icon: 'i-lucide-user-plus',
-                          onSelect: () => go(route('admin.users.create')),
-                      },
-                  ]
-                : []),
             {
                 label: t('View site'),
                 icon: 'i-lucide-external-link',

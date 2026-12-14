@@ -28,7 +28,7 @@ async fn svc_1_the_site_service_has_no_admin_routes(app: Application) -> laravel
     app.get("/login").await.assert_ok();
     app.get("/register").await.assert_ok();
 
-    for url in ["/admin", "/admin/pages", "/admin/users"] {
+    for url in ["/admin", "/admin/pages", "/admin/system"] {
         app.get(url).acting_as(&admin).await.assert_not_found();
     }
 

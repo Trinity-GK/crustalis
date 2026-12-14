@@ -106,7 +106,7 @@ The same ideas, with Rust on the server and Inertia instead of Nuxt's router:
 | `layouts/` and `definePageMeta` | Persistent layouts chosen by page name in [resources/js/admin/app.ts](resources/js/admin/app.ts); pages set their title with `<PageMeta>` and header buttons with `<PageActions>`. The sidebar, menus and toasts stay mounted between pages. The public site keeps per-page layouts so its SEO tags render on the server |
 | `pageTransition` | Page content cross-fades with the View Transitions API ([resources/js/shared/transitions.ts](resources/js/shared/transitions.ts)); off for reduced motion |
 | `<ClientOnly>` | [ClientOnly.vue](resources/js/shared/components/ClientOnly.vue), with `<LocalTime>` built on it to show dates and times as `<time>` elements in the visitor's time zone |
-| Typed `$fetch` and route types | Props and shared props generated from Rust structs (`npm run types:generate`); `route('admin.users.edit', { user: 3 })` from the Rust router |
+| Typed `$fetch` and route types | Props and shared props generated from Rust structs (`npm run types:generate`); `route('accounts.admin.users.edit', { user: 3 })` from the Rust router |
 | `<NuxtLink>` prefetching | `<Link prefetch>` on the site; the admin prefetches any page link on hover ([resources/js/shared/prefetch.ts](resources/js/shared/prefetch.ts)) |
 | SSR + hydration | Node SSR server for the public site (`INERTIA_SSR`); the admin renders in the browser |
 | Route rules / ISR | The page cache, refreshed on every content change |
@@ -122,7 +122,7 @@ The same ideas, with Rust on the server and Inertia instead of Nuxt's router:
 
 **Types from Rust.** The data the server sends (models, page props and the shared props every page gets) is typed in Rust and generated into [resources/js/shared/generated](resources/js/shared/generated) with [ts-rs](https://github.com/Aleph-Alpha/ts-rs): a struct gets `#[derive(TS)] #[ts(export)]`, and `npm run types:generate` writes the TypeScript. [resources/js/shared/types.ts](resources/js/shared/types.ts) re-exports them, so renaming a field in Rust fails `npm run types:check` where Vue still uses the old name. Run it after changing those structs.
 
-**Typed routes.** `npm run routes:generate` writes [resources/js/shared/routes.ts](resources/js/shared/routes.ts) from the Rust router, so `route('admin.users.edit', { user: 3 })` is checked by `npm run types:check`. Run it after changing routes.
+**Typed routes.** `npm run routes:generate` writes [resources/js/shared/routes.ts](resources/js/shared/routes.ts) from the Rust router, so `route('accounts.admin.users.edit', { user: 3 })` is checked by `npm run types:check`. Run it after changing routes.
 
 **Server-side rendering.** With `INERTIA_SSR=true`, public site pages arrive as finished HTML (good for search engines and the first paint), then Vue takes over in the browser. The admin panel always renders in the browser. Locally the Vite dev server renders them; in production `npm run build:ssr` builds `bootstrap/ssr/ssr.js`, which carries its own dependencies, and `npm run ssr` serves it on port 13714. In Docker it's the `ssr` container, reached through `SSR_URL`. If the SSR server is down, pages fall back to rendering in the browser.
 

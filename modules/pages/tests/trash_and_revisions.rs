@@ -59,7 +59,7 @@ async fn perm_1_writers_can_draft_but_not_publish(app: Application) -> laravel::
         .assert_redirect();
 
     app.get("/admin/media").acting_as(&writer).await.assert_forbidden();
-    app.get("/admin/users").acting_as(&writer).await.assert_forbidden();
+    app.get("/admin/settings").acting_as(&writer).await.assert_forbidden();
 
     Ok(())
 }

@@ -48,13 +48,13 @@ async fn showcase_2_the_seeder_fills_every_area(_app: Application) -> laravel::R
 #[laravel::test(app = showcase)]
 async fn showcase_3_people_sign_in_and_browse_but_nothing_is_saved(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
-    let writer = create!(User::factory() { name: "Wren", role: "writer" }).await?;
+    let before = app::support::settings::current().await?.site_name.clone();
 
     app.post("/login")
         .form([("email", admin.email.as_str()), ("password", DEMO_PASSWORD)])
         .await
         .assert_redirect();
-    app.get("/admin/users")
+    app.get("/admin/settings")
         .acting_as(&admin)
         .await
         .assert_inertia()
@@ -62,31 +62,30 @@ async fn showcase_3_people_sign_in_and_browse_but_nothing_is_saved(app: Applicat
         .equals("showcase.accounts.0.email", "demo-admin@example.test");
 
     // An Inertia form goes back (303, so the browser follows with a GET) with the notice.
-    app.put(format!("/admin/users/{}", writer.id))
+    app.put("/admin/settings")
         .acting_as(&admin)
         .header("x-inertia", "true")
-        .header("referer", format!("/admin/users/{}/edit", writer.id))
-        .json(json!({ "name": "Changed", "email": writer.email, "role": "admin" }))
+        .header("referer", "/admin/settings")
+        .json(json!({ "site_name": "Changed" }))
         .await
         .assert_status(303)
-        .assert_redirect_to(format!("/admin/users/{}/edit", writer.id))
+        .assert_redirect_to("/admin/settings")
         .assert_session_has("status", REFUSED);
     // Anything else gets a 403.
-    app.delete(format!("/admin/users/{}", writer.id))
+    app.delete("/admin/settings/email")
         .acting_as(&admin)
         .header("accept", "application/json")
         .await
         .assert_forbidden()
         .assert_json_path("message", REFUSED);
-    let unchanged = User::find(writer.id).await?.unwrap();
-    assert_eq!((unchanged.name.as_str(), unchanged.role.as_str()), ("Wren", "writer"));
+    assert_eq!(app::support::settings::current().await?.site_name, before);
 
     // Live validation and the editor's lock still answer.
-    app.put(format!("/admin/users/{}", writer.id))
+    app.put("/admin/settings")
         .acting_as(&admin)
         .header("precognition", "true")
-        .header("precognition-validate-only", "name")
-        .json(json!({ "name": "Wren" }))
+        .header("precognition-validate-only", "site_name")
+        .json(json!({ "site_name": "Changed" }))
         .await
         .assert_status(204);
     #[cfg(module = "pages")]

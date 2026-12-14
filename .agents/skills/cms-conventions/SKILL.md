@@ -32,7 +32,7 @@ Start new code from a generator (`npm run make` lists them; see `cms-generators`
 ## Types and routes come from Rust
 
 - Any struct sent to the browser: `#[derive(Serialize, TS)] #[ts(export)]`, usually `#[serde(rename_all = "camelCase")]`. Run `npm run types:generate`; import from `@/shared/types`.
-- After any route change run `npm run routes:generate`; link with `route('admin.users.edit', { user: id })` from `@/shared/routes`, never hand-written URLs in new code.
+- After any route change run `npm run routes:generate`; link with `route('accounts.admin.users.edit', { user: id })` from `@/shared/routes`, never hand-written URLs in new code.
 - CI fails if either generated file is stale. Commit them.
 
 ## Strings and languages

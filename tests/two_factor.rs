@@ -1,6 +1,5 @@
 use app::models::User;
 use app::support::two_factor;
-use app::testing::sudo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -242,29 +241,6 @@ async fn two_fa_9_staff_must_set_up_2fa_before_using_the_admin_panel(app: Applic
         .assert_redirect_to("/settings/two-factor");
 
     app.get("/admin").acting_as(&secured_editor).await.assert_ok();
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn two_fa_10_admins_can_reset_another_users_2fa_but_not_their_own(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().with_two_factor().create().await?;
-    let user = User::factory().with_two_factor().create().await?;
-
-    app.delete(format!("/admin/users/{}/two-factor", admin.id))
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await
-        .assert_forbidden();
-
-    app.delete(format!("/admin/users/{}/two-factor", user.id))
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await
-        .assert_redirect();
-
-    assert!(!user.fresh().await?.unwrap().has_two_factor());
-    assert!(admin.fresh().await?.unwrap().has_two_factor());
 
     Ok(())
 }

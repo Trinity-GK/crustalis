@@ -299,6 +299,7 @@ async fn type_12_defined_types_have_permissions(app: Application) -> laravel::Re
     let manager = staff_with(&["admin.access", "content_model.manage"]).await?;
     app.get("/admin/content-model").acting_as(&manager).await.assert_ok();
 
+    #[cfg(module = "accounts")]
     app.get("/admin/roles/create")
         .acting_as(&admin)
         .with_session(sudo())
@@ -316,6 +317,7 @@ async fn type_12_defined_types_have_permissions(app: Application) -> laravel::Re
 }
 
 /// TYPE-12: the roles editor names a defined type's permissions in the viewer's language.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn type_12_type_permissions_are_named_in_the_viewers_language(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;

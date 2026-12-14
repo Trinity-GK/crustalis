@@ -178,6 +178,7 @@ async fn page_6_visitors_never_get_the_raw_markdown(app: Application) -> laravel
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn page_7_deleting_a_user_keeps_their_pages(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;

@@ -5,8 +5,8 @@ use laravel::prelude::*;
 use crate::config::cms::AppRole;
 use crate::http::handlers::{
     account_choices, account_exports, accounts, admin, browser_sessions, dashboard, email_verifications, health,
-    impersonations, locales, password, password_confirmations, password_reset_links, password_resets, profile,
-    recovery_codes, registrations, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
+    locales, password, password_confirmations, password_reset_links, password_resets, profile, recovery_codes,
+    registrations, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{
     forbid_while_impersonating, require_password, require_permission, require_permission_everywhere,
@@ -42,14 +42,9 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn crate::
     crate::modules::routes(route, role, modules);
 }
 
+// The kernel serves no public pages of its own: modules add them (pages, accounts' impersonation).
+#[allow(unused_variables)]
 fn site(route: &mut Router) {
-    route
-        .get("/impersonate/{token}", impersonations::show)
-        .middleware(Throttle::per_minute(10).bucket("impersonate"));
-    route
-        .post("/impersonate/stop", impersonations::destroy)
-        .middleware(Authenticate);
-
     // `npm run make:page` adds public pages above this line.
 }
 
@@ -166,59 +161,6 @@ fn admin(route: &mut Router) {
         .group(|route| {
             route.get("/", admin::dashboard::show);
             route.put("/current-site", admin::current_site::update);
-
-            route
-                .middleware(require_permission(Permission::UsersManage))
-                .group(|route| {
-                    route.get("/users", admin::users::index);
-                    // The forms whose saving asks for the password ask when they open, so nothing typed
-                    // is lost on the way to /confirm-password.
-                    route
-                        .get("/users/create", admin::users::create)
-                        .middleware(require_password);
-                    route
-                        .post("/users", admin::users::store)
-                        .middleware((require_password, precognitive));
-                    route
-                        .get("/users/{user}/edit", admin::users::edit)
-                        .middleware(require_password);
-                    route
-                        .put("/users/{user}", admin::users::update)
-                        .middleware((require_password, precognitive));
-                    route
-                        .delete("/users/{user}", admin::users::destroy)
-                        .middleware(require_password);
-                    route
-                        .put("/users/{user}/site-roles", admin::user_site_roles::update)
-                        .middleware(require_password);
-                    route
-                        .delete("/users/{user}/two-factor", admin::two_factor_resets::destroy)
-                        .middleware(require_password);
-                    route
-                        .post("/users/{user}/impersonate", impersonations::store)
-                        .middleware(require_password);
-                });
-
-            route
-                .middleware(require_permission(Permission::RolesManage))
-                .group(|route| {
-                    route.get("/roles", admin::roles::index);
-                    route
-                        .get("/roles/create", admin::roles::create)
-                        .middleware(require_password);
-                    route
-                        .post("/roles", admin::roles::store)
-                        .middleware((require_password, precognitive));
-                    route
-                        .get("/roles/{role}/edit", admin::roles::edit)
-                        .middleware(require_password);
-                    route
-                        .put("/roles/{role}", admin::roles::update)
-                        .middleware((require_password, precognitive));
-                    route
-                        .delete("/roles/{role}", admin::roles::destroy)
-                        .middleware(require_password);
-                });
 
             route
                 .middleware(require_permission(Permission::SettingsManage))

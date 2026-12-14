@@ -6,7 +6,6 @@ pub mod browser_sessions;
 pub mod dashboard;
 pub mod email_verifications;
 pub mod health;
-pub mod impersonations;
 pub mod locales;
 pub mod password;
 pub mod password_confirmations;

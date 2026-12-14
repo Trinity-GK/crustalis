@@ -42,8 +42,6 @@ const items = computed<NavigationMenuItem[][]>(() => {
     const main: ModuleNavEntry[] = [
         ...entry(t('Overview'), 'i-lucide-layout-dashboard', '/admin'),
         ...modules.content,
-        ...entry(t('Users'), 'i-lucide-users', '/admin/users', can.value.manageUsers),
-        ...entry(t('Roles'), 'i-lucide-shield', '/admin/roles', can.value.manageRoles),
         ...modules.main,
         ...group(t('Settings'), 'i-lucide-settings', [
             ...link(t('General'), '/admin/settings', can.value.manageSettings),

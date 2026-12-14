@@ -28,6 +28,8 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **PERM-4** Someone who manages roles but isn't an admin can't edit built-in roles (every sign-up holds `user`) or their own role, can't edit a role with permissions they lack, and can't give any role a permission they don't hold.
 - **PERM-5** Renaming a role's key moves its users, and the roles people hold for one site, to the new key, so nobody silently loses their role.
 - **PERM-3** Built-in roles can't be deleted or have their key changed, the `admin` role always keeps every permission, and a role that's still assigned to someone, everywhere or for one site, can't be deleted.
+- **ACCOUNTS-1** Admin → Users and Admin → Roles, resetting someone's two-factor, their roles for each site and viewing the site as a customer are the accounts module's. It has no switch (`ACCOUNTS_ENABLED` means nothing): installed, it's on. Without it the kernel still signs people in and keeps their roles and permissions, but nobody manages accounts from the admin.
+- **ACCOUNTS-2** The overview counts people; its tile and the activity entries about people and roles link to Admin → Users and Admin → Roles only for those with `users.manage` and `roles.manage`.
 
 ## Accounts and authentication
 

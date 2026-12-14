@@ -116,7 +116,9 @@ async fn plugins_1_an_installed_plugin_adds_its_block_permission_links_and_origi
         .await
         .assert_header_contains("content-security-policy", "https://img.example.com");
 
-    // Its permission can be granted, and its sidebar link shows to those who hold it.
+    // Its permission can be granted (in the accounts module's roles editor), and its sidebar link
+    // shows to those who hold it.
+    #[cfg(module = "accounts")]
     app.get("/admin/roles/create")
         .acting_as(&admin)
         .with_session(sudo())

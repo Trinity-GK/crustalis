@@ -389,7 +389,7 @@ async fn auth_11_staff_confirm_their_email_before_the_admin_panel(app: Applicati
         .acting_as(&editor)
         .await
         .assert_redirect_to("/verify-email");
-    app.get("/admin/users")
+    app.get("/admin")
         .acting_as(&editor)
         .header("accept", "application/json")
         .await

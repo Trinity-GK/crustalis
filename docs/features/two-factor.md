@@ -80,4 +80,4 @@ Every 2FA event (turned on or off, reset by an admin, recovery codes made or use
 ## See also
 
 - [Users and security](../users-and-security.md#two-factor-authentication) and the 2FA rules in [Business rules](../business-rules.md#two-factor-authentication-totp)
-- [src/support/two_factor.rs](../../src/support/two_factor.rs), [src/http/handlers/two_factor.rs](../../src/http/handlers/two_factor.rs), [src/http/handlers/two_factor_challenges.rs](../../src/http/handlers/two_factor_challenges.rs), [src/http/handlers/admin/two_factor_resets.rs](../../src/http/handlers/admin/two_factor_resets.rs)
+- [src/support/two_factor.rs](../../src/support/two_factor.rs), [src/http/handlers/two_factor.rs](../../src/http/handlers/two_factor.rs), [src/http/handlers/two_factor_challenges.rs](../../src/http/handlers/two_factor_challenges.rs), [modules/accounts/src/admin/two_factor_resets.rs](../../modules/accounts/src/admin/two_factor_resets.rs)

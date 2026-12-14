@@ -219,6 +219,7 @@ async fn site_8_people_switch_only_to_sites_they_work_on(app: Application) -> la
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn site_10_a_role_on_one_site_replaces_their_role_there(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -255,6 +256,7 @@ async fn site_10_a_role_on_one_site_replaces_their_role_there(app: Application) 
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn site_11_admins_set_each_persons_role_per_site(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -612,6 +614,7 @@ async fn site_20_only_admins_manage_sites(app: Application) -> laravel::Result<(
 
 /// A role given for one site reaches only that site: not the mail provider, backups and roles
 /// every site shares, nor accounts with power on another site.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn site_21_a_role_on_one_site_reaches_no_further(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;

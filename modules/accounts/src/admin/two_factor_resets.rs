@@ -1,9 +1,9 @@
 use laravel::inertia;
 use laravel::prelude::*;
 
-use crate::emit;
-use crate::events::TwoFactorDisabled;
-use crate::models::{User, UserPolicy};
+use cms_kernel::emit;
+use cms_kernel::events::TwoFactorDisabled;
+use cms_kernel::models::{User, UserPolicy};
 
 /// Clears another user's 2FA, for example after a lost phone. They can log in with their password again.
 pub async fn destroy(Authenticated(admin): Authenticated<User>, mut user: User) -> laravel::Result<Redirect> {
