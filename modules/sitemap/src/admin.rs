@@ -104,7 +104,11 @@ pub async fn groups(choices: &Choices) -> laravel::Result<Vec<Group>> {
 /// How many addresses the sitemap lists now, a page in several languages once in each.
 pub async fn listed_addresses() -> laravel::Result<usize> {
     let listed = crate::sitemap::listed().await?;
-    Ok(listed.iter().map(|page| page.languages.len().max(1)).sum::<usize>().min(LARGEST))
+    Ok(listed
+        .iter()
+        .map(|page| page.languages.len().max(1))
+        .sum::<usize>()
+        .min(LARGEST))
 }
 
 #[laravel::input]
@@ -135,7 +139,12 @@ pub async fn update(
 pub async fn choose(user: &User, input: ChoicesInput) -> laravel::Result<Choices> {
     let mut errors = InvalidInput::new();
     let mut extra = BTreeSet::new();
-    for line in input.extra.iter().map(|line| line.trim()).filter(|line| !line.is_empty()) {
+    for line in input
+        .extra
+        .iter()
+        .map(|line| line.trim())
+        .filter(|line| !line.is_empty())
+    {
         match address(line) {
             Some(path) => {
                 extra.insert(path);

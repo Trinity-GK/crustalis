@@ -65,7 +65,10 @@ impl Choices {
 
         Ok(Self {
             left_out: stored.get("left_out").map(|value| lines(value)).unwrap_or_default(),
-            groups_left_out: stored.get("groups_left_out").map(|value| lines(value)).unwrap_or_default(),
+            groups_left_out: stored
+                .get("groups_left_out")
+                .map(|value| lines(value))
+                .unwrap_or_default(),
             extra: stored.get("extra").map(|value| lines(value)).unwrap_or_default(),
         })
     }

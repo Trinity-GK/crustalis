@@ -72,5 +72,4 @@ pub async fn all() -> laravel::Result<Vec<(&'static str, PublicPage)>> {
 }
 
 /// What [`Module::public_pages`](super::Module::public_pages) returns.
-pub type PublicPagesFuture<'a> =
-    std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<PublicPage>>> + Send + 'a>>;
+pub type PublicPagesFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<PublicPage>>> + Send + 'a>>;

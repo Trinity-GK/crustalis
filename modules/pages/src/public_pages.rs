@@ -65,7 +65,8 @@ pub async fn listed() -> laravel::Result<Vec<PublicPage>> {
     {
         if Page::live().filter(Page::content_type.eq(kind.key)).exists().await? {
             listed.push(
-                PublicPage::new(format!("/{}", kind.prefix), trans(kind.plural), "Lists").key(format!("list:{}", kind.key)),
+                PublicPage::new(format!("/{}", kind.prefix), trans(kind.plural), "Lists")
+                    .key(format!("list:{}", kind.key)),
             );
         }
     }
