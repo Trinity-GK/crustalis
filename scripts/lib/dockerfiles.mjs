@@ -42,7 +42,7 @@ export function compiledFiles(root) {
             files.add(posix.normalize(posix.join(dirname(file).replace(/\\/g, '/'), path)));
         }
     }
-    return [...files].sort();
+    return [...files].sort((a, b) => a.localeCompare(b));
 }
 
 /** The files of `files` that the stage running `cargo build` in `text` doesn't copy. */
