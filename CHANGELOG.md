@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-14
+
+Everything is a module. The kernel is the framework layer, and pages, media, accounts and the admin panel are modules like the rest, so a site installs only what it needs: the `minimal` preset is the kernel alone, and the new `headless` preset is pages, media and the API without an admin. A 1.x site upgrades in place with `npm run cms:update`, keeping its data, role grants and settings ([Upgrading a 1.x site to 2.0](docs/upgrading.md#upgrading-a-1x-site-to-20)). Also new: the response cache, co-editing, feedback and polls, accessibility checks, text messages, bookings and QR codes, and tests on PostgreSQL.
+
 - Faster CI. On Windows the app and its tests link with `rust-lld` (about 2.5 times as fast as `link.exe`), and the kernel's tests are one test binary (`tests/kernel/`) instead of fifteen, so relinking every test binary takes 28 seconds instead of 77. A failed job no longer stops the others: one run reports every failure, and `npm run ci -- --failed` runs just those again (`--fail-fast` keeps the old behaviour). The `presets` job checks `minimal` and `headless` (the presets with tests); `--full` also builds `blog` and `site`.
 - Tests on PostgreSQL, the database sites run on in production: where Docker is running, CI's `rust` job tests on a PostgreSQL container (`npm run test:postgres` by hand; `TEST_DATABASE_URL` for any database), and the presets keep testing on SQLite. It found three bugs SQLite let through, all fixed: on PostgreSQL the first site an admin created failed (the default site's id left the id sequence behind; a migration moves it on), plugins couldn't get person tokens (one character too long for their column), and a fonts test wrote a number into a timestamp.
 - New `co_editing` module ([Co-editing](docs/features/co-editing.md)): several people edit a page at once instead of waiting behind its lock. Title, excerpt and body merge as they type (Yjs in the browser, `yrs` on the server, passed on over the page's presence channel), with each other's cursors and names; a block's form is edited by one person at a time, marked "editing this block" for the others. Anyone's Save saves for everyone, and the audit log names who wrote with them. While a writer has changes in a live page, a publisher's save that would publish them warns first and can **Publish anyway**, logged as an approval. Unsaved work survives closing the tab, with **Continue** or **Discard** for the next one in, and is deleted after 14 days (`co_editing:prune`). Needs live updates; without them, and for translations and entries, the lock stays.
@@ -508,7 +512,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v1.10.0...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.0.0...main
+[2.0.0]: https://github.com/Trinity-GK/crustalis/compare/v1.10.0...v2.0.0
 [1.10.0]: https://github.com/Trinity-GK/crustalis/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/Trinity-GK/crustalis/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Trinity-GK/crustalis/compare/v1.7.0...v1.8.0
