@@ -79,7 +79,7 @@ mail.assert_queued_where::<NewCommentEmail>(|queued| queued.has_to(&moderator.em
 
 `form_token()` there is an encrypted timestamp from ten seconds ago, so the timing check passes ([modules/comments/tests/mod.rs](../../modules/comments/tests/mod.rs)).
 
-AI assistants get `comments_list` (by status: `pending`, `approved` or `spam`) and `comments_moderate` (set one comment's status). Both need `comments.moderate`; moderating needs a connection allowed to make changes.
+AI assistants get `comments_list` (by status: `pending`, `approved` or `spam`) and `comments_moderate` (set one comment's status). Both need `comments.moderate`; moderating needs a connection allowed to make changes. Scripts do the same over the [API](api.md#for-developers) with a `comments:moderate` token (`GET /api/v1/comments`, `PATCH /api/v1/comments/{id}`).
 
 A person's comments are in their data export and are deleted with their account, replies included ([Your data](your-data.md)).
 

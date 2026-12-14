@@ -40,6 +40,8 @@ Permissions: **Upload and manage media** (`media.manage`, under **Media** in Adm
 
 ## For developers
 
+**Uploading from code.** `cms_module_media::support::uploads::upload(&user, name, bytes, alt, folder_id)` adds a file as Admin → Media does: it checks the person may manage the library, recognises documents by their content, saves images again without their metadata, and records the upload in the audit log. A file it can't take is invalid input on `file`. The [API](api.md#for-developers)'s `POST /api/v1/media` uses it.
+
 A media record knows its files and addresses. `urls()` gives the stored copies; images also have responsive sources ([Responsive images](responsive-images.md)):
 
 ```rust
@@ -83,5 +85,5 @@ bucket.assert_exists(&media.path("original")).await;
 ## See also
 
 - [Content → Media](../content.md#media) and the MEDIA rules in [Business rules](../business-rules.md#media-settings-and-seo)
-- [modules/media/src/admin/media.rs](../../modules/media/src/admin/media.rs), [media_folders.rs](../../modules/media/src/admin/media_folders.rs), [media_moves.rs](../../modules/media/src/admin/media_moves.rs), [support/media_search.rs](../../modules/media/src/support/media_search.rs), [support/media_usage.rs](../../modules/media/src/support/media_usage.rs), [support/documents.rs](../../modules/media/src/support/documents.rs), [hooks.rs](../../modules/media/src/hooks.rs)
+- [modules/media/src/admin/media.rs](../../modules/media/src/admin/media.rs), [media_folders.rs](../../modules/media/src/admin/media_folders.rs), [media_moves.rs](../../modules/media/src/admin/media_moves.rs), [support/media_search.rs](../../modules/media/src/support/media_search.rs), [support/media_usage.rs](../../modules/media/src/support/media_usage.rs), [support/documents.rs](../../modules/media/src/support/documents.rs), [support/uploads.rs](../../modules/media/src/support/uploads.rs), [hooks.rs](../../modules/media/src/hooks.rs)
 - [modules/media/resources/js/admin/pages/admin/media/Index.vue](../../modules/media/resources/js/admin/pages/admin/media/Index.vue)

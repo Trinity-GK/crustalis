@@ -6,3 +6,4 @@ pub mod images;
 pub mod media_search;
 pub mod media_usage;
 pub mod responsive_images;
+pub mod uploads;

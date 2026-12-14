@@ -1,24 +1,22 @@
 use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
-use laravel::model::{create, update};
+use laravel::model::update;
 use laravel::prelude::*;
 use laravel::storage;
-use laravel::validation::invalid;
 use serde::Serialize;
 
-use cms_kernel::config::cms::Cms;
 use std::collections::BTreeMap;
 
 use crate::models::{ImageSources, Media, MediaFolder, MediaUrls};
 use crate::support::media_search::MediaFilters;
 use crate::support::media_usage::{self, Usage};
-use crate::support::{documents, images};
+use crate::support::uploads;
 use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
 use ts_rs::TS;
 
 /// Uploads stay under the framework's default 16 MB form limit, so no extra middleware is needed.
-pub const MAX_UPLOAD_MEGABYTES: u64 = 10;
+pub use crate::support::uploads::MAX_UPLOAD_MEGABYTES;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -82,89 +80,26 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<MediaFilters
     ))
 }
 
-/// A folder to upload into, if it exists.
-async fn upload_folder(id: Option<u64>) -> laravel::Result<Option<u64>> {
-    match id {
-        Some(id) => Ok(MediaFolder::in_library().find(id).await?.map(|folder| folder.id)),
-        None => Ok(None),
-    }
-}
-
 pub async fn store(Authenticated(user): Authenticated<User>, Valid(input): Valid<Upload>) -> laravel::Result<Redirect> {
     authorize(&user).await?;
 
-    let original_name: String = input.file.client_name().chars().take(255).collect();
     let bytes = input.file.bytes().await?.to_vec();
-    let folder_id = upload_folder(input.folder_id).await?;
-
-    if documents::is_document_name(&original_name) {
-        let redirect = store_document(&user, original_name, bytes, input.alt.clone(), folder_id).await?;
-        if !input.batch {
-            inertia::flash("toast", "File uploaded.")?;
-        }
-        return Ok(redirect);
-    }
-
-    let processed = match images::process(bytes).await {
-        Ok(processed) => processed,
-        Err(error) => invalid!(file => error.to_string()),
-    };
-
-    let mut media = images::store(processed, &original_name, input.alt.clone(), Some(user.id)).await?;
-    if folder_id.is_some() {
-        update!(media { folder_id: folder_id }).await?;
-    }
-
-    Entry::new("media.uploaded", format!("Uploaded {original_name}"))
-        .by(user.id)
-        .on("media", media.id)
-        .record()
-        .await;
-
-    if !input.batch {
-        inertia::flash("toast", "Image uploaded.")?;
-    }
-
-    Ok(Redirect::back())
-}
-
-async fn store_document(
-    user: &User,
-    original_name: String,
-    bytes: Vec<u8>,
-    alt: Option<String>,
-    folder_id: Option<u64>,
-) -> laravel::Result<Redirect> {
-    let document = match documents::identify(&original_name, &bytes) {
-        Ok(document) => document,
-        Err(error) => invalid!(file => error.to_string()),
-    };
-
-    let disk_name = laravel::config().section::<Cms>().media_disk.clone();
-    let directory = laravel::str::Ulid::new().to_string().to_lowercase();
-    let path = Media::document_path(&directory, &original_name, document.extension);
-
-    storage::disk(&disk_name)?.put(&path, bytes.as_slice()).await?;
-
-    let media = create!(Media {
-        uploaded_by: user.id,
-        disk: &disk_name,
-        directory: &directory,
-        original_name: &original_name,
-        mime: document.mime,
-        size: i64::try_from(bytes.len()).unwrap_or(i64::MAX),
-        width: 0,
-        height: 0,
-        alt,
-        folder_id,
-    })
+    let media = uploads::upload(
+        &user,
+        input.file.client_name(),
+        bytes,
+        input.alt.clone(),
+        input.folder_id,
+    )
     .await?;
 
-    Entry::new("media.uploaded", format!("Uploaded {original_name}"))
-        .by(user.id)
-        .on("media", media.id)
-        .record()
-        .await;
+    if !input.batch {
+        let toast = match media.width == 0 {
+            true => "File uploaded.",
+            false => "Image uploaded.",
+        };
+        inertia::flash("toast", toast)?;
+    }
 
     Ok(Redirect::back())
 }

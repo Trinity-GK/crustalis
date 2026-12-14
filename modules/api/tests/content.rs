@@ -11,7 +11,7 @@ use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 /// A token `name` for `user` with `scopes`, as its plain text.
-async fn token(user: &User, name: &str, scopes: &[&str]) -> laravel::Result<String> {
+pub(crate) async fn token(user: &User, name: &str, scopes: &[&str]) -> laravel::Result<String> {
     let plain = format!("cms_{}_{}", user.id, name.to_lowercase().replace(' ', "-"));
     create!(PersonalAccessToken {
         user_id: user.id,
@@ -26,11 +26,16 @@ async fn token(user: &User, name: &str, scopes: &[&str]) -> laravel::Result<Stri
 
 /// Lets the API write pages for admins and `roles`.
 async fn writing_for(roles: &[&str]) -> laravel::Result<()> {
+    allow_writing(&["pages"], roles).await
+}
+
+/// Lets the API write `resources` for admins and `roles`.
+pub(crate) async fn allow_writing(resources: &[&str], roles: &[&str]) -> laravel::Result<()> {
     let mut write_roles = vec!["admin".to_owned()];
     write_roles.extend(roles.iter().map(|role| (*role).to_owned()));
     ApiSettings {
         writing: true,
-        resources: vec!["pages".to_owned()],
+        resources: resources.iter().map(|resource| (*resource).to_owned()).collect(),
         write_roles,
         ..ApiSettings::default()
     }
@@ -38,12 +43,12 @@ async fn writing_for(roles: &[&str]) -> laravel::Result<()> {
     .await
 }
 
-async fn admin() -> laravel::Result<User> {
+pub(crate) async fn admin() -> laravel::Result<User> {
     User::factory().admin().with_two_factor().create().await
 }
 
 /// May write pages, but not publish or delete them.
-async fn writer() -> laravel::Result<User> {
+pub(crate) async fn writer() -> laravel::Result<User> {
     create!(Role {
         key: "writer",
         name: "Writer",
@@ -53,7 +58,7 @@ async fn writer() -> laravel::Result<User> {
     User::factory().role("writer").with_two_factor().create().await
 }
 
-fn bearer(token: &str) -> String {
+pub(crate) fn bearer(token: &str) -> String {
     format!("Bearer {token}")
 }
 

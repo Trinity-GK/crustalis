@@ -4,12 +4,14 @@
 //! `API_ENABLED=false`, removed with `npm run module:remove api`.
 
 pub mod admin;
+pub mod comments;
 pub mod content;
 pub mod docs;
 pub mod endpoints;
 pub mod guard;
 pub mod idempotency;
 pub mod legacy;
+pub mod media;
 pub mod models;
 pub mod problem;
 pub mod scopes;
@@ -149,7 +151,13 @@ impl Module for Api {
                         "/content/{type}/{id}/translations/{locale}",
                         content::translations::update,
                     );
+                    // Answer 404 while the comments module is off.
+                    route.get("/comments", comments::index);
+                    route.patch("/comments/{id}", comments::update);
                 });
+                route
+                    .post("/media", media::store)
+                    .middleware(LimitBody::bytes(media::MAX_BODY_BYTES));
             });
         }
     }
