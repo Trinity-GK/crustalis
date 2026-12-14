@@ -411,6 +411,25 @@ async fn response_cache_12_rules_that_cant_work_are_refused(app: Application) ->
     Ok(())
 }
 
+/// The audit log's descriptions, and the rules' messages, are in Japanese too (CACHE-11).
+#[laravel::test]
+async fn response_cache_11_its_audit_entries_are_translated(_app: Application) -> laravel::Result<()> {
+    for description in [
+        "Cached 3 route(s) for visitors",
+        "Turned the response cache off",
+        "Emptied the response cache",
+        "“/a b” isn't a public route: start it with /, without spaces or a query.",
+    ] {
+        assert_ne!(
+            app::support::i18n::translate("ja", description),
+            description,
+            "no Japanese for {description}"
+        );
+    }
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn response_cache_14_every_table_left_out_exists(_app: Application) -> laravel::Result<()> {
     // A misspelt table would leave the real one counted, and the cache emptied on every visit.
