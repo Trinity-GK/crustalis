@@ -2,7 +2,9 @@
 //! public `/examples` page, as Admin → Examples → Events does. The module declares the
 //! `examples:announce` scope (`ApiHooks`), so a token, an app someone connected or an integration
 //! can hold it only once staff let the API write to `examples` (Admin → Settings → API), and it
-//! works only while its owner (for an integration, its role) may announce.
+//! works only while its owner (for an integration, its role) may announce. Registered with
+//! `cms_module_api::v1`, it gets the API's write checks for free: the site's write limits, and
+//! refusing pages on websites staff didn't list.
 
 use laravel::prelude::*;
 use serde_json::{Value, json};

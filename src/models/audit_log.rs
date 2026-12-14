@@ -20,6 +20,9 @@ pub struct AuditLog {
     pub properties: Option<serde_json::Value>,
     pub ip_address: Option<String>,
     pub user_agent: Option<String>,
+    /// What made the entry when that's more exact than its actor, such as `api_token:12`
+    /// ([`crate::support::audit::source`]).
+    pub source: Option<String>,
     #[ts(type = "string")]
     pub created_at: Timestamp,
 }

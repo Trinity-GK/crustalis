@@ -7,7 +7,15 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import { useI18n } from '@/shared/i18n';
-import type { ApiApp, ApiIntegration, ApiRoleOption, ApiScope, ApiSettings, ApiTokenOnSite } from '@/shared/types';
+import type {
+    ApiApp,
+    ApiIntegration,
+    ApiRoleOption,
+    ApiScope,
+    ApiSettings,
+    ApiTokenOnSite,
+    ApiWrite,
+} from '@/shared/types';
 import AppForm from '../../../components/AppForm.vue';
 import IntegrationForm from '../../../components/IntegrationForm.vue';
 
@@ -21,6 +29,8 @@ const props = defineProps<{
     apps: ApiApp[];
     integrations: ApiIntegration[];
     integrationToken: string | null;
+    recentWrites: ApiWrite[];
+    writesBy: string;
 }>();
 
 const registering = ref(false);
@@ -57,12 +67,52 @@ const form = useForm('put', '/admin/api', {
     write_roles: props.settings.writeRoles,
     max_days: props.settings.maxDays,
     max_tokens: props.settings.maxTokens,
+    browser_origins: props.settings.browserOrigins.join('\n'),
+    writes_per_minute: props.settings.writesPerMinute,
+    site_writes_per_minute: props.settings.siteWritesPerMinute,
 });
 
 useUnsavedChanges(form);
 
+const originExample = 'https://app.example.com';
+
 function save(): void {
-    form.submit({ preserveScroll: true });
+    form.transform((data) => ({
+        ...data,
+        browser_origins: data.browser_origins
+            .split('\n')
+            .map((entry) => entry.trim())
+            .filter(Boolean),
+    }));
+    form.submit({
+        preserveScroll: true,
+        // Shows the list as it was saved: lowercase, without slashes or repeats.
+        onSuccess: () => {
+            form.browser_origins = props.settings.browserOrigins.join('\n');
+            form.defaults();
+        },
+    });
+}
+
+// Each token, integration and app the list can narrow to, as the audit log records them.
+const writerItems = computed(() => [
+    { label: t('Every token and app'), value: 'all' },
+    ...props.integrations.map((integration) => ({ label: integration.name, value: `api_token:${integration.id}` })),
+    ...props.apps.map((app) => ({ label: app.name, value: `api_app:${app.id}` })),
+    ...props.tokens.map((token) => ({
+        label: `${token.name} · ${token.owner ?? t('Deleted account')}`,
+        value: `api_token:${token.id}`,
+    })),
+]);
+const writer = ref(props.writesBy || 'all');
+
+function showWritesBy(source: string): void {
+    router.get('/admin/api', source === 'all' ? {} : { writes_by: source }, {
+        only: ['recentWrites', 'writesBy'],
+        preserveScroll: true,
+        preserveState: true,
+        replace: true,
+    });
 }
 
 const resourceItems = computed(() => props.resources.map((resource) => ({ label: resource, value: resource })));
@@ -143,6 +193,37 @@ const columns = computed<TableColumn<ApiTokenOnSite>[]>(() => [
                 <UInputNumber v-model="form.max_tokens" :min="1" :max="100" class="w-40" />
             </UFormField>
         </div>
+
+        <div class="flex flex-wrap items-start gap-3">
+            <UFormField
+                :label="t('Writes a minute per token or app')"
+                name="writes_per_minute"
+                :error="form.errors.writes_per_minute"
+            >
+                <UInputNumber v-model="form.writes_per_minute" :min="1" :max="600" class="w-40" />
+            </UFormField>
+            <UFormField
+                :label="t('Writes a minute on this site')"
+                name="site_writes_per_minute"
+                :help="t('From every token and app together. Reads aren’t counted.')"
+                :error="form.errors.site_writes_per_minute"
+            >
+                <UInputNumber v-model="form.site_writes_per_minute" :min="1" :max="6000" class="w-40" />
+            </UFormField>
+        </div>
+
+        <UFormField
+            :label="t('Websites that may write from a browser')"
+            name="browser_origins"
+            :help="
+                t(
+                    'One address per line, such as https://app.example.com. Leave empty so only servers and apps can write; reading works from any website.',
+                )
+            "
+            :error="form.errors.browser_origins"
+        >
+            <UTextarea v-model="form.browser_origins" :rows="3" class="w-full font-mono" :placeholder="originExample" />
+        </UFormField>
 
         <UButton type="submit" :label="t('Save')" :loading="form.processing" />
     </form>
@@ -442,4 +523,27 @@ const columns = computed<TableColumn<ApiTokenOnSite>[]>(() => [
             />
         </template>
     </UTable>
+
+    <div class="mt-10 mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base font-semibold">{{ t('Recent writes') }}</h2>
+        <USelect
+            v-model="writer"
+            :items="writerItems"
+            :aria-label="t('Whose writes')"
+            class="w-72"
+            @update:model-value="(source: string) => showWritesBy(source)"
+        />
+    </div>
+    <p class="mb-4 max-w-3xl text-sm text-muted">
+        {{ t('The latest changes made through the API, from the audit log.') }}
+    </p>
+    <p v-if="recentWrites.length === 0" class="text-sm text-muted">{{ t('Nothing written through the API yet.') }}</p>
+    <ul v-else class="divide-y divide-default rounded-lg border border-default text-sm">
+        <li v-for="entry in recentWrites" :key="entry.id" class="flex flex-wrap items-baseline gap-x-3 px-4 py-2">
+            <span class="min-w-0 flex-1">{{ entry.description }}</span>
+            <span class="text-xs text-muted">{{ entry.via }}</span>
+            <span v-if="entry.actor" class="text-xs text-muted">{{ entry.actor }}</span>
+            <LocalTime :value="entry.createdAt" class="text-xs text-muted" />
+        </li>
+    </ul>
 </template>

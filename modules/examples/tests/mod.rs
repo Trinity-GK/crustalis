@@ -213,6 +213,11 @@ async fn ex_3b_a_module_adds_an_api_endpoint_with_its_own_scope(app: Application
         event.payload == json!({ "text": "From a script" })
     });
     announce("").await.assert_unprocessable().assert_header("content-type", "application/problem+json");
+    // The API's write checks come with `v1`: a page on a website staff didn't list can't announce.
+    announce("From a stranger's page")
+        .header("origin", "https://elsewhere.example")
+        .await
+        .assert_forbidden();
 
     // A role staff take off the list can't write with the tokens it made.
     ApiSettings {

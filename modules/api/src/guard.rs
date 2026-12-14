@@ -41,6 +41,7 @@ impl RequestGuard for ApiTokens {
             laravel::context::add_hidden("api_token_abilities", serde_json::to_string(&access.abilities)?);
             laravel::context::add_hidden("api_connection_id", access.connection.id);
             audit::via(format!("API ({})", access.client.name));
+            audit::source(format!("api_app:{}", access.client.id));
             return Ok(Some(access.user));
         }
 
@@ -66,6 +67,7 @@ impl RequestGuard for ApiTokens {
         laravel::context::add_hidden("api_token_id", record.id);
         // The audit log says each write came through the API, and with which token.
         audit::via(format!("API ({})", record.name));
+        audit::source(format!("api_token:{}", record.id));
 
         // Recording use at most once a minute keeps hot tokens from writing on every request...
         let stale = record

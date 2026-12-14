@@ -55,5 +55,9 @@
         ":entry isn't an address or a range like 203.0.113.0/24.": ":entry はアドレスでも、203.0.113.0/24 のような範囲でもありません。",
         "This integration's role can't have the :scope scope on this site.": "この連携のロールは、このサイトで :scope スコープを持てません。"
     },
-    "The status must be approved, spam or pending.": "ステータスは approved、spam、pending のいずれかにしてください。"
+    "The status must be approved, spam or pending.": "ステータスは approved、spam、pending のいずれかにしてください。",
+    "This site doesn't let pages on :origin write through the API.": "このサイトは :origin のページから API で書き込むことを許可していません。",
+    ":origin isn't a website's address, like https://app.example.com.": ":origin はウェブサイトのアドレス（例: https://app.example.com）ではありません。",
+    "Choose from 1 to 600 writes a minute.": "1 分あたり 1〜600 回の範囲で選んでください。",
+    "Choose from 1 to 6,000 writes a minute.": "1 分あたり 1〜6,000 回の範囲で選んでください。"
 }

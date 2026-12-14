@@ -9,11 +9,18 @@ use crate::support::request_info;
 use laravel::prelude::*;
 
 const VIA: &str = "audit.via";
+const SOURCE: &str = "audit.source";
 
 /// Marks everything recorded for the rest of the request as done through `channel`, such as
 /// "AI assistant (Desk Assistant)": each entry gets `"via": channel` in its properties.
 pub fn via(channel: impl Into<String>) {
     laravel::context::add(VIA, channel.into());
+}
+
+/// Marks everything recorded for the rest of the request as made by `source`, such as
+/// `api_token:12`, so a list can find one token's or app's entries even after it's renamed.
+pub fn source(source: impl Into<String>) {
+    laravel::context::add(SOURCE, source.into());
 }
 
 pub struct Entry {
@@ -77,6 +84,7 @@ async fn write(entry: Entry) -> laravel::Result<()> {
         properties,
         ip_address: request_info::ip(),
         user_agent: request_info::user_agent(),
+        source: laravel::context::get::<String>(SOURCE),
         created_at: laravel::now(),
     })
     .await?;
@@ -96,6 +104,9 @@ pub struct AuditFilters {
     #[default]
     pub event: String,
     pub actor: Option<u64>,
+    /// Only what one source made, such as `api_token:12`.
+    #[default]
+    pub source: String,
 }
 
 /// The site's entries as the list's filters narrow them; Admin → Audit log lists them and the exports module downloads the same.
@@ -109,6 +120,11 @@ pub fn filtered(filters: &AuditFilters) -> laravel::db::Builder<AuditLog> {
 
     if let Some(actor) = filters.actor {
         query = query.filter(AuditLog::actor_id.eq(actor));
+    }
+
+    let source = filters.source.trim();
+    if !source.is_empty() {
+        query = query.filter(AuditLog::source.eq(source.to_owned()));
     }
 
     query

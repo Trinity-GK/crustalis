@@ -1,6 +1,6 @@
 [package]
 name = "cms-module-api"
-description = "A headless API: personal access tokens, apps staff register, integrations with service accounts, token-authenticated endpoints and their OpenAPI reference."
+description = "A headless API: personal access tokens, apps staff register, integrations with service accounts, token-authenticated endpoints with write limits and their OpenAPI reference."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -21,3 +21,4 @@ serde_json.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 ts-rs.workspace = true
+url.workspace = true

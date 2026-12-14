@@ -10,6 +10,7 @@ mod comments;
 mod content;
 mod integrations;
 mod media;
+mod writes;
 
 use app::models::{AuditLog, Site, User};
 use app::modules::api::guard::grants;

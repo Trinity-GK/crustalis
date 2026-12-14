@@ -64,5 +64,15 @@
     "Make a new token": "新しいトークンを作成",
     "Its token stops working at once. Its account is suspended and stays in the audit log; delete it under Users if you like.": "トークンはすぐに使えなくなります。アカウントは利用停止され、監査ログに残ります。必要ならユーザー画面で削除してください。",
     "Works only from": "使える接続元：",
-    "Works from anywhere": "どこからでも使えます"
+    "Works from anywhere": "どこからでも使えます",
+    "Writes a minute per token or app": "トークンまたはアプリごとの 1 分あたりの書き込み数",
+    "Writes a minute on this site": "このサイト全体の 1 分あたりの書き込み数",
+    "From every token and app together. Reads aren’t counted.": "すべてのトークンとアプリの合計です。読み取りは数えません。",
+    "Websites that may write from a browser": "ブラウザーから書き込めるウェブサイト",
+    "One address per line, such as https://app.example.com. Leave empty so only servers and apps can write; reading works from any website.": "1 行に 1 つのアドレス（例: https://app.example.com）。空のままにすると、書き込めるのはサーバーとアプリだけになります。読み取りはどのウェブサイトからでもできます。",
+    "Every token and app": "すべてのトークンとアプリ",
+    "Recent writes": "最近の書き込み",
+    "Whose writes": "誰の書き込みか",
+    "The latest changes made through the API, from the audit log.": "API で行われた最近の変更です（監査ログより）。",
+    "Nothing written through the API yet.": "API での書き込みはまだありません。"
 }
