@@ -27,7 +27,7 @@ import {
     manifest,
 } from './lib/modules.mjs';
 import { PRESETS } from './lib/presets.mjs';
-import { LEFT_THE_KERNEL, before, leftTheKernel, withKernelModules } from './lib/upgrades.mjs';
+import { before, leftTheKernel, whyAdded, withKernelModules } from './lib/upgrades.mjs';
 import { fetchModule, isSource, registry, sourceOf } from './lib/sources.mjs';
 
 const root = process.cwd();
@@ -50,9 +50,8 @@ function keepKernelFeatures() {
     const names = listed(root);
     const added = leftTheKernel(from, to, names);
     for (const module of added) {
-        const release = LEFT_THE_KERNEL.find(([name]) => name === module)[1];
         console.log(
-            `Installing "${module}": it's a module since CMS ${release}, and the site had it built in. Remove it with \`npm run module:remove ${module}\` if the site doesn't need it.`,
+            `Installing "${module}": ${whyAdded(module)}. Remove it with \`npm run module:remove ${module}\` if the site doesn't need it.`,
         );
     }
     // `set` takes them with its list; a preset is a list of its own.

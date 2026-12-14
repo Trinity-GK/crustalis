@@ -15,6 +15,7 @@
 
 pub mod exports;
 mod extensions;
+pub mod public_pages;
 pub mod settings;
 
 use std::sync::OnceLock;
@@ -31,6 +32,7 @@ use crate::support::i18n::Bundle;
 
 pub use crate::support::html::escape;
 pub use extensions::{Extensions, hooks};
+pub use public_pages::{PublicPage, PublicPagesFuture};
 pub use settings::Setting;
 
 /// The modules compiled into the site, handed over by the app crate before the application starts
@@ -169,6 +171,15 @@ pub trait Module: Sync {
     /// see, as a short string; the response cache keeps a copy per variant. `None` when nothing does.
     fn page_variant(&self) -> VariantFuture<'_> {
         Box::pin(async { Ok(None) })
+    }
+
+    /// The pages it serves to visitors on the current site, such as `/contact` or each live page
+    /// ([`public_pages`]). Other modules gather them, such as the sitemap module, so describe the
+    /// pages and leave the rest to them. Leave out pages that need signing in, pages their authors
+    /// asked to keep out of lists, and addresses that only answer forms or scripts. Asked while the
+    /// module runs.
+    fn public_pages(&self) -> PublicPagesFuture<'_> {
+        Box::pin(async { Ok(Vec::new()) })
     }
 
     /// Lists staff can download as CSV or Excel through the exports module, such as the contact

@@ -63,6 +63,7 @@ The other modules:
 | plugins | `plugins_list`, `plugins_switch`, `plugins_configure`, `plugins_call` (a plugin's own tools) |
 | previews | `preview_link_create` |
 | redirects | `redirects_list`, `redirects_create`, `redirects_delete`, `redirects_not_found` |
+| sitemap | `sitemap_pages`, `sitemap_choose` (leave pages or groups out, add addresses) |
 | webhooks | `webhooks_list` |
 
 ### Modules without tools

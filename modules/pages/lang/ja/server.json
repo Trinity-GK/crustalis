@@ -11,6 +11,8 @@
         "Publish and unpublish pages": "ページの公開・非公開",
         "Publish and unpublish posts": "投稿の公開・非公開",
         "View all pages, including drafts": "下書きを含むすべてのページを閲覧",
-        "View all posts, including drafts": "下書きを含むすべての投稿の閲覧"
+        "View all posts, including drafts": "下書きを含むすべての投稿の閲覧",
+        "Home page": "ホームページ",
+        "Posts": "投稿"
     }
 }

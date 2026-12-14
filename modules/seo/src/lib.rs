@@ -1,9 +1,9 @@
-//! What search engines read besides the pages themselves: `/sitemap.xml`, `/robots.txt` and
-//! structured data (JSON-LD) on the home page and live pages. A page's own search title,
-//! description, share image and `noindex` are the kernel's. Off with `SEO_ENABLED=false`, removed
-//! with `npm run module:remove seo`.
+//! What search engines read besides the pages themselves: `/robots.txt` and structured data
+//! (JSON-LD) on the home page and live pages. A page's own search title, description, share image
+//! and `noindex` are the kernel's; `/sitemap.xml` is the sitemap module's. Off with
+//! `SEO_ENABLED=false`, removed with `npm run module:remove seo`.
 
-pub mod sitemap;
+pub mod robots;
 pub mod structured_data;
 
 use laravel::config::{Config, Section};
@@ -21,7 +21,7 @@ pub struct Seo;
 
 #[derive(Debug, Clone, Section)]
 pub struct SeoConfig {
-    /// Whether the site serves a sitemap and robots.txt and describes its pages with structured data.
+    /// Whether the site serves robots.txt and describes its pages with structured data.
     #[env("SEO_ENABLED", default = true)]
     pub enabled: bool,
 }
@@ -39,15 +39,14 @@ impl Module for Seo {
         extensions.add::<dyn PageHooks>(self);
     }
 
-    /// The sitemap and robots.txt change only with the pages and settings they're built from.
+    /// robots.txt changes only with the modules the site runs.
     fn cacheable_routes(&self) -> Vec<String> {
-        vec!["/sitemap.xml".to_owned(), "/robots.txt".to_owned()]
+        vec!["/robots.txt".to_owned()]
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
-            route.get("/sitemap.xml", sitemap::sitemap);
-            route.get("/robots.txt", sitemap::robots);
+            route.get("/robots.txt", robots::show);
         }
     }
 }

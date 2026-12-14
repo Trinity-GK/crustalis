@@ -495,3 +495,20 @@ async fn bookings_9_the_module_can_be_switched_off(app: Application) -> laravel:
 fn bookings_off() -> Application {
     with_module("bookings", false).create()
 }
+
+/// The list and each service that takes bookings are among the site's public pages, so the sitemap
+/// lists them.
+#[cfg(module = "sitemap")]
+#[laravel::test]
+async fn bookings_10_services_that_take_bookings_are_public_pages(app: Application) -> laravel::Result<()> {
+    let mut paused = consultation(false).await?;
+    laravel::model::update!(paused { slug: "paused", active: false }).await?;
+    consultation(false).await?;
+
+    let xml = app.get("/sitemap.xml").await.assert_ok().text();
+    assert!(xml.contains("/bookings</loc>"), "{xml}");
+    assert!(xml.contains("/bookings/consultation</loc>"));
+    assert!(!xml.contains("/bookings/paused"));
+
+    Ok(())
+}

@@ -27,7 +27,7 @@ What this base offers compared with [Nuxt](https://nuxt.com) (the frontend side)
 | `@nuxt/fonts` | Self-hosted at build time, choice in Settings | ✅ |
 | `@nuxt/icon` | One `<Icon>` for both bundles, bundled at build time; custom SVG set; icon picker for content | ✅ |
 | `@nuxt/image` | `<Image>` and Markdown images: on-demand sizes, WebP or AVIF (`IMAGE_FORMATS`); local, imgproxy, Cloudflare, imgix or Bunny Optimizer provider | ✅ |
-| `@nuxtjs/sitemap`, `robots` | `/sitemap.xml` with `hreflang`, `/robots.txt` | ✅ |
+| `@nuxtjs/sitemap`, `robots` | `/sitemap.xml` with `hreflang` from every module's public pages, chosen by staff; `/robots.txt` | ✅ |
 | `nuxt-schema-org` | JSON-LD: WebSite, Organization, Article, breadcrumbs | ✅ |
 | `nuxt-og-image` | A generated preview image per page (`/og/…`) | ✅ |
 | `@nuxt/content` | Pages in Markdown with blocks (hero, CTA, gallery), revisions, approvals, tags, feeds; site search | ✅ |

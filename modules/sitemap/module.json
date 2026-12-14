@@ -1,0 +1,18 @@
+{
+    "name": "sitemap",
+    "description": "The sitemap: every public page the site and its modules serve, and staff choose which ones search engines are pointed to.",
+    "version": "1.0.0",
+    "cms": ">=2.1.0, <3.0.0",
+    "guide": {
+        "title": "Sitemap",
+        "path": "features/sitemap.md"
+    },
+    "bundles": ["admin"],
+    "env": {
+        "SITEMAP_ENABLED": {
+            "default": "true",
+            "description": "Serve /sitemap.xml and the screen that chooses what it lists. Off, /sitemap.xml answers 404."
+        }
+    },
+    "tables": []
+}

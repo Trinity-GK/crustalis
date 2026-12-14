@@ -51,7 +51,8 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Email delivery](email-delivery.md) | The email provider (Resend, Postmark, Mailgun, SendGrid, Brevo, SMTP), chosen and tested in the admin |
 | [Site settings](site-settings.md) | Name, tagline, fonts, publishing checks and module settings |
 | [Third-party scripts](third-party-scripts.md) | Analytics or marketing scripts behind a consent banner |
-| [SEO and sitemaps](seo.md) | Titles, descriptions, share images, structured data, the sitemap and old addresses |
+| [SEO](seo.md) | Titles, descriptions, share images, structured data, robots.txt and old addresses |
+| [Sitemap](sitemap.md) | `/sitemap.xml` from every module's public pages, and choosing what it lists |
 | [Search](search.md) | Site search, and switching to Meilisearch or Typesense |
 | [Page cache](page-cache.md) | What the site caches and when it refreshes |
 | [Multi-site](multi-site.md) | Several sites on one installation (partly built) |
