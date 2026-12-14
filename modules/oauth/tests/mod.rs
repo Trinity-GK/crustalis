@@ -3,8 +3,7 @@
 
 use app::models::User;
 use app::modules::oauth::hooks::servers;
-use app::modules::oauth::models::{OauthClient, OauthConnection};
-use app::modules::oauth::tokens::{self, Kind};
+use app::modules::oauth::models::OauthClient;
 use app::testing::sudo;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -107,6 +106,9 @@ async fn oauth_2_a_sign_in_for_no_server_here_is_refused(app: Application) -> la
 #[cfg(module = "mcp")]
 #[laravel::test]
 async fn oauth_3_tokens_stay_bound_to_their_server(app: Application) -> laravel::Result<()> {
+    use app::modules::oauth::models::OauthConnection;
+    use app::modules::oauth::tokens::{self, Kind};
+
     let admin = admin().await?;
     let client_id = register(&app).await;
     let issuer = issuer(&app).await;
