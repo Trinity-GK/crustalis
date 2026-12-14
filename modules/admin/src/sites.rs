@@ -9,10 +9,10 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::http::precognition::Form;
-use crate::models::{Site, SitePolicy, User};
-use crate::support::audit::Entry;
-use crate::support::i18n::LocaleConfig;
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::{Site, SitePolicy, User};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::i18n::LocaleConfig;
 
 const MAX_HOSTS: usize = 20;
 
@@ -59,7 +59,7 @@ impl SiteRow {
             shared_media: site.shared_media,
             locales,
             default_locale,
-            is_default: site.id == crate::models::DEFAULT_SITE,
+            is_default: site.id == cms_kernel::models::DEFAULT_SITE,
         }
     }
 }

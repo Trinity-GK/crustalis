@@ -13,6 +13,7 @@ fn app_without_email_verification() -> Application {
 #[laravel::test]
 async fn auth_1_guests_are_redirected_to_login(app: Application) {
     app.get("/dashboard").await.assert_redirect_to("/login");
+    #[cfg(module = "admin")]
     app.get("/admin").await.assert_redirect_to("/login");
 }
 
@@ -115,6 +116,7 @@ async fn auth_8_suspended_users_are_signed_out_of_existing_sessions(app: Applica
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn auth_11_staff_confirm_their_email_before_the_admin_panel(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().with_two_factor().unverified().create().await?;

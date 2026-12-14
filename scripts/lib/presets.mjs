@@ -6,13 +6,14 @@
 export const PRESETS = {
     minimal: {
         description:
-            'The kernel alone: people sign in with a password and an authenticator app, and staff have settings and the admin, with no account screens, pages, media library or other modules (add an admin with `laravel user:create-admin`).',
+            'The kernel alone: people sign in with a password and an authenticator app, with no admin panel, account screens, pages, media library or other modules. Build on it with your own code, or add modules later.',
         modules: [],
     },
     blog: {
         description:
-            'A blog: the account screens, pages and posts, the media library, passkeys, menus, search, consent for third-party scripts, comments, feeds, a sitemap, content checks, scheduling, preview links, analytics, redirects, address rules, rate limits and importing from WordPress.',
+            'A blog: the admin panel, the account screens, pages and posts, the media library, passkeys, menus, search, consent for third-party scripts, comments, feeds, a sitemap, content checks, scheduling, preview links, analytics, redirects, address rules, rate limits and importing from WordPress.',
         modules: [
+            'admin',
             'accounts',
             'media',
             'pages',
@@ -42,8 +43,9 @@ export const PRESETS = {
     },
     site: {
         description:
-            'A company or marketing site: the account screens, pages, the media library, passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, a sitemap, content checks, preview links, analytics, redirects, address rules and rate limits.',
+            'A company or marketing site: the admin panel, the account screens, pages, the media library, passkeys, menus, search, consent for third-party scripts, forms, email templates, a newsletter, a sitemap, content checks, preview links, analytics, redirects, address rules and rate limits.',
         modules: [
+            'admin',
             'accounts',
             'media',
             'pages',

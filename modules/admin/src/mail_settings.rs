@@ -8,11 +8,11 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::http::precognition::Form;
-use crate::models::{MailSetting, User};
-use crate::support::audit::Entry;
-use crate::support::mail_providers::{self, ENV_MAILER, PROVIDERS};
-use crate::support::public_urls::check_url;
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::{MailSetting, User};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::mail_providers::{self, ENV_MAILER, PROVIDERS};
+use cms_kernel::support::public_urls::check_url;
 
 /// Ports an SMTP server may listen on: submission, implicit TLS, the old relay port and Mailgun's.
 const SMTP_PORTS: [i64; 4] = [25, 465, 587, 2525];

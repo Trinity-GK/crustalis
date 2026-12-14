@@ -8,9 +8,9 @@ use laravel::prelude::*;
 use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
 
-use crate::models::User;
-use crate::modules::{self, Module, settings, title};
-use crate::support::audit::Entry;
+use cms_kernel::models::User;
+use cms_kernel::modules::{self, Module, settings, title};
+use cms_kernel::support::audit::Entry;
 
 #[laravel::input]
 #[validate(authenticated)]

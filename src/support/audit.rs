@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::models::AuditLog;
 use crate::support::request_info;
+use laravel::prelude::*;
 
 const VIA: &str = "audit.via";
 
@@ -85,4 +86,37 @@ async fn write(entry: Entry) -> laravel::Result<()> {
 
 fn truncate(text: &str, max: usize) -> String {
     text.chars().take(max).collect()
+}
+
+/// How long the audit log keeps entries before the scheduler prunes them.
+pub const RETENTION_DAYS: i64 = 365;
+
+#[laravel::query]
+pub struct AuditFilters {
+    #[default]
+    pub event: String,
+    pub actor: Option<u64>,
+}
+
+/// The site's entries as the list's filters narrow them; Admin → Audit log lists them and the exports module downloads the same.
+pub fn filtered(filters: &AuditFilters) -> laravel::db::Builder<AuditLog> {
+    let mut query = AuditLog::on_site();
+
+    let event = filters.event.trim().to_owned();
+    if !event.is_empty() {
+        query = query.filter(AuditLog::event.like(format!("{}%", event.replace('%', ""))));
+    }
+
+    if let Some(actor) = filters.actor {
+        query = query.filter(AuditLog::actor_id.eq(actor));
+    }
+
+    query
+}
+
+/// Deletes the entries older than [`RETENTION_DAYS`] (the scheduled maintenance).
+pub async fn prune() -> laravel::Result<u64> {
+    let cutoff = laravel::now().minus(RETENTION_DAYS.days()).timestamp();
+
+    AuditLog::query().filter(AuditLog::created_at.lt(cutoff)).delete().await
 }

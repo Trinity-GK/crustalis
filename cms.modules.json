@@ -1,5 +1,6 @@
 {
     "modules": [
+        "admin",
         "accounts",
         "media",
         "pages",

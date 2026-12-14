@@ -80,6 +80,8 @@ async fn dep_1_backups_go_to_the_backup_disk_and_only_the_newest_are_kept(app: A
         ["backup-20220101-000000.sqlite", "backup-20210101-000000.sqlite"]
     );
 
+    // Admin → System downloads them (the admin module).
+    #[cfg(module = "admin")]
     app.get("/admin/system/backups/backup-20220101-000000.sqlite")
         .acting_as(&admin)
         .with_session(sudo())

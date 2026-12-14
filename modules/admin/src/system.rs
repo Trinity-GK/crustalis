@@ -11,9 +11,9 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::models::{Permission, User};
-use crate::support::audit::Entry;
-use crate::support::{backups, deployment_checks, queue_info};
+use cms_kernel::models::{Permission, User};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::{backups, deployment_checks, queue_info};
 use ts_rs::TS;
 
 #[derive(FromRow)]
@@ -103,7 +103,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
             "backups" => backups::list().await?,
             "offsite" => offsite().await,
             "version" => env!("CARGO_PKG_VERSION"),
-            "update" => crate::support::updates::status().await?,
+            "update" => cms_kernel::support::updates::status().await?,
             "checks" => deployment_checks::module_checks(&laravel::config()),
         },
     ))

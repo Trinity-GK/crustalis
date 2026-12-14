@@ -1,4 +1,6 @@
-use app::models::User;
+//! Admin → Sites.
+
+use app::models::{User};
 use app::testing::sudo;
 use laravel::testing::prelude::*;
 

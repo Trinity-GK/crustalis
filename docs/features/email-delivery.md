@@ -51,7 +51,7 @@ The app's default mailer is `cms` ([src/support/mail_providers.rs](../../src/sup
 
 The key or password is stored in `mail_settings.secret`, encrypted with `APP_KEY`, and never sent to the browser: the page only knows that one is saved. Each process reads the settings at most every 30 seconds, so queue workers pick up a change within half a minute.
 
-Tests fake the provider with `client::fake()` (from [tests/mail_settings.rs](../../tests/mail_settings.rs)):
+Tests fake the provider with `client::fake()` (from [modules/admin/tests/mail_settings.rs](../../modules/admin/tests/mail_settings.rs)):
 
 ```rust
 let http = client::fake().with("api.postmarkapp.com/*", json!({ "MessageID": "pm-1" }));
@@ -73,4 +73,4 @@ http.assert_sent(|request| request.url() == "https://api.postmarkapp.com/email")
 ## See also
 
 - [Configuration → Mail](../configuration.md#mail) for the `.env` settings
-- [src/http/handlers/admin/mail_settings.rs](../../src/http/handlers/admin/mail_settings.rs), [resources/js/admin/pages/admin/EmailSettings.vue](../../resources/js/admin/pages/admin/EmailSettings.vue)
+- [modules/admin/src/mail_settings.rs](../../modules/admin/src/mail_settings.rs), [modules/admin/resources/js/admin/pages/admin/EmailSettings.vue](../../modules/admin/resources/js/admin/pages/admin/EmailSettings.vue)

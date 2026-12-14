@@ -64,10 +64,10 @@ async fn live_1_only_staff_hear_content_changes(app: Application) -> laravel::Re
 
 #[laravel::test]
 async fn live_3_pages_are_not_live_without_a_websocket_server(app: Application) -> laravel::Result<()> {
-    let editor = User::factory().editor().with_two_factor().create().await?;
+    let user = User::factory().create().await?;
 
-    app.get("/admin")
-        .acting_as(&editor)
+    app.get("/dashboard")
+        .acting_as(&user)
         .await
         .assert_inertia()
         .equals("realtime", serde_json::Value::Null);

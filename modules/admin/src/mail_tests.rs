@@ -7,10 +7,10 @@ use laravel::mail;
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
 
-use crate::mail::TestEmail;
-use crate::models::User;
-use crate::support::i18n;
-use crate::support::mail_providers::{self, PROVIDERS};
+use cms_kernel::mail::TestEmail;
+use cms_kernel::models::User;
+use cms_kernel::support::i18n;
+use cms_kernel::support::mail_providers::{self, PROVIDERS};
 
 #[laravel::input]
 #[validate(authenticated)]

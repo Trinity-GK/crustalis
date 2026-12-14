@@ -67,4 +67,4 @@ cargo run -- cms:prune
 ## See also
 
 - [Users and security](../users-and-security.md#audit-log), and the AUDIT and I18N-8 rules in [Business rules](../business-rules.md#audit-log)
-- [src/http/handlers/admin/audit_logs.rs](../../src/http/handlers/admin/audit_logs.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [src/models/audit_log.rs](../../src/models/audit_log.rs)
+- [modules/admin/src/audit_logs.rs](../../modules/admin/src/audit_logs.rs), [src/listeners/mod.rs](../../src/listeners/mod.rs), [src/models/audit_log.rs](../../src/models/audit_log.rs)

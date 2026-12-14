@@ -142,7 +142,7 @@ async fn ${testName}(app: Application) {
 
 addSortedModule(admin ? 'src/http/handlers/admin/mod.rs' : 'src/http/handlers/mod.rs', `pub mod ${snake};`);
 
-const handlerPath = admin ? `admin::${snake}::show` : `crate::http::handlers::${snake}::show`;
+const handlerPath = admin ? `crate::http::handlers::admin::${snake}::show` : `crate::http::handlers::${snake}::show`;
 const indent = admin ? '            ' : '    ';
 const routePath = admin ? `/${slug}` : url;
 const route = `${indent}route.get("${routePath}", ${handlerPath});\n\n${indent}${marker}`;

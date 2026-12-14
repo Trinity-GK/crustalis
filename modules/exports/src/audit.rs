@@ -2,9 +2,9 @@
 
 use laravel::prelude::*;
 
-use cms_kernel::http::handlers::admin::audit_logs::{AuditFilters, filtered};
 use cms_kernel::models::User;
 use cms_kernel::modules::exports::Table;
+use cms_kernel::support::audit::{AuditFilters, filtered};
 
 pub async fn table(request: &Request) -> laravel::Result<Table> {
     let filters: AuditFilters = request.query().await?;

@@ -45,6 +45,7 @@ async fn showcase_2_the_seeder_fills_every_area(_app: Application) -> laravel::R
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test(app = showcase)]
 async fn showcase_3_people_sign_in_and_browse_but_nothing_is_saved(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -101,6 +102,7 @@ async fn showcase_3_people_sign_in_and_browse_but_nothing_is_saved(app: Applicat
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn showcase_4_a_real_site_never_shares_the_demo_logins(app: Application) -> laravel::Result<()> {
     app.get("/login")

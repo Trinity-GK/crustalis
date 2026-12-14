@@ -3,9 +3,9 @@ use laravel::prelude::*;
 
 use std::collections::BTreeMap;
 
-use crate::events::ContentChanged;
-use crate::models::{AuditLog, Permission, User};
-use crate::modules::Tile;
+use cms_kernel::events::ContentChanged;
+use cms_kernel::models::{AuditLog, Permission, User};
+use cms_kernel::modules::Tile;
 
 pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     let activity: Vec<AuditLog> = match user.can_do(Permission::AuditView).await? {
@@ -32,7 +32,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     let links = activity_links(&activity, &user).await?;
     // Only those who look after the installation hear about releases; nobody else can act on one.
     let update = match user.can_do_everywhere(Permission::SystemManage).await? {
-        true => Some(crate::support::updates::status().await?).filter(|status| status.available),
+        true => Some(cms_kernel::support::updates::status().await?).filter(|status| status.available),
         false => None,
     };
     let viewer: User = (*user).clone();
@@ -48,7 +48,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
             "activityLinks" => links,
             update,
             // Cards installed modules add (`Module::dashboard`), by module name.
-            cards => inertia::lazy(async move || crate::modules::dashboard_cards(&card_viewer).await)
+            cards => inertia::lazy(async move || cms_kernel::modules::dashboard_cards(&card_viewer).await)
                 .live(inertia::on(&ContentChanged {})?),
         },
     ))
@@ -63,7 +63,7 @@ async fn activity_links(activity: &[AuditLog], user: &User) -> laravel::Result<B
         let (Some(kind), Some(id)) = (entry.subject_type.as_deref(), entry.subject_id) else {
             continue;
         };
-        if let Some(link) = crate::modules::activity_link(kind, id as u64, user).await? {
+        if let Some(link) = cms_kernel::modules::activity_link(kind, id as u64, user).await? {
             links.insert(entry.id, link);
         }
     }
@@ -73,5 +73,5 @@ async fn activity_links(activity: &[AuditLog], user: &User) -> laravel::Result<B
 
 /// The modules' tiles (`Module::overview_tiles`), in install order: people first, with accounts.
 async fn tiles(user: &User) -> laravel::Result<Vec<Tile>> {
-    crate::modules::overview_tiles(user).await
+    cms_kernel::modules::overview_tiles(user).await
 }

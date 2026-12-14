@@ -73,7 +73,7 @@ A private rule returns `bool`; a presence rule returns `Option<Member>` with wha
 
 **3. The screen**, from least to most code:
 
-- **A live prop** needs no frontend code. Inertia reloads just that prop when the event fires (at most once a second). From the overview ([dashboard.rs](../../src/http/handlers/admin/dashboard.rs)):
+- **A live prop** needs no frontend code. Inertia reloads just that prop when the event fires (at most once a second). From the overview ([dashboard.rs](../../modules/admin/src/dashboard.rs)):
 
   ```rust
   props! {
