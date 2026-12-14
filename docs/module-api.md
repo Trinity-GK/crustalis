@@ -78,6 +78,7 @@ These are still in the kernel and may become modules in 1.x. A minor release may
 - **Their models and helpers:** `support::seo` and `support::content_checks` (its `Content` and `Problem` types are stable, above).
 - **Other models:** the page models besides `Page` (revisions, locks, translations, changes, redirects: `PageRedirect`), and the media folders.
 - **Content helpers the importer uses:** `support::{images, responsive_images, page_paths, tags}` and `content_checks::Draft`.
+- **`modules::routing()`:** the switched-on modules, for a `routes` hook that depends on the others (the pages module leaves `/` to one that serves the home page).
 
 A module that needs one of these should say so in its README.
 

@@ -978,10 +978,29 @@ pub fn enabled(config: &Config) -> Vec<&'static dyn Module> {
         .collect()
 }
 
+thread_local! {
+    static ROUTING: std::cell::RefCell<Vec<&'static dyn Module>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The switched-on modules, for a [`Module::routes`] that depends on the others: routes are
+/// registered before the application starts, where `laravel::config()` can't be read yet.
+/// Empty outside `routes`.
+pub fn routing() -> Vec<&'static dyn Module> {
+    ROUTING.with(|modules| modules.borrow().clone())
+}
+
 pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn Module]) {
-    for module in modules {
-        module.routes(route, role);
-    }
+    while_routing(modules, || {
+        for module in modules {
+            module.routes(route, role);
+        }
+    });
+}
+
+fn while_routing(modules: &[&'static dyn Module], register: impl FnOnce()) {
+    ROUTING.with(|routing| *routing.borrow_mut() = modules.to_vec());
+    register();
+    ROUTING.with(|routing| routing.borrow_mut().clear());
 }
 
 pub fn channels(channels: &mut Channels, modules: &[&'static dyn Module]) {
@@ -1152,6 +1171,24 @@ fn is_shared_suffix(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn module_6_routes_can_ask_which_modules_are_switched_on() {
+        struct On;
+        impl Module for On {
+            fn name(&self) -> &'static str {
+                "on"
+            }
+        }
+        static ON: On = On;
+
+        let mut asked = Vec::new();
+        while_routing(&[&ON], || {
+            asked = routing().iter().map(|module| module.name()).collect();
+        });
+        assert_eq!(asked, ["on"]);
+        assert!(routing().is_empty(), "only while routes are registered");
+    }
 
     #[test]
     fn module_1_only_https_origins_reach_the_policy() {

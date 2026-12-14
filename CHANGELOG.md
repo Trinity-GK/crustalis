@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Pages: a module that serves the home page (`PageHooks::serves_home`) takes `/` only while it's switched on. In 2.0.0 one that was installed but switched off took `/` away from the pages module, and nothing answered it. A module's `routes` can ask which modules are switched on with the new `modules::routing()`, since `laravel::config()` can't be read while routes are registered.
+
 ## [2.0.0] - 2026-12-14
 
 Everything is a module. The kernel is the framework layer, and pages, media, accounts and the admin panel are modules like the rest, so a site installs only what it needs: the `minimal` preset is the kernel alone, and the new `headless` preset is pages, media and the API without an admin. A 1.x site upgrades in place with `npm run cms:update`, keeping its data, role grants and settings ([Upgrading a 1.x site to 2.0](docs/upgrading.md#upgrading-a-1x-site-to-20)). Also new: the response cache, co-editing, feedback and polls, accessibility checks, text messages, bookings and QR codes, and tests on PostgreSQL.
