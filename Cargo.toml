@@ -11,6 +11,7 @@ default-members = [
     "modules/accounts",
     "modules/media",
     "modules/pages",
+    "modules/api",
     "modules/examples",
     "modules/contact",
     "modules/forms",
@@ -27,7 +28,6 @@ default-members = [
     "modules/webhooks",
     "modules/og_images",
     "modules/web_app",
-    "modules/api",
     "modules/mcp",
     "modules/feeds",
     "modules/seo",
@@ -59,6 +59,7 @@ default-members = [
     "modules/feedback",
     "modules/co_editing",
     "modules/response_cache",
+    "modules/oauth",
 ]
 
 [workspace.package]
@@ -170,6 +171,7 @@ cms-module-admin = { path = "modules/admin" }
 cms-module-accounts = { path = "modules/accounts" }
 cms-module-media = { path = "modules/media" }
 cms-module-pages = { path = "modules/pages" }
+cms-module-api = { path = "modules/api" }
 cms-module-examples = { path = "modules/examples" }
 cms-module-contact = { path = "modules/contact" }
 cms-module-forms = { path = "modules/forms" }
@@ -186,7 +188,6 @@ cms-module-previews = { path = "modules/previews" }
 cms-module-webhooks = { path = "modules/webhooks" }
 cms-module-og_images = { path = "modules/og_images" }
 cms-module-web_app = { path = "modules/web_app" }
-cms-module-api = { path = "modules/api" }
 cms-module-mcp = { path = "modules/mcp" }
 cms-module-feeds = { path = "modules/feeds" }
 cms-module-seo = { path = "modules/seo" }
@@ -218,6 +219,7 @@ cms-module-accessibility = { path = "modules/accessibility" }
 cms-module-feedback = { path = "modules/feedback" }
 cms-module-co_editing = { path = "modules/co_editing" }
 cms-module-response_cache = { path = "modules/response_cache" }
+cms-module-oauth = { path = "modules/oauth" }
 # modules-end
 
 [dev-dependencies]

@@ -3,8 +3,8 @@
 
 use laravel::prelude::*;
 
-use crate::models::McpConnection;
-use crate::oauth::fields;
+use crate::flow::fields;
+use crate::models::OauthConnection;
 use crate::tokens::{self, Kind};
 
 pub async fn store(request: Request) -> laravel::Result<Response> {
@@ -13,7 +13,7 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
 
     if let Some(record) = tokens::find(token, &[Kind::Access, Kind::Refresh]).await? {
         if record.kind == Kind::Refresh.as_str() {
-            if let Some(connection) = McpConnection::find(record.mcp_connection_id).await? {
+            if let Some(connection) = OauthConnection::find(record.oauth_connection_id).await? {
                 connection.delete().await?;
             }
         } else {

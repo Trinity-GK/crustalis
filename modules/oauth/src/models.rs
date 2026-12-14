@@ -2,9 +2,10 @@ use laravel::model::model;
 use laravel::time::Timestamp;
 use ts_rs::TS;
 
-/// An AI app that registered itself to sign people in (OAuth dynamic client registration).
+/// An app that signs people in: one that registered itself (OAuth dynamic client registration),
+/// such as an AI assistant.
 #[model]
-pub struct McpClient {
+pub struct OauthClient {
     pub id: u64,
     /// The public id the app sends; it has no secret.
     pub client_id: String,
@@ -16,7 +17,7 @@ pub struct McpClient {
     pub updated_at: Timestamp,
 }
 
-impl McpClient {
+impl OauthClient {
     pub fn redirects(&self) -> Vec<String> {
         serde_json::from_str(&self.redirect_uris).unwrap_or_default()
     }
@@ -32,15 +33,15 @@ impl McpClient {
 #[model]
 #[derive(TS)]
 #[ts(export)]
-pub struct McpConnection {
+pub struct OauthConnection {
     pub id: u64,
     pub user_id: u64,
     /// The app, for a sign-in; `None` for a personal token.
-    pub mcp_client_id: Option<u64>,
+    pub oauth_client_id: Option<u64>,
     /// The site it was made on, the only one its tokens work for.
     pub site_id: u64,
     pub name: String,
-    /// `mcp:read`, or `mcp:read mcp:write`.
+    /// What it may do, space-separated, such as `mcp:read mcp:write`.
     pub scopes: String,
     #[ts(type = "string | null")]
     pub last_used_at: Option<Timestamp>,
@@ -52,9 +53,10 @@ pub struct McpConnection {
     pub updated_at: Timestamp,
 }
 
-impl McpConnection {
-    pub fn can_write(&self) -> bool {
-        self.scopes.split(' ').any(|scope| scope == crate::tokens::WRITE)
+impl OauthConnection {
+    /// Whether it holds `scope`.
+    pub fn holds(&self, scope: &str) -> bool {
+        self.scopes.split(' ').any(|held| held == scope)
     }
 
     pub fn is_expired(&self) -> bool {
@@ -65,9 +67,9 @@ impl McpConnection {
 /// A token's hash. Access tokens last an hour and refresh tokens 30 days (each used once);
 /// personal tokens last until their connection expires.
 #[model]
-pub struct McpToken {
+pub struct OauthToken {
     pub id: u64,
-    pub mcp_connection_id: u64,
+    pub oauth_connection_id: u64,
     pub kind: String,
     #[serde(skip)]
     pub token_hash: String,
@@ -77,7 +79,7 @@ pub struct McpToken {
     pub updated_at: Timestamp,
 }
 
-impl McpToken {
+impl OauthToken {
     pub fn is_expired(&self) -> bool {
         self.expires_at.is_some_and(|at| at <= laravel::now().timestamp())
     }

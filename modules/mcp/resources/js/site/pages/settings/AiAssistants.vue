@@ -12,12 +12,12 @@ import { Checkbox } from '@/site/components/ui/checkbox';
 import { Input } from '@/site/components/ui/input';
 import { Label } from '@/site/components/ui/label';
 import { useI18n } from '@/shared/i18n';
-import type { McpConnection } from '@/shared/types';
+import type { OauthConnection } from '@/shared/types';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import Placeholders from '@/shared/components/Placeholders.vue';
 
 const props = defineProps<{
-    connections: { connection: McpConnection; kind: 'app' | 'token' }[];
+    connections: { connection: OauthConnection; kind: 'app' | 'token' }[];
     serverUrl: string;
     isStaff: boolean;
     createdToken: string | null;
@@ -32,7 +32,7 @@ function submit(): void {
     form.post('/settings/ai-assistants', { preserveScroll: true, onSuccess: () => form.reset() });
 }
 
-function revoke(connection: McpConnection): void {
+function revoke(connection: OauthConnection): void {
     if (confirm(t(`Disconnect “:name”? It stops working immediately.`, { name: connection.name }))) {
         router.delete(`/settings/ai-assistants/${connection.id}`, { preserveScroll: true });
     }

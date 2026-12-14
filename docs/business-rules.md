@@ -584,16 +584,24 @@ These come from the `ai` module; without it (or with `AI_ENABLED=false`, or with
 
 ## AI assistants (MCP)
 
-These come from the `mcp` module ([ai-assistants.md](ai-assistants.md)); without it (or with `MCP_ENABLED=false`) `/api/mcp`, the OAuth endpoints and Settings → AI assistants answer 404.
+These come from the `mcp` module ([ai-assistants.md](ai-assistants.md)), with sign-in from the `oauth` module (see [Apps and sign-in](#apps-and-sign-in-oauth)); without it (or with `MCP_ENABLED=false`) `/api/mcp` and Settings → AI assistants answer 404, and so do the OAuth endpoints while no other module takes their tokens.
 
 - **MCP-1** An assistant works as the person who connected it: it is offered only the tools that person's permissions allow, and nothing at all unless they're staff (`admin.access`). Each tool goes through the same checks, publishing rules and approvals as the admin, and what it changes is audited as that person's action, marked `"via": "AI assistant (<name>)"`.
-- **MCP-2** A connection either reads or reads and changes. A read-only one is not offered, and can't call, tools that create, change or remove anything. The person chooses on the consent screen (reading only unless they tick "Allow changes") or when making a personal token.
+- **MCP-2** A connection either reads or reads and changes. A read-only one is not offered, and can't call, tools that create, change or remove anything. The person chooses on the consent screen (reading only unless they tick "Make changes you could make") or when making a personal token.
 - **MCP-3** Apps sign in with OAuth 2.1: the authorization-code grant with PKCE (S256 only), as public clients registered dynamically. A code works once, for 10 minutes, only for the app and redirect address it was issued to, and only with its verifier. Redirect addresses are `https`, `http` to the loopback address, or an app's own scheme, without a fragment, and must match a registered one exactly; otherwise the sign-in shows an error and doesn't redirect.
-- **MCP-4** Access tokens last an hour; refresh tokens 30 days and work once: using one again ends the connection. Codes and refresh tokens are claimed atomically, so two requests at once can't both use one. Expired tokens and apps nobody connected are deleted by `mcp:prune`. Personal tokens expire after 1–365 days. Only SHA-256 hashes are stored, and a token is shown once.
+- **MCP-4** Access tokens last an hour; refresh tokens 30 days and work once: using one again ends the connection. Codes and refresh tokens are claimed atomically, so two requests at once can't both use one. Expired tokens and apps nobody connected are deleted by `oauth:prune`. Personal tokens expire after 1–365 days. Only SHA-256 hashes are stored, and a token is shown once.
 - **MCP-5** Changing or resetting a password, or deleting the account, ends every connection. Tokens are refused while their owner is suspended or is staff who owes two-factor authentication, and once their connection is disconnected or expired.
 - **MCP-6** People can only see and disconnect their own connections; making a personal token needs a recent password confirmation (sudo mode) and staff access.
 - **MCP-7** A connection and its tokens work only on the site where it was made. Each connection may make 120 requests a minute to `/api/mcp`.
 - **MCP-8** Approving an AI assistant asks for the password, as making a token by hand does, and making a token needs the second factor staff need for the admin.
+
+## Apps and sign-in (OAuth)
+
+These come from the `oauth` module ([Apps and sign-in](features/oauth.md)), which the modules whose servers take its tokens require. The MCP rules above apply to AI assistants; these to every app.
+
+- **OAUTH-1** The discovery document (`/.well-known/oauth-authorization-server`) lists the scopes of every switched-on server that takes the tokens. While none is on, the module serves nothing.
+- **OAUTH-2** A sign-in is for one server on this site: the one at its `resource`, else the one that knows the first scope it asks for, else the one with a default scope (MCP). A `resource` on another site, or at a path no server is at, goes back to the app with `invalid_target`. That server says who may connect the app and lists what the consent screen shows: what comes with the connection, and optional scopes, unticked until the person ticks them. What the person may grant is asked again when they approve.
+- **OAUTH-3** A code is good only for tokens for the server its sign-in was for (`invalid_target` otherwise). A token works only on a server whose scopes its connection holds: a token let into one server gets `401` from another.
 
 ## Redirects and the 404 log
 

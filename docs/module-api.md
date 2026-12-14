@@ -34,7 +34,10 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 **The `MediaHooks` trait** (`cms_module_media::hooks::MediaHooks`, [modules/media/src/hooks.rs](../modules/media/src/hooks.rs)), registered with `extensions.add::<dyn MediaHooks>(self)` ([Media hooks](modules.md#media-hooks)). It's the media module's, so a module that implements it depends on `cms-module-media` and requires `media`:
 - `media_uses` (with `MediaUse`) and `image_providers` (with `ImageProvider`, `Resize` and `CropPixels`).
 
-For all three traits:
+**The `OauthHooks` trait** (`cms_module_oauth::hooks::OauthHooks`, [modules/oauth/src/hooks.rs](../modules/oauth/src/hooks.rs)), registered with `extensions.add::<dyn OauthHooks>(self)` ([OAuth hooks](modules.md#oauth-hooks)), for a module whose server takes the oauth module's tokens; it depends on `cms-module-oauth` and requires `oauth`:
+- `oauth_resource`, `oauth_scopes`, `oauth_default_scope` and `oauth_consent` (with `Consent`, `ConsentScope` and `ConsentFuture`), and `tokens::authenticate` to check a request's token.
+
+For all four traits:
 - New methods may be added in a minor release, always with a default that does nothing. So a module that implements only what it needs keeps compiling.
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 

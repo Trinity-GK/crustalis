@@ -78,6 +78,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`menus`](modules/menus.md) | The site's main and footer menus, with a label per language and submenus, edited under Admin → Menus. | [Menus](features/menus.md) |
 | [`newsletter`](modules/newsletter.md) | A newsletter: double opt-in sign-up, tagged subscribers, and campaigns on email templates, sent to an audience in batches, now or later, with counts and optional tracking. | [Newsletter](features/newsletter.md) |
 | [`notifications`](modules/notifications.md) | Notifications for staff and members: in the admin under a live bell, by email, and each person's choice per kind. | [Notifications](notifications.md) |
+| [`oauth`](modules/oauth.md) | Apps sign people in with OAuth 2.1: the authorization server AI assistants (MCP) sign in with, and any module's server can use: the consent screen, PKCE, refresh tokens and revocation. | [Apps and sign-in (OAuth)](features/oauth.md) |
 | [`og_images`](modules/og_images.md) | Link-preview images (og:image): a 1200×630 card for the site and every live page, drawn on the server. | [SEO](features/seo.md) |
 | [`pages`](modules/pages.md) | Pages, posts, content types and entries, tags, globals and the content model: the site's pages, the admin's editors with revisions, translations, approvals and the trash. | [Content](content.md) |
 | [`passkeys`](modules/passkeys.md) | Signing in with a passkey (WebAuthn) on the site's and the admin's login pages, managed under account settings. A passkey counts as the second factor for staff. | [Passkeys](features/passkeys.md) |
@@ -266,6 +267,19 @@ What a module adds to the media library is the media module's `cms_module_media:
 | --- | --- |
 | `media_uses()` | Places on the current site that use media-library files, for the library's **Used in** and its unused filter: each a `MediaUse { label, url, texts, ids }`, with the text to search for file addresses (Markdown, field values) and ids named outright (a share image). Asked only while the module is on. The pages module's page bodies, fields and share images are the example. |
 | `image_providers()` | Image services that resize media-library images, chosen by name with `IMAGE_PROVIDER`. Each implements `ImageProvider`: `name`, `check` (why its settings can't work), `url(&Resize)` (crop, focal point and source come with it) and `origin` (for the CSP, which takes only `https://` origins). Asked while the module is installed, on or off. The image_providers module's are the examples. |
+
+### OAuth hooks
+
+A module whose server takes the [oauth module](features/oauth.md)'s tokens implements `cms_module_oauth::hooks::OauthHooks`, registered with `extensions.add::<dyn OauthHooks>(self)` in `extend`, with `cms-module-oauth = { path = "../oauth" }` in Cargo.toml and `"requires": ["oauth"]` in `module.json`. Asked only while the module is on.
+
+| Method | What the sign-in does with it |
+| --- | --- |
+| `oauth_resource()` | The server's path, such as `/api/mcp`. A sign-in naming it as its `resource` is for this server, and its code only gets tokens for it. |
+| `oauth_scopes()` | Every scope it knows, listed in the discovery document. A sign-in that names no resource goes to the server that knows its first scope. |
+| `oauth_default_scope()` | Optional. The scope for apps that ask for none; the first server with one gets the sign-ins that name nothing (the mcp module's). |
+| `oauth_consent(user, asked)` | What `user` may let the app do: a `Consent` with the scopes the consent screen lists (each `optional` or not) and where to disconnect it, or why they can't connect it. Asked again when they approve. |
+
+The server then checks each request with `cms_module_oauth::tokens::authenticate` and that the connection `holds` its scope. The mcp module's [scopes.rs](../modules/mcp/src/scopes.rs) is the example.
 
 ### Permissions
 

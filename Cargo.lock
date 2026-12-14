@@ -1827,17 +1827,14 @@ dependencies = [
 name = "cms-module-mcp"
 version = "2.0.0"
 dependencies = [
- "base64 0.23.1",
  "cms-kernel",
- "constant_time_eq 0.6.2",
+ "cms-module-oauth",
  "laravel-rust",
  "serde",
  "serde_json",
- "sha2 0.11.3",
  "tokio",
  "tracing",
  "ts-rs",
- "url",
 ]
 
 [[package]]
@@ -1897,6 +1894,23 @@ dependencies = [
  "laravel-rust",
  "serde",
  "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
+name = "cms-module-oauth"
+version = "2.0.0"
+dependencies = [
+ "base64 0.23.1",
+ "cms-kernel",
+ "constant_time_eq 0.6.2",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
  "tokio",
  "tracing",
  "ts-rs",
@@ -2723,6 +2737,7 @@ dependencies = [
  "cms-module-menus",
  "cms-module-newsletter",
  "cms-module-notifications",
+ "cms-module-oauth",
  "cms-module-og_images",
  "cms-module-pages",
  "cms-module-passkeys",

@@ -1,14 +1,7 @@
 {
-    "Can't connect": "接続できません",
-    "Back to the app": "アプリに戻る",
-    "Connect :app?": ":app を接続しますか？",
-    "It wants to work in the CMS as you.": "このアプリはあなたとして CMS で作業しようとしています。",
     "See what you can see in the admin: content, media, menus, settings and more.": "管理画面であなたが見られるもの（コンテンツ、メディア、メニュー、設定など）を閲覧します。",
     "Make changes you could make, recorded in the audit log as yours.": "あなたが行える変更を行います。監査ログにはあなたの操作として記録されます。",
-    "Allow changes (otherwise it may only read)": "変更を許可する（許可しない場合は閲覧のみ）",
-    "Only connect apps you trust. You return to :place afterwards.": "信頼できるアプリだけを接続してください。完了後は :place に戻ります。",
     "You can disconnect it any time under Settings → AI assistants.": "設定 → AI アシスタントからいつでも接続を解除できます。",
-    "Connect": "接続",
     "Disconnect “:name”? It stops working immediately.": "「:name」の接続を解除しますか？すぐに使えなくなります。",
     "AI assistants": "AI アシスタント",
     "Only staff can connect AI assistants.": "AI アシスタントを接続できるのはスタッフだけです。",
@@ -23,5 +16,6 @@
     "No assistants connected.": "接続されているアシスタントはありません。",
     "Let AI assistants (MCP clients) work in the CMS as you.": "AI アシスタント（MCP クライアント）が、あなたとして CMS で作業できるようにします。",
     "Add this address as a custom connector (or MCP server) in your assistant. You sign in here and choose whether it may make changes.": "このアドレスをアシスタントのカスタムコネクタ（または MCP サーバー）として追加してください。ここでサインインし、変更を許可するかどうかを選びます。",
-    "Send it as this header:": "次のヘッダーとして送信してください:"
+    "Send it as this header:": "次のヘッダーとして送信してください:",
+    "Allow changes (otherwise it may only read)": "変更を許可する（許可しない場合は閲覧のみ）"
 }

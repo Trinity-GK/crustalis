@@ -981,9 +981,9 @@ thread_local! {
     static ROUTING: std::cell::RefCell<Vec<&'static dyn Module>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// The switched-on modules, for a [`Module::routes`] that depends on the others: routes are
-/// registered before the application starts, where `laravel::config()` can't be read yet.
-/// Empty outside `routes`.
+/// The switched-on modules, for a [`Module::routes`] or [`Module::api_routes`] that depends on
+/// the others: routes are registered before the application starts, where `laravel::config()`
+/// can't be read yet. Empty outside them.
 pub fn routing() -> Vec<&'static dyn Module> {
     ROUTING.with(|modules| modules.borrow().clone())
 }
@@ -992,6 +992,15 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn Module]
     while_routing(modules, || {
         for module in modules {
             module.routes(route, role);
+        }
+    });
+}
+
+/// Each module's [`Module::api_routes`], under `/api`.
+pub fn api_routes(route: &mut Router, role: AppRole, modules: &[&'static dyn Module]) {
+    while_routing(modules, || {
+        for module in modules {
+            module.api_routes(route, role);
         }
     });
 }

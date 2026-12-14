@@ -3,11 +3,15 @@
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::oauth::origin;
-use crate::tokens::SCOPES;
+use crate::flow::origin;
+use crate::hooks::servers;
 
 pub async fn show(request: Request) -> Json<Value> {
     let base = origin(&request);
+    let scopes: Vec<&str> = servers()
+        .iter()
+        .flat_map(|server| server.oauth_scopes().iter().copied())
+        .collect();
     Json(json!({
         "issuer": base,
         "authorization_endpoint": format!("{base}/oauth/authorize"),
@@ -20,6 +24,6 @@ pub async fn show(request: Request) -> Json<Value> {
         "code_challenge_methods_supported": ["S256"],
         "token_endpoint_auth_methods_supported": ["none"],
         "revocation_endpoint_auth_methods_supported": ["none"],
-        "scopes_supported": SCOPES,
+        "scopes_supported": scopes,
     }))
 }

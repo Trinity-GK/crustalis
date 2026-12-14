@@ -5,8 +5,8 @@ use laravel::prelude::*;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::models::McpClient;
-use crate::oauth::{acceptable_redirect, error};
+use crate::flow::{acceptable_redirect, error};
+use crate::models::OauthClient;
 
 const MAX_REDIRECTS: usize = 5;
 
@@ -64,13 +64,9 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
         .collect::<String>()
         .trim()
         .to_owned();
-    let name = if name.is_empty() {
-        "AI assistant".to_owned()
-    } else {
-        name
-    };
+    let name = if name.is_empty() { "App".to_owned() } else { name };
 
-    let client = create!(McpClient {
+    let client = create!(OauthClient {
         client_id: laravel::str::random(32),
         name: &name,
         redirect_uris: serde_json::to_string(&registration.redirect_uris)?,
