@@ -2,6 +2,7 @@
 
 use app::models::User;
 use app::seeders::DEMO_PASSWORD;
+#[cfg(module = "admin")]
 use app::support::showcase::REFUSED;
 use laravel::model::create;
 use laravel::testing::prelude::*;

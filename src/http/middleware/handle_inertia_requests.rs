@@ -94,8 +94,8 @@ impl inertia::Middleware for HandleInertiaRequests {
             sites,
             links: SharedLinks {
                 site: cms.site_url.clone().unwrap_or_default(),
-                // Visitors aren't told where the admin panel lives...
-                admin: match has(Permission::AdminAccess) {
+                // Visitors aren't told where the admin panel lives, and nobody is when there's none.
+                admin: match has(Permission::AdminAccess) && crate::admin::exists() {
                     true => cms.admin_url.clone().unwrap_or_default(),
                     false => String::new(),
                 },

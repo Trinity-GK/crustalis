@@ -43,10 +43,15 @@ pub fn is_built_in() -> bool {
     crate::modules::is_installed("admin")
 }
 
+/// Whether there is an admin to send staff to: the admin module, or a custom admin.
+pub fn exists() -> bool {
+    is_built_in() || is_replaced()
+}
+
 /// Why this process can't start, if it serves only the admin (`APP_ROLE=admin`) and has neither the
 /// admin module nor a custom admin.
 pub fn missing(role: AppRole) -> Option<&'static str> {
-    (role == AppRole::Admin && !is_built_in() && !is_replaced()).then_some(
+    (role == AppRole::Admin && !exists()).then_some(
         "APP_ROLE=admin serves the admin, but there is none: install the admin module \
          (npm run module:add admin) or replace it (cms_kernel::admin::replace)",
     )

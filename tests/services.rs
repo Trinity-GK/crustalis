@@ -110,7 +110,8 @@ async fn svc_6_the_admin_service_needs_an_admin(_app: Application) {
     assert_eq!(app::admin::missing(AppRole::Site), None);
 }
 
-/// SVC-6: without the admin module, `/admin` is nobody's page and pages use the site's bundle.
+/// SVC-6: without the admin module, `/admin` is nobody's page, staff aren't sent there, and pages use
+/// the site's bundle.
 #[cfg(not(module = "admin"))]
 #[laravel::test]
 async fn svc_6_without_the_admin_module_there_is_no_admin(app: Application) -> laravel::Result<()> {
@@ -118,6 +119,12 @@ async fn svc_6_without_the_admin_module_there_is_no_admin(app: Application) -> l
 
     app.get("/admin").acting_as(&admin).await.assert_not_found();
     app.get("/admin/settings").acting_as(&admin).await.assert_not_found();
+    app.get("/dashboard")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("links.admin", "");
     app.get("/login")
         .await
         .assert_ok()

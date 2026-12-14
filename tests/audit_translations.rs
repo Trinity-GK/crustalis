@@ -1,7 +1,6 @@
 //! Audit entries are stored in English and translated when shown. Every description the app writes
 //! (see `Entry::new` calls) must have a Japanese pattern in resources/lang/ja/server.json.
 
-use app::models::User;
 use app::support::i18n;
 use laravel::testing::prelude::*;
 
@@ -128,7 +127,7 @@ async fn i18n_9_every_permission_has_a_japanese_name(app: Application) -> larave
     // The roles editor (the accounts module's, in the admin) shows them in the viewer's language.
     #[cfg(all(module = "accounts", module = "admin"))]
     {
-        let admin = User::factory().admin().with_two_factor().create().await?;
+        let admin = app::models::User::factory().admin().with_two_factor().create().await?;
         app.get("/admin/roles/create")
             .acting_as(&admin)
             .with_session(app::testing::sudo())

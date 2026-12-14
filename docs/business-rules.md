@@ -223,7 +223,7 @@ The same image runs as separate containers, chosen by `APP_ROLE`: `site` (public
 - **SVC-2** Each service renders its own frontend bundle: Tailwind and the UI kit in `cms.ui.json` for the site (shadcn-vue by default), Nuxt UI for the admin. They share no JavaScript or CSS.
 - **SVC-3** Outside debug mode, the site's content security policy allows no inline styles. Only the admin allows them, because Nuxt UI needs them.
 - **SVC-5** Visitors aren't sent the admin panel's address; only staff are.
-- **SVC-6** The admin panel (the overview, settings, email delivery, sites, the audit log, the system and modules screens) is the admin module's, and every module's admin screens register only with it. Without it the admin service (`APP_ROLE=admin`) refuses to start unless a custom admin replaces it (docs/custom-admin.md), and a service that serves both answers `404` under `/admin` and renders every page with the site's bundle.
+- **SVC-6** The admin panel (the overview, settings, email delivery, sites, the audit log, the system and modules screens) is the admin module's, and every module's admin screens register only with it. Without it the admin service (`APP_ROLE=admin`) refuses to start unless a custom admin replaces it (docs/custom-admin.md), and a service that serves both answers `404` under `/admin`, links nobody there, and renders every page with the site's bundle.
 - **SVC-4** *(design)* Site and admin use different hostnames and session cookie names, so signing in to one doesn't sign you in to the other.
 
 ## Deployment
