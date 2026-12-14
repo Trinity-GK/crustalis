@@ -5,7 +5,9 @@
 // others go unused.
 #![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
 
+mod comments;
 mod content;
+mod media;
 
 use app::models::{AuditLog, Site, User};
 use app::modules::api::guard::grants;
@@ -15,6 +17,7 @@ use app::testing::{staff_with, sudo};
 use cms_module_pages::models::Page;
 use app::support::fingerprint;
 use laravel::db::{self, values};
+use laravel::http::client::Attachment;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -145,6 +148,24 @@ async fn api_docs_describe_every_field_the_api_returns(app: Application) -> lara
         .json();
     assert_eq!(keys(&list), documented(&spec, "ContentList"), "ContentList vs a list");
     assert_eq!(keys(&list["items"][0]), documented(&spec, "ContentSummary"), "ContentSummary vs a listed item");
+
+    // A token for every endpoint that reads, and for uploads.
+    content::allow_writing(&["comments", "media"], &[]).await?;
+    let token = content::token(
+        &user,
+        "Everything",
+        &["profile:read", "pages:read", "comments:moderate", "media:write"],
+    )
+    .await?;
+
+    let file = app
+        .post("/api/v1/media")
+        .header("authorization", format!("Bearer {token}"))
+        .attach("file", Attachment::fake_image("photo.png", 40, 20))
+        .await
+        .assert_status(201)
+        .json();
+    assert_eq!(keys(&file), documented(&spec, "MediaFile"), "MediaFile vs an upload");
 
     // Every documented path that reads answers, and every operation names its scope.
     for path in keys(&spec["paths"]) {

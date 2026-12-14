@@ -1470,6 +1470,7 @@ name = "cms-module-api"
 version = "2.0.0"
 dependencies = [
  "cms-kernel",
+ "cms-module-media",
  "cms-module-pages",
  "laravel-rust",
  "serde",

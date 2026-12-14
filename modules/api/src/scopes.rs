@@ -1,6 +1,6 @@
 //! What a token may do: scopes named `<resource>:<action>`, such as `pages:read` or `pages:write`.
-//! The api module declares the scopes of the features it serves itself (the pages module can't
-//! depend on this one, which depends on it), and other modules add theirs with [`ApiHooks`]. The
+//! The api module declares the scopes of the features it serves itself (the pages, media and
+//! comments modules can't depend on this one), and other modules add theirs with [`ApiHooks`]. The
 //! token form, the settings screen and the checks all read [`all`].
 
 use laravel::config::Config;
@@ -9,6 +9,7 @@ use ts_rs::TS;
 
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{Module, enabled, hooks};
+use cms_module_media::MANAGE as MEDIA_MANAGE;
 use cms_module_pages::permissions::{PAGES_DELETE, PAGES_EDIT, PAGES_PUBLISH};
 
 use crate::settings::ApiSettings;
@@ -81,12 +82,36 @@ const BUILT_IN: &[Scope] = &[
         description: "Move pages and posts to the trash, where they can be restored.",
         permission: Some(PAGES_DELETE),
     },
+    Scope {
+        key: "media:write",
+        title: "Upload files",
+        description: "Add images and documents to the media library, with the library's checks.",
+        permission: Some(MEDIA_MANAGE),
+    },
 ];
+
+/// Scopes of endpoints the api module serves for a module that may be switched off: offered and
+/// accepted only while that module is on.
+const FOR_MODULES: &[(&str, Scope)] = &[(
+    "comments",
+    Scope {
+        key: "comments:moderate",
+        title: "Moderate comments",
+        description: "See the comments waiting for moderation, approve them, mark them as spam or hold them again.",
+        permission: Some(Permission::Module("comments.moderate")),
+    },
+)];
 
 /// Every scope of the API and of the modules switched on in `config`, in the order they're offered.
 pub fn all(config: &Config) -> Vec<Scope> {
     let modules: Vec<&'static dyn Module> = enabled(config);
     let mut scopes = BUILT_IN.to_vec();
+    scopes.extend(
+        FOR_MODULES
+            .iter()
+            .filter(|(name, _)| modules.iter().any(|module| module.name() == *name))
+            .map(|(_, scope)| *scope),
+    );
     for (_, module) in hooks::<dyn ApiHooks>(&modules) {
         scopes.extend(module.api_scopes().iter().copied());
     }

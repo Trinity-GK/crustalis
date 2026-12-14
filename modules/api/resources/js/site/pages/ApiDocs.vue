@@ -16,6 +16,7 @@ type Schema = {
     properties?: Record<string, Schema>;
     required?: string[];
     description?: string;
+    format?: string;
 };
 type Parameter = { name: string; in: string; required?: boolean; description?: string; schema?: Schema };
 type Operation = {
@@ -24,7 +25,7 @@ type Operation = {
     'x-scope'?: string;
     security?: unknown[];
     parameters?: Parameter[];
-    requestBody?: { content: { 'application/json': { schema: Schema } } };
+    requestBody?: { content: Record<string, { schema: Schema }> };
     responses: Record<string, { description: string; content?: { 'application/json': { schema: Schema } } }>;
 };
 type Spec = {
@@ -69,12 +70,23 @@ function curl(method: string, path: string, operation: Operation): string {
     if (operation.parameters?.some((parameter) => parameter.in === 'header' && parameter.name === 'If-Match')) {
         lines.push(`-H 'If-Match: "…"'`);
     }
-    if (operation.requestBody) lines.push('-H "Content-Type: application/json" -d \'{…}\'');
+    const sent = body(operation);
+    if (sent?.form) {
+        for (const [name, field] of Object.entries(sent.schema.properties ?? {})) {
+            lines.push(field.format === 'binary' ? `-F "${name}=@…"` : `-F "${name}=…"`);
+        }
+    } else if (sent) {
+        lines.push('-H "Content-Type: application/json" -d \'{…}\'');
+    }
     return lines.join(' \\\n  ');
 }
 
-function body(operation: Operation): Schema | undefined {
-    return resolve(operation.requestBody?.content['application/json'].schema)?.schema;
+// A JSON body, or a multipart form for uploads.
+function body(operation: Operation): { schema: Schema; form: boolean } | null {
+    const content = operation.requestBody?.content;
+    const form = content?.['multipart/form-data'];
+    const schema = resolve((form ?? content?.['application/json'])?.schema)?.schema;
+    return schema ? { schema, form: Boolean(form) } : null;
 }
 
 const succeeded = (status: string | number) => String(status).startsWith('2');
@@ -138,11 +150,13 @@ const succeeded = (status: string | number) => String(status).startsWith('2');
                     </div>
 
                     <div v-if="body(endpoint.operation)">
-                        <p class="mb-2 font-medium">{{ t('Body (JSON)') }}</p>
+                        <p class="mb-2 font-medium">
+                            {{ body(endpoint.operation)?.form ? t('Body (form)') : t('Body (JSON)') }}
+                        </p>
                         <table class="w-full text-left text-xs">
                             <tbody>
                                 <tr
-                                    v-for="(field, name) in body(endpoint.operation)?.properties ?? {}"
+                                    v-for="(field, name) in body(endpoint.operation)?.schema.properties ?? {}"
                                     :key="name"
                                     class="border-t"
                                 >

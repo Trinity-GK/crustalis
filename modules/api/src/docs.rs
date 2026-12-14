@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use cms_kernel::support::{seo, settings};
 
 use crate::problem::CONTENT_TYPE as PROBLEM;
+use crate::scopes;
 
 pub async fn index() -> laravel::Result<Json<Value>> {
     Ok(Json(document().await?))
@@ -401,6 +402,70 @@ pub async fn document() -> laravel::Result<Value> {
     });
     extend(&mut document["paths"], content_paths);
     extend(&mut document["components"]["schemas"], content_schemas);
+
+    let mut upload_errors = errors.clone();
+    upload_errors["201"] = json!({
+        "description": "The file in the library.",
+        "content": json_of(json!({ "$ref": "#/components/schemas/MediaFile" })),
+    });
+    upload_errors["409"] = problem("A request with this Idempotency-Key is still running.");
+    upload_errors["413"] = problem("The body is larger than 11 MB.");
+    upload_errors["422"] =
+        problem("No file, one larger than 10 MB, or one the library doesn't take; `errors.file` says which.");
+    let media_paths = json!({
+        "/v1/media": {
+            "post": {
+                "summary": "Upload a file",
+                "description": "Needs `media:write`. Adds an image or a document to the media library with the library's checks: documents are recognised by their content, and images are saved again without their metadata (GPS position included). Send an `Idempotency-Key` to make retries safe.",
+                "x-scope": "media:write",
+                "parameters": [
+                    { "name": "Idempotency-Key", "in": "header", "description": "1 to 255 characters, new for each request.", "schema": { "type": "string" } },
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": { "multipart/form-data": { "schema": {
+                        "type": "object",
+                        "required": ["file"],
+                        "properties": {
+                            "file": { "type": "string", "format": "binary", "description": "Up to 10 MB: an image (JPEG, PNG, GIF or WebP) or a document such as a PDF." },
+                            "alt": { "type": "string", "maxLength": 255, "description": "The image's description for people who can't see it." },
+                            "folder_id": { "type": "integer", "description": "A folder of the library; left out, or one that doesn't exist, puts it at the top." },
+                        },
+                    } } },
+                },
+                "responses": upload_errors,
+            },
+        },
+    });
+    let media_file = json!({
+        "type": "object",
+        "required": ["id", "original_name", "mime", "size", "width", "height", "alt", "folder_id", "urls", "created_at"],
+        "properties": {
+            "id": { "type": "integer", "description": "For a page's or field's image." },
+            "original_name": { "type": "string" },
+            "mime": { "type": "string", "examples": ["image/jpeg", "application/pdf"] },
+            "size": { "type": "integer", "description": "Bytes, of the saved original." },
+            "width": { "type": "integer", "description": "0 for documents." },
+            "height": { "type": "integer" },
+            "alt": { "type": ["string", "null"] },
+            "folder_id": { "type": ["integer", "null"] },
+            "urls": {
+                "type": "object",
+                "properties": {
+                    "original": { "type": "string" },
+                    "large": { "type": "string" },
+                    "thumb": { "type": "string" },
+                },
+            },
+            "created_at": { "type": "string", "format": "date-time" },
+        },
+    });
+    extend(&mut document["paths"], media_paths);
+    document["components"]["schemas"]["MediaFile"] = media_file;
+
+    if scopes::find("comments:moderate").is_some() {
+        extend(&mut document["paths"], comment_paths(&errors, &problem));
+    }
     document["components"]["schemas"]["ContentItem"] = content_item;
     Ok(document)
 }
@@ -413,4 +478,69 @@ fn extend(target: &mut Value, more: Value) {
 
 fn json_of(schema: Value) -> Value {
     json!({ "application/json": { "schema": schema } })
+}
+
+/// The moderation queue's endpoints, while the comments module is on.
+fn comment_paths(errors: &Value, problem: &dyn Fn(&str) -> Value) -> Value {
+    let mut listed = errors.clone();
+    listed["200"] = json!({
+        "description": "The comments, the pages they're on, and how many have each status.",
+        "content": json_of(json!({
+            "type": "object",
+            "required": ["status", "counts", "items"],
+            "properties": {
+                "status": { "type": "string" },
+                "counts": { "type": "object", "description": "How many comments are pending, approved and spam." },
+                "items": { "type": "array", "items": { "type": "object" } },
+            },
+        })),
+    });
+    let mut moderated = errors.clone();
+    moderated["200"] = json!({
+        "description": "The comment's new status.",
+        "content": json_of(json!({
+            "type": "object",
+            "required": ["id", "status", "approved_at"],
+            "properties": {
+                "id": { "type": "integer" },
+                "status": { "type": "string", "enum": ["pending", "approved", "spam"] },
+                "approved_at": { "type": ["string", "null"], "format": "date-time" },
+            },
+        })),
+    });
+    moderated["404"] = problem("No such comment on this site's pages.");
+    moderated["422"] = problem("The status must be approved, spam or pending.");
+
+    json!({
+        "/v1/comments": {
+            "get": {
+                "summary": "List comments to moderate",
+                "description": "Needs `comments:moderate`. Comments with a status, `pending` (the moderation queue) by default, newest first.",
+                "x-scope": "comments:moderate",
+                "parameters": [
+                    { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pending", "approved", "spam"] } },
+                    { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
+                    { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0 } },
+                ],
+                "responses": listed,
+            },
+        },
+        "/v1/comments/{id}": {
+            "patch": {
+                "summary": "Moderate a comment",
+                "description": "Needs `comments:moderate`. `approved` shows it on its page, `spam` hides it as spam, `pending` holds it for moderation again. Each change is in the audit log.",
+                "x-scope": "comments:moderate",
+                "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+                "requestBody": {
+                    "required": true,
+                    "content": json_of(json!({
+                        "type": "object",
+                        "required": ["status"],
+                        "properties": { "status": { "type": "string", "enum": ["approved", "spam", "pending"] } },
+                    })),
+                },
+                "responses": moderated,
+            },
+        },
+    })
 }

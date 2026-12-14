@@ -48,8 +48,10 @@ A scope is `<resource>:<action>`. The ones the API itself offers:
 | `pages:write` | Creating pages, posts and other items, changing and translating them | `pages.edit` |
 | `pages:publish` | Publishing, scheduling and unpublishing, and changing live items directly | `pages.publish` |
 | `pages:delete` | Moving to the trash | `pages.delete` |
+| `media:write` | Uploading images and documents to the media library | `media.manage` |
+| `comments:moderate` | The moderation queue: listing comments, approving them, marking them as spam, holding them again (while the comments module is on) | `comments.moderate` |
 
-The `pages` scopes cover every content type; what an item of a type needs beyond that is the type's own permission (`posts.edit` for posts, and so on), as in the admin. The write scopes are offered once staff let the API write to `pages`. Other modules add theirs (see below). A request may use a scope only while all of these hold, checked on every request:
+The `pages` scopes cover every content type; what an item of a type needs beyond that is the type's own permission (`posts.edit` for posts, and so on), as in the admin. The write scopes are offered once staff let the API write to their resource (`pages`, `media`, `comments`). Other modules add theirs (see below). A request may use a scope only while all of these hold, checked on every request:
 
 1. the token holds the scope;
 2. the token's owner still holds the scope's permission on this site;
@@ -102,6 +104,17 @@ curl -X PATCH https://example.com/api/v1/content/page/42 \
 # → 200, { "result": "saved", "item": {…} } and the new ETag
 ```
 
+**Media.** `POST /api/v1/media` (`media:write`) uploads a file as a multipart form: `file`, with an optional `alt` and `folder_id`. It goes through the code Admin → Media uses, so it takes what the library takes (images, and documents whose content matches their type, up to 10 MB), saves images again without their metadata (GPS position included) and records the upload in the audit log. The answer is `201` with the file's `id`, for a page's image or a field, and its addresses. An `Idempotency-Key` makes retries safe, as for content.
+
+```sh
+curl -X POST https://example.com/api/v1/media \
+  -H "Authorization: Bearer cms_…" -H "Idempotency-Key: photo-42" \
+  -F "file=@harbour.jpg" -F "alt=The harbour at dawn"
+# → 201, { "id": 7, "mime": "image/jpeg", "width": 2400, "urls": { "original": …, "large": …, "thumb": … }, … }
+```
+
+**Comments.** While the comments module is on, `GET /api/v1/comments` lists the moderation queue (`status` `pending` by default, or `approved` or `spam`, with `limit` and `offset`) with how many have each status, and `PATCH /api/v1/comments/{id}` with `{"status": "approved"}` (or `spam` or `pending`) moderates one. Both need `comments:moderate` and run the comments module's own tools (`comments_list`, `comments_moderate`), so they are the same as Admin → Comments, audit entries included. With the module off, both are `404` and the scope isn't offered.
+
 - **Reading.** A list comes newest first, `limit` (up to 100, 20 by default) at a time, filtered by `status` and `search`. Its `next_cursor` goes in `cursor` for the next ones and is `null` after the last. An item comes with its Markdown body, fields, tags, translations (each with its own `version`) and what the SEO, readability and link checks find, and with an `ETag`. Sending that in `If-None-Match` gets `304` while the item is unchanged.
 - **Versions.** A `PATCH` needs the item's `ETag` in `If-Match`; `If-Match: *` overwrites whatever is saved. A `DELETE` takes one too, optionally. A translation's version is the `version` in the item's `translations`. A `PUT` without `If-Match` only creates a translation, and `*` replaces whatever is saved.
 - **Answers to a write** say what happened: `"result": "saved"`, or `"sent_for_approval"` when an editor has to approve it, with the item as it is now and its new `ETag`.
@@ -119,11 +132,11 @@ curl -X PATCH https://example.com/api/v1/content/page/42 \
 | `400` | A `cursor` this API didn't give out, or an `Idempotency-Key` that's empty or too long. |
 | `401` | No token, a wrong, expired or revoked one, one made on another site, or a suspended owner. Sent with `WWW-Authenticate: Bearer`. |
 | `403` | The token lacks the scope, the owner's role no longer allows it, or the site doesn't allow writing that resource. `detail` says which. |
-| `404` | No such content type, or no such item of that type on this site (items in the trash included), or a language the site doesn't have. |
+| `404` | No such content type, or no such item of that type on this site (items in the trash included), a language the site doesn't have, or a comment that isn't on this site's pages. |
 | `409` | Someone is editing the item in the admin (`detail` says who), or a request with this `Idempotency-Key` is still running. |
 | `412` | Someone saved the item (or translation) after the version in `If-Match`. Read it again and resend your changes. |
-| `413` | The body is larger than 1 MB. |
-| `422` | Invalid input; `errors` lists each field's messages, in the admin forms' shape. |
+| `413` | The body is larger than 1 MB (11 MB for an upload). |
+| `422` | Invalid input; `errors` lists each field's messages, in the admin forms' shape. An upload the library doesn't take is refused on `file`. |
 | `428` | A `PATCH` without `If-Match`. |
 | `429` | Too many requests. |
 
@@ -195,8 +208,8 @@ app.get("/api/v1/pages")
 
 ## Limits and gotchas
 
-- Media uploads, comment moderation, apps that sign in with OAuth, and integrations come in the next steps of 2.1 ([plan](../plans/api-writes.md)).
-- A write's JSON body may be up to 1 MB. A list returns at most 100 items.
+- Apps that sign in with OAuth, and integrations, come in the next steps of 2.1 ([plan](../plans/api-writes.md)).
+- A write's JSON body may be up to 1 MB, and an upload 10 MB. A list returns at most 100 items.
 - Tokens are stored as SHA-256 hashes; a lost token can't be shown again, only replaced.
 - A token works only on the site it was made on. Tokens made before 2.1 work on every site, as they did, until they're revoked.
 - Changing or resetting a password, an admin setting a new one, signing out other devices or turning on two-factor revokes all of that person's tokens (the module listens for `SignedOutElsewhere`).
@@ -206,4 +219,4 @@ app.get("/api/v1/pages")
 ## See also
 
 - [Users and security → API tokens](../users-and-security.md#api-tokens) and the API rules in [Business rules](../business-rules.md#api-tokens)
-- [modules/api/src/lib.rs](../../modules/api/src/lib.rs), [scopes.rs](../../modules/api/src/scopes.rs), [guard.rs](../../modules/api/src/guard.rs), [settings.rs](../../modules/api/src/settings.rs), [problem.rs](../../modules/api/src/problem.rs), [content.rs](../../modules/api/src/content.rs), [idempotency.rs](../../modules/api/src/idempotency.rs), [modules/api/tests/mod.rs](../../modules/api/tests/mod.rs), [tests/content.rs](../../modules/api/tests/content.rs)
+- [modules/api/src/lib.rs](../../modules/api/src/lib.rs), [scopes.rs](../../modules/api/src/scopes.rs), [guard.rs](../../modules/api/src/guard.rs), [settings.rs](../../modules/api/src/settings.rs), [problem.rs](../../modules/api/src/problem.rs), [content.rs](../../modules/api/src/content.rs), [media.rs](../../modules/api/src/media.rs), [comments.rs](../../modules/api/src/comments.rs), [idempotency.rs](../../modules/api/src/idempotency.rs), [modules/api/tests/mod.rs](../../modules/api/tests/mod.rs), [tests/content.rs](../../modules/api/tests/content.rs), [tests/media.rs](../../modules/api/tests/media.rs), [tests/comments.rs](../../modules/api/tests/comments.rs)

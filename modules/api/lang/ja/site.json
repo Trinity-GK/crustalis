@@ -1,11 +1,14 @@
 {
     "a list": "一覧",
     "A token that can write must expire, within :days days.": "書き込みできるトークンには :days 日以内の有効期限が必要です。",
+    "Add images and documents to the media library, with the library's checks.": "メディアライブラリと同じチェックを経て、画像や文書をメディアライブラリに追加します。",
     "API": "API",
     "API tokens": "APIトークン",
+    "Body (form)": "本文（フォーム）",
     "Body (JSON)": "本文（JSON）",
     "Create a token": "トークンを作成",
     "Create, change and translate pages and posts. Without pages:publish, changes to live ones wait for an editor's approval.": "ページと投稿を作成、変更、翻訳します。pages:publish がない場合、公開中のものへの変更は編集者の承認待ちになります。",
+    "Moderate comments": "コメントのモデレーション",
     "Move pages and posts to the trash, where they can be restored.": "ページと投稿をゴミ箱に移動します。ゴミ箱から復元できます。",
     "Move to the trash": "ゴミ箱に移動",
     "No token needed": "トークン不要",
@@ -16,7 +19,9 @@
     "Read pages and posts": "ページと投稿の読み取り",
     "Read your profile": "プロフィールの読み取り",
     "required": "必須",
+    "See the comments waiting for moderation, approve them, mark them as spam or hold them again.": "承認待ちのコメントを確認し、承認する、スパムとしてマークする、または再び保留にします。",
     "Tokens let scripts and apps use the API as you: read your account and the site's pages and, where staff allow it, write them.": "トークンを使うと、スクリプトやアプリがあなたとしてAPIを使えます。アカウントとサイトのページを読み取り、スタッフが許可している場合は書き込みもできます。",
+    "Upload files": "ファイルのアップロード",
     "Write pages and posts": "ページと投稿の書き込み",
     "Your name, email address and role.": "名前、メールアドレス、ロール。"
 }

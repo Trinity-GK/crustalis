@@ -10,7 +10,7 @@ A headless API: personal access tokens, token-authenticated endpoints and their 
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [API](../features/api.md) |
 | In the presets | `headless` |
-| Requires | [`pages`](pages.md) |
+| Requires | [`media`](media.md), [`pages`](pages.md) |
 | Required by | [`examples`](examples.md) |
 
 ```shell

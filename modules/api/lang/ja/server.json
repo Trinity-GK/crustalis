@@ -27,5 +27,6 @@
         "Turned on writing through the API, to nothing yet": "APIの書き込みをオンにしました（対象はまだありません）",
         "You can have at most :count tokens on this site. Revoke one first.": "このサイトで作成できるトークンは最大 :count 個です。先にどれかを削除してください。",
         "You can't give a token the :scope scope on this site.": "このサイトではトークンに :scope スコープを付けられません。"
-    }
+    },
+    "The status must be approved, spam or pending.": "ステータスは approved、spam、pending のいずれかにしてください。"
 }
