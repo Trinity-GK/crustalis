@@ -13,9 +13,7 @@ test('customers see their dashboard and account pages, but no way into the admin
     await expect(page.getByText(/this device/i).first()).toBeVisible();
 });
 
-test('the account pages list their own sections first, the modules’ between two-factor and sessions', async ({
-    page,
-}) => {
+test('the account pages keep their own sections in place around the modules’ ones', async ({ page }) => {
     await page.goto('/settings/profile');
     // The settings menu, not the header's account links.
     const menu = page.locator('nav').filter({ has: page.locator('a[href="/settings/sessions"]') });
@@ -23,12 +21,7 @@ test('the account pages list their own sections first, the modules’ between tw
         .locator('a[href^="/settings/"]')
         .evaluateAll((anchors) => anchors.map((anchor) => new URL((anchor as HTMLAnchorElement).href).pathname));
 
-    const at = (href: string) => links.indexOf(href);
-    expect(at('/settings/profile')).toBe(0);
-    expect(at('/settings/password')).toBe(1);
-    expect(at('/settings/two-factor')).toBe(2);
-    expect(at('/settings/passkeys')).toBeGreaterThan(at('/settings/two-factor'));
-    expect(at('/settings/passkeys')).toBeLessThan(at('/settings/sessions'));
-    expect(links.at(-2)).toBe('/settings/sessions');
-    expect(links.at(-1)).toBe('/settings/account');
+    // Whatever modules add (API tokens, AI assistants…) comes in between.
+    expect(links.slice(0, 3)).toEqual(['/settings/profile', '/settings/password', '/settings/two-factor']);
+    expect(links.slice(-2)).toEqual(['/settings/sessions', '/settings/account']);
 });
