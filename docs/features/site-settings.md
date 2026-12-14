@@ -75,4 +75,4 @@ In tests, `app::testing::set_module_setting("examples", "intro", "Hi").await?` s
 ## See also
 
 - [Content → Site settings](../content.md#site-settings), [Modules → Settings](../modules.md#settings), the SET and FONT rules in [Business rules](../business-rules.md#fonts)
-- [src/support/settings.rs](../../src/support/settings.rs), [src/modules/settings.rs](../../src/modules/settings.rs), [src/http/handlers/admin/settings.rs](../../src/http/handlers/admin/settings.rs), [resources/js/admin/pages/admin/Settings.vue](../../resources/js/admin/pages/admin/Settings.vue)
+- [src/support/settings.rs](../../src/support/settings.rs), [src/modules/settings.rs](../../src/modules/settings.rs), [modules/admin/src/settings.rs](../../modules/admin/src/settings.rs), [modules/admin/resources/js/admin/pages/admin/Settings.vue](../../modules/admin/resources/js/admin/pages/admin/Settings.vue)

@@ -3,8 +3,8 @@
 
 use laravel::prelude::*;
 
-use crate::support::mail_providers;
-use crate::support::sender_domains::{self, DomainCheck};
+use cms_kernel::support::mail_providers;
+use cms_kernel::support::sender_domains::{self, DomainCheck};
 
 #[laravel::query]
 pub struct DomainCheckQuery {

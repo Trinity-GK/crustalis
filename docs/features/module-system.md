@@ -36,9 +36,9 @@ Adding or removing edits `cms.modules.json`, the site's dependencies and the wor
 
 | Preset | Modules |
 | --- | --- |
-| `minimal` | None: signing in, settings and the admin, without the account screens, pages or the media library |
-| `blog` | accounts, media, pages, menus, search, consent, fonts, image_providers, magic_links, social_login, og_images, comments, feeds, calendar, previews, analytics, link_checker, redirects, import, csp_reports |
-| `site` | accounts, media, pages, menus, search, consent, fonts, image_providers, magic_links, social_login, og_images, forms, email, newsletter, feeds, calendar, previews, analytics, link_checker, redirects, csp_reports |
+| `minimal` | None: signing in and the kernel's services, without the admin panel, account screens, pages or the media library |
+| `blog` | admin, accounts, media, pages, menus, search, consent, fonts, image_providers, magic_links, social_login, og_images, comments, feeds, calendar, previews, analytics, link_checker, redirects, import, csp_reports |
+| `site` | admin, accounts, media, pages, menus, search, consent, fonts, image_providers, magic_links, social_login, og_images, forms, email, newsletter, feeds, calendar, previews, analytics, link_checker, redirects, csp_reports |
 | `everything` | Every module in `modules/` |
 
 ```sh

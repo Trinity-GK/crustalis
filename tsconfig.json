@@ -13,6 +13,7 @@
         "paths": {
             "@/site/components/ui/*": ["./resources/js/site/ui/shadcn/*"],
             "@/site/ui-kit": ["./resources/js/site/ui/shadcn/setup.ts"],
+            "@/admin/*": ["./modules/admin/resources/js/admin/*", "./resources/js/admin/*"],
             "@/*": ["./resources/js/*"],
             "@modules/*": ["./modules/*"]
         }
@@ -20,6 +21,8 @@
     "include": [
         "resources/js/**/*.ts",
         "resources/js/**/*.vue",
+        "modules/accounts/resources/js/**/*.ts",
+        "modules/accounts/resources/js/**/*.vue",
         "modules/media/resources/js/**/*.ts",
         "modules/media/resources/js/**/*.vue",
         "modules/pages/resources/js/**/*.ts",
@@ -118,8 +121,8 @@
         "modules/feedback/resources/js/**/*.vue",
         "modules/co_editing/resources/js/**/*.ts",
         "modules/co_editing/resources/js/**/*.vue",
-        "modules/accounts/resources/js/**/*.ts",
-        "modules/accounts/resources/js/**/*.vue",
+        "modules/admin/resources/js/**/*.ts",
+        "modules/admin/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

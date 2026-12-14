@@ -13,6 +13,8 @@ import uiKit from './resources/js/vite/ui-kit';
 import { available, listed } from './scripts/lib/modules.mjs';
 import { KITS, currentKit, kitDir } from './scripts/lib/ui.mjs';
 
+const ADMIN_ENTRY = 'modules/admin/resources/js/admin/app.ts';
+
 // Modules in modules/ that aren't installed: their pages name routes that don't exist, so skip them.
 const installedModules = listed(process.cwd());
 // Icons editors can choose in content: each installed module's content_icons.json (the lists its
@@ -63,7 +65,8 @@ export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
             // Two bundles, one per service: the public site and the admin panel never share JS or CSS.
-            input: ['resources/js/site/app.ts', 'resources/js/admin/app.ts'],
+            // The admin's is the admin module's, so a site without it builds only the site's.
+            input: ['resources/js/site/app.ts', ...(installedModules.includes('admin') ? [ADMIN_ENTRY] : [])],
             // Server-side rendering is for the public site only (see src/http/middleware/handle_inertia_requests.rs).
             ssr: 'resources/js/site/ssr.ts',
             refresh: ['resources/views/**'],

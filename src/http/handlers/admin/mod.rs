@@ -1,13 +1,2 @@
-pub mod audit_logs;
-pub mod current_site;
-pub mod dashboard;
-pub mod mail_backups;
-pub mod mail_domain_checks;
-pub mod mail_settings;
-pub mod mail_tests;
-pub mod module_settings;
-pub mod modules;
-pub mod settings;
-pub mod sites;
-pub mod system;
-pub mod update_checks;
+//! The site's own admin pages, added by `npm run make:page -- admin/…`. The admin panel itself is the
+//! admin module (`modules/admin`).

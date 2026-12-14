@@ -111,7 +111,13 @@ function format() {
     }
 }
 
-/** Type-checks only installed modules: a removed module's pages name routes that no longer exist. */
+/** Every module's admin code, which only the admin module's bundle builds. */
+const ADMIN_CODE = 'modules/*/resources/js/admin/**';
+
+/**
+ * Type-checks only installed modules: a removed module's pages name routes that no longer exist.
+ * Without the admin module there's no admin bundle, so the modules' admin code is left out too.
+ */
 function syncTsconfig(names) {
     const path = join(root, 'tsconfig.json');
     const config = JSON.parse(readFileSync(path, 'utf8'));
@@ -122,6 +128,9 @@ function syncTsconfig(names) {
         `modules/${module}/resources/js/**/*.vue`,
     ]);
     config.include = [...core.slice(0, at), ...modules, ...core.slice(at)];
+    const exclude = (config.exclude ?? []).filter((entry) => entry !== ADMIN_CODE);
+    config.exclude = names.includes('admin') ? exclude : [...exclude, ADMIN_CODE];
+    if (config.exclude.length === 0) delete config.exclude;
     writeFileSync(path, `${JSON.stringify(config, null, 4)}\n`);
 }
 

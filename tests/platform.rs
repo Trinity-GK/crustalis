@@ -1,14 +1,8 @@
-use app::models::{AuditLog, DEFAULT_SITE, User};
-use app::testing::sudo;
-use laravel::http::client;
+use app::models::{AuditLog, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
 const PASSWORD: &str = "Correct-Horse-42";
-
-async fn admin() -> laravel::Result<User> {
-    create!(User::factory().admin().with_two_factor() { password: PASSWORD }).await
-}
 
 fn database_sessions() -> Application {
     app::testing::configure()
@@ -46,95 +40,7 @@ async fn audit_1_sign_ins_and_failures_are_recorded(app: Application) -> laravel
     Ok(())
 }
 
-#[laravel::test]
-async fn audit_3_only_auditors_can_read_the_log(app: Application) -> laravel::Result<()> {
-    let editor = User::factory().editor().with_two_factor().create().await?;
-    let admin = admin().await?;
-
-    app.get("/admin/audit").acting_as(&editor).await.assert_forbidden();
-    app.get("/admin/audit").acting_as(&admin).await.assert_ok();
-
-    Ok(())
-}
-
 // --- Password confirmation ("sudo mode") ---------------------------------------------------------
-
-#[laravel::test]
-async fn sudo_1_sensitive_actions_need_a_recent_password(app: Application) -> laravel::Result<()> {
-    let admin = admin().await?;
-    let url = format!("/admin/sites/{DEFAULT_SITE}");
-
-    app.put(&url)
-        .acting_as(&admin)
-        .header("referer", "/admin/sites")
-        .form([("name", "Renamed"), ("key", "default")])
-        .await
-        .assert_redirect_to("/confirm-password");
-
-    app.put(&url)
-        .acting_as(&admin)
-        .header("accept", "application/json")
-        .json(json!({ "name": "Renamed", "key": "default" }))
-        .await
-        .assert_status(423);
-
-    app.assert_database_missing("sites", json!({ "name": "Renamed" })).await;
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn sudo_5_forms_ask_for_the_password_when_they_open(app: Application) -> laravel::Result<()> {
-    let admin = admin().await?;
-
-    // Asked when the form opens, nothing typed is lost on the way to /confirm-password.
-    for url in ["/admin/settings/email", "/admin/sites/create", "/admin/system"] {
-        app.get(url)
-            .acting_as(&admin)
-            .await
-            .assert_redirect_to("/confirm-password");
-        app.get(url).acting_as(&admin).with_session(sudo()).await.assert_ok();
-    }
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn sudo_2_confirming_lasts_three_hours(app: Application) -> laravel::Result<()> {
-    let admin = admin().await?;
-
-    app.post("/confirm-password")
-        .acting_as(&admin)
-        .form([("password", "wrong")])
-        .await
-        .assert_invalid(&["password"]);
-
-    let confirmed = app
-        .post("/confirm-password")
-        .acting_as(&admin)
-        .form([("password", PASSWORD)])
-        .await;
-    confirmed.assert_redirect();
-    assert!(confirmed.session("auth.password_confirmed_at").is_some());
-
-    let session = sudo();
-
-    app.travel(2.hours());
-    app.get(format!("/admin/sites/{DEFAULT_SITE}/edit"))
-        .acting_as(&admin)
-        .with_session(session.clone())
-        .await
-        .assert_ok();
-
-    app.travel(2.hours());
-    app.get(format!("/admin/sites/{DEFAULT_SITE}/edit"))
-        .acting_as(&admin)
-        .with_session(session)
-        .await
-        .assert_redirect_to("/confirm-password");
-
-    Ok(())
-}
 
 // --- Sessions and devices ------------------------------------------------------------------------
 
@@ -177,25 +83,6 @@ async fn sess_3_turning_on_2fa_signs_out_other_devices(app: Application) -> lara
 // --- Roles and permissions -----------------------------------------------------------------------
 
 // --- Settings, SEO, health -----------------------------------------------------------------------
-
-#[laravel::test]
-async fn set_1_site_settings_change_the_site(app: Application) -> laravel::Result<()> {
-    let admin = admin().await?;
-
-    app.put("/admin/settings")
-        .acting_as(&admin)
-        .form([
-            ("site_name", "Acme News"),
-            ("tagline", "Daily"),
-            ("contact_email", "Hello@Acme.test"),
-        ])
-        .await
-        .assert_redirect();
-
-    app.get("/login").await.assert_inertia().equals("appName", "Acme News");
-
-    Ok(())
-}
 
 #[laravel::test]
 async fn health_1_is_hidden_without_a_token(app: Application) {
@@ -249,31 +136,6 @@ async fn i18n_2_the_language_follows_the_browser_then_the_visitor(app: Applicati
 }
 
 // --- System --------------------------------------------------------------------------------------
-
-#[laravel::test]
-async fn sys_1_only_system_managers_see_jobs_and_backups(app: Application) -> laravel::Result<()> {
-    let editor = User::factory().editor().with_two_factor().create().await?;
-    let admin = admin().await?;
-
-    app.get("/admin/system")
-        .acting_as(&editor)
-        .with_session(sudo())
-        .await
-        .assert_forbidden();
-    app.get("/admin/system")
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await
-        .assert_ok();
-
-    app.get("/admin/system/backups/..%2F..%2F.env")
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await
-        .assert_not_found();
-
-    Ok(())
-}
 
 /// A page prop named like a shared one replaces it on that page: `messages` there loses the
 /// interface strings, `status` shows as a toast, `modules` empties the sidebar. Every
@@ -372,134 +234,4 @@ fn camel(snake: &str) -> String {
         }
     }
     out
-}
-
-#[laravel::test]
-async fn audit_4_the_log_is_filtered_by_any_kind_of_event_and_by_person(app: Application) -> laravel::Result<()> {
-    let admin = admin().await?;
-    let other = User::factory().create().await?;
-    for (event, actor) in [
-        ("redirect.created", admin.id),
-        ("webhook.created", other.id),
-        ("page.created", admin.id),
-    ] {
-        create!(AuditLog {
-            actor_id: Some(actor),
-            event: event,
-            description: event,
-            properties: Some(json!({ "from": "/old" })),
-            created_at: laravel::now(),
-        })
-        .await?;
-    }
-
-    app.get(format!("/admin/audit?actor={}", admin.id))
-        .acting_as(&admin)
-        .await
-        .assert_inertia()
-        .contains("kinds", "redirect")
-        .contains("kinds", "webhook")
-        .has_count("logs.data", 2)
-        .equals("filters.actorName", admin.name.clone())
-        .equals("logs.data.0.properties.from", "/old");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn sys_2_failed_jobs_say_what_they_were(app: Application) -> laravel::Result<()> {
-    let admin = admin().await?;
-    laravel::db::table("failed_jobs")
-        .insert(laravel::db::values! {
-            job_id: "a1",
-            connection: "database",
-            queue: "default",
-            payload: r#"{"version":1,"id":"a1","job":"app::jobs::SendNewsletter","data":{}}"#,
-            error: "Connection refused\nat line 3",
-            failed_at: laravel::now().timestamp(),
-        })
-        .await?;
-
-    app.get("/admin/system")
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await
-        .assert_inertia()
-        .equals("failed.0.name", "Send newsletter")
-        .equals("failed.0.error", "Connection refused");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn sys_3_a_newer_release_shows_on_system_and_the_overview(app: Application) -> laravel::Result<()> {
-    let _http = client::fake().with(
-        "api.github.com/*",
-        json!({
-            "tag_name": "v99.1.0",
-            "name": "99.1.0: Later",
-            "html_url": "https://github.com/Trinity-GK/crustalis/releases/tag/v99.1.0",
-            "published_at": "2027-01-01T00:00:00Z",
-        }),
-    );
-    let admin = admin().await?;
-    let editor = User::factory().editor().with_two_factor().create().await?;
-
-    app.get("/admin")
-        .acting_as(&admin)
-        .await
-        .assert_inertia()
-        .equals("update", serde_json::Value::Null);
-
-    app.post("/admin/system/update-checks")
-        .acting_as(&editor)
-        .await
-        .assert_forbidden();
-    app.post("/admin/system/update-checks")
-        .acting_as(&admin)
-        .await
-        .assert_redirect();
-
-    app.get("/admin/system")
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await
-        .assert_inertia()
-        .equals("update.available", true)
-        .equals("update.major", true)
-        .equals("update.latest.version", "99.1.0")
-        .equals("update.latest.name", "99.1.0: Later");
-    app.get("/admin")
-        .acting_as(&admin)
-        .await
-        .assert_inertia()
-        .equals("update.latest.version", "99.1.0");
-    app.get("/admin")
-        .acting_as(&editor)
-        .await
-        .assert_inertia()
-        .equals("update", serde_json::Value::Null);
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn sys_4_a_failed_update_check_says_why(app: Application) -> laravel::Result<()> {
-    let _http = client::fake().with("api.github.com/*", client::failed_connection());
-    let admin = admin().await?;
-
-    app.post("/admin/system/update-checks")
-        .acting_as(&admin)
-        .await
-        .assert_redirect();
-
-    app.get("/admin/system")
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await
-        .assert_inertia()
-        .equals("update.available", false)
-        .equals("update.error", "The release list didn't answer.");
-
-    Ok(())
 }

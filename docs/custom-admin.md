@@ -1,8 +1,10 @@
 # Your own admin
 
-The admin under `/admin` is one way to work with the CMS. A site can replace it entirely, with
-screens in any frontend or none, and still use every module. Accounts, the public site, the API and
-the AI tools stay as they are.
+The admin under `/admin`, the `admin` module, is one way to work with the CMS. A site can replace it
+entirely, with screens in any frontend or none, and still use every module. Accounts, the public site,
+the API and the AI tools stay as they are. Without the module and without a replacement there is no
+admin: the admin service (`APP_ROLE=admin`) refuses to start, and a site that serves both answers
+`404` under `/admin`.
 
 ## Replacing it
 
@@ -75,7 +77,8 @@ A working example, a dashboard and a page list on the kernel's models, is in
 
 - Links the CMS sends point to built-in screens, for example in notification emails ("Review the
   change at /admin/pages/12/edit"). Serve those paths in your admin, or redirect them.
-- Inertia pages you render under `/admin` use the `admin` root view and bundle (`resources/js/admin`).
-  Replace those with your own frontend's.
+- Inertia pages you render under `/admin` use the `admin` root view and bundle while the admin module
+  is installed, and the site's once it's removed (`npm run module:remove admin`, which also leaves
+  its screens out of the build). Replace those with your own frontend's.
 - Modules from elsewhere that register admin screens without checking `role.serves_admin()` keep
   them. All the modules in this repository check it.

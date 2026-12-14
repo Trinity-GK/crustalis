@@ -1,0 +1,12 @@
+{
+    "name": "admin",
+    "description": "The admin panel: the overview, site settings, email delivery, sites, the audit log, the system and modules screens, and the routes every module's admin screens sit under. Without it the admin service doesn't start.",
+    "version": "2.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "guide": {
+        "title": "Site settings",
+        "path": "features/site-settings.md"
+    },
+    "bundles": ["admin"],
+    "tables": []
+}

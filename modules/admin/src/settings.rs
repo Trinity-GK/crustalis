@@ -3,10 +3,10 @@ use laravel::prelude::*;
 
 use serde_json::json;
 
-use crate::http::precognition::Form;
-use crate::models::{Permission, User};
-use crate::support::audit::Entry;
-use crate::support::settings::{self, SiteSettings};
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::{Permission, User};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::settings::{self, SiteSettings};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -29,9 +29,9 @@ pub async fn edit(user: Authenticated<User>) -> laravel::Result<Page> {
 
     let settings = settings::current().await?;
     // Not `modules`: that's the shared prop module pages and the sidebar read.
-    let module_settings: Vec<_> = crate::modules::all_with_settings()
+    let module_settings: Vec<_> = cms_kernel::modules::all_with_settings()
         .into_iter()
-        .map(|module| json!({ "name": module.name(), "title": crate::modules::title(module.name()) }))
+        .map(|module| json!({ "name": module.name(), "title": cms_kernel::modules::title(module.name()) }))
         .collect();
 
     Ok(inertia::render(

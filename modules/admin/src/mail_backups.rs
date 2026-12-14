@@ -5,11 +5,11 @@ use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use super::mail_settings::{MAX_BACKUPS, MailSettingInput, providers, save};
-use crate::http::precognition::Form;
-use crate::models::{MailSetting, User};
-use crate::support::audit::Entry;
-use crate::support::mail_providers;
+use crate::mail_settings::{MAX_BACKUPS, MailSettingInput, providers, save};
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::{MailSetting, User};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::mail_providers;
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,

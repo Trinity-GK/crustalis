@@ -1,13 +1,13 @@
-/* Admin panel: Tailwind + Nuxt UI. Served only by the admin service. */
+/* Admin panel: Tailwind + Nuxt UI. Served only by the admin service, and only with the admin module. */
 @import 'tailwindcss' source(none);
 @import '@nuxt/ui';
 @plugin '@tailwindcss/typography';
-@import './blocks.css';
+@import '../../../../resources/css/blocks.css';
 
-@source '../js/admin';
-@source '../js/shared';
-@source '../../modules/*/resources/js/admin/**';
-@source '../../modules/*/resources/js/shared/**';
+@source '../../../../resources/js/admin';
+@source '../../../../resources/js/shared';
+@source '../../../*/resources/js/admin/**';
+@source '../../../*/resources/js/shared/**';
 
 @theme {
     /* --font-body is the font chosen in Settings (set in <head>, see src/support/fonts.rs). */

@@ -9,7 +9,8 @@
 // Field types: string (up to 255 characters), text, bool, int. A trailing `?` makes a field
 // optional (not for bool). The name is the plural table name; the model is its singular.
 // Afterwards: `cargo run -- migrate`, translate the new keys, and add the screen to the admin
-// sidebar in resources/js/admin/layouts/AdminLayout.vue if it should have one. --dry-run lists the
+// sidebar (the module's resources/js/admin/nav.ts, or the site's own resources/js/admin/nav.ts) if
+// it should have one. --dry-run lists the
 // files without writing them; --no-generate skips formatting and the generated types and routes.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -559,12 +560,12 @@ if (module) {
 if (!modelOnly && !module) {
     const indent = '            ';
     const resourceRoutes = [
-        `route.get("/${table}", admin::${table}::index);`,
-        `route.get("/${table}/create", admin::${table}::create);`,
-        `route.post("/${table}", admin::${table}::store).middleware(precognitive);`,
-        `route.get("/${table}/{${singular}}/edit", admin::${table}::edit);`,
-        `route.put("/${table}/{${singular}}", admin::${table}::update).middleware(precognitive);`,
-        `route.delete("/${table}/{${singular}}", admin::${table}::destroy);`,
+        `route.get("/${table}", crate::http::handlers::admin::${table}::index);`,
+        `route.get("/${table}/create", crate::http::handlers::admin::${table}::create);`,
+        `route.post("/${table}", crate::http::handlers::admin::${table}::store).middleware(crate::http::precognition::precognitive);`,
+        `route.get("/${table}/{${singular}}/edit", crate::http::handlers::admin::${table}::edit);`,
+        `route.put("/${table}/{${singular}}", crate::http::handlers::admin::${table}::update).middleware(crate::http::precognition::precognitive);`,
+        `route.delete("/${table}/{${singular}}", crate::http::handlers::admin::${table}::destroy);`,
     ]
         .map((line) => indent + line)
         .join('\n');
@@ -610,6 +611,6 @@ ${dryRun ? 'Dry run: nothing was written.\n' : ''}Next:
 ${dryRun ? 'Dry run: nothing was written.\n' : ''}Next:
   1. cargo run -- migrate
   2. Translate the new keys in ${module ? `${root}lang` : 'resources/lang'}/*/admin.json
-  3. Add the screen to the sidebar in ${module ? `${root}resources/js/admin/nav.ts` : 'resources/js/admin/layouts/AdminLayout.vue'} if it needs one
+  3. Add the screen to the sidebar in ${module ? `${root}resources/js/admin/nav.ts` : "resources/js/admin/nav.ts (the site's own sidebar entries, see docs/modules.md)"} if it needs one
   4. cargo test ${module ? `--test modules ` : ''}${table}`,
 );

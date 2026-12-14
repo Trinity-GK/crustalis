@@ -3,18 +3,9 @@ use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::models::{AuditLog, Permission, User};
+use cms_kernel::models::{AuditLog, Permission, User};
+use cms_kernel::support::audit::{AuditFilters, filtered};
 use ts_rs::TS;
-
-/// How long the audit log keeps entries before the scheduler prunes them.
-pub const RETENTION_DAYS: i64 = 365;
-
-#[laravel::query]
-pub struct AuditFilters {
-    #[default]
-    event: String,
-    actor: Option<u64>,
-}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,22 +15,6 @@ struct Row {
     #[serde(flatten)]
     log: AuditLog,
     actor_name: Option<String>,
-}
-
-/// The site's entries as the list's filters narrow them; the exports module downloads the same.
-pub fn filtered(filters: &AuditFilters) -> laravel::db::Builder<AuditLog> {
-    let mut query = AuditLog::on_site();
-
-    let event = filters.event.trim().to_owned();
-    if !event.is_empty() {
-        query = query.filter(AuditLog::event.like(format!("{}%", event.replace('%', ""))));
-    }
-
-    if let Some(actor) = filters.actor {
-        query = query.filter(AuditLog::actor_id.eq(actor));
-    }
-
-    query
 }
 
 pub async fn index(user: Authenticated<User>, Query(filters): Query<AuditFilters>) -> laravel::Result<Page> {
@@ -64,7 +39,7 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<AuditFilters
 
     // The menu offers the kinds of event this site's log holds: modules add their own.
     let events: Vec<String> = laravel::db::table("audit_logs")
-        .filter(laravel::db::col("site_id").eq(crate::support::sites::current_id()))
+        .filter(laravel::db::col("site_id").eq(cms_kernel::support::sites::current_id()))
         .select(["event"])
         .distinct()
         .pluck("event")
@@ -86,10 +61,4 @@ pub async fn index(user: Authenticated<User>, Query(filters): Query<AuditFilters
             "filters" => json!({ "event": filters.event.trim(), "actor": filters.actor, "actorName": actor_name }),
         },
     ))
-}
-
-pub async fn prune() -> laravel::Result<u64> {
-    let cutoff = laravel::now().minus(RETENTION_DAYS.days()).timestamp();
-
-    AuditLog::query().filter(AuditLog::created_at.lt(cutoff)).delete().await
 }

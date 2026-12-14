@@ -230,6 +230,7 @@ async fn two_fa_8_secrets_never_reach_the_page(app: Application) -> laravel::Res
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn two_fa_9_staff_must_set_up_2fa_before_using_the_admin_panel(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().create().await?;

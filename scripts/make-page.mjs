@@ -8,6 +8,7 @@
 // the files without writing them.
 
 import { readdirSync } from 'node:fs';
+import { listed } from './lib/modules.mjs';
 import { addSortedModule, create as write, dryRun, parseArgs, read, refuseExisting, update } from './lib/scaffold.mjs';
 
 const input = parseArgs().positional[0] ?? '';
@@ -20,6 +21,10 @@ if (!match) {
 }
 
 const admin = Boolean(match[1]);
+if (admin && !listed(process.cwd()).includes('admin')) {
+    console.error('Admin pages need the admin panel: npm run module:add admin');
+    process.exit(1);
+}
 const slug = match[2];
 const snake = slug.replaceAll('-', '_');
 const pascal = slug
@@ -142,7 +147,7 @@ async fn ${testName}(app: Application) {
 
 addSortedModule(admin ? 'src/http/handlers/admin/mod.rs' : 'src/http/handlers/mod.rs', `pub mod ${snake};`);
 
-const handlerPath = admin ? `admin::${snake}::show` : `crate::http::handlers::${snake}::show`;
+const handlerPath = admin ? `crate::http::handlers::admin::${snake}::show` : `crate::http::handlers::${snake}::show`;
 const indent = admin ? '            ' : '    ';
 const routePath = admin ? `/${slug}` : url;
 const route = `${indent}route.get("${routePath}", ${handlerPath});\n\n${indent}${marker}`;

@@ -127,11 +127,11 @@ impl AppRole {
         matches!(self, Self::Site | Self::All)
     }
 
-    /// Whether this process serves the built-in admin screens: it answers `/admin` and the admin
-    /// hasn't been replaced (`crate::admin::replace`). Modules register their admin screens only
-    /// then, so a custom admin leaves them out.
+    /// Whether this process serves the built-in admin screens: it answers `/admin`, the admin
+    /// module is installed and the admin hasn't been replaced (`crate::admin::replace`). Modules
+    /// register their admin screens only then, so a custom admin, or none, leaves them out.
     pub fn serves_admin(self) -> bool {
-        self.answers_admin() && !crate::admin::is_replaced()
+        self.answers_admin() && crate::admin::is_built_in() && !crate::admin::is_replaced()
     }
 
     /// Whether this process answers `/admin`, with the built-in admin or a custom one.
@@ -139,9 +139,11 @@ impl AppRole {
         matches!(self, Self::Admin | Self::All)
     }
 
-    /// Whether a page at `path` belongs to the admin frontend bundle.
+    /// Whether a page at `path` belongs to the admin frontend bundle, which only the admin module
+    /// builds: without it, every page is the site's.
     pub fn is_admin_path(self, path: &str) -> bool {
         match self {
+            _ if !crate::admin::is_built_in() => false,
             Self::Admin => true,
             Self::Site => false,
             Self::All => path == "/admin" || path.starts_with("/admin/") || path.starts_with("/admin?"),

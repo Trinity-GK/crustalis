@@ -7,7 +7,7 @@
 | Role | Serves | Frontend bundle |
 | --- | --- | --- |
 | `site` | Public pages, sign-up, customer accounts, `/api` | `resources/js/site` (Tailwind + a UI kit, shadcn-vue by default), server-rendered |
-| `admin` | `/admin`, staff sign-in and account settings | `resources/js/admin` (Nuxt UI), browser-rendered |
+| `admin` | `/admin` (the admin module's panel, or a custom admin), staff sign-in and account settings; refuses to start without an admin | `modules/admin/resources/js/admin` (Nuxt UI), browser-rendered |
 | `all` | Everything (tests only) | both |
 
 Routes a role doesn't serve are never registered, so they return 404 whatever the user's permissions. Each role sends its own content security policy. The same binary also runs `migrate --force`, `queue:work`, `schedule:work` and `reverb:start`.
@@ -20,8 +20,8 @@ In Docker Compose: `site`, `admin`, `worker`, `scheduler`, `ssr` (Node, renders 
 | --- | --- |
 | `src/app.rs` | Application setup: migrations, auth, routing, views, middleware, startup checks |
 | `src/routes/` | `web.rs` (the kernel's pages), `api.rs` (token API), `channels.rs` (who may listen to which WebSocket channel) |
-| `src/http/handlers/` | Request handlers by resource; `admin/` for the panel |
-| `src/modules/`, `modules/` | The module system and the modules it compiles in, listed in `cms.modules.json` ([modules](modules.md)). Pages are one: `modules/pages` has the site's pages, posts and tags, the admin's editors and the content AI tools; their models and support code are still in `src/` while 2.0 moves them ([the plan](plans/everything-a-module.md)) |
+| `src/http/handlers/` | Request handlers by resource; `admin/` for the site's own staff pages (`make:page -- admin/…`), since the panel is the `admin` module |
+| `src/modules/`, `modules/` | The module system and the modules it compiles in, listed in `cms.modules.json` ([modules](modules.md)). Since 2.0 the big features are modules too: `admin` (the panel), `accounts` (sign-up, account pages, user and role screens), `pages` and `media` ([the plan](plans/everything-a-module.md)) |
 | `src/http/middleware/` | Permissions, staff 2FA, sudo mode, security headers, shared Inertia props |
 | `src/http/precognition.rs` | Live form validation (`Form<T>` and the `precognitive` middleware) |
 | `src/models/` | Models with their factories and policies |
@@ -30,7 +30,7 @@ In Docker Compose: `site`, `admin`, `worker`, `scheduler`, `ssr` (Node, renders 
 | `src/config/` | Typed config sections (`Cms`, database pool, schedule, CORS) |
 | `src/console/` | Commands (`user:create-admin`, `cms:prune`, `backup:run`) and the schedule; modules add their own (`pages:prune`, `pages:publish-scheduled`) |
 | `database/migrations/`, `database/seeders/` | Schema and seed data |
-| `resources/js/site`, `resources/js/admin` | The two frontends |
+| `resources/js/site`, `modules/admin/resources/js/admin` | The two frontends: the site's, and the admin panel's shell (the admin module's). `resources/js/admin/` holds only the site's own staff pages and sidebar entries |
 | `resources/js/shared` | Code both use: i18n, realtime, theme, transitions, generated types and routes |
 | `resources/lang/<locale>/` | `site.json`, `admin.json`, `server.json` |
 | `resources/views/` | Root HTML for each bundle |

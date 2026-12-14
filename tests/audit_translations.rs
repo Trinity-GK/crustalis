@@ -1,9 +1,7 @@
 //! Audit entries are stored in English and translated when shown. Every description the app writes
 //! (see `Entry::new` calls) must have a Japanese pattern in resources/lang/ja/server.json.
 
-use app::models::{AuditLog, User};
 use app::support::i18n;
-use laravel::model::create;
 use laravel::testing::prelude::*;
 
 /// One example of every description the app records, filled in the way the code fills it.
@@ -117,43 +115,7 @@ async fn i18n_8_every_audit_description_has_a_japanese_pattern(_app: Application
 }
 
 #[laravel::test]
-async fn i18n_8_the_audit_log_reads_in_the_viewers_language(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().with_two_factor().create().await?;
-    create!(AuditLog {
-        actor_id: admin.id,
-        event: "page.created",
-        description: "Created page “About us”",
-    })
-    .await?;
-
-    app.get("/admin/audit")
-        .acting_as(&admin)
-        .header("accept-language", "ja")
-        .await
-        .assert_inertia()
-        .equals("logs.data.0.description", "ページ「About us」を作成しました");
-
-    app.get("/admin")
-        .acting_as(&admin)
-        .header("accept-language", "ja")
-        .await
-        .assert_inertia()
-        .equals("activity.0.description", "ページ「About us」を作成しました");
-
-    // The stored entry stays in English.
-    assert_eq!(
-        AuditLog::first_where(AuditLog::event.eq("page.created"))
-            .await?
-            .unwrap()
-            .description,
-        "Created page “About us”"
-    );
-
-    Ok(())
-}
-
-#[laravel::test]
-#[cfg_attr(not(module = "accounts"), allow(unused_variables))]
+#[cfg_attr(not(all(module = "accounts", module = "admin")), allow(unused_variables))]
 async fn i18n_9_every_permission_has_a_japanese_name(app: Application) -> laravel::Result<()> {
     let untranslated: Vec<&str> = app::models::Permission::all()
         .into_iter()
@@ -162,10 +124,10 @@ async fn i18n_9_every_permission_has_a_japanese_name(app: Application) -> larave
         .collect();
     assert!(untranslated.is_empty(), "no Japanese name for: {untranslated:#?}");
 
-    // The roles editor (the accounts module's) shows them in the viewer's language.
-    #[cfg(module = "accounts")]
+    // The roles editor (the accounts module's, in the admin) shows them in the viewer's language.
+    #[cfg(all(module = "accounts", module = "admin"))]
     {
-        let admin = User::factory().admin().with_two_factor().create().await?;
+        let admin = app::models::User::factory().admin().with_two_factor().create().await?;
         app.get("/admin/roles/create")
             .acting_as(&admin)
             .with_session(app::testing::sudo())

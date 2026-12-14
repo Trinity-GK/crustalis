@@ -4,7 +4,7 @@ Inertia v3 + Vue 3 + TypeScript, built by Vite (vite-plus). The server picks the
 
 ## Two bundles
 
-| | Site (`resources/js/site`) | Admin (`resources/js/admin`) |
+| | Site (`resources/js/site`) | Admin (the admin module: `modules/admin/resources/js/admin`) |
 | --- | --- | --- |
 | UI | Tailwind and the [UI kit](features/ui-kits.md) in `cms.ui.json`: shadcn-vue unless changed (`npm run ui:set <kit>`) | Nuxt UI (auto-imported components) |
 | Rendering | Server-rendered (`INERTIA_SSR=true`), then hydrated | Browser only |
@@ -56,8 +56,8 @@ Handlers call `inertia::flash("toast", "Page saved.")`; the admin shows it as a 
 
 ## Admin conveniences
 
-- **Command palette:** Ctrl+K / ⌘K, or *Search…* at the top of the sidebar ([CommandPalette.vue](../resources/js/admin/components/CommandPalette.vue)). It lists every sidebar screen, a few actions (new page, upload media, add user, view site, light/dark), and what modules search for as you type: the pages module's `commands.ts` finds pages through `pages.admin.page_search.index`. Screens and actions follow the user's permissions, and the server checks the page search too. A module's sidebar entries show up there automatically; its own search and actions come from `resources/js/admin/commands.ts` ([modules.md](modules.md#the-frontend-half)).
-- **Unsaved changes:** `useUnsavedChanges(form)` ([unsaved.ts](../resources/js/admin/lib/unsaved.ts)) asks before leaving a form with unsaved edits, by link, back/forward or closing the tab. A successful save resets it. The admin's editing forms use it; add it to new ones.
+- **Command palette:** Ctrl+K / ⌘K, or *Search…* at the top of the sidebar ([CommandPalette.vue](../modules/admin/resources/js/admin/components/CommandPalette.vue)). It lists every sidebar screen, a few actions (new page, upload media, add user, view site, light/dark), and what modules search for as you type: the pages module's `commands.ts` finds pages through `pages.admin.page_search.index`. Screens and actions follow the user's permissions, and the server checks the page search too. A module's sidebar entries show up there automatically; its own search and actions come from `resources/js/admin/commands.ts` ([modules.md](modules.md#the-frontend-half)).
+- **Unsaved changes:** `useUnsavedChanges(form)` ([unsaved.ts](../modules/admin/resources/js/admin/lib/unsaved.ts)) asks before leaving a form with unsaved edits, by link, back/forward or closing the tab. A successful save resets it. The admin's editing forms use it; add it to new ones.
 
 ## Fonts
 

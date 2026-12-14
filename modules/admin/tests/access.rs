@@ -1,3 +1,5 @@
+//! Who may open the admin panel.
+
 use app::models::User;
 use laravel::testing::prelude::*;
 

@@ -4,7 +4,7 @@
 use laravel::inertia;
 use laravel::prelude::*;
 
-use crate::support::updates;
+use cms_kernel::support::updates;
 
 pub async fn store() -> laravel::Result<Redirect> {
     let status = updates::check().await?;

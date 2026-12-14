@@ -1,7 +1,6 @@
 use app::config::schedule::ScheduleConfig;
-use app::models::User;
+
 use app::support::{backups, deployment_checks};
-use app::testing::sudo;
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -56,9 +55,9 @@ fn single_server() -> Application {
 // --- Object storage and CDNs ---------------------------------------------------------------------
 
 #[laravel::test(app = object_storage)]
+#[cfg_attr(not(module = "admin"), allow(unused_variables))]
 async fn dep_1_backups_go_to_the_backup_disk_and_only_the_newest_are_kept(app: Application) -> laravel::Result<()> {
     let bucket = storage::fake("s3")?;
-    let admin = User::factory().admin().with_two_factor().create().await?;
 
     for name in [
         "backup-20200101-000000.sqlite",
@@ -80,12 +79,17 @@ async fn dep_1_backups_go_to_the_backup_disk_and_only_the_newest_are_kept(app: A
         ["backup-20220101-000000.sqlite", "backup-20210101-000000.sqlite"]
     );
 
-    app.get("/admin/system/backups/backup-20220101-000000.sqlite")
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await
-        .assert_ok()
-        .assert_header_contains("content-disposition", "backup-20220101-000000.sqlite");
+    // Admin → System downloads them (the admin module).
+    #[cfg(module = "admin")]
+    {
+        let admin = app::models::User::factory().admin().with_two_factor().create().await?;
+        app.get("/admin/system/backups/backup-20220101-000000.sqlite")
+            .acting_as(&admin)
+            .with_session(app::testing::sudo())
+            .await
+            .assert_ok()
+            .assert_header_contains("content-disposition", "backup-20220101-000000.sqlite");
+    }
 
     Ok(())
 }

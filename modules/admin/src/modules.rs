@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use crate::models::{Permission, User};
-use crate::modules::{self, ModuleCheck};
+use cms_kernel::models::{Permission, User};
+use cms_kernel::modules::{self, ModuleCheck};
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -71,7 +71,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
                     .filter(|declared| declared.module == name)
                     .map(|declared| ModulePermissionRow {
                         key: declared.permission.key(),
-                        label: crate::support::i18n::trans(declared.label),
+                        label: cms_kernel::support::i18n::trans(declared.label),
                     })
                     .collect(),
                 tables: manifest.tables,

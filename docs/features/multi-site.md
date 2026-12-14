@@ -68,4 +68,4 @@ Behind that, writes are stamped with the current site, an update or delete of an
 ## See also
 
 - [Multi-site design and status](../multi-site.md), the SITE rules in [Business rules](../business-rules.md#sites)
-- [src/support/sites.rs](../../src/support/sites.rs), [src/models/site.rs](../../src/models/site.rs), [src/http/handlers/admin/sites.rs](../../src/http/handlers/admin/sites.rs), [src/http/handlers/admin/current_site.rs](../../src/http/handlers/admin/current_site.rs), [resources/js/admin/components/SiteSwitcher.vue](../../resources/js/admin/components/SiteSwitcher.vue)
+- [src/support/sites.rs](../../src/support/sites.rs), [src/models/site.rs](../../src/models/site.rs), [modules/admin/src/sites.rs](../../modules/admin/src/sites.rs), [modules/admin/src/current_site.rs](../../modules/admin/src/current_site.rs), [resources/js/admin/components/SiteSwitcher.vue](../../resources/js/admin/components/SiteSwitcher.vue)

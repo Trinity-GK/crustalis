@@ -14,6 +14,7 @@ use std::sync::OnceLock;
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
+use crate::config::cms::AppRole;
 use crate::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use crate::models::Permission;
 
@@ -35,6 +36,25 @@ pub fn replace(routes: fn(&mut Router)) {
 /// Whether the built-in admin has been replaced.
 pub fn is_replaced() -> bool {
     CUSTOM.get().is_some()
+}
+
+/// Whether the built-in admin, the admin module, is installed.
+pub fn is_built_in() -> bool {
+    crate::modules::is_installed("admin")
+}
+
+/// Whether there is an admin to send staff to: the admin module, or a custom admin.
+pub fn exists() -> bool {
+    is_built_in() || is_replaced()
+}
+
+/// Why this process can't start, if it serves only the admin (`APP_ROLE=admin`) and has neither the
+/// admin module nor a custom admin.
+pub fn missing(role: AppRole) -> Option<&'static str> {
+    (role == AppRole::Admin && !exists()).then_some(
+        "APP_ROLE=admin serves the admin, but there is none: install the admin module \
+         (npm run module:add admin) or replace it (cms_kernel::admin::replace)",
+    )
 }
 
 /// Mounts the custom admin, if there is one, at `/admin` behind the staff guards.

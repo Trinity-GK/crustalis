@@ -13,8 +13,17 @@ import { reportError, startErrorReporting } from '@/shared/error-reporting';
 
 startErrorReporting('admin');
 
+// The site's own staff pages (`npm run make:page -- admin/…`) come first, then the modules' (this
+// module's own included).
+const ownPages = Object.fromEntries(
+    Object.entries(import.meta.glob('/resources/js/admin/pages/**/*.vue')).map(([path, load]) => [
+        path.replace('/resources/js/admin/', './'),
+        load,
+    ]),
+);
+
 void createInertiaApp({
-    resolve: resolvePage(import.meta.glob('./pages/**/*.vue'), modulePages),
+    resolve: resolvePage(ownPages, modulePages),
     progress: {
         color: '#4f46e5',
     },

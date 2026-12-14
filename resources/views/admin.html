@@ -33,9 +33,9 @@
         {% set page_entry = module_pages.admin[page.component] | default("resources/js/admin/pages/" ~ page.component ~ ".vue") %}
         {#- With ASSET_URL set, the built files load from that CDN instead of this server. -#}
         {% if asset_url %}
-        {{ vite("resources/js/admin/app.ts", page_entry) | replace('"/build/', '"' ~ asset_url ~ '/build/') | safe }}
+        {{ vite("modules/admin/resources/js/admin/app.ts", page_entry) | replace('"/build/', '"' ~ asset_url ~ '/build/') | safe }}
         {% else %}
-        {{ vite("resources/js/admin/app.ts", page_entry) }}
+        {{ vite("modules/admin/resources/js/admin/app.ts", page_entry) }}
         {% endif %}
         {{ inertia_head }}
     </head>

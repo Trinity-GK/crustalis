@@ -1,6 +1,6 @@
 use laravel::console::{Console, command};
 
-use crate::http::handlers::admin::audit_logs;
+use crate::support::audit;
 use crate::support::{backups, heartbeat, updates};
 
 /// Asks for the newest CMS release; Admin → System shows the answer (src/support/updates.rs).
@@ -23,7 +23,7 @@ pub async fn check_updates(console: &mut Console) -> laravel::Result<()> {
 /// time (`SCHEDULE_PRUNE`), such as the pages module's trash.
 #[command("cms:prune")]
 pub async fn prune(console: &mut Console) -> laravel::Result<()> {
-    let logs = audit_logs::prune().await?;
+    let logs = audit::prune().await?;
 
     console.info(format!("Purged {logs} old audit entries."));
 

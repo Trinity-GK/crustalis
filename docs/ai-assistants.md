@@ -71,6 +71,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 
 | Module | Why |
 | --- | --- |
+| `admin` | It's the panel people click through; the kernel's `site_overview`, `settings_get`, `audit_log` and `system_status` already give an assistant what its screens show, and changing settings, email delivery or sites stays with staff. |
 | `accounts` | The kernel's `users_list` already lists people and their roles; changing accounts, roles and passwords, or viewing the site as someone, stays with staff in the admin. |
 | `accessibility` | Staff read its findings under Admin → Accessibility, and every page an assistant saves is checked again. |
 | `ai` | Its suggestions go to staff in the editor; an assistant connected over MCP writes its own text. Its provider key is a secret setting an assistant never sees. |

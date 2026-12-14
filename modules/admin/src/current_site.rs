@@ -2,8 +2,8 @@
 
 use laravel::prelude::*;
 
-use crate::models::{Site, User};
-use crate::support::sites::ADMIN_SITE;
+use cms_kernel::models::{Site, User};
+use cms_kernel::support::sites::ADMIN_SITE;
 
 #[laravel::input]
 #[validate(authenticated)]
