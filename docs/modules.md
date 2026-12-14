@@ -240,7 +240,7 @@ Every method has a default.
 
 | Method | What pages do with it |
 | --- | --- |
-| `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the core then leaves out its own home page. Default: `false`. Only one enabled module should claim it. |
+| `serves_home()` | `true` when the module serves the site's home page `/` itself (from `routes()`, where `role.serves_site()`); the pages module then leaves out its own home page, while the module is switched on. Default: `false`. Only one enabled module should claim it. |
 | `content_types()` | Content types the module adds, stored like pages, with an admin list and editor at `/admin/content/{key}` and served under their prefix. See [Content types](content-types.md#a-modules-own-type). |
 | `page_fields()` | Extra fields on every page, in a section of the page form under the module's name. Read them with `cms_module_pages::hooks::fields::of(page_id, "<module>")`; the site page gets them as the `fields` prop. |
 | `page_fields_now()` | Groups of page fields added while running, each `page_fields::Group { name, title, fields }` stored and read like a module's (the plugins module adds one per plugin on the site). Restoring a revision leaves the values of groups not declared at the time alone. |

@@ -31,7 +31,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Card, Extensions, LinkFuture, Module, SectionFuture, Task, TilesFuture, installed};
+use cms_kernel::modules::{Card, Extensions, LinkFuture, Module, SectionFuture, Task, TilesFuture, enabled, installed};
 use cms_kernel::support::i18n::{self, Bundle};
 use cms_kernel::support::sites::Scoped;
 use cms_module_media::hooks::{MediaHooks, MediaUsesFuture};
@@ -216,7 +216,7 @@ impl MediaHooks for Pages {
 /// the content cache as they go live, `pages:publish-scheduled`).
 fn cacheable_routes() -> Vec<String> {
     let mut routes = Vec::new();
-    if !crate::hooks::home_served(installed()) {
+    if !crate::hooks::home_served(&enabled(&laravel::config())) {
         routes.push("/".to_owned());
     }
     for route in [
@@ -241,8 +241,9 @@ fn cacheable_routes() -> Vec<String> {
 }
 
 fn site_routes(route: &mut Router) {
-    // A module that serves the home page itself (`PageHooks::serves_home`) takes `/`.
-    if !crate::hooks::home_served(installed()) {
+    // A switched-on module that serves the home page itself (`PageHooks::serves_home`) takes `/`;
+    // one that is only installed leaves it here.
+    if !crate::hooks::home_served(&cms_kernel::modules::routing()) {
         route.get("/", home::show);
     }
     route.get("/pages/{*path}", pages::show);
