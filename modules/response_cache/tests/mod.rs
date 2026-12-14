@@ -10,6 +10,7 @@ use app::testing::{staff_with, with_module};
 use cms_module_pages::models::Page;
 use cms_module_response_cache::rules::Rules;
 use cms_module_response_cache::Stats;
+use cms_module_response_cache::changes::DATA_VERSION;
 use cms_module_response_cache::serve::HEADER;
 use laravel::db::{self, col};
 use laravel::model::create;
@@ -438,6 +439,27 @@ async fn response_cache_12_the_admin_service_saves_the_sites_routes(app: Applica
     save(json!(["/", "/pages/{*path}"])).await.assert_redirect();
     assert_eq!(Rules::of_site().await?.routes, ["/", "/pages/{*path}"]);
     save(json!(["/admin/pages"])).await.assert_invalid(&["routes"]);
+
+    Ok(())
+}
+
+/// A write outside any request (a queue worker's, a command's) counts in the background, without
+/// waiting for a request on that process (CACHE-2).
+#[laravel::test]
+async fn response_cache_2_a_write_outside_a_request_counts_in_the_background(_app: Application) -> laravel::Result<()> {
+    let page = published("about", "About us").await?;
+    let before: Option<i64> = laravel::cache::get(DATA_VERSION).await?;
+
+    retitle(&page, "Moved on").await?;
+    let mut counted = false;
+    for _ in 0..40 {
+        if laravel::cache::get::<i64>(DATA_VERSION).await? != before {
+            counted = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert!(counted, "the write was counted without a request");
 
     Ok(())
 }

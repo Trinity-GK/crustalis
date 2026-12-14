@@ -35,7 +35,7 @@ Visitors who see different feature flags or are in different experiment groups g
 
 ## When the cache empties
 
-Every successful write to a table a page may show empties the cache of every site, once the transaction it's in commits; a write that rolls back empties nothing. The server that made the change counts it before it answers, so the page after a save is always the new one. Changes from queue workers, the scheduler and console commands count as soon as they commit. A change to the database's structure (a migration) counts at the server's next request instead, so the cache never writes while a migration's transaction is open.
+Every successful write to a table a page may show empties the cache of every site, once the transaction it's in commits; a write that rolls back empties nothing. The server that made the change counts it before it answers, so the page after a save is always the new one. Changes from queue workers, the scheduler and console commands count as soon as they commit. A process that changes the database's structure is running migrations, so its changes count at its next request instead, and the cache never writes while a migration's transaction is open; new migrations come with a new build, whose pages are kept apart anyway.
 
 Writes to tables no page shows don't empty it: sessions, the cache itself, queued jobs, the audit log, and the tables modules fill while people browse, such as page views, the 404 log, CSP reports and consent records. Each module lists its own.
 
