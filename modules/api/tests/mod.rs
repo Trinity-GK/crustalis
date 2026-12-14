@@ -8,6 +8,7 @@
 mod apps;
 mod comments;
 mod content;
+mod integrations;
 mod media;
 
 use app::models::{AuditLog, Site, User};

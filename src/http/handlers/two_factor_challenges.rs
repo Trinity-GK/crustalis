@@ -96,7 +96,7 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Challe
     let user = match User::find(pending.user_id).await? {
         Some(user)
             if user.has_two_factor()
-                && !user.is_suspended()
+                && user.may_sign_in()
                 && fingerprint::sha256(user.password.as_str()) == pending.password =>
         {
             user

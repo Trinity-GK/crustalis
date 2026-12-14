@@ -47,7 +47,7 @@ pub async fn store(Valid(form): Valid<RequestLink>) -> laravel::Result<Redirect>
     }
 
     if let Some(user) = User::first_where(User::email.eq(&form.email)).await?
-        && !user.is_suspended()
+        && user.may_sign_in()
     {
         let token = laravel::str::random(48);
         // The address goes with the id: a link sent before the email changed signs no one in.

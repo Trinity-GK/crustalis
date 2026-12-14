@@ -96,6 +96,14 @@ const roleColors: Record<string, 'neutral' | 'info' | 'primary'> = {
             <UBadge v-if="row.original.suspended_at" color="error" variant="subtle" :label="t('Suspended')" />
             <UBadge v-else color="success" variant="subtle" :label="t('Active')" />
             <UBadge
+                v-if="row.original.service_account"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-server"
+                :label="t('Service account')"
+                class="ms-1"
+            />
+            <UBadge
                 v-if="row.original.two_factor_confirmed_at"
                 color="neutral"
                 variant="outline"

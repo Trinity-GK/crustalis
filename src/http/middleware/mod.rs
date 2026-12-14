@@ -184,12 +184,14 @@ pub async fn ensure_account_is_active(
         return Ok(next.run(request).await);
     };
 
-    if user.is_suspended() {
+    if !user.may_sign_in() {
         auth.logout().await?;
+        let status = match user.is_suspended() {
+            true => "This account has been suspended.",
+            false => "This account can't sign in.",
+        };
 
-        return Ok(Redirect::to("/login")
-            .with("status", "This account has been suspended.")
-            .into_response());
+        return Ok(Redirect::to("/login").with("status", status).into_response());
     }
 
     laravel::context::add_hidden(

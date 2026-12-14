@@ -1,6 +1,6 @@
 [package]
 name = "cms-module-api"
-description = "A headless API: personal access tokens, apps staff register, token-authenticated endpoints and their OpenAPI reference."
+description = "A headless API: personal access tokens, apps staff register, integrations with service accounts, token-authenticated endpoints and their OpenAPI reference."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,6 +14,7 @@ cms-kernel.workspace = true
 cms-module-media = { path = "../media" }
 cms-module-oauth = { path = "../oauth" }
 cms-module-pages = { path = "../pages" }
+ipnet = "2"
 laravel-rust.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -210,7 +210,7 @@ pub async fn send(notice: Notice) {
     crate::emit!(notice);
 }
 
-/// Who `audience` reaches: active accounts only, and never `actor`.
+/// Who `audience` reaches: active people only (no service accounts), and never `actor`.
 pub async fn recipients(audience: &Audience, actor: Option<u64>) -> laravel::Result<Vec<User>> {
     let users = match audience {
         Audience::User(id) => User::find(*id).await?.into_iter().collect(),
@@ -228,7 +228,7 @@ pub async fn recipients(audience: &Audience, actor: Option<u64>) -> laravel::Res
 
     Ok(users
         .into_iter()
-        .filter(|user| user.suspended_at.is_none() && Some(user.id) != actor)
+        .filter(|user| user.may_sign_in() && Some(user.id) != actor)
         .collect())
 }
 

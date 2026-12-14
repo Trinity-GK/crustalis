@@ -4,7 +4,12 @@ export type User = { id: number, name: string, email: string, email_verified_at:
 /**
  * The key of the user's role in the `roles` table.
  */
-role: string, suspended_at: string | null, two_factor_confirmed_at: string | null, 
+role: string, suspended_at: string | null, 
+/**
+ * An account that acts on its own, such as an API integration: it has a role and shows in
+ * the audit log by name, but never signs in ([`User::may_sign_in`]).
+ */
+service_account: boolean, two_factor_confirmed_at: string | null, 
 /**
  * The language the user chose, for pages and email when they have no session choice.
  */

@@ -7,10 +7,11 @@ import PageMeta from '@/admin/components/PageMeta.vue';
 import { useUnsavedChanges } from '@/admin/lib/unsaved';
 import LocalTime from '@/shared/components/LocalTime.vue';
 import { useI18n } from '@/shared/i18n';
-import type { ApiApp, ApiRoleOption, ApiScope, ApiSettings, ApiTokenOnSite } from '@/shared/types';
+import type { ApiApp, ApiIntegration, ApiRoleOption, ApiScope, ApiSettings, ApiTokenOnSite } from '@/shared/types';
 import AppForm from '../../../components/AppForm.vue';
+import IntegrationForm from '../../../components/IntegrationForm.vue';
 
-// Server side: modules/api/src/admin/mod.rs (apps: admin/apps.rs).
+// Server side: modules/api/src/admin/mod.rs (apps: admin/apps.rs, integrations: admin/integrations.rs).
 const props = defineProps<{
     settings: ApiSettings;
     resources: string[];
@@ -18,10 +19,35 @@ const props = defineProps<{
     tokens: ApiTokenOnSite[];
     scopes: ApiScope[];
     apps: ApiApp[];
+    integrations: ApiIntegration[];
+    integrationToken: string | null;
 }>();
 
 const registering = ref(false);
 const editing = ref<number | null>(null);
+const making = ref(false);
+const changing = ref<number | null>(null);
+const rotating = ref<number | null>(null);
+const copied = ref(false);
+
+const rotation = useForm({ expires_in_days: props.settings.maxDays });
+
+function rotate(integration: ApiIntegration): void {
+    rotation.post(`/admin/api/integrations/${integration.id}/token`, {
+        preserveScroll: true,
+        onSuccess: () => (rotating.value = null),
+    });
+}
+
+async function copy(token: string): Promise<void> {
+    await navigator.clipboard.writeText(token);
+    copied.value = true;
+}
+
+// An integration's token that runs out within two weeks needs a new one soon.
+function expiresSoon(integration: ApiIntegration): boolean {
+    return integration.expiresAt !== null && new Date(integration.expiresAt).getTime() - Date.now() < 14 * 86_400_000;
+}
 
 const { t } = useI18n();
 
@@ -234,6 +260,147 @@ const columns = computed<TableColumn<ApiTokenOnSite>[]>(() => [
                     </span>
                 </li>
             </ul>
+        </div>
+    </div>
+
+    <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 class="text-base font-semibold">{{ t('Integrations') }}</h2>
+        <UModal v-model:open="making" :title="t('Make an integration')">
+            <UButton icon="i-lucide-plus" :label="t('Make an integration')" size="sm" />
+            <template #body>
+                <IntegrationForm :roles="roles" :scopes="scopes" :max-days="settings.maxDays" @saved="making = false" />
+            </template>
+        </UModal>
+    </div>
+    <p class="mb-4 max-w-3xl text-sm text-muted">
+        {{
+            t(
+                'For a server rather than a person, such as an import or a sync. Each has an account of its own that can’t sign in, with a role on this site, and one token that expires.',
+            )
+        }}
+    </p>
+    <UAlert
+        v-if="integrationToken"
+        icon="i-lucide-key-round"
+        color="primary"
+        variant="subtle"
+        :title="t('Copy the new token now')"
+        :description="t('For your security it won’t be shown again.')"
+        class="mb-4 max-w-3xl"
+    >
+        <template #actions>
+            <code class="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-mono text-xs select-all">{{
+                integrationToken
+            }}</code>
+            <UButton
+                icon="i-lucide-copy"
+                :label="copied ? t('Copied') : t('Copy')"
+                size="xs"
+                variant="outline"
+                @click="copy(integrationToken)"
+            />
+        </template>
+    </UAlert>
+    <div class="mb-10 grid gap-4">
+        <p v-if="integrations.length === 0" class="text-sm text-muted">{{ t('No integrations yet.') }}</p>
+        <div v-for="integration in integrations" :key="integration.id" class="rounded-lg border border-default p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="font-medium">{{ integration.name }}</p>
+                    <p class="text-xs text-muted">
+                        <span class="font-mono">{{ integration.prefix }}…</span> ·
+                        {{ roles.find((role) => role.key === integration.role)?.name ?? integration.role }}
+                    </p>
+                    <p class="text-xs text-muted">
+                        <template v-if="integration.lastUsedAt">
+                            {{ t('Last used') }} <LocalTime :value="integration.lastUsedAt" />
+                        </template>
+                        <template v-else>{{ t('Never used') }}</template>
+                        ·
+                        <span :class="expiresSoon(integration) ? 'font-medium text-warning' : ''">
+                            {{ t('Expires') }} <LocalTime v-if="integration.expiresAt" :value="integration.expiresAt" />
+                        </span>
+                    </p>
+                </div>
+                <div class="flex items-center gap-1">
+                    <UModal
+                        :open="rotating === integration.id"
+                        :title="t('New token for “:name”', { name: integration.name })"
+                        :description="
+                            t('The old token stops working at once. Put the new one where the integration runs.')
+                        "
+                        @update:open="(open: boolean) => (rotating = open ? integration.id : null)"
+                    >
+                        <UButton
+                            icon="i-lucide-refresh-cw"
+                            :label="t('Rotate')"
+                            color="neutral"
+                            variant="ghost"
+                            size="sm"
+                        />
+                        <template #body>
+                            <form class="space-y-4" @submit.prevent="rotate(integration)">
+                                <UFormField
+                                    :label="t('Expires after (days)')"
+                                    name="expires_in_days"
+                                    :error="rotation.errors.expires_in_days"
+                                >
+                                    <UInputNumber v-model="rotation.expires_in_days" :min="1" :max="365" class="w-40" />
+                                </UFormField>
+                                <UButton type="submit" :label="t('Make a new token')" :loading="rotation.processing" />
+                            </form>
+                        </template>
+                    </UModal>
+                    <UModal
+                        :open="changing === integration.id"
+                        :title="t('Change “:name”', { name: integration.name })"
+                        @update:open="(open: boolean) => (changing = open ? integration.id : null)"
+                    >
+                        <UButton
+                            icon="i-lucide-pencil"
+                            color="neutral"
+                            variant="ghost"
+                            size="sm"
+                            :aria-label="t('Edit')"
+                        />
+                        <template #body>
+                            <IntegrationForm
+                                :integration="integration"
+                                :roles="roles"
+                                :scopes="scopes"
+                                :max-days="settings.maxDays"
+                                @saved="changing = null"
+                            />
+                        </template>
+                    </UModal>
+                    <ConfirmDelete
+                        :url="`/admin/api/integrations/${integration.id}`"
+                        :title="t('Remove “:name”?', { name: integration.name })"
+                        :description="
+                            t(
+                                'Its token stops working at once. Its account is suspended and stays in the audit log; delete it under Users if you like.',
+                            )
+                        "
+                    />
+                </div>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-1">
+                <UBadge
+                    v-for="scope in integration.scopes"
+                    :key="scope"
+                    :label="scope"
+                    :color="scope.endsWith(':read') ? 'neutral' : 'warning'"
+                    variant="subtle"
+                    class="font-mono"
+                />
+            </div>
+            <p class="mt-2 text-xs text-muted">
+                <template v-if="integration.allowedIps.length">
+                    {{ t('Works only from') }}
+                    <span class="font-mono">{{ integration.allowedIps.join(', ') }}</span>
+                </template>
+                <template v-else>{{ t('Works from anywhere') }}</template>
+            </p>
         </div>
     </div>
 

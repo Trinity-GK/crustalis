@@ -13,6 +13,7 @@ export type * from './AnalyticsSummary';
 export type * from './AnalyticsTotals';
 export type * from './ApiApp';
 export type * from './ApiAppConnection';
+export type * from './ApiIntegration';
 export type * from './ApiPage';
 export type * from './ApiRoleOption';
 export type * from './ApiScope';
