@@ -36,6 +36,9 @@ COPY app ./app
 COPY crates ./crates
 COPY modules ./modules
 COPY database ./database
+# Compiled into the server: the accessibility module checks the site's template and theme colours.
+COPY resources/views/site.html ./resources/views/site.html
+COPY resources/css/site.css ./resources/css/site.css
 COPY tests ./tests
 
 RUN \
