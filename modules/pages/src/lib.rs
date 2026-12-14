@@ -286,11 +286,11 @@ fn admin_routes(route: &mut Router) {
             route.get("/content/{content_type}/create", admin::entries::create);
             route
                 .post("/content/{content_type}", admin::entries::store)
-                .middleware(precognitive);
+                .middleware((admin::entries::may(Action::Create), precognitive));
             route.get("/content/{content_type}/{page}/edit", admin::entries::edit);
             route
                 .put("/content/{content_type}/{page}", admin::entries::update)
-                .middleware(precognitive);
+                .middleware((admin::entries::may(Action::Edit), precognitive));
             route.delete("/content/{content_type}/{page}", admin::entries::destroy);
 
             route

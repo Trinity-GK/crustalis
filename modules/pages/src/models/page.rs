@@ -208,6 +208,24 @@ impl PagePolicy {
         })
     }
 
+    /// Saving a translation: as [`update`](Self::update), except that only pages have the approval
+    /// workflow, so someone whose edits to a live item of another type would wait for approval is
+    /// refused (`editing::refuse_unapprovable`).
+    pub async fn translate(user: &User, page: &Page) -> laravel::Result<Access> {
+        let access = Self::update(user, page).await?;
+        if !access.allowed() {
+            return Ok(access);
+        }
+
+        let unapprovable =
+            content_types::of(page).key != content_types::PAGE.key && Self::edits_need_approval(user, page).await?;
+
+        Ok(match unapprovable {
+            true => Access::deny("This action is unauthorized."),
+            false => Access::allow(),
+        })
+    }
+
     pub async fn publish(user: &User) -> laravel::Result<bool> {
         user.can_do(crate::permissions::PAGES_PUBLISH).await
     }

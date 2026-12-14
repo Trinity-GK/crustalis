@@ -1,4 +1,4 @@
-use app::models::{AuditLog, Role, User};
+use app::models::{AuditLog, DEFAULT_SITE, Role, User};
 use app::testing::sudo;
 use laravel::http::client;
 use laravel::model::create;
@@ -71,22 +71,23 @@ async fn audit_3_only_auditors_can_read_the_log(app: Application) -> laravel::Re
 #[laravel::test]
 async fn sudo_1_sensitive_actions_need_a_recent_password(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
-    let user = User::factory().create().await?;
-    let url = format!("/admin/users/{}", user.id);
+    let url = format!("/admin/sites/{DEFAULT_SITE}");
 
-    app.delete(&url)
+    app.put(&url)
         .acting_as(&admin)
-        .header("referer", "/admin/users")
+        .header("referer", "/admin/sites")
+        .form([("name", "Renamed"), ("key", "default")])
         .await
         .assert_redirect_to("/confirm-password");
 
-    app.delete(&url)
+    app.put(&url)
         .acting_as(&admin)
         .header("accept", "application/json")
+        .json(json!({ "name": "Renamed", "key": "default" }))
         .await
         .assert_status(423);
 
-    app.assert_database_has("users", json!({ "id": user.id })).await;
+    app.assert_database_missing("sites", json!({ "name": "Renamed" })).await;
 
     Ok(())
 }
@@ -119,7 +120,6 @@ async fn sudo_5_forms_ask_for_the_password_when_they_open(app: Application) -> l
 #[laravel::test]
 async fn sudo_2_confirming_lasts_three_hours(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
-    let user = User::factory().create().await?;
 
     app.post("/confirm-password")
         .acting_as(&admin)
@@ -138,17 +138,16 @@ async fn sudo_2_confirming_lasts_three_hours(app: Application) -> laravel::Resul
     let session = sudo();
 
     app.travel(2.hours());
-    app.get(format!("/admin/users/{}/edit", user.id))
+    app.get(format!("/admin/sites/{DEFAULT_SITE}/edit"))
         .acting_as(&admin)
         .with_session(session.clone())
         .await
         .assert_ok();
 
     app.travel(2.hours());
-    app.delete(format!("/admin/users/{}", user.id))
+    app.get(format!("/admin/sites/{DEFAULT_SITE}/edit"))
         .acting_as(&admin)
         .with_session(session)
-        .header("referer", "/admin/users")
         .await
         .assert_redirect_to("/confirm-password");
 

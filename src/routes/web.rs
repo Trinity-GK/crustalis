@@ -3,15 +3,14 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::config::cms::AppRole;
-use crate::http::handlers::impersonations::forbid_while_impersonating;
 use crate::http::handlers::{
     account_choices, account_exports, accounts, admin, browser_sessions, dashboard, email_verifications, health,
     impersonations, locales, password, password_confirmations, password_reset_links, password_resets, profile,
     recovery_codes, registrations, sessions, two_factor, two_factor_challenges, two_factor_confirmations,
 };
 use crate::http::middleware::{
-    require_password, require_permission, require_permission_everywhere, require_staff_two_factor,
-    require_verified_email,
+    forbid_while_impersonating, require_password, require_permission, require_permission_everywhere,
+    require_staff_two_factor, require_verified_email,
 };
 use crate::http::precognition::precognitive;
 use crate::models::Permission;

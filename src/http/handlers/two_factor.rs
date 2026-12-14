@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::emit;
 use crate::events::TwoFactorDisabled;
-use crate::models::User;
+use crate::models::{PASSKEY_FIRST, User};
 use crate::support::two_factor;
 
 #[laravel::input]
@@ -42,9 +42,6 @@ pub async fn show(Authenticated(user): Authenticated<User>, session: Session) ->
     ))
 }
 
-/// Why staff who signed in with only the password can't add a second factor (`owes_passkey_sign_in`).
-pub const PASSKEY_FIRST: &str = "Sign in with your passkey first: this session signed in with the password alone.";
-
 /// Starts setup with a fresh secret. 2FA stays off until a code is confirmed.
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
@@ -72,7 +69,7 @@ pub async fn destroy(
     Authenticated(mut user): Authenticated<User>,
     Valid(_form): Valid<ConfirmPassword>,
 ) -> laravel::Result<Redirect> {
-    disable(&mut user).await?;
+    user.disable_two_factor().await?;
 
     emit!(TwoFactorDisabled {
         user_id: user.id,
@@ -80,16 +77,4 @@ pub async fn destroy(
     });
 
     Ok(Redirect::back().with("status", "Two-factor authentication is off."))
-}
-
-pub async fn disable(user: &mut User) -> laravel::Result<()> {
-    update!(user {
-        two_factor_secret: None::<String>,
-        two_factor_recovery_codes: None::<Vec<String>>,
-        two_factor_confirmed_at: None::<Timestamp>,
-        two_factor_last_step: None::<i64>,
-    })
-    .await?;
-
-    Ok(())
 }

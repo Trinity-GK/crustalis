@@ -1,3 +1,4 @@
+use laravel::auth::policy;
 use laravel::model::model;
 use laravel::time::Timestamp;
 use serde::Serialize;
@@ -58,6 +59,16 @@ impl Site {
 
     pub fn answers_on(&self, host: &str) -> bool {
         self.host_names().iter().any(|name| name.eq_ignore_ascii_case(host))
+    }
+}
+
+/// Only admins manage sites: they're the ones who work across all of them.
+pub struct SitePolicy;
+
+#[policy]
+impl SitePolicy {
+    pub async fn manage(user: &crate::models::User) -> laravel::Result<bool> {
+        Ok(user.is_admin())
     }
 }
 

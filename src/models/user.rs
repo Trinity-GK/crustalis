@@ -12,6 +12,9 @@ use crate::models::role::{Permission, SUPER_ROLE, permissions_for};
 use crate::support::two_factor;
 use ts_rs::TS;
 
+/// Why staff who signed in with only the password can't add a second factor (`owes_passkey_sign_in`).
+pub const PASSKEY_FIRST: &str = "Sign in with your passkey first: this session signed in with the password alone.";
+
 /// Who signed in with a passkey in this browser session: the session key, and the request context
 /// key `ensure_account_is_active` copies it to (0 when nobody did) for [`User::owes_two_factor`].
 pub const PASSKEY_SESSION: &str = "auth.passkey_user";
@@ -193,6 +196,19 @@ impl User {
         };
 
         Ok(!(passkey_session && self.has_passkey().await?))
+    }
+
+    /// Turns two-factor sign-in off: the secret, the recovery codes and the last code used go.
+    pub async fn disable_two_factor(&mut self) -> laravel::Result<()> {
+        laravel::model::update!(self {
+            two_factor_secret: None::<Encrypted<String>>,
+            two_factor_recovery_codes: None::<Encrypted<Vec<String>>>,
+            two_factor_confirmed_at: None::<Timestamp>,
+            two_factor_last_step: None::<i64>,
+        })
+        .await?;
+
+        Ok(())
     }
 
     /// Staff whose second factor is a passkey, in a session that signed in with the password alone.

@@ -85,7 +85,7 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 pub async fn destroy(auth: Auth<User>, session: Session, inertia: Inertia) -> laravel::Result<Redirect> {
     // Staff viewing the site as a customer: `logout` would sign the customer out on all their own
     // devices, so the impersonation ends instead.
-    if super::impersonations::stop(&auth, &session).await? {
+    if crate::support::impersonation::stop(&auth, &session).await? {
         inertia.clear_history();
         return Ok(Redirect::to("/"));
     }

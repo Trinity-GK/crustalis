@@ -18,8 +18,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use cms_kernel::config::cms::AppRole;
-use cms_kernel::http::handlers::impersonations::forbid_while_impersonating;
-use cms_kernel::http::middleware::require_password;
+use cms_kernel::http::middleware::{forbid_while_impersonating, require_password};
 use cms_kernel::models::User;
 use cms_kernel::modules::{FlagFuture, Module, SectionFuture, Task};
 use cms_kernel::support::i18n::Bundle;

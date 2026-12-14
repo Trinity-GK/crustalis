@@ -13,7 +13,7 @@ use cms_kernel::http::precognition::Form;
 use cms_kernel::models::User;
 
 #[laravel::input]
-#[validate(authorize(PagePolicy::update, route("page")))]
+#[validate(authorize(PagePolicy::translate, route("page")))]
 pub struct TranslationInput {
     #[validate(required, max_length(255))]
     title: String,

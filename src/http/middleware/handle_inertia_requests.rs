@@ -10,10 +10,10 @@ use ts_rs::TS;
 use inertia_core::ssr::HttpGateway;
 
 use crate::config::cms::{AppRole, Cms};
-use crate::http::handlers::impersonations::IMPERSONATOR;
 use crate::models::{Permission, SiteChoice, User};
 use crate::support::error_reporting::{self, BrowserReporting};
 use crate::support::i18n::{self, Bundle};
+use crate::support::impersonation::IMPERSONATOR;
 use crate::support::realtime::{self, RealtimeClient};
 use crate::support::{settings, sites};
 
