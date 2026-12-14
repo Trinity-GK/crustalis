@@ -6,6 +6,10 @@
 //   npm run cms:update                   the newest release
 //   npm run cms:update -- --to v1.2.0    a given release (or `--to main` for unreleased work)
 //   npm run cms:update -- --yes          without asking
+//   npm run cms:update -- --finish       after fixing a merge that stopped on conflicts
+//
+// Features that left the kernel for a module since the site's version are kept: the module step
+// adds their modules to cms.modules.json (scripts/lib/upgrades.mjs).
 //
 // Back up the database first: migrations only move forward (docs/upgrading.md).
 
@@ -20,6 +24,8 @@ const option = (name) => {
 };
 
 p.intro(' Update the CMS ');
+
+if (args.includes('--finish')) finish('the merge');
 
 if (git('status', '--porcelain').trim() !== '') {
     stop('Commit or set aside your changes first, so the update is a merge of its own.');
@@ -61,20 +67,26 @@ if (!args.includes('--yes')) {
 
 if (spawnSync('git', ['merge', '--no-edit', target], { stdio: 'inherit' }).status !== 0) {
     stop(
-        'The merge stopped on conflicts. Fix them, `git commit`, then run `npm install` and `cargo run -- migrate`. ' +
+        'The merge stopped on conflicts. Fix them, `git commit`, then run `npm run cms:update -- --finish`. ' +
             '`git merge --abort` puts everything back.',
     );
 }
 
-run('npm', ['install', '--no-audit', '--no-fund']);
-// A module may have gained a requirement: setting the same list installs it.
-const { modules } = JSON.parse(readFileSync('cms.modules.json', 'utf8'));
-run(process.execPath, ['scripts/modules.mjs', 'set', modules.join(',')]);
-run('cargo', ['run', '--quiet', '--', 'migrate']);
+finish(target);
 
-p.outro(
-    `Updated to ${target}. Check the upgrade notes above, run \`npm run ci\`, and commit any files the module step changed.`,
-);
+/** Packages, the module list (requirements, and features that left the kernel) and migrations. */
+function finish(to) {
+    run('npm', ['install', '--no-audit', '--no-fund']);
+    // Setting the same list installs what a module has come to require, and what left the kernel.
+    const { modules } = JSON.parse(readFileSync('cms.modules.json', 'utf8'));
+    run(process.execPath, ['scripts/modules.mjs', 'set', modules.join(',')]);
+    run('cargo', ['run', '--quiet', '--', 'migrate']);
+
+    p.outro(
+        `Updated to ${to}. Check the upgrade notes above, run \`npm run ci\`, and commit any files the module step changed.`,
+    );
+    process.exit(0);
+}
 
 function version(cargoToml) {
     return /^\[workspace\.package\][^[]*?^version\s*=\s*"([^"]+)"/m.exec(cargoToml)?.[1] ?? '0.0.0';

@@ -15,7 +15,7 @@ A module is an optional feature kept apart from the core: its Rust code, Vue pag
 | Setting | Default | Effect |
 | --- | --- | --- |
 | `<NAME>_ENABLED` | per module, usually `true` | Switches an installed module off without removing it: no routes, channels, sidebar entry or AI tools. Some modules also skip their scheduled tasks. `EXAMPLES_ENABLED` defaults to `false` |
-| `cms.modules.json` | the `everything` list | Which modules are installed (compiled in) |
+| `cms.modules.json` | the `everything` list | Which modules are installed (compiled in), and the CMS version that wrote the list (`cms_version`; the module commands keep it, see [upgrading to 2.0](../upgrading.md#upgrading-a-1x-site-to-20)) |
 
 Each module's own settings are listed on its page in this guide and in [configuration.md](../configuration.md#modules).
 

@@ -28,6 +28,11 @@ export function cmsVersion(root) {
     return match[1];
 }
 
+/** The CMS version that last wrote cms.modules.json, or `undefined` for a list from before 2.0. */
+export function listedFor(root) {
+    return JSON.parse(readFileSync(join(root, LIST), 'utf8')).cms_version;
+}
+
 /** The names in cms.modules.json, in order. */
 export function listed(root) {
     const json = JSON.parse(readFileSync(join(root, LIST), 'utf8'));

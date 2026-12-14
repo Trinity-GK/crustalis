@@ -36,6 +36,9 @@ pub fn for_testing(app: ApplicationBuilder) -> ApplicationBuilder {
                 concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/fonts-manifest.json"),
             ),
             ("INERTIA_SSR", "false"),
+            // The insights module counts requests in one buffer per process, which any test's
+            // request would write to its own database; its tests switch it on.
+            ("INSIGHTS_ENABLED", "false"),
             ("MAIL_MAILER", "log"),
             ("OTEL_SDK_DISABLED", "true"),
             ("PASSWORD_BREACH_CHECK", "false"),

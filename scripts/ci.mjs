@@ -15,13 +15,17 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { planFor } from './lib/ci-plan.mjs';
 import { cmsVersion, compatible } from './lib/modules.mjs';
+import { bootLockFailures } from './lib/test-retry.mjs';
 import { fetchModule, registry as registered } from './lib/sources.mjs';
 import { KITS, currentKit } from './lib/ui.mjs';
+
+/** What the last `run(…, { tolerate: true })` printed (declared before the jobs run below use it). */
+let lastOutput = '';
 
 const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
 const FULL = [...DEFAULT, 'scaffold', 'presets', 'ui-kits', 'registry'];
@@ -148,7 +152,11 @@ function unitsOf(list) {
     const units = [];
     for (const job of list) {
         if (job === 'e2e' && list.includes('frontend')) continue;
+        // Both regenerate the generated files in this checkout and compare them with a snapshot, so
+        // side by side each would see the other's half-written files.
+        if (job === 'quick' && list.includes('rust')) continue;
         if (job === 'frontend' && list.includes('e2e')) units.push(['frontend', 'e2e']);
+        else if (job === 'rust' && list.includes('quick')) units.push(['rust', 'quick']);
         else if (job === 'presets') units.push(...PRESETS.map((preset) => [`preset:${preset}`]), ['round-trip']);
         else units.push([job]);
     }
@@ -234,21 +242,17 @@ function rust(cwd = '.') {
     run('cargo', ['fmt', '--check'], cwd);
     clippy(cwd);
     if (rustTests === 'all') {
-        run('cargo', ['test', '--locked'], cwd);
+        cargoTest(['--locked'], cwd);
     } else {
         const { targets, modules, crates } = rustTests;
         if (crates.size > 0) {
-            run('cargo', ['test', '--locked', ...[...crates].flatMap((crate) => ['-p', crate])], cwd);
+            cargoTest(['--locked', ...[...crates].flatMap((crate) => ['-p', crate])], cwd);
         }
         if (targets.size > 0) {
-            run('cargo', ['test', '--locked', ...[...targets].flatMap((target) => ['--test', target])], cwd);
+            cargoTest(['--locked', ...[...targets].flatMap((target) => ['--test', target])], cwd);
         }
         if (modules.size > 0) {
-            run(
-                'cargo',
-                ['test', '--locked', '--test', 'modules', '--', ...[...modules].map((module) => `${module}::`)],
-                cwd,
-            );
+            cargoTest(['--locked', '--test', 'modules', '--', ...[...modules].map((module) => `${module}::`)], cwd);
         }
     }
     generated(cwd, before);
@@ -293,6 +297,7 @@ function plannedJobs() {
 function quick() {
     run('cargo', ['fmt', '--check']);
     run('npm', ['run', 'check']);
+    run('npm', ['run', 'test:scripts']);
     run('npm', ['run', 'translations:check']);
     generated();
 }
@@ -368,7 +373,7 @@ function scaffold() {
             dir,
         );
         clippy(dir);
-        run('cargo', ['test', '--locked', '--test', 'widgets'], dir);
+        cargoTest(['--locked', '--test', 'widgets'], dir);
         frontend(dir);
 
         // A new plugin, with code and without, packs as it is.
@@ -420,7 +425,7 @@ function registry() {
             run('npm', ['run', 'module:add', '--', name], dir);
         }
         run('cargo', ['clippy', '--all-targets', '--', '-D', 'warnings'], dir);
-        run('cargo', ['test', '--test', 'modules', '--', ...fitting.map(({ name }) => `${name}::`)], dir);
+        cargoTest(['--test', 'modules', '--', ...fitting.map(({ name }) => `${name}::`)], dir);
         frontend(dir);
     });
 }
@@ -443,7 +448,7 @@ function runPreset(preset) {
         // The main job runs every test with every module. Only a preset covers a site without the
         // admin module: the kernel alone (minimal), and modules without it (headless). The others
         // need only build.
-        if (NO_ADMIN.includes(preset)) run('cargo', ['test', '--locked'], dir);
+        if (NO_ADMIN.includes(preset)) cargoTest(['--locked'], dir);
         frontend(dir);
     });
 }
@@ -532,7 +537,28 @@ function git(gitArgs, cwd = '.', quiet = false) {
     return result.stdout;
 }
 
-function run(command, commandArgs, cwd = '.') {
+/**
+ * `cargo test <args>`, every test binary even after one fails, and once more for the tests that
+ * only failed to claim a test database at boot (scripts/lib/test-retry.mjs). Filters after `--`
+ * are replaced by the failed tests' exact names.
+ */
+function cargoTest(args, cwd = '.') {
+    const split = args.indexOf('--');
+    const selection = split === -1 ? args : args.slice(0, split);
+    if (run('cargo', ['test', '--no-fail-fast', ...args], cwd, { tolerate: true })) return;
+    const names = bootLockFailures(lastOutput);
+    if (!names) fail(`cargo test ${args.join(' ')} failed.`);
+    console.log(
+        `\n${names.length} test(s) failed only because SQLite was still busy with an earlier test's database (see scripts/lib/test-retry.mjs); running them again: ${names.join(', ')}`,
+    );
+    run('cargo', ['test', ...selection, '--', '--exact', ...names], cwd);
+}
+
+/**
+ * Runs a command, failing CI if it fails. With `tolerate`, returns whether it succeeded instead, and
+ * keeps what it printed in `lastOutput` (shown as well, once it ends).
+ */
+function run(command, commandArgs, cwd = '.', { tolerate = false } = {}) {
     console.log(`\n$ ${command} ${commandArgs.join(' ')}${cwd === '.' ? '' : `   (in ${cwd})`}`);
     // Both the target and the build folder: the build folder otherwise sits in the throwaway checkout,
     // in the temp folder, and every run would rebuild everything there.
@@ -542,10 +568,21 @@ function run(command, commandArgs, cwd = '.') {
         : process.env;
     // Windows needs a shell to find npm.cmd and npx.cmd. Node warns (DEP0190) about passing an
     // argument list with a shell, so there it gets one quoted command line instead.
+    // Kept output goes to a file, both streams in the order they were written.
+    const kept = tolerate ? join(tmpdir(), `cms-ci-${randomBytes(6).toString('hex')}.log`) : null;
+    const out = kept ? openSync(kept, 'w') : 'inherit';
+    const stdio = ['inherit', out, out];
     const result =
         process.platform === 'win32'
-            ? spawnSync([command, ...commandArgs].map(quoted).join(' '), { cwd, env, stdio: 'inherit', shell: true })
-            : spawnSync(command, commandArgs, { cwd, env, stdio: 'inherit' });
+            ? spawnSync([command, ...commandArgs].map(quoted).join(' '), { cwd, env, stdio, shell: true })
+            : spawnSync(command, commandArgs, { cwd, env, stdio });
+    if (kept) {
+        closeSync(out);
+        lastOutput = readFileSync(kept, 'utf8');
+        rmSync(kept, { force: true });
+        process.stdout.write(lastOutput);
+        return result.status === 0;
+    }
     if (result.status !== 0) {
         fail(`${command} ${commandArgs.join(' ')} failed.`);
     }

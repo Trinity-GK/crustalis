@@ -23,9 +23,11 @@ import {
     dependents,
     installed,
     listed,
+    listedFor,
     manifest,
 } from './lib/modules.mjs';
 import { PRESETS } from './lib/presets.mjs';
+import { LEFT_THE_KERNEL, before, leftTheKernel, withKernelModules } from './lib/upgrades.mjs';
 import { fetchModule, isSource, registry, sourceOf } from './lib/sources.mjs';
 
 const root = process.cwd();
@@ -33,7 +35,31 @@ const [command, given, extra] = process.argv.slice(2);
 let name = given;
 
 function writeList(names) {
-    writeFileSync(join(root, LIST), `${JSON.stringify({ modules: names }, null, 4)}\n`);
+    writeFileSync(join(root, LIST), `${JSON.stringify({ cms_version: cmsVersion(root), modules: names }, null, 4)}\n`);
+}
+
+/**
+ * A list written by an older CMS gains the modules of features that left the kernel since, so the
+ * site keeps them (scripts/lib/upgrades.mjs), and records this version. Returns the modules added;
+ * `set` adds them to the list it's given instead.
+ */
+function keepKernelFeatures() {
+    const from = listedFor(root) ?? '0.0.0';
+    const to = cmsVersion(root);
+    if (!before(from, to) && listedFor(root) !== undefined) return [];
+    const names = listed(root);
+    const added = leftTheKernel(from, to, names);
+    for (const module of added) {
+        const release = LEFT_THE_KERNEL.find(([name]) => name === module)[1];
+        console.log(
+            `Installing "${module}": it's a module since CMS ${release}, and the site had it built in. Remove it with \`npm run module:remove ${module}\` if the site doesn't need it.`,
+        );
+    }
+    // `set` takes them with its list; a preset is a list of its own.
+    if (command === 'set' || command === 'preset') return added;
+    if (added.length > 0) apply(withKernelModules(names, added));
+    else writeList(names);
+    return added;
 }
 
 function envBlock(data) {
@@ -211,6 +237,7 @@ function requireName() {
 }
 
 try {
+    const kept = keepKernelFeatures();
     switch (command) {
         case 'list': {
             const on = new Set(listed(root));
@@ -294,7 +321,7 @@ try {
             break;
         }
         case 'set': {
-            const wanted = (name ?? '').split(',').filter(Boolean);
+            const wanted = withKernelModules((name ?? '').split(',').filter(Boolean), kept);
             const names = withRequired(wanted);
             apply(names);
             for (const module of names.filter((module) => !wanted.includes(module))) {
