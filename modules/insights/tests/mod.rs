@@ -10,13 +10,23 @@ use laravel::db::{self, col};
 use laravel::testing::prelude::*;
 
 /// The recorder's buffer is one per process, and any test's flush (the insights page, `/metrics`, a
-/// test that moved the clock on) writes it to that test's database. A test reading back what it
-/// counted tries a few times, in case another took its counts in between.
+/// test that moved the clock on) writes it to that test's database. Other modules' tests run with
+/// insights off (`app::testing`), so only these share it: a test reading back what it counted tries
+/// a few times, in case another of these took its counts in between.
 const ATTEMPTS: usize = 5;
+
+/// The module on, as on a site (tests switch it off unless they test it).
+fn on() -> laravel::foundation::ApplicationBuilder {
+    with_module("insights", true)
+}
+
+fn insights() -> Application {
+    on().create()
+}
 
 /// Writes on every request, so a request's counts land in its own test's database.
 fn counting() -> Application {
-    app::testing::configure()
+    on()
         .with_env("INSIGHTS_FLUSH_SECONDS", "0")
         .with_env("INSIGHTS_SLOW_QUERY_MS", "0")
         .create()
@@ -27,7 +37,7 @@ fn insights_off() -> Application {
 }
 
 fn monitored() -> Application {
-    app::testing::configure().with_env("HEALTH_TOKEN", "health-secret").create()
+    on().with_env("HEALTH_TOKEN", "health-secret").create()
 }
 
 async fn routes_counted() -> laravel::Result<Vec<String>> {
@@ -82,7 +92,7 @@ async fn insights_2_slow_queries_keep_their_sql_but_never_the_values(_app: Appli
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = insights)]
 async fn insights_3_the_page_needs_the_modules_permission(app: Application) -> laravel::Result<()> {
     let viewer = staff_with(&["admin.access", "insights.view"]).await?;
     let editor = User::factory().editor().with_two_factor().create().await?;
@@ -144,7 +154,7 @@ async fn insights_4_the_page_adds_up_what_was_counted(app: Application) -> larav
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = insights)]
 async fn insights_5_errors_are_grouped_scrubbed_and_resolved(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;
     let error = laravel::Error::msg("the call failed for jane@example.test with token=abcdef1234567890abcdef");
@@ -179,7 +189,7 @@ async fn insights_5_errors_are_grouped_scrubbed_and_resolved(app: Application) -
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = insights)]
 async fn insights_6_reported_server_errors_are_recorded_and_404s_are_not(_app: Application) -> laravel::Result<()> {
     use app::modules::insights::MODULE;
     use cms_kernel::modules::Module;
@@ -200,7 +210,7 @@ async fn insights_6_reported_server_errors_are_recorded_and_404s_are_not(_app: A
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = insights)]
 async fn insights_7_scheduled_tasks_keep_their_latest_run(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;
     recorder::record_run("links:check", "ok", 1200, None).await?;
@@ -219,7 +229,7 @@ async fn insights_7_scheduled_tasks_keep_their_latest_run(app: Application) -> l
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = insights)]
 async fn insights_13_a_task_that_starts_failing_tells_admins_once(_app: Application) -> laravel::Result<()> {
     let events = laravel::event::fake();
 
@@ -254,12 +264,12 @@ async fn insights_8_monitors_read_metrics_with_the_health_token(app: Application
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = insights)]
 async fn insights_9_metrics_are_hidden_without_a_token(app: Application) {
     app.get("/metrics").await.assert_not_found();
 }
 
-#[laravel::test]
+#[laravel::test(app = insights)]
 async fn insights_10_old_counts_are_pruned(_app: Application) -> laravel::Result<()> {
     let now = laravel::now().timestamp().as_second();
     for (bucket, route) in [(now - 30 * 86_400, "/old"), (recorder::bucket(now), "/new")] {
@@ -274,7 +284,7 @@ async fn insights_10_old_counts_are_pruned(_app: Application) -> laravel::Result
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = insights)]
 async fn insights_11_the_log_page_says_when_nothing_is_written(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;
 

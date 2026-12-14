@@ -12,22 +12,22 @@ The kernel's tests are in `tests/`; they pass with no modules installed (the `mi
 
 | File | Covers |
 | --- | --- |
-| `auth.rs`, `two_factor.rs`, `security.rs`, `turnstile.rs`, `privacy.rs` | Sign-in, 2FA, throttles, CSP, sudo mode, proxies, bot checks, data export and account deletion |
+| `auth.rs`, `two_factor.rs`, `security.rs`, `turnstile.rs` | Sign-in, 2FA, throttles, CSP, sudo mode, proxies, bot checks |
 | `document.rs` | Markdown and its sanitizing |
-| `admin.rs`, `platform.rs`, `custom_admin.rs` | Users, roles, audit log, settings, health, system, a site's own admin |
-| `media_folders.rs`, `media_framing.rs`, `image_sizes.rs`, `image_extras.rs`, `responsive_images.rs` | The media library, focal points and crops, resized copies, image markup |
-| `services.rs` | Site/admin separation |
-| `api.rs`, `precognition.rs` | The token API's framework, live validation |
-| `mail_settings.rs` | Email delivery: providers, backups, the sender domain |
+| `platform.rs`, `custom_admin.rs` | The audit log, health, a site's own admin in place of the admin module |
+| `services.rs` | Site/admin separation, and a site without the admin module |
+| `api.rs` | The token API's framework |
 | `deployment.rs`, `doctor.rs`, `operations.rs` | Object storage, CDN headers, startup checks, `laravel doctor`, backups and the schedule |
 | `realtime.rs` | Channels and broadcasts |
 | `showcase.rs` | Showcase mode |
 | `modules.rs` | Every installed module's tests (`modules/<name>/tests/mod.rs`) |
 | `audit_translations.rs`, `demo.rs` | Audit log translations, the demo accounts |
 
-Each module's tests are in `modules/<name>/tests/`. The pages module's ([modules/pages/tests](../modules/pages/tests)) cover pages, posts and other types (`page_screens.rs`, `posts.rs`, `content_model.rs`, `globals.rs`, `tags.rs`), revisions, the trash and approvals (`trash_and_revisions.rs`, `approvals.rs`), translations (`languages.rs`), locks and live updates (`editing_locks.rs`, `live_updates.rs`), checks before publishing (`content_checks.rs`), the page cache and SEO (`caching.rs`, `seo.rs`, `page_seo.rs`), several sites (`multi_site.rs`), the editor's JSON endpoints and live validation (`editor_api.rs`, `live_validation.rs`), the content AI tools (`ai_tools.rs`), the welcome page, demo and showcase content (`seeding.rs`), and the media library's record of what pages use (`media_usage.rs`). Run one module's with `cargo test --test modules -- pages::`.
+Each module's tests are in `modules/<name>/tests/`. The admin module's cover access to the panel, the audit log, settings, email delivery, sites and the system screens; the accounts module's cover users and roles, the account pages, registration, password resets, impersonation, and taking your data with you or deleting your account (`data.rs`); the media module's cover the library, folders, uploads, focal points and crops, resized copies and image markup. The pages module's ([modules/pages/tests](../modules/pages/tests)) cover pages, posts and other types (`page_screens.rs`, `posts.rs`, `content_model.rs`, `globals.rs`, `tags.rs`), revisions, the trash and approvals (`trash_and_revisions.rs`, `approvals.rs`), translations (`languages.rs`), locks and live updates (`editing_locks.rs`, `live_updates.rs`), checks before publishing (`content_checks.rs`), the page cache and SEO (`caching.rs`, `seo.rs`, `page_seo.rs`), several sites (`multi_site.rs`), the editor's JSON endpoints and live validation (`editor_api.rs`, `live_validation.rs`), the content AI tools (`ai_tools.rs`), the welcome page, demo and showcase content (`seeding.rs`), and the media library's record of what pages use (`media_usage.rs`). Run one module's with `cargo test --test modules -- pages::`.
 
 A test that needs a module its own module (or the kernel) doesn't require goes behind `#[cfg(module = "pages")]`: each installed module sets that cfg in the site crate, so the `minimal` preset builds the kernel's tests without the pages module's types. The kernel's tests do this where they check what pages add (the data export, a deleted author's pages). The admin panel and the account pages are modules too: a test that opens an `/admin` screen needs `#[cfg(module = "admin")]`, and one that uses the account pages `#[cfg(module = "accounts")]`, since the `minimal` and `headless` presets run the tests without them.
+
+The insights module counts requests in one buffer per process, so `app::testing::configure()` switches it off (`INSIGHTS_ENABLED=false`) and only its own tests switch it on.
 
 Fakes: `storage::fake("s3")`, `broadcast::fake()`, `mail::fake()`, `queue::fake()`. Inertia pages: `.assert_inertia().component(..).equals(..)`; server head: `.assert_head().title(..)`.
 
@@ -63,7 +63,7 @@ A failed run keeps a trace in `test-results/` (`npx playwright show-trace <file>
 
 CI runs on your machine: `npm run ci` ([scripts/ci.mjs](../scripts/ci.mjs)) runs these jobs, independent ones at the same time (each logs to `target/ci/`), and the first failure stops the rest. Run it before merging. Without arguments it runs only what the changes since `origin/main` need, down to the test files and modules they touch (`--plan` shows it, `--all` runs every job; see [Local CI](features/local-ci.md)).
 
-- **rust:** `cargo fmt --check`, clippy (warnings fail) and the tests. The generated types and routes must also be up to date.
+- **rust:** `cargo fmt --check`, clippy (warnings fail) and the tests. The generated types and routes must also be up to date. A test that fails at boot because SQLite was still busy with an earlier test's copy of the database ("database is locked" while claiming it, a race in the framework's test setup) is run once more by name, and CI says so; any other failure fails the job ([scripts/lib/test-retry.mjs](../scripts/lib/test-retry.mjs)).
 - **frontend:** a build with SSR, then `npm run check`, `types:check` and `translations:check`.
 - **audit:** `cargo deny check advisories` and `npm run audit`.
 - **e2e:** the browser tests on the production build. `npm run dev` can keep running.
