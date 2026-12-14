@@ -212,11 +212,11 @@ Site name, tagline, contact email and footer text are stored in the database and
 
 ## Page cache
 
-The public site caches the home list (per language), each page's rendered body and language links, and the sitemap ([content_cache.rs](../src/support/content_cache.rs)). Keys include a content version that any page or translation write bumps, so changes show on the next request. Drafts previewed by staff are never cached. Use a shared `CACHE_STORE` (Redis or database) with more than one site container.
+The public site caches the home list (per language), and each page's rendered body and language links ([content_cache.rs](../src/support/content_cache.rs)); the sitemap is built again on the same version. Keys include a content version that any page or translation write bumps, so changes show on the next request. Drafts previewed by staff are never cached. Use a shared `CACHE_STORE` (Redis or database) with more than one site container.
 
 ## SEO
 
-`/sitemap.xml` (with `hreflang`) and `/robots.txt`. Every public handler sets the `<title>` (`Page · Site name`) and description on the server with `seo::describe` ([seo.rs](../src/support/seo.rs)), so crawlers see them without JavaScript; drafts previewed by staff get `noindex`. Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../resources/js/site/components/SeoHead.vue). Structured data (JSON-LD) is rendered on the server too: `WebSite` and `Organization` on the home page, and an `Article` with dates and a breadcrumb trail on every live page (the [seo module](modules/seo.md), which also serves the sitemap and robots.txt).
+`/sitemap.xml` (with `hreflang`) and `/robots.txt`. Every public handler sets the `<title>` (`Page · Site name`) and description on the server with `seo::describe` ([seo.rs](../src/support/seo.rs)), so crawlers see them without JavaScript; drafts previewed by staff get `noindex`. Canonical, Open Graph and Twitter tags come from [SeoHead.vue](../resources/js/site/components/SeoHead.vue). Structured data (JSON-LD) is rendered on the server too: `WebSite` and `Organization` on the home page, and an `Article` with dates and a breadcrumb trail on every live page (the [seo module](modules/seo.md), which also serves robots.txt). The [sitemap module](features/sitemap.md) serves `/sitemap.xml`, from every module's public pages, and staff choose what it lists.
 
 Each page (and each content type built on pages, like posts) has an optional **Search and sharing** section in its admin form:
 
