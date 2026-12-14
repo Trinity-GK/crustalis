@@ -120,8 +120,9 @@ test("the accounts module's screens are in the sidebar and the command palette",
     await expect(page.getByRole('cell', { name: 'demo-admin@example.test' })).toBeVisible();
 
     await page.keyboard.press('ControlOrMeta+k');
-    await page.getByRole('combobox').fill('Add user');
-    await page.getByRole('option', { name: /Add user/ }).click();
+    const palette = page.getByRole('dialog', { name: 'Search…' });
+    await palette.getByRole('textbox').fill('Add user');
+    await palette.getByRole('option', { name: 'Add user' }).click();
     // Adding someone asks for the password again first.
     await expect(page).toHaveURL(/\/(confirm-password|admin\/users\/create)/);
 });
