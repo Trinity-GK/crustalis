@@ -47,7 +47,7 @@ pub async fn store(
     Valid(input): Valid<NewPasskey>,
 ) -> laravel::Result<Redirect> {
     if user.owes_passkey_sign_in().await? {
-        invalid!(credential => cms_kernel::http::handlers::two_factor::PASSKEY_FIRST);
+        invalid!(credential => cms_kernel::models::PASSKEY_FIRST);
     }
     let count = Passkey::query().filter(Passkey::user_id.eq(user.id)).count().await?;
     if count >= MAX_PASSKEYS {

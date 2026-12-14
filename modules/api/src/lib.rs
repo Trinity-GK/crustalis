@@ -17,8 +17,7 @@ use serde_json::{Value, json};
 
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::events::SignedOutElsewhere;
-use cms_kernel::http::handlers::impersonations::forbid_while_impersonating;
-use cms_kernel::http::middleware::{require_password, require_verified_email};
+use cms_kernel::http::middleware::{forbid_while_impersonating, require_password, require_verified_email};
 use cms_kernel::models::User;
 use cms_kernel::modules::{Module, SectionFuture};
 use cms_kernel::support::i18n::Bundle;

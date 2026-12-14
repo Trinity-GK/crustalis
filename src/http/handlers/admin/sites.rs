@@ -10,14 +10,14 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::http::precognition::Form;
-use crate::models::{Site, User};
+use crate::models::{Site, SitePolicy, User};
 use crate::support::audit::Entry;
 use crate::support::i18n::LocaleConfig;
 
 const MAX_HOSTS: usize = 20;
 
 #[laravel::input]
-#[validate(authenticated)]
+#[validate(authorize(SitePolicy::manage))]
 pub struct SiteInput {
     #[validate(required, max_length(255))]
     name: String,

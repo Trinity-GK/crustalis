@@ -3,9 +3,9 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::handlers::impersonations::IMPERSONATOR;
 use crate::models::User;
 use crate::support::i18n::{self};
+use crate::support::impersonation::IMPERSONATOR;
 
 #[laravel::input]
 #[validate(anyone)]

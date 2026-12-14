@@ -6,21 +6,24 @@ import { Button } from '@/site/components/ui/button';
 import { useI18n } from '@/shared/i18n';
 import type { SharedProps } from '@/shared/types';
 import { settingsNav } from 'virtual:cms-modules/site';
+import { settingsOrder, sortSettings } from '@/shared/settings-order';
 
 defineProps<{ title: string; description?: string }>();
 
 const page = usePage();
 const { t } = useI18n();
 
-const sections = computed(() => [
-    { label: t('Profile'), href: '/settings/profile' },
-    { label: t('Password'), href: '/settings/password' },
-    { label: t('Two-factor authentication'), href: '/settings/two-factor' },
-    // Entries installed modules add, such as passkeys and API tokens.
-    ...settingsNav.flatMap((nav) => nav({ t, props: page.props as unknown as SharedProps })),
-    { label: t('Sessions and devices'), href: '/settings/sessions' },
-    { label: t('Your data'), href: '/settings/account' },
-]);
+const sections = computed(() =>
+    sortSettings([
+        { label: t('Profile'), href: '/settings/profile', order: settingsOrder.profile },
+        { label: t('Password'), href: '/settings/password', order: settingsOrder.password },
+        { label: t('Two-factor authentication'), href: '/settings/two-factor', order: settingsOrder.twoFactor },
+        // Entries installed modules add, such as passkeys and API tokens.
+        ...settingsNav.flatMap((nav) => nav({ t, props: page.props as unknown as SharedProps })),
+        { label: t('Sessions and devices'), href: '/settings/sessions', order: settingsOrder.sessions },
+        { label: t('Your data'), href: '/settings/account', order: settingsOrder.data },
+    ]),
+);
 </script>
 
 <template>

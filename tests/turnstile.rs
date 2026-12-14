@@ -88,7 +88,7 @@ async fn captcha_3_an_outage_turns_the_form_away(app: Application) -> laravel::R
 
 #[laravel::test(app = app_with_turnstile)]
 async fn captcha_4_the_site_allows_the_turnstile_frame(app: Application) {
-    app.get("/register").await.assert_header_contains(
+    app.get("/login").await.assert_header_contains(
         "content-security-policy",
         "frame-src https://challenges.cloudflare.com;",
     );

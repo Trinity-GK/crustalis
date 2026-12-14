@@ -11,6 +11,7 @@ pub mod heartbeat;
 pub mod honeypot;
 pub mod html;
 pub mod i18n;
+pub mod impersonation;
 pub mod mail_providers;
 pub mod menus;
 pub mod public_urls;

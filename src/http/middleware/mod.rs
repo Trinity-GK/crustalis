@@ -6,10 +6,10 @@ use laravel::prelude::*;
 use laravel::view;
 
 use crate::config::cms::{AppRole, Cms};
-use crate::http::handlers::impersonations;
 use crate::http::precognition::{self, is_precognitive};
 use crate::models::{Permission, User};
 use crate::support::i18n::Bundle;
+use crate::support::impersonation::{self, IMPERSONATOR};
 use crate::support::{realtime, turnstile};
 
 pub use handle_inertia_requests::HandleInertiaRequests;
@@ -157,6 +157,15 @@ pub fn password_recently_confirmed(session: &Session) -> bool {
         .is_some_and(|at| laravel::now().timestamp().as_second() - at < PASSWORD_CONFIRMATION_SECONDS)
 }
 
+/// Account security pages (password, 2FA, sessions, API tokens, profile) aren't available while
+/// impersonating, so support staff can't lock a customer out of their own account.
+#[middleware]
+pub async fn forbid_while_impersonating(session: Session, request: Request, next: Next) -> laravel::Result<Response> {
+    laravel::abort_if(session.has(IMPERSONATOR), 403)?;
+
+    Ok(next.run(request).await)
+}
+
 #[middleware]
 pub async fn ensure_account_is_active(
     auth: Auth<User>,
@@ -181,8 +190,8 @@ pub async fn ensure_account_is_active(
         session.get::<u64>(crate::models::PASSKEY_SESSION).unwrap_or(0),
     );
 
-    if !impersonations::still_allowed(&session, &user).await? {
-        impersonations::end(&session)?;
+    if !impersonation::still_allowed(&session, &user).await? {
+        impersonation::end(&session)?;
 
         return Ok(Redirect::to("/login")
             .with("status", "Your session viewing the site as a customer has ended.")

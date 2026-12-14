@@ -146,11 +146,13 @@ export function flatten(items: NavigationMenuItem[]): NavigationMenuItem[] {
     );
 }
 
-/** An account settings entry a module adds (`resources/js/admin/settings-nav.ts`), after two-factor. */
+/** An account settings entry a module adds (`resources/js/admin/settings-nav.ts`). */
 export interface ModuleSettingsEntry {
     label: string;
     icon: string;
     to: string;
+    /** Where it sits: see `settingsOrder` in `@/shared/settings-order` (default between two-factor and sessions). */
+    order?: number;
 }
 
 /** Given the translator and the shared props, the entries to show (the server still checks access). */
