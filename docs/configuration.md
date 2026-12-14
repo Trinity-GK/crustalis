@@ -44,7 +44,7 @@ Each installed module has a switch that turns it off without removing it; `npm r
 | `SCHEDULE_ANALYTICS` | `*/10 * * * *` | When `analytics:aggregate` rolls page views up into daily totals and deletes old raw views (cron, UTC, or `off`) |
 | `AI_ENABLED` | `true` | Offer the writing assistant in the page editor once a provider is set up under Admin → Settings → AI ([AI writing assistant](features/ai.md)) |
 | `AI_PER_MINUTE` | `10` | Suggestions each person may ask for per minute |
-| `API_ENABLED` | `true` | Serve the API under `/api`, its docs and Settings → API tokens |
+| `API_ENABLED` | `true` | Serve the API under `/api`, its docs, Settings → API tokens and Admin → Settings → API |
 | `CALENDAR_ENABLED` | `true` | Serve Admin → Calendar |
 | `COMMENTS_ENABLED` | `true` | Show comments under pages, and Admin → Comments |
 | `CONSENT_ENABLED` | `true` | Load third-party scripts after visitors agree, and list them under Admin → Settings → Scripts ([Third-party scripts](features/third-party-scripts.md)) |
