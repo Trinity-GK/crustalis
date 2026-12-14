@@ -560,12 +560,12 @@ if (module) {
 if (!modelOnly && !module) {
     const indent = '            ';
     const resourceRoutes = [
-        `route.get("/${table}", admin::${table}::index);`,
-        `route.get("/${table}/create", admin::${table}::create);`,
-        `route.post("/${table}", admin::${table}::store).middleware(precognitive);`,
-        `route.get("/${table}/{${singular}}/edit", admin::${table}::edit);`,
-        `route.put("/${table}/{${singular}}", admin::${table}::update).middleware(precognitive);`,
-        `route.delete("/${table}/{${singular}}", admin::${table}::destroy);`,
+        `route.get("/${table}", crate::http::handlers::admin::${table}::index);`,
+        `route.get("/${table}/create", crate::http::handlers::admin::${table}::create);`,
+        `route.post("/${table}", crate::http::handlers::admin::${table}::store).middleware(crate::http::precognition::precognitive);`,
+        `route.get("/${table}/{${singular}}/edit", crate::http::handlers::admin::${table}::edit);`,
+        `route.put("/${table}/{${singular}}", crate::http::handlers::admin::${table}::update).middleware(crate::http::precognition::precognitive);`,
+        `route.delete("/${table}/{${singular}}", crate::http::handlers::admin::${table}::destroy);`,
     ]
         .map((line) => indent + line)
         .join('\n');
