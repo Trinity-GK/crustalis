@@ -21,6 +21,7 @@ pub mod problem;
 pub mod scopes;
 pub mod settings;
 pub mod tokens;
+pub mod writes;
 
 use laravel::auth::Authenticate;
 use laravel::config::{Config, Section};
@@ -69,13 +70,14 @@ pub fn enabled() -> bool {
 }
 
 /// Registers API routes under `/api/v1`, from any module's `api_routes`: each request needs a
-/// token for this site, is throttled, and gets its errors as problem details. Handlers check the
+/// token for this site, is throttled, and gets its errors as problem details. Writes also pass
+/// [`writes::writes`]: browser origins staff allow, and the write limits. Handlers check the
 /// scope they need with [`guard::require_scope`]; a module declares its scopes with
 /// [`scopes::ApiHooks`].
 pub fn v1(route: &mut Router, register: impl FnOnce(&mut Router)) {
     route
         .prefix("/v1")
-        .middleware((problem::problem_details, guarded()))
+        .middleware((problem::problem_details, guarded(), writes::writes))
         .group(register);
 }
 

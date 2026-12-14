@@ -21,4 +21,17 @@ maxDays: number,
 /**
  * How many tokens a person may have on the site.
  */
-maxTokens: number, };
+maxTokens: number, 
+/**
+ * The websites, such as `https://app.example.com`, whose pages may write through the API from
+ * a browser. Reads stay open to every origin, as a token is never sent without being asked.
+ */
+browserOrigins: Array<string>, 
+/**
+ * How many writes each token or app may make a minute.
+ */
+writesPerMinute: number, 
+/**
+ * How many writes the API takes a minute on this site, from every token and app together.
+ */
+siteWritesPerMinute: number, };

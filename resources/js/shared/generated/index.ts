@@ -20,6 +20,7 @@ export type * from './ApiScope';
 export type * from './ApiSettings';
 export type * from './ApiTokenOnSite';
 export type * from './ApiUser';
+export type * from './ApiWrite';
 export type * from './Approval';
 export type * from './AuditEntry';
 export type * from './AuditLog';

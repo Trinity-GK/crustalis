@@ -6,4 +6,9 @@ import type { JsonValue } from "./serde_json/JsonValue";
  * Entries are written in English and translated when shown, so the log reads the same whatever
  * language the person who caused it was using.
  */
-export type AuditLog = { id: number, site_id: number, actor_id: number | null, event: string, description: string, subject_type: string | null, subject_id: number | null, properties: JsonValue | null, ip_address: string | null, user_agent: string | null, created_at: string, };
+export type AuditLog = { id: number, site_id: number, actor_id: number | null, event: string, description: string, subject_type: string | null, subject_id: number | null, properties: JsonValue | null, ip_address: string | null, user_agent: string | null, 
+/**
+ * What made the entry when that's more exact than its actor, such as `api_token:12`
+ * ([`crate::support::audit::source`]).
+ */
+source: string | null, created_at: string, };

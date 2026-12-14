@@ -47,7 +47,7 @@ A new screen from the api module, for staff with a new `api.manage` permission:
 - **Who may make write tokens:** the roles, Administrator only by default.
 - **Token limits:** the longest lifetime for write tokens, and how many tokens a person can have.
 - **Rate limits:** writes per minute per token and per site, separate from reads.
-- **Browser apps (CORS):** the origins allowed to call the API from a browser. Empty by default, so only servers and native apps can.
+- **Browser apps (CORS):** the origins allowed to write through the API from a browser. Empty by default, so only servers and native apps can. Reading stays open to every origin, as in 2.0: a token is never sent without being asked, and closing reads would break sites that read published content from a browser.
 - **Apps:** register an OAuth app (name, redirect URIs, the scopes it may ask for), see who approved it, and revoke it for everyone. Done without the "trusted" switch that would skip the consent screen: everyone approves an app themselves, so a registered app can't act for anyone who never agreed to it.
 - **Integrations:** make one (name, role, scopes, expiry, IP allowlist), see when it was last used, and rotate or revoke its token.
 - **Tokens:** every token on the site, with its owner, scopes, last use and expiry, and revoke for any of them.
@@ -106,6 +106,6 @@ Modules add theirs (menus, forms entries, and later submissions, conversations, 
 3. Media uploads and comment moderation.
 4. The OAuth server moves out of mcp into the `oauth` module, then staff can register apps and the API takes their tokens (done).
 5. Integrations with service accounts (done). Each is a user with `service_account` set, a role on its site only (a `site_roles` row; `users.role` stays `user`) and one token of kind `integration`. Removing one suspends the account rather than deleting it, so the audit log keeps its name.
-6. What's left of the admin screen: browser apps (CORS), write rate limits and the recent writes list. **Read-only now** is the writing switch, which already stops every write at once and keeps every token.
+6. What's left of the admin screen (done): browser apps, write rate limits and the recent writes list. Browser writes are refused on the server from the `Origin` header, so the global CORS answer stays as it was. Audit entries gain a `source` column (`api_token:12`, `api_app:3`) that the list reads. **Read-only now** is the writing switch, which already stops every write at once and keeps every token.
 
 Each step is its own pull request with docs, Japanese strings and tests, and leaves writing off until staff turn it on.
