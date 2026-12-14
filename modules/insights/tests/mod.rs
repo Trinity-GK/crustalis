@@ -9,6 +9,10 @@ use app::testing::{staff_with, with_module};
 use laravel::db::{self, col};
 use laravel::testing::prelude::*;
 
+/// The recorder's buffer is one per process: while one test that counts flushes, another's request
+/// would be written to the first test's database. They take turns.
+static COUNTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// Writes on every request, so a request's counts land in its own test's database.
 fn counting() -> Application {
     app::testing::configure()
@@ -31,6 +35,7 @@ async fn routes_counted() -> laravel::Result<Vec<String>> {
 
 #[laravel::test(app = counting)]
 async fn insights_1_requests_are_counted_by_route_pattern_never_by_path(app: Application) -> laravel::Result<()> {
+    let _turn = COUNTING.lock().await;
     let admin = User::factory().admin().with_two_factor().create().await?;
 
     app.delete("/admin/insights/errors/424242")
@@ -53,6 +58,7 @@ async fn insights_1_requests_are_counted_by_route_pattern_never_by_path(app: App
 
 #[laravel::test(app = counting)]
 async fn insights_2_slow_queries_keep_their_sql_but_never_the_values(_app: Application) -> laravel::Result<()> {
+    let _turn = COUNTING.lock().await;
     db::table("users")
         .filter(col("email").eq("secret-person@example.test"))
         .count()
@@ -97,6 +103,7 @@ async fn insights_3_the_page_needs_the_modules_permission(app: Application) -> l
 
 #[laravel::test(app = counting)]
 async fn insights_4_the_page_adds_up_what_was_counted(app: Application) -> laravel::Result<()> {
+    let _turn = COUNTING.lock().await;
     let admin = User::factory().admin().with_two_factor().create().await?;
     app.get("/login").await.assert_ok();
     app.get("/login").await.assert_ok();
