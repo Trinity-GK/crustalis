@@ -4,8 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
-- Docker: the 2.0.0 Dockerfiles failed to build. They still copied `resources/js/shared/image-presets.json`, which moved into the media module, whose folder they already copy. CI builds no image, so `npm run railway:dockerfiles` (which CI runs) now fails when a Dockerfile copies a file that isn't in the repository.
-  - **Upgrade notes:** a site with its own Dockerfile removes that `COPY` line.
+- Docker: the 2.0.0 Dockerfiles failed to build. They still copied `resources/js/shared/image-presets.json`, which moved into the media module, whose folder they already copy; and the server stage didn't copy `resources/views/site.html` and `resources/css/site.css`, which the accessibility module compiles in. CI builds no image, so `npm run railway:dockerfiles` (which CI runs) now fails when a Dockerfile copies a file that isn't in the repository, or when the stage that runs `cargo build` doesn't copy a file the Rust code compiles in (`include_str!`, `include_bytes!`).
+  - **Upgrade notes:** a site with its own Dockerfile removes the `image-presets.json` `COPY` line and copies those two files into its server stage, as the bundled Dockerfile does.
 - Pages: a module that serves the home page (`PageHooks::serves_home`) takes `/` only while it's switched on. In 2.0.0 one that was installed but switched off took `/` away from the pages module, and nothing answered it. A module's `routes` can ask which modules are switched on with the new `modules::routing()`, since `laravel::config()` can't be read while routes are registered.
 
 ## [2.0.0] - 2026-12-14

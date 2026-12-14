@@ -4,9 +4,10 @@
 //   app.Dockerfile  the Dockerfile
 //   ssr.Dockerfile  docker/ssr.Dockerfile
 // It also checks that docker/ssr.Dockerfile builds its bundle exactly like the Dockerfile's frontend
-// stage, so the two images can't drift apart, and that every file they copy is in the repository.
+// stage, so the two images can't drift apart, that every file they copy is in the repository, and
+// that the server stage copies every file the Rust code compiles in.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { missingSources } from './lib/dockerfiles.mjs';
+import { compiledFiles, missingSources, uncopiedFiles } from './lib/dockerfiles.mjs';
 
 const header = (source) =>
     `# Made from ${source} by scripts/railway-dockerfiles.mjs, for Railway, which refuses cache mounts.\n` +
@@ -55,6 +56,12 @@ for (const [file, text] of [
         console.error(`${file} copies what isn't in the repository: ${missing.join(', ')}`);
         process.exit(1);
     }
+}
+
+const uncopied = uncopiedFiles(app, compiledFiles('.'));
+if (uncopied.length > 0) {
+    console.error(`The Dockerfile's server stage doesn't copy what the Rust code compiles in: ${uncopied.join(', ')}`);
+    process.exit(1);
 }
 
 mkdirSync('docker/railway', { recursive: true });
