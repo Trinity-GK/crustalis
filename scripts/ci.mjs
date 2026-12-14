@@ -152,7 +152,11 @@ function unitsOf(list) {
     const units = [];
     for (const job of list) {
         if (job === 'e2e' && list.includes('frontend')) continue;
+        // Both regenerate the generated files in this checkout and compare them with a snapshot, so
+        // side by side each would see the other's half-written files.
+        if (job === 'quick' && list.includes('rust')) continue;
         if (job === 'frontend' && list.includes('e2e')) units.push(['frontend', 'e2e']);
+        else if (job === 'rust' && list.includes('quick')) units.push(['rust', 'quick']);
         else if (job === 'presets') units.push(...PRESETS.map((preset) => [`preset:${preset}`]), ['round-trip']);
         else units.push([job]);
     }
