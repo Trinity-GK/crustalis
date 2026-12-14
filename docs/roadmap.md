@@ -2,7 +2,7 @@
 
 What the next releases are meant to contain. Versions follow [Semantic Versioning](upgrading.md#versions):
 minor releases add features and keep the stable [module API](module-api.md); anything that breaks it
-waits for 2.0. The order below is the plan, not a promise of dates, and a release may grow or shrink
+waits for the next major release, 3.0. The order below is the plan, not a promise of dates, and a release may grow or shrink
 as work lands. The design notes behind 1.0 are in [The module plan](module-plan.md).
 
 | Version | Theme | Status |
@@ -18,6 +18,12 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.9](#19-the-visual-editor) | The visual editor | Released (`v1.9.0`) |
 | [1.10](#110-update-notices-and-admin-flows) | Update notices and admin flows | Released (`v1.10.0`) |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Released (`v2.0.0`) |
+| [2.1](#21-an-api-that-can-write) | An API that can write | Next |
+| [2.2](#22-members-profiles-reports-and-submissions) | Members: profiles, reports and submissions | Planned |
+| [2.3](#23-members-talk-conversations-reviews-and-saved-searches) | Members talk: conversations, reviews and saved searches | Planned |
+| [2.4](#24-payments-and-memberships) | Payments and memberships | Planned |
+| [2.5](#25-editorial-releases-review-stages-and-live-preview) | Editorial: releases, review stages and live preview | Planned |
+| [3.0](#30-a-stable-module-api) | A stable module API | After 2.x, not scheduled |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with
 Japanese translations for every new string.
@@ -189,23 +195,6 @@ Released in `v1.10.0` ([CHANGELOG](../CHANGELOG.md)):
   new items open in their editor, and clearer content, people, settings and email screens.
 - **Passkeys become a module**, the first step of [2.0](plans/everything-a-module.md).
 
-## Ideas, by value
-
-Not scheduled yet, highest value first. Each is a module unless noted:
-
-1. **Video and embeds:** oEmbed resolved when saved, shown as a click-to-load thumbnail, with
-   `frame-src` only for the providers the admin turns on, and the consent module's say.
-2. **A write API for headless sites:** token scopes, create, update and publish through the same
-   editing rules as the admin, filtering, uploads, and preview for an external frontend.
-3. **AI help in the editor**, with your own provider: alt text, search titles and descriptions,
-   translation drafts, summaries, all as suggestions.
-4. **Content releases:** group changes to many pages and menus, preview them together, and publish
-   them at once or at a time.
-5. **Side-by-side live preview** with click-to-edit (kernel).
-6. **Memberships:** members-only and paid pages with Stripe Checkout, and member-only newsletters.
-7. **Review stages** beyond approve or reject, for every content type.
-8. **Media:** video and audio with poster frames, and sanitized SVG.
-
 ## 2.0: everything is a module
 
 The last step of the [kernel and modules plan](module-plan.md#kernel-and-modules-everything-optional):
@@ -230,17 +219,93 @@ Released in `v2.0.0` ([CHANGELOG](../CHANGELOG.md)):
 - **New modules:** the [response cache](features/response-cache.md), co-editing, feedback and polls,
   accessibility, text messages, bookings and QR codes.
 
-## After 2.0: building blocks
+## 2.x: features, without breaking anything
 
-General modules for sites where members post, talk, review and pay, each useful on its own: profiles,
-reports, member submissions, private conversations, reviews, saved searches, search facets, payments
-to the site and memberships ([plan](plans/building-blocks.md)). The API learns to write, with scopes,
-OAuth apps and integrations, configured in Admin → Settings → API and off until staff turn it on
-([plan](plans/api-writes.md)). Holding money for others, payouts and orders stay out: a site that
-needs them builds that module itself.
+The 2.x releases add modules and features and keep the [module API](module-api.md) as 2.0 left it,
+so a 2.0 site takes each one in with `npm run cms:update`. Most of the work is general modules for
+sites where members post, talk, review and pay, each useful on its own
+([building blocks](plans/building-blocks.md)). Holding money for others, payouts and orders stay
+out: a site that needs them builds that module itself.
 
-Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we don't have yet
-([plan](plans/popular-modules.md)), in this order:
+### 2.1: an API that can write
+
+The API learns to write, through the same editing rules as the admin, configured in
+Admin → Settings → API and off until staff turn it on ([plan](plans/api-writes.md)). It comes first
+because it needs none of the other blocks and is useful alone: scripts that publish content, imports
+from another system, editorial and mobile apps, and headless sites with their own frontend.
+
+- Scopes on tokens, the settings screen, problem-details errors, and tokens bound to their site.
+- Content writes over the tools the MCP server already shares, with `If-Match` and idempotency keys.
+- Media uploads and comment moderation.
+- OAuth apps staff register (the OAuth server moves from the mcp module to api), and integrations
+  with service accounts.
+
+### 2.2: members: profiles, reports and submissions
+
+- **`reports`:** one queue for everything members flag, so every block after it has a moderation path.
+- **`profiles`:** public member pages, opt-in.
+- **`submissions`:** members post entries of a content type, with limits, sanitized Markdown, media
+  checks and review before they go live.
+
+### 2.3: members talk: conversations, reviews and saved searches
+
+- **`conversations`:** private messages, seen only by the people in them (staff only through a report).
+- **`reviews`:** ratings on anything a module registers, such as entries or profiles.
+- **`saved`:** favorites and saved searches with notices for new matches, and **search facets**.
+- **Trust signals:** a verified phone number or staff verification as badges, and limits for new
+  accounts the other blocks read.
+
+### 2.4: payments and memberships
+
+- **`payments`:** taking a payment to the site with Stripe, for any module that charges for something.
+  Bookings and events use it first (the payment [bookings](features/bookings.md) left for later), and
+  PDF receipts and tickets come with it.
+- **`memberships`:** free or paid tiers, members-only pages, and member-only newsletters.
+
+### 2.5: editorial: releases, review stages and live preview
+
+- **Content releases:** group changes to many pages and menus, preview them together, and publish
+  them at once or at a set time.
+- **Review stages** beyond approve or reject, for every content type.
+- **Side-by-side live preview** with click-to-edit.
+- **Video and embeds:** oEmbed resolved when saved, shown as a click-to-load thumbnail, with
+  `frame-src` only for the providers the admin turns on, and the consent module's say. The media
+  library takes video and audio with poster frames, and sanitized SVG.
+
+### Along the way
+
+What the 2.0 modules left for later, taken in whichever 2.x release has room:
+
+- Co-editing for translations and content model entries.
+- Two-way calendar sync for bookings.
+- The AI assistant's alt text, translation drafts and content check.
+- Exports of pages, entries and the queue.
+- Google Maps and Mapbox styles for maps.
+- The visual editor's slash menu, drag handles for blocks, and tables.
+- Addresses that keep every existing URL: slugs in the title's own script (`/ja/pages/会社概要`), a
+  home page per language (`/ja`), and a language per domain on multi-site installations.
+
+## 3.0: a stable module API
+
+3.0 is for the breaking changes 2.x can't make, collected the way 2.0 collected its own: with an
+upgrade guide, data migrations where they're needed, and `cms:update` doing what it can. It isn't
+scheduled: it waits until a few 2.x releases show which provisional APIs hold up.
+
+- **The provisional API becomes stable or goes:** `support::seo`, the content-check helpers, the page
+  models besides `Page`, and `modules::routing()` ([module API](module-api.md#provisional)).
+- **A smaller `Module` trait:** the mail, account and dashboard hooks move into extension traits that
+  their modules own, as `PageHooks` and `MediaHooks` already did.
+- **`routes` gets a context**, with the configuration and the switched-on modules, in place of
+  `modules::routing()`.
+- **What 2.0 and 2.x deprecated is removed**, such as the `Permission::PagesView` constants.
+- **Addresses that move URLs**, with redirects from the old ones: pages at the root (`/about`),
+  patterns per type (`/blog/{year}/{slug}`), and translated type prefixes (`/ja/ブログ/…`).
+- **A Laravel for Rust upgrade**, if the framework's next release breaks its own API.
+
+## Popular add-ons (done)
+
+Our own versions of the most popular Laravel, Nuxt and Next.js add-ons we didn't have
+([plan](plans/popular-modules.md)), released by 2.0, in the order they were built:
 
 1. insights (monitoring, errors, logs): done, [Insights](features/insights.md)
 2. an AI writing assistant: done, [AI writing assistant](features/ai.md) (alt text, translations and a content check to follow)
@@ -260,8 +325,7 @@ Then our own versions of the most popular Laravel, Nuxt and Next.js add-ons we d
 16. co-editing: done, [Co-editing](features/co-editing.md) (translations and content model entries to follow)
 
 - **Done:** Meilisearch in one step (`search:setup`, the Compose profile, the configuration checks).
-- **Done:** the routes module: languages in addresses (`/en/`, `/jp/`), the interface following the address, slug rules per site, and tidying mistyped addresses ([Addresses](features/addresses.md)).
-- **Next for addresses:** slugs in the title's own script (`/ja/pages/会社概要`), address patterns per type (`/blog/{year}/{slug}`), pages at the root (`/about`), translated type prefixes (`/ja/ブログ/…`), a home page per language (`/ja`), and a language per domain on multi-site installations.
+- **Done:** the routes module: languages in addresses (`/en/`, `/jp/`), the interface following the address, slug rules per site, and tidying mistyped addresses ([Addresses](features/addresses.md)). What's next for addresses is under [2.x](#along-the-way) and [3.0](#30-a-stable-module-api).
 
 ## Not planned
 
