@@ -22,7 +22,7 @@ They share no JS or CSS. Shared code lives in `resources/js/shared`.
 | `layouts/`, `definePageMeta` | Persistent layouts; `<PageMeta title>` and `<PageActions>` (header buttons) |
 | `pageTransition` | View Transitions cross-fade ([transitions.ts](../resources/js/shared/transitions.ts)) |
 | `<ClientOnly>` | [ClientOnly.vue](../resources/js/shared/components/ClientOnly.vue); `<LocalTime>` shows a date or time as a `<time datetime>` element, in the visitor's zone or with `utc` the same everywhere, and `<Placeholders>` puts one inside a translated sentence |
-| Typed `$fetch`, typed routes | Types generated from Rust (`types:generate`); `route('admin.users.edit', { user: 3 })` (`routes:generate`) |
+| Typed `$fetch`, typed routes | Types generated from Rust (`types:generate`); `route('accounts.admin.users.edit', { user: 3 })` (`routes:generate`) |
 | `useHead` / `useSeoMeta` | `head::merge` in the handler (server), `<SeoHead>` / `<Head>` in Vue |
 | `@nuxtjs/color-mode` | System/light/dark before first paint ([theme.ts](../resources/js/shared/theme.ts)) |
 | `@nuxt/image` | Responsive media-library images in Markdown |

@@ -5,6 +5,7 @@ use laravel::testing::prelude::*;
 
 const PASSWORD: &str = "Correct-Horse-42";
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn role_3_editors_manage_pages_but_not_users(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().with_two_factor().create().await?;

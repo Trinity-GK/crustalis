@@ -13,11 +13,11 @@ use laravel::inertia::{self, HttpResponse};
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::config::cms::Cms;
-use crate::http::handlers::dashboard;
-use crate::models::{User, UserPolicy};
-use crate::support::audit::Entry;
-use crate::support::{fingerprint, impersonation};
+use cms_kernel::config::cms::Cms;
+use cms_kernel::http::handlers::dashboard;
+use cms_kernel::models::{User, UserPolicy};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::{fingerprint, impersonation};
 
 #[derive(Serialize, Deserialize)]
 struct Ticket {

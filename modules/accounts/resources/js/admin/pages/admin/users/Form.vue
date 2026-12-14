@@ -4,7 +4,7 @@ import PageActions from '@/admin/components/PageActions.vue';
 import PageMeta from '@/admin/components/PageMeta.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
-import UserSiteRoles from '@/admin/components/UserSiteRoles.vue';
+import UserSiteRoles from '../../../components/UserSiteRoles.vue';
 import type { RoleOption, SiteRoleChoice, User } from '@/shared/types';
 import { useI18n } from '@/shared/i18n';
 

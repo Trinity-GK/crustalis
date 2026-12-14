@@ -267,6 +267,7 @@ async fn contact_messages_are_in_the_data_export_and_go_with_the_account(app: Ap
 }
 
 /// An admin deleting someone (an erasure request, say) deletes what modules keep too.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn contact_messages_go_when_an_admin_deletes_the_account(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;

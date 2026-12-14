@@ -1,4 +1,4 @@
-use app::models::{AuditLog, DEFAULT_SITE, Role, User};
+use app::models::{AuditLog, DEFAULT_SITE, User};
 use app::testing::sudo;
 use laravel::http::client;
 use laravel::model::create;
@@ -8,15 +8,6 @@ const PASSWORD: &str = "Correct-Horse-42";
 
 async fn admin() -> laravel::Result<User> {
     create!(User::factory().admin().with_two_factor() { password: PASSWORD }).await
-}
-
-async fn role(key: &str, permissions: &str) -> laravel::Result<Role> {
-    create!(Role {
-        key,
-        name: key,
-        permissions,
-    })
-    .await
 }
 
 fn database_sessions() -> Application {
@@ -95,23 +86,19 @@ async fn sudo_1_sensitive_actions_need_a_recent_password(app: Application) -> la
 #[laravel::test]
 async fn sudo_5_forms_ask_for_the_password_when_they_open(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
-    let user = User::factory().create().await?;
 
     // Asked when the form opens, nothing typed is lost on the way to /confirm-password.
     for url in [
-        "/admin/users/create".to_owned(),
-        format!("/admin/users/{}/edit", user.id),
-        "/admin/roles/create".to_owned(),
-        "/admin/settings/email".to_owned(),
-        "/admin/sites/create".to_owned(),
-        "/admin/system".to_owned(),
-        "/settings/account".to_owned(),
+        "/admin/settings/email",
+        "/admin/sites/create",
+        "/admin/system",
+        "/settings/account",
     ] {
-        app.get(&url)
+        app.get(url)
             .acting_as(&admin)
             .await
             .assert_redirect_to("/confirm-password");
-        app.get(&url).acting_as(&admin).with_session(sudo()).await.assert_ok();
+        app.get(url).acting_as(&admin).with_session(sudo()).await.assert_ok();
     }
 
     Ok(())
@@ -260,89 +247,6 @@ async fn sess_3_turning_on_2fa_signs_out_other_devices(app: Application) -> lara
 
 // --- Roles and permissions -----------------------------------------------------------------------
 
-#[laravel::test]
-async fn perm_2_nobody_can_grant_more_than_they_have(app: Application) -> laravel::Result<()> {
-    role("manager", r#"["admin.access","users.manage"]"#).await?;
-    let manager = create!(User::factory().role("manager").with_two_factor() { password: PASSWORD }).await?;
-    let admin = admin().await?;
-
-    app.post("/admin/users")
-        .acting_as(&manager)
-        .with_session(sudo())
-        .form([
-            ("name", "Sneaky"),
-            ("email", "sneaky@example.com"),
-            ("role", "admin"),
-            ("password", PASSWORD),
-            ("password_confirmation", PASSWORD),
-        ])
-        .await
-        .assert_invalid(&["role"]);
-
-    app.put(format!("/admin/users/{}", admin.id))
-        .acting_as(&manager)
-        .with_session(sudo())
-        .form([("name", "Owned"), ("email", admin.email.as_str()), ("role", "user")])
-        .await
-        .assert_forbidden();
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn perm_2_managers_cannot_take_over_each_other(app: Application) -> laravel::Result<()> {
-    role("manager", r#"["admin.access","users.manage"]"#).await?;
-    let manager = User::factory().role("manager").with_two_factor().create().await?;
-    let colleague = User::factory().role("manager").with_two_factor().create().await?;
-    let customer = User::factory().create().await?;
-
-    app.delete(format!("/admin/users/{}/two-factor", colleague.id))
-        .acting_as(&manager)
-        .with_session(sudo())
-        .await
-        .assert_forbidden();
-    app.put(format!("/admin/users/{}", colleague.id))
-        .acting_as(&manager)
-        .with_session(sudo())
-        .form([("name", "Owned"), ("email", "mine@example.com"), ("role", "manager")])
-        .await
-        .assert_forbidden();
-    assert!(User::find_or_fail(colleague.id).await?.has_two_factor());
-
-    // Users with less power are still theirs to manage.
-    app.put(format!("/admin/users/{}", customer.id))
-        .acting_as(&manager)
-        .with_session(sudo())
-        .form([
-            ("name", "Renamed"),
-            ("email", customer.email.as_str()),
-            ("role", "user"),
-        ])
-        .await
-        .assert_redirect();
-    assert_eq!(User::find_or_fail(customer.id).await?.name, "Renamed");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn perm_3_built_in_and_in_use_roles_cannot_be_deleted(app: Application) -> laravel::Result<()> {
-    let admin = admin().await?;
-    let editor_role = Role::first_where(Role::key.eq("editor")).await?.unwrap();
-    let custom = role("support", r#"["admin.access"]"#).await?;
-    User::factory().role("support").create().await?;
-
-    for role in [editor_role.id, custom.id] {
-        app.delete(format!("/admin/roles/{role}"))
-            .acting_as(&admin)
-            .with_session(sudo())
-            .await
-            .assert_forbidden();
-    }
-
-    Ok(())
-}
-
 // --- Settings, SEO, health -----------------------------------------------------------------------
 
 #[laravel::test]
@@ -388,73 +292,6 @@ async fn health_2_reports_checks_to_operators(app: Application) {
 // --- API tokens ----------------------------------------------------------------------------------
 
 // --- Impersonation -------------------------------------------------------------------------------
-
-#[laravel::test]
-async fn imp_1_admins_can_view_the_site_as_a_customer(app: Application) -> laravel::Result<()> {
-    let admin = admin().await?;
-    let customer = User::factory().create().await?;
-
-    let issued = app
-        .post(format!("/admin/users/{}/impersonate", customer.id))
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await;
-
-    let location = issued
-        .headers()
-        .get("location")
-        .and_then(|v| v.to_str().ok())
-        .unwrap()
-        .to_owned();
-    let start = location
-        .find("/impersonate/")
-        .expect("redirects to the site's impersonation link");
-    let path = location[start..].to_owned();
-
-    let entered = app.get(&path).await;
-    entered
-        .assert_redirect_to("/dashboard")
-        .assert_authenticated_as(&customer);
-
-    app.get(&path).await.assert_not_found();
-
-    app.get("/settings/password")
-        .with_cookies_from(&entered)
-        .await
-        .assert_forbidden();
-
-    app.post("/impersonate/stop")
-        .with_cookies_from(&entered)
-        .await
-        .assert_guest();
-
-    app.assert_database_has(
-        "audit_logs",
-        json!({ "event": "impersonation.started", "actor_id": admin.id }),
-    )
-    .await;
-    app.assert_database_has(
-        "audit_logs",
-        json!({ "event": "impersonation.stopped", "actor_id": admin.id }),
-    )
-    .await;
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn imp_2_staff_cannot_be_impersonated(app: Application) -> laravel::Result<()> {
-    let admin = admin().await?;
-    let editor = User::factory().editor().create().await?;
-
-    app.post(format!("/admin/users/{}/impersonate", editor.id))
-        .acting_as(&admin)
-        .with_session(sudo())
-        .await
-        .assert_forbidden();
-
-    Ok(())
-}
 
 // --- Translations --------------------------------------------------------------------------------
 
@@ -661,26 +498,6 @@ async fn sys_2_failed_jobs_say_what_they_were(app: Application) -> laravel::Resu
         .assert_inertia()
         .equals("failed.0.name", "Send newsletter")
         .equals("failed.0.error", "Connection refused");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn role_4_the_roles_list_names_permissions_and_the_sidebar_names_the_role(
-    app: Application,
-) -> laravel::Result<()> {
-    let admin = admin().await?;
-
-    app.get("/admin/roles")
-        .acting_as(&admin)
-        .await
-        .assert_inertia()
-        .satisfies("permissions", |permissions: Vec<serde_json::Value>| {
-            permissions
-                .iter()
-                .any(|p| p["key"] == "users.manage" && p["label"].as_str().is_some_and(|l| !l.is_empty()))
-        })
-        .equals("auth.role_name", "Admin");
 
     Ok(())
 }

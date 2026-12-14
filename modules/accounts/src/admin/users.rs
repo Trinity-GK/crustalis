@@ -6,11 +6,11 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::http::precognition::Form;
-use crate::models::{Role, User, UserPolicy};
-use crate::support::audit::Entry;
-use crate::support::breached_passwords::NotBreached;
-use crate::support::queries::escape_like;
+use cms_kernel::http::precognition::Form;
+use cms_kernel::models::{Role, User, UserPolicy};
+use cms_kernel::support::audit::Entry;
+use cms_kernel::support::breached_passwords::NotBreached;
+use cms_kernel::support::queries::escape_like;
 use ts_rs::TS;
 
 #[laravel::input(fills = User)]
@@ -126,7 +126,7 @@ pub async fn edit(Authenticated(admin): Authenticated<User>, user: User) -> lara
             "isSelf" => is_self,
             "canImpersonate" => can_impersonate,
             "roles" => grantable_roles(&admin).await?,
-            "siteRoles" => super::user_site_roles::choices(&admin, &user).await?,
+            "siteRoles" => crate::admin::user_site_roles::choices(&admin, &user).await?,
         },
     ))
 }
@@ -159,8 +159,8 @@ pub async fn update(
 
     if let Some(password) = &input.password {
         update!(user { password }).await?;
-        crate::emit!(crate::events::PasswordChanged { user_id: user.id });
-        crate::emit!(crate::events::SignedOutElsewhere { user_id: user.id });
+        cms_kernel::emit!(cms_kernel::events::PasswordChanged { user_id: user.id });
+        cms_kernel::emit!(cms_kernel::events::SignedOutElsewhere { user_id: user.id });
 
         Entry::new("user.password_set", format!("Set a new password for {}", user.email))
             .by(admin.id)

@@ -1,6 +1,6 @@
 # Users
 
-Everyone who signs in has one account, shared by the site and the admin. Visitors sign up on the site; staff are customers whose role grants `admin.access`. Admins manage accounts under **Admin → Users**, and can view the site as a customer to help with support.
+Everyone who signs in has one account, shared by the site and the admin. Visitors sign up on the site; staff are customers whose role grants `admin.access`. Admins manage accounts under **Admin → Users**, and can view the site as a customer to help with support. Those screens are the [accounts module](../modules/accounts.md)'s (in the `blog` and `site` presets); without it people still sign in, and `user:create-admin` still makes admins.
 
 ## In the admin
 
@@ -109,4 +109,4 @@ let writer = User::factory().role("writer").create().await?;
 
 - [Users and security](../users-and-security.md#accounts) and the AUTH, BOT, IMP and ADMIN rules in [Business rules](../business-rules.md#accounts-and-authentication)
 - [Configuration](../configuration.md#application)
-- [src/http/handlers/admin/users.rs](../../src/http/handlers/admin/users.rs), [src/http/handlers/impersonations.rs](../../src/http/handlers/impersonations.rs), [src/http/handlers/registrations.rs](../../src/http/handlers/registrations.rs), [src/console/create_admin.rs](../../src/console/create_admin.rs)
+- [modules/accounts/src/admin/users.rs](../../modules/accounts/src/admin/users.rs), [modules/accounts/src/impersonations.rs](../../modules/accounts/src/impersonations.rs), [src/support/impersonation.rs](../../src/support/impersonation.rs), [src/http/handlers/registrations.rs](../../src/http/handlers/registrations.rs), [src/console/create_admin.rs](../../src/console/create_admin.rs)

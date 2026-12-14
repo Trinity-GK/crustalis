@@ -9,8 +9,8 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use ts_rs::TS;
 
-use crate::models::{Role, Site, SiteRole, User};
-use crate::support::audit::Entry;
+use cms_kernel::models::{Role, Site, SiteRole, User};
+use cms_kernel::support::audit::Entry;
 
 /// One site in the user editor's "Roles on each site": `role` is `null` where their role everywhere
 /// else applies.
@@ -75,7 +75,7 @@ pub async fn update(
             Value::Null => None,
             _ => invalid!(roles => "Choose one of the roles."),
         };
-        if role.as_deref() == Some(crate::models::role::SUPER_ROLE) {
+        if role.as_deref() == Some(cms_kernel::models::role::SUPER_ROLE) {
             invalid!(roles => "Make someone an admin with their role everywhere.");
         }
 

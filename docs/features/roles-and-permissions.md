@@ -104,4 +104,4 @@ let moderator = app::testing::staff_with(&["admin.access", "comments.moderate"])
 
 - [Users and security](../users-and-security.md#roles-and-permissions) and the ROLE rules in [Business rules](../business-rules.md#roles-and-permissions)
 - [Modules: permissions](../modules.md#permissions)
-- [src/models/role.rs](../../src/models/role.rs), [src/http/handlers/admin/roles.rs](../../src/http/handlers/admin/roles.rs), [src/http/middleware/mod.rs](../../src/http/middleware/mod.rs)
+- [src/models/role.rs](../../src/models/role.rs), [modules/accounts/src/admin/roles.rs](../../modules/accounts/src/admin/roles.rs) (the accounts module), [src/http/middleware/mod.rs](../../src/http/middleware/mod.rs)
