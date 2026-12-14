@@ -75,6 +75,13 @@ export const routes = {
     'api.admin.apps.store': { methods: ['POST'], uri: '/admin/api/apps' },
     'api.admin.apps.update': { methods: ['PUT'], uri: '/admin/api/apps/{oauth_client}' },
     'api.admin.index': { methods: ['GET'], uri: '/admin/api' },
+    'api.admin.integrations.destroy': { methods: ['DELETE'], uri: '/admin/api/integrations/{personal_access_token}' },
+    'api.admin.integrations.rotate': {
+        methods: ['POST'],
+        uri: '/admin/api/integrations/{personal_access_token}/token',
+    },
+    'api.admin.integrations.store': { methods: ['POST'], uri: '/admin/api/integrations' },
+    'api.admin.integrations.update': { methods: ['PUT'], uri: '/admin/api/integrations/{personal_access_token}' },
     'api.admin.tokens.destroy': { methods: ['DELETE'], uri: '/admin/api/tokens/{personal_access_token}' },
     'api.admin.update': { methods: ['PUT'], uri: '/admin/api' },
     'api.apps.resource_metadata': { methods: ['GET'], uri: '/.well-known/oauth-protected-resource/api/v1' },
