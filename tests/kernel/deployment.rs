@@ -153,7 +153,7 @@ async fn sys_2_restores_need_a_matching_backup_and_a_yes(app: Application) -> la
 
     // Without a yes, nothing happens.
     app.command(&format!("backup:restore {matching}"))
-        .expects_confirmation(&format!("Replace everything in the database with {matching}?"), false)
+        .expects_confirmation(format!("Replace everything in the database with {matching}?"), false)
         .await
         .assert_exit_code(1);
     assert_eq!(backups::list().await?.len(), 2, "no safety copy was made");
