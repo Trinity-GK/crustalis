@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use laravel::auth::Auth;
+use laravel::http::{Next, middleware};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -55,7 +57,7 @@ pub struct NewEntry {
 }
 
 #[laravel::input(fills = CmsPage)]
-#[validate(authenticated)]
+#[validate(authorize(PagePolicy::update, route("page")))]
 pub struct EditEntry {
     #[validate(required, max_length(255))]
     title: String,
@@ -103,6 +105,19 @@ fn kind(key: &str) -> laravel::Result<&'static ContentType> {
         Some(kind) if kind.key != content_types::PAGE.key => Ok(kind),
         _ => laravel::abort!(404),
     }
+}
+
+/// Who may write items of the type in the address, checked before the input is: a live check
+/// (Precognition) answers before the handler runs, so the handler can't be the one to refuse.
+#[middleware]
+pub async fn may(auth: Auth<User>, request: Request, next: Next, action: Action) -> laravel::Result<Response> {
+    let kind = kind(request.route("content_type").unwrap_or_default())?;
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(403);
+    };
+    authorize(&user, kind, action).await?;
+
+    Ok(next.run(request).await)
 }
 
 async fn authorize(user: &User, kind: &ContentType, action: Action) -> laravel::Result<()> {
