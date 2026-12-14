@@ -460,9 +460,24 @@ fn gzipped(bytes: &[u8]) -> Vec<u8> {
     encoder.finish().unwrap()
 }
 
-/// A fresh place for this test's country database.
+/// A fresh place for this test's country database. Each test run names its files after its process,
+/// so the files of runs that ended an hour or more ago are cleared here, or they'd pile up.
 fn database_path(name: &str) -> std::path::PathBuf {
-    let path = std::env::temp_dir().join(format!("crustalis-analytics-{name}-{}.mmdb", std::process::id()));
+    let temp = std::env::temp_dir();
+    let stale = |entry: &std::fs::DirEntry| {
+        entry.file_name().to_string_lossy().starts_with("crustalis-analytics-")
+            && entry
+                .metadata()
+                .and_then(|metadata| metadata.modified())
+                .is_ok_and(|modified| modified.elapsed().is_ok_and(|age| age.as_secs() >= 3600))
+    };
+    for entry in std::fs::read_dir(&temp).into_iter().flatten().flatten() {
+        if stale(&entry) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+
+    let path = temp.join(format!("crustalis-analytics-{name}-{}.mmdb", std::process::id()));
     let _ = std::fs::remove_file(&path);
     path
 }
