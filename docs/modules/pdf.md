@@ -10,7 +10,7 @@ PDFs made in Rust with Typst, with no browser to install: printable pages of cho
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [PDF](../features/pdf.md) |
 | In the presets | none (add it yourself) |
-| Requires | [`pages`](pages.md), [`fonts`](fonts.md) |
+| Requires | [`fonts`](fonts.md), [`media`](media.md), [`pages`](pages.md) |
 
 ```shell
 npm run module:add pdf

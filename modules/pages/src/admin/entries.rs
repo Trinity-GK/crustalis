@@ -19,7 +19,7 @@ use cms_kernel::events::ContentChanged;
 use cms_kernel::http::precognition::Form;
 use cms_kernel::models::User;
 use cms_kernel::support::queries::escape_like;
-use cms_kernel::support::{seo, settings};
+use cms_kernel::support::settings;
 
 #[laravel::input(fills = CmsPage)]
 #[validate(authenticated)]
@@ -40,7 +40,7 @@ pub struct NewEntry {
     seo_title: Option<String>,
     #[validate(max_length(300))]
     seo_description: Option<String>,
-    /// Checked to be an image in the library by `seo::check_share_image`.
+    /// Checked to be an image in the library by `page_seo::check_share_image`.
     seo_image_id: Option<u64>,
     #[serde(default)]
     noindex: bool,
@@ -72,7 +72,7 @@ pub struct EditEntry {
     seo_title: Option<String>,
     #[validate(max_length(300))]
     seo_description: Option<String>,
-    /// Checked to be an image in the library by `seo::check_share_image`.
+    /// Checked to be an image in the library by `page_seo::check_share_image`.
     seo_image_id: Option<u64>,
     #[serde(default)]
     noindex: bool,
@@ -230,7 +230,7 @@ pub async fn edit(
             "previews" => kind.previews(&values).await?,
             "values" => values,
             "tags" => item.tags().get().await?.into_iter().map(|tag| tag.name).collect::<Vec<_>>(),
-            "seoImage" => seo::share_image_thumb(item.seo_image_id).await?,
+            "seoImage" => crate::support::page_seo::share_image_thumb(item.seo_image_id).await?,
             "panels" => crate::hooks::editor_panels(&item, &user).await?,
             "checks" => content_checks::run(saved_draft(&item)).await?,
             "blockPublishingWithErrors" => settings::current().await?.block_publishing_with_errors,

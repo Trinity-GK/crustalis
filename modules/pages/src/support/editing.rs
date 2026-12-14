@@ -20,7 +20,7 @@ use crate::support::tags;
 use cms_kernel::events::PageSaved;
 use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
-use cms_kernel::support::{content_cache, seo};
+use cms_kernel::support::content_cache;
 
 use crate::support::page_paths;
 
@@ -104,7 +104,7 @@ impl Changes {
             self.parent_id = None;
         }
 
-        seo::check_share_image(self.seo_image_id).await?;
+        crate::support::page_seo::check_share_image(self.seo_image_id).await?;
         if self.status == PageStatus::Published {
             content_checks::guard_publishing(self.draft()).await?;
         }

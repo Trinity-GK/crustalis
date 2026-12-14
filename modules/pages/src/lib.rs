@@ -31,9 +31,10 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Card, LinkFuture, MediaUsesFuture, Module, SectionFuture, Task, TilesFuture, installed};
+use cms_kernel::modules::{Card, Extensions, LinkFuture, Module, SectionFuture, Task, TilesFuture, installed};
 use cms_kernel::support::i18n::{self, Bundle};
 use cms_kernel::support::sites::Scoped;
+use cms_module_media::hooks::{MediaHooks, MediaUsesFuture};
 use serde_json::json;
 
 use site::{content_lists, home, page_translations, pages, posts, tags};
@@ -67,6 +68,10 @@ impl Module for Pages {
                 content_model::keep_loaded();
             }
         })
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn MediaHooks>(self);
     }
 
     fn permissions(&self) -> &'static [(Permission, &'static str)] {
@@ -165,10 +170,6 @@ impl Module for Pages {
         Box::pin(overview::activity_link(subject_type, id))
     }
 
-    fn media_uses(&self) -> MediaUsesFuture<'_> {
-        Box::pin(media_uses::all())
-    }
-
     /// The pages and posts they wrote, for their data export.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
@@ -192,6 +193,13 @@ impl Module for Pages {
         if role.serves_admin() {
             admin_routes(route);
         }
+    }
+}
+
+/// The pages and posts that use files, for the media library's "Used in" and unused filter.
+impl MediaHooks for Pages {
+    fn media_uses(&self) -> MediaUsesFuture<'_> {
+        Box::pin(media_uses::all())
     }
 }
 
@@ -269,6 +277,8 @@ fn admin_routes(route: &mut Router) {
                 .post("/content-checks", admin::content_checks::store)
                 .middleware(Throttle::per_minute(120).bucket("content-checks"));
             route.get("/page-search", admin::page_search::index);
+            // The editors' file picker: anyone who edits or creates pages, not only media managers.
+            route.get("/media-library", admin::media_library::index);
             route
                 .get("/slug-suggestions", admin::slug_suggestions::index)
                 .middleware(Throttle::per_minute(240).bucket("slug-suggestions"));

@@ -10,7 +10,7 @@ Imports pages, posts and media from a WordPress export or Markdown files.
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Import](../features/import.md) |
 | In the presets | `blog` |
-| Requires | [`pages`](pages.md) |
+| Requires | [`media`](media.md), [`pages`](pages.md) |
 
 ```shell
 npm run module:add import

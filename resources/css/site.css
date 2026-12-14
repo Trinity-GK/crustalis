@@ -13,6 +13,7 @@
 @source '../js/site';
 @source '../js/shared';
 @source '../../modules/*/resources/js/site/**';
+@source '../../modules/*/resources/js/shared/**';
 
 @custom-variant dark (&:is(.dark *));
 

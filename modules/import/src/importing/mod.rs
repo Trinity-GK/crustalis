@@ -19,8 +19,10 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::models::{ContentImport, ContentImportLink, ContentImportRedirect};
-use cms_kernel::models::{Media, User};
-use cms_kernel::support::{content_cache, images};
+use cms_kernel::models::User;
+use cms_kernel::support::content_cache;
+use cms_module_media::models::Media;
+use cms_module_media::support::images;
 use cms_module_pages::models::{Page, PageStatus};
 use cms_module_pages::support::content_checks::{self, Draft};
 use cms_module_pages::support::content_types::{self, Action, ContentType};

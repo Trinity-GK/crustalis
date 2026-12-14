@@ -3,7 +3,7 @@
     "description": "Checks every live page as the site renders it (alt text, links and buttons without words, heading levels, form labels, the page language) and the theme's colour contrast, under Admin → Accessibility.",
     "version": "1.0.0",
     "cms": ">=2.0.0, <3.0.0",
-    "requires": ["pages"],
+    "requires": ["media", "pages"],
     "guide": {
         "title": "Accessibility",
         "path": "features/accessibility.md"

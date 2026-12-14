@@ -61,15 +61,6 @@ const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [
         label: t('Actions'),
         items: [
             ...fromModules.flatMap((groups) => groups.actions ?? []),
-            ...(can.value.manageMedia
-                ? [
-                      {
-                          label: t('Upload media'),
-                          icon: 'i-lucide-upload',
-                          onSelect: () => go(route('admin.media.index')),
-                      },
-                  ]
-                : []),
             ...(can.value.manageUsers
                 ? [
                       {

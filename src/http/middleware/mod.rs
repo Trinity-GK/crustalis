@@ -10,7 +10,6 @@ use crate::http::handlers::impersonations;
 use crate::http::precognition::{self, is_precognitive};
 use crate::models::{Permission, User};
 use crate::support::i18n::Bundle;
-use crate::support::image_providers::ImageConfig;
 use crate::support::{realtime, turnstile};
 
 pub use handle_inertia_requests::HandleInertiaRequests;
@@ -271,11 +270,11 @@ pub async fn security_headers(mut request: Request, next: Next) -> Response {
         .asset_origin()
         .map(|origin| format!(" {origin}"))
         .unwrap_or_default();
-    let media_origin = [cms.media_origin(), laravel::config().section::<ImageConfig>().origin()]
-        .into_iter()
-        .flatten()
+    // An image service's origin comes from the media module (`Module::csp`).
+    let media_origin = cms
+        .media_origin()
         .map(|origin| format!(" {origin}"))
-        .collect::<String>();
+        .unwrap_or_default();
     // Origins installed modules declare for this service (src/modules/mod.rs), fixed ones and those
     // read for this request, such as the consent module's active third-party scripts.
     let bundle = match admin {

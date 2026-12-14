@@ -143,6 +143,11 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 
 - **MEDIA-1** Image uploads must decode as a JPEG, PNG, GIF or WebP no larger than 10 MB, 12,000 px a side and 40 megapixels in total (checked before decoding). They are re-encoded, which strips metadata such as GPS, and a 400 px thumbnail and 1,600 px large version are made. Anything else is refused.
 - **MEDIA-5** The media library also takes documents: PDF, DOCX, XLSX, PPTX, ODT, ODS, CSV, TXT and ZIP, up to 10 MB. The content must match the extension (PDFs start with `%PDF-`, office files are ZIP archives, CSV and text are UTF-8 without control characters); HTML, SVG and anything else are refused. They're stored once under a URL-safe version of their name.
+- **MEDIA-6** The media library is the media module's. Admin → Media, uploads, folders, framing and prepared sizes need `media.manage`; the page editors' file picker (`/admin/media-library`) needs `pages.edit` or `pages.create` instead, and only browses.
+- **MEDIA-7** The overview counts the library's files; its tile and the activity entries about files and folders link to Admin → Media only for those with `media.manage`.
+- **MEDIA-8** A person's data export lists the files they uploaded (name, address, date) under `modules.media.uploaded`.
+- **MEDIA-9** AI assistants list files (`media_list`, with search and a missing-alt filter) and edit an image's alt text (at most 255 characters) and caption (at most 1,000), only with `media.manage`; each edit is in the audit log.
+- **MEDIA-10** Upgrading to 2.0, the media migrations taken from the kernel (`create_media_table`, `media_and_folders_per_site`) do nothing where the kernel's older versions already made those tables and columns, and keep every file.
 - **SET-1** Site name, tagline, contact email and footer text are edited in `/admin/settings` and take effect on the next request, with no deploy.
 
 ## Audit log

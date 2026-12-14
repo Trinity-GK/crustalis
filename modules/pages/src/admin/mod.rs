@@ -7,6 +7,7 @@ pub mod entries;
 pub mod global_definitions;
 pub mod globals;
 pub mod markdown_previews;
+pub mod media_library;
 pub mod page_change_approvals;
 pub mod page_changes;
 pub mod page_copies;

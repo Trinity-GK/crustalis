@@ -1,5 +1,6 @@
 {
     "modules": [
+        "media",
         "pages",
         "examples",
         "contact",

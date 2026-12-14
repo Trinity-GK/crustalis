@@ -14,9 +14,10 @@ use ts_rs::TS;
 use crate::models::Page;
 use crate::support::local::{self, Local};
 use crate::support::{money, opening_hours, phones, postal};
+use cms_kernel::models::User;
 use cms_kernel::models::role::Permission;
-use cms_kernel::models::{Media, User};
 use cms_kernel::support::i18n;
+use cms_module_media::models::Media;
 
 /// What a field holds. Each kind has one validator here and one input in the admin
 /// (`ContentFields.vue`), and is shown on the site by `Show.vue`; nothing else is ever stored.

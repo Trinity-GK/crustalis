@@ -23,13 +23,12 @@ The tools are listed in `tools/list`. Each assistant only gets the tools its per
 | Tool | What it does | Needs |
 | --- | --- | --- |
 | `site_overview` | The site, content types (with the pages module), installed modules and what you may do. Modules add sections through the `site_overview` hook | staff |
-| `media_list`, `media_update` | The media library (for example images missing alt text), and alt text and captions | `media.manage` |
 | `users_list` | People and their roles | `users.manage` |
 | `audit_log` | Recent audit entries | `audit.view` |
 | `settings_get` | The site's settings | `settings.manage` |
 | `system_status` | Jobs, backups and module checks | `system.manage` |
 
-Modules add their own, offered only while the module is switched on. The pages module offers the content tools:
+Modules add their own, offered only while the module is switched on. The media module offers `media_list` (the library, for example images missing alt text) and `media_update` (alt text and captions), with `media.manage`. The pages module offers the content tools:
 
 | Tool | What it does | Needs |
 | --- | --- | --- |

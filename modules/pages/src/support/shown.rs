@@ -34,7 +34,7 @@ pub struct ShownFile {
     url: String,
     alt: String,
     /// `None` for documents, which are linked rather than shown.
-    sources: Option<cms_kernel::models::ImageSources>,
+    sources: Option<cms_module_media::models::ImageSources>,
 }
 
 /// `values` as the site shows them, field by field in `fields`' order: Markdown as safe HTML,
@@ -154,8 +154,8 @@ async fn shown_value(
 
 /// The files, in the order the field lists them; `None` when none of them is left.
 async fn shown_files(ids: &[u64]) -> laravel::Result<Option<serde_json::Value>> {
-    let files = cms_kernel::models::Media::in_library()
-        .filter(cms_kernel::models::Media::id.is_in(ids.to_vec()))
+    let files = cms_module_media::models::Media::in_library()
+        .filter(cms_module_media::models::Media::id.is_in(ids.to_vec()))
         .get()
         .await?;
     let shown: Vec<ShownFile> = ids

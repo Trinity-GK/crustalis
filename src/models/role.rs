@@ -13,7 +13,6 @@ use ts_rs::TS;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Permission {
     AdminAccess,
-    MediaManage,
     UsersManage,
     UsersImpersonate,
     RolesManage,
@@ -69,10 +68,14 @@ impl Permission {
     #[allow(non_upper_case_globals)]
     pub const GlobalsEdit: Self = Self::Module("globals.edit");
 
+    /// Uploading and managing media, now the media module's permission (same key).
+    #[deprecated(since = "2.0.0", note = "use `cms_module_media::MANAGE`")]
+    #[allow(non_upper_case_globals)]
+    pub const MediaManage: Self = Self::Module("media.manage");
+
     /// The core's own permissions; [`all`](Self::all) adds the installed modules'.
-    pub const CORE: [Self; 8] = [
+    pub const CORE: [Self; 7] = [
         Self::AdminAccess,
-        Self::MediaManage,
         Self::UsersManage,
         Self::UsersImpersonate,
         Self::RolesManage,
@@ -84,7 +87,6 @@ impl Permission {
     pub fn key(self) -> &'static str {
         match self {
             Self::AdminAccess => "admin.access",
-            Self::MediaManage => "media.manage",
             Self::UsersManage => "users.manage",
             Self::UsersImpersonate => "users.impersonate",
             Self::RolesManage => "roles.manage",
@@ -98,7 +100,6 @@ impl Permission {
     pub fn label(self) -> &'static str {
         match self {
             Self::AdminAccess => "Open the admin panel",
-            Self::MediaManage => "Upload and manage media",
             Self::UsersManage => "Manage users",
             Self::UsersImpersonate => "View the site as another user",
             Self::RolesManage => "Manage roles and permissions",

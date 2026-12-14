@@ -1375,7 +1375,6 @@ dependencies = [
  "getrandom 0.4.4",
  "hex",
  "hmac 0.13.0",
- "image",
  "inertia-laravel-rust",
  "laravel-rust",
  "lettre",
@@ -1390,7 +1389,6 @@ dependencies = [
  "tracing",
  "ts-rs",
  "url",
- "webp",
 ]
 
 [[package]]
@@ -1398,6 +1396,7 @@ name = "cms-module-accessibility"
 version = "2.0.0-dev"
 dependencies = [
  "cms-kernel",
+ "cms-module-media",
  "cms-module-pages",
  "laravel-rust",
  "scraper",
@@ -1612,6 +1611,7 @@ name = "cms-module-examples"
 version = "2.0.0-dev"
 dependencies = [
  "cms-kernel",
+ "cms-module-media",
  "cms-module-pages",
  "laravel-rust",
  "serde",
@@ -1708,6 +1708,7 @@ version = "2.0.0-dev"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
+ "cms-module-media",
  "hex",
  "hmac 0.13.0",
  "laravel-rust",
@@ -1721,6 +1722,7 @@ version = "2.0.0-dev"
 dependencies = [
  "ammonia",
  "cms-kernel",
+ "cms-module-media",
  "cms-module-pages",
  "futures-util",
  "htmd",
@@ -1811,6 +1813,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-media"
+version = "2.0.0-dev"
+dependencies = [
+ "base64 0.23.1",
+ "cms-kernel",
+ "hex",
+ "image",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "webp",
+]
+
+[[package]]
 name = "cms-module-menus"
 version = "2.0.0-dev"
 dependencies = [
@@ -1874,6 +1895,7 @@ version = "2.0.0-dev"
 dependencies = [
  "ammonia",
  "cms-kernel",
+ "cms-module-media",
  "deunicode",
  "laravel-rust",
  "phonenumber",
@@ -1909,6 +1931,7 @@ dependencies = [
  "base64 0.23.1",
  "cms-kernel",
  "cms-module-fonts",
+ "cms-module-media",
  "cms-module-pages",
  "hex",
  "laravel-rust",
@@ -2649,6 +2672,7 @@ dependencies = [
  "cms-module-magic_links",
  "cms-module-maps",
  "cms-module-mcp",
+ "cms-module-media",
  "cms-module-menus",
  "cms-module-newsletter",
  "cms-module-notifications",

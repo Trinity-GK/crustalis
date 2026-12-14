@@ -47,19 +47,19 @@ Every value is escaped, links go through the same URL check as the rest of the p
 
 ## Media
 
-Uploads ([media.rs](../src/http/handlers/admin/media.rs)) are checked to be real images, re-encoded (metadata stripped) and stored as `original`, `large` and `thumb` under `media/{dir}/`. Each upload gets its own folder, so files are never rewritten and can be cached forever.
+Uploads ([media.rs](../modules/media/src/admin/media.rs)) are checked to be real images, re-encoded (metadata stripped) and stored as `original`, `large` and `thumb` under `media/{dir}/`. Each upload gets its own folder, so files are never rewritten and can be cached forever.
 
 - Drop several files on the upload area (or choose them): each is uploaded and checked on its own, and the ones that fail are listed with the reason. Alt text for a batch is added per item afterwards.
 - Stored on `MEDIA_DISK` (`public` locally, or `s3` for any S3-compatible store), served from `/storage` or `MEDIA_URL`.
-- In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../src/support/responsive_images.rs)), with WebP or AVIF copies (see **Formats** below).
-- In Vue pages, `<Image :sources="item.sources" alt="…">` ([Image.vue](../resources/js/shared/components/Image.vue)) does the same. A handler sends `media.sources(max)`, where `max` is the widest copy the layout needs.
+- In page bodies, media-library images get `srcset`, `sizes`, width/height and lazy loading ([responsive_images.rs](../modules/media/src/support/responsive_images.rs)), with WebP or AVIF copies (see **Formats** below).
+- In Vue pages, `<Image :sources="item.sources" alt="…">` ([Image.vue](../modules/media/resources/js/shared/Image.vue)) does the same. A handler sends `media.sources(max)`, where `max` is the widest copy the layout needs.
 - The editor's image picker inserts them.
-- **Documents:** PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text and ZIP files can be uploaded too ([documents.rs](../src/support/documents.rs)). The content must match the extension (a `.pdf` has to start like a PDF), and nothing a browser would run (HTML, SVG, scripts) is accepted. They're stored once, as `media/{dir}/{name}.{ext}`, and the editor inserts them as download links.
+- **Documents:** PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text and ZIP files can be uploaded too ([documents.rs](../modules/media/src/support/documents.rs)). The content must match the extension (a `.pdf` has to start like a PDF), and nothing a browser would run (HTML, SVG, scripts) is accepted. They're stored once, as `media/{dir}/{name}.{ext}`, and the editor inserts them as download links.
 - Deleting media removes the files, but browsers and any CDN may keep copies for up to a year (they're sent as `immutable`): purge the CDN when you delete something sensitive.
 
 ### Image providers
 
-Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/image_providers.rs)), like @nuxt/image's providers. `local` is built in; the **image_providers** module (installed by default) adds the image services. Every URL is built on the server, at fixed widths (320 to 2,560 px), never upscaled:
+Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../modules/media/src/support/image_providers.rs)), like @nuxt/image's providers. `local` is built in; the **image_providers** module (installed by default) adds the image services. Every URL is built on the server, at fixed widths (320 to 2,560 px), never upscaled:
 
 | Provider | Where copies come from | Settings |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/i
 - **When copies are made:** with `local`, each copy is made the first time a page asks for it, then kept, so an upload only stores the original, `large` and `thumb`. **Prepare sizes** on the Media page queues every width and format of every image ahead, for a site that wants no visitor to wait on a first request.
 - **imgproxy and imgix URLs are signed:** the key never leaves the server, so nobody can make the service encode sizes or images the site doesn't offer. Without the key (or with an unknown provider) the site keeps resizing locally and logs a warning at startup.
 - **Bunny Optimizer URLs aren't signed:** anyone can ask the pull zone for other sizes of your images. Limit it to your own hostnames in bunny.net's dashboard.
-- **Another provider:** a module can add one by returning it from `Module::image_providers` ([Modules](modules.md)).
+- **Another provider:** a module can add one by returning it from `MediaHooks::image_providers` ([Media hooks](modules.md#media-hooks)).
 - **Cloudflare:** turn on transformations for the zone and limit them to your own origins in Cloudflare's dashboard.
 - The provider's origin is added to the content security policy's `img-src`.
 - Page bodies are cached with their image URLs, so run `cache:clear` after changing the provider.
@@ -90,7 +90,7 @@ Resized copies come from `IMAGE_PROVIDER` ([image_providers.rs](../src/support/i
 
 **Placeholders.** Each upload stores a tiny blurred stand-in: the image at 16 px, as a JPEG `data:` URI of a few hundred bytes. `<Image>` shows it behind the image until the image loads. It's an `<img>` rather than a CSS background, so it's in the server-rendered HTML and needs no inline style (the site's CSP allows none, and `img-src` already allows `data:`). Saving a crop remakes it from the cropped image. For images uploaded before placeholders, run `media:placeholders` once; it only fills in missing ones and skips files it can't read.
 
-**Presets.** Named presets are defined once in [image-presets.json](../resources/js/shared/image-presets.json): each has the widest copy to offer (`width`, one of the fixed widths), `sizes`, and Tailwind classes for its shape. Use them as `<Image :sources preset="hero">` on either bundle, with `media.preset_sources("hero")` on the server building the `sources`. `thumbnail`, `content`, `hero` and `og` come built in; a `sizes` or `class` on the component adds to or overrides the preset's.
+**Presets.** Named presets are defined once in [image-presets.json](../modules/media/resources/js/shared/image-presets.json): each has the widest copy to offer (`width`, one of the fixed widths), `sizes`, and Tailwind classes for its shape. Use them as `<Image :sources preset="hero">` on either bundle, with `media.preset_sources("hero")` on the server building the `sources`. `thumbnail`, `content`, `hero` and `og` come built in; a `sizes` or `class` on the component adds to or overrides the preset's.
 
 ### Focal point and crop
 
@@ -103,11 +103,11 @@ Under **Framing** on an image in **Media**, staff click the picture to set a foc
 
 ### Folders, search and where files are used
 
-Media can be filed in nested folders ([media_folders.rs](../src/http/handlers/admin/media_folders.rs)). **New folder** adds one inside the open folder; the pencil renames it or moves it elsewhere. Names are unique among a folder's siblings (ignoring case) and can't contain `/`, and a folder can't move into itself or a folder inside it. Only an empty folder is deleted, unless **Move what is inside to the parent folder first** is ticked: then its files and folders move up a level (a folder whose name is taken there gets a number, like `Events (2)`). Uploads go into the open folder.
+Media can be filed in nested folders ([media_folders.rs](../modules/media/src/admin/media_folders.rs)). **New folder** adds one inside the open folder; the pencil renames it or moves it elsewhere. Names are unique among a folder's siblings (ignoring case) and can't contain `/`, and a folder can't move into itself or a folder inside it. Only an empty folder is deleted, unless **Move what is inside to the parent folder first** is ticked: then its files and folders move up a level (a folder whose name is taken there gets a number, like `Events (2)`). Uploads go into the open folder.
 
-- **Moving files:** tick files (or **Select all**) and pick **Move to…**, or drag them onto a folder in the sidebar; dragging a ticked file carries every ticked one ([media_moves.rs](../src/http/handlers/admin/media_moves.rs)).
-- **Search and filters** ([media_search.rs](../src/support/media_search.rs)): file name, alt text and caption; type (image or document), shape (landscape, portrait, square), file size (under 500 KB, 500 KB–5 MB, over 5 MB), when it was uploaded, and **Unused only**; sorted by newest, oldest, name or size. Without a search or filter a folder lists only its own files; with one it looks through every folder inside it too (from **Media**, the whole library). The folder, search and filters are in the URL, so a reload or shared link opens the same view.
-- **Where it's used** ([media_usage.rs](../src/support/media_usage.rs), with each module's `media_uses`, such as the pages module's [media_uses.rs](../modules/pages/src/media_uses.rs)): each file lists the pages and entries whose body (including blocks), translation or module fields point at it, by its `media/{dir}/` path or `/img/{id}/` address, pages that use it as their share image, and settings that hold its address. A file used nowhere is **Unused**. Revisions don't count, so an image only an old revision uses is unused.
+- **Moving files:** tick files (or **Select all**) and pick **Move to…**, or drag them onto a folder in the sidebar; dragging a ticked file carries every ticked one ([media_moves.rs](../modules/media/src/admin/media_moves.rs)).
+- **Search and filters** ([media_search.rs](../modules/media/src/support/media_search.rs)): file name, alt text and caption; type (image or document), shape (landscape, portrait, square), file size (under 500 KB, 500 KB–5 MB, over 5 MB), when it was uploaded, and **Unused only**; sorted by newest, oldest, name or size. Without a search or filter a folder lists only its own files; with one it looks through every folder inside it too (from **Media**, the whole library). The folder, search and filters are in the URL, so a reload or shared link opens the same view.
+- **Where it's used** ([media_usage.rs](../modules/media/src/support/media_usage.rs), with each module's `MediaHooks::media_uses`, such as the pages module's [media_uses.rs](../modules/pages/src/media_uses.rs)): each file lists the pages and entries whose body (including blocks), translation or module fields point at it, by its `media/{dir}/` path or `/img/{id}/` address, pages that use it as their share image, and settings that hold its address. A file used nowhere is **Unused**. Revisions don't count, so an image only an old revision uses is unused.
 - **The media picker** in forms (**Insert image** in the editor, the share image) has the same folders, search and filters, and shows where each file is used. Anyone who can write pages can browse it; folders, moves, uploads and deleting need **Upload and manage media**, and are recorded in the audit log.
 
 ## Search

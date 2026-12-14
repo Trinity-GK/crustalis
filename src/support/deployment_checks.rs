@@ -11,7 +11,6 @@ use laravel::config::session::{Driver, Session};
 use crate::config::cms::Cms;
 use crate::modules::{self, Level, ModuleCheck};
 use crate::support::backups::{self, BackupConfig};
-use crate::support::image_providers::{self, ImageConfig};
 
 pub async fn log(config: &Config) {
     for check in modules::checks(config) {
@@ -108,7 +107,6 @@ pub fn warnings(config: &Config) -> Vec<String> {
     }
 
     warnings.extend(offsite_warnings(backups, filesystems, &bucket(&cms.media_disk)));
-    warnings.extend(image_providers::warnings(config.section::<ImageConfig>()));
 
     warnings
 }

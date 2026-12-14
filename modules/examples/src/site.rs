@@ -5,8 +5,9 @@
 use laravel::inertia::{self, Page, props};
 use serde_json::json;
 
-use cms_kernel::models::Media;
-use cms_kernel::support::{responsive_images, seo};
+use cms_kernel::support::seo;
+use cms_module_media::models::Media;
+use cms_module_media::support::responsive_images;
 use cms_module_pages::models::Page as CmsPage;
 use cms_module_pages::support::markdown;
 

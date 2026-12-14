@@ -32,7 +32,7 @@ Roles are database records holding a list of permissions. `user`, `editor` and `
 | `admin.access` | Open the admin panel |
 | `pages.view`, `pages.create`, `pages.edit`, `pages.publish`, `pages.delete` | Page work; without `publish`, edits to live pages need approval (the `pages` module) |
 | `posts.view`, `posts.create`, `posts.edit`, `posts.publish`, `posts.delete` | The same for posts (the `pages` module; see [Content types](content-types.md)) |
-| `media.manage` | Media library |
+| `media.manage` | The media library (the `media` module) |
 | `users.manage`, `roles.manage` | Users and roles |
 | `users.impersonate` | View the site as a customer |
 | `menus.manage` | The site's main and footer menus (the `menus` module) |

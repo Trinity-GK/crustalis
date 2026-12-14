@@ -37,7 +37,7 @@ The focal point reaches Vue as `sources.position` (CSS `object-position`, such a
 <Image :sources="item.sources" :alt="item.alt ?? ''" preset="hero" />
 ```
 
-The `hero`, `thumbnail` and `og` presets use `object-cover` ([image-presets.json](../../resources/js/shared/image-presets.json)).
+The `hero`, `thumbnail` and `og` presets use `object-cover` ([image-presets.json](../../modules/media/resources/js/shared/image-presets.json)).
 
 **Cache fingerprints.** An image with either setting has a short fingerprint of both in every resized copy's name and address (`/img/{id}/w640-{key}.webp`). `/img` only accepts the current one, so changing the framing makes new copies instead of serving year-cached old ones. Provider URLs change with the values too.
 
@@ -52,5 +52,5 @@ The `hero`, `thumbnail` and `og` presets use `object-cover` ([image-presets.json
 ## See also
 
 - [Content → Focal point and crop](../content.md#focal-point-and-crop)
-- [src/http/handlers/admin/media_framing.rs](../../src/http/handlers/admin/media_framing.rs), [src/models/media.rs](../../src/models/media.rs), [src/support/image_providers.rs](../../src/support/image_providers.rs)
-- [resources/js/admin/components/MediaFraming.vue](../../resources/js/admin/components/MediaFraming.vue), [resources/js/shared/components/Image.vue](../../resources/js/shared/components/Image.vue)
+- [modules/media/src/admin/media_framing.rs](../../modules/media/src/admin/media_framing.rs), [modules/media/src/models/media.rs](../../modules/media/src/models/media.rs), [modules/media/src/support/image_providers.rs](../../modules/media/src/support/image_providers.rs)
+- [modules/media/resources/js/admin/components/MediaFraming.vue](../../modules/media/resources/js/admin/components/MediaFraming.vue), [modules/media/resources/js/shared/Image.vue](../../modules/media/resources/js/shared/Image.vue)

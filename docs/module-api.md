@@ -13,7 +13,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 
 **The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
 - Its methods and their signatures:
-  - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`, `props_for`, `overview_tiles`, `activity_link`, `media_uses`, `share_image`;
+  - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`, `props_for`, `overview_tiles`, `activity_link`, `share_image`;
   - `web_middleware`, `plain_cookies`, `exports`, `dashboard`, `report`;
   - `personal_data`, `forget`, `reclaim`, `key_sign_in`, `account_choices`, `set_account_choice`;
   - `restyle_mail` (see [Email templates](features/email.md#account-emails));
@@ -22,7 +22,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
   - `permissions`, `permission_prefixes`, `settings`, `checks`, `tools`;
   - `notices`, `notice_choice` (see [Notifications](notifications.md));
   - `csp_now` (origins the CSP allows for this request, read from the database);
-  - `configure`, `booted`, `seed`, `demo`, `showcase`, `site_scoped`, `image_providers`, `site_overview`, `permission_text`;
+  - `configure`, `booted`, `seed`, `demo`, `showcase`, `site_scoped`, `site_overview`, `permission_text`;
   - the hooks that answer while running: `permissions_now`, `translations_now`, `translate_now`.
 - `modules::{Extensions, hooks}`: how a module registers hooks that another module defines, and how that module asks for them ([src/modules/extensions.rs](../src/modules/extensions.rs)).
 
@@ -30,13 +30,16 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - `serves_home`, `content_types` (see [Content types](content-types.md#a-modules-own-type)), `page_fields`, `blocks`, `block_types` (the visual editor's form for a block), `content_checks`, `editor_panel`, `page_section`, `share_image`, `describe_page`, `language_addresses`, `slug_rules`;
 - the hooks that answer while running: `block_now`, `is_block_now`, `block_types_now`, `page_fields_now`.
 
-For both traits:
+**The `MediaHooks` trait** (`cms_module_media::hooks::MediaHooks`, [modules/media/src/hooks.rs](../modules/media/src/hooks.rs)), registered with `extensions.add::<dyn MediaHooks>(self)` ([Media hooks](modules.md#media-hooks)). It's the media module's, so a module that implements it depends on `cms-module-media` and requires `media`:
+- `media_uses` (with `MediaUse`) and `image_providers` (with `ImageProvider`, `Resize` and `CropPixels`).
+
+For all three traits:
 - New methods may be added in a minor release, always with a default that does nothing. So a module that implements only what it needs keeps compiling.
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 
 **Kernel items** (`cms_kernel::…`)
 - The types the hooks use: `modules::{Setting, Check, Level, Csp, escape, SectionFuture, Task, FlagFuture, Card, RestyleFuture, AccountChoice, ChoiceFuture, ChoicesFuture, TemplatesFuture, AudiencesFuture, SendFuture}`, `support::core_mail::{CoreMail, Restyled}`, `support::template_mail::{Template, Audience, To, TemplateMail}`, `modules::settings::{Kind, ModuleSettings, of}` and `support::html::escape`.
-- **Core models:** `User`, `Role`, `Permission`, `Site`, `Media` and `AuditLog`, their factories and policies, and the columns they have in 1.0. `User::verified_email()` is how a module matches data it keeps by email address.
+- **Core models:** `User`, `Role`, `Permission`, `Site` and `AuditLog`, their factories and policies, and the columns they have in 1.0. `User::verified_email()` is how a module matches data it keeps by email address.
 - **Notices:** `notices::{Notice, Kind, Channel, Audience, send, recipients, wants}` and the kernel's kind keys (`notices::CHANGE_PROPOSED` and the others), how the kernel and modules tell people about something. See [Notifications](notifications.md).
 - **Events:** the account events (`Registered`, `EmailVerified`, `Login`, `Logout`, `PasswordChanged` and the others in [src/events/mod.rs](../src/events/mod.rs)), and the content events `ContentChanged` and `PageSaved`. Also the `emit!` macro, and `Announced` with `announce(name, data, people)`, which tells plugins that something happened, naming people only as `Person::User` or `Person::Address` so plugins get a token instead ([events about people](features/plugins.md#events-about-people)).
 - **Route guards:** `http::middleware::{require_permission, require_verified_email, require_staff_two_factor, require_password}`, `http::handlers::impersonations::forbid_while_impersonating` (for account pages), `http::precognition`, and `routes::channels::is_staff` for broadcast channels.

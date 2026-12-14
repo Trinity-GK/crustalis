@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use crate::models::{AuditLog, Media, User};
+use crate::models::{AuditLog, User};
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Download> {
     let export = json!({
@@ -34,7 +34,6 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<D
         },
         "sessions": sessions(&user).await?,
         "activity": activity(&user).await?,
-        "media_uploaded": media(&user).await?,
         "modules": crate::modules::personal_data(&user).await?,
     });
 
@@ -79,15 +78,5 @@ async fn activity(user: &User) -> laravel::Result<Value> {
                 "at": entry.created_at,
             })
         })
-        .collect())
-}
-
-async fn media(user: &User) -> laravel::Result<Value> {
-    Ok(Media::query()
-        .filter(Media::uploaded_by.eq(user.id))
-        .get()
-        .await?
-        .into_iter()
-        .map(|media| json!({ "name": media.original_name, "url": media.urls().original, "uploaded_at": media.created_at }))
         .collect())
 }

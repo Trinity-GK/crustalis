@@ -31,8 +31,11 @@ export interface ModuleNavEntry extends ModuleNavLink {
      * that entry isn't shown (its module is off, say), this one is a main entry after all.
      */
     under?: NavSection | `/admin/${string}`;
-    /** Content editors work on (pages, posts): shown at the top of the sidebar, before Media. */
-    content?: boolean;
+    /**
+     * Content editors work on (pages, posts): shown at the top of the sidebar, before Users. `'last'`
+     * puts it after the other content entries whatever the install order (the media library).
+     */
+    content?: boolean | 'last';
 }
 
 /** Given the translator and the shared props, the entries to show (permissions are checked again on the server). */
@@ -103,6 +106,9 @@ export function moduleEntries(
         else if (entry.content) content.push(entry);
         else main.push(entry);
     }
+
+    // A stable sort: the `'last'` entries move to the end, each group in install order.
+    content.sort((a, b) => Number(a.content === 'last') - Number(b.content === 'last'));
 
     return { content, main, under };
 }

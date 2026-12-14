@@ -2,6 +2,8 @@
 
 The media library holds the site's images and documents. Images are checked, re-encoded without their metadata and stored in their own folder, so a file is never rewritten and can be cached for a year. Pages use them through the editor's **Insert image**, the share image picker and `<Image>` in Vue ([Responsive images](responsive-images.md)).
 
+It's the `media` module ([its page](../modules/media.md)), which the pages module requires. The `blog` and `site` presets include it; the kernel alone (`minimal`) has no media library.
+
 ## In the admin
 
 **Upload files**
@@ -34,21 +36,21 @@ The media library holds the site's images and documents. Images are checked, re-
 | `MEDIA_URL` | | Public address of media on a bucket or CDN; added to the content security policy |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_URL`, `AWS_USE_PATH_STYLE_ENDPOINT` | | The `s3` disk |
 
-Permissions: **Upload and manage media** (`media.manage`) for uploads, folders, moves and deleting. Anyone who can write pages may browse the picker.
+Permissions: **Upload and manage media** (`media.manage`, under **Media** in Admin → Roles) for uploads, folders, moves and deleting. Anyone who can edit or create pages may browse the picker. AI assistants with `media.manage` list files and edit alt text and captions (`media_list`, `media_update`).
 
 ## For developers
 
 A media record knows its files and addresses. `urls()` gives the stored copies; images also have responsive sources ([Responsive images](responsive-images.md)):
 
 ```rust
-use cms_kernel::models::Media;
+use cms_module_media::models::Media;
 
 let media = Media::first_where(Media::original_name.eq("photo.png")).await?.unwrap();
 let urls = media.urls();          // original, large, thumb
 let path = media.path("original"); // the file on MEDIA_DISK
 ```
 
-An upload in a test, with object storage faked (from [tests/deployment.rs](../../tests/deployment.rs)). Wrap image uploads in `queue::fake()`, or the job that makes the sizes runs inline:
+An upload in a test, with object storage faked (from [modules/media/tests/storage.rs](../../modules/media/tests/storage.rs)). A module that uses media depends on `cms-module-media` and requires `media`; what it adds to the library (the places that use files, image services) goes through `MediaHooks` ([Media hooks](../modules.md#media-hooks)). Wrap image uploads in `queue::fake()`, or the job that makes the sizes runs inline:
 
 ```rust
 use laravel::http::client::Attachment;
@@ -81,5 +83,5 @@ bucket.assert_exists(&media.path("original")).await;
 ## See also
 
 - [Content → Media](../content.md#media) and the MEDIA rules in [Business rules](../business-rules.md#media-settings-and-seo)
-- [src/http/handlers/admin/media.rs](../../src/http/handlers/admin/media.rs), [media_folders.rs](../../src/http/handlers/admin/media_folders.rs), [media_moves.rs](../../src/http/handlers/admin/media_moves.rs), [src/support/media_search.rs](../../src/support/media_search.rs), [src/support/media_usage.rs](../../src/support/media_usage.rs), [src/support/documents.rs](../../src/support/documents.rs)
-- [resources/js/admin/pages/admin/media/Index.vue](../../resources/js/admin/pages/admin/media/Index.vue)
+- [modules/media/src/admin/media.rs](../../modules/media/src/admin/media.rs), [media_folders.rs](../../modules/media/src/admin/media_folders.rs), [media_moves.rs](../../modules/media/src/admin/media_moves.rs), [support/media_search.rs](../../modules/media/src/support/media_search.rs), [support/media_usage.rs](../../modules/media/src/support/media_usage.rs), [support/documents.rs](../../modules/media/src/support/documents.rs), [hooks.rs](../../modules/media/src/hooks.rs)
+- [modules/media/resources/js/admin/pages/admin/media/Index.vue](../../modules/media/resources/js/admin/pages/admin/media/Index.vue)

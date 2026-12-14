@@ -12,9 +12,10 @@ use md5::{Digest, Md5};
 use sha2::Sha256;
 
 use cms_kernel::config::cms::origin;
-use cms_kernel::modules::Module;
-use cms_kernel::support::image_providers::{ImageProvider, Resize, decimal};
-use cms_kernel::support::images::VariantFormat;
+use cms_kernel::modules::{Extensions, Module};
+use cms_module_media::hooks::{ImageProvider, MediaHooks, Resize};
+use cms_module_media::support::image_providers::decimal;
+use cms_module_media::support::images::VariantFormat;
 
 pub static MODULE: ImageProviders = ImageProviders;
 
@@ -25,6 +26,12 @@ impl Module for ImageProviders {
         "image_providers"
     }
 
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn MediaHooks>(self);
+    }
+}
+
+impl MediaHooks for ImageProviders {
     fn image_providers(&self) -> &'static [&'static dyn ImageProvider] {
         &[&Imgproxy, &Cloudflare, &Imgix, &Bunny]
     }

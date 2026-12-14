@@ -3,7 +3,8 @@
 
 use std::io::Cursor;
 
-use app::models::{AuditLog, Media, User};
+use app::models::{AuditLog, User};
+use cms_module_media::models::Media;
 use app::testing::{set_module_setting, staff_with};
 use cms_module_pages::models::Page;
 use cms_module_pdf::templates::{Template, Version};

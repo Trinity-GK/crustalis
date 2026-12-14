@@ -6,7 +6,7 @@
 import { Link } from '@inertiajs/vue3';
 import { computed, defineAsyncComponent } from 'vue';
 import { fields as moduleViews } from 'virtual:cms-modules/site';
-import Image from '@/shared/components/Image.vue';
+import Image from '@modules/media/resources/js/shared/Image.vue';
 import { formatDate, useI18n } from '@/shared/i18n';
 import type { PageCrumb, ShownField, ShownFile } from '@/shared/types';
 import LocalTime from '@/shared/components/LocalTime.vue';

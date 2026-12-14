@@ -8,7 +8,7 @@
         "path": "features/examples.md"
     },
     "bundles": ["site", "admin"],
-    "requires": ["pages"],
+    "requires": ["media", "pages"],
     "env": {
         "EXAMPLES_ENABLED": {
             "default": "true",

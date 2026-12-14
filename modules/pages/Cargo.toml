@@ -13,6 +13,7 @@ autotests = false
 ammonia.workspace = true
 deunicode.workspace = true
 cms-kernel.workspace = true
+cms-module-media = { path = "../media" }
 laravel-rust.workspace = true
 phonenumber.workspace = true
 pulldown-cmark.workspace = true
