@@ -162,11 +162,28 @@ fn translate(user: &User, input: Value) -> ToolFuture<'_> {
             translation,
             version,
         } = args(input)?;
-        let page = item(user, id).await?;
-        let new = version.is_none();
-        let saved = translating::save(user, &page, &locale, translation, version, new).await?;
-        Ok(json!({ "result": outcome(saved, "saved"), "id": page.id, "locale": locale.to_lowercase() }))
+        let saved = translate_item(user, id, &locale, translation, version, false).await?;
+        Ok(json!({ "result": outcome(saved, "saved"), "id": id, "locale": locale.to_lowercase() }))
     })
+}
+
+/// content_translate's work, which the API shares. Without `version` the translation must be new.
+/// With `review`, a translation of a live page waits for a publisher
+/// (`translating::save_for_review`).
+pub async fn translate_item(
+    user: &User,
+    id: u64,
+    locale: &str,
+    translation: Translation,
+    version: Option<Timestamp>,
+    review: bool,
+) -> laravel::Result<Saved> {
+    let page = item(user, id).await?;
+    let new = version.is_none();
+    match review {
+        true => translating::save_for_review(user, &page, locale, translation, version, new).await,
+        false => translating::save(user, &page, locale, translation, version, new).await,
+    }
 }
 
 fn revisions(user: &User, input: Value) -> ToolFuture<'_> {

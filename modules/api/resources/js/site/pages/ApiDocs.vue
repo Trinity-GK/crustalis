@@ -11,15 +11,20 @@ import { useI18n } from '@/shared/i18n';
 type Schema = {
     type?: string | string[];
     $ref?: string;
+    allOf?: Schema[];
     items?: Schema;
     properties?: Record<string, Schema>;
+    required?: string[];
     description?: string;
 };
+type Parameter = { name: string; in: string; required?: boolean; description?: string; schema?: Schema };
 type Operation = {
     summary: string;
     description?: string;
     'x-scope'?: string;
     security?: unknown[];
+    parameters?: Parameter[];
+    requestBody?: { content: { 'application/json': { schema: Schema } } };
     responses: Record<string, { description: string; content?: { 'application/json': { schema: Schema } } }>;
 };
 type Spec = {
@@ -42,6 +47,7 @@ const endpoints = computed(() =>
 
 function resolve(schema: Schema | undefined): { name: string; schema: Schema; list: boolean } | null {
     if (!schema) return null;
+    if (schema.allOf?.length) return resolve(schema.allOf[0]);
     if (schema.type === 'array' && schema.items) {
         const item = resolve(schema.items);
         return item ? { ...item, list: true } : null;
@@ -57,10 +63,21 @@ function typeOf(schema: Schema): string {
     return Array.isArray(schema.type) ? schema.type.join(' | ') : (schema.type ?? 'object');
 }
 
-function curl(path: string, operation: Operation): string {
-    const auth = operation.security?.length === 0 ? '' : ' \\\n  -H "Authorization: Bearer cms_…"';
-    return `curl ${server.value}${path}${auth}`;
+function curl(method: string, path: string, operation: Operation): string {
+    const lines = [method === 'GET' ? `curl ${server.value}${path}` : `curl -X ${method} ${server.value}${path}`];
+    if (operation.security?.length !== 0) lines.push('-H "Authorization: Bearer cms_…"');
+    if (operation.parameters?.some((parameter) => parameter.in === 'header' && parameter.name === 'If-Match')) {
+        lines.push(`-H 'If-Match: "…"'`);
+    }
+    if (operation.requestBody) lines.push('-H "Content-Type: application/json" -d \'{…}\'');
+    return lines.join(' \\\n  ');
 }
+
+function body(operation: Operation): Schema | undefined {
+    return resolve(operation.requestBody?.content['application/json'].schema)?.schema;
+}
+
+const succeeded = (status: string | number) => String(status).startsWith('2');
 </script>
 
 <template>
@@ -98,12 +115,49 @@ function curl(path: string, operation: Operation): string {
                 <CardContent class="space-y-4 text-sm">
                     <pre
                         class="overflow-x-auto rounded-md bg-muted p-3 text-xs"
-                    ><code>{{ curl(endpoint.path, endpoint.operation) }}</code></pre>
+                    ><code>{{ curl(endpoint.method, endpoint.path, endpoint.operation) }}</code></pre>
+
+                    <div v-if="endpoint.operation.parameters?.length">
+                        <p class="mb-2 font-medium">{{ t('Parameters') }}</p>
+                        <table class="w-full text-left text-xs">
+                            <tbody>
+                                <tr
+                                    v-for="parameter in endpoint.operation.parameters"
+                                    :key="parameter.in + parameter.name"
+                                    class="border-t"
+                                >
+                                    <td class="py-1.5 pr-4 font-mono">{{ parameter.name }}</td>
+                                    <td class="py-1.5 pr-4 text-muted-foreground">
+                                        {{ parameter.in
+                                        }}<template v-if="parameter.required">, {{ t('required') }}</template>
+                                    </td>
+                                    <td class="py-1.5 text-muted-foreground">{{ parameter.description }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div v-if="body(endpoint.operation)">
+                        <p class="mb-2 font-medium">{{ t('Body (JSON)') }}</p>
+                        <table class="w-full text-left text-xs">
+                            <tbody>
+                                <tr
+                                    v-for="(field, name) in body(endpoint.operation)?.properties ?? {}"
+                                    :key="name"
+                                    class="border-t"
+                                >
+                                    <td class="py-1.5 pr-4 font-mono">{{ name }}</td>
+                                    <td class="py-1.5 pr-4 text-muted-foreground">{{ typeOf(field) }}</td>
+                                    <td class="py-1.5 text-muted-foreground">{{ field.description }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
                     <template v-for="(response, status) in endpoint.operation.responses" :key="status">
-                        <div v-if="status === '200'">
+                        <div v-if="succeeded(status)">
                             <p class="mb-2 font-medium">
-                                200 · {{ response.description }}
+                                {{ status }} · {{ response.description }}
                                 <template v-if="resolve(response.content?.['application/json'].schema)?.list">
                                     ({{ t('a list') }})</template
                                 >

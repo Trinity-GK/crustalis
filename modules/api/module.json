@@ -13,7 +13,11 @@
         "API_ENABLED": {
             "default": "true",
             "description": "Serve the API under /api, its docs, Settings → API tokens and Admin → Settings → API."
+        },
+        "SCHEDULE_API_PRUNE": {
+            "default": "\"20 4 * * *\"",
+            "description": "When api:prune deletes answers kept a day for Idempotency-Key retries (cron, UTC; off stops it)."
         }
     },
-    "tables": ["personal_access_tokens"]
+    "tables": ["personal_access_tokens", "api_idempotency_keys"]
 }

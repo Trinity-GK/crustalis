@@ -16,7 +16,7 @@ pub mod permissions;
 mod seeding;
 pub mod site;
 pub mod support;
-mod tools;
+pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::broadcast::{Channels, Member};

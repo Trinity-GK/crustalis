@@ -27,6 +27,8 @@ The `examples` module is one small, working demo per feature, meant to be read n
 
 **AI tool.** With the mcp module on, an assistant gets `examples_recipes_find`: recipes by cooking time and whether they're vegetarian.
 
+**Over the API.** Like every content type, recipes are at `/api/v1/content/recipe` ([API](api.md#for-developers)): a token with `pages:read` lists and reads them for someone with `examples.recipes_view`, and `pages:write` creates and changes them for someone with the recipe permissions to match. A recipe's fields go in `fields`, as the AI tools take them.
+
 **Globals.** `/examples` shows the `company` global (phone and opening hours) when the site has one; the demo seeder adds it. Edit it under **Admin → Globals**.
 
 **Response cache.** With the response_cache module, the module offers `/examples` to cache (`Module::cacheable_routes`): tick it under **Admin → Settings → Response cache**, then reload `/examples` without signing in. "Built by the server at" stays put, and the response says `X-Response-Cache: hit`, until anything is saved. See [Response cache](response-cache.md).

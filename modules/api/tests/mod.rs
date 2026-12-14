@@ -5,6 +5,8 @@
 // others go unused.
 #![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
 
+mod content;
+
 use app::models::{AuditLog, Site, User};
 use app::modules::api::guard::grants;
 use app::modules::api::models::PersonalAccessToken;
@@ -96,8 +98,9 @@ fn documented(spec: &serde_json::Value, schema: &str) -> BTreeSet<String> {
 
 #[laravel::test]
 async fn api_docs_describe_every_field_the_api_returns(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    create!(Page::factory().published() { slug: "hello", excerpt: "Hi" }).await?;
+    // Staff, who may also read drafts through /v1/content.
+    let user = admin().await?;
+    let page = create!(Page::factory().published() { slug: "hello", excerpt: "Hi" }).await?;
     let token = token(&app, &user).await;
 
     let spec = app.get("/api/openapi.json").await.assert_ok().json();
@@ -127,14 +130,41 @@ async fn api_docs_describe_every_field_the_api_returns(app: Application) -> lara
         "ApiPage in the spec vs /api/pages"
     );
 
-    // Every documented path exists.
+    let item = app
+        .get(format!("/api/v1/content/page/{}", page.id))
+        .header("authorization", format!("Bearer {token}"))
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(keys(&item), documented(&spec, "ContentItem"), "ContentItem vs a read item");
+    let list = app
+        .get("/api/v1/content/page")
+        .header("authorization", format!("Bearer {token}"))
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(keys(&list), documented(&spec, "ContentList"), "ContentList vs a list");
+    assert_eq!(keys(&list["items"][0]), documented(&spec, "ContentSummary"), "ContentSummary vs a listed item");
+
+    // Every documented path that reads answers, and every operation names its scope.
     for path in keys(&spec["paths"]) {
+        let operations = &spec["paths"][&path];
+        for (method, operation) in operations.as_object().unwrap() {
+            assert!(
+                path == "/version" || operation["x-scope"].is_string(),
+                "{method} {path} names no scope"
+            );
+        }
+        if operations.get("get").is_none() {
+            continue;
+        }
+        let url = path.replace("{type}", "page").replace("{id}", &page.id.to_string());
         let status = app
-            .get(format!("/api{path}"))
+            .get(format!("/api{url}"))
             .header("authorization", format!("Bearer {token}"))
             .await
             .status();
-        assert!(status.is_success(), "/api{path} answered {status}");
+        assert!(status.is_success(), "/api{url} answered {status}");
     }
 
     Ok(())

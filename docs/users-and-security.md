@@ -75,7 +75,7 @@ Admins can view the site as a customer (impersonation) to help with support. A b
 
 ## API tokens
 
-The `api` module (installed by default; off with `API_ENABLED=false`) adds the headless API. People create personal tokens at `/settings/api-tokens`: shown once, stored as SHA-256, working only on the site they were made on, with scopes such as `profile:read` and `pages:read` and an optional expiry. Requests to `/api/v1` send `Authorization: Bearer cms_…`. The API writes nothing until staff with `api.manage` turn writing on under Admin → Settings → API, for the resources and roles they choose; tokens that write must expire, and a scope works only while its owner's role still allows it. Staff there see and can revoke every token that works on their site. See [API](features/api.md).
+The `api` module (installed by default; off with `API_ENABLED=false`) adds the headless API. People create personal tokens at `/settings/api-tokens`: shown once, stored as SHA-256, working only on the site they were made on, with scopes such as `profile:read` and `pages:read` and an optional expiry. Requests to `/api/v1` send `Authorization: Bearer cms_…`. The API writes nothing until staff with `api.manage` turn writing on under Admin → Settings → API, for the resources and roles they choose; tokens that write must expire, and a scope works only while its owner's role still allows it. Writes go through the same checks, approvals and locks as the admin's editor, are audit-logged with the token's name, and a token without `pages:publish` can't change what visitors see. Staff there see and can revoke every token that works on their site. See [API](features/api.md).
 
 ## AI assistants
 
