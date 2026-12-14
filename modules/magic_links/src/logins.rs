@@ -35,7 +35,7 @@ pub async fn store(auth: Auth<User>, session: Session, Params(token): Params<Str
         Some((id, email)) => User::find(id).await?.filter(|user| user.email == email),
         None => None,
     };
-    let Some(mut user) = user.filter(|user| !user.is_suspended()) else {
+    let Some(mut user) = user.filter(User::may_sign_in) else {
         return Ok(Redirect::to("/login/link").with("status", EXPIRED));
     };
     // The link reached the address, so its owner may be taking back an account someone else made

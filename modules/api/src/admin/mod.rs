@@ -1,9 +1,10 @@
 //! Admin → Settings → API (`api.manage`): whether the API may write on this site and to what, who
-//! may make tokens that write, how long those last, every token that works here, and the apps
-//! registered for the site (`apps`).
+//! may make tokens that write, how long those last, every person's token that works here, the apps
+//! registered for the site (`apps`) and its integrations (`integrations`).
 
 pub mod app_connections;
 pub mod apps;
+pub mod integrations;
 pub mod tokens;
 
 use std::collections::BTreeMap;
@@ -18,6 +19,7 @@ use cms_kernel::models::{Role, User};
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::sites;
 
+use crate::models::KIND_PERSONAL;
 use crate::models::PersonalAccessToken;
 use crate::scopes;
 use crate::settings::ApiSettings;
@@ -61,8 +63,9 @@ pub struct RoleOption {
     name: String,
 }
 
-pub async fn index() -> laravel::Result<Page> {
+pub async fn index(session: Session) -> laravel::Result<Page> {
     let tokens = PersonalAccessToken::query()
+        .filter(PersonalAccessToken::kind.eq(KIND_PERSONAL))
         .filter(PersonalAccessToken::site_id.eq(Some(sites::current_id())) | PersonalAccessToken::site_id.is_null())
         .order_by(PersonalAccessToken::id.desc())
         .limit(LISTED)
@@ -106,6 +109,8 @@ pub async fn index() -> laravel::Result<Page> {
             "resources" => scopes::writable_resources(&laravel::config()),
             "scopes" => scopes::listed(&laravel::config()),
             "apps" => apps::listed().await?,
+            "integrations" => integrations::listed().await?,
+            "integrationToken" => session.pull::<String>(integrations::CREATED),
             roles,
             tokens,
         },

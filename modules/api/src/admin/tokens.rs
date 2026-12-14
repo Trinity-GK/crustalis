@@ -13,8 +13,9 @@ pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     token: PersonalAccessToken,
 ) -> laravel::Result<Redirect> {
-    // Only a token that works on this site; one made before 2.1 works on every site.
-    laravel::abort_unless(token.serves_site(sites::current_id()), 404)?;
+    // Only a person's token that works on this site (one made before 2.1 works on every site);
+    // integrations have their own screen.
+    laravel::abort_unless(token.serves_site(sites::current_id()) && !token.is_integration(), 404)?;
 
     let (id, name, owner) = (token.id, token.name.clone(), token.user_id);
     token.delete().await?;

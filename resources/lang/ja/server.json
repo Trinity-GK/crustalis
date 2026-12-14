@@ -437,7 +437,9 @@
         "Choose the currency of the :field.": ":fieldの通貨を選んでください。",
         "The :field must be an amount, such as 19.99.": ":fieldは 19.99 のような金額で入力してください。",
         "The :field must be an address: a few short lines and a country's two letters.": ":fieldは住所（短い数行と、国を表す2文字）で入力してください。",
-        "The :field must be opening times like 09:00 to 17:00 that don't overlap, and real dates.": ":fieldは 09:00〜17:00 のような重ならない営業時間と、実在する日付で入力してください。"
+        "The :field must be opening times like 09:00 to 17:00 that don't overlap, and real dates.": ":fieldは 09:00〜17:00 のような重ならない営業時間と、実在する日付で入力してください。",
+        "This account can't sign in.": "このアカウントではログインできません。",
+        "Service accounts can't be impersonated.": "サービスアカウントにはなりすませません。"
     },
     "Preparing image sizes in the background.": "画像の各サイズをバックグラウンドで作成しています。"
 }

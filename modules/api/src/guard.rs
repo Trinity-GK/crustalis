@@ -50,7 +50,7 @@ impl RequestGuard for ApiTokens {
             return Ok(None);
         };
 
-        if record.is_expired() || !record.serves_site(sites::current_id()) {
+        if record.is_expired() || !record.serves_site(sites::current_id()) || !record.allows_ip(request.ip()) {
             return Ok(None);
         }
 

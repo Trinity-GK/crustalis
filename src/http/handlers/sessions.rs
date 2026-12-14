@@ -61,6 +61,10 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     if user.is_suspended() {
         invalid!(email => "This account has been suspended.");
     }
+    // A service account has no password anyone knows; say no more than for a wrong one.
+    if user.service_account {
+        invalid!(email => "These credentials do not match our records.");
+    }
 
     rate_limit::clear(&key).await?;
     rate_limit::clear(&account_key).await?;

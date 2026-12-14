@@ -40,7 +40,20 @@
         ":uri can't be a redirect address: use https, http to localhost, or the app's own scheme, without a fragment.": ":uri はリダイレクト先にできません。https、localhost への http、またはアプリ独自のスキームを、フラグメントなしで使ってください。",
         "There's no :scope scope on this site.": "このサイトには :scope スコープはありません。",
         "Only apps this site's staff registered can use the API.": "API を使えるのは、このサイトのスタッフが登録したアプリだけです。",
-        "You can't give this app anything it asks for on this site.": "このアプリが求めるものを、このサイトであなたが許可することはできません。"
+        "You can't give this app anything it asks for on this site.": "このアプリが求めるものを、このサイトであなたが許可することはできません。",
+        "Made the integration “:name”": "連携「:name」を作成しました",
+        "Changed the integration “:name”": "連携「:name」を変更しました",
+        "Removed the integration “:name”": "連携「:name」を削除しました",
+        "Made a new token for the integration “:name”": "連携「:name」の新しいトークンを作成しました",
+        "Integration made. Copy its token now; it won't be shown again.": "連携を作成しました。トークンを今すぐコピーしてください。二度と表示されません。",
+        "Integration saved.": "連携を保存しました。",
+        "Integration removed. Its token no longer works.": "連携を削除しました。トークンはもう使えません。",
+        "New token made; the old one no longer works. Copy it now.": "新しいトークンを作成しました。古いトークンはもう使えません。今すぐコピーしてください。",
+        "An integration's token must expire.": "連携のトークンには有効期限が必要です。",
+        "An integration can't be an administrator. Give it a role with only what it needs.": "連携を管理者にはできません。必要なことだけができるロールを選んでください。",
+        "You can't give a role that may do more than you can.": "自分より多くのことができるロールは与えられません。",
+        ":entry isn't an address or a range like 203.0.113.0/24.": ":entry はアドレスでも、203.0.113.0/24 のような範囲でもありません。",
+        "This integration's role can't have the :scope scope on this site.": "この連携のロールは、このサイトで :scope スコープを持てません。"
     },
     "The status must be approved, spam or pending.": "ステータスは approved、spam、pending のいずれかにしてください。"
 }

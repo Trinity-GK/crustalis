@@ -105,6 +105,7 @@ Modules add theirs (menus, forms entries, and later submissions, conversations, 
 2. Content writes over the shared tools, with `If-Match` and idempotency keys.
 3. Media uploads and comment moderation.
 4. The OAuth server moves out of mcp into the `oauth` module, then staff can register apps and the API takes their tokens (done).
-5. Integrations with service accounts.
+5. Integrations with service accounts (done). Each is a user with `service_account` set, a role on its site only (a `site_roles` row; `users.role` stays `user`) and one token of kind `integration`. Removing one suspends the account rather than deleting it, so the audit log keeps its name.
+6. What's left of the admin screen: browser apps (CORS), write rate limits and the recent writes list. **Read-only now** is the writing switch, which already stops every write at once and keeps every token.
 
 Each step is its own pull request with docs, Japanese strings and tests, and leaves writing off until staff turn it on.

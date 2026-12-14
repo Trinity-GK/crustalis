@@ -59,6 +59,9 @@ pub async fn show(
     if user.is_suspended() {
         return Ok(Redirect::to("/login").with("status", "This account has been suspended."));
     }
+    if user.service_account {
+        return Ok(Redirect::to("/login").with("status", "This account can't sign in."));
+    }
 
     if user.has_two_factor() {
         PendingLogin::start(&session, &user, true)?;

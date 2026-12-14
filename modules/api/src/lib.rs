@@ -1,7 +1,8 @@
 //! The headless API (docs/features/api.md): personal access tokens under Settings → API tokens,
 //! apps staff register that people connect with the oauth module's sign-in (`apps`),
 //! token-authenticated endpoints under `/api/v1`, their OpenAPI document and reference page, and
-//! Admin → Settings → API, where staff choose what the API may do on their site. Off with
+//! Admin → Settings → API, where staff choose what the API may do on their site and make
+//! integrations for servers (`admin::integrations`). Off with
 //! `API_ENABLED=false`, removed with `npm run module:remove api`.
 
 pub mod admin;
@@ -145,6 +146,21 @@ impl Module for Api {
                         .middleware(require_password);
                     route
                         .delete("/apps/{oauth_client}/connections", admin::app_connections::destroy)
+                        .middleware(require_password);
+                    route
+                        .post("/integrations", admin::integrations::store)
+                        .middleware(require_password);
+                    route
+                        .put("/integrations/{personal_access_token}", admin::integrations::update)
+                        .middleware(require_password);
+                    route
+                        .delete("/integrations/{personal_access_token}", admin::integrations::destroy)
+                        .middleware(require_password);
+                    route
+                        .post(
+                            "/integrations/{personal_access_token}/token",
+                            admin::integrations::rotate,
+                        )
                         .middleware(require_password);
                 });
         }

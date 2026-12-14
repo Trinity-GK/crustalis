@@ -28,7 +28,7 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(input): Valid<Passk
     };
 
     let user = User::find(passkey.user_id).await?;
-    let Some(user) = user.filter(|user| !user.is_suspended()) else {
+    let Some(user) = user.filter(User::may_sign_in) else {
         invalid!(credential => "That passkey isn't registered here. It may have been removed.");
     };
 

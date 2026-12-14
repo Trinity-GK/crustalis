@@ -765,5 +765,6 @@
     "Money": "金額",
     "Postal address": "住所",
     "Opening hours": "営業時間",
-    ":name is editing this block": ":name がこのブロックを編集中です"
+    ":name is editing this block": ":name がこのブロックを編集中です",
+    "Service account": "サービスアカウント"
 }

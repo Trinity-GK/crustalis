@@ -16,4 +16,13 @@ prefix: string,
 /**
  * A JSON array of abilities, like `["pages:read"]`.
  */
-abilities: string, last_used_at: string | null, expires_at: string | null, created_at: string, updated_at: string, };
+abilities: string, 
+/**
+ * `personal`, or `integration` for a service account's token.
+ */
+kind: string, 
+/**
+ * A JSON array of addresses and ranges (`203.0.113.7`, `10.0.0.0/8`) it works from; `None`
+ * for anywhere.
+ */
+allowed_ips: string | null, last_used_at: string | null, expires_at: string | null, created_at: string, updated_at: string, };

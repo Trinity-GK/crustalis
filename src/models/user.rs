@@ -37,6 +37,10 @@ pub struct User {
     pub role: String,
     #[ts(type = "string | null")]
     pub suspended_at: Option<Timestamp>,
+    /// An account that acts on its own, such as an API integration: it has a role and shows in
+    /// the audit log by name, but never signs in ([`User::may_sign_in`]).
+    #[default]
+    pub service_account: bool,
     #[serde(skip)]
     pub two_factor_secret: Option<Encrypted<String>>,
     #[serde(skip)]
@@ -309,6 +313,12 @@ impl User {
         self.suspended_at.is_some()
     }
 
+    /// Whether the account may have a session: not suspended, and a person rather than a service
+    /// account. Every way of signing in asks this.
+    pub fn may_sign_in(&self) -> bool {
+        !self.is_suspended() && !self.service_account
+    }
+
     pub fn has_two_factor(&self) -> bool {
         self.two_factor_confirmed_at.is_some() && self.two_factor_secret.is_some()
     }
@@ -374,6 +384,10 @@ impl UserPolicy {
 
         if target.is_suspended() {
             return Ok(Access::deny("Suspended accounts can't be impersonated."));
+        }
+
+        if target.service_account {
+            return Ok(Access::deny("Service accounts can't be impersonated."));
         }
 
         Ok(Access::allow())

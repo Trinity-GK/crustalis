@@ -1473,6 +1473,7 @@ dependencies = [
  "cms-module-media",
  "cms-module-oauth",
  "cms-module-pages",
+ "ipnet",
  "laravel-rust",
  "serde",
  "serde_json",
