@@ -1,12 +1,19 @@
 //! The media module: the library's permission, what it adds to the overview, the data export and
 //! the AI tools, and the migrations it took from the kernel in 2.0.
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 mod image_extras;
 mod image_sizes;
+#[cfg(module = "admin")]
 mod media_folders;
 mod media_framing;
 mod responsive_images;
+#[cfg(module = "admin")]
 mod storage;
+#[cfg(module = "admin")]
 mod uploads;
 
 use app::models::User;
@@ -32,6 +39,7 @@ async fn photo(name: &str, uploaded_by: Option<u64>) -> laravel::Result<Media> {
 
 /// MEDIA-6: Admin → Media and every change to the library need `media.manage`; the editors'
 /// picker needs a pages permission instead.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn media_6_the_library_needs_its_permission(app: Application) -> laravel::Result<()> {
     let manager = staff_with(&["admin.access", "media.manage"]).await?;
@@ -63,6 +71,7 @@ async fn media_6_the_library_needs_its_permission(app: Application) -> laravel::
 
 /// MEDIA-7: the overview counts the library's files, and its activity links open the library, for
 /// those who may manage it.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn media_7_the_overview_counts_files_and_links_to_the_library(_app: Application) -> laravel::Result<()> {
     photo("beach.jpg", None).await?;

@@ -1,6 +1,10 @@
 //! Per-page search and sharing settings: a search title, meta description, share image and
 //! "hide from search engines", each falling back when left empty.
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::models::User;
 use cms_module_media::models::Media;
 use cms_module_pages::models::Page;
@@ -63,6 +67,7 @@ async fn seo_4_empty_settings_fall_back_to_title_excerpt_and_card(app: Applicati
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn seo_4_set_values_replace_the_fallbacks(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -93,6 +98,7 @@ async fn seo_4_set_values_replace_the_fallbacks(app: Application) -> laravel::Re
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn seo_5_hidden_pages_get_noindex(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -109,6 +115,7 @@ async fn seo_5_hidden_pages_get_noindex(app: Application) -> laravel::Result<()>
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn seo_6_settings_are_validated(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;

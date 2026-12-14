@@ -1,5 +1,9 @@
 //! Content types defined in the admin (Admin → Content model, `support::content_model`).
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::models::{AuditLog, Site, User};
 use cms_module_pages::models::{ContentModel, Page};
 use cms_module_pages::support::content_model::ICONS;
@@ -48,6 +52,7 @@ fn question(slug: &str) -> serde_json::Value {
 
 /// TYPE-9: a type defined in the admin gets an editor, permissions and site addresses like a
 /// declared one, and its fields are checked and shown the same way.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_9_a_defined_type_works_like_a_declared_one(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -142,6 +147,7 @@ async fn type_9_a_defined_type_works_like_a_declared_one(app: Application) -> la
 
 /// TYPE-10: a definition only uses the field kinds the CMS has, within limits, and can't take an
 /// address or key the site already uses.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_10_definitions_are_checked(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -208,6 +214,7 @@ async fn type_10_definitions_are_checked(app: Application) -> laravel::Result<()
 
 /// TYPE-11: a type's key never changes, its address only while it has no items, and it can only be
 /// removed once its items are gone, trashed ones included.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_11_items_pin_a_type_down(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -269,6 +276,7 @@ async fn type_11_items_pin_a_type_down(app: Application) -> laravel::Result<()> 
 
 /// TYPE-12: defining types takes `content_model.manage`; each defined type has its own five
 /// permissions, which the roles editor lists.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_12_defined_types_have_permissions(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -317,7 +325,7 @@ async fn type_12_defined_types_have_permissions(app: Application) -> laravel::Re
 }
 
 /// TYPE-12: the roles editor names a defined type's permissions in the viewer's language.
-#[cfg(module = "accounts")]
+#[cfg(all(module = "accounts", module = "admin"))]
 #[laravel::test]
 async fn type_12_type_permissions_are_named_in_the_viewers_language(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -420,6 +428,7 @@ fn the_icon_lists_match() {
 }
 
 /// TYPE-9: each site defines its own types; another site has neither the type nor its addresses.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_9_defined_types_belong_to_their_site(app: Application) -> laravel::Result<()> {
     let shop = create!(Site {

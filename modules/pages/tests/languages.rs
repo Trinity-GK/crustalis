@@ -1,3 +1,7 @@
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 #[cfg(module = "accounts")]
 use cms_module_accounts::mail::ResetPasswordEmail;
 use app::models::User;
@@ -46,6 +50,7 @@ async fn i18n_3_validation_errors_reach_the_page_translated(app: Application) {
         .equals("errors.locale", "その言語は利用できません。");
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn i18n_3_live_validation_is_translated_too(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -146,6 +151,7 @@ async fn i18n_6_reset_emails_use_the_users_language(app: Application) -> laravel
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn i18n_7_each_service_gets_its_own_interface_strings(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -183,6 +189,7 @@ async fn translate(app: &Application, editor: &User, page: &Page, slug: &str) {
         .assert_redirect();
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_10_pages_can_be_read_in_each_language(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -221,6 +228,7 @@ async fn page_10_pages_can_be_read_in_each_language(app: Application) -> laravel
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_10_translations_follow_the_pages_status(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -245,6 +253,7 @@ async fn page_10_translations_follow_the_pages_status(app: Application) -> larav
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_11_translation_slugs_are_unique_per_language(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;

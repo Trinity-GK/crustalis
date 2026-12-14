@@ -1,5 +1,9 @@
 //! The public site caches what it builds from page content, and every content change refreshes it.
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::models::User;
 use cms_module_pages::models::{Page, PageTranslation};
 use laravel::db::{self, col};
@@ -39,6 +43,7 @@ async fn page_14_live_pages_are_served_from_the_cache(app: Application) -> larav
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_14_edits_publishing_and_translations_show_at_once(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().with_two_factor().create().await?;
@@ -109,6 +114,7 @@ async fn page_14_staff_previews_of_drafts_are_never_cached(app: Application) -> 
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_16_scheduled_pages_go_live_at_their_time(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().with_two_factor().create().await?;
@@ -137,6 +143,7 @@ async fn page_16_scheduled_pages_go_live_at_their_time(app: Application) -> lara
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_16_publishers_can_move_a_live_page_to_later(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().with_two_factor().create().await?;

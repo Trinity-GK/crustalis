@@ -107,8 +107,11 @@ pub async fn demo() -> laravel::Result<()> {
     })
     .await?;
 
-    // Menus (the menus module's table, which the kernel creates): a page link, which follows the
-    // page's slug and language, and plain links.
+    // Menus, when the menus module is installed (the table is its own): a page link, which follows
+    // the page's slug and language, and plain links.
+    if !cms_kernel::modules::is_installed("menus") {
+        return Ok(());
+    }
     let site = cms_kernel::support::sites::current_id();
     let now = laravel::now();
     for (menu, position, label, labels, url, page_id) in [

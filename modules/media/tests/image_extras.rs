@@ -1,3 +1,7 @@
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use std::io::Cursor;
 
 use app::models::User;
@@ -65,6 +69,7 @@ async fn image_5_img_serves_webp_except_for_gifs(app: Application) -> laravel::R
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn image_5_uploads_store_a_placeholder_and_old_media_is_backfilled(app: Application) -> laravel::Result<()> {
     let _queue = queue::fake();
@@ -103,6 +108,7 @@ async fn image_5_uploads_store_a_placeholder_and_old_media_is_backfilled(app: Ap
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn image_6_presets_size_the_srcset(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().with_two_factor().create().await?;

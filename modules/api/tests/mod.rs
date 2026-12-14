@@ -1,6 +1,10 @@
 //! The api module: personal access tokens, the token-authenticated endpoints, and their OpenAPI
 //! document and reference page.
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::models::{Site, User};
 use cms_module_pages::models::Page;
 use app::modules::api::models::PersonalAccessToken;
@@ -184,7 +188,7 @@ async fn api_1_tokens_are_shown_once_and_stored_hashed(app: Application) -> lara
     Ok(())
 }
 
-#[cfg(module = "accounts")]
+#[cfg(all(module = "accounts", module = "admin"))]
 #[laravel::test]
 async fn api_2_changing_a_password_revokes_api_tokens(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { password: PASSWORD }).await?;
@@ -321,7 +325,7 @@ async fn api_switched_off_serves_nothing(app: Application) -> laravel::Result<()
 }
 
 /// IMP-2: staff viewing the site as a customer can't see or revoke the customer's tokens.
-#[cfg(module = "accounts")]
+#[cfg(all(module = "accounts", module = "admin"))]
 #[laravel::test]
 async fn api_tokens_are_off_limits_while_impersonating(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;

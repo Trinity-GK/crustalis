@@ -1,6 +1,10 @@
 //! Tags on pages: set in the editor, shown on the page, each with its own list. Their feeds are
 //! tested in modules/feeds.
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::models::User;
 use cms_module_pages::models::{Page, Tag};
 use laravel::testing::prelude::*;
@@ -24,6 +28,7 @@ async fn save_with_tags(app: &Application, editor: &User, page: &Page, tags: &[&
         .assert_redirect();
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn tag_2_editors_tag_pages_and_names_are_tidied(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -48,6 +53,7 @@ async fn tag_2_editors_tag_pages_and_names_are_tidied(app: Application) -> larav
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn tag_3_pages_show_their_tags_and_tag_pages_list_live_pages(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;

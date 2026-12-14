@@ -1,5 +1,9 @@
 //! Live updates: who may listen where, what gets broadcast, and how browsers learn to connect.
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::events::{ContentChanged, PageSaved};
 use app::models::User;
 use cms_module_pages::models::Page;
@@ -36,6 +40,7 @@ fn edits(title: &str) -> serde_json::Value {
     json!({ "title": title, "slug": "about", "excerpt": "", "body": "Body", "status": "draft" })
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn live_2_saving_a_page_tells_staff_and_the_other_editors(app: Application) -> laravel::Result<()> {
     let broadcasts = broadcast::fake();

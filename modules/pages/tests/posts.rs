@@ -1,5 +1,9 @@
 //! Posts: the first content type besides pages (see `docs/content-types.md`).
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::models::{AuditLog, Role, User};
 use cms_module_pages::models::{Page, PageRevision, PageStatus, PageTranslation};
 use laravel::model::create;
@@ -20,6 +24,7 @@ fn post(slug: &str) -> serde_json::Value {
     })
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_1_fields_are_checked_against_the_schema(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -73,6 +78,7 @@ lines"
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_2_each_type_has_its_own_permissions(app: Application) -> laravel::Result<()> {
     create!(Role {
@@ -151,6 +157,7 @@ async fn type_3_posts_live_on_the_blog(app: Application) -> laravel::Result<()> 
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_5_changes_are_audited_and_live_posts_need_a_publisher(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -222,6 +229,7 @@ async fn type_5_changes_are_audited_and_live_posts_need_a_publisher(app: Applica
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_1_optional_fields_can_be_left_empty(app: Application) -> laravel::Result<()> {
     let mut input = post("empty-fields");
@@ -242,6 +250,7 @@ async fn type_1_optional_fields_can_be_left_empty(app: Application) -> laravel::
 
 /// TYPE-6: posts only go through their own screens, so the pages screens' page permissions can't
 /// publish, copy or delete them.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_6_the_pages_screens_refuse_posts(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;
@@ -271,6 +280,7 @@ async fn type_6_the_pages_screens_refuse_posts(app: Application) -> laravel::Res
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_7_fields_are_kept_in_revisions_and_translations(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -356,6 +366,7 @@ async fn type_7_fields_are_kept_in_revisions_and_translations(app: Application) 
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_7_writers_cant_change_live_items_through_translations_or_restores(
     app: Application,
