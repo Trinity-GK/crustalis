@@ -64,7 +64,7 @@ Things to check:
 In 2.0 the kernel keeps only what every site needs: people, roles and signing in, settings, sites, the audit log, email delivery, backups and the module system ([Kernel and modules](module-plan.md#kernel-and-modules-everything-optional)). The rest is modules, so a site can leave out the admin panel, the account pages, pages or the media library. Your data, role grants and settings carry over.
 
 1. **Start from 1.10** (or 1.11). Read the steps above, and back up first.
-2. **Run `npm run cms:update`.** Besides the merge, it adds the modules your site had as part of the kernel, so it keeps doing what it did:
+2. **Run `npm run cms:update`.** Your site's own copy (1.10's) is fine. After the merge, its module step adds the modules your site had as part of the kernel, so it keeps doing what it did:
 
    | Module | A module since |
    | --- | --- |
@@ -72,7 +72,7 @@ In 2.0 the kernel keeps only what every site needs: people, roles and signing in
    | `seo`, `content_checks` | 1.11.0 on the `1.x` branch, and 2.0.0 |
    | `admin`, `accounts`, `media`, `pages` | 2.0.0 |
 
-   A module your site already lists, or removed after it became one, is left as it is. If the merge stops on conflicts, fix them, `git commit`, then run `npm run cms:update -- --finish`. Without `cms:update`, add them yourself: `npm run module:add admin` and so on.
+   A module your site already lists, or removed after it became one, is left as it is. `cms.modules.json` now records the CMS version that wrote it (`cms_version`): any module command (`npm run module:list` will do) brings a list from an older CMS up to date this way. If the merge stops on conflicts, fix them, `git commit`, then run `npm run module:list`, `npm install` and `cargo run -- migrate` (from 2.0 on, `npm run cms:update -- --finish` does all three). Until then the build stops and says so, rather than building the site without its admin panel or pages.
 3. **Migrate.** `migrate` records the migrations that moved into these modules under the names they had, and changes nothing.
 4. **Remove what you don't need**, now that you can: `npm run module:remove accounts` for a site where nobody signs up or manages their own account, or `admin` for a site that brings [its own admin](custom-admin.md). The `minimal` preset is the kernel alone; `headless` is pages, media and the API without the admin.
 
