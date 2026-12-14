@@ -49,7 +49,7 @@ Name events `<thing>.<what happened>`, so the prefix filter finds them. Write th
 }
 ```
 
-For the core's entries, also add one example to `DESCRIPTIONS` in [tests/audit_translations.rs](../../tests/audit_translations.rs), which fails when a description has no translation.
+For the core's entries, also add one example to `DESCRIPTIONS` in [tests/kernel/audit_translations.rs](../../tests/kernel/audit_translations.rs), which fails when a description has no translation.
 
 Prune by hand:
 

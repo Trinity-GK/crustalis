@@ -50,7 +50,7 @@ route
 
 `user.owes_two_factor().await?` answers the same question in a handler; `user.has_two_factor()` says whether it's confirmed.
 
-Tests make a user with 2FA set up, then compute a valid code from their secret ([tests/two_factor.rs](../../tests/two_factor.rs)):
+Tests make a user with 2FA set up, then compute a valid code from their secret ([tests/kernel/two_factor.rs](../../tests/kernel/two_factor.rs)):
 
 ```rust
 use app::support::two_factor;

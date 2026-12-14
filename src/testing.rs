@@ -84,9 +84,15 @@ pub async fn set_module_setting(module: &str, key: &'static str, value: &str) ->
     crate::modules::settings::save(module, &BTreeMap::from([(key, value.to_owned())])).await
 }
 
-/// sqlx panics building a URL from a drive-letter path like `G:\app\test.sqlite`, so on Windows the
-/// test database is addressed through the equivalent device path `//./G:/app/test.sqlite`...
+/// `TEST_DATABASE_URL` when it's set, such as a Postgres server (`npm run test:postgres`); otherwise
+/// a SQLite file. sqlx panics building a URL from a drive-letter path like `G:\app\test.sqlite`, so
+/// on Windows that file is addressed through the equivalent device path `//./G:/app/test.sqlite`...
 static TEST_DATABASE_URL: LazyLock<String> = LazyLock::new(|| {
+    if let Ok(url) = std::env::var("TEST_DATABASE_URL")
+        && !url.is_empty()
+    {
+        return url;
+    }
     let path = format!("{}/storage/app/testing.sqlite", crate::ROOT).replace('\\', "/");
 
     if cfg!(windows) {
@@ -95,6 +101,15 @@ static TEST_DATABASE_URL: LazyLock<String> = LazyLock::new(|| {
         format!("sqlite://{path}?{SQLITE_OPTIONS}")
     }
 });
+
+/// The ending of a backup of the test database's kind, and of the other kind: `(".sqlite", ".dump")`
+/// on SQLite, the other way round on PostgreSQL.
+pub fn backup_kinds() -> (&'static str, &'static str) {
+    match TEST_DATABASE_URL.starts_with("postgres") {
+        true => (".dump", ".sqlite"),
+        false => (".sqlite", ".dump"),
+    }
+}
 
 /// Each test borrows a numbered copy of the database. A test can take a copy just released by one
 /// whose connection is still rolling back in the background, so its first write waits for that

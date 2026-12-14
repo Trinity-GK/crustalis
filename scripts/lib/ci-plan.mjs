@@ -50,6 +50,9 @@ export function planFor(files, root = '.') {
         }
         if (file.endsWith('.md') || /^(docs|\.github|\.githooks)\//.test(file) || file === 'LICENSE') {
             continue;
+        } else if (/^scripts\/.*\.test\.mjs$/.test(file)) {
+            // The scripts' own tests: the quick checks before every push run them.
+            plan.reasons.push(`${file}: checked by the quick checks (npm run test:scripts)`);
         } else if (file === 'Cargo.lock' || file === 'deny.toml') {
             plan.jobs.add('audit');
             allRust(`${file}: dependencies changed`);
@@ -59,6 +62,8 @@ export function planFor(files, root = '.') {
         } else if ((match = file.match(/^tests\/([^/]+)\.rs$/))) {
             if (match[1] === 'modules') allRust(`${file}: every module's tests`);
             else tests('targets', match[1], `${file}`);
+        } else if (file.startsWith('tests/kernel/')) {
+            tests('targets', 'kernel', `${file}: the kernel's tests`);
         } else if (
             /^(src|crates|database|app)\//.test(file) ||
             ['Cargo.toml', 'build.rs'].includes(file) ||
@@ -122,12 +127,18 @@ function dependents(name, root) {
     });
 }
 
-/** Kernel test files that mention the module by name, such as tests of the data export. */
+/**
+ * Test targets with a file that mentions the module by name, such as tests of the data export: the
+ * kernel's (`tests/kernel/`, one target) and the site's own (`tests/<name>.rs`).
+ */
 function testsNaming(name, root) {
-    const dir = join(root, 'tests');
     const word = new RegExp(`\\b${name}\\b`);
-    return readdirSync(dir)
-        .filter((file) => file.endsWith('.rs') && file !== 'modules.rs')
-        .filter((file) => word.test(readFileSync(join(dir, file), 'utf8')))
+    const mentions = (dir, file) => file.endsWith('.rs') && word.test(readFileSync(join(dir, file), 'utf8'));
+    const tests = join(root, 'tests');
+    const kernel = join(tests, 'kernel');
+    const targets = readdirSync(tests)
+        .filter((file) => file !== 'modules.rs' && mentions(tests, file))
         .map((file) => file.replace(/\.rs$/, ''));
+    if (existsSync(kernel) && readdirSync(kernel).some((file) => mentions(kernel, file))) targets.push('kernel');
+    return targets;
 }

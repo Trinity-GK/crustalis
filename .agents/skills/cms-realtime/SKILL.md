@@ -66,7 +66,7 @@ broadcasts.assert_broadcasted_where::<ReportUpdated>(|e| {
 });
 ```
 
-Channel rules: post `socket_id` and `channel_name` to `/broadcasting/auth` (app configured with `BROADCAST_CONNECTION=reverb` and `REVERB_APP_*`), asserting 200 for allowed and 403 for others. See `tests/realtime.rs`.
+Channel rules: post `socket_id` and `channel_name` to `/broadcasting/auth` (app configured with `BROADCAST_CONNECTION=reverb` and `REVERB_APP_*`), asserting 200 for allowed and 403 for others. See `tests/kernel/realtime.rs`.
 
 ## Run it locally
 

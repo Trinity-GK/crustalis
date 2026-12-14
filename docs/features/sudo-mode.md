@@ -64,4 +64,4 @@ app.delete(format!("/admin/users/{}", user.id))
 ## See also
 
 - [Users and security](../users-and-security.md#sudo-mode) and the SUDO rules in [Business rules](../business-rules.md#sensitive-actions-password-confirmation)
-- [src/http/handlers/password_confirmations.rs](../../src/http/handlers/password_confirmations.rs), [tests/platform.rs](../../tests/platform.rs)
+- [src/http/handlers/password_confirmations.rs](../../src/http/handlers/password_confirmations.rs), [tests/kernel/platform.rs](../../tests/kernel/platform.rs)

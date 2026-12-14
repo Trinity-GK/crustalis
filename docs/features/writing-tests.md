@@ -145,7 +145,7 @@ Every browser test fails on a console error, so CSP violations and hydration mis
 - Don't rely on `.env`. A test that needs `EXAMPLES_ENABLED` or any other flag sets it with `.with_env`.
 - Test the app's behaviour, not the framework's.
 - A module needs at least one test with it on and one with `with_module(name, false)` showing its routes answer `404`, and, if it stores anything about people, a test of `personal_data` and `forget` ([The module API](../module-api.md#writing-a-module)).
-- New audit entry descriptions need a Japanese pattern and a line in `tests/audit_translations.rs`.
+- New audit entry descriptions need a Japanese pattern and a line in `tests/kernel/audit_translations.rs`.
 
 ## See also
 

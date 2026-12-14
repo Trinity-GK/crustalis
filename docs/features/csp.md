@@ -65,7 +65,7 @@ The fields are `img`, `connect`, `font` and `frame`. Scripts need no entry. The 
 
 **Reports.** A module names the path browsers report to with `csp_reports()`; the core then adds `report-uri`, `report-to csp` and a `Reporting-Endpoints` header. Without such a module, the policy asks for no reports.
 
-**Testing.** Run the app with `APP_DEBUG=false` to see the policy ([tests/services.rs](../../tests/services.rs)):
+**Testing.** Run the app with `APP_DEBUG=false` to see the policy ([tests/kernel/services.rs](../../tests/kernel/services.rs)):
 
 ```rust
 fn site_service_in_production_mode() -> Application {

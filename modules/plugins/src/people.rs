@@ -17,7 +17,8 @@ pub const LIFETIME_DAYS: i64 = 30;
 
 /// A new token for `person`, for `plugin` on `site`.
 pub async fn token_for(plugin: u64, site: u64, person: &Person) -> laravel::Result<String> {
-    let mut bytes = [0u8; 20];
+    // 152 random bits: with `p_`, 40 characters, the column's length (which only PostgreSQL holds to).
+    let mut bytes = [0u8; 19];
     getrandom::fill(&mut bytes).map_err(|error| laravel::Error::msg(error.to_string()))?;
     let token = format!("p_{}", hex(&bytes));
     let (user_id, address) = match person {

@@ -22,7 +22,7 @@ jobs:
             CARGO_BUILD_BUILD_DIR: target
             CODEGEN_TARGET_DIR: target
             CARGO_TERM_COLOR: always
-            # No debug info: each of the ~30 test binaries is far smaller and links faster, which keeps
+            # No debug info: each test binary is far smaller and links faster, which keeps
             # the runner's disk from filling up (that crashed the linker with "Bus error").
             CARGO_PROFILE_DEV_DEBUG: '0'
         steps:
@@ -56,8 +56,9 @@ jobs:
             - name: Clippy
               run: cargo clippy --all-targets --locked -- -D warnings
 
+            # On PostgreSQL, as in production, in a container the script starts; the presets test on SQLite.
             - name: Tests (business rules)
-              run: cargo test --locked
+              run: npm run test:postgres -- --locked
 
             - name: Generated TypeScript types and routes are up to date
               run: |
@@ -79,7 +80,7 @@ jobs:
             CARGO_BUILD_BUILD_DIR: target
             CODEGEN_TARGET_DIR: target
             CARGO_TERM_COLOR: always
-            # No debug info: each of the ~30 test binaries is far smaller and links faster, which keeps
+            # No debug info: each test binary is far smaller and links faster, which keeps
             # the runner's disk from filling up (that crashed the linker with "Bus error").
             CARGO_PROFILE_DEV_DEBUG: '0'
         steps:

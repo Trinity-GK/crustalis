@@ -62,4 +62,4 @@ Dispatch with `laravel::broadcast::event(e).to_others()` to skip the tab that ma
 
 ## Testing
 
-`broadcast::fake()` records broadcasts: assert channels, payload, the excluded socket and `queued`. Test channel rules by posting to `/broadcasting/auth`. See [tests/realtime.rs](../tests/realtime.rs).
+`broadcast::fake()` records broadcasts: assert channels, payload, the excluded socket and `queued`. Test channel rules by posting to `/broadcasting/auth`. See [tests/kernel/realtime.rs](../tests/kernel/realtime.rs).

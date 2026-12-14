@@ -104,7 +104,7 @@ async fn font_6_a_site_keeps_the_fonts_it_chose_in_the_core_settings(app: Applic
         .delete()
         .await?;
     db::table("settings")
-        .insert(values! { site_id: 1, key: "body_font", value: "lora", updated_at: 0 })
+        .insert(values! { site_id: 1, key: "body_font", value: "lora" })
         .await?;
     migration::move_core_settings().await?;
 
