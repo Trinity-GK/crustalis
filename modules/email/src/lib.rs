@@ -139,6 +139,11 @@ impl Module for Email {
         config.section::<EmailConfig>().enabled
     }
 
+    /// What was sent and what came back, for the admin.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["email_events", "email_link_counts", "email_sends", "email_suppressions"]
+    }
+
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
     }

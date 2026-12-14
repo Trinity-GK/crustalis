@@ -39,6 +39,11 @@ impl Module for LinkChecker {
         config.section::<LinkCheckConfig>().enabled
     }
 
+    /// Scan results, for the admin.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["link_pages", "links"]
+    }
+
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
     }

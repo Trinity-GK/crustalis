@@ -43,7 +43,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `booted`, `web_middleware`, `report`, `routes`, `permissions`, `notices`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `traffic_tables`, `booted`, `web_middleware`, `report`, `routes`, `permissions`, `notices`, `props`.
 
 ## Data
 

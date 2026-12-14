@@ -1,0 +1,19 @@
+{
+    "messages": {
+        "Response cache": "レスポンスキャッシュ",
+        "Manage the response cache": "レスポンスキャッシュを管理",
+        "Response cache saved.": "レスポンスキャッシュを保存しました。",
+        "The cache was emptied.": "キャッシュを空にしました。",
+        "Cached :count route(s) for visitors": "訪問者向けに :count 件のルートをキャッシュしました",
+        "Turned the response cache off": "レスポンスキャッシュをオフにしました",
+        "Emptied the response cache": "レスポンスキャッシュを空にしました",
+        "List at most :count routes.": "ルートは :count 件までにしてください。",
+        "“:route” isn't a public route: start it with /, without spaces or a query.": "「:route」は公開ルートではありません。/ で始め、空白やクエリを含めないでください。",
+        "Allow at most :count parameters.": "パラメーターは :count 個までにしてください。",
+        "“:parameter” isn't a parameter name: use letters, digits, - and _.": "「:parameter」はパラメーター名ではありません。英字、数字、- と _ を使ってください。",
+        "Choose from 1 to :count minutes.": "1 から :count 分の間で選んでください。",
+        "Choose from 10 to 100,000 pages.": "10 から 100,000 ページの間で選んでください。",
+        "“:route” is in the admin panel, which is never cached.": "「:route」は管理画面にあるため、キャッシュされません。",
+        "CACHE_STORE=:store is private to each process: a page cached by the web server stays stale when a queue worker or another instance saves. Use redis or database.": "CACHE_STORE=:store はプロセスごとに別々です。キューワーカーや別のインスタンスが保存しても、Web サーバーがキャッシュしたページは古いままになります。redis か database を使ってください。"
+    }
+}

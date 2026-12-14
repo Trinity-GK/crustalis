@@ -41,6 +41,11 @@ impl Module for Previews {
         config.section::<PreviewsConfig>().enabled
     }
 
+    /// Preview links of drafts, for staff.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["page_previews"]
+    }
+
     fn extend(&'static self, extensions: &mut Extensions) {
         extensions.add::<dyn PageHooks>(self);
     }

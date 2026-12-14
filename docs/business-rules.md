@@ -689,6 +689,27 @@ These come from the `rate_limits` module; without it (or with `RATE_LIMITS_ENABL
 - **RATE-6** Changes apply at once on the server that saved them, and within 10 seconds on others. Changing a limit starts everyone's count for it afresh.
 - **RATE-7** With the module switched off, no limit applies and its screen isn't served.
 
+## Response cache
+
+These come from the `response_cache` module; without it (or with `RESPONSE_CACHE_ENABLED=false`) every page is built for every visit. See [the guide](features/response-cache.md).
+
+- **CACHE-1** Once staff turn the cache on and choose a route, a guest's first `GET` of one of its pages builds the page and keeps it, and later visits get the kept copy with the same headers. The `X-Response-Cache` header says `miss` or `hit`. A request for another host gets a copy of its own.
+- **CACHE-2** A write to a table a page may show empties the cache of every site when its transaction commits, or at once outside one. A write that rolls back empties nothing.
+- **CACHE-3** A save in the admin shows on the very next visit: the server counts its own changes before it answers.
+- **CACHE-4** Writes to tables no page shows (sessions, the cache, jobs, the audit log, and the tables each module lists with `traffic_tables`, such as page views and the 404 log) don't empty it.
+- **CACHE-5** Signed-in people, and a visitor shown a message or validation errors from the previous request, always get a page built for them, and it isn't kept.
+- **CACHE-6** Only the routes a site chose are cached, and only addresses whose query parameters are all allowed (`page` by default), each value with its own copy. A response that isn't `200 OK` is never kept, and with the cache turned off nothing is served from it.
+- **CACHE-7** Inertia visits and partial reloads are kept apart from full pages and from each other.
+- **CACHE-8** A cached page carries the script nonce of the request it's sent for, never the one it was built with.
+- **CACHE-9** A change of a site's content version (a scheduled page going live) empties that site's cache.
+- **CACHE-10** Visitors who see different feature flags or experiment groups get their own copies (`Module::page_variant`).
+- **CACHE-11** Only staff with `response_cache.manage` (and the admin's usual guards) see or change the rules; saving them or pressing **Empty the cache** empties the site's cache. Both are in the audit log.
+- **CACHE-12** Rules are refused when a route doesn't start with `/` or is in the admin, a parameter isn't a plain name, the lifetime isn't 1 minute to a week, or the page limit isn't 10 to 100,000. Every problem shows at once, and live validation asks the same.
+- **CACHE-13** With the module switched off, nothing is cached and its screen isn't served.
+- **CACHE-14** Every table left out of the count exists, so a misspelt one can't leave the real one counted.
+- **CACHE-15** A page is built again once its lifetime is over, however quiet the site, and no more pages are kept for one version of the data than the site allows.
+- **CACHE-16** *(design)* A response is kept only when it's the same for every guest: no cookie, not marked `private` or `no-store`, a known length of at most 2 MB, and a content type. Tested beside the code (`serve.rs`).
+
 ## Examples
 
 - **EX-0** *(design)* The examples are a module (`modules/examples`): with it removed (`npm run module:remove examples`), the app builds and its tests pass without them. CI checks this.

@@ -61,6 +61,11 @@ impl Module for CoEditing {
         config.section::<CoEditingConfig>().enabled
     }
 
+    /// Live editing sessions, written as staff type.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["co_editing_authors", "co_editing_sessions", "co_editing_updates"]
+    }
+
     fn extend(&'static self, extensions: &mut Extensions) {
         extensions.add::<dyn PageHooks>(self);
     }

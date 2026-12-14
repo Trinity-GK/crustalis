@@ -29,6 +29,8 @@ The `examples` module is one small, working demo per feature, meant to be read n
 
 **Globals.** `/examples` shows the `company` global (phone and opening hours) when the site has one; the demo seeder adds it. Edit it under **Admin → Globals**.
 
+**Response cache.** With the response_cache module, the module offers `/examples` to cache (`Module::cacheable_routes`): tick it under **Admin → Settings → Response cache**, then reload `/examples` without signing in. "Built by the server at" stays put, and the response says `X-Response-Cache: hit`, until anything is saved. See [Response cache](response-cache.md).
+
 **Permission.** **Send example announcements to the public site** (`examples.announce`) lets staff send announcements from the Events demo to everyone on `/examples`.
 
 ## Settings

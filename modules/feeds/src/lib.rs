@@ -37,6 +37,11 @@ impl Module for Feeds {
         config.section::<FeedsConfig>().enabled
     }
 
+    /// The feeds change only with the pages they list.
+    fn cacheable_routes(&self) -> Vec<String> {
+        vec!["/feed.xml".to_owned(), "/tags/{slug}/feed.xml".to_owned()]
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route.get("/feed.xml", handlers::site);

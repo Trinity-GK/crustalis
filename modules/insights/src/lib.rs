@@ -65,6 +65,17 @@ impl Module for Insights {
         config.section::<InsightsConfig>().enabled
     }
 
+    /// Every request, query and job is recorded; only the admin shows them.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &[
+            "insight_errors",
+            "insight_jobs",
+            "insight_queries",
+            "insight_requests",
+            "insight_tasks",
+        ]
+    }
+
     fn booted<'a>(&'a self) -> std::pin::Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
         Box::pin(async { recorder::listen_for_queries() })
     }

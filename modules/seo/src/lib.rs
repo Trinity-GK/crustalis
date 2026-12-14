@@ -39,6 +39,11 @@ impl Module for Seo {
         extensions.add::<dyn PageHooks>(self);
     }
 
+    /// The sitemap and robots.txt change only with the pages and settings they're built from.
+    fn cacheable_routes(&self) -> Vec<String> {
+        vec!["/sitemap.xml".to_owned(), "/robots.txt".to_owned()]
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_site() {
             route.get("/sitemap.xml", sitemap::sitemap);

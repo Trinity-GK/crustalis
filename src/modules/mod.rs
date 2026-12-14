@@ -145,6 +145,32 @@ pub trait Module: Sync {
         MiddlewareGroup::new()
     }
 
+    /// Middleware around each page as it's sent: after the locale is set, around Inertia's rendering,
+    /// so it sees the finished HTML or JSON (src/app.rs). Like [`Module::web_middleware`], added
+    /// whether the module is on or not.
+    fn page_middleware(&self) -> MiddlewareGroup {
+        MiddlewareGroup::new()
+    }
+
+    /// Tables it writes while serving visitors, such as counts and logs, that no page shows: the
+    /// response cache doesn't take a write to one as a change of what pages show. Leave out any
+    /// table whose rows a page shows, or cached pages keep showing the old rows.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    /// Patterns of its public routes (`/blog/{*path}`) whose pages change only when stored data does,
+    /// which the response cache offers to cache.
+    fn cacheable_routes(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// What makes this visitor's pages differ from another guest's, such as the feature flags they
+    /// see, as a short string; the response cache keeps a copy per variant. `None` when nothing does.
+    fn page_variant(&self) -> VariantFuture<'_> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// Lists staff can download as CSV or Excel through the exports module, such as the contact
     /// module's inbox. Asked while the module is on; see [`exports::Export`].
     fn exports(&self) -> &'static [exports::Export] {
@@ -408,6 +434,56 @@ pub trait Module: Sync {
         Box::pin(async { Ok(None) })
     }
 }
+
+/// Tables no page shows, which the response cache doesn't count as a change: the framework's own
+/// (sessions, the cache, queued jobs), the kernel's logs and each installed module's
+/// [`Module::traffic_tables`].
+pub fn traffic_tables() -> Vec<&'static str> {
+    let mut tables = vec![
+        "cache",
+        "cache_locks",
+        "sessions",
+        "jobs",
+        "job_batches",
+        "job_batch_jobs",
+        "failed_jobs",
+        "migrations",
+        "refreshed_database",
+        "audit_logs",
+        "personal_access_tokens",
+    ];
+    tables.extend(
+        installed()
+            .iter()
+            .flat_map(|module| module.traffic_tables().iter().copied()),
+    );
+
+    tables
+}
+
+/// The public routes the enabled modules offer to cache ([`Module::cacheable_routes`]).
+pub fn cacheable_routes() -> Vec<String> {
+    enabled(&laravel::config())
+        .into_iter()
+        .flat_map(|module| module.cacheable_routes())
+        .collect()
+}
+
+/// What sets this visitor's pages apart from another guest's, from every enabled module that says
+/// ([`Module::page_variant`]); `None` when nothing does.
+pub async fn page_variant() -> laravel::Result<Option<String>> {
+    let mut variants = Vec::new();
+    for module in enabled(&laravel::config()) {
+        if let Some(variant) = module.page_variant().await? {
+            variants.push(format!("{}={variant}", module.name()));
+        }
+    }
+
+    Ok((!variants.is_empty()).then(|| variants.join(";")))
+}
+
+/// What [`Module::page_variant`] returns.
+pub type VariantFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<String>>> + Send + 'a>>;
 
 /// What [`Module::send_text`] returns.
 pub type TextFuture<'a> =

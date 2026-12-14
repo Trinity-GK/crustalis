@@ -15,6 +15,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 - Its methods and their signatures:
   - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`, `props_for`, `overview_tiles`, `activity_link`, `share_image`;
   - `web_middleware`, `plain_cookies`, `exports`, `dashboard`, `report`;
+  - `page_middleware`, `cacheable_routes`, `traffic_tables`, `page_variant` (see [Response cache](features/response-cache.md#for-developers));
   - `personal_data`, `forget`, `reclaim`, `key_sign_in`, `account_choices`, `set_account_choice`;
   - `restyle_mail` (see [Email templates](features/email.md#account-emails));
   - `mail_templates`, `mail_audiences`, `send_template` (template email by key, for code that doesn't know which module sends it, such as plugins: `support::template_mail`);
@@ -38,7 +39,7 @@ For all three traits:
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 
 **Kernel items** (`cms_kernel::…`)
-- The types the hooks use: `modules::{Setting, Check, Level, Csp, escape, SectionFuture, Task, FlagFuture, Card, RestyleFuture, AccountChoice, ChoiceFuture, ChoicesFuture, TemplatesFuture, AudiencesFuture, SendFuture}`, `support::core_mail::{CoreMail, Restyled}`, `support::template_mail::{Template, Audience, To, TemplateMail}`, `modules::settings::{Kind, ModuleSettings, of}` and `support::html::escape`.
+- The types the hooks use: `modules::{Setting, Check, Level, Csp, escape, SectionFuture, Task, FlagFuture, Card, RestyleFuture, AccountChoice, ChoiceFuture, ChoicesFuture, TemplatesFuture, AudiencesFuture, SendFuture, VariantFuture}`, `modules::{traffic_tables, cacheable_routes, page_variant}` (what every module declares, together), `support::core_mail::{CoreMail, Restyled}`, `support::template_mail::{Template, Audience, To, TemplateMail}`, `modules::settings::{Kind, ModuleSettings, of}` and `support::html::escape`.
 - **Core models:** `User`, `Role`, `Permission`, `Site` and `AuditLog`, their factories and policies, and the columns they have in 1.0. `User::verified_email()` is how a module matches data it keeps by email address.
 - **Notices:** `notices::{Notice, Kind, Channel, Audience, send, recipients, wants}` and the kernel's kind keys (`notices::CHANGE_PROPOSED` and the others), how the kernel and modules tell people about something. See [Notifications](notifications.md).
 - **Events:** the account events (`Registered`, `EmailVerified`, `Login`, `Logout`, `PasswordChanged` and the others in [src/events/mod.rs](../src/events/mod.rs)), and the content events `ContentChanged` and `PageSaved`. Also the `emit!` macro, and `Announced` with `announce(name, data, people)`, which tells plugins that something happened, naming people only as `Person::User` or `Person::Address` so plugins get a token instead ([events about people](features/plugins.md#events-about-people)).
@@ -46,7 +47,7 @@ For all three traits:
 - **Rendering:** `render_preview` in the pages module (`cms_module_pages::site::pages`), which renders a page as the site would (the previews module's links). It comes from the pages module, not the kernel, so a module that uses it requires `pages`.
 - **Configuration:** `config::cms::AppRole`, `config::cms::Cms` for the site and admin addresses (`admin_url`, `site_url`), and the times in `config::schedule::ScheduleConfig`.
 - **Site menus:** `support::menus::{SiteMenus, MenuLink}`, the shape the site layout draws from `modules.menus`.
-- **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`, `use_address_language`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::fingerprint`, `support::content_cache` (`changed`, `changed_on_every_site`), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
+- **Helpers:** `support::i18n` (`Bundle`, `translate`, `trans`, `translate_with`, `current`, `LocaleConfig`, `use_address_language`), `support::honeypot` and `support::turnstile` (bot checks for public forms), `support::audit::Entry`, `support::public_urls` (the SSRF guard), `support::fingerprint`, `support::content_cache` (`changed`, `changed_on_every_site`, `version_key`), `support::bots::is_bot`, `support::settings` (the site's settings) and `support::request_info::{without_tokens, has_token}`.
 - **AI tools:** `tools::{Tool, Effect, ToolFuture, args, explain, limit}` (see [AI tools](#ai-tools)). Saving content the way the editors do is the pages module's: `cms_module_pages::support::editing::{Changes, Saved, create, update, trash}`, for a module that requires `pages`.
 
 **Pages module items** (`cms_module_pages::…`, for a module with `cms-module-pages = { path = "../pages" }` in its Cargo.toml and `"requires": ["pages"]` in its manifest)
@@ -116,6 +117,7 @@ The first-party modules in [modules/](../modules) are working examples of each h
 - `previews` for `editor_panel`;
 - `contact` for `personal_data` and `forget`;
 - `redirects` for `web_middleware`;
+- `response_cache` for `page_middleware`, and `pages`, `analytics` and `feature_flags` for `cacheable_routes`, `traffic_tables` and `page_variant`;
 - `analytics` for `dashboard`;
 - `web_app` for `head`;
 - `api` for `api_routes` and `settings-nav.ts`;

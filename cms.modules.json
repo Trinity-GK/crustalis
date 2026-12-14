@@ -51,6 +51,7 @@
         "sms",
         "accessibility",
         "feedback",
-        "co_editing"
+        "co_editing",
+        "response_cache"
     ]
 }

@@ -66,6 +66,11 @@ impl Module for Redirects {
         config.section::<RedirectsConfig>().enabled
     }
 
+    /// Addresses visitors found missing are logged for the admin.
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["not_found_paths"]
+    }
+
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
     }

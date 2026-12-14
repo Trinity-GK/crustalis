@@ -7,6 +7,7 @@ members = [".", "crates/cms-kernel", "modules/*"]
 default-members = [
     ".",
     "crates/cms-kernel",
+    "modules/admin",
     "modules/accounts",
     "modules/media",
     "modules/pages",
@@ -57,7 +58,7 @@ default-members = [
     "modules/accessibility",
     "modules/feedback",
     "modules/co_editing",
-    "modules/admin",
+    "modules/response_cache",
 ]
 
 [workspace.package]
@@ -165,6 +166,7 @@ mimalloc.workspace = true
 serde_json.workspace = true
 # Modules (kept in step with cms.modules.json by `npm run module:add/remove`).
 # modules-begin
+cms-module-admin = { path = "modules/admin" }
 cms-module-accounts = { path = "modules/accounts" }
 cms-module-media = { path = "modules/media" }
 cms-module-pages = { path = "modules/pages" }
@@ -215,7 +217,7 @@ cms-module-sms = { path = "modules/sms" }
 cms-module-accessibility = { path = "modules/accessibility" }
 cms-module-feedback = { path = "modules/feedback" }
 cms-module-co_editing = { path = "modules/co_editing" }
-cms-module-admin = { path = "modules/admin" }
+cms-module-response_cache = { path = "modules/response_cache" }
 # modules-end
 
 [dev-dependencies]

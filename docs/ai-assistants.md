@@ -96,6 +96,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `pdf` | PDFs are made from pages the content tools already reach. Templates are code that only staff with `pdf.manage` edit. |
 | `qr_codes` | Codes are made for print in the page editor, and they lead to pages the content tools already reach. |
 | `rate_limits` | Limits change who can reach the site; staff set them in the admin. |
+| `response_cache` | The cache empties itself whenever the content tools change data; which routes it caches is staff's choice in the admin. |
 | `routes` | Its language rules are set in the environment, and the content tools already make slugs and addresses by its rules. |
 | `search` | The visitors' search; `content_list` searches for the assistant. |
 | `seo` | The sitemap and structured data are made from the content the content tools already reach. |

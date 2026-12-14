@@ -86,6 +86,11 @@ onBeforeUnmount(() => stopGoals?.());
                         View the page source: the text is already there. The time first shows in UTC, then in your time
                         zone once the browser takes over (<code>LocalTime</code>, <code>ClientOnly</code>).
                     </p>
+                    <p class="text-muted-foreground">
+                        With <code>/examples</code> ticked under Admin → Settings → Response cache, visitors who aren't
+                        signed in get the page from the cache: reload and the time stays put, until anything is saved
+                        (<code>Module::cacheable_routes</code>).
+                    </p>
                 </CardContent>
             </Card>
 

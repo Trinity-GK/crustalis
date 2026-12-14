@@ -8,8 +8,10 @@ use laravel::prelude::*;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-/// Each site's content has its own version, so one site's publish leaves the others' caches alone.
-fn version_key() -> String {
+/// The cache key of the current site's content version, which [`changed`] moves on. Each site's
+/// content has its own version, so one site's publish leaves the others' caches alone. The response
+/// cache keeps its pages per version too, so they go out of date with everything else.
+pub fn version_key() -> String {
     version_key_of(crate::support::sites::current_id())
 }
 

@@ -72,6 +72,11 @@ impl Module for Notifications {
         config.section::<NotificationsConfig>().enabled
     }
 
+    /// People's own notifications, never on a cached page (they're signed in).
+    fn traffic_tables(&self) -> &'static [&'static str] {
+        &["notification_digest_items", "notifications"]
+    }
+
     fn routes(&self, route: &mut Router, role: AppRole) {
         if role.serves_admin() {
             // Each person's own notifications: anyone who may open the admin.
