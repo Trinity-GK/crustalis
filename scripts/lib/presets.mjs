@@ -74,6 +74,11 @@ export const PRESETS = {
             'csp_reports',
         ],
     },
+    headless: {
+        description:
+            'Content for your own frontend: pages and posts, the media library and the read-only JSON API, with no admin panel. Write content from code, or bring your own admin (docs/custom-admin.md).',
+        modules: ['pages', 'media', 'api'],
+    },
     everything: {
         description:
             'Every module in modules/, the example pages included (they stay off until EXAMPLES_ENABLED=true).',

@@ -26,7 +26,8 @@ import { KITS, currentKit } from './lib/ui.mjs';
 const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
 const FULL = [...DEFAULT, 'scaffold', 'presets', 'ui-kits', 'registry'];
 const JOBS = [...FULL, 'quick'];
-const PRESETS = ['minimal', 'blog', 'site'];
+const PRESETS = ['minimal', 'blog', 'site', 'headless'];
+const NO_ADMIN = ['minimal', 'headless'];
 /** What the code generators write. */
 const GENERATED = ['resources/js/shared', 'docs/modules', 'docs/modules.md', 'docker/railway'];
 
@@ -439,9 +440,10 @@ function runPreset(preset) {
     throwaway(`preset-${preset}`, (dir) => {
         run('npm', ['run', 'setup', '--', '--preset', preset], dir);
         clippy(dir);
-        // The main job runs every test with every module; the kernel alone (minimal) is the case
-        // only a preset covers. The others need only build.
-        if (preset === 'minimal') run('cargo', ['test', '--locked'], dir);
+        // The main job runs every test with every module. Only a preset covers a site without the
+        // admin module: the kernel alone (minimal), and modules without it (headless). The others
+        // need only build.
+        if (NO_ADMIN.includes(preset)) run('cargo', ['test', '--locked'], dir);
         frontend(dir);
     });
 }

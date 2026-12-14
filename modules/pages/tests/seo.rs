@@ -1,6 +1,10 @@
 //! What search engines and old links see: titles and descriptions rendered on the server, and
 //! permanent redirects from addresses a page used to have.
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::models::User;
 use cms_module_pages::models::{Page, PageChange};
 use app::testing::staff_with;
@@ -42,6 +46,7 @@ async fn translate(app: &Application, by: &User, page: &Page, slug: &str) {
 
 // --- Titles and descriptions on the server --------------------------------------------------------
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn seo_1_pages_have_their_title_and_description_without_javascript(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -88,6 +93,7 @@ async fn seo_1_drafts_previewed_by_staff_are_hidden_from_search(app: Application
 
 // --- Old addresses -------------------------------------------------------------------------------
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn seo_2_a_renamed_page_redirects_from_its_old_address(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -122,6 +128,7 @@ async fn seo_2_a_renamed_page_redirects_from_its_old_address(app: Application) -
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn seo_2_translations_redirect_from_their_old_address(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -138,6 +145,7 @@ async fn seo_2_translations_redirect_from_their_old_address(app: Application) ->
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn seo_2_approved_renames_redirect_too(app: Application) -> laravel::Result<()> {
     let writer = writer().await?;
@@ -158,6 +166,7 @@ async fn seo_2_approved_renames_redirect_too(app: Application) -> laravel::Resul
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn seo_2_redirects_never_reveal_unpublished_pages(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -177,6 +186,7 @@ async fn seo_2_redirects_never_reveal_unpublished_pages(app: Application) -> lar
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn seo_2_a_draft_cant_take_over_a_live_pages_old_address(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;

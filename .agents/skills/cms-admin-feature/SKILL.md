@@ -71,7 +71,7 @@ For one of the admin module's own screens, add an `entry(…)` in `modules/admin
 
 ## 6. Tests (`tests/<area>.rs`)
 
-Cover: allowed role succeeds, missing permission gets 403, validation errors (`assert_invalid`), the audit entry, and the rule in `docs/business-rules.md` (add a rule ID and name the test after it). Staff users in tests: `User::factory().editor().with_two_factor().create().await?`.
+Cover: allowed role succeeds, missing permission gets 403, validation errors (`assert_invalid`), the audit entry, and the rule in `docs/business-rules.md` (add a rule ID and name the test after it). Staff users in tests: `User::factory().editor().with_two_factor().create().await?`. Tests that open `/admin` screens carry `#[cfg(module = "admin")]` (or gate their file at its `mod` line): the `minimal` and `headless` presets run the tests without the admin module.
 
 ## 7. AI tools
 

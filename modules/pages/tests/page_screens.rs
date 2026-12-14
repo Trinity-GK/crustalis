@@ -1,3 +1,7 @@
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::models::User;
 use cms_module_pages::models::{Page, PageStatus};
 use app::testing::sudo;
@@ -8,6 +12,7 @@ async fn editor() -> laravel::Result<User> {
     User::factory().editor().with_two_factor().create().await
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_1_slugs_must_be_url_safe(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -23,6 +28,7 @@ async fn page_1_slugs_must_be_url_safe(app: Application) -> laravel::Result<()> 
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_1_slugs_are_unique(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -57,6 +63,7 @@ async fn page_2_page_3_drafts_are_hidden_except_from_staff(app: Application) -> 
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_4_published_at_is_kept_on_edits_and_cleared_on_unpublish(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -178,7 +185,7 @@ async fn page_6_visitors_never_get_the_raw_markdown(app: Application) -> laravel
     Ok(())
 }
 
-#[cfg(module = "accounts")]
+#[cfg(all(module = "accounts", module = "admin"))]
 #[laravel::test]
 async fn page_7_deleting_a_user_keeps_their_pages(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;
@@ -197,6 +204,7 @@ async fn page_7_deleting_a_user_keeps_their_pages(app: Application) -> laravel::
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_17_pages_nest_under_parents(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -253,6 +261,7 @@ async fn page_17_pages_nest_under_parents(app: Application) -> laravel::Result<(
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_18_a_page_can_be_duplicated_as_a_draft(app: Application) -> laravel::Result<()> {
     use cms_module_pages::models::PageTranslation;
@@ -313,6 +322,7 @@ async fn page_18_a_page_can_be_duplicated_as_a_draft(app: Application) -> larave
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_18_only_people_who_create_pages_duplicate_them(app: Application) -> laravel::Result<()> {
     let customer = User::factory().create().await?;
@@ -332,6 +342,7 @@ async fn page_18_only_people_who_create_pages_duplicate_them(app: Application) -
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn admin_4_the_command_palette_finds_pages_by_title(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -359,6 +370,7 @@ async fn admin_4_the_command_palette_finds_pages_by_title(app: Application) -> l
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_19_the_list_shows_scheduled_pages_on_their_own(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;
@@ -382,6 +394,7 @@ async fn page_19_the_list_shows_scheduled_pages_on_their_own(app: Application) -
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn page_20_the_trash_says_what_each_item_was_and_where_it_lived(app: Application) -> laravel::Result<()> {
     let editor = editor().await?;

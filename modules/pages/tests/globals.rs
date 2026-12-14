@@ -1,5 +1,9 @@
 //! Globals defined in Admin → Content model and filled in under Admin → Globals (`support::globals`).
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::models::{AuditLog, Site, User};
 use cms_module_pages::models::ContentGlobal;
 use app::testing::staff_with;
@@ -47,6 +51,7 @@ fn values() -> serde_json::Value {
 
 /// TYPE-13: a global's values are checked like an item's fields and every site page gets them,
 /// shown the same way, as `globals.{key}.{field}`.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_13_globals_reach_every_site_page(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -96,6 +101,7 @@ async fn type_13_globals_reach_every_site_page(app: Application) -> laravel::Res
 
 /// TYPE-14: each other language has its own copy of a global's text fields; the rest is shared,
 /// and a field left empty shows the original's. Visitors get the language the site speaks to them in.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_14_globals_are_translated(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -155,6 +161,7 @@ async fn type_14_globals_are_translated(app: Application) -> laravel::Result<()>
 
 /// TYPE-15: defining globals takes `content_model.manage` and filling them in `globals.edit`; a
 /// global's key never changes, and each site has its own.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn type_15_globals_belong_to_their_site_and_permissions(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;

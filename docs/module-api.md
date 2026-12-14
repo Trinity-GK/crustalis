@@ -57,7 +57,7 @@ For all three traits:
 
 **Testing** (the site crate, `app::…`)
 - `app::testing::{configure, with_module, staff_with, sudo, set_module_setting}`. These install the site's modules in every test application; the kernel's own `cms_kernel::testing` has none, so module tests use `app::testing`.
-- `#[cfg(module = "<name>")]`: each installed module sets this cfg in the site crate, so a test (or a helper, or an import) that needs a module the tested one doesn't require is left out of builds without it, such as `#[cfg(module = "pages")]` on a test that creates a page.
+- `#[cfg(module = "<name>")]`: each installed module sets this cfg in the site crate, so a test (or a helper, or an import) that needs a module the tested one doesn't require is left out of builds without it, such as `#[cfg(module = "pages")]` on a test that creates a page. The admin panel is a module too: a test that opens an `/admin` screen, or calls a helper that does, carries `#[cfg(module = "admin")]` (gate a file of them at its `mod` line), because the `minimal` and `headless` presets run the tests without it.
 
 **Frontend**
 - Pages in `resources/js/<bundle>/pages/`.

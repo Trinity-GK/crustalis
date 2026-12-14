@@ -1,6 +1,10 @@
 //! Several sites from one installation (docs/multi-site.md): host resolution, and isolation that
 //! holds even when a request names another site's rows directly.
 
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use app::models::{AuditLog, Site, SiteRole, User};
 use cms_module_media::models::Media;
 use cms_module_pages::models::{Page, Tag};
@@ -56,6 +60,7 @@ async fn site_2_the_host_name_picks_the_site(app: Application) -> laravel::Resul
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn site_3_the_admin_cannot_reach_another_sites_pages_by_id(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -122,6 +127,7 @@ async fn site_3_the_admin_cannot_reach_another_sites_pages_by_id(app: Applicatio
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn site_4_pages_created_on_a_site_stay_on_it(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -149,6 +155,7 @@ async fn site_4_pages_created_on_a_site_stay_on_it(app: Application) -> laravel:
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn site_6_settings_belong_to_their_site(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -174,6 +181,7 @@ async fn site_6_settings_belong_to_their_site(app: Application) -> laravel::Resu
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn site_8_people_switch_only_to_sites_they_work_on(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -219,7 +227,7 @@ async fn site_8_people_switch_only_to_sites_they_work_on(app: Application) -> la
     Ok(())
 }
 
-#[cfg(module = "accounts")]
+#[cfg(all(module = "accounts", module = "admin"))]
 #[laravel::test]
 async fn site_10_a_role_on_one_site_replaces_their_role_there(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -256,7 +264,7 @@ async fn site_10_a_role_on_one_site_replaces_their_role_there(app: Application) 
     Ok(())
 }
 
-#[cfg(module = "accounts")]
+#[cfg(all(module = "accounts", module = "admin"))]
 #[laravel::test]
 async fn site_11_admins_set_each_persons_role_per_site(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -312,6 +320,7 @@ async fn site_11_admins_set_each_persons_role_per_site(app: Application) -> lara
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn site_12_each_site_has_its_own_slugs(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -388,6 +397,7 @@ async fn site_12_each_site_has_its_own_slugs(app: Application) -> laravel::Resul
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn site_13_a_site_can_keep_its_own_media(app: Application) -> laravel::Result<()> {
     let _queue = laravel::queue::fake();
@@ -452,6 +462,7 @@ async fn site_13_a_site_can_keep_its_own_media(app: Application) -> laravel::Res
 
 /// Isolation relies on every content query starting from `on_site()`. A query built any other way
 /// outside the models would skip it.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn site_15_tags_and_the_audit_log_belong_to_their_site(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;
@@ -527,6 +538,7 @@ async fn site_17_scheduled_tasks_run_on_every_site(app: Application) -> laravel:
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn site_19_admins_add_and_change_sites(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -596,6 +608,7 @@ async fn site_19_admins_add_and_change_sites(app: Application) -> laravel::Resul
     Ok(())
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn site_20_only_admins_manage_sites(app: Application) -> laravel::Result<()> {
     let manager = staff_with(&["admin.access", "settings.manage", "system.manage"]).await?;
@@ -614,7 +627,7 @@ async fn site_20_only_admins_manage_sites(app: Application) -> laravel::Result<(
 
 /// A role given for one site reaches only that site: not the mail provider, backups and roles
 /// every site shares, nor accounts with power on another site.
-#[cfg(module = "accounts")]
+#[cfg(all(module = "accounts", module = "admin"))]
 #[laravel::test]
 async fn site_21_a_role_on_one_site_reaches_no_further(app: Application) -> laravel::Result<()> {
     let shop = shop().await?;

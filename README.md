@@ -14,7 +14,7 @@ Both share the models, policies, migrations and business rules in `src/`. Each s
 ## Getting started (local)
 
 ```sh
-npm run setup                        # pick a preset (minimal, blog, site, everything); makes .env, migrates
+npm run setup                        # pick a preset (minimal, blog, site, headless, everything); makes .env, migrates
 cargo run -- db:seed                 # sample "Welcome" page only, no users
 cargo run -- user:create-admin       # prompts for name, email and password
 npm run dev                          # site, admin, queue worker and Vite

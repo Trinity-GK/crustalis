@@ -1,3 +1,7 @@
+// Without the admin module its screens' tests are left out, and the helpers they share with the
+// others go unused.
+#![cfg_attr(not(module = "admin"), allow(unused_imports, dead_code))]
+
 use std::io::Cursor;
 
 use app::models::User;
@@ -29,6 +33,7 @@ fn jpeg(width: u32, height: u32) -> Vec<u8> {
     bytes
 }
 
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn image_5_prepare_sizes_queues_every_image(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();

@@ -48,8 +48,10 @@ async fn seeding_2_the_demo_has_pages_in_every_state(_app: Application) -> larav
     assert!(Page::on_site().filter(Page::deleted_at.is_not_null()).first().await?.is_some());
 
     assert!(ContentGlobal::on_site().filter(ContentGlobal::key.eq("company")).first().await?.is_some());
-    let linked: Vec<Option<u64>> = laravel::db::table("menu_items").pluck("page_id").await?;
-    assert_eq!(linked.into_iter().flatten().collect::<Vec<_>>(), [about.id], "the main menu links the about page");
+    if app::modules::is_installed("menus") {
+        let linked: Vec<Option<u64>> = laravel::db::table("menu_items").pluck("page_id").await?;
+        assert_eq!(linked.into_iter().flatten().collect::<Vec<_>>(), [about.id], "the main menu links the about page");
+    }
 
     Ok(())
 }

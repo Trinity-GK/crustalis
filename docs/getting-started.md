@@ -25,7 +25,7 @@ git remote rename origin upstream
 git remote set-url --push upstream DISABLED
 gh repo create your-org/my-site --private --source . --push
 npm install
-npm run setup                                  # pick a preset: minimal, blog, site or everything
+npm run setup                                  # pick a preset: minimal, blog, site, headless or everything
 ```
 
 `npm run setup` makes the `.env` with a new `APP_KEY`, installs the preset's modules and runs the migrations. Set `APP_NAME` in `.env`. Put the site's own code in its own modules (`npm run make:module`) and in `resources/`, and leave the kernel alone: then updates merge cleanly.

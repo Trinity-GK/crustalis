@@ -26,6 +26,9 @@ const contentIcons = installedModules
 const removedModules = available(process.cwd())
     .filter((name) => !installedModules.includes(name))
     .map((name) => `modules/${name}/**`);
+// Without the admin module there's no admin bundle, so the modules' admin code isn't checked either
+// (tsconfig.json leaves it out too, see scripts/modules.mjs).
+const adminCode = installedModules.includes('admin') ? [] : ['modules/*/resources/js/admin/**'];
 // The site's other UI kits: their packages may not be installed (scripts/lib/ui.mjs).
 const siteKit = currentKit(process.cwd());
 const otherKits = Object.keys(KITS)
@@ -45,6 +48,7 @@ export default defineConfig({
             // Typed by the `railway` package, installed only when deploying there.
             'deploy/railway/**',
             ...removedModules,
+            ...adminCode,
             ...otherKits,
         ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
