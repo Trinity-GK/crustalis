@@ -1,6 +1,6 @@
 # Plan: an API that can write
 
-Status: planned for 2.1, the first release after 2.0 ([roadmap](../roadmap.md#21-an-api-that-can-write)). Part of [building blocks](building-blocks.md) (step 10), and useful without any of them: scripts that publish content, an editorial app, an import from another system, a mobile app.
+Status: in progress for 2.1, the first release after 2.0. Step 1 (scopes, the settings screen, problem details and tokens bound to their site) is done ([API](../features/api.md)); see the [roadmap](../roadmap.md#21-an-api-that-can-write). Part of [building blocks](building-blocks.md) (step 10), and useful without any of them: scripts that publish content, an editorial app, an import from another system, a mobile app.
 
 ## Today
 

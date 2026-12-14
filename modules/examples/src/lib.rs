@@ -3,6 +3,7 @@
 //! only with `EXAMPLES_ENABLED=true`. Remove the module with `npm run module:remove examples`.
 
 pub mod admin;
+pub mod api;
 pub mod site;
 pub mod tools;
 
@@ -21,6 +22,7 @@ use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{Check, Extensions, Module, Setting, escape};
 use cms_kernel::routes::channels::is_staff;
 use cms_kernel::support::i18n::Bundle;
+use cms_module_api::scopes::{ApiHooks, Scope};
 use cms_module_pages::hooks::{Block, BlockInput, BlockType, Content, Fields, PageHooks, Problem};
 use cms_module_pages::support::content_types::{ContentType, Field as ContentField, FieldKind};
 
@@ -158,6 +160,7 @@ impl Module for Examples {
 
     fn extend(&'static self, extensions: &mut Extensions) {
         extensions.add::<dyn PageHooks>(self);
+        extensions.add::<dyn ApiHooks>(self);
     }
 
     /// `/examples` shows only stored content (recent pages, the module's settings), so the response
@@ -172,6 +175,16 @@ impl Module for Examples {
         }
         if role.serves_admin() {
             admin_routes(route);
+        }
+    }
+
+    fn api_routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            cms_module_api::v1(route, |route| {
+                route
+                    .post("/examples/announcements", api::announce)
+                    .middleware(Throttle::per_minute(10).bucket("example-api-announcements"));
+            });
         }
     }
 
@@ -220,6 +233,12 @@ impl Module for Examples {
             Bundle::Admin => Some(json!({ "enabled": enabled() })),
             Bundle::Site => None,
         }
+    }
+}
+
+impl ApiHooks for Examples {
+    fn api_scopes(&self) -> &'static [Scope] {
+        api::SCOPES
     }
 }
 

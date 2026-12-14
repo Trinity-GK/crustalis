@@ -450,7 +450,6 @@ pub fn traffic_tables() -> Vec<&'static str> {
         "migrations",
         "refreshed_database",
         "audit_logs",
-        "personal_access_tokens",
     ];
     tables.extend(
         installed()

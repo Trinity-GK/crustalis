@@ -10,7 +10,7 @@ One small, working demo per feature: the public /examples page and staff-only de
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Examples](../features/examples.md) |
 | In the presets | none (add it yourself) |
-| Requires | [`media`](media.md), [`pages`](pages.md) |
+| Requires | [`api`](api.md), [`media`](media.md), [`pages`](pages.md) |
 
 ```shell
 npm run module:add examples
@@ -65,7 +65,7 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `cacheable_routes`, `routes`, `channels`, `notices`, `permissions`, `tools`, `settings`, `checks`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `cacheable_routes`, `routes`, `api_routes`, `channels`, `notices`, `permissions`, `tools`, `settings`, `checks`, `props`.
 
 Of [`PageHooks`](../modules.md#page-hooks): `content_types`, `content_checks`, `blocks`, `block_types`, `page_fields`.
 

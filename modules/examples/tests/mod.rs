@@ -3,6 +3,7 @@
 use app::models::User;
 use cms_module_media::models::Media;
 use cms_module_pages::models::{Page, PageChange, PageRevision};
+use app::modules::api::settings::ApiSettings;
 use app::modules::examples::{ExampleAnnouncement, ExampleChatMessage, ExampleClicked, ExampleMessage};
 use app::testing::{set_module_setting, staff_with, sudo, with_module};
 use laravel::broadcast;
@@ -168,6 +169,78 @@ async fn ex_3_messages_go_to_staff_or_to_everyone(app: Application) -> laravel::
     broadcasts.assert_broadcasted_where::<ExampleAnnouncement>(|event| {
         event.channels == ["announcements"] && event.payload == json!({ "text": "Hi world" })
     });
+
+    Ok(())
+}
+
+/// A module's own API endpoint: the token needs the module's scope, staff must let the API write
+/// to `examples`, and the token's owner must still hold the permission behind the scope.
+#[laravel::test(app = examples_on)]
+async fn ex_3b_a_module_adds_an_api_endpoint_with_its_own_scope(app: Application) -> laravel::Result<()> {
+    let broadcasts = broadcast::fake();
+    let announcer = announcer().await?;
+    let make_token = || {
+        app.post("/settings/api-tokens")
+            .acting_as(&announcer)
+            .with_session(sudo())
+            .form([("name", "Announcer"), ("abilities[]", "examples:announce"), ("expires_in_days", "7")])
+    };
+
+    // Writing is off until staff turn it on.
+    make_token().await.assert_invalid(&["abilities"]);
+
+    ApiSettings {
+        writing: true,
+        resources: vec!["examples".to_owned()],
+        write_roles: vec![announcer.role.clone()],
+        ..ApiSettings::default()
+    }
+    .save()
+    .await?;
+    let token = make_token()
+        .await
+        .session("api_token_created")
+        .and_then(|token| token.as_str().map(str::to_owned))
+        .expect("a token was created");
+    let announce = |text: &str| {
+        app.post("/api/v1/examples/announcements")
+            .header("authorization", format!("Bearer {token}"))
+            .json(json!({ "text": text }))
+    };
+
+    announce("From a script").await.assert_ok().assert_json_path("sent", "From a script");
+    broadcasts.assert_broadcasted_where::<ExampleAnnouncement>(|event| {
+        event.payload == json!({ "text": "From a script" })
+    });
+    announce("").await.assert_unprocessable().assert_header("content-type", "application/problem+json");
+
+    // A role staff take off the list can't write with the tokens it made.
+    ApiSettings {
+        writing: true,
+        resources: vec!["examples".to_owned()],
+        write_roles: vec!["admin".to_owned()],
+        ..ApiSettings::default()
+    }
+    .save()
+    .await?;
+    announce("Still here?")
+        .await
+        .assert_forbidden()
+        .assert_json_path("detail", "Your role may no longer write through the API on this site.");
+
+    // Turning writing off stops the token at once; it still exists.
+    ApiSettings {
+        writing: false,
+        resources: vec!["examples".to_owned()],
+        write_roles: vec![announcer.role.clone()],
+        ..ApiSettings::default()
+    }
+    .save()
+    .await?;
+    announce("Again")
+        .await
+        .assert_forbidden()
+        .assert_json_path("detail", "This site doesn't allow writing examples through the API.");
 
     Ok(())
 }

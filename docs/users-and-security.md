@@ -63,7 +63,7 @@ The server checks every action (route middleware plus `#[policy]` structs); the 
 
 ## Sudo mode
 
-Sensitive actions (changing another user's role, password or suspension, deleting users, resetting 2FA, signing in as someone, editing roles, backups, API tokens) need the password confirmed within 3 hours. Browsers go to `/confirm-password` and back (**Cancel** returns to the page before, and **Forgot password?** leads to a reset link); JSON clients get `423`. Screens whose saving needs the confirmation (users, roles, sites, the email provider, bounce settings, third-party scripts, new webhooks, System and Your data) ask for it when they open, so nothing typed is lost on the way and the downloads on them (backups, the data export) aren't interrupted.
+Sensitive actions (changing another user's role, password or suspension, deleting users, resetting 2FA, signing in as someone, editing roles, backups, API tokens) need the password confirmed within 3 hours. Browsers go to `/confirm-password` and back (**Cancel** returns to the page before, and **Forgot password?** leads to a reset link); JSON clients get `423`. Screens whose saving needs the confirmation (users, roles, sites, the email provider, bounce settings, third-party scripts, new webhooks, the API settings, System and Your data) ask for it when they open, so nothing typed is lost on the way and the downloads on them (backups, the data export) aren't interrupted.
 
 ## Signing in as a customer
 
@@ -75,7 +75,7 @@ Admins can view the site as a customer (impersonation) to help with support. A b
 
 ## API tokens
 
-The `api` module (installed by default; off with `API_ENABLED=false`) adds the headless API. Customers create personal tokens at `/settings/api-tokens` (shown once, stored as SHA-256, optional expiry, `profile:read` / `pages:read` abilities). Requests to `/api` send `Authorization: Bearer cms_…`.
+The `api` module (installed by default; off with `API_ENABLED=false`) adds the headless API. People create personal tokens at `/settings/api-tokens`: shown once, stored as SHA-256, working only on the site they were made on, with scopes such as `profile:read` and `pages:read` and an optional expiry. Requests to `/api/v1` send `Authorization: Bearer cms_…`. The API writes nothing until staff with `api.manage` turn writing on under Admin → Settings → API, for the resources and roles they choose; tokens that write must expire, and a scope works only while its owner's role still allows it. Staff there see and can revoke every token that works on their site. See [API](features/api.md).
 
 ## AI assistants
 

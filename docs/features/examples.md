@@ -58,6 +58,7 @@ What to read for each hook, all in [modules/examples/src/lib.rs](../../modules/e
 | `checks` | A warning when `EXAMPLES_ENABLED` is on without `APP_DEBUG` |
 | `channels` | A private `examples` channel and two presence channels for staff |
 | `permissions` | `examples.announce` and the five recipe permissions |
+| `api_routes` and `ApiHooks` | `POST /api/v1/examples/announcements` in [api.rs](../../modules/examples/src/api.rs), with its own `examples:announce` scope: works once staff let the API write to `examples` ([API](api.md#for-developers)) |
 
 The block, written in a page body:
 

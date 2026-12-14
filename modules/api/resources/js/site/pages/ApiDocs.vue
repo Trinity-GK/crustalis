@@ -18,7 +18,7 @@ type Schema = {
 type Operation = {
     summary: string;
     description?: string;
-    'x-ability'?: string;
+    'x-scope'?: string;
     security?: unknown[];
     responses: Record<string, { description: string; content?: { 'application/json': { schema: Schema } } }>;
 };
@@ -81,8 +81,8 @@ function curl(path: string, operation: Operation): string {
                     <CardTitle class="flex flex-wrap items-center gap-2 font-mono text-base">
                         <Badge>{{ endpoint.method }}</Badge>
                         /api{{ endpoint.path }}
-                        <Badge v-if="endpoint.operation['x-ability']" variant="secondary">
-                            {{ endpoint.operation['x-ability'] }}
+                        <Badge v-if="endpoint.operation['x-scope']" variant="secondary">
+                            {{ endpoint.operation['x-scope'] }}
                         </Badge>
                         <Badge v-else-if="endpoint.operation.security?.length === 0" variant="outline">
                             {{ t('No token needed') }}

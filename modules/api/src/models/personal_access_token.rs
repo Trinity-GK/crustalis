@@ -9,6 +9,9 @@ use ts_rs::TS;
 pub struct PersonalAccessToken {
     pub id: u64,
     pub user_id: u64,
+    /// The site the token was made on, and the only one it works on. `None` for tokens made before
+    /// 2.1, which work on every site.
+    pub site_id: Option<u64>,
     pub name: String,
     #[serde(skip)]
     pub token_hash: String,
@@ -28,10 +31,16 @@ pub struct PersonalAccessToken {
 
 impl PersonalAccessToken {
     pub fn can(&self, ability: &str) -> bool {
-        serde_json::from_str::<Vec<String>>(&self.abilities)
-            .unwrap_or_default()
-            .iter()
-            .any(|granted| granted == "*" || granted == ability)
+        crate::guard::grants(&self.scopes(), ability)
+    }
+
+    pub fn scopes(&self) -> Vec<String> {
+        serde_json::from_str(&self.abilities).unwrap_or_default()
+    }
+
+    /// Whether the token may be used on `site`.
+    pub fn serves_site(&self, site: u64) -> bool {
+        self.site_id.is_none_or(|own| own == site)
     }
 
     /// Revokes every token a user has. A new password means anything issued under the old one
