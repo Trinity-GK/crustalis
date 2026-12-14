@@ -90,6 +90,7 @@ async fn connect(app: &Application, user: &User, client_id: &str, scope: &str, a
 
 /// API-20: staff with `api.manage` register apps for their site: a name, exact redirect addresses
 /// and the scopes it may ask for. Unsafe addresses and unknown scopes are refused.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn api_20_staff_register_apps(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
@@ -267,6 +268,7 @@ async fn api_22_only_apps_registered_here_use_the_api(app: Application) -> larav
 
 /// API-23: staff narrow what an app may ask for, which takes effect on its tokens at once,
 /// disconnect everyone from it, or remove it.
+#[cfg(module = "admin")]
 #[laravel::test]
 async fn api_23_staff_narrow_disconnect_or_remove_apps(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
