@@ -774,16 +774,20 @@ async fn plugins_12_code_draws_admin_screens_and_an_overview_card(app: Applicati
         .equals("screen.sections.3.items.0.action", "/delete/launch")
         .equals("screen.sections.0.items.1.value", "1");
 
-    // Who added the date is a user record: it's in their data export and goes with their account.
-    let export = app
-        .get("/settings/account/export")
-        .acting_as(&admin)
-        .with_session(app::testing::sudo())
-        .await;
-    let data: serde_json::Value = serde_json::from_str(&export.text())?;
-    let added = &data["modules"]["plugins"][0];
-    assert_eq!((added["plugin"].as_str(), added["collection"].as_str()), (Some("countdown"), Some("added")));
-    assert_eq!((added["key"].as_str(), added["value"].as_str()), (Some("launch"), Some("Launch")));
+    // Who added the date is a user record: it's in their data export (the accounts module's page)
+    // and goes with their account.
+    #[cfg(module = "accounts")]
+    {
+        let export = app
+            .get("/settings/account/export")
+            .acting_as(&admin)
+            .with_session(app::testing::sudo())
+            .await;
+        let data: serde_json::Value = serde_json::from_str(&export.text())?;
+        let added = &data["modules"]["plugins"][0];
+        assert_eq!((added["plugin"].as_str(), added["collection"].as_str()), (Some("countdown"), Some("added")));
+        assert_eq!((added["key"].as_str(), added["value"].as_str()), (Some("launch"), Some("Launch")));
+    }
     app::modules::forget(&admin).await?;
     let records = app::modules::plugins::models::PluginRecord::query().get().await?;
     assert!(records.iter().all(|record| record.user_id == 0), "{records:?}");
@@ -1238,6 +1242,7 @@ async fn plugins_18_the_example_emails_staff_on_the_day(app: Application) -> lar
 
 /// A call put off with data that names a person by token is in their data export, and goes with
 /// their account.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn plugins_19_calls_put_off_about_a_person_follow_their_data(app: Application) -> laravel::Result<()> {
     use app::events::Person;

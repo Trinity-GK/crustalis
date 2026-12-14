@@ -19,7 +19,18 @@ const impersonating = computed(() => Boolean(page.props.impersonatedBy));
 // Empty unless they may open the admin.
 const adminUrl = computed(() => page.props.links.admin);
 
+// The profile and password pages are the accounts module's.
 const shortcuts = computed(() => [
+    ...(page.props.accountPages ? accountShortcuts() : []),
+    {
+        title: t(`Two-factor authentication`),
+        description: t(`Add a code from your phone to every sign-in.`),
+        href: '/settings/two-factor',
+        icon: 'lucide:shield-check',
+    },
+]);
+
+const accountShortcuts = () => [
     {
         title: t(`Profile`),
         description: t(`Your name and email address.`),
@@ -32,13 +43,7 @@ const shortcuts = computed(() => [
         href: '/settings/password',
         icon: 'lucide:key-round',
     },
-    {
-        title: t(`Two-factor authentication`),
-        description: t(`Add a code from your phone to every sign-in.`),
-        href: '/settings/two-factor',
-        icon: 'lucide:shield-check',
-    },
-]);
+];
 </script>
 
 <template>

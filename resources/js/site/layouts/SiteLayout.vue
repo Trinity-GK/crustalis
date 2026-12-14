@@ -20,6 +20,7 @@ import {
 } from '@/site/components/ui/dropdown-menu';
 import { Separator } from '@/site/components/ui/separator';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/site/components/ui/sheet';
+import { accountHome } from '@/shared/account';
 import { useI18n } from '@/shared/i18n';
 import type { MenuLink as MenuLinkData, SiteMenus } from '@/shared/types';
 
@@ -158,7 +159,7 @@ router.on('navigate', () => (menuOpen.value = false));
                                     variant="ghost"
                                     class="justify-start"
                                 >
-                                    <Link prefetch href="/settings/profile">{{ t('Account settings') }}</Link>
+                                    <Link prefetch :href="accountHome(page.props)">{{ t('Account settings') }}</Link>
                                 </Button>
                                 <Button variant="ghost" class="justify-start" @click="router.post('/logout')">
                                     {{ t('Log out') }}

@@ -662,6 +662,7 @@ async fn email_14_the_sending_log_and_bounce_settings(app: Application) -> larav
 
 /// A person's sends and suppressions are in their data export; deleting their account deletes the
 /// sends but keeps the suppression, which is only a hash. Old log entries are pruned.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn email_15_the_log_is_exported_forgotten_and_pruned(app: Application) -> laravel::Result<()> {
     let _queue = queue::fake();
@@ -759,12 +760,14 @@ async fn postmark() -> laravel::Result<laravel::http::client::HttpFake> {
     Ok(http)
 }
 
+#[cfg(module = "accounts")]
 const RESET_URL: &str = "https://example.com/reset-password/secret-token?email=ada%40example.com";
 
-/// Sends a password reset and returns what the provider received.
+/// Sends a password reset (the accounts module's) and returns what the provider received.
+#[cfg(module = "accounts")]
 async fn reset_email(http: &laravel::http::client::HttpFake) -> laravel::Result<serde_json::Value> {
     mail::to("ada@example.com")
-        .send(app::mail::ResetPasswordEmail {
+        .send(cms_module_accounts::mail::ResetPasswordEmail {
             url: RESET_URL.to_owned(),
             token: "secret-token".to_owned(),
             locale: "en".to_owned(),
@@ -779,6 +782,7 @@ async fn reset_email(http: &laravel::http::client::HttpFake) -> laravel::Result<
     Ok(body)
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn email_17_account_emails_come_in_the_site_style(app: Application) -> laravel::Result<()> {
     let http = postmark().await?;
@@ -795,6 +799,7 @@ async fn email_17_account_emails_come_in_the_site_style(app: Application) -> lar
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn email_20_a_site_may_keep_the_built_in_account_emails(app: Application) -> laravel::Result<()> {
     let http = postmark().await?;
@@ -810,6 +815,7 @@ async fn email_20_a_site_may_keep_the_built_in_account_emails(app: Application) 
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn email_18_staff_may_rewrite_account_emails_but_not_lose_the_link(app: Application) -> laravel::Result<()> {
     let http = postmark().await?;
@@ -863,6 +869,7 @@ async fn email_18_staff_may_rewrite_account_emails_but_not_lose_the_link(app: Ap
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test(app = email_off)]
 async fn email_19_account_emails_need_no_email_module(app: Application) -> laravel::Result<()> {
     let http = postmark().await?;

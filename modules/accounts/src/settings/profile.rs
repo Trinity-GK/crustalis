@@ -6,11 +6,11 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 
-use crate::config::cms::Cms;
-use crate::http::handlers::email_verifications;
 use crate::mail::EmailChangedEmail;
-use crate::models::User;
-use crate::support::i18n;
+use cms_kernel::config::cms::Cms;
+use cms_kernel::http::handlers::email_verifications;
+use cms_kernel::models::User;
+use cms_kernel::support::i18n;
 
 #[laravel::input(fills = User)]
 #[validate(authenticated)]
@@ -26,7 +26,7 @@ pub struct UpdateProfile {
 }
 
 pub async fn edit(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    let choices = crate::modules::account_choices(Some(&user)).await?;
+    let choices = cms_kernel::modules::account_choices(Some(&user)).await?;
 
     Ok(inertia::render("settings/Profile", props! { user, choices }))
 }

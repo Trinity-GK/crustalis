@@ -147,7 +147,7 @@ async fn two_fa_10_admins_can_reset_another_users_2fa_but_not_their_own(app: App
 }
 
 #[laravel::test]
-async fn sudo_5_the_user_and_role_forms_ask_for_the_password_when_they_open(app: Application) -> laravel::Result<()> {
+async fn sudo_5_the_account_forms_ask_for_the_password_when_they_open(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;
     let user = User::factory().create().await?;
 
@@ -155,6 +155,7 @@ async fn sudo_5_the_user_and_role_forms_ask_for_the_password_when_they_open(app:
         "/admin/users/create".to_owned(),
         format!("/admin/users/{}/edit", user.id),
         "/admin/roles/create".to_owned(),
+        "/settings/account".to_owned(),
     ] {
         app.get(&url)
             .acting_as(&admin)

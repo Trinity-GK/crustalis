@@ -3,8 +3,8 @@
 
 use laravel::prelude::*;
 
-use crate::models::User;
-use crate::modules;
+use cms_kernel::models::User;
+use cms_kernel::modules;
 
 #[laravel::input]
 #[validate(authenticated)]

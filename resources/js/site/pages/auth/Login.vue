@@ -64,7 +64,12 @@ function submit(): void {
             <div class="grid gap-2">
                 <div class="flex items-center justify-between">
                     <Label for="password">{{ t(`Password`) }}</Label>
-                    <Link prefetch href="/forgot-password" class="text-sm text-muted-foreground hover:text-foreground">
+                    <Link
+                        v-if="page.props.accountPages"
+                        prefetch
+                        href="/forgot-password"
+                        class="text-sm text-muted-foreground hover:text-foreground"
+                    >
                         {{ t(`Forgot password?`) }}
                     </Link>
                 </div>

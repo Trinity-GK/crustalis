@@ -14,23 +14,15 @@ const page = usePage();
 const { t } = useI18n();
 
 const entries = computed(() => [
-    { label: t('Profile'), icon: 'i-lucide-user', to: '/settings/profile', order: settingsOrder.profile },
-    { label: t('Password'), icon: 'i-lucide-key-round', to: '/settings/password', order: settingsOrder.password },
     {
         label: t('Two-factor authentication'),
         icon: 'i-lucide-shield-check',
         to: '/settings/two-factor',
         order: settingsOrder.twoFactor,
     },
-    // Entries installed modules add, such as passkeys.
+    // Entries installed modules add: the profile, password, sessions and data pages (accounts),
+    // passkeys.
     ...settingsNav.flatMap((nav) => nav({ t, props: page.props as unknown as SharedProps })),
-    {
-        label: t('Sessions'),
-        icon: 'i-lucide-monitor-smartphone',
-        to: '/settings/sessions',
-        order: settingsOrder.sessions,
-    },
-    { label: t('Your data'), icon: 'i-lucide-database', to: '/settings/account', order: settingsOrder.data },
 ]);
 
 const sections = computed<NavigationMenuItem[]>(() =>

@@ -15,13 +15,10 @@ const { t } = useI18n();
 
 const sections = computed(() =>
     sortSettings([
-        { label: t('Profile'), href: '/settings/profile', order: settingsOrder.profile },
-        { label: t('Password'), href: '/settings/password', order: settingsOrder.password },
         { label: t('Two-factor authentication'), href: '/settings/two-factor', order: settingsOrder.twoFactor },
-        // Entries installed modules add, such as passkeys and API tokens.
+        // Entries installed modules add: the profile, password, sessions and data pages (accounts),
+        // passkeys, API tokens.
         ...settingsNav.flatMap((nav) => nav({ t, props: page.props as unknown as SharedProps })),
-        { label: t('Sessions and devices'), href: '/settings/sessions', order: settingsOrder.sessions },
-        { label: t('Your data'), href: '/settings/account', order: settingsOrder.data },
     ]),
 );
 </script>

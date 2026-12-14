@@ -279,6 +279,7 @@ async fn site_7_the_api_serves_the_site_of_its_host(app: Application) -> laravel
 }
 
 /// GDPR-1 through the module's `personal_data`: token names are in the export, never their hashes.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn api_tokens_are_in_the_data_export(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

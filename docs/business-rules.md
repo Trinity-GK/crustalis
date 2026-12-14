@@ -16,7 +16,7 @@ Roles are rows in the `roles` table, each with a set of permissions. Three are b
 | `editor` | `admin.access`, `pages.view`, `pages.create`, `pages.edit`, `pages.publish`, `pages.delete`, `posts.view`, `posts.create`, `posts.edit`, `posts.publish`, `posts.delete`, `media.manage` |
 | `admin` | Every permission, always (`*`) |
 
-The other core permissions are `users.manage`, `users.impersonate`, `roles.manage`, `settings.manage`, `audit.view` and `system.manage`. The pages module adds `pages.*`, `posts.*`, `content_model.manage` and `globals.edit` (the keys they had in the core before 2.0), and other installed modules add their own (see [Users and security](users-and-security.md#roles-and-permissions)). Admins can add roles (for example a writer with `pages.create` and `pages.edit` but not `pages.publish`) at `/admin/roles`. Guests can read published pages, and register only while `REGISTRATION_ENABLED=true`.
+The other core permissions are `users.manage`, `users.impersonate`, `roles.manage`, `settings.manage`, `audit.view` and `system.manage`. The pages module adds `pages.*`, `posts.*`, `content_model.manage` and `globals.edit` (the keys they had in the core before 2.0), and other installed modules add their own (see [Users and security](users-and-security.md#roles-and-permissions)). Admins can add roles (for example a writer with `pages.create` and `pages.edit` but not `pages.publish`) at `/admin/roles`. Guests can read published pages, and register only while `REGISTRATION_ENABLED=true` and the accounts module is installed.
 
 - **ROLE-1** *(design)* Permissions are enforced on the server for every request. Hiding a button is never the check.
 - **ROLE-2** A regular user gets `403` on every `/admin` route.
@@ -28,8 +28,9 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **PERM-4** Someone who manages roles but isn't an admin can't edit built-in roles (every sign-up holds `user`) or their own role, can't edit a role with permissions they lack, and can't give any role a permission they don't hold.
 - **PERM-5** Renaming a role's key moves its users, and the roles people hold for one site, to the new key, so nobody silently loses their role.
 - **PERM-3** Built-in roles can't be deleted or have their key changed, the `admin` role always keeps every permission, and a role that's still assigned to someone, everywhere or for one site, can't be deleted.
-- **ACCOUNTS-1** Admin → Users and Admin → Roles, resetting someone's two-factor, their roles for each site and viewing the site as a customer are the accounts module's. It has no switch (`ACCOUNTS_ENABLED` means nothing): installed, it's on. Without it the kernel still signs people in and keeps their roles and permissions, but nobody manages accounts from the admin.
+- **ACCOUNTS-1** Signing up, resetting a forgotten password, the person's profile, password, sessions and "Your data" pages, Admin → Users and Admin → Roles, resetting someone's two-factor, their roles for each site and viewing the site as a customer are the accounts module's. It has no switch (`ACCOUNTS_ENABLED` means nothing): installed, it's on. Without it the kernel still signs people in (with two-factor, email verification and password confirmation) and keeps their roles and permissions, but nobody signs up, resets a password or manages accounts from the admin.
 - **ACCOUNTS-2** The overview counts people; its tile and the activity entries about people and roles link to Admin → Users and Admin → Roles only for those with `users.manage` and `roles.manage`.
+- **ACCOUNTS-3** Pages say whether the account pages are here (`accountPages`); without them the layouts drop the profile, password, sign-up and "Forgot password?" links, account links lead to two-factor setup, and `canRegister` is false whatever `REGISTRATION_ENABLED` says.
 
 ## Accounts and authentication
 

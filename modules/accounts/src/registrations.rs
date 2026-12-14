@@ -6,14 +6,14 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::config::cms::Cms;
-use crate::emit;
-use crate::events::Registered;
-use crate::http::handlers::{dashboard, email_verifications};
-use crate::models::User;
-use crate::modules;
-use crate::support::breached_passwords::NotBreached;
-use crate::support::{honeypot, i18n, turnstile};
+use crate::breached_passwords::NotBreached;
+use cms_kernel::config::cms::Cms;
+use cms_kernel::emit;
+use cms_kernel::events::Registered;
+use cms_kernel::http::handlers::{dashboard, email_verifications};
+use cms_kernel::models::User;
+use cms_kernel::modules;
+use cms_kernel::support::{honeypot, i18n, turnstile};
 
 #[laravel::input]
 #[validate(anyone)]

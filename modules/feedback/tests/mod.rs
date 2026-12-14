@@ -267,6 +267,7 @@ async fn feedback_5_staff_see_the_least_helpful_pages_and_the_polls(app: Applica
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn feedback_6_answers_and_votes_are_in_the_export_and_go_with_the_account(
     app: Application,

@@ -8,11 +8,11 @@ use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::emit;
-use crate::events::Logout;
-use crate::models::User;
-use crate::models::role::SUPER_ROLE;
-use crate::support::audit::Entry;
+use cms_kernel::emit;
+use cms_kernel::events::Logout;
+use cms_kernel::models::User;
+use cms_kernel::models::role::SUPER_ROLE;
+use cms_kernel::support::audit::Entry;
 
 #[laravel::input]
 #[validate(authenticated)]

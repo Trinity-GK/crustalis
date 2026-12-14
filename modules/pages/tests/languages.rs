@@ -1,4 +1,5 @@
-use app::mail::ResetPasswordEmail;
+#[cfg(module = "accounts")]
+use cms_module_accounts::mail::ResetPasswordEmail;
 use app::models::User;
 use cms_module_pages::models::{Page, PageTranslation};
 use app::support::honeypot;
@@ -66,6 +67,7 @@ async fn i18n_3_live_validation_is_translated_too(app: Application) -> laravel::
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn i18n_5_a_signed_in_users_language_is_remembered(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { password: PASSWORD }).await?;
@@ -115,6 +117,7 @@ async fn i18n_5_a_signed_in_users_language_is_remembered(app: Application) -> la
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn i18n_6_reset_emails_use_the_users_language(app: Application) -> laravel::Result<()> {
     let mail = laravel::mail::fake();

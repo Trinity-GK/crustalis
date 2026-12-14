@@ -26,6 +26,7 @@ async fn svc_1_the_site_service_has_no_admin_routes(app: Application) -> laravel
     let admin = User::factory().admin().with_two_factor().create().await?;
 
     app.get("/login").await.assert_ok();
+    #[cfg(module = "accounts")]
     app.get("/register").await.assert_ok();
 
     for url in ["/admin", "/admin/pages", "/admin/system"] {

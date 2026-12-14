@@ -362,6 +362,7 @@ async fn mcp_9_declining_and_customers_get_access_denied(app: Application) -> la
     Ok(())
 }
 
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn mcp_10_a_new_password_disconnects_every_assistant(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory().admin().with_two_factor() { password: PASSWORD }).await?;

@@ -28,7 +28,17 @@ notice: string | null,
  * The demo logins of a showcase on fake data where nothing is saved (`SHOWCASE_MODE`);
  * `null` on a real site.
  */
-showcase: Showcase | null, canRegister: boolean, 
+showcase: Showcase | null, 
+/**
+ * Whether visitors can sign up here: the accounts module is installed, this service serves the
+ * site, and `REGISTRATION_ENABLED` is on.
+ */
+canRegister: boolean, 
+/**
+ * Whether the accounts module's pages are here (profile, password, sessions, your data, the
+ * password reset); without it, account links lead to two-factor setup only.
+ */
+accountPages: boolean, 
 /**
  * The name of the admin viewing the site as this user, if any.
  */

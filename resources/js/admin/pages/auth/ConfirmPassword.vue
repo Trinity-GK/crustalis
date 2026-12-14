@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import PageMeta from '@/admin/components/PageMeta.vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 import { useI18n } from '@/shared/i18n';
 
 const form = useForm({ password: '' });
 
+const page = usePage();
 const { t } = useI18n();
 
 // Back where the protected screen was asked for from, or the overview when this page was opened directly.
@@ -37,7 +38,9 @@ function cancel(): void {
         <UButton type="submit" :label="t('Confirm')" block :loading="form.processing" />
         <div class="flex items-center justify-between text-sm">
             <UButton :label="t('Cancel')" color="neutral" variant="link" class="px-0" @click="cancel" />
-            <ULink to="/forgot-password" class="text-muted hover:text-highlighted">{{ t('Forgot password?') }}</ULink>
+            <ULink v-if="page.props.accountPages" to="/forgot-password" class="text-muted hover:text-highlighted">{{
+                t('Forgot password?')
+            }}</ULink>
         </div>
     </form>
 </template>

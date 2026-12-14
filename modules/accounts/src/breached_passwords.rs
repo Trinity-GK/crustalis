@@ -9,7 +9,7 @@ use laravel::prelude::*;
 use laravel::validation::{Field, RuleError, ValidationRule};
 use sha1::{Digest, Sha1};
 
-use crate::config::cms::Cms;
+use cms_kernel::config::cms::Cms;
 
 const RANGE_API: &str = "https://api.pwnedpasswords.com/range/";
 

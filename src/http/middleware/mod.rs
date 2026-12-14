@@ -105,6 +105,13 @@ pub async fn require_verified_email(
     Ok(Redirect::to("/verify-email").into_response())
 }
 
+/// Every form that asks for the current password shares this limit on top of its own, the kernel's
+/// and the modules', so someone holding a session can't guess the password by spreading tries over
+/// several forms.
+pub fn password_guesses() -> laravel::http::middleware::Throttle {
+    laravel::http::middleware::Throttle::per_hour(30).bucket("current-password")
+}
+
 /// "Sudo mode": sensitive actions need a password confirmed within the last three hours. Browsers go
 /// to `/confirm-password` and come back; JSON clients get `423 Locked`.
 ///

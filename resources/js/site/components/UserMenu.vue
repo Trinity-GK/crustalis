@@ -53,12 +53,18 @@ const adminUrl = computed(() => page.props.links.admin);
             </DropdownMenuItem>
             <!-- Account settings are off limits while staff view the site as this customer. -->
             <template v-if="!page.props.impersonatedBy">
-                <DropdownMenuItem as-child>
-                    <Link prefetch href="/settings/profile"><Icon name="lucide:user-round" /> {{ t(`Profile`) }}</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem as-child>
-                    <Link prefetch href="/settings/password"><Icon name="lucide:key-round" /> {{ t(`Password`) }}</Link>
-                </DropdownMenuItem>
+                <template v-if="page.props.accountPages">
+                    <DropdownMenuItem as-child>
+                        <Link prefetch href="/settings/profile"
+                            ><Icon name="lucide:user-round" /> {{ t(`Profile`) }}</Link
+                        >
+                    </DropdownMenuItem>
+                    <DropdownMenuItem as-child>
+                        <Link prefetch href="/settings/password"
+                            ><Icon name="lucide:key-round" /> {{ t(`Password`) }}</Link
+                        >
+                    </DropdownMenuItem>
+                </template>
                 <DropdownMenuItem as-child>
                     <Link prefetch href="/settings/two-factor"
                         ><Icon name="lucide:shield-check" /> {{ t(`Two-factor authentication`) }}</Link

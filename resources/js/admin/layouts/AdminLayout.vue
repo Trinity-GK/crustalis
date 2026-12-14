@@ -12,6 +12,7 @@ import ThemeToggle from '@/admin/components/ThemeToggle.vue';
 import { useSiteUrl } from '@/admin/lib/site';
 import { fileUnder, flatten, moduleEntries, navItem, type ModuleNavEntry, type ModuleNavLink } from '@/admin/modules';
 import { nav as moduleNav } from 'virtual:cms-modules/admin';
+import { accountHome } from '@/shared/account';
 import { useI18n } from '@/shared/i18n';
 
 // Stays mounted while pages change; pages set the title through <PageMeta> (named layout `app`).
@@ -70,7 +71,7 @@ const items = computed<NavigationMenuItem[][]>(() => {
             {
                 label: t('My account'),
                 icon: 'i-lucide-user-cog',
-                to: '/settings/profile',
+                to: accountHome(page.props),
                 active: page.url.startsWith('/settings'),
             },
         ],

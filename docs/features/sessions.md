@@ -24,7 +24,7 @@ Other things sign you out elsewhere by themselves: changing your password, turni
 
 ## For developers
 
-The handlers are in [src/http/handlers/browser_sessions.rs](../../src/http/handlers/browser_sessions.rs): `GET /settings/sessions`, `DELETE /settings/sessions` (all others, with `current_password`) and `DELETE /settings/sessions/{id}` (one, behind `require_password`). The browser never sees a real session ID: each row carries a SHA-256 of it, and `{id}` is that hash.
+The handlers are the accounts module's, in [modules/accounts/src/settings/browser_sessions.rs](../../modules/accounts/src/settings/browser_sessions.rs): `GET /settings/sessions`, `DELETE /settings/sessions` (all others, with `current_password`) and `DELETE /settings/sessions/{id}` (one, behind `require_password`). The browser never sees a real session ID: each row carries a SHA-256 of it, and `{id}` is that hash.
 
 Signing out is recorded in the [audit log](audit-log.md) (`auth.session_revoked`, `auth.other_devices_logout`), from the `SessionRevoked` and `OtherDeviceLogout` events in [src/events/mod.rs](../../src/events/mod.rs). A module can listen for them like any other event ([Events and listeners](events-and-listeners.md)).
 

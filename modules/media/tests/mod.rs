@@ -89,6 +89,7 @@ async fn media_7_the_overview_counts_files_and_links_to_the_library(_app: Applic
 }
 
 /// MEDIA-8 (GDPR-1): a person's uploads are in their data export, under the module's name.
+#[cfg(module = "accounts")]
 #[laravel::test]
 async fn media_8_uploads_are_in_the_data_export(app: Application) -> laravel::Result<()> {
     let user = User::factory().editor().with_two_factor().create().await?;
