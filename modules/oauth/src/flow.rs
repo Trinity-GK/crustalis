@@ -1,7 +1,7 @@
-//! OAuth 2.1 for AI apps, as the MCP authorization spec asks: discovery documents (RFC 9728,
-//! RFC 8414), dynamic client registration (RFC 7591), a consent screen, the authorization-code
-//! grant with PKCE (S256 only), refresh tokens that work once (a reused one ends the connection),
-//! and revocation (RFC 7009). Apps are public clients: they have no secret, so the exact redirect
+//! OAuth 2.1, as the MCP authorization spec asks: discovery (RFC 8414), dynamic client registration
+//! (RFC 7591), a consent screen, the authorization-code grant with PKCE (S256 only), tokens bound to
+//! one server (RFC 8707), refresh tokens that work once (a reused one ends the connection), and
+//! revocation (RFC 7009). Apps are public clients: they have no secret, so the exact redirect
 //! address and the PKCE verifier are what tie a sign-in to the app that asked.
 //!
 //! The handlers are in `crate::handlers`; this is what they share.
@@ -16,7 +16,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::models::{McpClient, McpConnection};
+use crate::hooks::{OauthHooks, server_for};
+use crate::models::{OauthClient, OauthConnection};
 use crate::tokens::{self, ACCESS_MINUTES};
 use cms_kernel::support::fingerprint;
 
@@ -27,9 +28,10 @@ pub fn origin(request: &Request) -> String {
     request.origin()
 }
 
-/// The MCP server's address, which tokens are for.
-pub fn resource(request: &Request) -> String {
-    format!("{}/api/mcp", origin(request))
+/// The path of `resource` (an address on this site, RFC 8707), or `None` when it's elsewhere.
+pub fn resource_path(resource: &str, request: &Request) -> Option<String> {
+    let path = resource.trim_end_matches('/').strip_prefix(&origin(request))?;
+    path.starts_with('/').then(|| path.to_owned())
 }
 
 /// `https` anywhere, `http` only back to this computer (a desktop app listening on localhost), or
@@ -75,8 +77,12 @@ pub enum Refusal {
 }
 
 impl Authorization {
-    pub async fn check(&self, request: &Request) -> laravel::Result<Result<McpClient, Refusal>> {
-        let Some(client) = McpClient::first_where(McpClient::client_id.eq(self.client_id.as_str())).await? else {
+    /// The app that asks and the server it asks for, or why it can't sign in.
+    pub async fn check(
+        &self,
+        request: &Request,
+    ) -> laravel::Result<Result<(OauthClient, &'static dyn OauthHooks), Refusal>> {
+        let Some(client) = OauthClient::first_where(OauthClient::client_id.eq(self.client_id.as_str())).await? else {
             return Ok(Err(Refusal::Page(
                 "This app isn't registered here. Start connecting again from the app.",
             )));
@@ -92,18 +98,27 @@ impl Authorization {
         if self.code_challenge.len() < 43 || self.code_challenge_method != "S256" {
             return Ok(Err(Refusal::Redirect(self.back("invalid_request", request))));
         }
-        if self
-            .resource
-            .as_deref()
-            .is_some_and(|asked| asked.trim_end_matches('/') != resource(request))
-        {
+        let path = match &self.resource {
+            Some(resource) => match resource_path(resource, request) {
+                Some(path) => Some(path),
+                None => return Ok(Err(Refusal::Redirect(self.back("invalid_target", request)))),
+            },
+            None => None,
+        };
+        let Some(server) = server_for(path.as_deref(), &self.asked()) else {
             return Ok(Err(Refusal::Redirect(self.back("invalid_target", request))));
-        }
-        Ok(Ok(client))
+        };
+        Ok(Ok((client, server)))
     }
 
-    pub fn scopes(&self) -> String {
-        tokens::normalize(self.scope.as_deref().unwrap_or(tokens::READ))
+    /// The scopes the app asked for, in its order.
+    pub fn asked(&self) -> Vec<String> {
+        self.scope
+            .as_deref()
+            .unwrap_or_default()
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect()
     }
 
     /// The app's address with `query` added (and the state and issuer, RFC 9207).
@@ -128,13 +143,15 @@ pub struct Code {
     pub user_id: u64,
     pub client: u64,
     pub site_id: u64,
+    /// The path of the server the tokens are for, such as `/api/mcp`.
+    pub resource: String,
     pub redirect_uri: String,
     pub challenge: String,
     pub scopes: String,
 }
 
 fn code_key(code: &str) -> String {
-    format!("mcp-code:{}", fingerprint::sha256(code))
+    format!("oauth-code:{}", fingerprint::sha256(code))
 }
 
 impl Code {
@@ -188,7 +205,7 @@ pub fn error(status: u16, error: &str, description: &str) -> Response {
 }
 
 /// A fresh access and refresh token for `connection`, as the token endpoint answers.
-pub async fn issued(connection: &McpConnection) -> laravel::Result<Response> {
+pub async fn issued(connection: &OauthConnection) -> laravel::Result<Response> {
     let (access, refresh) = tokens::pair(connection).await?;
     Ok(Json(json!({
         "access_token": access,

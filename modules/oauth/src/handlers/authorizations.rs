@@ -1,5 +1,6 @@
 //! The consent screen at `/oauth/authorize`: who's asking, for what, and where it goes back to;
-//! then back to the app with a one-time code, or with `access_denied`.
+//! then back to the app with a one-time code, or with `access_denied`. The server the app asks
+//! for (`OauthHooks`) says what the person may let it do.
 
 use std::collections::HashMap;
 
@@ -8,9 +9,8 @@ use laravel::prelude::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::oauth::{Authorization, Code, Refusal};
-use crate::tokens;
-use cms_kernel::models::{Permission, User};
+use crate::flow::{Authorization, Code, Refusal};
+use cms_kernel::models::User;
 use cms_kernel::support::sites;
 
 pub async fn show(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
@@ -19,22 +19,22 @@ pub async fn show(Authenticated(user): Authenticated<User>, request: Request) ->
     let asked: Authorization = serde_json::from_value(json!(pairs))?;
     if user.owes_two_factor().await? {
         return Ok(Redirect::to("/settings/two-factor")
-            .with(
-                "status",
-                "Set up two-factor authentication before you connect an AI assistant.",
-            )
+            .with("status", "Set up two-factor authentication before you connect an app.")
             .into_response());
     }
 
-    let client = match asked.check(&request).await? {
-        Ok(client) => client,
+    let (client, server) = match asked.check(&request).await? {
+        Ok(found) => found,
         Err(Refusal::Redirect(url)) => return Ok(Redirect::to(url).into_response()),
         Err(Refusal::Page(problem)) => return Ok(refused(problem, None).into_response()),
     };
-    if !user.can_do(Permission::AdminAccess).await? {
-        let cancel = asked.back("access_denied", &request);
-        return Ok(refused("Only staff can connect AI assistants to the CMS.", Some(cancel)).into_response());
-    }
+    let consent = match server.oauth_consent(&user, &asked.asked()).await? {
+        Ok(consent) => consent,
+        Err(problem) => {
+            let cancel = asked.back("access_denied", &request);
+            return Ok(refused(problem, Some(cancel)).into_response());
+        }
+    };
 
     let returns_to = url::Url::parse(&asked.redirect_uri)
         .ok()
@@ -45,11 +45,11 @@ pub async fn show(Authenticated(user): Authenticated<User>, request: Request) ->
         .unwrap_or_default();
 
     Ok(inertia::render(
-        "mcp/Authorize",
+        "oauth/Authorize",
         props! {
             "app" => client.name,
             "returnsTo" => returns_to,
-            "wantsWrite" => asked.scopes().contains(tokens::WRITE),
+            "consent" => consent,
             "request" => asked,
             "problem" => Value::Null,
             "cancel" => Value::Null,
@@ -60,7 +60,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, request: Request) ->
 
 fn refused(problem: &str, cancel: Option<String>) -> inertia::Page {
     inertia::render(
-        "mcp/Authorize",
+        "oauth/Authorize",
         props! { "problem" => cms_kernel::support::i18n::trans(problem), "cancel" => cancel },
     )
 }
@@ -71,9 +71,9 @@ struct Decision {
     request: Authorization,
     #[serde(default)]
     approve: bool,
-    /// Whether the person lets the app make changes, when it asked to.
+    /// The optional scopes the person ticked, such as making changes.
     #[serde(default)]
-    write: bool,
+    allowed: Vec<String>,
 }
 
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
@@ -81,26 +81,34 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         .map_err(|_| laravel::abort(400))?;
     let asked = &decision.request;
 
-    let client = match asked.check(&request).await? {
-        Ok(client) => client,
+    let (client, server) = match asked.check(&request).await? {
+        Ok(found) => found,
         Err(Refusal::Redirect(url)) => return leave(url),
         Err(Refusal::Page(_)) => return Err(laravel::abort(400)),
     };
-    if !decision.approve || !user.can_do(Permission::AdminAccess).await? || user.owes_two_factor().await? {
+    // Asked again, not taken from the form: what the person may grant can have changed.
+    let consent = server.oauth_consent(&user, &asked.asked()).await?;
+    let Ok(consent) = consent.map_err(|_| ()) else {
+        return leave(asked.back("access_denied", &request));
+    };
+    if !decision.approve || user.owes_two_factor().await? {
         return leave(asked.back("access_denied", &request));
     }
 
-    let scopes = match decision.write && asked.scopes().contains(tokens::WRITE) {
-        true => tokens::normalize(tokens::WRITE),
-        false => tokens::normalize(tokens::READ),
-    };
+    let scopes: Vec<&str> = consent
+        .scopes
+        .iter()
+        .filter(|scope| !scope.optional || decision.allowed.iter().any(|allowed| allowed == scope.key))
+        .map(|scope| scope.key)
+        .collect();
     let code = Code {
         user_id: user.id,
         client: client.id,
         site_id: sites::current_id(),
+        resource: server.oauth_resource().to_owned(),
         redirect_uri: asked.redirect_uri.clone(),
         challenge: asked.code_challenge.clone(),
-        scopes,
+        scopes: scopes.join(" "),
     }
     .issue()
     .await?;

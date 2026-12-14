@@ -6,10 +6,10 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use serde_json::{Value, json};
 
-use crate::oauth;
-use crate::tokens::{self, Access};
+use crate::scopes::{READ, can_write};
 use cms_kernel::support::{audit, settings};
 use cms_kernel::tools;
+use cms_module_oauth::tokens::{self, Access};
 
 /// The protocol versions this server speaks, newest first.
 const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -23,6 +23,8 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
         Some(token) => tokens::authenticate(token).await?,
         None => None,
     };
+    // A token for another server (the API's apps) doesn't work here.
+    let access = access.filter(|access| access.connection.holds(READ));
     let Some(access) = access else {
         return Ok(unauthorized(&request));
     };
@@ -67,10 +69,7 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
 
 /// No token, or one that doesn't work any more: says where to sign in (RFC 9728).
 pub fn unauthorized(request: &Request) -> Response {
-    let metadata = format!(
-        "{}/.well-known/oauth-protected-resource/api/mcp",
-        oauth::origin(request)
-    );
+    let metadata = format!("{}/.well-known/oauth-protected-resource/api/mcp", request.origin());
     Json(json!({ "error": "invalid_token", "error_description": "Sign in to use this server." }))
         .with_status(401)
         .with_header(
@@ -86,7 +85,7 @@ async fn initialize(access: &Access, params: &Value) -> laravel::Result<Value> {
         .find(|version| **version == asked)
         .unwrap_or(&VERSIONS[0]);
     let site = settings::current().await?;
-    let can_write = access.connection.can_write();
+    let can_write = can_write(&access.connection);
 
     Ok(json!({
         "protocolVersion": version,
@@ -105,7 +104,7 @@ async fn initialize(access: &Access, params: &Value) -> laravel::Result<Value> {
 }
 
 async fn list(access: &Access) -> laravel::Result<Value> {
-    let offered = tools::offered(&access.user, &laravel::config(), access.connection.can_write()).await?;
+    let offered = tools::offered(&access.user, &laravel::config(), can_write(&access.connection)).await?;
     Ok(json!({ "tools": offered.iter().map(|tool| tool.describe()).collect::<Vec<_>>() }))
 }
 
@@ -115,7 +114,7 @@ async fn call(access: &Access, params: &Value) -> laravel::Result<Value> {
     let outcome = tools::call(
         &access.user,
         &laravel::config(),
-        access.connection.can_write(),
+        can_write(&access.connection),
         name,
         arguments,
     )

@@ -1,0 +1,12 @@
+{
+    "name": "oauth",
+    "description": "Apps sign people in with OAuth 2.1: the authorization server AI assistants (MCP) sign in with, and any module's server can use: the consent screen, PKCE, refresh tokens and revocation.",
+    "version": "1.0.0",
+    "cms": ">=2.0.0, <3.0.0",
+    "guide": {
+        "title": "Apps and sign-in (OAuth)",
+        "path": "features/oauth.md"
+    },
+    "bundles": ["site"],
+    "tables": ["oauth_clients", "oauth_connections", "oauth_tokens"]
+}

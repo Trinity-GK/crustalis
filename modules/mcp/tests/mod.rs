@@ -4,8 +4,9 @@
 use app::models::{AuditLog, Site, User};
 #[cfg(module = "pages")]
 use cms_module_pages::models::Page;
-use app::modules::mcp::models::{McpClient, McpConnection, McpToken};
-use app::modules::mcp::tokens::{self, Kind};
+use app::modules::mcp::scopes;
+use app::modules::oauth::models::{OauthClient, OauthConnection, OauthToken};
+use app::modules::oauth::tokens::{self, Kind};
 use app::testing::{sudo, with_module};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -24,11 +25,11 @@ async fn admin() -> laravel::Result<User> {
 
 /// A personal token for `user`; `write` lets it change things.
 async fn token(user: &User, write: bool) -> laravel::Result<String> {
-    let connection = create!(McpConnection {
+    let connection = create!(OauthConnection {
         user_id: user.id,
         site_id: 1,
         name: "Desk Assistant",
-        scopes: tokens::normalize(if write { tokens::WRITE } else { tokens::READ }),
+        scopes: scopes::normalize(write),
     })
     .await?;
     tokens::issue(&connection, Kind::Personal, None).await
@@ -83,7 +84,7 @@ fn authorization(client_id: &str) -> Value {
 async fn approve(app: &Application, user: &User, client_id: &str, write: bool) -> String {
     let mut decision = authorization(client_id);
     decision["approve"] = json!(true);
-    decision["write"] = json!(write);
+    decision["allowed"] = json!(if write { vec!["mcp:write"] } else { vec![] });
     let response = app.post("/oauth/authorize").acting_as(user).with_session(sudo()).json(decision).await;
     response.assert_redirect_contains("https://assistant.example/api/mcp/auth_callback?code=");
     let location = url::Url::parse(response.header("location").unwrap()).unwrap();
@@ -203,10 +204,10 @@ async fn mcp_5_staff_create_and_revoke_personal_tokens(app: Application) -> lara
         .json(json!({ "name": "Desk Assistant", "write": true, "expires_in_days": 30 }))
         .await
         .assert_redirect();
-    let connection = McpConnection::first_where(McpConnection::user_id.eq(admin.id))
+    let connection = OauthConnection::first_where(OauthConnection::user_id.eq(admin.id))
         .await?
         .expect("the token was made");
-    assert!(connection.can_write());
+    assert!(scopes::can_write(&connection));
     assert!(connection.expires_at.is_some());
 
     app.get("/settings/ai-assistants")
@@ -225,7 +226,7 @@ async fn mcp_5_staff_create_and_revoke_personal_tokens(app: Application) -> lara
         .acting_as(&admin)
         .await
         .assert_redirect();
-    assert!(McpConnection::find(connection.id).await?.is_none());
+    assert!(OauthConnection::find(connection.id).await?.is_none());
 
     Ok(())
 }
@@ -243,10 +244,11 @@ async fn mcp_6_apps_sign_in_with_oauth_and_pkce(app: Application) -> laravel::Re
         .with_session(sudo())
         .await
         .assert_inertia()
-        .component("mcp/Authorize")
+        .component("oauth/Authorize")
         .equals("app", "Assistant")
         .equals("returnsTo", "assistant.example")
-        .equals("wantsWrite", true);
+        .equals("consent.scopes.1.key", "mcp:write")
+        .equals("consent.scopes.1.optional", true);
 
     let code = approve(&app, &admin, &client_id, false).await;
     let tokens = exchange(&app, &client_id, &code, VERIFIER).await.assert_ok().json();
@@ -331,7 +333,7 @@ async fn mcp_8_sign_ins_only_return_to_registered_addresses(app: Application) ->
         .with_session(sudo())
         .await
         .assert_inertia()
-        .component("mcp/Authorize")
+        .component("oauth/Authorize")
         .satisfies::<String>("problem", |problem| !problem.is_empty());
 
     Ok(())
@@ -357,7 +359,7 @@ async fn mcp_9_declining_and_customers_get_access_denied(app: Application) -> la
         .json(decision)
         .await
         .assert_redirect_contains("error=access_denied");
-    assert_eq!(McpClient::query().count().await?, 1);
+    assert_eq!(OauthClient::query().count().await?, 1);
 
     Ok(())
 }
@@ -391,7 +393,7 @@ async fn mcp_10_a_new_password_disconnects_every_assistant(app: Application) -> 
 async fn mcp_11_expired_tokens_are_refused(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
     let token = token(&admin, true).await?;
-    let mut connection = McpConnection::first_where(McpConnection::user_id.eq(admin.id)).await?.unwrap();
+    let mut connection = OauthConnection::first_where(OauthConnection::user_id.eq(admin.id)).await?.unwrap();
     laravel::model::update!(connection { expires_at: laravel::now().minus(1.minutes()) }).await?;
 
     app.post("/api/mcp")
@@ -497,16 +499,16 @@ async fn mcp_16_each_connection_has_its_own_rate_limit(app: Application) -> lara
 async fn mcp_17_pruning_clears_expired_tokens_and_unused_apps(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
     let live = token(&admin, false).await?;
-    let connection = McpConnection::first_where(McpConnection::user_id.eq(admin.id)).await?.unwrap();
+    let connection = OauthConnection::first_where(OauthConnection::user_id.eq(admin.id)).await?.unwrap();
     tokens::issue(&connection, Kind::Access, Some(laravel::now().minus(1.minutes()).timestamp())).await?;
     let unused = register(&app).await;
-    let mut client = McpClient::first_where(McpClient::client_id.eq(unused.as_str())).await?.unwrap();
+    let mut client = OauthClient::first_where(OauthClient::client_id.eq(unused.as_str())).await?.unwrap();
     laravel::model::update!(client { created_at: laravel::now().minus(2.days()).timestamp() }).await?;
 
-    app.command("mcp:prune").await.assert_successful();
+    app.command("oauth:prune").await.assert_successful();
 
-    assert_eq!(McpToken::query().count().await?, 1);
-    assert_eq!(McpClient::query().count().await?, 0);
+    assert_eq!(OauthToken::query().count().await?, 1);
+    assert_eq!(OauthClient::query().count().await?, 0);
     rpc(&app, &live, "ping", json!({})).await;
 
     Ok(())
@@ -529,7 +531,7 @@ async fn mcp_18_one_refresh_token_sent_twice_at_once_is_reuse(app: Application) 
 
     assert_eq!(answers.iter().filter(|answer| answer["access_token"].is_string()).count(), 1);
     assert_eq!(answers.iter().filter(|answer| answer["error"] == "invalid_grant").count(), 1);
-    assert_eq!(McpConnection::query().count().await?, 0, "the reuse ends the connection");
+    assert_eq!(OauthConnection::query().count().await?, 0, "the reuse ends the connection");
 
     Ok(())
 }

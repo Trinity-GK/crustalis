@@ -22,6 +22,7 @@
         "webhooks",
         "og_images",
         "web_app",
+        "oauth",
         "mcp",
         "feeds",
         "seo",

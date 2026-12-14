@@ -5,8 +5,8 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::{McpClient, McpConnection};
-use crate::oauth::{Code, error, fields, issued, resource};
+use crate::flow::{Code, error, fields, issued, resource_path};
+use crate::models::{OauthClient, OauthConnection};
 use crate::tokens::{self, Kind};
 use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
@@ -18,17 +18,15 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
 
     match get("grant_type") {
         "authorization_code" => {
-            if fields
-                .get("resource")
-                .is_some_and(|asked| asked.trim_end_matches('/') != resource(&request))
-            {
-                return Ok(error(
-                    400,
-                    "invalid_target",
-                    "Tokens here are only for this site's MCP server.",
-                ));
-            }
-            exchange(get("code"), get("redirect_uri"), get("client_id"), get("code_verifier")).await
+            let resource = fields.get("resource").map(|asked| resource_path(asked, &request));
+            exchange(
+                get("code"),
+                get("redirect_uri"),
+                get("client_id"),
+                get("code_verifier"),
+                resource,
+            )
+            .await
         }
         "refresh_token" => refresh(get("refresh_token"), get("client_id")).await,
         _ => Ok(error(
@@ -39,11 +37,22 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
     }
 }
 
-async fn exchange(code: &str, redirect_uri: &str, client_id: &str, verifier: &str) -> laravel::Result<Response> {
+/// `resource`: the path of the server the app says the tokens are for, if it says (`None` inside
+/// when it named another site's).
+async fn exchange(
+    code: &str,
+    redirect_uri: &str,
+    client_id: &str,
+    verifier: &str,
+    resource: Option<Option<String>>,
+) -> laravel::Result<Response> {
     let Some(stored) = Code::redeem(code).await? else {
         return Ok(error(400, "invalid_grant", "The code is unknown, used or expired."));
     };
-    let Some(mut client) = McpClient::first_where(McpClient::client_id.eq(client_id)).await? else {
+    if resource.is_some_and(|asked| asked.as_deref() != Some(stored.resource.as_str())) {
+        return Ok(error(400, "invalid_target", "The code was issued for another server."));
+    }
+    let Some(mut client) = OauthClient::first_where(OauthClient::client_id.eq(client_id)).await? else {
         return Ok(error(400, "invalid_grant", "The code was issued to another app."));
     };
     if client.id != stored.client || stored.redirect_uri != redirect_uri || stored.site_id != sites::current_id() {
@@ -60,10 +69,10 @@ async fn exchange(code: &str, redirect_uri: &str, client_id: &str, verifier: &st
         return Ok(error(400, "invalid_grant", "The account can't be used."));
     };
 
-    let existing = McpConnection::first_where(
-        McpConnection::user_id.eq(user.id)
-            & McpConnection::mcp_client_id.eq(client.id)
-            & McpConnection::site_id.eq(stored.site_id),
+    let existing = OauthConnection::first_where(
+        OauthConnection::user_id.eq(user.id)
+            & OauthConnection::oauth_client_id.eq(client.id)
+            & OauthConnection::site_id.eq(stored.site_id),
     )
     .await?;
     let connection = match existing {
@@ -76,9 +85,9 @@ async fn exchange(code: &str, redirect_uri: &str, client_id: &str, verifier: &st
             connection
         }
         None => {
-            create!(McpConnection {
+            create!(OauthConnection {
                 user_id: user.id,
-                mcp_client_id: client.id,
+                oauth_client_id: client.id,
                 site_id: stored.site_id,
                 name: &client.name,
                 scopes: &stored.scopes,
@@ -91,7 +100,7 @@ async fn exchange(code: &str, redirect_uri: &str, client_id: &str, verifier: &st
     })
     .await?;
 
-    Entry::new("mcp.connected", format!("Connected the AI assistant “{}”", client.name))
+    Entry::new("oauth.connected", format!("Connected the app “{}”", client.name))
         .by(user.id)
         .with(json!({ "scopes": connection.scopes }))
         .record()
@@ -104,11 +113,11 @@ async fn refresh(token: &str, client_id: &str) -> laravel::Result<Response> {
     let Some(record) = tokens::find(token, &[Kind::Refresh]).await? else {
         return Ok(error(400, "invalid_grant", "The refresh token is unknown."));
     };
-    let Some(connection) = McpConnection::find(record.mcp_connection_id).await? else {
+    let Some(connection) = OauthConnection::find(record.oauth_connection_id).await? else {
         return Ok(error(400, "invalid_grant", "The connection was revoked."));
     };
-    let client = match connection.mcp_client_id {
-        Some(id) => McpClient::find(id).await?,
+    let client = match connection.oauth_client_id {
+        Some(id) => OauthClient::find(id).await?,
         None => None,
     };
     if client.is_none_or(|client| client.client_id != client_id) || connection.site_id != sites::current_id() {
@@ -130,14 +139,14 @@ async fn refresh(token: &str, client_id: &str) -> laravel::Result<Response> {
 
     // A refresh token works once. Claiming it is one conditional write, so of two requests at the
     // same moment only one wins; seeing it again means it was copied: end the connection.
-    let claimed = db::table("mcp_tokens")
+    let claimed = db::table("oauth_tokens")
         .filter(db::col("id").eq(record.id))
         .filter(db::col("used_at").is_null())
         .update(db::values! { used_at: laravel::now().timestamp() })
         .await?;
     if claimed == 0 {
         Entry::new(
-            "mcp.token_reused",
+            "oauth.token_reused",
             format!("Disconnected “{}”: a refresh token was used twice", connection.name),
         )
         .by(connection.user_id)

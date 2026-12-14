@@ -10,11 +10,8 @@ license-file.workspace = true
 autotests = false
 
 [dependencies]
-base64.workspace = true
 cms-kernel.workspace = true
-constant_time_eq.workspace = true
-sha2.workspace = true
-url.workspace = true
+cms-module-oauth = { path = "../oauth" }
 laravel-rust.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -1,6 +1,6 @@
 # Plan: an API that can write
 
-Status: in progress for 2.1, the first release after 2.0. Steps 1 (scopes, the settings screen, problem details and tokens bound to their site), 2 (content writes with versions and idempotency keys) and 3 (media uploads and comment moderation) are done ([API](../features/api.md)); see the [roadmap](../roadmap.md#21-an-api-that-can-write). Part of [building blocks](building-blocks.md) (step 10), and useful without any of them: scripts that publish content, an editorial app, an import from another system, a mobile app.
+Status: in progress for 2.1, the first release after 2.0. Steps 1 (scopes, the settings screen, problem details and tokens bound to their site), 2 (content writes with versions and idempotency keys) and 3 (media uploads and comment moderation) are done, and step 4 has begun: the OAuth server is its own `oauth` module ([Apps and sign-in](../features/oauth.md)) ([API](../features/api.md)); see the [roadmap](../roadmap.md#21-an-api-that-can-write). Part of [building blocks](building-blocks.md) (step 10), and useful without any of them: scripts that publish content, an editorial app, an import from another system, a mobile app.
 
 ## Today
 
@@ -25,7 +25,7 @@ Every write endpoint calls the same function as its MCP tool, not a copy of it. 
 | **App (OAuth 2.1)** | Apps others use, such as a mobile app or an editorial tool | Staff register the app in the admin; people approve it with the consent screen | Short-lived access tokens with refresh tokens, revocable per person and per app |
 | **Integration** | Server-to-server, not tied to a person: an import, a sync | Staff, in Admin → API → Integrations | Required expiry, and an optional IP allowlist |
 
-- Apps reuse the OAuth 2.1 server the mcp module already runs (PKCE, consent, revocation). It moves to the api module, and MCP uses it from there.
+- Apps reuse the OAuth 2.1 server the mcp module ran (PKCE, consent, revocation). It moved into its own `oauth` module, which the mcp and api modules both require, rather than into the api module: a site can switch the API off and keep its AI assistants. Each server says what an app may do there with `OauthHooks`.
 - An integration acts as its own **service account**: a user that can't sign in, has a role, and shows in the audit log by its name. Permissions then work the same way for it as for people, with no special path.
 - Every credential belongs to one site. A token made on one site is refused on the others.
 - Tokens stay hashed (SHA-256), shown once, revoked with a new password or a suspension, and keep their `cms_` prefix so secret scanners can find leaked ones.
@@ -103,7 +103,7 @@ Modules add theirs (menus, forms entries, and later submissions, conversations, 
 1. Scopes hook, settings screen, problem details and the site binding of tokens (no new writes yet).
 2. Content writes over the shared tools, with `If-Match` and idempotency keys.
 3. Media uploads and comment moderation.
-4. The OAuth server moves from mcp to api, and staff can register apps.
+4. The OAuth server moves out of mcp into the `oauth` module (done), then staff can register apps and the API takes their tokens.
 5. Integrations with service accounts.
 
 Each step is its own pull request with docs, Japanese strings and tests, and leaves writing off until staff turn it on.

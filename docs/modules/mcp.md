@@ -10,6 +10,7 @@ Lets AI assistants (MCP clients) work with the CMS as you: an MCP server with OA
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [AI assistants (MCP)](../features/mcp.md) |
 | In the presets | none (add it yourself) |
+| Requires | [`oauth`](oauth.md) |
 
 ```shell
 npm run module:add mcp
@@ -26,15 +27,11 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Where it shows up
 
-- 2 site pages
+- 1 site page
 - Entries in the account settings
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `traffic_tables`, `routes`, `api_routes`, `personal_data`, `forget`, `props`.
-
-## Data
-
-Tables: `mcp_clients`, `mcp_connections`, `mcp_tokens`. They stay when the module is removed, since migrations only go forward.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `api_routes`, `props`.
 
 Translations: `ja`.

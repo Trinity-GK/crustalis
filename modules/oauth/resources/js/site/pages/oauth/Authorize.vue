@@ -9,26 +9,34 @@ import { Checkbox } from '@/site/components/ui/checkbox';
 import { Label } from '@/site/components/ui/label';
 import { useI18n } from '@/shared/i18n';
 
-// What the app sent; posted back unchanged with the answer.
+type Scope = { key: string; title: string; optional: boolean };
+
+// What the app sent; posted back unchanged with the answer. The server it asks for chose the
+// scopes and their wording (OauthHooks::oauth_consent).
 const props = defineProps<{
     app?: string;
     returnsTo?: string;
-    wantsWrite?: boolean;
+    consent?: { scopes: Scope[]; disconnectAt: string };
     request?: Record<string, string | null>;
     problem: string | null;
     cancel: string | null;
 }>();
 
 const { t } = useI18n();
-// Reading only unless the person ticks the box: a click on Connect never grants changes by itself.
-const write = ref(false);
+// Optional scopes, such as making changes, only when the person ticks them: a click on Connect
+// never grants them by itself.
+const allowed = ref<string[]>([]);
 const processing = ref(false);
+
+function toggle(key: string, on: boolean | 'indeterminate'): void {
+    allowed.value = on === true ? [...allowed.value, key] : allowed.value.filter((scope) => scope !== key);
+}
 
 function answer(approve: boolean): void {
     processing.value = true;
     router.post(
         '/oauth/authorize',
-        { ...props.request, approve, write: write.value },
+        { ...props.request, approve, allowed: allowed.value },
         { onFinish: () => (processing.value = false) },
     );
 }
@@ -46,26 +54,25 @@ function answer(approve: boolean): void {
         :description="t(`It wants to work in the CMS as you.`)"
     >
         <ul class="grid gap-3 text-sm">
-            <li class="flex gap-2">
-                <Icon name="lucide:eye" class="mt-0.5 shrink-0" />
-                {{ t(`See what you can see in the admin: content, media, menus, settings and more.`) }}
-            </li>
-            <li v-if="wantsWrite" class="flex gap-2">
-                <Icon name="lucide:pencil" class="mt-0.5 shrink-0" />
-                {{ t(`Make changes you could make, recorded in the audit log as yours.`) }}
+            <li v-for="scope in consent?.scopes.filter((scope) => !scope.optional)" :key="scope.key" class="flex gap-2">
+                <Icon name="lucide:check" class="mt-0.5 shrink-0" />
+                {{ t(scope.title) }}
             </li>
         </ul>
 
-        <Label v-if="wantsWrite" class="font-normal">
-            <Checkbox v-model="write" />
-            {{ t(`Allow changes (otherwise it may only read)`) }}
+        <Label v-for="scope in consent?.scopes.filter((scope) => scope.optional)" :key="scope.key" class="font-normal">
+            <Checkbox
+                :model-value="allowed.includes(scope.key)"
+                @update:model-value="(on: boolean | 'indeterminate') => toggle(scope.key, on)"
+            />
+            {{ t(scope.title) }}
         </Label>
 
         <Alert>
             <Icon name="lucide:shield-alert" />
             <AlertDescription>
                 {{ t(`Only connect apps you trust. You return to :place afterwards.`, { place: returnsTo ?? '' }) }}
-                {{ t(`You can disconnect it any time under Settings → AI assistants.`) }}
+                {{ t(consent?.disconnectAt ?? '') }}
             </AlertDescription>
         </Alert>
 

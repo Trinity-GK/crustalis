@@ -91,6 +91,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `magic_links` | Signing in. |
 | `maps` | Places are a field of content types, so the content tools already read and write them (`{"lat": …, "lng": …}`); the map block is written like any block. Its tile and search settings are under Settings. |
 | `mcp` | The connection itself. Its tokens are credentials. |
+| `oauth` | It signs apps in, assistants included; its tokens are credentials an assistant never sees. |
 | `og_images` | Drawn from each page automatically. |
 | `passkeys` | Signing in. Passkeys are credentials; an assistant never adds or sees them. |
 | `pdf` | PDFs are made from pages the content tools already reach. Templates are code that only staff with `pdf.manage` edit. |
@@ -109,14 +110,14 @@ Everything an assistant changes is in the audit log as its person's action, mark
 
 ## Security
 
-- **OAuth 2.1** as the MCP authorization spec asks:
+- **OAuth 2.1** as the MCP authorization spec asks, from the `oauth` module ([Apps and sign-in](features/oauth.md)), which the mcp module requires:
   - discovery at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`;
   - dynamic client registration at `/api/oauth/register` (public clients only, 60 an hour per address);
   - the authorization-code grant with PKCE (S256 only);
   - a `resource` check, and `iss` in the redirect;
   - revocation at `/api/oauth/revoke`.
 - **Redirect addresses.** A redirect address must be `https`, `http` back to this computer (`localhost`, `127.0.0.1`, `[::1]`), or an app's own scheme. It may not have a fragment, and the redirect must match a registered address character for character. A sign-in with an unknown app or address shows an error and never redirects.
-- **Tokens.** Codes work once, for 10 minutes. Access tokens last an hour. Refresh tokens last 30 days and work once: a reused one ends the whole connection. Both are claimed atomically, so two requests at the same moment can't both use one. Only SHA-256 hashes of tokens are stored, and `mcp:prune` (scheduled with `cms:prune`) deletes expired tokens and apps nobody connected.
+- **Tokens.** Codes work once, for 10 minutes. Access tokens last an hour. Refresh tokens last 30 days and work once: a reused one ends the whole connection. Both are claimed atomically, so two requests at the same moment can't both use one. Only SHA-256 hashes of tokens are stored, and `oauth:prune` (scheduled with `cms:prune`) deletes expired tokens and apps nobody connected.
 - **One site.** A connection, and every token it holds, works only on the site it was made on.
 - **When access ends.** Changing or resetting a password ends every connection, and so does deleting the account. Tokens stop working while their owner is suspended, or is staff who owes two-factor authentication (`REQUIRE_STAFF_2FA`).
 - **Rate limits.** Each connection may make 120 requests a minute to `/api/mcp`. The per-address limits (600 a minute for `/api/mcp`, 120 for the token endpoint, 60 registrations an hour) are generous because hosted assistants call from shared addresses.

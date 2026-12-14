@@ -4,16 +4,16 @@
  * Someone's connection: an app they let in, or a personal token they made. Revoking it ends
  * every token it holds.
  */
-export type McpConnection = { id: number, user_id: number, 
+export type OauthConnection = { id: number, user_id: number, 
 /**
  * The app, for a sign-in; `None` for a personal token.
  */
-mcp_client_id: number | null, 
+oauth_client_id: number | null, 
 /**
  * The site it was made on, the only one its tokens work for.
  */
 site_id: number, name: string, 
 /**
- * `mcp:read`, or `mcp:read mcp:write`.
+ * What it may do, space-separated, such as `mcp:read mcp:write`.
  */
 scopes: string, last_used_at: string | null, expires_at: string | null, created_at: string, updated_at: string, };
