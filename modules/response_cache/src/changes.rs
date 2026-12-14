@@ -103,17 +103,27 @@ impl Changes {
     }
 
     fn mark(&self, table: Option<String>) {
+        let schema_change = table.is_none();
         *self.inner.last.lock().unwrap_or_else(PoisonError::into_inner) = Some(LastChange {
             table,
             at: laravel::now().timestamp(),
         });
         self.inner.changed.store(true, Ordering::SeqCst);
 
+        // A schema change waits for the next flush (this server's next request, or its next write
+        // of data): it comes from a migration, whose transaction is still open, and on SQLite a
+        // flush from another connection would only wait for it.
+        if schema_change {
+            return;
+        }
         if !self.inner.flush_planned.swap(true, Ordering::SeqCst) {
             let changes = self.clone();
             let planned = laravel::task::background(async move {
                 changes.inner.flush_planned.store(false, Ordering::SeqCst);
-                changes.flush().await
+                if let Err(error) = changes.flush().await {
+                    tracing::warn!(%error, "the response cache couldn't count a change; it will try again");
+                }
+                Ok(())
             });
             if planned.is_err() {
                 // Shutting down: the next request flushes.
@@ -132,7 +142,13 @@ impl Changes {
         if !self.inner.changed.swap(false, Ordering::SeqCst) {
             return Ok(());
         }
-        if let Err(error) = cache::increment_or_add(DATA_VERSION, 1, 3650.days()).await {
+        // A new version, not an increment: a single write that waits for another connection's
+        // transaction, where an increment's locking read could hold that transaction up on SQLite.
+        let moved = match new_version() {
+            Ok(version) => cache::put(DATA_VERSION, &version, 3650.days()).await,
+            Err(error) => Err(error),
+        };
+        if let Err(error) = moved {
             self.inner.changed.store(true, Ordering::SeqCst);
             return Err(error);
         }
@@ -154,6 +170,15 @@ impl Changes {
             _ => self.inner.last.lock().unwrap_or_else(PoisonError::into_inner).clone(),
         }
     }
+}
+
+/// A data version no process has used: readers only compare it with the one their pages were
+/// kept under.
+fn new_version() -> laravel::Result<i64> {
+    let mut bytes = [0; 8];
+    getrandom::fill(&mut bytes).map_err(|error| laravel::Error::msg(error.to_string()))?;
+
+    Ok(i64::from_le_bytes(bytes) & i64::MAX)
 }
 
 /// The tables `sql` writes. Reads, transaction control and settings write nothing; schema changes

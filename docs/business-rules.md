@@ -694,7 +694,7 @@ These come from the `rate_limits` module; without it (or with `RATE_LIMITS_ENABL
 These come from the `response_cache` module; without it (or with `RESPONSE_CACHE_ENABLED=false`) every page is built for every visit. See [the guide](features/response-cache.md).
 
 - **CACHE-1** Once staff turn the cache on and choose a route, a guest's first `GET` of one of its pages builds the page and keeps it, and later visits get the kept copy with the same headers. The `X-Response-Cache` header says `miss` or `hit`. A request for another host gets a copy of its own.
-- **CACHE-2** A write to a table a page may show empties the cache of every site when its transaction commits, or at once outside one. A write that rolls back empties nothing.
+- **CACHE-2** A write to a table a page may show empties the cache of every site when its transaction commits, or at once outside one. A write that rolls back empties nothing. A schema change empties it at the next request.
 - **CACHE-3** A save in the admin shows on the very next visit: the server counts its own changes before it answers.
 - **CACHE-4** Writes to tables no page shows (sessions, the cache, jobs, the audit log, and the tables each module lists with `traffic_tables`, such as page views and the 404 log) don't empty it.
 - **CACHE-5** Signed-in people, and a visitor shown a message or validation errors from the previous request, always get a page built for them, and it isn't kept.

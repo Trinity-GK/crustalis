@@ -2067,6 +2067,7 @@ version = "2.0.0"
 dependencies = [
  "cms-kernel",
  "futures-util",
+ "getrandom 0.4.4",
  "hex",
  "laravel-rust",
  "serde",

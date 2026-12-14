@@ -442,6 +442,21 @@ async fn response_cache_12_the_admin_service_saves_the_sites_routes(app: Applica
     Ok(())
 }
 
+/// A schema change (a migration) empties the cache too, counted at the next request rather than in
+/// the background while the migration's transaction is still open (CACHE-2).
+#[laravel::test]
+async fn response_cache_2_a_schema_change_counts_at_the_next_request(app: Application) -> laravel::Result<()> {
+    published("about", "About us").await?;
+    cache(&["/pages/{*path}"]).await?;
+    app.get("/pages/about").await.assert_header(HEADER, "miss");
+    app.get("/pages/about").await.assert_header(HEADER, "hit");
+
+    db::query!("CREATE TABLE response_cache_scratch (id integer)").statement().await?;
+    app.get("/pages/about").await.assert_header(HEADER, "miss");
+
+    Ok(())
+}
+
 /// The counts on the admin screen add up what every process served: on a split deployment, the
 /// admin service shows the site service's visits (CACHE-11).
 #[laravel::test]
