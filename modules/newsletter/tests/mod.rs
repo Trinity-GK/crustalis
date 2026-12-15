@@ -61,6 +61,7 @@ async fn newsletter_1_sign_up_needs_the_confirmation_link(app: Application) -> l
 
     let ada = subscriber("ada@example.com").await?;
     assert_eq!(ada.status, "pending");
+    assert_eq!(ada.opt_in, "double");
     assert_eq!(ada.source, "block");
     assert_eq!(ada.locale, "en");
     mail.assert_queued_where::<ConfirmSubscriptionEmail>(|queued| {
@@ -126,6 +127,33 @@ async fn newsletter_2_bots_are_turned_away(app: Application) -> laravel::Result<
 
     assert_eq!(Subscriber::query().count().await?, 0);
     mail.assert_nothing_sent();
+
+    Ok(())
+}
+
+/// With single opt-in a sign-up counts at once, and the consent record says so; an address that
+/// unsubscribed still has to confirm, so nobody else can put it back on the list.
+#[laravel::test]
+async fn newsletter_19_single_opt_in_subscribes_at_once(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    set_module_setting("newsletter", "opt_in", "single").await?;
+    Suppression::add(&address_hash("left@example.com"), "source:newsletter", "unsubscribed", "newsletter").await?;
+
+    for email in ["ada@example.com", "left@example.com"] {
+        app.post("/newsletter/subscriptions")
+            .json(json!({ "email": email, "form_token": form_token() }))
+            .await
+            .assert_redirect();
+    }
+
+    let ada = subscriber("ada@example.com").await?;
+    assert_eq!(ada.status, "confirmed");
+    assert_eq!(ada.opt_in, "single");
+    let left = subscriber("left@example.com").await?;
+    assert_eq!(left.status, "pending");
+    assert_eq!(left.opt_in, "double");
+    mail.assert_queued_times::<ConfirmSubscriptionEmail>(1);
+    mail.assert_queued_where::<ConfirmSubscriptionEmail>(|email| email.has_to("left@example.com"));
 
     Ok(())
 }

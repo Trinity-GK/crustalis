@@ -23,6 +23,10 @@ pub struct Subscriber {
     pub token: String,
     /// Where they gave consent: the sign-up page, a page's block, or `import`.
     pub source: String,
+    #[default]
+    /// `double` when the address was proved before campaigns went to it, `single` when the site
+    /// took sign-ups without that (Settings → Newsletter).
+    pub opt_in: String,
     #[ts(type = "string")]
     pub consented_at: Timestamp,
     #[ts(type = "string | null")]

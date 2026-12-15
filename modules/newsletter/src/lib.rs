@@ -38,9 +38,22 @@ pub static MODULE: Newsletter = Newsletter;
 
 pub struct Newsletter;
 
-const SETTINGS: &[Setting] = &[Setting::toggle("offer_members", "Offer the newsletter to members").help(
-    "An unticked box on the sign-up form and a switch on the profile page. Members get it once their address is confirmed.",
-)];
+const SETTINGS: &[Setting] = &[
+    Setting::toggle("offer_members", "Offer the newsletter to members").help(
+        "An unticked box on the sign-up form and a switch on the profile page. Members get it once their address is confirmed.",
+    ),
+    Setting::choice(
+        "opt_in",
+        "Sign-up",
+        &[
+            ("double", "Double opt-in: a confirmation email first"),
+            ("single", "Single opt-in: subscribed at once"),
+        ],
+    )
+    .help(
+        "With single opt-in anyone can put any address on the list, and some countries (Germany, for one) expect double opt-in. Each subscriber's consent record says which it was.",
+    ),
+];
 
 /// Subscribers and campaigns in the admin; grant it in Admin → Roles (admins hold it already).
 pub const MANAGE: Permission = Permission::Module("newsletter.manage");
@@ -252,6 +265,7 @@ impl Module for Newsletter {
                     "email": subscriber.email,
                     "status": subscriber.status,
                     "source": subscriber.source,
+                    "opt_in": subscriber.opt_in,
                     "locale": subscriber.locale,
                     "consented_at": subscriber.consented_at,
                     "confirmed_at": subscriber.confirmed_at,

@@ -2,14 +2,15 @@
 //! sign-up form and the profile page offer "Email me news and offers", unticked. Ticking it with a
 //! confirmed address subscribes at once (the address is already proved); at sign-up the
 //! subscription waits for the address to be confirmed, or, on a site that doesn't ask for that,
-//! for the newsletter's own confirmation email. Unticking it unsubscribes.
+//! for the newsletter's own confirmation email (or for nothing, with single opt-in). Unticking it
+//! unsubscribes.
 
 use laravel::auth::MustVerifyEmail;
 use laravel::event::{Event, listener};
 use laravel::model::{create, update};
 
 use crate::models::{Status, Subscriber};
-use crate::site::{ask_to_confirm, mark_confirmed, mark_unsubscribed};
+use crate::site::{ask_to_confirm, mark_confirmed, mark_unsubscribed, opt_in};
 use cms_kernel::config::cms::Cms;
 use cms_kernel::events::EmailVerified;
 use cms_kernel::models::User;
@@ -57,6 +58,7 @@ pub async fn choose(user: &User, on: bool) -> laravel::Result<()> {
                 token: Subscriber::new_token(),
                 locale: locale.as_str(),
                 source: "account",
+                opt_in: "double",
                 consented_at: now,
                 unsubscribed_at: None,
             })
@@ -79,8 +81,13 @@ pub async fn choose(user: &User, on: bool) -> laravel::Result<()> {
     if user.has_verified_email() {
         return mark_confirmed(&mut subscriber).await;
     }
-    // Without a confirmed address, something has to prove it before any newsletter goes out.
+    // Without a confirmed address, something has to prove it before any newsletter goes out,
+    // unless the site takes sign-ups without that.
     if !laravel::config().section::<Cms>().require_email_verification {
+        if opt_in().await? == "single" {
+            update!(subscriber { opt_in: "single" }).await?;
+            return mark_confirmed(&mut subscriber).await;
+        }
         ask_to_confirm(&subscriber).await?;
     }
     Ok(())

@@ -7,6 +7,7 @@
     "Start getting the newsletter at this address?": "このアドレスでニュースレターの配信を開始しますか?",
     "Stop getting the newsletter at this address?": "このアドレスへのニュースレターの配信を停止しますか?",
     "Subscribe": "登録する",
+    "Thanks for signing up. If the address needs confirming, we've emailed a link.": "ご登録ありがとうございます。アドレスの確認が必要な場合は、確認用リンクをメールでお送りしました。",
     "Unsubscribe": "配信停止",
     "You're unsubscribed. You won't get the newsletter anymore.": "配信を停止しました。今後ニュースレターは届きません。"
 }
