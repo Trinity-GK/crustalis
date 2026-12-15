@@ -108,6 +108,7 @@ export const routes = {
     'bookings.admin.bookings.index': { methods: ['GET'], uri: '/admin/bookings' },
     'bookings.admin.bookings.store': { methods: ['POST'], uri: '/admin/bookings' },
     'bookings.admin.confirmations.store': { methods: ['POST'], uri: '/admin/bookings/{booking}/confirmation' },
+    'bookings.admin.feed_addresses.store': { methods: ['POST'], uri: '/admin/bookings/feed-address' },
     'bookings.admin.services.create': { methods: ['GET'], uri: '/admin/bookings/services/create' },
     'bookings.admin.services.destroy': { methods: ['DELETE'], uri: '/admin/bookings/services/{service}' },
     'bookings.admin.services.edit': { methods: ['GET'], uri: '/admin/bookings/services/{service}/edit' },

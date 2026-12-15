@@ -41,8 +41,10 @@ pub async fn update(
     Valid(input): Valid<ModuleSettingsInput>,
 ) -> laravel::Result<Redirect> {
     let module = find(&name)?;
+    let current = settings::of(name.clone()).await?;
 
     let mut accepted = BTreeMap::new();
+    let mut kept_secrets = Vec::new();
     let mut errors = InvalidInput::new();
     for setting in module.settings() {
         let sent = input.values.get(setting.key).cloned().unwrap_or(match setting.kind {
@@ -50,6 +52,9 @@ pub async fn update(
             _ => Value::Null,
         });
         if setting.keeps(&sent) {
+            if !current.stored(setting.key).is_empty() {
+                kept_secrets.push(setting.key);
+            }
             continue;
         }
         match setting.accept(&sent) {
@@ -59,6 +64,21 @@ pub async fn update(
             Err(message) => {
                 errors.add(format!("values.{}", setting.key), message);
             }
+        }
+    }
+    // A saved key goes only where it was entered for: whoever changes where it's sent enters it again.
+    let moved = module.settings().iter().any(|setting| {
+        setting.destination
+            && accepted
+                .get(setting.key)
+                .is_some_and(|value| value != current.stored(setting.key))
+    });
+    if moved {
+        for key in kept_secrets {
+            errors.add(
+                format!("values.{key}"),
+                "Enter the key again, or remove it: where it’s sent has changed.",
+            );
         }
     }
     if !errors.is_empty() {

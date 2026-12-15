@@ -54,7 +54,7 @@ pub const SETTINGS: &[Setting] = &[
     Setting::toggle("ask_first", "Load the map only when the visitor asks")
         .help("Turn on when the map's host sets cookies or tracks visitors."),
     Setting::text("attribution", "Map credit").default("© OpenStreetMap contributors"),
-    Setting::choice("geocoder", "Address search", GEOCODERS),
+    Setting::choice("geocoder", "Address search", GEOCODERS).destination(),
     Setting::text("photon", "Photon address").default(geocoder::PHOTON),
     Setting::secret("google_key", "Google geocoding key"),
 ];

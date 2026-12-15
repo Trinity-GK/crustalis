@@ -49,6 +49,7 @@ The other core permissions are `users.manage`, `users.impersonate`, `roles.manag
 - **AUTH-13** A new password (sign-up, change, reset, set by an admin) that appears in Have I Been Pwned is refused. Only the first five characters of its SHA-1 hash are sent; if the service can't be reached within 3 seconds the password is accepted.
 - **AUTH-14** Every sign-in and two-factor try counts against the limits before it's checked, so tries sent at once can't slip in under them; a right password or code clears the count.
 - **AUTH-15** Password reset and sign-in links point at the installation's own address, never the host the request named: the admin's (`ADMIN_URL`) when asked for on the admin, the site's otherwise. A process that serves both (`APP_ROLE=all`) uses the admin's only for a request on the admin's host.
+- **AUTH-16** Public forms that email an address someone typed (reset and sign-in links, newsletter confirmations, event sign-ups, bookings) send at most 3 emails an hour to one address for each form, from every visitor together. Past that, reset, sign-in and newsletter forms answer as usual and send nothing; a new event sign-up or booking is asked to try again in an hour (test `auth_reset_emails_to_one_address_are_limited`).
 - **SOCIAL-1** Only providers listed in `SOCIAL_PROVIDERS` (google, github, microsoft) are offered; others return `404`. Someone new signs up through a provider only if it shares a confirmed email address, and the account starts confirmed with a random password.
 - **SOCIAL-2** A returning person is found by the provider's ID for them, even if their email changed there.
 - **SOCIAL-3** A provider address that isn't confirmed never links or signs up. Linking to an existing account whose address was never confirmed takes it back for the address's owner: its password, remember token, two-factor, passkeys, linked accounts, sessions and API tokens go, then the address is marked confirmed. A password reset link used on such an account does the same (before setting the new password).
@@ -200,7 +201,7 @@ These come from the `insights` module; without it (or with `INSIGHTS_ENABLED=fal
 
 The API comes from the `api` module; it revokes tokens by listening for the core's `SignedOutElsewhere` event.
 
-- **API-1** Users can create personal API tokens on the site. A token is shown once and stored only as a SHA-256 hash; it can be revoked and can expire. Requests to `/api` authenticate with `Authorization: Bearer cms_…`.
+- **API-1** Users can create personal API tokens on the site. A token is shown once and stored only as a SHA-256 hash; it can be revoked and can expire. Requests to `/api` authenticate with `Authorization: Bearer cms_…`. Staff who still owe their second factor (signed in with the password alone, with a passkey to use or none set up) can't make one (`403`), and their existing tokens are refused until they give it; an integration's account is exempt (test `passkey_8`).
 - **API-2** Changing or resetting a password, or an admin setting a new one, revokes all of that user's API tokens.
 - **API-3** API requests are limited per address (120 a minute) before the token is checked, so requests with bad tokens are limited too, and per token owner (60 a minute) after.
 - **API-4** API errors are problem details (RFC 9457, `application/problem+json`) with `type`, `title`, `status`, and `detail` when there's more to say (such as the scope a token lacks); `401` comes with `WWW-Authenticate: Bearer`. Successful answers are untouched.
@@ -638,7 +639,7 @@ These come from the `ai` module; without it (or with `AI_ENABLED=false`, or with
 - **AI-7** An OpenAI-compatible service at the configured address works without a key (test `ai_7`).
 - **AI-8** Refusals and provider failures are told plainly, as a message on the action (test `ai_8`).
 - **AI-9** Each request is in the audit log with the page and the action, never the text (test `ai_3`).
-- **AI-10** The API key is stored encrypted, never sent back to the browser, kept when the field is left blank, and removed with `false` (test `ai_9`).
+- **AI-10** The API key is stored encrypted, never sent back to the browser, kept when the field is left blank, and removed with `false` (test `ai_9`). Changing the provider or the address while keeping a saved key is refused: the key is entered again or removed, so it only goes where it was entered for (test `ai_the_key_is_only_sent_where_it_was_entered_for`).
 
 ## AI assistants (MCP)
 
@@ -658,9 +659,9 @@ These come from the `mcp` module ([ai-assistants.md](ai-assistants.md)), with si
 These come from the `oauth` module ([Apps and sign-in](features/oauth.md)), which the modules whose servers take its tokens require. The MCP rules above apply to AI assistants; these to every app.
 
 - **OAUTH-1** The discovery document (`/.well-known/oauth-authorization-server`) lists the scopes of every switched-on server that takes the tokens. While none is on, the module serves nothing.
-- **OAUTH-2** A sign-in is for one server on this site: the one at its `resource`, else the one that knows the first scope it asks for, else the one with a default scope (MCP). A `resource` on another site, or at a path no server is at, goes back to the app with `invalid_target`. That server says who may connect the app and lists what the consent screen shows: what comes with the connection, and optional scopes, unticked until the person ticks them. What the person may grant is asked again when they approve.
+- **OAUTH-2** A sign-in is for one server on this site: the one at its `resource`, else the one that knows the first scope it asks for, else the one with a default scope (MCP). A `resource` on another site, or at a path no server is at, goes back to the app with `invalid_target`. Such errors go back to an app only if staff registered it; an app that registered itself gets the refusal page, since anyone can register one with any address (test `oauth_2`). That server says who may connect the app and lists what the consent screen shows: what comes with the connection, and optional scopes, unticked until the person ticks them. What the person may grant is asked again when they approve.
 - **OAUTH-3** A code is good only for tokens for the server its sign-in was for (`invalid_target` otherwise). A token works only on a server whose scopes its connection holds: a token let into one server gets `401` from another.
-- **OAUTH-4** An app staff registered for a site signs in only on that site, and `oauth:prune` never deletes it. Approving nothing (only optional scopes, none ticked) sends the app `access_denied`.
+- **OAUTH-4** An app staff registered for a site signs in only on that site, and `oauth:prune` never deletes it. Approving nothing (only optional scopes, none ticked) sends the app `access_denied`. An app staff registered asks only for what they let it: it connects to MCP only with `mcp:read` allowed, and makes changes there only with `mcp:write` (test `mcp_apps_staff_registered_get_only_what_staff_allowed`).
 
 ## Redirects and the 404 log
 
@@ -699,7 +700,7 @@ These come from the `bookings` module ([guide](features/bookings.md)); without i
 - **BOOK-3** One time holds one booking: the check runs in a transaction and a unique index on service and held time settles two at once, so one books and the other is told it's just been taken (test `bookings_2`).
 - **BOOK-4** Every email carries a calendar file with the booking's `UID`; moving raises its `SEQUENCE` so the entry is replaced, and cancelling sends `METHOD:CANCEL` and frees the time (test `bookings_3`).
 - **BOOK-5** `bookings:send-reminders` (hourly) emails each confirmed booking once, in the day before it; waiting and cancelled bookings get none (test `bookings_4`).
-- **BOOK-6** Only staff with `bookings.manage` see the week, confirm, cancel and book by hand; by hand takes any time clear of other bookings. Each is audited. The staff feed is served only with its signature (test `bookings_5`).
+- **BOOK-6** Only staff with `bookings.manage` see the week, confirm, cancel and book by hand; by hand takes any time clear of other bookings. Each is audited. The staff feed is served only with its signature; **Make a new address** ends every older address at once, for when someone who had it leaves, and is audited (test `bookings_5`).
 - **BOOK-7** A service needs times, a time zone from the list and an address of its own; removing one removes its bookings (test `bookings_6`).
 - **BOOK-8** Bookings made with an account or its email address are in its data export and deleted with it (test `bookings_7`).
 - **BOOK-9** The bookings list and each service that takes bookings are public pages the sitemap lists; a paused service isn't (test `bookings_10`).

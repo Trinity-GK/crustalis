@@ -33,7 +33,9 @@ pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword
     const SENT: &str = "If that email has an account, we've sent it a reset link.";
 
     // Bots get the same answer as people, so the trap reveals nothing...
-    if !honeypot::passes(form.website.as_deref(), form.form_token.as_deref()) {
+    if !honeypot::passes(form.website.as_deref(), form.form_token.as_deref())
+        || !honeypot::may_email("password-reset", &form.email).await?
+    {
         return Ok(Redirect::back().with("status", SENT));
     }
 

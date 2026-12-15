@@ -362,6 +362,34 @@ async fn bookings_5_staff_see_the_week_confirm_book_by_hand_and_subscribe(app: A
     );
     app.get("/bookings/calendar.ics?k=00").await.assert_forbidden();
 
+    // When someone who had the address leaves, staff make a new one and the old one stops working.
+    app.post("/admin/bookings/feed-address")
+        .acting_as(&editor)
+        .await
+        .assert_forbidden();
+    app.post("/admin/bookings/feed-address")
+        .acting_as(&staff)
+        .await
+        .assert_redirect();
+    app.get(&path).await.assert_forbidden();
+    let renewed = std::cell::RefCell::new(String::new());
+    app.get("/admin/bookings")
+        .acting_as(&staff)
+        .await
+        .assert_inertia()
+        .satisfies("feed", |url: String| {
+            renewed.replace(url);
+            true
+        });
+    let renewed = renewed.into_inner();
+    assert_ne!(renewed, feed);
+    app.get(&renewed[renewed.find("/bookings/").unwrap()..]).await.assert_ok();
+    assert!(
+        AuditLog::first_where(AuditLog::event.eq("booking.feed_renewed"))
+            .await?
+            .is_some()
+    );
+
     app.delete(format!("/admin/bookings/{}", ann.id))
         .acting_as(&staff)
         .await

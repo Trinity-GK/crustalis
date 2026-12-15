@@ -4,6 +4,17 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **Security:** the private bookings calendar address, which shows customers' names, email addresses and notes, couldn't be withdrawn: someone who left kept reading new bookings until `APP_KEY` changed. Staff can now make a new address under Admin → Bookings, which ends the old one.
+
+- **Security:** staff signed in with only their password, still owing their second factor, could make a personal API token and use the API without it. Making a token now needs the second factor, and tokens of staff who owe one are refused until they give it, as app tokens already were.
+- **Security:** `/oauth/authorize` sent visitors back to a self-registered app's address on a malformed request, before any consent, so anyone could use the site's domain as a redirect. Those errors now show the refusal page; apps staff registered still get the standard error redirect.
+- **Security:** an app staff registered for the API, with narrow scopes, could still ask staff to connect it to MCP with full access. A registered app now gets only the MCP scopes staff allowed it.
+
+- **Security:** staff who may change settings could point the AI module at a server of their own (a new address or provider) and be sent the saved API key, which they can't read. Changing where a module's key is sent now needs the key entered again, as the email settings already did.
+
+- **Security:** web-push subscriptions took any `https://` address, so anyone could make the site post to a service on its own private network whenever a post went out. Addresses on private networks are refused now, and pushes go out through the same guard as webhooks (public addresses only, no redirects).
+- **Security:** forgot-password, sign-in link, newsletter, event sign-up and booking forms were limited per visitor only, so someone with many addresses could fill a stranger's inbox. Each sends at most 3 emails an hour to one address now.
+
 - **Security:** resized images were at `/img/{id}/…`, so anyone could walk the ids to images nobody had published: a member's pictures waiting for review, or images uploaded for a page that isn't live yet. They're at the upload's own unguessable name now (`/img/{directory}/…`). Images uploaded before this release keep answering on their old addresses too, which saved pages, caches and sent emails hold.
 
 - **Fixed:** emails such as password resets, sign-in links, contact messages and event and booking emails named the default site and linked to it in their header when they were sent for a second site. They name and link to their own site now, using the name under **Admin → Settings → General**. The email module's account emails used the site's label from **Admin → Sites** ("Default site").

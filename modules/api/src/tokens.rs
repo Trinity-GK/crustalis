@@ -63,6 +63,8 @@ pub async fn store(
     session: Session,
     Valid(input): Valid<NewToken>,
 ) -> laravel::Result<Redirect> {
+    // A token outlives the session, so a password alone mustn't get one: staff owe their second factor first.
+    laravel::abort_if(user.owes_two_factor().await?, 403)?;
     let settings = ApiSettings::of_site().await?;
     let count = on_this_site(&user).count().await?;
     if count >= settings.max_tokens.max(0) as u64 {

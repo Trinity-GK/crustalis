@@ -59,7 +59,9 @@ impl RequestGuard for ApiTokens {
             return Ok(None);
         };
 
-        if user.is_suspended() {
+        // Like app tokens, a person's token stops while they owe a second factor. An integration's
+        // account has no person to give one; staff made its token.
+        if user.is_suspended() || (!user.service_account && user.owes_two_factor().await?) {
             return Ok(None);
         }
 
