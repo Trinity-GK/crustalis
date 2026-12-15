@@ -203,7 +203,7 @@ Crustalis runs on [Laravel for Rust](https://laravel.com/rust/docs): routing, In
 
 ## Security vulnerabilities
 
-Please report vulnerabilities privately through [a security advisory](https://github.com/Trinity-GK/crustalis/security/advisories/new) rather than a public issue. [Users and security](docs/users-and-security.md) describes how the CMS protects sites.
+Please report vulnerabilities privately through [a security advisory](https://github.com/Trinity-GK/crustalis/security/advisories/new) rather than a public issue. [SECURITY.md](SECURITY.md) says what to include, which versions get fixes and what happens next. [Users and security](docs/users-and-security.md) describes how the CMS protects sites.
 
 ## License
 
