@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **Crustalis is open source under the [MIT License](LICENSE).** It was marked proprietary before. `LICENSE.md` is now `LICENSE`, and every crate and `package.json` declare `MIT`.
 - `npm run load-test -- <url>`: many visitors at once on a staging site, then requests per second, failures and p50/p95/p99 times for each page; `--max-p95` and `--max-errors` fail a pipeline above them ([Operations](docs/operations.md#load-testing)). No new dependencies.
 - Issue forms for bug reports and feature requests, with a link to private security advisories instead of blank issues. The production checklist now asks for a practised restore, the backup key kept off the server, staff 2FA left on and only the modules the site uses.
 - Laravel for Rust 0.3: the framework talks to PostgreSQL and SQLite through its own drivers instead of SQLx. An Inertia form left open past its session now goes back to its page with "The page expired. Please try again." instead of an error page (an expired CSRF token is a `403` with an `X-CSRF-Error: token-mismatch` header now, not a `419`). Unknown `/api/…` addresses and wrong methods there get a JSON `404` or `405`, a form posted to an address that doesn't exist gets a `404`, and the server closes connections that stay idle for 75 seconds.

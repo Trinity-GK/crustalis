@@ -207,4 +207,4 @@ Please report vulnerabilities privately through [a security advisory](https://gi
 
 ## License
 
-Copyright © 2026 Trinity G.K. All rights reserved. This is proprietary software; see [LICENSE.md](LICENSE.md). Third-party components, including Laravel for Rust (MIT), keep their own licences.
+Crustalis is released under the [MIT License](LICENSE). Copyright © 2026 Trinity G.K. Third-party components, including Laravel for Rust (MIT) and the packages in `Cargo.lock` and `package-lock.json`, keep their own licences.
