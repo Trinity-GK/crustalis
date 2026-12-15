@@ -1,6 +1,6 @@
 # Page cache
 
-The public site caches what it builds from content: the home page list (per language), each live page's rendered body and language links, the blog list, menus, the sitemap and feeds. Every key carries a content version that any page or translation write bumps, so a publish shows on the very next request. Nobody has to clear anything by hand.
+The public site caches what it builds from content: the home page list (per language), each live page's rendered body and language links, the blog list, menus, the sitemap and feeds. Every key carries a content version that any page or translation write bumps, so a publish shows on the very next request, and the build, so a deploy shows at once too. Nobody has to clear anything by hand.
 
 ## In the admin
 
@@ -20,7 +20,7 @@ In production the app logs a startup warning when `CACHE_STORE=memory`.
 
 ## For developers
 
-Cache anything you build from content with `content_cache::remember(name, compute)`. The name is per site and per content version, so you don't have to forget it yourself. Put the locale in the name when the result depends on it. From the blog's list ([modules/pages/src/site/posts.rs](../../modules/pages/src/site/posts.rs)):
+Cache anything you build from content with `content_cache::remember(name, compute)`. The name is per site, per content version and per build, so you don't have to forget it yourself. Put the locale in the name when the result depends on it. From the blog's list ([modules/pages/src/site/posts.rs](../../modules/pages/src/site/posts.rs)):
 
 ```rust
 use cms_kernel::support::content_cache;
@@ -52,6 +52,7 @@ cargo run -- cache:clear
 - Only content is cached. Pages are still rendered per request, with the visitor's session, and sent as `private, no-cache`, so no CDN keeps them.
 - Data a module's `page_section` returns isn't cached: it runs on every view.
 - A version bump makes every cached entry for that site stale at once. Old entries simply age out.
+- A deploy does the same for every site: the key carries the server binary's size and modification time (`support::builds`), so what the last build made, such as a sitemap built by older code, isn't served. Restarting the same build keeps the cache.
 - Each site in a [multi-site](multi-site.md) installation has its own version, so one site's publish leaves the others' caches alone.
 
 ## See also

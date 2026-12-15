@@ -235,3 +235,20 @@ fn camel(snake: &str) -> String {
     }
     out
 }
+
+/// Content cached by one build isn't served by the next: a deploy that changes what's built from
+/// the same content shows at once.
+#[laravel::test]
+async fn content_cache_1_entries_belong_to_the_build_that_made_them(_app: Application) -> laravel::Result<()> {
+    use app::support::{builds, content_cache, sites};
+
+    let made: i64 = content_cache::remember("answer", async || laravel::Result::Ok(42)).await?;
+    assert_eq!(made, 42);
+
+    let key = format!("content:{}:0:{}:answer", sites::current_id(), builds::binary());
+    assert_eq!(laravel::cache::get::<i64>(&key).await?, Some(42));
+    let other_build = format!("content:{}:0:1:1:answer", sites::current_id());
+    assert_eq!(laravel::cache::get::<i64>(&other_build).await?, None);
+
+    Ok(())
+}

@@ -212,7 +212,7 @@ Site name, tagline, contact email and footer text are stored in the database and
 
 ## Page cache
 
-The public site caches the home list (per language), and each page's rendered body and language links ([content_cache.rs](../src/support/content_cache.rs)); the sitemap is built again on the same version. Keys include a content version that any page or translation write bumps, so changes show on the next request. Drafts previewed by staff are never cached. Use a shared `CACHE_STORE` (Redis or database) with more than one site container.
+The public site caches the home list (per language), and each page's rendered body and language links ([content_cache.rs](../src/support/content_cache.rs)); the sitemap is built again on the same version. Keys include a content version that any page or translation write bumps, and the build, so changes and deploys show on the next request. Drafts previewed by staff are never cached. Use a shared `CACHE_STORE` (Redis or database) with more than one site container.
 
 ## SEO
 

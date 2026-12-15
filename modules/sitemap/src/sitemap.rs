@@ -1,8 +1,8 @@
 //! `/sitemap.xml`: every page the running modules serve to visitors
 //! ([`public_pages`](cms_kernel::modules::public_pages)) that staff didn't leave out, and the
 //! addresses they added. A page in several languages is listed in each, each pointing at the
-//! others with `hreflang`. Kept for a few minutes, and built again at once when page content or
-//! staff's choices change.
+//! others with `hreflang`. Kept for a few minutes, and built again at once when page content,
+//! staff's choices or the build change.
 
 use std::collections::HashSet;
 
@@ -11,7 +11,7 @@ use laravel::prelude::*;
 
 use cms_kernel::modules::{PublicPage, public_pages};
 use cms_kernel::support::seo::site_base;
-use cms_kernel::support::{content_cache, sites};
+use cms_kernel::support::{builds, content_cache, sites};
 
 use crate::choices::Choices;
 
@@ -24,7 +24,7 @@ const KEPT_MINUTES: i64 = 10;
 
 pub async fn show() -> laravel::Result<Response> {
     let version: i64 = cache::get(&content_cache::version_key()).await?.unwrap_or(0);
-    let key = format!("sitemap:{}:{version}", sites::current_id());
+    let key = format!("sitemap:{}:{version}:{}", sites::current_id(), builds::binary());
     let xml: String = cache::remember(&key, KEPT_MINUTES.minutes(), build).await?;
 
     Ok(xml

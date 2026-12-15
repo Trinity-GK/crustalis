@@ -7,10 +7,6 @@
 //! request, build and visitor variant (feature flags), for one version of the data: any change
 //! moves every site to a new version (`changes`).
 
-use std::path::Path;
-use std::sync::OnceLock;
-use std::time::UNIX_EPOCH;
-
 use laravel::axum::body::{Body, HttpBody, to_bytes};
 use laravel::axum::http::{self, HeaderValue, StatusCode, header};
 use laravel::cache;
@@ -20,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use cms_kernel::config::cms::AppRole;
-use cms_kernel::support::{content_cache, i18n, sites};
+use cms_kernel::support::{builds, content_cache, i18n, sites};
 
 use crate::changes::DATA_VERSION;
 use crate::{State, rules::Rules};
@@ -189,28 +185,14 @@ fn inertia_headers(request: &Request) -> Option<String> {
 /// The build: the binary, and the frontend assets it serves (which can be rebuilt while it runs).
 /// A deploy changes it, so no page from the last build is served.
 fn build() -> String {
-    static BINARY: OnceLock<String> = OnceLock::new();
-    let binary = BINARY.get_or_init(|| std::env::current_exe().map_or_else(|_| "-".to_owned(), |path| stamp(&path)));
     let config = laravel::config();
 
     format!(
-        "{binary};{};{}",
-        stamp(&config.app.public_path("build/manifest.json")),
-        stamp(&config.app.base_path.join("bootstrap/ssr/ssr.js"))
+        "{};{};{}",
+        builds::binary(),
+        builds::stamp(&config.app.public_path("build/manifest.json")),
+        builds::stamp(&config.app.base_path.join("bootstrap/ssr/ssr.js"))
     )
-}
-
-fn stamp(path: &Path) -> String {
-    let Ok(metadata) = std::fs::metadata(path) else {
-        return "-".to_owned();
-    };
-    let modified = metadata
-        .modified()
-        .ok()
-        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |time| time.as_nanos());
-
-    format!("{}:{modified}", metadata.len())
 }
 
 /// The cached page as a response, with this request's script nonce in place of the stored one.

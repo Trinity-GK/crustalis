@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **Fixed:** a deploy didn't refresh what the public site caches from content (the home list, rendered pages, the sitemap, feeds). A new build kept serving what the last one built for up to 6 hours, or until someone saved content. Cache keys now carry the build, as the response cache's already did, so a deploy shows at once ([Page cache](docs/features/page-cache.md)). The build stamp is `cms_kernel::support::builds`, shared with the response cache.
+
 - **A sitemap module that knows every public page** ([Sitemap](docs/features/sitemap.md)). `/sitemap.xml` now gathers what every running module serves to visitors, not only pages: besides the home page, live pages and posts (in each language, with `hreflang`), lists and tags, it lists the contact form, the events calendar, the bookings services that take bookings, and any module's own public pages.
   - **Admin → Settings → Sitemap** (new `sitemap.manage` permission) lists every public page under its module's groups. Staff leave pages out (the choice follows a page to a new address), leave whole groups out with their future pages, and add addresses on the site no module lists. New pages are listed until someone leaves them out. Each site has its own choices; changes are audited and show at once.
   - AI assistants read and change the same choices with `sitemap_pages` and `sitemap_choose`.
