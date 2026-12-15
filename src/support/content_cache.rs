@@ -1,9 +1,12 @@
 //! Caches what the public site builds from page content: the home page list, each page's rendered
-//! Markdown and language links, and the sitemap. Every key carries a content version, and any write
-//! to a page or translation bumps it, so a publish shows on the very next request and stale entries
-//! simply age out. Signed-in staff previewing drafts always bypass the cache.
+//! Markdown and language links. Every key carries a content version, and any write to a page or
+//! translation bumps it, so a publish shows on the very next request and stale entries simply age
+//! out. Keys carry the build too ([`builds::binary`]), so a deploy that changes what's built from the
+//! same content shows at once. Signed-in staff previewing drafts always bypass the cache.
 
 use laravel::cache;
+
+use crate::support::builds;
 use laravel::prelude::*;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -33,7 +36,7 @@ where
     let site = crate::support::sites::current_id();
 
     cache::remember(
-        &format!("content:{site}:{version}:{name}"),
+        &format!("content:{site}:{version}:{}:{name}", builds::binary()),
         LIFETIME_HOURS.hours(),
         compute,
     )

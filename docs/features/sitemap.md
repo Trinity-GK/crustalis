@@ -47,7 +47,7 @@ fn public_pages(&self) -> PublicPagesFuture<'_> {
 
 The hook is asked while the module runs, on the current site, whenever the sitemap or the screen is built. Leave out pages that need signing in, pages their authors keep from search engines, and addresses that only answer forms or scripts. The bookings module lists only services that take bookings ([modules/bookings/src/lib.rs](../../modules/bookings/src/lib.rs)); the pages module's answer is in [modules/pages/src/public_pages.rs](../../modules/pages/src/public_pages.rs). `cms_kernel::modules::public_pages::all()` gives every running module's pages, for any other module that wants the list.
 
-The built sitemap is kept for up to 10 minutes, and built again at once when page content or the choices change. The [response cache](response-cache.md) can keep `/sitemap.xml` too.
+The built sitemap is kept for up to 10 minutes, and built again at once when page content, the choices or the build (a deploy) change. The [response cache](response-cache.md) can keep `/sitemap.xml` too.
 
 ## Limits and gotchas
 
