@@ -4,7 +4,8 @@
 // that it changes too: scripts/lib/overlap.mjs), and after you confirm merges the release, installs
 // packages, keeps each module's requirements installed and runs the migrations.
 //
-//   npm run cms:update                   the newest release
+//   npm run cms:update                   the newest stable release
+//   npm run cms:update -- --pre          the newest release, release candidates included
 //   npm run cms:update -- --to v1.2.0    a given release (or `--to main` for unreleased work)
 //   npm run cms:update -- --yes          without asking
 //   npm run cms:update -- --finish       after fixing a merge that stopped on conflicts
@@ -18,6 +19,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import * as p from '@clack/prompts';
 import { describe, overlap } from './lib/overlap.mjs';
+import { compareVersions, newestRelease } from './lib/versions.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -45,8 +47,8 @@ spin.start('Fetching the CMS');
 git('fetch', '--quiet', '--tags', 'upstream');
 spin.stop('Fetched the CMS');
 
-const releases = git('tag', '--list', 'v*', '--sort=-v:refname').split('\n').filter(Boolean);
-const target = option('to') === 'main' ? 'upstream/main' : (option('to') ?? releases[0] ?? 'upstream/main');
+const newest = newestRelease(git('tag', '--list', 'v*').split('\n').filter(Boolean), { pre: args.includes('--pre') });
+const target = option('to') === 'main' ? 'upstream/main' : (option('to') ?? newest ?? 'upstream/main');
 if (spawnSync('git', ['rev-parse', '--verify', '--quiet', `${target}^{commit}`]).status !== 0) {
     stop(`There's no release or branch "${target}".`);
 }
@@ -132,9 +134,7 @@ function newer(changelog, current) {
 }
 
 function later(a, b) {
-    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
-    for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
-    return false;
+    return compareVersions(a, b) > 0;
 }
 
 function git(...gitArgs) {

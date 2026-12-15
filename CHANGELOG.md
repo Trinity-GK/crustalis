@@ -4,6 +4,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **Stable releases and release candidates** ([Versions and upgrading](docs/upgrading.md#stable-releases-and-release-candidates)): a release candidate (`v2.4.0-rc.1`) is a GitHub pre-release to try before the stable release. `npm run cms:update` now takes the newest stable release unless given `--pre` or `--to`; before, it took the highest tag, which would have been a release candidate. Update alerts tell a site on a release candidate about the stable release that follows it.
 - **Crustalis is open source under the [MIT License](LICENSE).** It was marked proprietary before. `LICENSE.md` is now `LICENSE`, and every crate and `package.json` declare `MIT`.
 - `npm run load-test -- <url>`: many visitors at once on a staging site, then requests per second, failures and p50/p95/p99 times for each page; `--max-p95` and `--max-errors` fail a pipeline above them ([Operations](docs/operations.md#load-testing)). No new dependencies.
 - Issue forms for bug reports and feature requests, with a link to private security advisories instead of blank issues. The production checklist now asks for a practised restore, the backup key kept off the server, staff 2FA left on and only the modules the site uses.
