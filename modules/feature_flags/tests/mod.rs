@@ -76,6 +76,7 @@ async fn flags_1_staff_with_the_permission_add_change_and_remove_flags(app: Appl
     assert_eq!(FeatureFlag::query().count().await?, 0);
 
     let events: Vec<String> = AuditLog::query()
+        .order_by(AuditLog::id)
         .get()
         .await?
         .into_iter()

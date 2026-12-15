@@ -1,0 +1,8 @@
+# The Rust the CMS is built and tested with, here and in CI: rustup installs it on the first cargo
+# command. Raise it together with `rust-version` in Cargo.toml, RUST_VERSION in
+# scripts/lib/prerequisites.mjs and the Dockerfile's rust image.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]

@@ -5,6 +5,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 - Pull requests to `main` get checks on GitHub ([Testing](docs/testing.md#ci)): formatting, lint and the scripts' tests always, then the Rust tests, frontend checks and dependency audit their changes need, planned as `npm run ci` plans them. Browser tests, presets, the scaffold and the other UI kits stay on your machine and in the workflow you start by hand.
+- [SECURITY.md](SECURITY.md) says how to report a vulnerability privately, which versions get fixes and what happens after a report.
+- Rust is pinned to 1.99.1 in `rust-toolchain.toml`: rustup fetches it on the first build, and CI and the Docker images build with the same version. `rust-version` stays 1.99.
 - **Fixed:** approving a member's entry checked the version staff reviewed and then saved it in separate steps, so a member saving in between could leave the entry marked live with its page a draft, or put live what staff hadn't reviewed. Approving, sending back and a member's save now each lock the entry and its page in one transaction and check it as it is then, so they take turns.
 - **Fixed:** the Buenos Aires time zone, for events and a site's opening hours, was `America/Buenos_Aires`, an old alias that current time zone data (Debian 13, Ubuntu 24.04) only has with the `tzdata-legacy` package; without it, times were shown in UTC. It's `America/Argentina/Buenos_Aires` now. Choose it again on events and in the site's settings where it was set.
 

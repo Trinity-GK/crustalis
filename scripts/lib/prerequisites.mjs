@@ -1,9 +1,10 @@
 // The tools a new site needs, checked before any work starts: git, Node, Rust (with cargo), the C
 // linker Rust uses, and where wanted the wasm32 target and the GitHub CLI. For each one that's missing
 // or too old it says what to run on this system (winget, brew, apt, rustup...), and in a terminal
-// offers to run it, asking first. `npm run setup` uses it, and create-cms has a copy (its
-// lib/prerequisites.mjs): keep the two the same. It uses no npm packages, because create-cms runs it
-// before anything is installed.
+// offers to run it, asking first. `npm run setup` uses it, and so does create-cms: it downloads this
+// file at the CMS version it installs and runs it before anything is cloned or installed. So it
+// imports only `node:` modules (no npm packages, no other files of the CMS), and keeps the
+// detectSystem() and ensurePrerequisites() that create-cms calls.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
