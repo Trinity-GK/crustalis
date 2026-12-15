@@ -7,7 +7,7 @@ Members post entries of content types staff open to them, such as guest posts, e
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=2.2.0, <3.0.0` |
+| CMS | `>=2.3.0, <3.0.0` |
 | Guide | [Submissions](../features/submissions.md) |
 | In the presets | `blog` |
 | Requires | [`accounts`](accounts.md), [`pages`](pages.md), [`media`](media.md) |
