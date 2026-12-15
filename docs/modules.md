@@ -411,7 +411,7 @@ Everything else is found the way the core's own code is: `#[derive(Event)]` even
 
 ### Email
 
-A module's email is a `Mailable` in its own code, written in the recipient's language with `i18n::translate`. Modules have no views of their own, so they use the core's: `mail.verify-email` for a heading, a sentence and a button (the newsletter's confirmation), and `mail.markdown` for a body made from Markdown, passed sanitised with `with_html("body", …)`, with optional fine print and link below it. Email that staff should be able to restyle and edit goes through the `email` module's templates instead (`cms_module_email::sending::send`, as the newsletter's campaigns do; see [Email templates](features/email.md#for-developers)). Queue it with `mail::to(…).queue(…)`, and test it with `mail::fake()`.
+A module's email is a `Mailable` in its own code, written in the recipient's language with `i18n::translate`. Modules have no views of their own, so they use the core's: `mail.verify-email` for a heading, a sentence and a button (the newsletter's confirmation), and `mail.markdown` for a body made from Markdown, passed sanitised with `with_html("body", …)`, with optional fine print and link below it. Both put the site's name at the top, linked to the public site (`SITE_URL`), whichever service sends them; links in the body are the module's to make absolute, to the site or the admin as the reader needs. Email that staff should be able to restyle and edit goes through the `email` module's templates instead (`cms_module_email::sending::send`, as the newsletter's campaigns do; see [Email templates](features/email.md#for-developers)). Queue it with `mail::to(…).queue(…)`, and test it with `mail::fake()`.
 
 ## Database tables
 

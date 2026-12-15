@@ -611,3 +611,30 @@ async fn notifications_20_a_new_release_is_announced_once(_app: Application) -> 
 
     Ok(())
 }
+/// An email's header links to the public site, even when the admin service sends it to a member:
+/// its own `APP_URL` is the admin, which members can't use.
+#[laravel::test(app = admin_service)]
+async fn notifications_21_emails_link_home_to_the_public_site(_app: Application) -> laravel::Result<()> {
+    let email = mail::render(NoticeEmail {
+        text: "Staff hid your public profile.".to_owned(),
+        url: Some("https://www.example.test/settings/public-profile".to_owned()),
+        locale: "en".to_owned(),
+        staff: false,
+    })?;
+    let html = email.html().expect("an HTML part");
+    assert!(html.contains(r#"href="https://www.example.test""#), "{html}");
+    assert!(!html.contains("admin.example.test"), "{html}");
+
+    Ok(())
+}
+
+fn admin_service() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("APP_ROLE", "admin"),
+            ("APP_URL", "https://admin.example.test"),
+            ("ADMIN_URL", "https://admin.example.test"),
+            ("SITE_URL", "https://www.example.test"),
+        ])
+        .create()
+}

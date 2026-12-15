@@ -81,6 +81,8 @@ pub fn configure() -> ApplicationBuilder {
             views.share("module_pages", crate::modules::pages());
             // Tags modules add to every page's <head> (`Module::head`), fixed when the app starts.
             views.share("module_head", crate::modules::head(config));
+            // Emails' header links here, not to `APP_URL`, which is the admin on its own service.
+            views.share("site_url", crate::support::seo::site_base_in(config));
         })
         .with_middleware(|middleware, config| {
             let proxies: Vec<String> = config
