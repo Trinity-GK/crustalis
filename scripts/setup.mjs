@@ -202,7 +202,9 @@ p.note(
         'npm run dev                      the site and the admin',
         '',
         'Site:  http://127.0.0.1:8000',
-        'Admin: http://localhost:8001/admin (it asks you to set up two-factor sign-in first)',
+        ...(listed(root).includes('admin')
+            ? ['Admin: http://localhost:8001/admin (it asks you to set up two-factor sign-in first)']
+            : []),
     ].join('\n'),
     'Next',
 );
