@@ -216,7 +216,7 @@ async fn passkey_8_the_password_alone_adds_no_second_factor(app: Application) ->
             .json(json!({ "name": "Mine", "abilities": ["pages:read"] }))
             .await
             .assert_forbidden();
-        assert_eq!(app::modules::api::models::PersonalAccessToken::query().count().await?, 0);
+        assert_eq!(laravel::db::table("personal_access_tokens").count().await?, 0);
     }
 
     app.post("/settings/two-factor")
