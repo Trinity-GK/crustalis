@@ -56,7 +56,7 @@ A live entry says it was written by a member, with **Report** for signed-in memb
 - **Send back…** (or **Take down…** for a live entry): with a reason the member sees. A live entry goes off the site. Its member changes it and sends it again, and it waits for review then, even on a type staff don't otherwise check;
 - **Open in the editor**: the content editor, where a panel shows whose entry it is, where it stands and, once sent back, why.
 
-Each decision is recorded in the [audit log](audit-log.md) (`submission.approved`, `submission.returned`, `submission.taken_down`, and `submission_type.updated` for the settings), and the member gets a notice ("Your entry … was approved and is live", or staff's reason), by email by default. Staff with `submissions.manage` get a notice when an entry starts waiting.
+Each decision is recorded in the [audit log](audit-log.md) (`submission.approved`, `submission.returned`, `submission.taken_down`, and `submission_type.updated` for the settings), and the member gets a notice ("Your entry … was approved and is live", or staff's reason), by email by default, with the [notifications](../notifications.md) module. Staff with `submissions.manage` get a notice when an entry starts waiting.
 
 Publishing or unpublishing a member's entry in the content editor counts as approving it or sending it back without a reason. Staff can trash it there too: the member then sees **Removed by staff** and can only withdraw it.
 
