@@ -19,10 +19,11 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.10](#110-update-notices-and-admin-flows) | Update notices and admin flows | Released (`v1.10.0`) |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Released (`v2.0.0`) |
 | [2.1](#21-an-api-that-can-write) | An API that can write | Released (`v2.1.0`) |
-| [2.2](#22-members-profiles-reports-and-submissions) | Members: profiles, reports and submissions | Next |
-| [2.3](#23-members-talk-conversations-reviews-and-saved-searches) | Members talk: conversations, reviews and saved searches | Planned |
-| [2.4](#24-payments-and-memberships) | Payments and memberships | Planned |
-| [2.5](#25-editorial-releases-review-stages-and-live-preview) | Editorial: releases, review stages and live preview | Planned |
+| [2.2](#22-a-sitemap-of-every-page) | A sitemap of every page | Released (`v2.2.0`) |
+| [2.3](#23-members-profiles-reports-and-submissions) | Members: profiles, reports and submissions | Next |
+| [2.4](#24-members-talk-conversations-reviews-and-saved-searches) | Members talk: conversations, reviews and saved searches | Planned |
+| [2.5](#25-payments-and-memberships) | Payments and memberships | Planned |
+| [2.6](#26-editorial-releases-review-stages-and-live-preview) | Editorial: releases, review stages and live preview | Planned |
 | [3.0](#30-a-stable-module-api) | A stable module API | After 2.x, not scheduled |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with
@@ -251,14 +252,24 @@ Released in `v2.1.0` ([CHANGELOG](../CHANGELOG.md)):
 - **Guard rails:** the websites that may write from a browser, write limits per token and per site,
   and the latest writes from the audit log.
 
-### 2.2: members: profiles, reports and submissions
+### 2.2: a sitemap of every page
+
+Released in `v2.2.0` ([CHANGELOG](../CHANGELOG.md)), ahead of the member releases, so sites whose
+pages come from modules get a full sitemap now:
+
+- **The sitemap module:** `/sitemap.xml` from every module's public pages, through the kernel's new
+  `Module::public_pages` hook, and Admin → Settings → Sitemap to leave pages and groups out and add
+  addresses ([Sitemap](features/sitemap.md)). It takes `/sitemap.xml` over from the seo module.
+- **Deploys refresh cached content** at once, as the response cache's pages already did.
+
+### 2.3: members: profiles, reports and submissions
 
 - **`reports`:** one queue for everything members flag, so every block after it has a moderation path.
 - **`profiles`:** public member pages, opt-in.
 - **`submissions`:** members post entries of a content type, with limits, sanitized Markdown, media
   checks and review before they go live.
 
-### 2.3: members talk: conversations, reviews and saved searches
+### 2.4: members talk: conversations, reviews and saved searches
 
 - **`conversations`:** private messages, seen only by the people in them (staff only through a report).
 - **`reviews`:** ratings on anything a module registers, such as entries or profiles.
@@ -266,14 +277,14 @@ Released in `v2.1.0` ([CHANGELOG](../CHANGELOG.md)):
 - **Trust signals:** a verified phone number or staff verification as badges, and limits for new
   accounts the other blocks read.
 
-### 2.4: payments and memberships
+### 2.5: payments and memberships
 
 - **`payments`:** taking a payment to the site with Stripe, for any module that charges for something.
   Bookings and events use it first (the payment [bookings](features/bookings.md) left for later), and
   PDF receipts and tickets come with it.
 - **`memberships`:** free or paid tiers, members-only pages, and member-only newsletters.
 
-### 2.5: editorial: releases, review stages and live preview
+### 2.6: editorial: releases, review stages and live preview
 
 - **Content releases:** group changes to many pages and menus, preview them together, and publish
   them at once or at a set time.

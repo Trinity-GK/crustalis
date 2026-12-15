@@ -1,6 +1,6 @@
 # Plan: building blocks for member-driven sites
 
-Status: planned for 2.2 to 2.4 ([roadmap](../roadmap.md#2x-features-without-breaking-anything)). Step 0 (search ready for Meilisearch) is done, and 2.0, whose accounts and media modules the blocks build on, is released. The write API (block 10) comes first, as 2.1, because it needs none of the others.
+Status: planned for 2.3 to 2.5 ([roadmap](../roadmap.md#2x-features-without-breaking-anything)). Step 0 (search ready for Meilisearch) is done, and 2.0, whose accounts and media modules the blocks build on, is released. The write API (block 10) comes first, as 2.1, because it needs none of the others.
 
 ## Why
 
@@ -113,10 +113,10 @@ Optional checks members can pass (a verified phone number through an SMS provide
 ## Order
 
 1. Step 0 (done), then 2.0 itself.
-2. `reports` and `profiles` (2.2), so everything after them has reporting and a place to show members.
-3. `submissions` (2.2), then `conversations`, `reviews` and trust signals, whose limits for new accounts matter most once members can message each other (2.3).
-4. `saved` and search facets (2.3).
-5. `payments`, then `memberships` (2.4).
+2. `reports` and `profiles` (2.3), so everything after them has reporting and a place to show members.
+3. `submissions` (2.3), then `conversations`, `reviews` and trust signals, whose limits for new accounts matter most once members can message each other (2.4).
+4. `saved` and search facets (2.4).
+5. `payments`, then `memberships` (2.5).
 
 The write API moved ahead of all of these: it's 2.1.
 

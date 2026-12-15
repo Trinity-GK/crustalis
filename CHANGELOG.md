@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-15
+
+A sitemap of every page. `/sitemap.xml` now lists what every module serves to visitors, not only the CMS's own pages, and staff choose what it leaves out under **Admin → Settings → Sitemap** ([Sitemap](docs/features/sitemap.md)). A deploy now refreshes cached content at once. Upgrade with `npm run cms:update`, which installs the new sitemap module on a site with seo; the notes below say what else, if anything, needs you. The member releases on the [roadmap](docs/roadmap.md) move to 2.3 to 2.5.
+
 - **Fixed:** a deploy didn't refresh what the public site caches from content (the home list, rendered pages, the sitemap, feeds). A new build kept serving what the last one built for up to 6 hours, or until someone saved content. Cache keys now carry the build, as the response cache's already did, so a deploy shows at once ([Page cache](docs/features/page-cache.md)). The build stamp is `cms_kernel::support::builds`, shared with the response cache.
 
 - **A sitemap module that knows every public page** ([Sitemap](docs/features/sitemap.md)). `/sitemap.xml` now gathers what every running module serves to visitors, not only pages: besides the home page, live pages and posts (in each language, with `hreflang`), lists and tags, it lists the contact form, the events calendar, the bookings services that take bookings, and any module's own public pages.
@@ -573,7 +577,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.1.0...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.2.0...main
+[2.2.0]: https://github.com/Trinity-GK/crustalis/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Trinity-GK/crustalis/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Trinity-GK/crustalis/compare/v1.10.0...v2.0.0
 [1.10.0]: https://github.com/Trinity-GK/crustalis/compare/v1.9.0...v1.10.0
