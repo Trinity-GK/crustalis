@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-16
+
+The first release for public use: Crustalis is open source under the MIT License, and this is the first stable release with a release process around it. It moves to Laravel for Rust 0.3. Admin → System now says what an update changes for this site. Backups are proved by a restore drill, which found and fixed restores on PostgreSQL 16 and older. Sign-in links now work once even for two requests at the same moment. Upgrade with `npm run cms:update`. Modules of your own with migrations need the change under **Upgrade notes** below; nothing else needs you.
+
 - **Stable releases and release candidates** ([Versions and upgrading](docs/upgrading.md#stable-releases-and-release-candidates)): a release candidate (`v2.4.0-rc.1`) is a GitHub pre-release to try before the stable release. `npm run cms:update` now takes the newest stable release unless given `--pre` or `--to`; before, it took the highest tag, which would have been a release candidate. Update alerts tell a site on a release candidate about the stable release that follows it.
 - **Crustalis is open source under the [MIT License](LICENSE).** It was marked proprietary before. `LICENSE.md` is now `LICENSE`, and every crate and `package.json` declare `MIT`.
 - `npm run load-test -- <url>`: many visitors at once on a staging site, then requests per second, failures and p50/p95/p99 times for each page; `--max-p95` and `--max-errors` fail a pipeline above them ([Operations](docs/operations.md#load-testing)). No new dependencies.
@@ -658,7 +662,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.3.2...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.4.0...main
+[2.4.0]: https://github.com/Trinity-GK/crustalis/compare/v2.3.2...v2.4.0
 [2.3.2]: https://github.com/Trinity-GK/crustalis/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/Trinity-GK/crustalis/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/Trinity-GK/crustalis/compare/v2.2.1...v2.3.0
