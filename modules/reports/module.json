@@ -1,0 +1,18 @@
+{
+    "name": "reports",
+    "description": "One queue for everything members flag: a report button on what modules let members report, Admin → Reports to resolve them with the subject's own actions, and a notice to each reporter.",
+    "version": "1.0.0",
+    "cms": ">=2.2.0, <3.0.0",
+    "bundles": ["site", "admin"],
+    "env": {
+        "REPORTS_ENABLED": {
+            "default": "true",
+            "description": "Let members report comments, and serve Admin → Reports. Off, the report links go and /reports answers 404."
+        }
+    },
+    "tables": ["reports"],
+    "guide": {
+        "title": "Reports",
+        "path": "features/reports.md"
+    }
+}

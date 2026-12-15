@@ -172,6 +172,8 @@ export type * from './QrCodeRow';
 export type * from './RateLimit';
 export type * from './RealtimeClient';
 export type * from './Release';
+export type * from './ReportActionChoice';
+export type * from './ReportedSubject';
 export type * from './ResponseCacheChange';
 export type * from './ResponseCacheRules';
 export type * from './ResponseCacheStats';

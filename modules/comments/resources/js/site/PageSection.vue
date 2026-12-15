@@ -2,6 +2,7 @@
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import HoneypotFields from '@/site/components/HoneypotFields.vue';
+import ReportButton from '@/site/components/ReportButton.vue';
 import InputError from '@/site/components/InputError.vue';
 import TurnstileWidget from '@/site/components/TurnstileWidget.vue';
 import { Button } from '@/site/components/ui/button';
@@ -86,7 +87,7 @@ function send(): void {
 
         <ol class="mb-10 space-y-6">
             <li v-for="thread in threads" :key="thread.comment.id">
-                <article class="space-y-2">
+                <article :id="`comment-${thread.comment.id}`" class="space-y-2">
                     <p class="text-sm">
                         <strong>{{ thread.comment.name }}</strong>
                         <span class="text-muted-foreground">
@@ -95,16 +96,24 @@ function send(): void {
                     </p>
                     <!-- eslint-disable-next-line vue/no-v-html -- sanitised on the server -->
                     <div class="prose prose-sm max-w-none dark:prose-invert" v-html="thread.comment.html" />
-                    <button
-                        type="button"
-                        class="text-sm text-primary underline-offset-4 hover:underline"
-                        @click="reply(thread.comment)"
-                    >
-                        {{ t('Reply') }}
-                    </button>
+                    <div class="flex flex-wrap items-start gap-4">
+                        <button
+                            type="button"
+                            class="text-sm text-primary underline-offset-4 hover:underline"
+                            @click="reply(thread.comment)"
+                        >
+                            {{ t('Reply') }}
+                        </button>
+                        <ReportButton module="comments" kind="comment" :subject-id="thread.comment.id" />
+                    </div>
                 </article>
                 <ol v-if="thread.replies.length" class="mt-4 space-y-4 border-l pl-6">
-                    <li v-for="answer in thread.replies" :key="answer.id" class="space-y-2">
+                    <li
+                        v-for="answer in thread.replies"
+                        :id="`comment-${answer.id}`"
+                        :key="answer.id"
+                        class="space-y-2"
+                    >
                         <p class="text-sm">
                             <strong>{{ answer.name }}</strong>
                             <span class="text-muted-foreground">
@@ -113,6 +122,7 @@ function send(): void {
                         </p>
                         <!-- eslint-disable-next-line vue/no-v-html -- sanitised on the server -->
                         <div class="prose prose-sm max-w-none dark:prose-invert" v-html="answer.html" />
+                        <ReportButton module="comments" kind="comment" :subject-id="answer.id" />
                     </li>
                 </ol>
             </li>

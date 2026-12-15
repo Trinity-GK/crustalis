@@ -67,6 +67,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [API](api.md) | Personal access tokens and the read-only JSON API |
 | [Calendar](calendar.md) | Scheduled and published content by day; drag to reschedule |
 | [Comments](comments.md) | Comments under posts and pages, with moderation |
+| [Reports](reports.md) | Members report what shouldn't be there; staff resolve it in one queue |
 | [Contact form](contact.md) | `/contact` and the Messages inbox |
 | [CSP reports](csp-reports.md) | Policy violations browsers report |
 | [Insights](insights.md) | Slow routes and queries, the queue, scheduled tasks, errors, the log and `/metrics` |

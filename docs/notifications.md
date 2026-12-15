@@ -72,6 +72,8 @@ comments, keep emailing as before.
 | `system.update_available` | Staff with `system.manage` | admin and email | the kernel's daily update check, once per newer release ([Versions and upgrading](upgrading.md#knowing-when-theres-a-release)) |
 | `comments.on_mine` | The post's author | admin | `comments`, when a comment shows on their post (straight away, or once a moderator approves it) |
 | `comments.new` | Staff who moderate comments | admin and email (the comments module's own email) | `comments` |
+| `reports.new` | Staff who resolve reports | admin | `reports`, when something not already waiting is reported |
+| `reports.resolved` | Everyone who reported the thing | admin and email | `reports`, with what staff did, never who |
 | `contact.message` | Staff who read the inbox | admin | `contact` and `forms` (the site's contact address is still emailed) |
 | `link_checker.broken` | Staff who edit pages | admin and email | `link_checker`, when a check finds more broken links than before |
 

@@ -1,0 +1,30 @@
+{
+    "messages": {
+        "Author suspended.": "投稿者のアカウントを停止しました。",
+        "Choose one of the actions offered.": "表示されている対応から選んでください。",
+        "Harassment or hate": "嫌がらせ・差別",
+        "Left as it was": "そのままにしました",
+        "New report: :title": "新しい報告: :title",
+        "Reports": "報告",
+        "Reports closed without action.": "対応なしで報告を閉じました。",
+        "Reports resolved.": "報告に対応しました。",
+        "Resolve what members report": "メンバーからの報告に対応する",
+        "Someone's private information": "他人の個人情報",
+        "Something else": "その他",
+        "Something illegal": "違法な内容",
+        "Something new was reported": "新しい報告があったとき",
+        "Spam or advertising": "スパム・宣伝",
+        "Staff accounts can't be suspended from here.": "スタッフのアカウントはここから停止できません。",
+        "Staff looked at what you reported and left it as it is.": "ご報告いただいた内容をスタッフが確認し、そのままにしました。",
+        "Staff took action on what you reported.": "ご報告いただいた内容にスタッフが対応しました。",
+        "Staff took down what you reported and suspended its author.": "ご報告いただいた内容をスタッフが非表示にし、投稿者のアカウントを停止しました。",
+        "Suspend the author": "投稿者のアカウントを停止",
+        "Suspend the author with its own button, which asks for your password.": "投稿者の停止は専用のボタンから行ってください（パスワードの確認があります）。",
+        "Suspended the author": "投稿者のアカウントを停止しました",
+        "Thanks. Staff will look at your report.": "ありがとうございます。スタッフが報告を確認します。",
+        "The author's account is gone.": "投稿者のアカウントはすでにありません。",
+        "The outcome of something I reported": "自分が報告した件の結果",
+        "This has no author to suspend.": "停止できる投稿者がいません。",
+        "You can't report what you wrote yourself.": "自分の投稿は報告できません。"
+    }
+}

@@ -43,6 +43,10 @@
         "Name": "名前",
         "Email": "メールアドレス",
         "Language": "言語",
-        "Status": "ステータス"
+        "Status": "ステータス",
+        "Comment": "コメント",
+        "Comment by :name on “:title”": "「:title」への :name さんのコメント",
+        "Hide it (mark as spam)": "非表示にする（スパムとして扱う）",
+        "Delete it": "削除する"
     }
 }

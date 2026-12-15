@@ -104,9 +104,13 @@ pub(crate) fn row(comment: Comment, pages: &[CmsPage], parents: &[Comment]) -> R
         replying_to,
         html: comment.view().html,
         page_title: on.map(|page| page.title.clone()),
-        page_url: on
-            .filter(|page| page.is_live())
-            .map(|page| page.url_in("", page.address())),
+        page_url: on.filter(|page| page.is_live()).map(|page| {
+            format!(
+                "{}{}",
+                cms_kernel::support::seo::site_base(),
+                page.url_in("", page.address())
+            )
+        }),
         comment,
     }
 }
@@ -167,18 +171,22 @@ pub(crate) async fn moderate(user: &User, comment: &mut Comment, status: Status)
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, comment: Comment) -> laravel::Result<Redirect> {
-    let comment = here(comment.id).await?;
+    remove(&user, here(comment.id).await?).await?;
+    inertia::flash("toast", "Comment deleted.")?;
+
+    Ok(Redirect::back())
+}
+
+/// Deletes `comment` and records who did it.
+pub(crate) async fn remove(user: &User, comment: Comment) -> laravel::Result<()> {
     record(
-        &user,
+        user,
         "comment.deleted",
         format!("Deleted a comment by {}", comment.name),
         &comment,
     )
     .await;
-    comment.delete().await?;
-    inertia::flash("toast", "Comment deleted.")?;
-
-    Ok(Redirect::back())
+    comment.delete().await
 }
 
 async fn record(user: &User, event: &'static str, description: String, comment: &Comment) {
