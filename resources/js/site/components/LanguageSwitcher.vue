@@ -21,7 +21,12 @@ function choose(locale: string): void {
 <template>
     <DropdownMenu v-if="page.props.locales.length > 1">
         <DropdownMenuTrigger as-child>
-            <Button variant="ghost" size="sm" :aria-label="t('Language')">
+            <!-- The name holds what the button shows, so "click EN" works with voice control. -->
+            <Button
+                variant="ghost"
+                size="sm"
+                :aria-label="t('Language: :code', { code: page.props.locale.toUpperCase() })"
+            >
                 <Icon name="lucide:languages" />
                 <span class="uppercase">{{ page.props.locale }}</span>
             </Button>
@@ -33,7 +38,7 @@ function choose(locale: string): void {
                 :class="locale === page.props.locale ? 'font-medium' : ''"
                 @select="choose(locale)"
             >
-                {{ LANGUAGE_NAMES[locale] ?? locale }}
+                <span :lang="locale">{{ LANGUAGE_NAMES[locale] ?? locale }}</span>
             </DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>

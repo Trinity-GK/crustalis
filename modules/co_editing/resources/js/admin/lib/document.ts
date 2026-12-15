@@ -1,6 +1,6 @@
 // The shared document in the browser: how it travels (base64 over JSON), how the form's plain
 // fields map onto it, and requests to the session's routes (src/sessions.rs).
-import { echo, echoIsConfigured } from '@laravel/echo-vue';
+import { currentSocketId } from '@/shared/realtime';
 import * as Y from 'yjs';
 
 /** The origin of changes that came from the server, which aren't sent back. */
@@ -80,10 +80,8 @@ export async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url:
     };
     const token = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/)?.[1];
     if (token) headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
-    if (echoIsConfigured()) {
-        const socket = echo().socketId();
-        if (socket) headers['X-Socket-ID'] = socket;
-    }
+    const socket = currentSocketId();
+    if (socket) headers['X-Socket-ID'] = socket;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
 
     const init: RequestInit = { method, headers, credentials: 'same-origin' };

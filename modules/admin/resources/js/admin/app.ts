@@ -29,7 +29,7 @@ void createInertiaApp({
     },
     defaults: { visitOptions: withPageTransitions },
     // Live props and Echo (see shared/realtime.ts); off when the server has no WebSocket server.
-    live: startRealtime(),
+    live: await startRealtime(),
     // Persistent layouts, like Nuxt's: picked by page name and kept mounted while pages change, so the
     // sidebar, open menus and toasts survive navigation. Pages describe themselves with <PageMeta>.
     layout: (name) => {

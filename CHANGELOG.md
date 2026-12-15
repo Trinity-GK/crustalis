@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Pages download less JavaScript: Echo and its WebSocket client (pusher-js, about 26 KB compressed) now load only when the server has live updates on, before the app starts. Public pages load about 15% less up front on sites without them. Modules use the realtime helpers from `@/shared/realtime` as before; anything that imported `@laravel/echo-vue` directly uses `@/shared/realtime` instead, with the new `currentSocketId()` for its own requests ([Realtime](docs/realtime.md)).
+- **Fixed:** the language switcher's spoken name didn't contain what it shows ("EN"), so voice control couldn't find it by what's on screen. It's now "Language: EN", on the site and in the admin.
+
 ## [2.2.0] - 2026-12-15
 
 A sitemap of every page. `/sitemap.xml` now lists what every module serves to visitors, not only the CMS's own pages, and staff choose what it leaves out under **Admin → Settings → Sitemap** ([Sitemap](docs/features/sitemap.md)). A deploy now refreshes cached content at once. Upgrade with `npm run cms:update`, which installs the new sitemap module on a site with seo; the notes below say what else, if anything, needs you. The member releases on the [roadmap](docs/roadmap.md) move to 2.3 to 2.5.

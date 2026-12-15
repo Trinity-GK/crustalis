@@ -10,22 +10,41 @@
  *    `inertia::lazy` prop. The prop reloads by itself when the event is broadcast.
  * 2. `useRealtime(channel, event, callback)`: run code when an event arrives.
  * 3. `usePresence(channel)`: who else is on a presence channel, as a reactive list.
+ *
+ * Echo and its WebSocket client are loaded only when the server has broadcasting on, so visitors to a
+ * site without it never download them.
  */
-import { echo as liveTransport } from '@inertiajs/vue3/echo';
+import type { LiveOptions } from '@inertiajs/core';
 import { socketId } from '@inertiajs/vue3';
-import { configureEcho, echo, echoIsConfigured, useEcho, useEchoPresence, useEchoPublic } from '@laravel/echo-vue';
+import type * as EchoVue from '@laravel/echo-vue';
+import type { ConnectionStatus } from 'laravel-echo';
 import { computed, onUnmounted, ref, type Ref } from 'vue';
 import type { RealtimeClient } from '@/shared/generated/RealtimeClient';
 
-export { useConnectionStatus } from '@laravel/echo-vue';
+let loaded: typeof EchoVue | undefined;
 
-/** Configures Echo from the first page's props. Pass the result to `createInertiaApp({ live })`. */
-export function startRealtime() {
+/**
+ * Loads and configures Echo from the first page's props, before the app mounts, so the composables
+ * below can be called during setup. Pass the result to `createInertiaApp({ live })`.
+ */
+export async function startRealtime(): Promise<LiveOptions | undefined> {
     if (typeof document === 'undefined') return undefined;
 
     const client = initialProps()?.realtime as RealtimeClient | null | undefined;
     if (!client) return undefined;
 
+    let liveTransport: () => LiveOptions;
+    try {
+        const [echoVue, inertiaEcho] = await Promise.all([import('@laravel/echo-vue'), import('@inertiajs/vue3/echo')]);
+        loaded = echoVue;
+        liveTransport = () => inertiaEcho.echo();
+    } catch (error) {
+        // Pages still work without live updates, as when broadcasting is off.
+        console.error(error);
+        return undefined;
+    }
+
+    const { configureEcho, echo, echoIsConfigured } = loaded;
     if (!echoIsConfigured()) {
         configureEcho({
             broadcaster: 'reverb',
@@ -46,8 +65,18 @@ export function startRealtime() {
     return liveTransport();
 }
 
-export function realtimeEnabled() {
-    return echoIsConfigured();
+export function realtimeEnabled(): boolean {
+    return loaded?.echoIsConfigured() ?? false;
+}
+
+/** This tab's WebSocket connection, for requests that broadcasts should skip. */
+export function currentSocketId(): string | undefined {
+    return realtimeEnabled() ? loaded?.echo().socketId() : undefined;
+}
+
+/** The WebSocket connection's state: `disconnected` for good when broadcasting is off. */
+export function useConnectionStatus(): Ref<ConnectionStatus> {
+    return loaded?.useConnectionStatus() ?? ref<ConnectionStatus>('disconnected');
 }
 
 /**
@@ -55,16 +84,16 @@ export function realtimeEnabled() {
  * when the component mounts and leaves when it unmounts.
  */
 export function useRealtime<T>(channel: string, event: string, callback: (payload: T) => void) {
-    if (!realtimeEnabled()) return;
+    if (!loaded || !realtimeEnabled()) return;
 
-    useEcho<T>(channel, event, callback);
+    loaded.useEcho<T>(channel, event, callback);
 }
 
 /** The same for a public channel, which anyone may hear: never put private data on one. */
 export function usePublicRealtime<T>(channel: string, event: string, callback: (payload: T) => void) {
-    if (!realtimeEnabled()) return;
+    if (!loaded || !realtimeEnabled()) return;
 
-    useEchoPublic<T>(channel, event, callback);
+    loaded.useEchoPublic<T>(channel, event, callback);
 }
 
 export type Member = { id: number; name: string };
@@ -89,9 +118,9 @@ export function usePresence<T = unknown, W = unknown>(
     const others = computed(() => members.value.filter((member) => member.id !== currentUserId));
     let whisper = (_name: string, _payload: W): void => {};
 
-    if (!realtimeEnabled()) return { members, others, whisper };
+    if (!loaded || !realtimeEnabled()) return { members, others, whisper };
 
-    const { channel: presence } = useEchoPresence(channel);
+    const { channel: presence } = loaded.useEchoPresence(channel);
     const joined = presence();
 
     joined

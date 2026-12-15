@@ -15,7 +15,7 @@ REVERB_SCHEME=http
 REVERB_PUBLIC_URL=                 # where browsers connect, if different (e.g. wss://ws.example.com)
 ```
 
-Run `npm run dev:reverb` locally; Docker Compose has a `reverb` service. Browsers get the address and public key from the shared `realtime` prop at runtime, so one build works anywhere. When it's `null`, pages work but don't update by themselves. The CSP allows that WebSocket origin.
+Run `npm run dev:reverb` locally; Docker Compose has a `reverb` service. Browsers get the address and public key from the shared `realtime` prop at runtime, so one build works anywhere. When it's `null`, pages work but don't update by themselves, and browsers never download Echo or its WebSocket client: [realtime.ts](../resources/js/shared/realtime.ts) loads them before the app starts, only when the prop is set. The CSP allows that WebSocket origin.
 
 `reverb:start` is one process with connections in memory: fine for one server. For several, use managed Reverb, Pusher or another compatible server.
 
@@ -47,7 +47,9 @@ Unregistered channels are refused. Public channels need no entry; never put priv
 - **Live prop** (no frontend code): `orders => inertia::lazy(load).live(inertia::on(&OrderUpdated { order_id })?)`. Inertia reloads just that prop when the event fires (at most once a second).
 - `useRealtime(channel, event, callback)` / `usePublicRealtime(...)` from [realtime.ts](../resources/js/shared/realtime.ts).
 - `usePresence(channel, userId, events, whispers)` returns reactive `members` and `others`, and `whisper(name, payload)` for browser-to-browser messages such as "is typing…".
-- `useConnectionStatus()` for a connection badge.
+- `useConnectionStatus()` for a connection badge, and `currentSocketId()` for a request made with `fetch` that broadcasts should skip.
+
+Import these from `@/shared/realtime`, never from `@laravel/echo-vue` or `laravel-echo` directly: a static import would put Echo back on every page.
 
 Dispatch with `laravel::broadcast::event(e).to_others()` to skip the tab that made the change; Inertia sends the tab's socket ID with each request.
 

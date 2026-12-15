@@ -24,7 +24,7 @@ const items = computed<DropdownMenuItem[]>(() =>
             color="neutral"
             variant="ghost"
             :label="page.props.locale.toUpperCase()"
-            :aria-label="t('Language')"
+            :aria-label="t('Language: :code', { code: page.props.locale.toUpperCase() })"
         />
     </UDropdownMenu>
 </template>
