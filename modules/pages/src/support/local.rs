@@ -64,7 +64,7 @@ pub const ZONES: &[(&str, &str)] = &[
     ("America/Bogota", "America/Bogota"),
     ("America/Lima", "America/Lima"),
     ("America/Santiago", "America/Santiago"),
-    ("America/Buenos_Aires", "America/Buenos Aires"),
+    ("America/Argentina/Buenos_Aires", "America/Buenos Aires"),
     ("America/Sao_Paulo", "America/Sao Paulo"),
 ];
 
