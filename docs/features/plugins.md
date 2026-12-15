@@ -351,7 +351,7 @@ The countdown example emails staff with the `message` template on the day a date
 
 - **When:** someone writes in through the contact form, sends a form, has a comment approved, signs up or confirms their address, or confirms their newsletter subscription, or a page, post or entry goes live.
 - **Only for:** the kind of page (such as `post`) or the form (such as `quote`), or empty for all.
-- **To:** the person it's about, all staff, newsletter subscribers in its language, or a newsletter audience.
+- **To:** the person it's about, staff, newsletter subscribers in its language, or a newsletter audience. For staff, **Staff permission** narrows it to those who hold one permission, such as `forms.manage`; empty sends to all staff.
 - **Template:** one of the site's templates (Admin → Email). Marketing templates go only to subscribers.
 - **Wait:** at once, or up to 30 days in minutes, hours or days. A rule switched off or deleted while a send waits sends nothing.
 

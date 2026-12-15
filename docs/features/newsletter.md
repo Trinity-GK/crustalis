@@ -1,6 +1,6 @@
 # Newsletter
 
-The `newsletter` module keeps a mailing list and sends campaigns to it. Visitors sign up at `/newsletter` or from a `newsletter` block on a page, and confirm by email (double opt-in). Subscribers can have tags.
+The `newsletter` module keeps a mailing list and sends campaigns to it. Visitors sign up at `/newsletter` or from a `newsletter` block on a page, and confirm by email (double opt-in, or single opt-in if the site chooses it). Subscribers can have tags.
 
 Campaigns are written in Markdown into one of the [email module](email.md)'s marketing templates, so they look like the rest of the site's email. Each one goes to an audience: a language, tags, where people signed up and when they confirmed. It's sent in batches from the queue, now or at a set time, and can be paused, resumed and cancelled. Its counts (sent, bounced, marked as spam, unsubscribed) come from the email module's sending log. Opens and clicks are tracked as the site and the campaign choose: counts only by default, off, or per person.
 
@@ -64,6 +64,15 @@ These are in the audit log:
 - sending, scheduling, unscheduling, pausing, resuming and cancelling them;
 - deleting subscribers;
 - imports and exports.
+
+## Double or single opt-in
+
+**Sign-up** under **Admin → Settings → Newsletter** chooses how a sign-up becomes a subscription:
+
+- **Double opt-in** (the default): the visitor gets a confirmation email, and nothing else goes to the address until they click its link.
+- **Single opt-in:** the sign-up counts at once. Anyone can then put any address on the list, and some countries (Germany, for one) expect double opt-in, so the setting says so. An address that unsubscribed, bounced or was marked as spam still gets a confirmation link, so nobody else can put it back on the list. The visitor sees the same answer either way.
+
+Each subscriber's consent record says which it was (`opt_in`: `double` or `single`), and their data export includes it. Members who tick the box on a site that doesn't ask them to confirm their address are subscribed at once with single opt-in, and wait for the newsletter's link with double opt-in.
 
 ## Members
 

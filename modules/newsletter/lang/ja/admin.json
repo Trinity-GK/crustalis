@@ -126,5 +126,6 @@
     ":count subscribers": "購読者 :count 人",
     "Nobody matches these filters.": "この条件に一致する人はいません。",
     "No subscribers yet. People sign up on /newsletter or with a sign-up block on a page.": "購読者はまだいません。/newsletter またはページの登録ブロックから登録できます。",
-    "Only they can subscribe again, by signing up themselves.": "再購読は本人が自分で登録した場合のみ可能です。"
+    "Only they can subscribe again, by signing up themselves.": "再購読は本人が自分で登録した場合のみ可能です。",
+    "Single opt-in": "シングルオプトイン"
 }

@@ -1,6 +1,7 @@
 //! Automated email: rules that send one of the site's email templates when something happens, now
 //! or after a delay. A rule is a trigger (an event, optionally only for one kind of page or one
-//! form), who gets it (the person the event is about, staff, or newsletter subscribers), a
+//! form), who gets it (the person the event is about, staff, or only staff with one permission, or
+//! newsletter subscribers), a
 //! template, a delay in minutes, and an on/off switch. Each rule reaches each recipient once per
 //! item, so a page published twice isn't announced twice.
 //!
@@ -163,7 +164,7 @@ fn send(key: &str, rule: &Value, event: &str, data: &Value) {
             Some(token) => Recipient::Person(token.to_owned()),
             None => return log::warning(&format!("Rule {key}: {event} names no one to email.")),
         },
-        "staff" => Recipient::Staff("admin.access".into()),
+        "staff" => Recipient::Staff(staff_permission(rule).into()),
         "subscribers:language" => match &locale {
             Some(locale) => Recipient::Audience(format!("newsletter:{locale}")),
             None => return log::warning(&format!("Rule {key}: {event} has no language.")),
@@ -218,6 +219,11 @@ fn add(request: &Request) -> AdminAnswer {
     let values: Value = request.json().unwrap_or_default();
     let text = |key: &str| values[key].as_str().unwrap_or_default().trim().to_owned();
     let (name, trigger, to, template) = (text("name"), text("trigger"), text("to"), text("template"));
+    let permission = if to == "staff" {
+        text("permission")
+    } else {
+        String::new()
+    };
     if name.is_empty() {
         return AdminAnswer::invalid(&[("name", "Give the rule a name.")]);
     }
@@ -226,6 +232,9 @@ fn add(request: &Request) -> AdminAnswer {
     }
     if !recipients().iter().any(|(key, _)| *key == to) {
         return AdminAnswer::invalid(&[("to", "Choose who gets it.")]);
+    }
+    if !is_permission_key(&permission) {
+        return AdminAnswer::invalid(&[("permission", "Use a permission key, such as forms.manage.")]);
     }
     if template.is_empty() {
         return AdminAnswer::invalid(&[("template", "Choose a template.")]);
@@ -248,6 +257,7 @@ fn add(request: &Request) -> AdminAnswer {
         "trigger": trigger,
         "only": text("only"),
         "to": to,
+        "permission": permission,
         "template": template,
         "delay": delay,
         "on": values["on"] != false,
@@ -277,7 +287,7 @@ fn toggle(key: &str) -> AdminAnswer {
 fn recipients() -> Vec<(String, String)> {
     let mut recipients = vec![
         ("person".to_owned(), "The person it's about".to_owned()),
-        ("staff".to_owned(), "All staff".to_owned()),
+        ("staff".to_owned(), "Staff".to_owned()),
         (
             "subscribers:language".to_owned(),
             "Newsletter subscribers in its language".to_owned(),
@@ -287,6 +297,23 @@ fn recipients() -> Vec<(String, String)> {
         recipients.push((format!("audience:{key}"), format!("{label} ({size})")));
     }
     recipients
+}
+
+/// The permission a staff rule sends to: its own, or the one every staff member holds.
+fn staff_permission(rule: &Value) -> &str {
+    match rule["permission"].as_str().map(str::trim) {
+        Some(permission) if !permission.is_empty() => permission,
+        _ => "admin.access",
+    }
+}
+
+/// Empty, or shaped like a permission key (`forms.manage`); the host checks that it exists when
+/// it sends.
+fn is_permission_key(permission: &str) -> bool {
+    permission.len() <= 100
+        && permission
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'))
 }
 
 fn wait(minutes: u64) -> String {
@@ -329,7 +356,10 @@ fn rules_screen() -> Screen {
                 text("name"),
                 label(&triggers, &text("trigger")).to_owned(),
                 text("only"),
-                label(&recipients, &text("to")).to_owned(),
+                match (text("to").as_str(), text("permission")) {
+                    ("staff", permission) if !permission.is_empty() => format!("Staff with {permission}"),
+                    (to, _) => label(&recipients, to).to_owned(),
+                },
                 label(&templates, &text("template")).to_owned(),
                 wait(delay),
                 if rule["on"] == true {
@@ -378,6 +408,8 @@ fn rules_screen() -> Screen {
                 Field::text("only", "Only for")
                     .help("The kind of page (such as post) or the form (such as quote). Empty for all."),
                 Field::choice("to", "To", &as_options(&recipients)).required(),
+                Field::text("permission", "Staff permission")
+                    .help("When it goes to staff: only those with this permission, such as forms.manage. Empty for all staff."),
                 template_field,
                 Field::number("delay", "Wait")
                     .value(0)

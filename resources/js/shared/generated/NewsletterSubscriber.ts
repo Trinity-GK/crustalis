@@ -13,4 +13,9 @@ status: string,
 /**
  * Where they gave consent: the sign-up page, a page's block, or `import`.
  */
-source: string, consented_at: string, confirmed_at: string | null, unsubscribed_at: string | null, created_at: string, updated_at: string, };
+source: string, 
+/**
+ * `double` when the address was proved before campaigns went to it, `single` when the site
+ * took sign-ups without that (Settings → Newsletter).
+ */
+opt_in: string, consented_at: string, confirmed_at: string | null, unsubscribed_at: string | null, created_at: string, updated_at: string, };

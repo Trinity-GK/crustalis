@@ -1468,6 +1468,65 @@ async fn plugins_20_the_auto_email_example_sends_by_its_rules(app: Application) 
     Ok(())
 }
 
+/// An auto-email rule for staff can go only to those with one permission; a key that isn't shaped
+/// like a permission is refused when the rule is added.
+#[laravel::test(app = unsigned_allowed)]
+async fn plugins_23_auto_email_mails_staff_with_a_permission(app: Application) -> laravel::Result<()> {
+    use app::modules::email::sending::DeliverEmail;
+
+    let bytes = example_package(&app, "auto-email", "auto_email", "23").await?;
+    let admin = admin().await?;
+    let plugin = install_unsigned(&app, &admin, bytes, "auto-email").await?;
+    switch_on(&app, &admin, &plugin).await;
+    let forms = staff_with(&["admin.access", "forms.manage"]).await?;
+    let other = staff_with(&["admin.access"]).await?;
+
+    let screen = "/admin/plugins/auto-email/screens";
+    app.post(format!("{screen}/add"))
+        .acting_as(&admin)
+        .json(json!({ "name": "Forms", "trigger": "contact.received", "to": "staff", "permission": "Forms Manage!", "template": "message", "delay": 0 }))
+        .await
+        .assert_invalid(&["permission"]);
+    app.post(format!("{screen}/add"))
+        .acting_as(&admin)
+        .json(json!({ "name": "Forms", "trigger": "contact.received", "to": "staff", "permission": "forms.manage", "template": "message", "delay": 0 }))
+        .await
+        .assert_redirect_to(screen);
+    app.get(screen)
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("screen.sections.0.rows.0.3", "Staff with forms.manage");
+
+    let queue = laravel::queue::fake();
+    let issued = laravel::now().timestamp().as_second() - 10;
+    app.post("/contact")
+        .json(json!({
+            "name": "Ada",
+            "email": "ada@example.com",
+            "message": "Hello, a question about prices.",
+            "website": "",
+            "form_token": laravel::crypt::encrypt_string(&issued.to_string())?,
+        }))
+        .await
+        .assert_redirect();
+    for pushed in queue.pushed::<PluginEvent>() {
+        let event = pushed.job();
+        app.job(PluginEvent {
+            plugin: event.plugin.clone(),
+            site: event.site,
+            event: event.event.clone(),
+            data: event.data.clone(),
+        })
+        .await
+        .assert_succeeded();
+    }
+    let to: Vec<String> = queue.pushed::<DeliverEmail>().iter().map(|job| job.job().to.clone()).collect();
+    assert!(to.contains(&forms.email));
+    assert!(!to.contains(&other.email));
+    Ok(())
+}
+
 /// Every request to a plugin's pages runs its code, so each visitor gets a limit there.
 #[laravel::test]
 async fn plugins_21_visitors_cant_run_plugin_pages_without_end(app: Application) {
