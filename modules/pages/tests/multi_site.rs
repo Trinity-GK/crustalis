@@ -894,6 +894,23 @@ async fn site_23_absolute_links_are_on_the_sites_own_address(app: Application) -
     Ok(())
 }
 
+/// Commands that loop over the sites (reminders, digests) build each site's links on its address.
+#[laravel::test(app = with_site_url)]
+async fn site_24_commands_build_links_on_each_sites_address(_app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    let mut bases = Vec::new();
+    for site in app::support::sites::ids().await? {
+        app::support::sites::enter(site);
+        bases.push(app::support::seo::site_base());
+    }
+    app::support::sites::leave();
+
+    assert_eq!(bases, ["https://www.example.test", "https://shop.test"]);
+    assert_eq!(app::support::sites::url_of(shop.id).await?, "https://shop.test");
+
+    Ok(())
+}
+
 fn with_site_url() -> Application {
     app::testing::configure()
         .with_envs([("APP_URL", "https://www.example.test"), ("SITE_URL", "https://www.example.test")])

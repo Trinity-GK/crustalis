@@ -15,6 +15,8 @@ const CONTEXT_KEY: &str = "site_id";
 /// The entered site's id and address, so code without a query at hand (`seo::site_base`) builds
 /// its absolute links on that site and not on the default one.
 const ADDRESS_KEY: &str = "site_address";
+/// Every site's address but the default one's, for commands that loop over [`ids`].
+const ADDRESSES_KEY: &str = "site_addresses";
 
 /// Tells the security headers, which wrap the web middleware and so don't see the site it enters,
 /// which site the request was for: they put an empty one on the request, [`resolve_site`] fills it.
@@ -95,7 +97,14 @@ async fn enter_with_languages(site: u64) -> laravel::Result<()> {
 /// default site's rows through `on_site()`): what they do per site loops over these, `enter`s each
 /// and `leave`s at the end.
 pub async fn ids() -> laravel::Result<Vec<u64>> {
-    let ids: Vec<u64> = Site::query().order_by(Site::id.asc()).pluck(Site::id).await?;
+    let sites = Site::query().order_by(Site::id.asc()).get().await?;
+    let addresses: std::collections::BTreeMap<u64, String> = sites
+        .iter()
+        .filter(|site| site.id != DEFAULT_SITE)
+        .filter_map(|site| Some((site.id, address_of(site)?)))
+        .collect();
+    laravel::context::add_hidden(ADDRESSES_KEY, addresses);
+    let ids: Vec<u64> = sites.iter().map(|site| site.id).collect();
 
     Ok(if ids.is_empty() { vec![DEFAULT_SITE] } else { ids })
 }
@@ -165,10 +174,18 @@ pub async fn url_of(site_id: u64) -> laravel::Result<String> {
 }
 
 /// The address of `site_id` when it's a site other than the default one that the request (or the
-/// job it dispatched) entered; `None` otherwise, for the default site's `SITE_URL`.
+/// job it dispatched) entered, or that a command listed with [`ids`]; `None` otherwise, for the
+/// default site's `SITE_URL`.
 pub fn known_address(site_id: u64) -> Option<String> {
-    let (entered, address) = laravel::context::get_hidden::<(u64, String)>(ADDRESS_KEY)?;
-    (entered == site_id && site_id != DEFAULT_SITE).then_some(address)
+    if site_id == DEFAULT_SITE {
+        return None;
+    }
+    let entered = laravel::context::get_hidden::<(u64, String)>(ADDRESS_KEY)
+        .filter(|(entered, _)| *entered == site_id)
+        .map(|(_, address)| address);
+    entered.or_else(|| {
+        laravel::context::get_hidden::<std::collections::BTreeMap<u64, String>>(ADDRESSES_KEY)?.remove(&site_id)
+    })
 }
 
 /// A site's first host name, on `SITE_URL`'s scheme.

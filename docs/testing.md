@@ -58,6 +58,7 @@ Every test fails on a browser console error or uncaught exception (the `consoleE
 | `block-editor.spec.ts` | The visual editor: a block added through its form, a body with a table kept in Markdown |
 | `modules.spec.ts` | Module settings, permissions, fields, screens and submenus |
 | `passkeys.spec.ts` | Adding a passkey and signing in with it |
+| `members.spec.ts` | Members' modules, member and staff in turn: an entry sent, approved, reported and taken down; a public profile shown and hidden by staff. Staff's links to the site must be on the site's address |
 
 A failed run keeps a trace in `test-results/` (`npx playwright show-trace <file>`); CI uploads it as an artifact.
 

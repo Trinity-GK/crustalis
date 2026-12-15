@@ -18,7 +18,7 @@ Absolute links (canonical links and `og:url`, the sitemap, robots.txt, feeds, we
 
 - The default site's address is `SITE_URL` (else `APP_URL`).
 - Another site's is its first host name, on `SITE_URL`'s scheme (`https://shop.example.com`). List the name visitors should see first.
-- In a request, and in the jobs it dispatches, `seo::site_base()` is the current site's address: the request entered it, and keeps its address in the request's context. Code that builds a link to a row of a known site, such as a notice about a member's entry, uses `sites::url_of(row.site_id)`, which also works in console commands.
+- In a request, and in the jobs it dispatches, `seo::site_base()` is the current site's address: the request entered it, and keeps its address in the request's context. So is it in a command that loops over `sites::ids()` and `enter`s each, as the reminder commands do. Code that builds a link to a row of a known site, such as a notice about a member's entry, uses `sites::url_of(row.site_id)`, which also works in console commands.
 - The shared `links.site` prop is the current site's address, so the site's own pages build canonical links on it.
 
 ## One place that scopes every query
