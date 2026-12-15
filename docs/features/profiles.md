@@ -49,7 +49,7 @@ With `profiles.manage`, an assistant can find profiles with `profiles_list` (sea
 
 ## Your data
 
-A member's data export has their profile on each site (handle, name, bio, links, picture address and choices). Deleting their account deletes the profile and the picture's file.
+A member's data export has their profile on each site (handle, name, bio, links, picture address, choices, and when staff hid it if they did). Deleting their account deletes the profile and the picture's file.
 
 ## Settings
 

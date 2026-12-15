@@ -16,6 +16,7 @@ use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::reportable::{self, HIDE};
 use cms_kernel::notices::{self, Audience, Notice};
 use cms_kernel::support::audit::Entry;
+use cms_kernel::support::content_cache;
 use cms_kernel::support::i18n::trans;
 use cms_kernel::support::seo;
 
@@ -336,6 +337,8 @@ async fn suspend(staff: &User, author_id: u64) -> laravel::Result<()> {
             .on("user", author.id)
             .record()
             .await;
+        // What they wrote leaves the site's cached pages and sitemap with them.
+        content_cache::changed().await?;
     }
     Ok(())
 }

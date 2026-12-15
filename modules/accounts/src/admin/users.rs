@@ -10,6 +10,7 @@ use crate::breached_passwords::NotBreached;
 use cms_kernel::http::precognition::Form;
 use cms_kernel::models::{Role, User, UserPolicy};
 use cms_kernel::support::audit::Entry;
+use cms_kernel::support::content_cache;
 use cms_kernel::support::queries::escape_like;
 use ts_rs::TS;
 
@@ -192,6 +193,8 @@ pub async fn update(
             .on("user", user.id)
             .record()
             .await;
+        // What a member wrote leaves the site's cached pages and sitemap with them, and comes back.
+        content_cache::changed().await?;
     }
 
     Entry::new("user.updated", format!("Updated user {}", user.email))

@@ -40,6 +40,8 @@ pub async fn edit(Authenticated(user): Authenticated<User>) -> laravel::Result<P
             "avatarUrl" => profile.as_ref().and_then(Profile::avatar_url),
             "url" => profile.as_ref().filter(|profile| profile.is_shown()).map(Profile::url),
             "hidden" => profile.as_ref().is_some_and(|profile| profile.hidden_at.is_some()),
+            // A picture needs a saved profile to belong to, on or off.
+            "saved" => profile.is_some(),
             "maxLinks" => MAX_LINKS,
         },
     ))

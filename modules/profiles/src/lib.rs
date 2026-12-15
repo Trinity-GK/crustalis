@@ -161,6 +161,7 @@ impl Module for Profiles {
                         "avatar": profile.avatar_url(),
                         "public": profile.public,
                         "searchable": profile.searchable,
+                        "hidden_by_staff_at": profile.hidden_at,
                         "created_at": profile.created_at,
                     }))
                     .collect::<Vec<_>>()

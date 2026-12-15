@@ -24,6 +24,7 @@ const props = defineProps<{
     avatarUrl: string | null;
     url: string | null;
     hidden: boolean;
+    saved: boolean;
     maxLinks: number;
 }>();
 
@@ -40,8 +41,6 @@ const form = useForm({
     searchable: props.profile.searchable,
 });
 
-const saved = computed(() => props.url !== null || props.avatarUrl !== null || props.profile.public);
-
 function addLink(): void {
     form.links.push({ label: '', url: '' });
 }
@@ -55,7 +54,14 @@ function save(): void {
         searchable: data.public && data.searchable,
         link_labels: data.links.map((link) => link.label),
         link_urls: data.links.map((link) => link.url),
-    })).put('/settings/public-profile', { preserveScroll: true });
+    })).put('/settings/public-profile', {
+        preserveScroll: true,
+        // Show the links as saved: empty rows are dropped.
+        onSuccess: () => {
+            form.links = props.profile.links.map((link) => ({ ...link }));
+            form.defaults();
+        },
+    });
 }
 
 const file = ref<HTMLInputElement>();
@@ -202,21 +208,32 @@ const initials = computed(() =>
                     <img v-if="avatarUrl" :src="avatarUrl" alt="" class="size-full object-cover" />
                     <span v-else aria-hidden="true">{{ initials }}</span>
                 </span>
-                <div class="grid gap-2">
+                <div class="grid min-w-0 flex-1 gap-2">
                     <p v-if="!saved" class="text-sm text-muted-foreground">
                         {{ t(`Save your profile first, then add a picture.`) }}
                     </p>
                     <div v-else class="flex flex-wrap gap-2">
-                        <Label for="avatar" class="sr-only">{{ t(`Choose a picture`) }}</Label>
+                        <!-- The browser's own control speaks the browser's language: the button speaks the site's. -->
                         <input
                             id="avatar"
                             ref="file"
                             type="file"
                             accept="image/jpeg,image/png,image/gif,image/webp"
-                            class="text-sm"
+                            class="sr-only"
+                            tabindex="-1"
+                            aria-hidden="true"
                             :disabled="picture.processing"
                             @change="upload"
                         />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            :disabled="picture.processing"
+                            @click="file?.click()"
+                        >
+                            {{ t(`Choose a picture`) }}
+                        </Button>
                         <Button v-if="avatarUrl" type="button" variant="ghost" size="sm" @click="removePicture">
                             {{ t(`Remove picture`) }}
                         </Button>

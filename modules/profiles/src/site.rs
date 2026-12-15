@@ -46,7 +46,8 @@ pub async fn show(auth: Auth<User>, Params(handle): Params<String>) -> laravel::
         .find(|line| !line.trim().is_empty())
         .map(str::to_owned);
     seo::describe(&profile.display_name, first_line.as_deref()).await?;
-    if !profile.searchable {
+    let profile_searchable = profile.searchable;
+    if !profile_searchable {
         seo::hide_from_search();
     }
     // Members can't report themselves, so their own page has no Report link.
@@ -75,6 +76,9 @@ pub async fn show(auth: Auth<User>, Params(handle): Params<String>) -> laravel::
             },
             sections,
             own,
+            // The layout writes the head again in the browser, so it needs these as well.
+            "description" => first_line,
+            "noindex" => !profile_searchable,
         },
     ))
 }

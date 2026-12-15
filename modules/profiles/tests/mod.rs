@@ -6,7 +6,7 @@ use app::modules::comments::models::Comment;
 use app::modules::notifications::delivery::NoticeEmail;
 use app::modules::profiles::models::Profile;
 use app::modules::reports::models::Report;
-use app::testing::{staff_with, with_module};
+use app::testing::{staff_with, sudo, with_module};
 use cms_module_pages::models::Page;
 use laravel::http::client::Attachment;
 use laravel::mail;
@@ -55,8 +55,13 @@ async fn profiles_1_a_profile_is_seen_only_while_its_member_shows_it(app: Applic
         .component("settings/PublicProfile");
     app.get("/settings/public-profile").await.assert_redirect_to("/login");
 
+    let before = app.get("/settings/public-profile").acting_as(&member).await;
+    assert_eq!(before.assert_inertia().prop("saved"), Some(&json!(false)));
     save(&app, &member, json!({ "handle": "mina", "display_name": "Mina", "public": false })).await.assert_redirect();
     app.get("/people/mina").await.assert_not_found();
+    // Saved but off: a picture may be added already.
+    let after = app.get("/settings/public-profile").acting_as(&member).await;
+    assert_eq!(after.assert_inertia().prop("saved"), Some(&json!(true)));
 
     save(&app, &member, form("mina")).await.assert_redirect();
     let page = app.get("/people/mina").await;
@@ -210,13 +215,49 @@ async fn profiles_5_avatars_are_reencoded_and_replaced(app: Application) -> lara
 async fn profiles_6_search_engines_find_only_who_chose_it(app: Application) -> laravel::Result<()> {
     let (member, _) = member_at(&app, "mina").await?;
     app.get("/people/mina").await.assert_ok().assert_head().has("robots");
+    // The layout writes the head again in the browser from these.
+    let page = app.get("/people/mina").await;
+    let page = page.assert_inertia();
+    assert_eq!(page.prop("noindex"), Some(&json!(true)));
+    assert_eq!(page.prop("description"), Some(&json!("Gardener.")));
     assert!(!app.get("/sitemap.xml").await.text().contains("/people/mina"));
 
     let mut findable = form("mina");
     findable["searchable"] = json!(true);
     save(&app, &member, findable).await.assert_redirect();
     app.get("/people/mina").await.assert_ok().assert_head().missing("robots");
+    let page = app.get("/people/mina").await;
+    assert_eq!(page.assert_inertia().prop("noindex"), Some(&json!(false)));
     assert!(app.get("/sitemap.xml").await.text().contains("/people/mina"));
+
+    // Suspending the member takes it out of the cached sitemap, from the users admin or the queue.
+    let admin = User::factory().admin().with_two_factor().create().await?;
+    let account = |suspended: bool| {
+        json!({ "name": member.name, "email": member.email, "role": "user", "suspended": suspended })
+    };
+    for suspended in [true, false] {
+        app.put(format!("/admin/users/{}", member.id))
+            .acting_as(&admin)
+            .with_session(sudo())
+            .json(account(suspended))
+            .await
+            .assert_redirect();
+        assert_eq!(app.get("/sitemap.xml").await.text().contains("/people/mina"), !suspended);
+    }
+    let profile = Profile::of(member.id).await?.expect("saved");
+    app.post("/reports")
+        .acting_as(&User::factory().create().await?)
+        .json(json!({ "module": "profiles", "kind": "profile", "subject_id": profile.id, "reason": "spam", "note": "" }))
+        .await
+        .assert_redirect();
+    app.post(format!("/admin/reports/profiles.profile.{}/suspension", profile.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await
+        .assert_redirect();
+    assert!(!app.get("/sitemap.xml").await.text().contains("/people/mina"));
+    let mut member = User::find_or_fail(member.id).await?;
+    update!(member { suspended_at: None::<laravel::time::Timestamp> }).await?;
 
     // Turning the profile off takes the choice with it.
     let mut off = form("mina");
@@ -324,6 +365,7 @@ async fn profiles_9_profiles_go_with_their_member(app: Application) -> laravel::
 
     let data = app::modules::personal_data(&member).await?;
     assert_eq!(data["profiles"][0]["handle"], "mina", "{data:?}");
+    assert!(data["profiles"][0]["hidden_by_staff_at"].is_null());
 
     app::modules::forget(&member).await?;
     assert_eq!(Profile::query().count().await?, 0);

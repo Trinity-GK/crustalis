@@ -8,7 +8,13 @@ import type { PublicProfile, PublicProfileSection } from '@/shared/types';
 
 // Server side: modules/profiles/src/site.rs. Sections come from other modules (Module::profile_section),
 // as plain text and paths on this site.
-const props = defineProps<{ profile: PublicProfile; sections: PublicProfileSection[]; own: boolean }>();
+const props = defineProps<{
+    profile: PublicProfile;
+    sections: PublicProfileSection[];
+    own: boolean;
+    description: string | null;
+    noindex: boolean;
+}>();
 
 const { t } = useI18n();
 
@@ -31,7 +37,7 @@ function host(url: string): string {
 </script>
 
 <template>
-    <SiteLayout :title="profile.displayName">
+    <SiteLayout :title="profile.displayName" :description="description" :noindex="noindex">
         <article class="max-w-2xl">
             <header class="mb-6 flex items-center gap-5">
                 <!-- A plain img: the kit's AvatarImage sets an inline style the CSP refuses. -->
