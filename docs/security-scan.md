@@ -32,6 +32,9 @@ No server error came back during the scan.
 - **Secret exfiltration:** staff with `settings.manage` could point the AI module at their own server and be sent the stored API key. Changing where a module's key goes needs it entered again (AI-10).
 - **Lasting access:** the private bookings calendar address, with customers' names, emails and notes, couldn't be withdrawn. Staff can make a new one (BOOK-6).
 - **Inbox flooding:** forms that email a typed address send at most 3 an hour to one address (AUTH-16).
+- **Memory exhaustion:** a shared editing session took a few bytes whose leading count claimed billions of entries, and the Yjs decoder set aside gigabytes for them before failing. Counts larger than the data are refused first (COEDIT-3).
+- **Approval bypass:** a writer who started a shared document could start it with their own content, and a publisher saving it live wasn't warned. Starting it now counts as changing it (COEDIT-4).
+- **Cross-site actions:** a plugin's admin screen or overview card could email or put calls off on a plain `GET`, which a link on another site can make a staff member's browser send. Only its forms and buttons can now, and a plugin keeps at most 100,000 records per site (PLUGIN-10, PLUGIN-16).
 - **Email links:** sign-in, reset and admin links on a second site named and opened the wrong site (2.3.1 follow-up; see the changelog).
 
 Checked and sound: member-to-member access (entries, pictures, tokens, sessions, passkeys, connected apps), drafts through every public route (PDF, share cards, feedback, API, search), private broadcast channels, all 287 admin routes for a writer and an editor, role and per-site role grants, impersonation tokens, session ids on sign-in, sign-in timing, social sign-in linking, OAuth codes, PKCE and refresh tokens, API site scoping and field writes, MCP tools, imports (zip paths, XML entities, downloads), PDF typesetting, the response and content caches, HTML sanitizing (pages, comments, submissions), spreadsheet formulas in exports, SVG and oversized image uploads, backup names, signed email tracking links, and preview links.
@@ -40,6 +43,7 @@ Checked and sound: member-to-member access (entries, pictures, tokens, sessions,
 
 - Sign-up says when an address already has an account. Hiding it would need a different sign-up flow; the form allows 10 tries an hour per visitor.
 - Staff with `settings.manage` choose the AI service's and the Photon geocoder's address, which may be on a private network (a local Ollama or Photon). Answers aren't shown, only used.
+- Plugin page sections run on every view of a page, uncached, within an overview card's budget; a visitor's plugin pages are limited to 60 requests a minute. A plugin's code is trusted by the admin who switches it on.
 - An admin link with `?site=` moves staff to that site in the admin, if they work on it. A link on another site can do that too; the admin always shows which site is open.
 
 ## First scan: 2026-12-08
