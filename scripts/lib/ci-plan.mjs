@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 /**
  * @typedef {{
- *   jobs: Set<'rust' | 'frontend' | 'audit' | 'e2e' | 'ui-kits'>,
+ *   jobs: Set<'rust' | 'frontend' | 'audit' | 'e2e' | 'ui-kits' | 'restore-drill'>,
  *   rustTests: 'all' | { targets: Set<string>, modules: Set<string>, crates: Set<string> },
  *   reasons: string[],
  * }} Plan
@@ -48,7 +48,17 @@ export function planFor(files, root = '.') {
             plan.jobs.add('ui-kits');
             plan.reasons.push(`${file}: the site's UI kits`);
         }
+        // A backup must bring back every table a migration makes, and backups must keep working.
+        if (
+            /^(modules\/[^/]+\/)?database\/migrations\//.test(file) ||
+            /^(src\/support\/backups\.rs|src\/console\/maintenance\.rs|scripts\/restore-drill\.mjs)$/.test(file)
+        ) {
+            plan.jobs.add('restore-drill');
+            plan.reasons.push(`${file}: the backup and restore drill`);
+        }
         if (file.endsWith('.md') || /^(docs|\.github|\.githooks)\//.test(file) || file === 'LICENSE') {
+            continue;
+        } else if (file === 'scripts/restore-drill.mjs') {
             continue;
         } else if (/^scripts\/.*\.test\.mjs$/.test(file)) {
             // The scripts' own tests: the quick checks before every push run them.
