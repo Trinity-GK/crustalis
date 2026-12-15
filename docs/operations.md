@@ -63,6 +63,20 @@ Write down how long it took: that is how long the site would be down.
 
 The commands themselves are proved by `npm run drill:restore` (SQLite) and `npm run drill:restore -- --postgres` (PostgreSQL, in Docker), which CI runs too: on a throwaway database with the demo content, they take an encrypted backup, change the data, restore, and check that every row of every table is back as it was, then undo the restore with the copy it saved first.
 
+## Load testing
+
+Before a launch or a campaign, find out how much traffic the site takes and where it slows down, on a staging site set up like production (same instance sizes, database, cache and page cache settings). Never run it against a site you don't run.
+
+```sh
+npm run load-test -- https://staging.example.com                       # 20 visitors for 30 seconds
+npm run load-test -- https://staging.example.com --visitors 100 --seconds 120
+npm run load-test -- https://staging.example.com --path / --path /blog --path "/search?q=welcome"
+```
+
+Without `--path` it opens the home page, the sitemap and up to eight pages the sitemap lists. It prints requests per second, the share that failed, and the 50th, 95th and 99th percentile times for each address. With `--max-p95 <ms>` or `--max-errors <percent>` it exits with an error above them, so a pipeline can stop a release that made pages slower.
+
+Each visitor asks for the next page as soon as the last one answered, from one machine: run it close to the site, and treat the numbers as what the site serves flat out, not as a count of real visitors (who wait between pages). Sign-in, search and forms limit each address, so a `429` there means the rate limit worked, not that the site is full. While it runs, watch the database's connections and CPU, and `/health`: what gives way first is what to scale ([Scaling out](deployment.md#scaling-out)).
+
 ## Uptime and health
 
 | Route | For | Who can call it | Answers |
