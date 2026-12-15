@@ -58,6 +58,16 @@ async fn reports_1_members_report_what_they_see_once(app: Application) -> larave
     assert_eq!(reports[0].note, "Not the first time");
     assert_eq!(reports[0].status, "open");
 
+    // Staff viewing the site as a member can't report in their name.
+    let third = User::factory().create().await?;
+    app.post("/reports")
+        .acting_as(&third)
+        .with_session(json!({ "impersonator": 1 }))
+        .json(json!({ "module": "comments", "kind": "comment", "subject_id": comment.id, "reason": "spam", "note": "" }))
+        .await
+        .assert_forbidden();
+    assert_eq!(Report::query().filter(Report::reporter_id.eq(third.id)).count().await?, 0);
+
     Ok(())
 }
 
@@ -271,6 +281,20 @@ async fn reports_7_suspending_the_author_asks_for_the_password_and_spares_staff(
         .await
         .assert_invalid(&["action"]);
     assert!(!User::find(editor.id).await?.unwrap().is_suspended());
+
+    // Nor is staff of another site, who is a member here: an account is the same everywhere.
+    let shop = create!(app::models::Site { key: "elsewhere", name: "Elsewhere", hosts: r#"["elsewhere.test"]"# }).await?;
+    let elsewhere = User::factory().create().await?;
+    create!(app::models::SiteRole { site_id: shop.id, user_id: elsewhere.id, role: "editor" }).await?;
+    let theirs = comment_by(&elsewhere).await?;
+    report(&app, &member, &theirs, "abuse").await.assert_redirect();
+    app.post(format!("/admin/reports/comments.comment.{}/suspension", theirs.id))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(json!({}))
+        .await
+        .assert_invalid(&["action"]);
+    assert!(!User::find(elsewhere.id).await?.unwrap().is_suspended());
 
     Ok(())
 }

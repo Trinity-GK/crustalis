@@ -4,6 +4,17 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-15
+
+A security and correctness sweep of 2.3: links on a second site point at that site, approving a member's entry publishes what staff reviewed, and the member modules check what members send more tightly. Upgrade with `npm run cms:update`; nothing else needs you. On a second site, list the host name visitors should see first: its links are built on it.
+
+- **Fixed:** on a second site, absolute links pointed at the default site's address: the canonical link and `og:url`, the sitemap, feeds, webhooks' page URLs, **View site as** and the links in notices and emails about members' profiles and entries. They're on the site's own address now (its first host name), and a notice email's header links to its site ([Multi-site](docs/multi-site.md)). Feeds also used `APP_URL`, the admin's address on a separate admin service.
+- **Fixed:** suspending from **Admin → Reports** could suspend someone who is staff on another site, or who has as many permissions as the person suspending. It's refused now, as in **Admin → Users**.
+- **Fixed:** approving a member's entry published whatever it said at that moment, even if the member had changed it after staff opened it. Approving now names the version staff saw, and a changed one is refused; the assistant's `submissions_list` gives each entry's full text and version for `submissions_decide`.
+- **Fixed:** staff without permission to publish a type could open it to members without review, so members' entries went live unreviewed. Only staff who may publish it can now.
+- **Fixed:** suspending a member left their live entries on the site, and suspending one from the reports queue didn't take the reported entry down. Their live entries now go back to them, on every site.
+- **Tighter checks on what members send:** entry titles and summaries, profile names, bios and link labels refuse control and invisible characters (direction overrides, zero-width spaces); members' Markdown can't add heading attributes (`{#id .class}`); link fields refuse `/\host`, which browsers open as another site, and are `nofollow` like links in the text; avatars over 40 megapixels are refused; a member's pictures may take 250 MB in all; reporting isn't possible while staff view the site as a member; and deleting entries, pictures and avatars is rate limited.
+
 ## [2.3.0] - 2026-12-15
 
 Members: sites can let their members report what shouldn't be there, have public profiles, and post entries of the types staff open, with review before they go live. Each is its own module (reports, profiles, submissions), in the `blog` preset for new sites, which now also has the notifications module so members hear what staff decide. Without notifications, a site's notices reach nobody. Upgrade with `npm run cms:update`; the new modules aren't added to an existing site, so add the ones it wants with `npm run module:add reports`, `npm run module:add profiles` and `npm run module:add submissions`, then grant `reports.manage`, `profiles.manage` and `submissions.manage` to roles other than admin in Admin → Roles. Nothing else needs you.
@@ -607,7 +618,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.3.0...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.3.1...main
+[2.3.1]: https://github.com/Trinity-GK/crustalis/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/Trinity-GK/crustalis/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/Trinity-GK/crustalis/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/Trinity-GK/crustalis/compare/v2.1.0...v2.2.0

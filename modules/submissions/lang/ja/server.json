@@ -38,6 +38,12 @@
         "You've uploaded :count pictures today, the most a day. Try again tomorrow.": "今日はすでに画像を :count 枚アップロードしており、1日の上限です。明日またお試しください。",
         "Your entry is live.": "投稿を公開しました。",
         "Your entry “:title” was approved and is live.": "投稿「:title」が承認され、公開されました。",
-        "Your submissions": "あなたの投稿"
+        "Your submissions": "あなたの投稿",
+        "Headings can't have {#id} or {.class} attributes here.": "ここでは見出しに {#id} や {.class} の属性を付けられません。",
+        "Taken down: the account was suspended.": "アカウントが停止されたため非公開にしました。",
+        "Use only ordinary characters, on one line.": "通常の文字だけを使い、1行で入力してください。",
+        "Your pictures take up the most space you can use. Delete ones you don't use first.": "画像が使える容量の上限に達しました。使っていない画像を先に削除してください。",
+        "Its member changed this entry since you opened it: look at it again before you approve it.": "開いた後に投稿者がこの投稿を変更しました。承認する前にもう一度確認してください。",
+        "Only staff who may publish this type can let members' entries skip review.": "この種類を公開できるスタッフだけが、メンバーの投稿の審査を省略できます。"
     }
 }

@@ -13,6 +13,7 @@ use cms_kernel::support::audit::Entry;
 use cms_kernel::support::content_cache;
 use cms_kernel::support::queries::escape_like;
 use cms_kernel::support::seo;
+use cms_kernel::support::sites;
 
 use crate::VISIBILITY_NOTICE;
 use crate::models::Profile;
@@ -146,8 +147,10 @@ pub async fn set_hidden(staff: &User, mut profile: Profile, hidden: bool) -> lar
         false => "Staff showed your public profile again.",
     };
     notices::send(
-        Notice::new(VISIBILITY_NOTICE, Audience::User(profile.user_id), message)
-            .link(format!("{}/settings/public-profile", seo::site_base())),
+        Notice::new(VISIBILITY_NOTICE, Audience::User(profile.user_id), message).link(format!(
+            "{}/settings/public-profile",
+            sites::url_of(profile.site_id).await?
+        )),
     )
     .await;
     Ok(())

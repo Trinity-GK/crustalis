@@ -47,7 +47,8 @@ pub async fn store(
         .record()
         .await;
 
-    let site = cms.site_url.clone().unwrap_or_default();
+    let site = cms_kernel::support::sites::known_address(cms_kernel::support::sites::current_id())
+        .unwrap_or_else(|| cms.site_url.clone().unwrap_or_default());
 
     inertia::location(format!("{site}/impersonate/{token}"))
 }

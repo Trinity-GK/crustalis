@@ -11,7 +11,9 @@ use crate::models::Submission;
 use crate::{decisions, fields};
 
 pub const ENTRY: &str = "entry";
-pub const TAKE_DOWN: &str = "take_down";
+/// Named `hide` like other modules' actions that take something off the site, so suspending the author
+/// from the reports queue takes the entry down too.
+pub const TAKE_DOWN: &str = "hide";
 
 const KINDS: &[ReportKind] = &[ReportKind {
     key: ENTRY,

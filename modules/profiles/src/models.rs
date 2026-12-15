@@ -159,7 +159,19 @@ pub fn is_plain(text: &str, lines: bool) -> bool {
     text.chars().all(|c| {
         let breaks = lines && matches!(c, '\n' | '\r');
         (breaks || !c.is_control())
-            && !matches!(c, '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+            // Direction overrides, and invisible characters that make one name look like another. The
+            // joiners (U+200C, U+200D) stay: scripts and emoji need them.
+            && !matches!(
+                c,
+                '\u{200B}'
+                    | '\u{200E}'
+                    | '\u{200F}'
+                    | '\u{2028}'..='\u{202E}'
+                    | '\u{2060}'..='\u{2064}'
+                    | '\u{2066}'..='\u{2069}'
+                    | '\u{061C}'
+                    | '\u{FEFF}'
+            )
     })
 }
 
@@ -195,5 +207,9 @@ mod tests {
         assert!(!is_plain("Line one\nLine two", false));
         assert!(!is_plain("evil\u{202E}gnp.exe", false));
         assert!(!is_plain("tab\there", true));
+        assert!(!is_plain("Ada\u{200B}Admin", false), "a zero-width space");
+        assert!(!is_plain("\u{FEFF}Ada", false));
+        assert!(!is_plain("Ada\u{2028}Admin", true));
+        assert!(is_plain("👩\u{200D}🔬 Mina", false), "emoji keep their joiner");
     }
 }

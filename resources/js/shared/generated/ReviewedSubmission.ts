@@ -17,4 +17,8 @@ url: string | null,
 /**
  * The entry in the content editor.
  */
-editUrl: string, trashed: boolean, };
+editUrl: string, trashed: boolean, 
+/**
+ * What staff approve: the entry as shown here (`decisions::version`).
+ */
+version: string, };

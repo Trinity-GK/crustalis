@@ -3,11 +3,12 @@
 
 use laravel::model::update;
 use laravel::validation::invalid;
+use sha2::{Digest, Sha256};
 
 use cms_kernel::models::User;
 use cms_kernel::notices::{self, Audience, Notice};
 use cms_kernel::support::audit::Entry;
-use cms_kernel::support::seo;
+use cms_kernel::support::sites;
 use cms_module_pages::models::{Page as Item, PageStatus};
 use cms_module_pages::support::content_types::{self, Action};
 use cms_module_pages::support::editing::{self, Changes};
@@ -15,13 +16,33 @@ use cms_module_pages::support::editing::{self, Changes};
 use crate::DECIDED_NOTICE;
 use crate::models::{State, Submission};
 
+/// What an entry says now, as a short fingerprint: staff approve the [`version`] they looked at, and
+/// one its member changed since is refused, so what goes live is what was reviewed.
+pub fn version(item: &Item) -> String {
+    let digest = Sha256::new()
+        .chain_update(&item.title)
+        .chain_update([0])
+        .chain_update(item.excerpt.as_deref().unwrap_or_default())
+        .chain_update([0])
+        .chain_update(&item.body)
+        .chain_update([0])
+        .chain_update(item.fields.as_deref().unwrap_or_default())
+        .finalize();
+
+    digest.iter().take(12).map(|byte| format!("{byte:02x}")).collect()
+}
+
 /// Puts a waiting entry live through the pages module's own save, as `staff`, who must be allowed
-/// to publish its type: its checks, revision and audit entry apply as in the editor.
-pub async fn approve(staff: &User, mut submission: Submission) -> laravel::Result<()> {
+/// to publish its type: its checks, revision and audit entry apply as in the editor. `seen` is the
+/// [`version`] staff reviewed.
+pub async fn approve(staff: &User, mut submission: Submission, seen: &str) -> laravel::Result<()> {
     if submission.state != State::Waiting {
         invalid!(decision => "Only entries waiting for review can be approved.");
     }
     let mut item = item(&submission).await?;
+    if version(&item) != seen {
+        invalid!(decision => "Its member changed this entry since you opened it: look at it again before you approve it.");
+    }
     let kind = content_types::of(&item);
     laravel::abort_unless(kind.allows(staff, Action::Publish).await?, 403)?;
 
@@ -61,7 +82,11 @@ pub async fn approve(staff: &User, mut submission: Submission) -> laravel::Resul
             "Your entry “:title” was approved and is live.",
         )
         .with("title", item.title.clone())
-        .link(format!("{}{}", seo::site_base(), item.url_in("", item.address()))),
+        .link(format!(
+            "{}{}",
+            sites::url_of(item.site_id).await?,
+            item.url_in("", item.address())
+        )),
     )
     .await;
     Ok(())
@@ -112,7 +137,11 @@ pub async fn send_back(staff: &User, mut submission: Submission, reason: &str) -
         Notice::new(DECIDED_NOTICE, Audience::User(submission.user_id), message)
             .with("title", item.title.clone())
             .with("reason", reason.to_owned())
-            .link(format!("{}/submissions/{}/edit", seo::site_base(), submission.id)),
+            .link(format!(
+                "{}/submissions/{}/edit",
+                sites::url_of(item.site_id).await?,
+                submission.id
+            )),
     )
     .await;
     Ok(())

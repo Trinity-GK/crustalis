@@ -12,6 +12,15 @@ This document is the design. The [status](#status) section says what is built an
 - The admin service answers on its own host, so it doesn't pick a site by host. It works on the site stored in the session (`admin_site`), which the site switcher changes; without one it uses the default site.
 - Console commands, scheduled tasks and queued jobs run on the default site unless they set one. The core's scheduled tasks that work on content loop over the sites with `sites::ids()`, `sites::enter(id)` for each, and `sites::leave()` at the end: the pages module's `pages:prune` empties every site's trash, `pages:publish-scheduled` refreshes each site whose scheduled pages went live, and the link checker (`links:check`) checks each site's links against that site's pages. A queued job starts with the site of the request that dispatched it, because the site lives in the request's context values, which queued jobs inherit.
 
+## Each site's address
+
+Absolute links (canonical links and `og:url`, the sitemap, robots.txt, feeds, webhooks, links in notices and emails) use the address of the site they're about:
+
+- The default site's address is `SITE_URL` (else `APP_URL`).
+- Another site's is its first host name, on `SITE_URL`'s scheme (`https://shop.example.com`). List the name visitors should see first.
+- In a request, and in the jobs it dispatches, `seo::site_base()` is the current site's address: the request entered it, and keeps its address in the request's context. So is it in a command that loops over `sites::ids()` and `enter`s each, as the reminder commands do. Code that builds a link to a row of a known site, such as a notice about a member's entry, uses `sites::url_of(row.site_id)`, which also works in console commands.
+- The shared `links.site` prop is the current site's address, so the site's own pages build canonical links on it.
+
 ## One place that scopes every query
 
 Isolation is a security property, so it must not depend on every handler remembering a filter. Laravel for Rust has no global query scopes, so the app keeps a few choke points, all in `src/support/sites.rs` and the models, and nothing else:

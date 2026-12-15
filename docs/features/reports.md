@@ -25,7 +25,7 @@ Each open card offers:
 | Button | Effect |
 | --- | --- |
 | The module's actions | For a comment, **Hide it (mark as spam)** moves it to the comments queue's Spam tab; **Delete it** deletes it and its replies. |
-| **Suspend the author** | Shown to staff who also hold `users.manage`, when the thing has an author with an account. Asks for your password first, as **Admin → Users** does ([Sudo mode](sudo-mode.md)), then suspends the account and hides the thing. Staff accounts can't be suspended from here. |
+| **Suspend the author** | Shown to staff who also hold `users.manage`, when the thing has an author with an account. Asks for your password first, as **Admin → Users** does ([Sudo mode](sudo-mode.md)), then suspends the account and hides the thing. Staff accounts, on this site or any other, can't be suspended from here, nor can anyone with as many permissions as you. |
 | **Leave it** | Closes the reports and changes nothing. |
 
 Resolving closes every open report of that thing, records it in the [audit log](audit-log.md) (`report.resolved`, with the action), and sends each reporter a notice (by email by default, with the [notifications](../notifications.md) module), saying what happened, never who did it. Something someone else reports after it was resolved comes back as open; the same person's report of it is taken once.
@@ -89,6 +89,7 @@ It's [resources/js/site/components/ReportButton.vue](../../resources/js/site/com
 - The queue shows the 200 most reported things of the latest 5,000 reports.
 - A thing that's gone (deleted elsewhere) still shows with its reports, as "No longer there", so staff can close them with **Leave it**.
 - Notes are plain text, shown as written; links in them aren't clickable.
+- Members can't report while staff view the site as them ([signing in as a customer](users.md)).
 - The reported member isn't told they were reported. Suspending them works as in **Admin → Users**: they're signed out and can't sign in until staff lift it.
 
 ## See also

@@ -786,7 +786,8 @@ pub fn is_link(text: &str) -> bool {
             .is_some_and(|start| start.eq_ignore_ascii_case(scheme))
             && text.len() > scheme.len()
     });
-    fits && (scheme || (text.starts_with('/') && !text.starts_with("//")))
+    // Browsers read `/\host` as `//host`: another site, not a path on this one.
+    fits && (scheme || (text.starts_with('/') && !text.starts_with("//") && !text.starts_with("/\\")))
 }
 
 /// Whether the files and items a field names exist where the field allows them.
@@ -899,7 +900,23 @@ impl ContentType {
 mod tests {
     use serde_json::json;
 
-    use super::{NotAPlace, location};
+    use super::{NotAPlace, is_link, location};
+
+    #[test]
+    fn links_are_web_addresses_or_paths_on_this_site() {
+        for good in ["https://example.com", "mailto:ada@example.com", "/about"] {
+            assert!(is_link(good), "{good}");
+        }
+        for bad in [
+            "javascript:alert(1)",
+            "//evil.example",
+            "/\\evil.example",
+            "https://",
+            "/a b",
+        ] {
+            assert!(!is_link(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn a_place_needs_both_coordinates_in_range() {

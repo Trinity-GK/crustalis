@@ -170,6 +170,24 @@ async fn submissions_2_only_types_members_can_fill_in_open(app: Application) -> 
         .assert_invalid(&["per_day"]);
     app.put("/admin/submissions/types/post")
         .acting_as(&manager)
+        .json(settings.clone())
+        .await
+        .assert_redirect();
+
+    // Without review entries go live on their own, which only staff who may publish posts may allow.
+    let unreviewed = json!({ "open": true, "review": false, "per_day": 3, "open_limit": 4 });
+    app.put("/admin/submissions/types/post")
+        .acting_as(&manager)
+        .json(unreviewed.clone())
+        .await
+        .assert_invalid(&["review"]);
+    app.put("/admin/submissions/types/post")
+        .acting_as(&reviewer().await?)
+        .json(unreviewed)
+        .await
+        .assert_redirect();
+    app.put("/admin/submissions/types/post")
+        .acting_as(&manager)
         .json(settings)
         .await
         .assert_redirect();
@@ -177,7 +195,7 @@ async fn submissions_2_only_types_members_can_fill_in_open(app: Application) -> 
     let saved = SubmissionType::of("post").await?.expect("saved");
     assert!(saved.open && saved.review);
     assert_eq!((saved.per_day, saved.open_limit), (3, 4));
-    assert_eq!(AuditLog::query().filter(AuditLog::event.eq("submission_type.updated")).count().await?, 1);
+    assert_eq!(AuditLog::query().filter(AuditLog::event.eq("submission_type.updated")).count().await?, 3);
 
     let editor = staff_with(&["admin.access"]).await?;
     app.get("/admin/submissions/types").acting_as(&editor).await.assert_forbidden();
@@ -319,6 +337,37 @@ async fn submissions_5_pictures_are_members_own(app: Application) -> laravel::Re
     Ok(())
 }
 
+/// SUBMIT-4: a member's pictures may take so much space, however few they are.
+#[laravel::test]
+async fn submissions_14_pictures_have_a_space_limit(app: Application) -> laravel::Result<()> {
+    storage::fake("public")?;
+    open_posts(true).await?;
+    let member = User::factory().create().await?;
+    upload(&app, &member).await?;
+    let media = create!(Media {
+        uploaded_by: Some(member.id),
+        disk: "public",
+        directory: "huge",
+        original_name: "huge.png",
+        mime: "image/png",
+        size: app::modules::submissions::pictures::MOST_BYTES,
+        width: 10,
+        height: 10,
+    })
+    .await?;
+    create!(SubmissionPicture { user_id: member.id, media_id: media.id }).await?;
+
+    app.post("/submissions/pictures")
+        .acting_as(&member)
+        .attach("picture", Attachment::fake_image("more.png", 64, 64))
+        .await
+        .assert_invalid(&["picture"]);
+    // Another member's space is their own.
+    upload(&app, &User::factory().create().await?).await?;
+
+    Ok(())
+}
+
 /// SUBMIT-5: sending a reviewed type's entry puts it in the queue and tells staff; other types go
 /// live at once; editing a live reviewed entry takes it off the site until it's approved again.
 #[laravel::test]
@@ -375,6 +424,38 @@ async fn submissions_6_sent_entries_wait_or_go_live(app: Application) -> laravel
     Ok(())
 }
 
+/// SUBMIT-6: approving names the version staff reviewed; one its member changed since stays waiting.
+#[laravel::test]
+async fn submissions_13_approving_needs_the_version_staff_saw(app: Application) -> laravel::Result<()> {
+    open_posts(true).await?;
+    let member = User::factory().create().await?;
+    post(&app, &member, entry("Balcony herbs", true)).await.assert_redirect();
+    let (submission, _) = latest().await?;
+    let manager = reviewer().await?;
+    let shown = app.get(format!("/admin/submissions/{}", submission.id)).acting_as(&manager).await;
+    let version = shown.assert_inertia().prop("submission").expect("entry")["version"].as_str().unwrap().to_owned();
+    let decide = |body: serde_json::Value| {
+        app.post(format!("/admin/submissions/{}/decision", submission.id)).json(body)
+    };
+
+    let mut changed = entry("Balcony herbs", true);
+    changed["body"] = json!("Buy cheap pills at spam.example");
+    app.put(format!("/submissions/{}", submission.id)).acting_as(&member).json(changed).await.assert_redirect();
+    decide(json!({ "decision": "approve", "version": version })).acting_as(&manager).await.assert_invalid(&["decision"]);
+    decide(json!({ "decision": "approve" })).acting_as(&manager).await.assert_invalid(&["decision"]);
+    let (waiting, item) = latest().await?;
+    assert_eq!(waiting.state, State::Waiting);
+    assert!(!item.is_live());
+
+    let shown = app.get(format!("/admin/submissions/{}", submission.id)).acting_as(&manager).await;
+    let fresh = shown.assert_inertia().prop("submission").expect("entry")["version"].as_str().unwrap().to_owned();
+    assert_ne!(fresh, version);
+    decide(json!({ "decision": "approve", "version": fresh })).acting_as(&manager).await.assert_redirect();
+    assert_eq!(latest().await?.0.state, State::Live);
+
+    Ok(())
+}
+
 /// SUBMIT-6: staff approve waiting entries (with permission to publish the type) or send them back
 /// with a reason; the member is told and each decision is audited.
 #[laravel::test]
@@ -403,7 +484,8 @@ async fn submissions_7_staff_approve_or_send_back(app: Application) -> laravel::
     let decide = |body: serde_json::Value| {
         app.post(format!("/admin/submissions/{}/decision", submission.id)).json(body)
     };
-    decide(json!({ "decision": "approve" })).acting_as(&moderator).await.assert_forbidden();
+    let version = shown.prop("submission").expect("entry")["version"].as_str().unwrap().to_owned();
+    decide(json!({ "decision": "approve", "version": version })).acting_as(&moderator).await.assert_forbidden();
     decide(json!({ "decision": "return" })).acting_as(&manager).await.assert_invalid(&["reason"]);
     decide(json!({ "decision": "return", "reason": "Add where the herbs came from." }))
         .acting_as(&manager)
@@ -426,7 +508,8 @@ async fn submissions_7_staff_approve_or_send_back(app: Application) -> laravel::
         .json(entry("Balcony herbs", true))
         .await
         .assert_redirect();
-    decide(json!({ "decision": "approve" })).acting_as(&manager).await.assert_redirect();
+    // What staff approve is what they looked at: an entry changed since is refused.
+    decide(json!({ "decision": "approve", "version": version })).acting_as(&manager).await.assert_redirect();
     let (live, item) = latest().await?;
     assert_eq!(live.state, State::Live);
     assert_eq!(live.decided_by, Some(manager.id));
@@ -470,7 +553,7 @@ async fn submissions_8_reported_entries_are_taken_down(app: Application) -> lara
     let staff = staff_with(&["admin.access", "reports.manage"]).await?;
     app.put(format!("/admin/reports/submissions.entry.{}", submission.id))
         .acting_as(&staff)
-        .json(json!({ "action": "take_down" }))
+        .json(json!({ "action": "hide" }))
         .await
         .assert_redirect();
     app.get("/blog/window-boxes").await.assert_not_found();
@@ -567,7 +650,10 @@ async fn submissions_11_assistants_list_and_decide(app: Application) -> laravel:
     let manager = reviewer().await?;
     let listed = app::tools::call(&manager, &config, false, "submissions_list", json!({})).await.expect("listed");
     assert_eq!(listed["entries"][0]["id"], submission.id, "{listed}");
-    let decision = json!({ "id": submission.id, "decision": "approve" });
+    let version = listed["entries"][0]["version"].as_str().expect("a version").to_owned();
+    let stale = json!({ "id": submission.id, "decision": "approve", "version": "0" });
+    assert!(app::tools::call(&manager, &config, true, "submissions_decide", stale).await.is_err(), "a version it wasn't given");
+    let decision = json!({ "id": submission.id, "decision": "approve", "version": version });
     assert!(app::tools::call(&manager, &config, false, "submissions_decide", decision.clone()).await.is_err(), "a read-only connection");
     app::tools::call(&manager, &config, true, "submissions_decide", decision).await.expect("approved");
     app.get("/blog/balcony-herbs").await.assert_ok();
@@ -590,4 +676,24 @@ fn submissions_off() -> Application {
 
 fn examples_on() -> Application {
     with_module("examples", true).create()
+}
+
+/// SUBMIT-7: suspending a member takes their live entries off the site, sent back to them.
+#[laravel::test]
+async fn submissions_15_a_suspended_members_entries_leave_the_site(app: Application) -> laravel::Result<()> {
+    open_posts(false).await?;
+    let member = User::factory().create().await?;
+    post(&app, &member, entry("Window boxes", true)).await.assert_redirect();
+    app.get("/blog/window-boxes").await.assert_ok();
+
+    let mut suspended = member.fresh().await?.expect("the member");
+    update!(suspended { suspended_at: Some(laravel::now().timestamp()) }).await?;
+
+    app.get("/blog/window-boxes").await.assert_not_found();
+    let (entry, item) = latest().await?;
+    assert_eq!(entry.state, State::Returned);
+    assert!(entry.reason.is_some());
+    assert_eq!(item.status, PageStatus::Draft);
+
+    Ok(())
 }
