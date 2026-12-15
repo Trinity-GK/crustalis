@@ -9,6 +9,7 @@ When you start a sensitive action without a recent confirmation, you land on **C
 Actions that ask:
 
 - Under **Admin → Users**: changing a user's role, password or suspension, deleting a user, **Reset 2FA**, **Sign in as this user**.
+- Under **Admin → Reports**: **Suspend the author**.
 - Under **Admin → Roles**: creating, editing and deleting roles.
 - Under **Admin → System**: **Back up now** and downloading a backup.
 - **Admin → Webhooks** and **Admin → Scripts**: adding, changing and removing them, and viewing a webhook's secret.

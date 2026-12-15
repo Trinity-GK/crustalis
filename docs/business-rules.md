@@ -306,6 +306,19 @@ These come from the `comments` module ([guide](features/comments.md)); without i
 - **COMMENTS-7** Only staff with `comments.moderate` reach the queue and approve, mark as spam or delete comments; editors and customers get `403`, guests are sent to sign in. The queue filters by status.
 - **COMMENTS-8** With `COMMENTS_ENABLED=false`, posts have no comment section, and `/comments` and Admin → Comments are `404`.
 
+## Reports
+
+These come from the `reports` module ([guide](features/reports.md)); without it (or with `REPORTS_ENABLED=false`) there are no report links, and `/reports` and Admin → Reports are a `404` (test `reports_9`).
+
+- **REPORT-1** Only signed-in members with a confirmed address may report (guests get `401`, unconfirmed accounts `403`), and only what they can see: a report of something gone, hidden from them (a comment waiting for approval, a comment on a draft), or of a kind no running module offers is refused with `404` (test `reports_2`).
+- **REPORT-2** One report per person per thing: reporting again changes nothing and looks the same (test `reports_1`).
+- **REPORT-3** Each member may send 10 reports an hour; more get `429`. The reason is one of the five offered and the note plain text of at most 1,000 characters (tests `reports_2`, `reports_3`).
+- **REPORT-4** Members can't report what they wrote themselves (test `reports_2`).
+- **REPORT-5** Staff need `reports.manage` and see their site's reports only, each thing once with its count, reasons and notes, never who reported it. Resolving runs one of the actions the thing's module offers, or none, closes every open report of it, is audited (`report.resolved`), and sends each reporter the outcome, never who resolved it. Assistants do the same with `reports_list` and `reports_resolve` (tests `reports_4`, `reports_5`, `reports_6`, `reports_8`, `reports_11`).
+- **REPORT-6** "Suspend the author" needs `users.manage` too and the password confirmed in the last three hours, never suspends staff (or the person resolving), and hides the thing when its module offers "hide". Assistants can't suspend (tests `reports_7`, `reports_11`).
+- **REPORT-7** A member's reports are in their data export, and deleting their account deletes them (test `reports_10`).
+- **REPORT-8** Comments can be reported while approved on a live page. Hiding one marks it as spam; deleting it deletes its replies too, as in the comments queue (tests `reports_2`, `reports_5`, `reports_6`).
+
 ## Notifications
 
 These come from the `notifications` module ([guide](notifications.md)); without it (or with `NOTIFICATIONS_ENABLED=false`) nothing is kept for the bell and Admin → Notifications is a `404`.

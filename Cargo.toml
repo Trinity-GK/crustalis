@@ -61,6 +61,7 @@ default-members = [
     "modules/co_editing",
     "modules/response_cache",
     "modules/sitemap",
+    "modules/reports",
 ]
 
 [workspace.package]
@@ -222,6 +223,7 @@ cms-module-feedback = { path = "modules/feedback" }
 cms-module-co_editing = { path = "modules/co_editing" }
 cms-module-response_cache = { path = "modules/response_cache" }
 cms-module-sitemap = { path = "modules/sitemap" }
+cms-module-reports = { path = "modules/reports" }
 # modules-end
 
 [dev-dependencies]

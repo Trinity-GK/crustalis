@@ -167,18 +167,22 @@ pub(crate) async fn moderate(user: &User, comment: &mut Comment, status: Status)
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, comment: Comment) -> laravel::Result<Redirect> {
-    let comment = here(comment.id).await?;
+    remove(&user, here(comment.id).await?).await?;
+    inertia::flash("toast", "Comment deleted.")?;
+
+    Ok(Redirect::back())
+}
+
+/// Deletes `comment` and records who did it.
+pub(crate) async fn remove(user: &User, comment: Comment) -> laravel::Result<()> {
     record(
-        &user,
+        user,
         "comment.deleted",
         format!("Deleted a comment by {}", comment.name),
         &comment,
     )
     .await;
-    comment.delete().await?;
-    inertia::flash("toast", "Comment deleted.")?;
-
-    Ok(Redirect::back())
+    comment.delete().await
 }
 
 async fn record(user: &User, event: &'static str, description: String, comment: &Comment) {

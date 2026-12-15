@@ -11,6 +11,7 @@ pub mod exports;
 pub mod mail;
 pub mod markdown;
 pub mod models;
+mod reports;
 pub mod site;
 pub mod tools;
 
@@ -129,6 +130,11 @@ impl Module for Comments {
 
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
         tools::TOOLS
+    }
+
+    /// Members may report comments; the reports module takes the reports, when it runs.
+    fn reportable(&self) -> Option<&'static dyn cms_kernel::modules::Reportable> {
+        Some(&reports::Comments)
     }
 
     fn notices(&self) -> &'static [cms_kernel::notices::Kind] {

@@ -43,7 +43,7 @@ A report button on anything a module registers as reportable (`Reportable` hook:
 
 - Built before the member-content blocks below, so each ships with reporting.
 - Repeated reports by the same person on the same subject count once; reporting is rate limited.
-- The comments module moves its spam reports here.
+- Comments are the first thing members can report: staff hide (mark as spam) or delete them from the queue.
 
 ### 3. `submissions`: members post entries
 

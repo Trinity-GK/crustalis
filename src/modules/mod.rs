@@ -16,6 +16,7 @@
 pub mod exports;
 mod extensions;
 pub mod public_pages;
+pub mod reportable;
 pub mod settings;
 
 use std::sync::OnceLock;
@@ -33,6 +34,7 @@ use crate::support::i18n::Bundle;
 pub use crate::support::html::escape;
 pub use extensions::{Extensions, hooks};
 pub use public_pages::{PublicPage, PublicPagesFuture};
+pub use reportable::{ReportAction, ReportKind, Reportable, Subject, SubjectFuture};
 pub use settings::Setting;
 
 /// The modules compiled into the site, handed over by the app crate before the application starts
@@ -180,6 +182,13 @@ pub trait Module: Sync {
     /// module runs.
     fn public_pages(&self) -> PublicPagesFuture<'_> {
         Box::pin(async { Ok(Vec::new()) })
+    }
+
+    /// What members may report of its content, such as comments, and what staff may do about a
+    /// report ([`reportable`]). Other modules take the reports, such as the reports module, so it
+    /// needn't know about them. Asked while the module runs.
+    fn reportable(&self) -> Option<&'static dyn Reportable> {
+        None
     }
 
     /// Lists staff can download as CSV or Excel through the exports module, such as the contact

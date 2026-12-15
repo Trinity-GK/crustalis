@@ -189,5 +189,12 @@
     "Opens :day at :time": ":day :time に開店",
     "Open now": "営業中",
     "Closed now": "営業時間外",
-    "Dates that differ": "特別営業日"
+    "Dates that differ": "特別営業日",
+    "Reported. Thanks.": "報告しました。ありがとうございます。",
+    "Report": "報告",
+    "What is wrong with it?": "どのような問題がありますか？",
+    "Choose a reason": "理由を選んでください",
+    "Anything staff should know (optional)": "スタッフへの補足（任意）",
+    "Staff see your report, but the person you report doesn't learn who sent it.": "報告はスタッフに届きますが、報告された人には誰が送ったかは伝わりません。",
+    "Send report": "報告を送信"
 }

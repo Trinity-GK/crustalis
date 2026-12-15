@@ -129,6 +129,8 @@
         "modules/response_cache/resources/js/**/*.vue",
         "modules/sitemap/resources/js/**/*.ts",
         "modules/sitemap/resources/js/**/*.vue",
+        "modules/reports/resources/js/**/*.ts",
+        "modules/reports/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",

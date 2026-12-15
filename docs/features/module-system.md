@@ -37,8 +37,8 @@ Adding or removing edits `cms.modules.json`, the site's dependencies and the wor
 | Preset | Modules |
 | --- | --- |
 | `minimal` | None: signing in and the kernel's services, without the admin panel, account screens, pages or the media library |
-| `blog` | admin, accounts, media, pages, menus, search, consent, fonts, image_providers, passkeys, magic_links, social_login, og_images, comments, feeds, seo, content_checks, calendar, previews, analytics, link_checker, redirects, routes, rate_limits, import, csp_reports |
-| `site` | admin, accounts, media, pages, menus, search, consent, fonts, image_providers, passkeys, magic_links, social_login, og_images, forms, email, newsletter, feeds, seo, content_checks, calendar, previews, analytics, link_checker, redirects, routes, rate_limits, csp_reports |
+| `blog` | admin, accounts, media, pages, menus, search, consent, fonts, image_providers, passkeys, magic_links, social_login, og_images, comments, reports, feeds, seo, sitemap, content_checks, calendar, previews, analytics, link_checker, redirects, routes, rate_limits, import, csp_reports, response_cache |
+| `site` | admin, accounts, media, pages, menus, search, consent, fonts, image_providers, passkeys, magic_links, social_login, og_images, forms, email, newsletter, feeds, seo, sitemap, content_checks, calendar, previews, analytics, link_checker, redirects, routes, rate_limits, csp_reports, response_cache |
 | `headless` | pages, media, api: content for your own frontend through the read-only API, with no admin panel ([your own admin](../custom-admin.md) or code writes it) |
 | `everything` | Every module in `modules/` |
 

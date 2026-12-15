@@ -100,6 +100,7 @@ pub const RESERVED_PREFIXES: &[&str] = &[
     "events",
     "newsletter",
     "comments",
+    "reports",
     "consent",
     "csp-report",
     "og",

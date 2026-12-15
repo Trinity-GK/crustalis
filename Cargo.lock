@@ -2081,6 +2081,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-reports"
+version = "2.2.1"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-response_cache"
 version = "2.2.1"
 dependencies = [
@@ -2763,6 +2776,7 @@ dependencies = [
  "cms-module-qr_codes",
  "cms-module-rate_limits",
  "cms-module-redirects",
+ "cms-module-reports",
  "cms-module-response_cache",
  "cms-module-routes",
  "cms-module-search",
