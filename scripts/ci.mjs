@@ -9,13 +9,14 @@
 //   npm run ci -- --all             rust, frontend, audit and e2e, whatever changed
 //   npm run ci -- rust frontend     only the jobs named, in full
 //   npm run ci -- --full            also scaffold, the presets, the other UI kits and the modules in
-//                                   modules.registry.json, in throwaway worktrees of HEAD
+//                                   modules.registry.json, in throwaway worktrees of HEAD, and the
+//                                   backup and restore drill
 //   npm run ci -- quick             the checks the pre-push hook runs (.githooks/pre-push)
 //   npm run ci -- --failed          only the jobs that failed last time, with the same tests
 //   npm run ci -- --fail-fast       stop the other jobs at the first failure (by default they finish,
 //                                   so one run reports every failure and --failed reruns just those)
 //
-// Jobs: rust, frontend, audit, e2e, scaffold, presets, ui-kits, registry, quick.
+// Jobs: rust, frontend, audit, e2e, scaffold, presets, ui-kits, registry, restore-drill, quick.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
@@ -42,7 +43,7 @@ import { KITS, currentKit } from './lib/ui.mjs';
 let lastOutput = '';
 
 const DEFAULT = ['rust', 'frontend', 'audit', 'e2e'];
-const FULL = [...DEFAULT, 'scaffold', 'presets', 'ui-kits', 'registry'];
+const FULL = [...DEFAULT, 'scaffold', 'presets', 'ui-kits', 'registry', 'restore-drill'];
 const JOBS = [...FULL, 'quick'];
 const PRESETS = ['minimal', 'blog', 'site', 'headless'];
 const NO_ADMIN = ['minimal', 'headless'];
@@ -344,7 +345,7 @@ function plannedJobs() {
 
     heading(`changes since ${from} (${files.size} file(s))`);
     for (const reason of plan.reasons) console.log(`  ${reason}`);
-    const planned = [...DEFAULT, 'ui-kits'].filter((job) => plan.jobs.has(job));
+    const planned = [...DEFAULT, 'ui-kits', 'restore-drill'].filter((job) => plan.jobs.has(job));
     if (rustTests !== 'all' && planned.includes('rust')) {
         const { targets, modules, crates } = rustTests;
         console.log(
@@ -412,6 +413,16 @@ function frontend(cwd = '.') {
 function audit() {
     run('cargo', ['deny', 'check', 'advisories']);
     run('npm', ['run', 'audit']);
+}
+
+// A backup restores every row (scripts/restore-drill.mjs): on PostgreSQL when Docker is here, as
+// production runs, otherwise on SQLite.
+function restoreDrill() {
+    run('npm', [
+        'run',
+        'drill:restore',
+        ...(process.env.CI_DATABASE !== 'sqlite' && hasDocker() ? ['--', '--postgres'] : []),
+    ]);
 }
 
 function e2e() {
@@ -560,6 +571,7 @@ function stepFunction(step) {
         presets,
         'ui-kits': uiKits,
         registry,
+        'restore-drill': restoreDrill,
         quick,
     }[step];
 }

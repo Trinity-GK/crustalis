@@ -252,7 +252,7 @@ async fn dump(url: &str, stamp: &str, scratch: &std::path::Path) -> laravel::Res
 /// Replaces the database with the backup `name`, after saving the database as it is now as a new
 /// backup (whose name is returned), so a restore can itself be undone.
 ///
-/// PostgreSQL restores with `pg_restore --clean --single-transaction`: all or nothing. SQLite swaps
+/// PostgreSQL restores in one transaction with `psql`, all or nothing (see [`restore_script`]). SQLite swaps
 /// the database file, so the app and its workers must be stopped first; a database with a live
 /// write-ahead log is refused.
 ///
@@ -308,9 +308,17 @@ pub async fn restore(name: &str, offsite: bool) -> laravel::Result<String> {
     let scratch = std::env::temp_dir().join(format!("cms-restore-{}", laravel::str::random(12)));
     private_dir(&scratch).await?;
     let file = scratch.join(plain);
+    let script = scratch.join("restore.sql");
     let restored: laravel::Result<()> = async {
         tokio::fs::write(&file, &bytes).await?;
-        pg_restore(&url, &file.to_string_lossy())?
+        process::Process::new(pg_restore_script(&file.to_string_lossy(), &script.to_string_lossy()))
+            .timeout(30.minutes())
+            .run()
+            .await?
+            .ensure_successful()?;
+        let sql = restore_script(&tokio::fs::read_to_string(&script).await?);
+        tokio::fs::write(&script, sql).await?;
+        postgres(&url, &[&PSQL[..], &[script.to_string_lossy().as_ref()]].concat())?
             .run()
             .await?
             .ensure_successful()?;
@@ -334,7 +342,7 @@ fn stamp() -> String {
     )
 }
 
-/// A PostgreSQL client command (`pg_dump`, `pg_restore`) for the database at `url`. The password
+/// A PostgreSQL client command (`pg_dump`, `psql`) for the database at `url`. The password
 /// goes in `PGPASSWORD`, never on the command line.
 fn postgres(url: &str, command: &[&str]) -> laravel::Result<process::Process> {
     let (arguments, password) = postgres_command(url, command)?;
@@ -356,16 +364,46 @@ fn postgres_command(url: &str, command: &[&str]) -> laravel::Result<(Vec<String>
     Ok((arguments, password))
 }
 
-const PG_RESTORE: [&str; 5] = [
-    "pg_restore",
-    "--clean",
-    "--if-exists",
-    "--no-owner",
+/// `pg_restore` turning the archive `file` into the SQL `script`, which replaces what's there.
+fn pg_restore_script(file: &str, script: &str) -> Vec<String> {
+    [
+        "pg_restore",
+        "--clean",
+        "--if-exists",
+        "--no-owner",
+        "--file",
+        script,
+        file,
+    ]
+    .map(str::to_owned)
+    .to_vec()
+}
+
+/// Runs a script in one transaction, stopping at the first error, without the user's `.psqlrc`.
+const PSQL: [&str; 6] = [
+    "psql",
+    "--no-psqlrc",
+    "--quiet",
+    "--set=ON_ERROR_STOP=1",
     "--single-transaction",
+    "--file",
 ];
 
-fn pg_restore(url: &str, file: &str) -> laravel::Result<process::Process> {
-    postgres(url, &[&PG_RESTORE[..], &[file]].concat())
+/// `pg_restore` 17 and later start their SQL with `SET transaction_timeout = 0;`, a setting servers
+/// before 17 don't have, so the whole restore would fail there, and the image's client is newer than
+/// many managed servers. The setting is made only where the server has it.
+fn restore_script(sql: &str) -> String {
+    sql.lines()
+        .map(|line| match line {
+            "SET transaction_timeout = 0;" => {
+                "SELECT pg_catalog.set_config('transaction_timeout', '0', false) \
+                 WHERE pg_catalog.current_setting('server_version_num')::int >= 170000;"
+            }
+            line => line,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n"
 }
 
 /// The file a `sqlite:` URL points at.
@@ -552,18 +590,28 @@ fn database_url() -> laravel::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        PG_RESTORE, decrypt, encrypt, expired, postgres_command, replace_sqlite, sidecar, split_password, sqlite_path,
-        sqlite_snapshot,
+        PSQL, decrypt, encrypt, expired, postgres_command, replace_sqlite, restore_script, sidecar, split_password,
+        sqlite_path, sqlite_snapshot,
     };
 
     #[test]
     fn postgres_tools_get_the_password_from_the_environment() {
-        let (arguments, password) = postgres_command("postgres://cms:secret@db/cms", &PG_RESTORE).unwrap();
+        let (arguments, password) = postgres_command("postgres://cms:secret@db/cms", &PSQL).unwrap();
 
         assert_eq!(arguments.last().map(String::as_str), Some("postgres://cms@db/cms"));
         assert!(arguments.iter().all(|argument| !argument.contains("secret")));
         assert!(arguments.contains(&"--single-transaction".to_owned()));
         assert_eq!(password.as_deref(), Some("secret"));
+    }
+
+    #[test]
+    fn restores_set_transaction_timeout_only_on_servers_that_have_it() {
+        let script = restore_script("SET statement_timeout = 0;\nSET transaction_timeout = 0;\nCREATE TABLE a ();");
+
+        assert!(!script.contains("SET transaction_timeout"));
+        assert!(script.contains("set_config('transaction_timeout', '0', false)"));
+        assert!(script.contains("server_version_num')::int >= 170000"));
+        assert!(script.starts_with("SET statement_timeout = 0;\n") && script.ends_with("CREATE TABLE a ();\n"));
     }
 
     #[test]

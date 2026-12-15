@@ -27,9 +27,10 @@ What it does, in order ([scripts/update.mjs](../../scripts/update.mjs)):
 2. Stops if there's no `upstream` remote, and prints how to add one.
 3. Fetches `upstream` with its tags, and picks the newest `v*` tag (or your `--to`). It stops if that's already merged.
 4. Shows the CHANGELOG sections newer than your version (with **Unreleased** for `--to main`), including their upgrade notes.
-5. Asks "Merge …? Back up the database first." unless you passed `--yes`.
-6. Runs `git merge --no-edit` on the release.
-7. Runs `npm install`, then `module:set` with your current `cms.modules.json`, which installs any module a module now requires, then `cargo run -- migrate`.
+5. Shows what the release changes for this site: the modules of yours it changes, those it changes that the site doesn't have, and the files you changed yourself that it changes too, marking those the merge will stop on (found with `git merge-tree`, git 2.38 or newer, without touching your files; [scripts/lib/overlap.mjs](../../scripts/lib/overlap.mjs)).
+6. Asks "Merge …? Back up the database first." unless you passed `--yes`.
+7. Runs `git merge --no-edit` on the release.
+8. Runs `npm install`, then `module:set` with your current `cms.modules.json`, which installs any module a module now requires, then `cargo run -- migrate`.
 
 Adding the remote by hand, for a site cloned without `create-cms`:
 

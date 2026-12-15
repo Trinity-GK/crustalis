@@ -3,6 +3,7 @@
 use app::http::handlers::two_factor_challenges::{DAILY_LIMIT, DAILY_WRONG_CODES};
 use app::mail::TwoFactorAlertEmail;
 use app::models::{AuditLog, User};
+use app::support::one_time;
 use laravel::model::create;
 use laravel::rate_limit;
 use laravel::testing::prelude::*;
@@ -105,6 +106,21 @@ async fn svc_5_visitors_are_not_told_the_admin_address(app: Application) -> lara
 }
 
 // --- API-2: a new password revokes API tokens -----------------------------------------------------
+
+// --- ONCE-1: a one-time value works once, even for requests sent at the same moment ---------------
+
+#[laravel::test]
+async fn once_1_only_one_of_many_requests_at_once_takes_a_one_time_value(_app: Application) -> laravel::Result<()> {
+    laravel::cache::put("sign-in-link:abc", 42_u64, 60.seconds()).await?;
+
+    let attempts = (0..8).map(|_| one_time::take::<u64>("sign-in-link:abc", 60));
+    let taken: Vec<Option<u64>> = futures_util::future::try_join_all(attempts).await?;
+
+    assert_eq!(taken.iter().flatten().collect::<Vec<_>>(), [&42]);
+    assert_eq!(one_time::take::<u64>("sign-in-link:abc", 60).await?, None);
+
+    Ok(())
+}
 
 // --- ZAP-90004: other sites can't load pages or JSON as resources ---------------------------------
 

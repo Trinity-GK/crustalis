@@ -41,7 +41,27 @@ To read a backup elsewhere without the app, the file format is: the 10 bytes `CM
 1. A **private** bucket (never the public media bucket: the startup checks flag that) at a different provider or region from the server.
 2. An access key that can only list, read, write and delete in that bucket. If you use a provider lifecycle rule or object lock instead of `BACKUP_KEEP`, the key doesn't need delete.
 3. An encryption key from `laravel backup:key`, stored in your password manager or secrets vault as well as in the server's environment. **Without it, encrypted backups can't be restored.** Don't keep it in the bucket.
-4. Now and then, a test restore on a spare database. A backup you haven't restored is a hope, not a backup.
+4. Now and then, a test restore on a spare database (below). A backup you haven't restored is a hope, not a backup.
+
+### Practising a restore
+
+Migrations only go forward, so a backup is the only way back from a bad update. Prove yours restores before you rely on it, and again after changing how backups are made:
+
+1. Make a spare, empty database: on the same server under another name, or a throwaway one on your host.
+2. In a copy of the site's environment, point `DATABASE_URL` at it and keep `BACKUP_ENCRYPTION_KEY` and the `BACKUP_S3_*` settings.
+3. Restore last night's backup into it, as you would after losing the server, and bring it up to this version:
+
+    ```sh
+    laravel backup:list --offsite
+    laravel backup:restore backup-20261208-033000-k3j….dump.enc --offsite --force
+    laravel migrate --force
+    ```
+
+4. Start the app on it and check that recent content, users and media are there. Then drop the spare database.
+
+Write down how long it took: that is how long the site would be down.
+
+The commands themselves are proved by `npm run drill:restore` (SQLite) and `npm run drill:restore -- --postgres` (PostgreSQL, in Docker), which CI runs too: on a throwaway database with the demo content, they take an encrypted backup, change the data, restore, and check that every row of every table is back as it was, then undo the restore with the copy it saved first.
 
 ## Uptime and health
 
