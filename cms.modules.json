@@ -55,6 +55,7 @@
         "co_editing",
         "response_cache",
         "sitemap",
-        "reports"
+        "reports",
+        "profiles"
     ]
 }

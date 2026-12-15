@@ -4,7 +4,7 @@ import type { HTMLAttributes } from 'vue';
 import Icon from '@/shared/components/Icon.vue';
 import { reactiveOmit } from '@vueuse/core';
 import { cn } from 'cn';
-import { CheckboxIndicator, CheckboxRoot, useForwardPropsEmits } from 'reka-ui';
+import { CheckboxRoot, useForwardPropsEmits } from 'reka-ui';
 
 const props = defineProps<CheckboxRootProps & { class?: HTMLAttributes['class'] }>();
 const emits = defineEmits<CheckboxRootEmits>();
@@ -15,6 +15,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
 </script>
 
 <template>
+    <!-- Not reka's CheckboxIndicator: it renders an inline style, which the CSP refuses in server-rendered HTML. -->
     <CheckboxRoot
         v-slot="slotProps"
         data-slot="checkbox"
@@ -26,13 +27,15 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
             )
         "
     >
-        <CheckboxIndicator
+        <span
+            v-if="slotProps.state !== false"
             data-slot="checkbox-indicator"
-            class="grid place-content-center text-current transition-none"
+            :data-state="slotProps.state === true ? 'checked' : 'indeterminate'"
+            class="pointer-events-none grid place-content-center text-current transition-none"
         >
             <slot v-bind="slotProps">
                 <Icon name="lucide:check" class="size-3.5" />
             </slot>
-        </CheckboxIndicator>
+        </span>
     </CheckboxRoot>
 </template>

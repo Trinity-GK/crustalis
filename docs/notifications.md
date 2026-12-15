@@ -74,6 +74,7 @@ comments, keep emailing as before.
 | `comments.new` | Staff who moderate comments | admin and email (the comments module's own email) | `comments` |
 | `reports.new` | Staff who resolve reports | admin | `reports`, when something not already waiting is reported |
 | `reports.resolved` | Everyone who reported the thing | admin and email | `reports`, with what staff did, never who |
+| `profiles.visibility` | The profile's member | admin and email | `profiles`, when staff hide or show their profile |
 | `contact.message` | Staff who read the inbox | admin | `contact` and `forms` (the site's contact address is still emailed) |
 | `link_checker.broken` | Staff who edit pages | admin and email | `link_checker`, when a check finds more broken links than before |
 

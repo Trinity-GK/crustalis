@@ -15,6 +15,7 @@
 
 pub mod exports;
 mod extensions;
+pub mod profile_sections;
 pub mod public_pages;
 pub mod reportable;
 pub mod settings;
@@ -33,6 +34,7 @@ use crate::support::i18n::Bundle;
 
 pub use crate::support::html::escape;
 pub use extensions::{Extensions, hooks};
+pub use profile_sections::{ProfileItem, ProfileSection, ProfileSectionFuture};
 pub use public_pages::{PublicPage, PublicPagesFuture};
 pub use reportable::{ReportAction, ReportKind, Reportable, Subject, SubjectFuture};
 pub use settings::Setting;
@@ -189,6 +191,15 @@ pub trait Module: Sync {
     /// needn't know about them. Asked while the module runs.
     fn reportable(&self) -> Option<&'static dyn Reportable> {
         None
+    }
+
+    /// What it adds to `user`'s public profile, such as their latest comments, as a titled list of
+    /// links ([`profile_sections`]); `None` for nothing. The profiles module shows it under the
+    /// module's name, so it needn't know about it. Only what anyone may see on the site belongs
+    /// here. Asked while the module runs, for each profile shown.
+    fn profile_section<'a>(&'a self, user: &'a User) -> ProfileSectionFuture<'a> {
+        let _ = user;
+        Box::pin(async { Ok(None) })
     }
 
     /// Lists staff can download as CSV or Excel through the exports module, such as the contact

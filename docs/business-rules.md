@@ -319,6 +319,19 @@ These come from the `reports` module ([guide](features/reports.md)); without it 
 - **REPORT-7** A member's reports are in their data export, and deleting their account deletes them (test `reports_10`).
 - **REPORT-8** Comments can be reported while approved on a live page. Hiding one marks it as spam; deleting it deletes its replies too, as in the comments queue (tests `reports_2`, `reports_5`, `reports_6`).
 
+## Profiles
+
+The [profiles](features/profiles.md) module: members' public pages.
+
+- **PROFILE-1** A profile is seen only while its member has it on, staff haven't hidden it and the member isn't suspended; otherwise `/people/{handle}` answers `404`. Settings → Public profile needs a signed-in member with a confirmed address (test `profiles_1`).
+- **PROFILE-2** A handle is 3 to 30 of `a-z`, `0-9`, `-`, `_`, starts with a letter, is unique on the site, and isn't reserved (`admin`, `support`, `settings`…, or starting with `admin`, `staff`, `support`, `team`…) or a staff member's name. A display name equal to a staff member's name is refused unless it's theirs (tests `profiles_2`, `profiles_3`).
+- **PROFILE-3** The bio is plain text of at most 600 characters, the display name at most 60, and neither (nor a link's label) may hold control characters or the marks that reorder text (line breaks are kept in the bio); at most five links, each an `http(s)` address with a host, shown with `rel="nofollow ugc noopener noreferrer"` (test `profiles_4`).
+- **PROFILE-4** A picture is an image of at most 5 MB and 12,000 pixels a side, stored as a 256-pixel square WebP made from its pixels, so nothing else in the file is kept; a new or removed picture deletes the old file. Six uploads a minute (test `profiles_5`).
+- **PROFILE-5** Profiles carry `noindex` and stay out of the sitemap unless their member lets search engines find them, which only applies while the profile is shown; suspending the member, from Users or the reports queue, takes it out of the sitemap at once (test `profiles_6`).
+- **PROFILE-6** Staff with `profiles.manage` hide and show profiles; each is audited and the member is told. The member's own saves don't undo it (test `profiles_7`).
+- **PROFILE-7** Members may report a profile they can see; **Hide the profile** in the reports queue hides it (test `profiles_8`).
+- **PROFILE-8** A member's profiles are in their data export; deleting the account deletes them and their pictures (test `profiles_9`).
+
 ## Notifications
 
 These come from the `notifications` module ([guide](notifications.md)); without it (or with `NOTIFICATIONS_ENABLED=false`) nothing is kept for the bell and Admin → Notifications is a `404`.

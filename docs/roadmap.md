@@ -266,7 +266,8 @@ pages come from modules get a full sitemap now:
 
 - **`reports`:** one queue for everything members flag, so every block after it has a moderation path.
   Done: comments are reportable ([Reports](features/reports.md)).
-- **`profiles`:** public member pages, opt-in.
+- **`profiles`:** public member pages, opt-in. Done: a handle, picture, bio and links at
+  `/people/{handle}`, with the member's latest comments ([Profiles](features/profiles.md)).
 - **`submissions`:** members post entries of a content type, with limits, sanitized Markdown, media
   checks and review before they go live.
 

@@ -11,7 +11,7 @@ export const PRESETS = {
     },
     blog: {
         description:
-            'A blog: the admin panel, the account screens, pages and posts, the media library, passkeys, menus, search, consent for third-party scripts, comments that members can report, feeds, a sitemap, content checks, scheduling, preview links, analytics, redirects, address rules, rate limits, a page cache and importing from WordPress.',
+            'A blog: the admin panel, the account screens, pages and posts, the media library, passkeys, menus, search, consent for third-party scripts, comments that members can report, public member profiles, feeds, a sitemap, content checks, scheduling, preview links, analytics, redirects, address rules, rate limits, a page cache and importing from WordPress.',
         modules: [
             'admin',
             'accounts',
@@ -28,6 +28,7 @@ export const PRESETS = {
             'og_images',
             'comments',
             'reports',
+            'profiles',
             'feeds',
             'seo',
             'sitemap',
