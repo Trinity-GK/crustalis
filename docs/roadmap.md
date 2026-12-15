@@ -19,7 +19,7 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [1.10](#110-update-notices-and-admin-flows) | Update notices and admin flows | Released (`v1.10.0`) |
 | [2.0](#20-everything-is-a-module) | Everything is a module | Released (`v2.0.0`) |
 | [2.1](#21-an-api-that-can-write) | An API that can write | Released (`v2.1.0`) |
-| [2.2](#22-a-sitemap-of-every-page) | A sitemap of every page | Released (`v2.2.0`) |
+| [2.2](#22-a-sitemap-of-every-page) | A sitemap of every page | Released (`v2.2.0`, `v2.2.1`) |
 | [2.3](#23-members-profiles-reports-and-submissions) | Members: profiles, reports and submissions | Next |
 | [2.4](#24-members-talk-conversations-reviews-and-saved-searches) | Members talk: conversations, reviews and saved searches | Planned |
 | [2.5](#25-payments-and-memberships) | Payments and memberships | Planned |

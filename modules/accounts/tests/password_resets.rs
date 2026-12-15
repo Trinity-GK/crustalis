@@ -112,3 +112,32 @@ async fn auth_10_reset_links_ignore_a_forged_host(app: Application) -> laravel::
 
     Ok(())
 }
+
+/// A reset asked for on the admin's sign-in page links to the admin, where the person was.
+#[cfg(module = "admin")]
+#[laravel::test(app = admin_service)]
+async fn auth_11_the_admin_sends_reset_links_to_the_admin(app: Application) -> laravel::Result<()> {
+    let mail = laravel::mail::fake();
+    let user = User::factory().create().await?;
+    let token = honeypot::issue()?.token;
+    app.travel(3.seconds());
+
+    app.post("/forgot-password")
+        .header("host", "evil.example")
+        .form([("email", user.email.as_str()), ("form_token", token.as_str())])
+        .await
+        .assert_redirect();
+
+    let sent = mail.queued::<ResetPasswordEmail>();
+    let url = &sent.first().expect("a link was sent").mailable().url;
+    assert!(url.starts_with("https://admin.example.test/reset-password/"), "{url}");
+
+    Ok(())
+}
+
+#[cfg(module = "admin")]
+fn admin_service() -> Application {
+    app::testing::configure()
+        .with_envs([("APP_ROLE", "admin"), ("ADMIN_URL", "https://admin.example.test")])
+        .create()
+}
