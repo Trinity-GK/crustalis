@@ -1,7 +1,8 @@
 // Brings a site up to a newer CMS release: `npm run cms:update`. It fetches the `upstream` remote
 // (the CMS the site was made from), shows the CHANGELOG since the site's version with its upgrade
-// notes, and after you confirm merges the release, installs packages, keeps each module's
-// requirements installed and runs the migrations.
+// notes and what the release changes for this site (its modules, and the files you changed yourself
+// that it changes too: scripts/lib/overlap.mjs), and after you confirm merges the release, installs
+// packages, keeps each module's requirements installed and runs the migrations.
 //
 //   npm run cms:update                   the newest release
 //   npm run cms:update -- --to v1.2.0    a given release (or `--to main` for unreleased work)
@@ -16,6 +17,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import * as p from '@clack/prompts';
+import { describe, overlap } from './lib/overlap.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -56,6 +58,7 @@ if (spawnSync('git', ['merge-base', '--is-ancestor', target, 'HEAD']).status ===
 const current = version(readFileSync('Cargo.toml', 'utf8'));
 const notes = newer(git('show', `${target}:CHANGELOG.md`), current);
 p.note(notes || 'No CHANGELOG entries since your version.', `What's new since ${current}`);
+p.note(describe(siteChanges(target)), 'What it changes for this site');
 
 if (!args.includes('--yes')) {
     const go = await p.confirm({ message: `Merge ${target}? Back up the database first.` });
@@ -86,6 +89,29 @@ function finish(to) {
         `Updated to ${to}. Check the upgrade notes above, run \`npm run ci\`, and commit any files the module step changed.`,
     );
     process.exit(0);
+}
+
+/** The site's modules the update changes, and the files both the site and the update changed. */
+function siteChanges(to) {
+    const base = git('merge-base', 'HEAD', to).trim();
+    const files = (...range) =>
+        git('diff', '--name-only', '--no-renames', ...range)
+            .split('\n')
+            .filter(Boolean);
+    // `merge-tree --write-tree` (git 2.38) tries the merge without touching the working tree: it
+    // exits with 1 and names the conflicted files when there are some.
+    const trial = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', 'HEAD', to], {
+        encoding: 'utf8',
+    });
+    const conflicts =
+        trial.status === 0 ? [] : trial.status === 1 ? trial.stdout.split('\n').slice(1).filter(Boolean) : null;
+
+    return overlap({
+        ours: files(base, 'HEAD'),
+        theirs: files(base, to),
+        conflicts,
+        modules: JSON.parse(readFileSync('cms.modules.json', 'utf8')).modules,
+    });
 }
 
 function version(cargoToml) {

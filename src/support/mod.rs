@@ -18,6 +18,7 @@ pub mod public_urls;
 pub mod queries;
 pub mod queue_info;
 pub mod realtime;
+pub mod release_notes;
 pub mod request_info;
 pub mod sender_domains;
 pub mod seo;
