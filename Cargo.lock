@@ -1366,7 +1366,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
 name = "cms-kernel"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "aes-gcm",
  "base64 0.23.1",
@@ -1392,7 +1392,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-accessibility"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-media",
@@ -1406,7 +1406,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-accounts"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1420,7 +1420,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-admin"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1433,7 +1433,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-ai"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1447,7 +1447,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-analytics"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "flate2",
@@ -1467,7 +1467,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-api"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-media",
@@ -1485,7 +1485,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-bookings"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1501,7 +1501,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-calendar"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1515,7 +1515,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-co_editing"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -1529,7 +1529,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-comments"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "ammonia",
  "cms-kernel",
@@ -1545,7 +1545,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-consent"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "hex",
@@ -1561,7 +1561,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-contact"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1574,7 +1574,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-content_checks"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1586,7 +1586,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-csp_reports"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1600,7 +1600,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-email"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -1623,7 +1623,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-events"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1638,7 +1638,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-examples"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-api",
@@ -1654,7 +1654,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-exports"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1668,7 +1668,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-feature_flags"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1683,7 +1683,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-feedback"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1695,7 +1695,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-feeds"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1709,7 +1709,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-fonts"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1720,7 +1720,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-forms"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-contact",
@@ -1735,7 +1735,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-image_providers"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -1749,7 +1749,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-import"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "ammonia",
  "cms-kernel",
@@ -1771,7 +1771,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-insights"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "hex",
@@ -1786,7 +1786,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-link_checker"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1803,7 +1803,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-magic_links"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1813,7 +1813,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-maps"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1828,7 +1828,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-mcp"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-oauth",
@@ -1842,7 +1842,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-media"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -1861,7 +1861,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-menus"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1875,7 +1875,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-newsletter"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-email",
@@ -1891,7 +1891,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-notifications"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -1905,7 +1905,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-oauth"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -1922,7 +1922,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-og_images"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -1936,7 +1936,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-pages"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "ammonia",
  "cms-kernel",
@@ -1955,7 +1955,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-passkeys"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "hex",
@@ -1971,7 +1971,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-pdf"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -1997,7 +1997,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-plugins"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -2020,7 +2020,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-previews"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -2034,7 +2034,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-profiles"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "image",
@@ -2050,7 +2050,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-qr_codes"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -2069,7 +2069,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-rate_limits"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -2083,7 +2083,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-redirects"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -2098,7 +2098,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-reports"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -2111,7 +2111,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-response_cache"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "futures-util",
@@ -2128,7 +2128,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-routes"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -2140,7 +2140,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-search"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -2155,7 +2155,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-seo"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -2166,7 +2166,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-sitemap"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -2179,7 +2179,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-sms"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "getrandom 0.4.4",
@@ -2195,7 +2195,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-social_login"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "laravel-rust",
@@ -2205,7 +2205,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-submissions"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-media",
@@ -2222,7 +2222,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-web_app"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-og_images",
@@ -2236,7 +2236,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-web_push"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "base64 0.23.1",
  "cms-kernel",
@@ -2255,7 +2255,7 @@ dependencies = [
 
 [[package]]
 name = "cms-module-webhooks"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "cms-kernel",
  "cms-module-pages",
@@ -2759,7 +2759,7 @@ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
 name = "crustalis"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "aes-gcm",
  "ammonia",
