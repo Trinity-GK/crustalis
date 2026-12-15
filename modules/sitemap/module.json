@@ -2,7 +2,7 @@
     "name": "sitemap",
     "description": "The sitemap: every public page the site and its modules serve, and staff choose which ones search engines are pointed to.",
     "version": "1.0.0",
-    "cms": ">=2.1.0, <3.0.0",
+    "cms": ">=2.2.0, <3.0.0",
     "guide": {
         "title": "Sitemap",
         "path": "features/sitemap.md"

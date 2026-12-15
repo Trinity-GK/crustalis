@@ -7,7 +7,7 @@ The sitemap: every public page the site and its modules serve, and staff choose 
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=2.1.0, <3.0.0` |
+| CMS | `>=2.2.0, <3.0.0` |
 | Guide | [Sitemap](../features/sitemap.md) |
 | In the presets | `blog`, `site` |
 
