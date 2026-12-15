@@ -30,6 +30,7 @@
         "test:e2e": "playwright test",
         "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
         "test:postgres": "node scripts/test-postgres.mjs",
+        "drill:restore": "node scripts/restore-drill.mjs",
         "ci": "node scripts/ci.mjs",
         "prepare": "node -e \"try { require('child_process').execSync('git config core.hooksPath .githooks', { stdio: 'ignore' }) } catch {}\"",
         "module:list": "node scripts/modules.mjs list",

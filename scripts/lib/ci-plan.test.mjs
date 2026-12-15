@@ -31,3 +31,15 @@ test('kernel code runs every test', () => {
 test("the scripts' own tests need only the quick checks", () => {
     assert.equal(planFor(['scripts/lib/ci-plan.test.mjs'], root).jobs.size, 0);
 });
+
+test('a migration or the backup code runs the restore drill', () => {
+    for (const file of [
+        'database/migrations/2027_01_17_000000_add_source_to_audit_logs.rs',
+        'modules/reports/database/migrations/2027_01_18_000000_create_reports_table.rs',
+        'src/support/backups.rs',
+    ]) {
+        assert.ok(planFor([file], root).jobs.has('restore-drill'), file);
+    }
+    assert.deepEqual([...planFor(['scripts/restore-drill.mjs'], root).jobs], ['restore-drill']);
+    assert.ok(!planFor(['modules/menus/src/lib.rs'], root).jobs.has('restore-drill'));
+});

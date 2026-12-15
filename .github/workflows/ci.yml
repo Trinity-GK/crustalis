@@ -183,6 +183,39 @@ jobs:
                     exit 1
                   fi
 
+    # A backup restores every row of every table (scripts/restore-drill.mjs), on both databases.
+    restore-drill:
+        name: Restore drill (${{ matrix.database }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                database: [sqlite, postgres]
+        env:
+            CARGO_BUILD_BUILD_DIR: target
+            CODEGEN_TARGET_DIR: target
+            CARGO_TERM_COLOR: always
+            CARGO_PROFILE_DEV_DEBUG: '0'
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Rust from rust-toolchain.toml
+              run: rustup toolchain install
+
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+
+            - name: Create a throwaway .env with a fresh APP_KEY
+              run: |
+                  cp .env.example .env
+                  cargo run --quiet --locked -- key:generate
+
+            - name: Back up, change, restore and compare
+              run: npm run drill:restore -- ${{ matrix.database == 'postgres' && '--postgres' || '' }}
+
     # Known advisories that can't apply are listed, with the reason, in deny.toml (Rust) and
     # scripts/audit-npm.mjs (npm). See docs/security-scan.md.
     audit:
