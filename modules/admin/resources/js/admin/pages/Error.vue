@@ -18,13 +18,7 @@ const goBack = () => window.history.back();
             <p class="text-sm font-medium text-primary">{{ error.status }}</p>
             <h1 class="text-2xl font-semibold text-highlighted">{{ error.message }}</h1>
             <div class="mt-2 flex flex-wrap justify-center gap-2">
-                <UButton
-                    v-if="canGoBack"
-                    :label="t('Go back')"
-                    color="neutral"
-                    variant="outline"
-                    @click="goBack"
-                />
+                <UButton v-if="canGoBack" :label="t('Go back')" color="neutral" variant="outline" @click="goBack" />
                 <UButton :label="t('Back to the admin panel')" color="neutral" variant="outline" to="/admin" />
             </div>
         </main>
