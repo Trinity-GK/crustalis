@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Pull requests to `main` get checks on GitHub ([Testing](docs/testing.md#ci)): formatting, lint and the scripts' tests always, then the Rust tests, frontend checks and dependency audit their changes need, planned as `npm run ci` plans them. Browser tests, presets, the scaffold and the other UI kits stay on your machine and in the workflow you start by hand.
+- **Fixed:** the Buenos Aires time zone, for events and a site's opening hours, was `America/Buenos_Aires`, an old alias that current time zone data (Debian 13, Ubuntu 24.04) only has with the `tzdata-legacy` package; without it, times were shown in UTC. It's `America/Argentina/Buenos_Aires` now. Choose it again on events and in the site's settings where it was set.
+
 ## [2.3.2] - 2026-12-15
 
 A security release. A review of who may do what, and a ZAP scan of the site and the admin, found gaps that are closed here, each with a test: unpublished images could be found by walking ids, web-push could reach private addresses, staff owing their second factor could make an API token, an AI key could be sent to a new address, a few bytes could exhaust the shared editor's memory, and forms could flood one inbox. Emails for a second site now name and link that site. Upgrade with `npm run cms:update`; nothing else needs you. [docs/security-scan.md](docs/security-scan.md) has the findings.
