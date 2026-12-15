@@ -75,6 +75,7 @@ fn page_data(page: &Page) -> Value {
         .site_url
         .clone()
         .unwrap_or_default();
+    let site = cms_kernel::support::sites::known_address(page.site_id).unwrap_or(site);
     let url = page
         .is_live()
         .then(|| format!("{}{}", site.trim_end_matches('/'), page.url_in("", page.address())));

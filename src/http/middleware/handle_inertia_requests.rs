@@ -93,7 +93,11 @@ impl inertia::Middleware for HandleInertiaRequests {
             modules,
             sites,
             links: SharedLinks {
-                site: cms.site_url.clone().unwrap_or_default(),
+                // The current site's address: canonical links and "View site" follow the site.
+                site: match cms.site_url.as_deref().is_some_and(|url| !url.trim().is_empty()) {
+                    true => crate::support::seo::site_base(),
+                    false => String::new(),
+                },
                 // Visitors aren't told where the admin panel lives, and nobody is when there's none.
                 admin: match has(Permission::AdminAccess) && crate::admin::exists() {
                     true => cms.admin_url.clone().unwrap_or_default(),

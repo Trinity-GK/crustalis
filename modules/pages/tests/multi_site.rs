@@ -859,3 +859,43 @@ async fn site_22_only_the_installations_own_hosts_are_served(_app: Application) 
 
     Ok(())
 }
+
+/// A site's absolute links are on its own address, not the default site's: canonical links (the
+/// shared `links.site`), the sitemap, robots.txt and feeds.
+#[laravel::test(app = with_site_url)]
+async fn site_23_absolute_links_are_on_the_sites_own_address(app: Application) -> laravel::Result<()> {
+    let shop = shop().await?;
+    create!(Page::factory().published() { slug: "shop-only", title: "Shop only", site_id: shop.id }).await?;
+    create!(Page::factory().published() { slug: "main-only", title: "Main only" }).await?;
+
+    let page = app.get("/pages/shop-only").header("host", SHOP).await;
+    assert_eq!(page.assert_inertia().prop("links").expect("links")["site"], "https://shop.test");
+    let main = app.get("/pages/main-only").await;
+    assert_eq!(main.assert_inertia().prop("links").expect("links")["site"], "https://www.example.test");
+
+    #[cfg(module = "sitemap")]
+    {
+        let sitemap = app.get("/sitemap.xml").header("host", SHOP).await.assert_ok().text();
+        assert!(sitemap.contains("https://shop.test/pages/shop-only"), "{sitemap}");
+        assert!(!sitemap.contains("www.example.test"), "{sitemap}");
+    }
+    #[cfg(module = "seo")]
+    {
+        let robots = app.get("/robots.txt").header("host", SHOP).await.assert_ok().text();
+        assert!(!robots.contains("www.example.test"), "{robots}");
+    }
+    #[cfg(module = "feeds")]
+    {
+        let feed = app.get("/feed.xml").header("host", SHOP).await.assert_ok().text();
+        assert!(feed.contains("https://shop.test/pages/shop-only"), "{feed}");
+        assert!(!feed.contains("www.example.test"), "{feed}");
+    }
+
+    Ok(())
+}
+
+fn with_site_url() -> Application {
+    app::testing::configure()
+        .with_envs([("APP_URL", "https://www.example.test"), ("SITE_URL", "https://www.example.test")])
+        .create()
+}

@@ -15,9 +15,9 @@ Signed-in members with a confirmed email address find **Public profile** in thei
 - **Links**: up to five, each a label (up to 40 characters, optional) and a web address starting with `https://` or `http://`;
 - **Let search engines find my profile**: off by default, and only while the profile is shown.
 
-Names, labels and the bio can't hold control characters or the invisible marks that reverse text, which could make one name or address read as another.
+Names, labels and the bio can't hold control characters, the invisible marks that reverse text or zero-width spaces, which could make one name or address read as another. Joiners stay, as some scripts and emoji need them.
 
-After the profile is saved, **Picture** takes a JPEG, PNG, GIF or WebP image of up to 5 MB. The site keeps only a 256-pixel square from its middle, made again from the pixels as a WebP file, so the photo's location, camera details and anything else in the file are gone. A new picture replaces the old one, whose file is deleted; **Remove picture** deletes it.
+After the profile is saved, **Picture** takes a JPEG, PNG, GIF or WebP image of up to 5 MB and 40 megapixels. The site keeps only a 256-pixel square from its middle, made again from the pixels as a WebP file, so the photo's location, camera details and anything else in the file are gone. A new picture replaces the old one, whose file is deleted; **Remove picture** deletes it.
 
 The public page shows the picture (or the initials), the display name, the handle, the month the member joined, the bio, the links, and each module's section, such as **Comments**: the member's five latest approved comments on live pages, each linking to the comment. Links to other sites open in a new tab with `rel="nofollow ugc noopener noreferrer"`, so they pass on no ranking and no access to the page. With the [reports](reports.md) module running, signed-in members can **Report** a profile.
 

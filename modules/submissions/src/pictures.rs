@@ -20,6 +20,9 @@ use crate::models::{Submission, SubmissionPicture};
 /// Pictures a member may upload a day, and have in all.
 pub const PER_DAY: u64 = 20;
 pub const MOST: u64 = 200;
+/// The space a member's pictures may take, in bytes: re-made from their pixels, an upload can
+/// grow well past its 5 MB (a WebP is kept as PNG).
+pub const MOST_BYTES: i64 = 250 * 1024 * 1024;
 /// Their size, in kilobytes.
 pub const MAX_KILOBYTES: u64 = 5 * 1024;
 
@@ -51,6 +54,17 @@ pub async fn store(
         Ok(processed) => processed,
         Err(problem) => invalid!(picture => i18n::trans(&problem.to_string())),
     };
+    let ids: Vec<u64> = mine().pluck(SubmissionPicture::media_id).await?;
+    let used: i64 = Media::query()
+        .filter(Media::id.is_in(ids))
+        .pluck(Media::size)
+        .await?
+        .into_iter()
+        .sum();
+    let size = i64::try_from(processed.original.len()).unwrap_or(i64::MAX);
+    if used.saturating_add(size) > MOST_BYTES {
+        invalid!(picture => "Your pictures take up the most space you can use. Delete ones you don't use first.");
+    }
     let name = file_name(input.picture.client_name());
     let media = images::store(processed, &name, None, Some(user.id)).await?;
     create!(SubmissionPicture {

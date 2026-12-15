@@ -18,6 +18,8 @@ use crate::models::Profile;
 /// The avatar's side, in pixels: twice what pages show, for sharp screens.
 pub const SIDE: u32 = 256;
 const MAX_DIMENSION: u32 = 12_000;
+/// As for the media library's uploads: decoding more would hold hundreds of megabytes per upload.
+const MAX_PIXELS: u64 = 40_000_000;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -80,6 +82,14 @@ pub async fn remove_file((disk, path): (Option<String>, Option<String>)) {
 
 /// The middle square of the image, resized to `SIDE` and encoded as lossy WebP.
 fn square_webp(bytes: &[u8]) -> Result<Vec<u8>, ()> {
+    let (width, height) = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|_| ())?
+        .into_dimensions()
+        .map_err(|_| ())?;
+    if u64::from(width) * u64::from(height) > MAX_PIXELS {
+        return Err(());
+    }
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_DIMENSION);
     limits.max_image_height = Some(MAX_DIMENSION);

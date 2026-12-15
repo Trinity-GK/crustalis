@@ -78,7 +78,9 @@ impl Module for Profiles {
                             Throttle::per_minute(6).bucket("avatars"),
                             LimitBody::bytes(6 * 1024 * 1024),
                         ));
-                    route.delete("/settings/public-profile/avatar", avatars::destroy);
+                    route
+                        .delete("/settings/public-profile/avatar", avatars::destroy)
+                        .middleware(Throttle::per_minute(6).bucket("avatars"));
                 });
         }
         if role.serves_admin() {

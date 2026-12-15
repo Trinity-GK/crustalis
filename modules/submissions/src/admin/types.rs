@@ -12,7 +12,7 @@ use ts_rs::TS;
 use cms_kernel::models::User;
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::i18n;
-use cms_module_pages::support::content_types::{self, PAGE};
+use cms_module_pages::support::content_types::{self, Action, PAGE};
 
 use crate::fields;
 use crate::models::{Submission, SubmissionType};
@@ -82,6 +82,11 @@ pub async fn update(
         .ok_or_else(|| laravel::abort(404))?;
     if input.open && !fields::unhandled(kind).is_empty() {
         invalid!(open => "Members can't fill in some of this type's fields, so it can't be opened to them.");
+    }
+    // Without review, members' entries go live on their own: only staff who may publish the type
+    // may let them.
+    if input.open && !input.review && !kind.allows(&user, Action::Publish).await? {
+        invalid!(review => "Only staff who may publish this type can let members' entries skip review.");
     }
 
     let id = match SubmissionType::of(kind.key).await? {

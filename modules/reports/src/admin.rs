@@ -324,7 +324,11 @@ async fn suspend(staff: &User, author_id: u64) -> laravel::Result<()> {
     let Some(mut author) = User::find(author_id).await? else {
         invalid!(action => "The author's account is gone.");
     };
-    if author.id == staff.id || author.can_do(Permission::AdminAccess).await? {
+    // Staff on any site, not only this one: an account is the same everywhere (as Admin → Users).
+    if author.id == staff.id
+        || author.permissions_anywhere().await?.contains(&Permission::AdminAccess)
+        || !staff.outranks(&author).await?
+    {
         invalid!(action => "Staff accounts can't be suspended from here.");
     }
     if !author.is_suspended() {

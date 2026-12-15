@@ -67,7 +67,7 @@ const phoneOf = (field: ShownField) => field.value as { number: string; text: st
                 <a
                     v-else-if="field.kind === 'link'"
                     :href="String(field.value)"
-                    rel="noopener"
+                    rel="noopener nofollow"
                     class="text-primary underline-offset-4 hover:underline"
                     >{{ String(field.value).replace(/^(https?:\/\/|mailto:)/, '') }}</a
                 >

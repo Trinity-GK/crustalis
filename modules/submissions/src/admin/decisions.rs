@@ -17,6 +17,9 @@ pub struct Decision {
     pub decision: String,
     #[validate(max_length(1000))]
     pub reason: Option<String>,
+    /// The entry's version staff looked at (`decisions::version`), for approving.
+    #[validate(max_length(64))]
+    pub version: Option<String>,
 }
 
 pub async fn store(
@@ -30,7 +33,7 @@ pub async fn store(
         .ok_or_else(|| laravel::abort(404))?;
     match input.decision.as_str() {
         "approve" => {
-            decisions::approve(&user, submission).await?;
+            decisions::approve(&user, submission, input.version.as_deref().unwrap_or_default()).await?;
             inertia::flash("toast", "Approved: the entry is live.")?;
         }
         "return" => {

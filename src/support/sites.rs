@@ -12,6 +12,10 @@ use crate::models::{DEFAULT_SITE, Site, User};
 
 const CONTEXT_KEY: &str = "site_id";
 
+/// The entered site's id and address, so code without a query at hand (`seo::site_base`) builds
+/// its absolute links on that site and not on the default one.
+const ADDRESS_KEY: &str = "site_address";
+
 /// Tells the security headers, which wrap the web middleware and so don't see the site it enters,
 /// which site the request was for: they put an empty one on the request, [`resolve_site`] fills it.
 #[derive(Clone, Default)]
@@ -78,6 +82,9 @@ pub fn enter(site: u64) {
 async fn enter_with_languages(site: u64) -> laravel::Result<()> {
     enter(site);
     if let Some(site) = Site::find(site).await? {
+        if let Some(address) = address_of(&site).filter(|_| site.id != DEFAULT_SITE) {
+            laravel::context::add_hidden(ADDRESS_KEY, (site.id, address));
+        }
         laravel::context::add_hidden(crate::support::i18n::SITE_LANGUAGES, site.languages());
     }
 
@@ -149,25 +156,40 @@ async fn refuse_other_hosts(request: &Request) -> laravel::Result<()> {
 /// Where a site's links in emails and other messages point: `SITE_URL` for the default site, and
 /// another site's first host name on the same scheme.
 pub async fn url_of(site_id: u64) -> laravel::Result<String> {
-    let base = laravel::config()
+    if site_id == DEFAULT_SITE {
+        return Ok(default_address());
+    }
+    let site = Site::find(site_id).await?;
+
+    Ok(site.and_then(|site| address_of(&site)).unwrap_or_else(default_address))
+}
+
+/// The address of `site_id` when it's a site other than the default one that the request (or the
+/// job it dispatched) entered; `None` otherwise, for the default site's `SITE_URL`.
+pub fn known_address(site_id: u64) -> Option<String> {
+    let (entered, address) = laravel::context::get_hidden::<(u64, String)>(ADDRESS_KEY)?;
+    (entered == site_id && site_id != DEFAULT_SITE).then_some(address)
+}
+
+/// A site's first host name, on `SITE_URL`'s scheme.
+fn address_of(site: &Site) -> Option<String> {
+    let host = site.host_names().into_iter().next()?;
+    let scheme = match default_address().starts_with("http://") {
+        true => "http",
+        false => "https",
+    };
+
+    Some(format!("{scheme}://{host}"))
+}
+
+fn default_address() -> String {
+    laravel::config()
         .section::<crate::config::cms::Cms>()
         .site_url
         .clone()
         .unwrap_or_default()
         .trim_end_matches('/')
-        .to_owned();
-    if site_id == DEFAULT_SITE {
-        return Ok(base);
-    }
-    let host = Site::find(site_id)
-        .await?
-        .and_then(|site| site.host_names().into_iter().next());
-
-    Ok(match host {
-        Some(host) if base.starts_with("http://") => format!("http://{host}"),
-        Some(host) => format!("https://{host}"),
-        None => base,
-    })
+        .to_owned()
 }
 
 /// `url` (from `route!`) on this installation's own address, for links sent by email: the admin's

@@ -347,6 +347,17 @@ async fn checked(
     let pictures = SubmissionPicture::of(user.id).await?;
     let urls = fields::picture_urls(&pictures);
     let mut errors = InvalidInput::new();
+    // Titles go into staff's email subjects and the site's headings as they are.
+    if !fields::is_plain_line(&input.title) {
+        errors.add("title", i18n::trans("Use only ordinary characters, on one line."));
+    }
+    if input
+        .summary
+        .as_deref()
+        .is_some_and(|summary| !fields::is_plain_line(summary))
+    {
+        errors.add("summary", i18n::trans("Use only ordinary characters, on one line."));
+    }
     fields::check_markdown("body", &input.body, &urls, &mut errors);
     fields::check_values(kind, &input.fields, &pictures, &urls, &mut errors);
     if !errors.is_empty() {

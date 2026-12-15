@@ -33,12 +33,14 @@ pub async fn describe(title: &str, description: Option<&str>) -> laravel::Result
     Ok(())
 }
 
-/// The public site's address for absolute URLs: `SITE_URL`, else `APP_URL`.
+/// The current site's address for absolute URLs: the default site's is `SITE_URL`, else `APP_URL`;
+/// another site's is its first host name (`sites::url_of`).
 pub fn site_base() -> String {
-    site_base_in(&laravel::config())
+    crate::support::sites::known_address(crate::support::sites::current_id())
+        .unwrap_or_else(|| site_base_in(&laravel::config()))
 }
 
-/// [`site_base`] from the given configuration, for code that runs while the app starts.
+/// The default site's address from the given configuration, for code that runs while the app starts.
 pub fn site_base_in(config: &laravel::config::Config) -> String {
     config
         .section::<Cms>()

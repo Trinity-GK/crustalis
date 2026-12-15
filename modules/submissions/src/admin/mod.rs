@@ -65,6 +65,8 @@ pub struct Reviewed {
     /// The entry in the content editor.
     pub edit_url: String,
     pub trashed: bool,
+    /// What staff approve: the entry as shown here (`decisions::version`).
+    pub version: String,
 }
 
 pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
@@ -147,6 +149,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(id): Params<u
             .then(|| format!("{}{}", seo::site_base(), item.url_in("", item.address()))),
         edit_url: item.admin_path(),
         trashed: item.is_trashed(),
+        version: crate::decisions::version(&item),
     };
 
     Ok(inertia::render(

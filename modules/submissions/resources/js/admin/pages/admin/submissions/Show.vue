@@ -16,7 +16,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const returning = ref(false);
-const form = useForm({ decision: '', reason: '' });
+const form = useForm({ decision: '', reason: '', version: props.submission.version });
 
 const decidable = computed(() => !props.submission.trashed);
 const states = computed(() => ({
@@ -33,6 +33,7 @@ function decide(decision: 'approve' | 'return'): void {
         onSuccess: () => {
             returning.value = false;
             form.reset('reason');
+            form.version = props.submission.version;
         },
     });
 }

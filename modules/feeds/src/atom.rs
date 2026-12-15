@@ -51,8 +51,10 @@ pub fn atom(title: &str, path: &str, alternate: &str, pages: &[LocalizedPage]) -
     xml
 }
 
+/// The current site's address (`SITE_URL`, another site's host): `APP_URL` is the admin's on a
+/// separate admin service.
 fn base_url() -> String {
-    laravel::config().app.url.to_string().trim_end_matches('/').to_owned()
+    cms_kernel::support::seo::site_base()
 }
 
 fn escape(text: &str) -> String {

@@ -60,8 +60,8 @@ pub fn check_markdown(name: &str, text: &str, own: &HashSet<String>, errors: &mu
 }
 
 /// What's wrong with a member's Markdown, once per kind of problem: HTML (which the site would clean,
-/// but a member has no use for), the site's blocks (staff's layout tools) and pictures that aren't
-/// the member's own uploads (anything else could track who reads it).
+/// but a member has no use for), the site's blocks and heading attributes (staff's layout tools) and
+/// pictures that aren't the member's own uploads (anything else could track who reads it).
 pub fn markdown_problems(text: &str, own: &HashSet<String>) -> Vec<&'static str> {
     let mut problems: Vec<&'static str> = Vec::new();
     for event in Parser::new_ext(text, options()) {
@@ -73,6 +73,12 @@ pub fn markdown_problems(text: &str, own: &HashSet<String>) -> Vec<&'static str>
             Event::Start(Tag::Image { dest_url, .. }) if !own.contains(dest_url.as_ref()) => {
                 "Pictures must be ones you uploaded here."
             }
+            // The site renders `## Title {#id .class}` with the id and classes staff's layouts use.
+            Event::Start(Tag::Heading { id, classes, attrs, .. })
+                if id.is_some() || !classes.is_empty() || !attrs.is_empty() =>
+            {
+                "Headings can't have {#id} or {.class} attributes here."
+            }
             _ => continue,
         };
         if !problems.contains(&problem) {
@@ -80,6 +86,25 @@ pub fn markdown_problems(text: &str, own: &HashSet<String>) -> Vec<&'static str>
         }
     }
     problems
+}
+
+/// Whether `text` is one line of ordinary characters: no control characters (line breaks among
+/// them), direction overrides or invisible ones that make text read differently than it is.
+pub fn is_plain_line(text: &str) -> bool {
+    !text.chars().any(|c| {
+        c.is_control()
+            || matches!(
+                c,
+                '\u{200B}'
+                    | '\u{200E}'
+                    | '\u{200F}'
+                    | '\u{2028}'..='\u{202E}'
+                    | '\u{2060}'..='\u{2064}'
+                    | '\u{2066}'..='\u{2069}'
+                    | '\u{061C}'
+                    | '\u{FEFF}'
+            )
+    })
 }
 
 /// The words of a member's Markdown, without its markup or pictures, for staff to read at a glance.
@@ -103,11 +128,14 @@ pub fn plain_text(text: &str) -> String {
     plain.trim().to_owned()
 }
 
+/// The options the site renders Markdown with (the pages module's `markdown::to_safe_html`), so
+/// members' text is checked as it will be shown.
 fn options() -> Options {
     let mut options = Options::empty();
     options.insert(Options::ENABLE_TABLES);
     options.insert(Options::ENABLE_STRIKETHROUGH);
     options.insert(Options::ENABLE_TASKLISTS);
+    options.insert(Options::ENABLE_HEADING_ATTRIBUTES);
     options
 }
 
@@ -161,6 +189,14 @@ mod tests {
     }
 
     #[test]
+    fn titles_are_one_line_of_ordinary_characters() {
+        assert!(is_plain_line("Balcony herbs: basil & mint 🌿"));
+        assert!(!is_plain_line("Herbs\nBcc: everyone"));
+        assert!(!is_plain_line("evil\u{202E}gnp.exe"));
+        assert!(!is_plain_line("Ada\u{200B}Admin"));
+    }
+
+    #[test]
     fn plain_text_keeps_the_words_only() {
         assert_eq!(
             plain_text(
@@ -186,6 +222,9 @@ mod tests {
         assert_eq!(problems("Hello <b>there</b>", &[]), 1);
         assert_eq!(problems("```hero\ntitle: Buy now\n```", &[]), 1);
         assert_eq!(problems("![Pixel](https://tracker.example/p.gif)", &[]), 1);
+        assert_eq!(problems("## Buy now {.hero}", &[]), 1);
+        assert_eq!(problems("## Contents {#top}", &[]), 1);
+        assert_eq!(problems("## A plain heading", &[]), 0);
         assert_eq!(
             problems("![Theirs](/storage/media/b/large.jpg)", &["/storage/media/a/large.jpg"]),
             1

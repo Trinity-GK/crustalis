@@ -17,7 +17,7 @@ use serde_json::json;
 
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{
-    require_password, require_permission, require_staff_two_factor, require_verified_email,
+    forbid_while_impersonating, require_password, require_permission, require_staff_two_factor, require_verified_email,
 };
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{Module, SectionFuture, Task, reportable};
@@ -61,7 +61,8 @@ impl Module for Reports {
         if role.serves_site() {
             route
                 .post("/reports", site::store)
-                .middleware((Authenticate, require_verified_email));
+                // Staff viewing the site as a member don't report things in their name.
+                .middleware((Authenticate, forbid_while_impersonating, require_verified_email));
         }
         if role.serves_admin() {
             route

@@ -89,12 +89,16 @@ impl Module for Submissions {
                     route
                         .put("/{submission}", entries::update)
                         .middleware(Throttle::per_minute(10).bucket("submissions"));
-                    route.delete("/{submission}", entries::destroy);
+                    route
+                        .delete("/{submission}", entries::destroy)
+                        .middleware(Throttle::per_minute(10).bucket("submissions"));
                     route.post("/pictures", pictures::store).middleware((
                         Throttle::per_minute(10).bucket("submission-pictures"),
                         LimitBody::bytes(6 * 1024 * 1024),
                     ));
-                    route.delete("/pictures/{picture}", pictures::destroy);
+                    route
+                        .delete("/pictures/{picture}", pictures::destroy)
+                        .middleware(Throttle::per_minute(10).bucket("submission-pictures"));
                 });
         }
         if role.serves_admin() {
