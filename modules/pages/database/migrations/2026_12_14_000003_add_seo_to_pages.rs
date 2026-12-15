@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Per-page search and sharing overrides. Every one is optional: an empty value falls back to the
 /// page's title, its excerpt, or the generated `/og/` card (see `docs/content.md`).
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("pages", |table| {
             table.string("seo_title").nullable();

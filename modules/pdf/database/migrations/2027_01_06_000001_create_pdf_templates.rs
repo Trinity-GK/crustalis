@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// PDF templates staff changed, and every save of them (docs/features/pdf.md). A template no one
 /// changed has no row: the module's own markup is used.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("pdf_templates", |table| {
             table.id();

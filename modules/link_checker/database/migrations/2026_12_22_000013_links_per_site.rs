@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Links are checked per site (docs/multi-site.md): `/about` is a different page on each. Existing
 /// ones belong to the default site.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("links", |table| {
             table.big_integer("site_id").default(1);

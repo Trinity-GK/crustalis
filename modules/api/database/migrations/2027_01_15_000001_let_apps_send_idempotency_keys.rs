@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// An app's connection keeps its own `Idempotency-Key`s, as a personal token does: each row has
 /// one or the other, and goes when it does.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("api_idempotency_keys", |table| {
             table.foreign_id("token_id").nullable().change();

@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Fields are kept with the rest of an item's content: revisions and proposed changes snapshot the
 /// type's own fields (`fields`) and the module page fields (`module_fields`), and a translation keeps
 /// its translated text fields. `NULL` in a revision means it's from before fields were kept.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     for table in ["page_revisions", "page_changes"] {
         tx.schema()
             .alter(table, |table| {

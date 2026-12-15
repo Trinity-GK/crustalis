@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// What a send belongs to (a campaign, say), the opens and clicks counted per campaign and link,
 /// and, only when a site tracks per person, each open and click of a send.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("email_sends", |table| {
             table.string("reference").length(64).nullable();

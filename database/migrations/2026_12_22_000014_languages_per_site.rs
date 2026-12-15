@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Each site may offer some of the app's languages and write its pages in its own default one
 /// (docs/multi-site.md). Empty: the app's languages, as before.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("sites", |table| {
             table.string("locales").length(255).nullable();

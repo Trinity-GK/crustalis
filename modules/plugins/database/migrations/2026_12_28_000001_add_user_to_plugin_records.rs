@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Records a plugin keeps about one person carry their id (0 for the rest), so their data export
 /// includes them and deleting their account deletes them.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("plugin_records", |table| {
             table.big_integer("user_id").default(0);

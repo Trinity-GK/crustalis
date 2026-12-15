@@ -47,9 +47,9 @@ const body = created
 
 create(
     `${dir}/${migrationStamp()}_${name}.rs`,
-    `use laravel::db::AnyTransaction;
+    `use laravel::db::Transaction;
 
-pub async fn migrate(${created || altered ? 'tx' : '_tx'}: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(${created || altered ? 'tx' : '_tx'}: &mut Transaction<'_>) -> laravel::Result<()> {
 ${body}
 }
 `,

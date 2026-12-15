@@ -10,6 +10,4 @@ pub fn routes(route: &mut Router, role: AppRole, modules: &[&'static dyn Module]
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
 
     crate::modules::api_routes(route, role, modules);
-
-    route.fallback(async || laravel::abort(404));
 }

@@ -1,6 +1,6 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // AI apps that registered themselves (OAuth dynamic client registration). Public clients: no
     // secret, so PKCE and the exact redirect address are what tie a sign-in to the app.
     tx.schema()

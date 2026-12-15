@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Pages' short codes (docs/features/qr-codes.md). A code is unique across sites, since `/q/{code}`
 /// doesn't name one.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("qr_codes", |table| {
             table.id();

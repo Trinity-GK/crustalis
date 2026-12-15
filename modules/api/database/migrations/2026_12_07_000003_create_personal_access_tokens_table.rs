@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Personal access tokens. Until 2.1 the kernel's `create_content_and_token_tables` made this
 /// table, so a site that ran that one already has it.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("personal_access_tokens").await? {
         return Ok(());
     }

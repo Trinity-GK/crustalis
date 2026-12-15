@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Campaigns sent through the email module's templates: an audience, a time to send, pausing, the
 /// tracking chosen, and the counts. Subscribers get tags.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("newsletter_campaigns", |table| {
             table.string("template_key").length(80).nullable();

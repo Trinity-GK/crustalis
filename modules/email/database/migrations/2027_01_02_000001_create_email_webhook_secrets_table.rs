@@ -1,8 +1,8 @@
-use laravel::db::{self, AnyTransaction, values};
+use laravel::db::{self, Transaction, values};
 
 /// A bounce webhook secret for each mail provider, so backup providers report bounces too. The one
 /// secret saved before goes to the main provider, which is the one it was for.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("email_webhook_secrets", |table| {
             table.id();

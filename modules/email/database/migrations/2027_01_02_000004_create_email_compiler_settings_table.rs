@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Which MJML compiler the installation uses: the built-in one, or the official MJML API with its
 /// application id and secret (encrypted). One row, or none for the built-in one.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("email_compiler_settings", |table| {
             table.id();

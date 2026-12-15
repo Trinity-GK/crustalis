@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Globals defined in Admin → Content model: one set of field values per site, such as the company
 /// details or the footer text, with no page of their own (see `support::globals`).
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("content_globals", |table| {
             table.id();

@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Pictures members upload for their entries: library files, counted against each member's limits
 /// (SUBMIT-4) and deleted with their account (SUBMIT-8).
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("submission_pictures", |table| {
             table.id();

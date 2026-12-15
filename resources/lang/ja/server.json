@@ -104,6 +104,7 @@
         "Two-factor authentication is off.": "二要素認証をオフにしました。",
         "Two-factor authentication is on.": "二要素認証をオンにしました。",
         "Your login expired. Please log in again.": "ログインの有効期限が切れました。もう一度ログインしてください。",
+        "The page expired. Please try again.": "ページの有効期限が切れました。もう一度お試しください。",
         "Set up two-factor authentication to use the admin panel.": "管理画面を使うには二要素認証を設定してください。",
         "Alt text saved.": "代替テキストを保存しました。",
         "Image deleted.": "画像を削除しました。",

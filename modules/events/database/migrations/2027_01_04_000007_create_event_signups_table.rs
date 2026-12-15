@@ -1,6 +1,6 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // One person on one date of an event: `going` while there's room, else `waiting` in the order
     // they signed up. `token` is their link to cancel; `reminded_at` is set once the day-before
     // reminder is sent.

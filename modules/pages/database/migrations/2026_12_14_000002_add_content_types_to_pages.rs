@@ -1,8 +1,8 @@
-use laravel::db::{self, AnyTransaction, col, values};
+use laravel::db::{self, Transaction, col, values};
 
 /// Pages become one content type among several (see `docs/content-types.md`). Roles that could
 /// already do something with pages get the same rights over posts, so nobody loses the blog.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("pages", |table| {
             table.string("content_type").length(40).default("page").index();

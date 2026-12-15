@@ -1,8 +1,8 @@
-use laravel::db::{self, AnyTransaction, values};
+use laravel::db::{self, Transaction, values};
 
 /// Roles become rows with editable permission lists. The three built-in roles keep the keys that
 /// `users.role` already stores, so no user changes role.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("roles", |table| {
             table.id();

@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// What the accessibility check found on each live page, and when each site was last checked
 /// (docs/features/accessibility.md).
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // A page's problems are replaced each time it's checked. `message` and `hint` are English with
     // `:name` placeholders, filled from `params` (JSON) in the reader's language.
     tx.schema()

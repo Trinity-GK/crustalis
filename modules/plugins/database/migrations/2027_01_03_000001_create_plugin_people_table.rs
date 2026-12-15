@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// The person tokens plugins get in place of who an event is about: tied to one plugin and site,
 /// for 30 days. The address is kept encrypted, with its hash to find it when the person asks for
 /// their data to be deleted.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("plugin_people", |table| {
             table.id();

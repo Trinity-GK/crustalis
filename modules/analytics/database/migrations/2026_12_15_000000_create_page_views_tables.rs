@@ -1,6 +1,6 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // Raw views, kept for a day or two: the visitor is a hash under a daily salt that only the
     // cache ever holds, never an address or a browser string (see `support::analytics`).
     tx.schema()

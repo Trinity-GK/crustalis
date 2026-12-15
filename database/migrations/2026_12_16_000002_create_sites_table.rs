@@ -1,4 +1,4 @@
-use laravel::db::{self, AnyTransaction, values};
+use laravel::db::{self, Transaction, values};
 
 #[derive(db::FromRow)]
 struct Setting {
@@ -8,7 +8,7 @@ struct Setting {
 
 /// Several sites from one installation (docs/multi-site.md). Everything that exists today moves
 /// into the default site, id 1, which answers on every host no other site claims.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("sites", |table| {
             table.id();

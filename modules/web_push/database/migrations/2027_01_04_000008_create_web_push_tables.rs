@@ -1,6 +1,6 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // One browser's subscription with a push service. `audience` is `notices` for a staff member's
     // own notices (with `user_id`) or `posts` for a visitor who wants new posts on `site_id`, all
     // of them (`tags` empty) or those with one of `tags` (tag ids, JSON). The push service's

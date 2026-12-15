@@ -1,6 +1,6 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // Every link the published pages contain, and how it answered when last checked
     // (`support::link_checker`). Long URLs are found by their SHA-256, not an index on the URL.
     tx.schema()

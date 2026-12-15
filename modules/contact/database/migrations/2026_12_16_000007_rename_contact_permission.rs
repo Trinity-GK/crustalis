@@ -1,4 +1,4 @@
-use laravel::db::{self, AnyTransaction, values};
+use laravel::db::{self, Transaction, values};
 
 #[derive(db::FromRow)]
 struct Role {
@@ -8,7 +8,7 @@ struct Role {
 
 /// The core's `messages.read` permission is the contact module's `contact.read` now (module
 /// permissions start with the module's name). Roles that granted it keep the grant.
-pub async fn migrate(_tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(_tx: &mut Transaction<'_>) -> laravel::Result<()> {
     let roles: Vec<Role> = db::table("roles").select(["id", "permissions"]).get().await?;
 
     for role in roles {

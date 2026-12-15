@@ -1,6 +1,6 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // The OAuth server moved from the mcp module to its own, for the API's apps as well as AI
     // assistants: its tables keep their rows under the new names.
     tx.schema().rename("mcp_clients", "oauth_clients").await?;

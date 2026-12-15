@@ -1,8 +1,8 @@
-use laravel::db::{self, AnyTransaction, values};
+use laravel::db::{self, Transaction, values};
 
 /// The body and heading fonts were core site settings; they're the module's own now. Each site keeps
 /// its choice.
-pub async fn migrate(_tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(_tx: &mut Transaction<'_>) -> laravel::Result<()> {
     move_core_settings().await
 }
 

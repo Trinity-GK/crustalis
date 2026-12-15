@@ -1,6 +1,6 @@
 //! Regressions for the security review: each test names the finding it guards.
 
-use app::http::handlers::two_factor_challenges::DAILY_LIMIT;
+use app::http::handlers::two_factor_challenges::{DAILY_LIMIT, DAILY_WRONG_CODES};
 use app::mail::TwoFactorAlertEmail;
 use app::models::{AuditLog, User};
 use laravel::model::create;
@@ -61,7 +61,7 @@ async fn two_fa_11_wrong_codes_are_capped_per_day(app: Application) -> laravel::
     let user = create!(User::factory().with_two_factor() { password: PASSWORD }).await?;
 
     let key = format!("two-factor-day:{}", user.id);
-    for _ in 0..(DAILY_LIMIT.max() - 1) {
+    for _ in 0..(DAILY_WRONG_CODES - 1) {
         rate_limit::hit(&key, DAILY_LIMIT).await?;
     }
 

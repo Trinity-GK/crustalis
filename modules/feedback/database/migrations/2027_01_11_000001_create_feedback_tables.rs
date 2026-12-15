@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// "Was this helpful?" answers and poll votes (docs/features/feedback.md). `voter` is `user:<id>`
 /// for an account, else the visitor's hash for the day (`support::fingerprint::visitor`), so the
 /// unique indexes allow one answer and one vote per poll a day, or ever for an account.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("feedback_answers", |table| {
             table.id();

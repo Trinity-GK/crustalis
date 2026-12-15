@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Shared editing sessions (docs/features/co-editing.md): one per page and language, the Yjs
 /// updates people send to it until they're merged into its state, and who changed it since the
 /// last save. All go with their page.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("co_editing_sessions", |table| {
             table.id();

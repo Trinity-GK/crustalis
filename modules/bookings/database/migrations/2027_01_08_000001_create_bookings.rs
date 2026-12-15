@@ -1,7 +1,7 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Things people book and their bookings (docs/features/bookings.md).
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // `hours` is an opening-hours value (the pages module's field), whose dates without times are
     // closed days. Slots start every `length_minutes + gap_minutes` from each opening.
     tx.schema()

@@ -1,6 +1,6 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // Requests, queries and jobs are counted in five-minute buckets (`bucket` is the bucket's start,
     // in Unix seconds), so a busy site adds rows per route and bucket, not per request.
     tx.schema()

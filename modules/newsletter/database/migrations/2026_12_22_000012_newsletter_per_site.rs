@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Each site has its own subscribers and campaigns (docs/multi-site.md): the same address may
 /// subscribe on two sites. Existing rows belong to the default site.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("newsletter_subscribers", |table| {
             table.big_integer("site_id").default(1);

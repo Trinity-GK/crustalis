@@ -648,7 +648,6 @@
     "Image description": "画像の説明",
     "For people who can't see the image. Leave it empty if it's only decoration.": "画像が見えない人のための説明です。装飾だけの画像なら空のままにしてください。",
     "Button": "ボタン",
-    "Reload the page": "ページを再読み込み",
     "Go back": "前のページに戻る",
     "Delete or move its :count items first.": "先に :count 件の項目を削除するか移動してください。",
     "Define a global": "グローバルを定義",
