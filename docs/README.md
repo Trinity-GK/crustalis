@@ -35,4 +35,4 @@ Crustalis is a CMS built on Laravel for Rust (Axum) with Inertia v3 and Vue 3, s
 
 AI coding assistants: `AGENTS.md` (read by coding agents) points to skills in `.agents/skills/`. The `cms-*` skills teach this app's conventions and recipes; the others cover the framework.
 
-Framework docs for the installed version live in `~/.cargo/registry/src/*/laravel-rust-0.2.0/docs`.
+Framework docs for the installed version live in `~/.cargo/registry/src/*/laravel-rust-<version>/docs`, where `<version>` is the one `Cargo.lock` names for `laravel-rust`.

@@ -49,7 +49,7 @@ TYPESENSE_PROTOCOL=http
 TYPESENSE_API_KEY=xyz
 ```
 
-See the framework's search docs (`~/.cargo/registry/src/*/laravel-rust-0.2.0/docs/search.md`) for every engine's settings.
+See the framework's search docs (`~/.cargo/registry/src/*/laravel-rust-<version>/docs/search.md`, the version in `Cargo.lock`) for every engine's settings.
 
 ## For developers
 

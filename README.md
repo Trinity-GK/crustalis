@@ -193,7 +193,7 @@ Only routes whose handler takes `Form<T>` should get the middleware: a `Valid<T>
 
 ## Production checklist
 
-`APP_ENV=production`, `APP_DEBUG=false`, an HTTPS `APP_URL` per service, separate `SESSION_COOKIE` names, `npm run build` then `cargo run --release` (or the Docker image), a running queue worker (password reset mail is queued) and scheduler (pruning and backups), a real `MAIL_MAILER`, `TRUSTED_PROXIES` if you're behind a load balancer (otherwise every visitor shares the proxy's IP for rate limits and the audit log), a `HEALTH_TOKEN` for your monitor, `BACKUP_DISK` pointing somewhere off the server, and no startup warnings in the logs (see [Deploying anywhere](#deploying-anywhere)).
+`APP_ENV=production`, `APP_DEBUG=false`, an HTTPS `APP_URL` per service, separate `SESSION_COOKIE` names, `npm run build` then `cargo run --release` (or the Docker image), a running queue worker (password reset mail is queued) and scheduler (pruning and backups), a real `MAIL_MAILER`, `TRUSTED_PROXIES` if you're behind a load balancer (otherwise every visitor shares the proxy's IP for rate limits and the audit log), a `HEALTH_TOKEN` for your monitor, `BACKUP_DISK` pointing somewhere off the server with its `BACKUP_ENCRYPTION_KEY` kept elsewhere too, a restore you have practised ([Operations](docs/operations.md#practising-a-restore)), staff 2FA left on, only the modules you use, and no startup warnings in the logs (see [Deploying anywhere](#deploying-anywhere) and the [full checklist](docs/deployment.md#production-checklist)).
 
 ---
 
