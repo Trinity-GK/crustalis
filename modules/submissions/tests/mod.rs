@@ -5,6 +5,7 @@ use app::models::{AuditLog, User};
 use app::modules::media::models::Media;
 #[cfg(module = "notifications")]
 use app::modules::notifications::delivery::NoticeEmail;
+use app::modules::submissions::decisions;
 use app::modules::submissions::models::{State, Submission, SubmissionPicture, SubmissionType};
 use app::testing::{staff_with, with_module};
 use cms_module_pages::models::{Page, PageStatus};
@@ -452,6 +453,28 @@ async fn submissions_13_approving_needs_the_version_staff_saw(app: Application) 
     assert_ne!(fresh, version);
     decide(json!({ "decision": "approve", "version": fresh })).acting_as(&manager).await.assert_redirect();
     assert_eq!(latest().await?.0.state, State::Live);
+
+    Ok(())
+}
+
+/// SUBMIT-6: a decision acts on the entry as it is when it's taken, not as it was when its request
+/// read it: an entry sent back meanwhile (by other staff, or a report) isn't put live.
+#[laravel::test]
+async fn submissions_16_a_decision_sees_what_changed_since_it_was_read(app: Application) -> laravel::Result<()> {
+    open_posts(true).await?;
+    let member = User::factory().create().await?;
+    post(&app, &member, entry("Balcony herbs", true)).await.assert_redirect();
+    let (read, item) = latest().await?;
+    let manager = reviewer().await?;
+    let version = decisions::version(&item);
+
+    decisions::send_back(&manager, read.clone(), "Add a photo.").await?;
+    let approved = decisions::approve(&manager, read, &version).await;
+
+    assert!(approved.is_err(), "an entry sent back meanwhile can't be approved");
+    let (decided, item) = latest().await?;
+    assert_eq!(decided.state, State::Returned);
+    assert!(!item.is_live());
 
     Ok(())
 }
