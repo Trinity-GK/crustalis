@@ -620,7 +620,6 @@ async fn notifications_21_emails_link_home_to_the_public_site(_app: Application)
         url: Some("https://www.example.test/settings/public-profile".to_owned()),
         locale: "en".to_owned(),
         staff: false,
-        site: app::support::seo::site_base(),
     })?;
     let html = email.html().expect("an HTML part");
     assert!(html.contains(r#"href="https://www.example.test""#), "{html}");

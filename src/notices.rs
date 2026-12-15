@@ -206,7 +206,10 @@ pub fn render(locale: &str, message: &str, params: &[(String, String)]) -> Strin
 
 /// Sends `notice` to whoever handles notices. A failing handler is reported, never passed on to the
 /// work that caused the notice.
-pub async fn send(notice: Notice) {
+pub async fn send(mut notice: Notice) {
+    if let Some(url) = notice.url.take() {
+        notice.url = Some(crate::support::sites::on_this_site(&url).await.unwrap_or(url));
+    }
     crate::emit!(notice);
 }
 
@@ -216,8 +219,16 @@ pub async fn recipients(audience: &Audience, actor: Option<u64>) -> laravel::Res
         Audience::User(id) => User::find(*id).await?.into_iter().collect(),
         Audience::Permission(permission) => {
             let mut holders = Vec::new();
-            // Customers hold no permissions, so only staff roles are worth asking.
-            for user in User::query().filter(User::role.ne("user")).get().await? {
+            // Customers hold no permissions, so only staff are worth asking: a staff role everywhere,
+            // or one on some site.
+            let site_staff = crate::models::SiteRole::query()
+                .pluck(crate::models::SiteRole::user_id)
+                .await?;
+            let staff = User::query()
+                .filter(User::role.ne("user") | User::id.is_in(site_staff))
+                .get()
+                .await?;
+            for user in staff {
                 if user.can_do(*permission).await? {
                     holders.push(user);
                 }

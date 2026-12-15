@@ -911,6 +911,112 @@ async fn site_24_commands_build_links_on_each_sites_address(_app: Application) -
     Ok(())
 }
 
+/// Emails sent for a site carry its name and address in their header, and their links into the
+/// admin name the site, so staff working on another one land on the right row rather than a 404.
+#[cfg(all(module = "contact", module = "admin"))]
+#[laravel::test(app = with_site_url)]
+async fn site_25_emails_for_a_site_name_it_and_open_it_in_the_admin(app: Application) -> laravel::Result<()> {
+    use app::modules::contact::mail::ContactMessageEmail;
+    use app::modules::contact::models::ContactMessage;
+
+    let mail = laravel::mail::fake();
+    let shop = shop().await?;
+    app::support::sites::enter(shop.id);
+    app::support::settings::put("site_name", "Shop front").await?;
+    app::support::settings::put("contact_email", "team@shop.test").await?;
+    app::support::sites::leave();
+
+    let issued = laravel::now().timestamp().as_second() - 10;
+    let token = laravel::crypt::encrypt_string(&issued.to_string())?;
+    app.post("/contact")
+        .header("host", SHOP)
+        .json(json!({ "name": "Ada\r\nLovelace", "email": "ada@example.com", "message": "A question about my order.", "website": "", "form_token": token }))
+        .await
+        .assert_redirect();
+
+    let message = ContactMessage::query().first().await?.expect("the message was kept");
+    app::support::sites::enter(shop.id);
+    let link = app::support::sites::admin_link(&format!("/admin/messages/{}", message.id)).await?;
+    app::support::sites::leave();
+    assert!(link.ends_with(&format!("/admin/messages/{}?site={}", message.id, shop.id)), "{link}");
+    mail.assert_queued_where::<ContactMessageEmail>(|email| {
+        let html = email.html().unwrap_or_default();
+        email.has_to("team@shop.test")
+            && email.subject() == "New message from Ada Lovelace"
+            && email.mailable().inbox_url == link
+            && html.contains(r#"href="https://shop.test""#)
+            && html.contains("Shop front")
+            && !html.contains(r#"href="https://www.example.test""#)
+    });
+
+    // Someone who reads messages everywhere, last working on the main site, follows the link to the
+    // shop's message.
+    let editor = staff_with(&["admin.access", "contact.read"]).await?;
+    let path = format!("/admin/messages/{}?site={}", message.id, shop.id);
+    app.get(&path)
+        .acting_as(&editor)
+        .with_session(json!({ "admin_site": 1 }))
+        .await
+        .assert_ok()
+        .assert_session_has("admin_site", shop.id);
+    // Someone who doesn't work on the shop stays where they are, and the shop's row stays hidden.
+    let main_editor = User::factory().with_two_factor().create().await?;
+    create!(SiteRole {
+        site_id: 1u64,
+        user_id: main_editor.id,
+        role: &editor.role
+    })
+    .await?;
+    app.get(&path)
+        .acting_as(&main_editor)
+        .with_session(json!({ "admin_site": 1 }))
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+/// Someone who is staff on one site only (a role there, a customer everywhere else) hears about
+/// what happens on that site.
+#[cfg(module = "contact")]
+#[laravel::test]
+async fn site_26_staff_of_one_site_get_its_notices(_app: Application) -> laravel::Result<()> {
+    use app::notices::{Audience, recipients};
+
+    let shop = shop().await?;
+    let readers = staff_with(&["admin.access", "contact.read"]).await?;
+    let manager = User::factory().with_two_factor().create().await?;
+    create!(SiteRole {
+        site_id: shop.id,
+        user_id: manager.id,
+        role: &readers.role
+    })
+    .await?;
+    let reader = Audience::Permission(app::modules::contact::READ);
+
+    app::support::sites::enter(shop.id);
+    let on_shop: Vec<u64> = recipients(&reader, None).await?.iter().map(|user| user.id).collect();
+    app::support::sites::enter(1);
+    let on_main: Vec<u64> = recipients(&reader, None).await?.iter().map(|user| user.id).collect();
+    app::support::sites::leave();
+
+    assert!(on_shop.contains(&manager.id), "{on_shop:?}");
+    assert!(!on_main.contains(&manager.id), "{on_main:?}");
+
+    Ok(())
+}
+
+/// Without `SITE_URL`, one process serves the site and the admin on `APP_URL`, and links to the
+/// default site are on it rather than relative.
+#[laravel::test]
+async fn site_27_without_site_url_the_default_site_is_on_app_url(_app: Application) -> laravel::Result<()> {
+    let url = app::support::sites::url_of(1).await?;
+    assert!(url.starts_with("http"), "{url}");
+    assert_eq!(url, app::support::seo::site_base());
+
+    Ok(())
+}
+
 fn with_site_url() -> Application {
     app::testing::configure()
         .with_envs([("APP_URL", "https://www.example.test"), ("SITE_URL", "https://www.example.test")])

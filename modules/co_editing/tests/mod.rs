@@ -373,6 +373,27 @@ async fn co_editing_4_publishing_while_a_writer_works_warns_first(app: Applicati
     Ok(())
 }
 
+/// The server can't read the document a browser starts the session with, so a writer who starts it
+/// counts as having changed it: they could have sent something other than the saved page.
+#[laravel::test(app = shared)]
+async fn co_editing_4_a_writer_who_starts_the_document_counts_as_a_writer(app: Application) -> laravel::Result<()> {
+    let page = create!(Page::factory().published() { title: "About", slug: "about" }).await?;
+    let (writer, publisher) = (writer().await?, editor().await?);
+    let (id, _) = start(&app, &page, &writer).await?;
+
+    app.get(format!("/admin/pages/{}/session", page.id))
+        .acting_as(&publisher)
+        .await
+        .assert_json_path("writers", json!([writer.name]));
+    app.put(format!("/admin/pages/{}", page.id))
+        .acting_as(&publisher)
+        .json(save("About", "published", id, false))
+        .await
+        .assert_invalid(&["publish_anyway"]);
+
+    Ok(())
+}
+
 #[laravel::test(app = shared)]
 async fn co_editing_4_a_writers_save_waits_for_approval(app: Application) -> laravel::Result<()> {
     let broadcasts = broadcast::fake();

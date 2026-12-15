@@ -44,6 +44,8 @@ Links in the text and in link fields carry `rel="nofollow"`, as everywhere on th
 
 A member uploads at most 20 pictures a day and keeps at most 200, taking up at most 250 MB together (a picture made again from its pixels can be larger than the file uploaded). **Delete** deletes a picture, unless one of their entries shows it.
 
+A picture is a file on the media disk from the moment it's uploaded, like every upload: nobody can find it without its address, which can't be guessed, but anyone the member gives the address to can open it before staff have seen the entry. Staff who find a picture that shouldn't be on the site delete it from the media library.
+
 ### Under a live entry
 
 A live entry says it was written by a member, with **Report** for signed-in members while the [reports](reports.md) module runs. A member with a [public profile](profiles.md) has their ten latest live entries on it, under **Entries**.

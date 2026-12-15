@@ -104,6 +104,9 @@ pub async fn store(
         invalid!(phone => "Enter the number with its country code, such as +31 6 1234 5678.");
     };
     let email = input.email.trim().to_lowercase();
+    if !honeypot::may_email("booking", &email).await? {
+        invalid!(email => "This address has had several booking emails just now. Please try again in an hour.");
+    }
     let locale = i18n::current();
     let booker = Booker {
         name: input.name.trim(),

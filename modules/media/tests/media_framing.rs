@@ -109,15 +109,15 @@ async fn image_4_variants_honour_the_crop_and_change_with_it(app: Application) -
     assert!(
         sources
             .srcset
-            .contains(&format!("/img/{}/w320-{key}.jpg 320w", media.id))
+            .contains(&format!("/img/{}/w320-{key}.jpg 320w", media.directory))
     );
 
-    app.get(format!("/img/{}/w320-{key}.jpg", media.id)).await.assert_ok();
+    app.get(format!("/img/{}/w320-{key}.jpg", media.directory)).await.assert_ok();
     let cut = image::load_from_memory(&disk.get(&format!("media/01framed/w320-{key}.jpg")).await?).unwrap();
     assert_eq!((cut.width(), cut.height()), (320, 320));
 
     // The plain name and stale keys are refused, so no uncropped or outdated copy is served.
-    app.get(format!("/img/{}/w320.jpg", media.id)).await.assert_not_found();
+    app.get(format!("/img/{}/w320.jpg", media.directory)).await.assert_not_found();
     update!(media {
         focal_x: Some(10.0),
         focal_y: Some(10.0)
@@ -125,10 +125,10 @@ async fn image_4_variants_honour_the_crop_and_change_with_it(app: Application) -
     .await?;
     let moved = media.framing_key().unwrap();
     assert_ne!(moved, key);
-    app.get(format!("/img/{}/w320-{key}.jpg", media.id))
+    app.get(format!("/img/{}/w320-{key}.jpg", media.directory))
         .await
         .assert_not_found();
-    app.get(format!("/img/{}/w320-{moved}.jpg", media.id)).await.assert_ok();
+    app.get(format!("/img/{}/w320-{moved}.jpg", media.directory)).await.assert_ok();
 
     Ok(())
 }

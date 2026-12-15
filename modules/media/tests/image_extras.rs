@@ -39,7 +39,7 @@ async fn image_5_img_serves_webp_except_for_gifs(app: Application) -> laravel::R
     disk.put("media/01webp/large.jpg", jpeg(1000, 500).as_slice()).await?;
     let media = photo("01webp", "image/jpeg").await?;
 
-    app.get(format!("/img/{}/w640.webp", media.id))
+    app.get(format!("/img/{}/w640.webp", media.directory))
         .await
         .assert_ok()
         .assert_header("content-type", "image/webp");
@@ -54,17 +54,17 @@ async fn image_5_img_serves_webp_except_for_gifs(app: Application) -> laravel::R
             .webp
             .as_deref()
             .unwrap()
-            .contains(&format!("/img/{}/w640.webp 640w", media.id))
+            .contains(&format!("/img/{}/w640.webp 640w", media.directory))
     );
 
     // WebP alone by default: no AVIF to make or decode.
     assert!(sources.avif.is_none());
-    app.get(format!("/img/{}/w640.avif", media.id)).await.assert_not_found();
+    app.get(format!("/img/{}/w640.avif", media.directory)).await.assert_not_found();
 
     let gif = photo("01gif", "image/gif").await?;
     assert!(gif.sources(640).unwrap().webp.is_none());
-    app.get(format!("/img/{}/w640.webp", gif.id)).await.assert_not_found();
-    app.get(format!("/img/{}/w640.avif", gif.id)).await.assert_not_found();
+    app.get(format!("/img/{}/w640.webp", gif.directory)).await.assert_not_found();
+    app.get(format!("/img/{}/w640.avif", gif.directory)).await.assert_not_found();
 
     Ok(())
 }
@@ -165,10 +165,10 @@ async fn image_8_image_formats_picks_what_is_offered(app: Application) -> larave
         sources
             .avif
             .unwrap()
-            .contains(&format!("/img/{}/w640.avif 640w", media.id))
+            .contains(&format!("/img/{}/w640.avif 640w", media.directory))
     );
-    app.get(format!("/img/{}/w640.webp", media.id)).await.assert_not_found();
-    app.get(format!("/img/{}/w640.avif", media.id))
+    app.get(format!("/img/{}/w640.webp", media.directory)).await.assert_not_found();
+    app.get(format!("/img/{}/w640.avif", media.directory))
         .await
         .assert_ok()
         .assert_header("content-type", "image/avif");

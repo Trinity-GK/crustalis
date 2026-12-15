@@ -42,7 +42,9 @@ pub async fn store(Valid(form): Valid<RequestLink>) -> laravel::Result<Redirect>
 
     laravel::abort_unless(crate::enabled(), 404)?;
 
-    if !honeypot::passes(form.website.as_deref(), form.form_token.as_deref()) {
+    if !honeypot::passes(form.website.as_deref(), form.form_token.as_deref())
+        || !honeypot::may_email("sign-in-link", &form.email).await?
+    {
         return Ok(Redirect::back().with("status", SENT));
     }
 

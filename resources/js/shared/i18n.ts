@@ -37,5 +37,14 @@ export function formatDate(
     locale: string,
     options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' },
 ): string {
-    return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(new Date(value));
+    return plainSpaces(new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(new Date(value)));
+}
+
+/**
+ * Formatted dates and times with ordinary spaces. Node puts thin and narrow no-break spaces into
+ * times ("7:00 – 8:00 PM") where Chrome puts spaces, so text the server rendered wouldn't match
+ * the browser's and the page would hydrate with a mismatch.
+ */
+export function plainSpaces(text: string): string {
+    return text.replace(/[\u2009\u202F]/g, ' ');
 }

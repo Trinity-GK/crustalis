@@ -70,6 +70,8 @@ impl Budget {
 
 const MEMORY_BYTES: usize = 64 * 1024 * 1024;
 const RECORD_BYTES: usize = 64 * 1024;
+/// The most records a plugin keeps on one site.
+pub const MOST_RECORDS: u64 = 100_000;
 const RESPONSE_BYTES: usize = 1024 * 1024;
 
 static ENGINE: LazyLock<Engine> = LazyLock::new(|| {
@@ -167,6 +169,18 @@ impl State {
         match self.visitor {
             true => Err(format!(
                 "{capability} isn't available in the plugin's pages or page sections, which anyone can call."
+            )),
+            false => Ok(()),
+        }
+    }
+
+    /// Like [`State::may_send`], for actually sending: not while staff only look at a screen or a
+    /// card, which a link from another site can open in their browser.
+    fn may_act(&self, capability: &str) -> Result<(), String> {
+        self.may_send(capability)?;
+        match self.user.is_some() && !self.acting {
+            true => Err(format!(
+                "{capability} isn't available while a screen or card is only shown: send it from a form or a button."
             )),
             false => Ok(()),
         }
@@ -607,7 +621,7 @@ impl host::Host for State {
     }
 
     async fn send_mail(&mut self, mail: host::Mail) -> Result<u64, String> {
-        self.may_send("mail")?;
+        self.may_act("mail")?;
         crate::mail::send(&self.caller, self.site, mail).await
     }
 
@@ -622,7 +636,7 @@ impl host::Host for State {
     }
 
     async fn defer(&mut self, seconds: u32, name: String, data: String) -> Result<(), String> {
-        self.may_send("defer")?;
+        self.may_act("defer")?;
         crate::deferred::defer(&self.caller, self.site, seconds, &name, &data).await
     }
 
@@ -765,6 +779,12 @@ impl State {
         }
         match self.record(user, collection, key).await? {
             Some(mut row) => update!(row { value: value }).await.map(|_| ()),
+            // What visitors send can be kept, so the plugin's records on a site are capped.
+            None if self.record_count().await? >= MOST_RECORDS => {
+                return Err(format!(
+                    "The plugin keeps the most records it may on this site ({MOST_RECORDS}). Delete some first."
+                ));
+            }
             None => create!(PluginRecord {
                 plugin_id: self.caller.plugin_id,
                 site_id: self.site,
@@ -777,6 +797,14 @@ impl State {
             .map(|_| ()),
         }
         .map_err(|error| error.to_string())
+    }
+
+    async fn record_count(&self) -> Result<u64, String> {
+        PluginRecord::query()
+            .filter(PluginRecord::plugin_id.eq(self.caller.plugin_id) & PluginRecord::site_id.eq(self.site))
+            .count()
+            .await
+            .map_err(|error| error.to_string())
     }
 
     async fn forget(&self, user: u64, collection: &str, key: &str) -> Result<(), String> {

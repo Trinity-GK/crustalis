@@ -42,3 +42,16 @@ pub fn passes(trap: Option<&str>, token: Option<&str>) -> bool {
 
     (MIN_SECONDS..=MAX_SECONDS).contains(&age)
 }
+
+/// Emails one address may be sent from a public form (a reset or sign-in link, a confirmation) for
+/// one `purpose` in an hour, from every visitor together.
+pub const EMAILS_PER_ADDRESS: laravel::rate_limit::Limit = laravel::rate_limit::Limit::per_hour(3);
+
+/// Whether a public form may email `address` for `purpose` again. The forms are limited per visitor
+/// too, but someone with many addresses could otherwise fill a stranger's inbox. Past the limit a
+/// form answers as usual and sends nothing, so the answer says nothing about the address.
+pub async fn may_email(purpose: &str, address: &str) -> laravel::Result<bool> {
+    let key = format!("emails:{purpose}:{}", address.trim().to_lowercase());
+
+    Ok(laravel::rate_limit::attempt(&key, EMAILS_PER_ADDRESS).await?.is_ok())
+}

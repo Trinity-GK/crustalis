@@ -126,3 +126,23 @@ test("the accounts module's screens are in the sidebar and the command palette",
     // Adding someone asks for the password again first.
     await expect(page).toHaveURL(/\/(confirm-password|admin\/users\/create)/);
 });
+
+test('a new address for the bookings calendar ends the old one', async ({ page, request }) => {
+    await page.goto(`${ADMIN_URL}/admin/bookings`);
+    const address = page
+        .locator('input[readonly]')
+        .filter({ hasNot: page.locator('[disabled]') })
+        .last();
+    const old = await address.inputValue();
+    expect(old).toContain('/bookings/calendar.ics?k=');
+    expect((await request.get(old)).status()).toBe(200);
+
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Make a new address' }).click();
+    await expect(page.getByText('The calendar has a new address. The old one no longer works.')).toBeVisible();
+
+    await expect(address).not.toHaveValue(old);
+    const renewed = await address.inputValue();
+    expect((await request.get(renewed)).status()).toBe(200);
+    expect((await request.get(old)).status()).toBe(403);
+});

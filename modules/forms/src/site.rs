@@ -13,7 +13,7 @@ use crate::admin::is_email;
 use crate::models::{FieldKind, Form, FormField};
 use cms_kernel::events::{self, Person};
 use cms_kernel::support::i18n::{self};
-use cms_kernel::support::{honeypot, seo, settings, turnstile};
+use cms_kernel::support::{honeypot, seo, settings, sites, turnstile};
 use cms_module_contact::mail::ContactMessageEmail;
 use cms_module_contact::models::ContactMessage;
 
@@ -104,15 +104,10 @@ pub async fn store(Params(slug): Params<String>, Valid(input): Valid<Submission>
     let recipients = form.notify_addresses();
     if !recipients.is_empty() {
         let site = settings::current().await?;
-        let admin_url = laravel::config()
-            .section::<cms_kernel::config::cms::Cms>()
-            .admin_url
-            .clone()
-            .unwrap_or_default();
         for recipient in recipients {
             mail::to(recipient.as_str())
                 .queue(ContactMessageEmail {
-                    inbox_url: format!("{}/admin/messages/{}", admin_url.trim_end_matches('/'), message.id),
+                    inbox_url: sites::admin_link(&format!("/admin/messages/{}", message.id)).await?,
                     site_name: site.site_name.clone(),
                     locale: cms_kernel::support::i18n::locales().content_default(),
                     message: message.clone(),

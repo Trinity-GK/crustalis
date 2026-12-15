@@ -89,7 +89,7 @@ async fn image_5_every_size_a_srcset_can_ask_for_is_made_ahead(app: Application)
     assert!(!disk.exists("media/01wide/w1600.jpg").await?);
 
     // `/img` then serves the stored copy.
-    app.get(format!("/img/{}/w640.webp", media.id))
+    app.get(format!("/img/{}/w640.webp", media.directory))
         .await
         .assert_ok()
         .assert_header("content-type", "image/webp");

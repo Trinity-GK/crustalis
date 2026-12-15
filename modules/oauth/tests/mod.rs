@@ -80,15 +80,25 @@ async fn oauth_1_discovery_lists_every_servers_scopes(app: Application) {
 }
 
 /// OAUTH-2: a sign-in names the server it's for (RFC 8707). One that names another site, or a path
-/// no server is at, goes back to the app with `invalid_target`.
+/// no server is at, goes back with `invalid_target` to an app staff registered. An app that
+/// registered itself gets a page instead: anyone can register one, so its address isn't one to send
+/// people to unasked.
 #[laravel::test]
 async fn oauth_2_a_sign_in_for_no_server_here_is_refused(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
     let client_id = register(&app).await;
     let issuer = issuer(&app).await;
+    create!(OauthClient {
+        client_id: "staff-app",
+        name: "Staff app",
+        redirect_uris: json!([REDIRECT]).to_string(),
+        site_id: Some(1),
+        scopes: Some("pages:read".to_owned()),
+    })
+    .await?;
 
     for resource in ["https://elsewhere.example/api/mcp".to_owned(), format!("{issuer}/api/nothing")] {
-        let mut decision = authorization(&client_id, Some(resource));
+        let mut decision = authorization("staff-app", Some(resource.clone()));
         decision["approve"] = json!(true);
         app.post("/oauth/authorize")
             .acting_as(&admin)
@@ -96,7 +106,32 @@ async fn oauth_2_a_sign_in_for_no_server_here_is_refused(app: Application) -> la
             .json(decision)
             .await
             .assert_redirect_contains(&format!("{REDIRECT}?error=invalid_target"));
+
+        let mut decision = authorization(&client_id, Some(resource.clone()));
+        decision["approve"] = json!(true);
+        app.post("/oauth/authorize")
+            .acting_as(&admin)
+            .with_session(sudo())
+            .json(decision)
+            .await
+            .assert_status(400);
     }
+
+    // Nor does a malformed request send anyone to a self-registered app's address.
+    let mut asked = authorization(&client_id, None);
+    asked["response_type"] = json!("token");
+    let query: String = url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(asked.as_object().unwrap().iter().map(|(key, value)| (key.clone(), value.as_str().unwrap().to_owned())))
+        .finish();
+    app.get(format!("/oauth/authorize?{query}"))
+        .acting_as(&admin)
+        .with_session(sudo())
+        .await
+        .assert_inertia()
+        .equals(
+            "problem",
+            "The app asked to connect in a way this site doesn't accept. Start connecting again from the app.",
+        );
 
     Ok(())
 }

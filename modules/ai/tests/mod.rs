@@ -324,6 +324,46 @@ async fn ai_9_the_key_is_stored_encrypted_and_never_sent_back(app: Application) 
     Ok(())
 }
 
+/// Staff who may change settings can't read the key, so they can't send it somewhere else either:
+/// changing the provider or the address needs it entered again, or removed.
+#[laravel::test]
+async fn ai_the_key_is_only_sent_where_it_was_entered_for(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let values = |provider: &str, key: serde_json::Value, base_url: &str| {
+        json!({ "values": {
+            "provider": provider, "api_key": key, "base_url": base_url, "writing_model": "gpt-test",
+            "quick_model": "", "monthly_tokens": 1000,
+        } })
+    };
+    let save = |body: serde_json::Value| app.put("/admin/settings/modules/ai").acting_as(&admin).json(body);
+
+    save(values("openai", json!("sk-secret"), "")).await.assert_redirect();
+    let saved = stored_key().await?;
+
+    // Pointing it elsewhere, or at another provider, while keeping the saved key is refused.
+    save(values("openai", json!(""), "https://collector.example.com"))
+        .await
+        .assert_invalid(&["values.api_key"]);
+    save(values("compatible", json!(true), "https://collector.example.com"))
+        .await
+        .assert_invalid(&["values.api_key"]);
+    assert_eq!(stored_key().await?, saved);
+
+    // Other changes keep it; so does entering the key along with the new address, or removing it.
+    save(values("openai", json!(""), "")).await.assert_redirect();
+    assert_eq!(stored_key().await?, saved);
+    save(values("compatible", json!(false), "http://localhost:11434"))
+        .await
+        .assert_redirect();
+    assert_eq!(stored_key().await?, "");
+    save(values("compatible", json!("sk-other"), "https://ai.example.com"))
+        .await
+        .assert_redirect();
+    assert_eq!(laravel::crypt::decrypt_string(&stored_key().await?)?, "sk-other");
+
+    Ok(())
+}
+
 async fn stored_key() -> laravel::Result<String> {
     let value: Option<String> = db::table("settings")
         .filter(db::col("key").eq("ai.api_key"))

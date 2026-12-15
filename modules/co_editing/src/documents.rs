@@ -23,7 +23,25 @@ pub fn empty() -> Vec<u8> {
 
 /// Whether `update` is a Yjs update at all.
 pub fn check(update: &[u8]) -> Result<(), Error> {
+    plausible(update)?;
     Update::decode_v1(update).map(|_| ())
+}
+
+/// Refuses bytes whose first number, the count of what follows, is more than they could hold.
+/// `yrs` sets aside room for that many entries before reading one, so a few bytes claiming
+/// billions would have the server claim gigabytes. Each entry takes at least a byte.
+fn plausible(bytes: &[u8]) -> Result<(), Error> {
+    let mut count: u64 = 0;
+    for (index, byte) in bytes.iter().take(5).enumerate() {
+        count |= u64::from(byte & 0x7f) << (7 * index);
+        if byte & 0x80 == 0 {
+            return match count <= bytes.len() as u64 {
+                true => Ok(()),
+                false => Err(Error::UnexpectedValue),
+            };
+        }
+    }
+    Err(Error::InvalidVarInt)
 }
 
 /// `updates` as one. Updates commute, so the order doesn't matter.
@@ -33,6 +51,7 @@ pub fn merge<B: AsRef<[u8]>>(updates: impl IntoIterator<Item = B>) -> Result<Vec
 
 /// What a browser whose document is at `vector` (a state vector) lacks of `state`.
 pub fn missing(state: &[u8], vector: &[u8]) -> Result<Vec<u8>, Error> {
+    plausible(vector)?;
     StateVector::decode_v1(vector)?;
     yrs::diff_updates_v1(state, vector)
 }
@@ -118,5 +137,20 @@ mod tests {
         assert!(missing(&empty(), &[0xff, 0xff]).is_err());
         assert!(check(&empty()).is_ok());
         assert_eq!(read(&empty()), "");
+    }
+
+    #[test]
+    fn counts_bigger_than_the_bytes_are_refused_before_decoding() {
+        // `80 80 80 80 01` claims 2^28 entries in five bytes.
+        let claims_billions = [0x80, 0x80, 0x80, 0x80, 0x01];
+        assert!(check(&claims_billions).is_err());
+        assert!(missing(&empty(), &claims_billions).is_err());
+        assert!(check(&[0x80, 0x80, 0x80, 0x80, 0x80, 0x01]).is_err());
+
+        let doc = Doc::new();
+        let update = typed(&doc, 0, "Hello");
+        assert!(check(&update).is_ok());
+        assert!(missing(&update, &doc.transact().state_vector().encode_v1()).is_ok());
+        assert!(check(&empty()).is_ok());
     }
 }

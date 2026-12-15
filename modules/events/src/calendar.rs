@@ -99,7 +99,7 @@ fn text(value: &str) -> String {
         .replace(';', "\\;")
         .replace(',', "\\,")
         .replace("\r\n", "\\n")
-        .replace('\n', "\\n")
+        .replace(['\r', '\n'], "\\n")
 }
 
 /// Content lines end in CRLF and fold after 75 octets, without splitting a character.

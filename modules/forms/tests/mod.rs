@@ -453,3 +453,31 @@ async fn forms_2_a_new_field_from_the_admin_form_saves(app: Application) -> lara
 
     Ok(())
 }
+
+/// A form that asks for no email address still reaches staff: their email just has no one to reply to.
+#[laravel::test]
+async fn forms_without_an_email_field_are_still_emailed(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    app.post("/admin/forms")
+        .acting_as(&manager().await?)
+        .json(json!({
+            "name": "Feedback",
+            "slug": "feedback",
+            "fields": [{ "label": "Your thoughts", "kind": "longText", "required": true }],
+            "success_message": "Thanks.",
+            "notify": "sales@acme.test"
+        }))
+        .await
+        .assert_redirect_to("/admin/forms");
+
+    app.post("/forms/feedback/submissions")
+        .json(json!({ "values": { "your_thoughts": "Lovely site." }, "website": "", "form_token": form_token() }))
+        .await
+        .assert_redirect();
+
+    mail.assert_queued_where::<ContactMessageEmail>(|queued| {
+        queued.has_to("sales@acme.test") && queued.reply_to().is_empty()
+    });
+
+    Ok(())
+}

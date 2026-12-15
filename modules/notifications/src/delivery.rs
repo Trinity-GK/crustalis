@@ -11,7 +11,6 @@ use cms_kernel::models::User;
 use cms_kernel::modules::escape;
 use cms_kernel::notices::{self, Channel, Notice};
 use cms_kernel::support::i18n::{self};
-use cms_kernel::support::seo;
 
 use crate::DIGEST;
 use crate::chat::PostToChat;
@@ -91,7 +90,6 @@ pub async fn deliver(notice: &Notice) -> laravel::Result<()> {
                     url: notice.url.as_deref().map(absolute),
                     locale,
                     staff,
-                    site: seo::site_base(),
                 })
                 .await?;
         }
@@ -187,22 +185,22 @@ pub struct NoticeEmail {
     pub locale: String,
     /// Staff choose their email in the admin; account notices to others can't be switched off.
     pub staff: bool,
-    /// The address of the site the notice is about, which the email's header links to.
-    pub site: String,
 }
 
 impl Mailable for NoticeEmail {
     fn build(&self) -> laravel::Result<Message> {
         let t = |text: &str| i18n::translate(&self.locale, text);
         let body = format!("<p>{}</p>", escape(&self.text));
-        let subject: String = self.text.chars().take(120).collect();
+        let subject: String = cms_kernel::support::html::one_line(&self.text)
+            .chars()
+            .take(120)
+            .collect();
 
         Ok(Message::new().subject(subject).view(
             view(
                 "mail.markdown",
                 data! {
                     lang => self.locale,
-                    site_url => self.site,
                     button => self.url.as_ref().map(|_| t("Open")),
                     url => self.url,
                     fine_print => self.staff.then(|| t("You choose which notifications you get by email under Notifications in the admin.")),

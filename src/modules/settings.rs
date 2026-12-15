@@ -26,6 +26,8 @@ pub struct Setting {
     pub kind: Kind,
     /// Stored form of the default: text as is, `"1"`/`"0"` for toggles, digits for numbers.
     pub default: &'static str,
+    /// Whether it says where the module's secrets are sent; see [`Setting::destination`].
+    pub destination: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -67,6 +69,7 @@ impl Setting {
             help: None,
             kind,
             default,
+            destination: false,
         }
     }
 
@@ -120,6 +123,15 @@ impl Setting {
 
     pub const fn default(self, value: &'static str) -> Self {
         Self { default: value, ..self }
+    }
+
+    /// Says where the module's secrets are sent (an address, a provider). When it changes, a saved
+    /// secret has to be entered again or removed, so whoever changes it isn't sent the old one.
+    pub const fn destination(self) -> Self {
+        Self {
+            destination: true,
+            ..self
+        }
     }
 
     /// A line of help under the field.
@@ -279,6 +291,11 @@ impl ModuleSettings {
             }
         }
         Self { declared, values }
+    }
+
+    /// The stored form of any setting, a secret still encrypted.
+    pub fn stored(&self, key: &str) -> &str {
+        self.raw(key)
     }
 
     /// The value of a text or choice setting.

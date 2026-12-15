@@ -141,3 +141,28 @@ fn admin_service() -> Application {
         .with_envs([("APP_ROLE", "admin"), ("ADMIN_URL", "https://admin.example.test")])
         .create()
 }
+
+/// Visitors together get a few reset emails an hour sent to one address, so someone with many
+/// addresses can't fill a stranger's inbox. Past that the form answers as usual and sends nothing.
+#[laravel::test]
+async fn auth_reset_emails_to_one_address_are_limited(app: Application) -> laravel::Result<()> {
+    let mail = laravel::mail::fake();
+    let user = User::factory().create().await?;
+    let token = honeypot::issue()?.token;
+    app.travel(3.seconds());
+
+    for visitor in 1..=4u8 {
+        // Apart enough for the framework's own minute between links to one account.
+        app.travel(2.minutes());
+        app.post("/forgot-password")
+            .with_ip([198, 51, 100, visitor])
+            .form([("email", user.email.as_str()), ("form_token", token.as_str())])
+            .await
+            .assert_redirect()
+            .assert_session_has("status", "If that email has an account, we've sent it a reset link.");
+    }
+
+    assert_eq!(mail.queued::<ResetPasswordEmail>().len(), 3);
+
+    Ok(())
+}

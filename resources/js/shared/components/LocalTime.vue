@@ -6,7 +6,7 @@
 // time of day (a field's date) and for text that mustn't change after the server renders it.
 import { computed } from 'vue';
 import ClientOnly from '@/shared/components/ClientOnly.vue';
-import { formatDate, useI18n } from '@/shared/i18n';
+import { formatDate, plainSpaces, useI18n } from '@/shared/i18n';
 
 const props = withDefaults(defineProps<{ value: string; options?: Intl.DateTimeFormatOptions; utc?: boolean }>(), {
     options: () => ({ dateStyle: 'medium', timeStyle: 'short' }),
@@ -23,7 +23,7 @@ const machine = computed(() => {
 });
 
 function local(): string {
-    return new Intl.DateTimeFormat(locale.value, props.options).format(new Date(props.value));
+    return plainSpaces(new Intl.DateTimeFormat(locale.value, props.options).format(new Date(props.value)));
 }
 </script>
 

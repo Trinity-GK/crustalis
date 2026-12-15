@@ -1,6 +1,7 @@
 {
     "messages": {
         "Only staff can connect AI assistants to the CMS.": "CMS に AI アシスタントを接続できるのはスタッフだけです。",
+        "Staff haven't let this app connect as an AI assistant.": "このアプリは、スタッフによって AI アシスタントとしての接続を許可されていません。",
         "Token created.": "トークンを作成しました。",
         "Disconnected.": "接続を解除しました。"
     }

@@ -5,7 +5,8 @@
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use laravel::http::client;
+use cms_kernel::support::public_urls::{self, PublicOnly};
+use laravel::http::client::{self, reqwest};
 use laravel::prelude::*;
 use laravel::queue::{Queueable, job};
 use serde::{Deserialize, Serialize};
@@ -98,13 +99,24 @@ pub async fn send(keys: &Keys, subscription: &Subscription, message: &Message) -
     let Ok(endpoint) = subscription.endpoint.parse::<http::Uri>() else {
         return Ok(Outcome::Gone);
     };
+    // Checked again here, and names resolved to public addresses only: a subscription made before
+    // the check, or a name that later points inside the private network, is never reached.
+    if public_urls::check_url(&subscription.endpoint).is_err() {
+        return Ok(Outcome::Gone);
+    }
     let request = WebPushBuilder::new(endpoint, public, auth)
         .with_valid_duration(std::time::Duration::from_secs(24 * 60 * 60))
         .with_vapid(&keys.pair, &keys.contact)
         .build(serde_json::to_vec(message)?)
         .map_err(|error| laravel::Error::msg(error.to_string()))?;
 
-    let mut pending = client::post(&subscription.endpoint).timeout(10.seconds());
+    let mut pending = client::post(&subscription.endpoint)
+        .timeout(10.seconds())
+        .configure_transport(|transport| {
+            transport
+                .redirect(reqwest::redirect::Policy::none())
+                .dns_resolver(PublicOnly)
+        });
     for name in ["ttl", "content-encoding", "authorization"] {
         if let Some(value) = request.headers().get(name).and_then(|value| value.to_str().ok()) {
             pending = pending.header(name, value);

@@ -203,10 +203,20 @@ async fn passkey_8_the_password_alone_adds_no_second_factor(app: Application) ->
     if app::modules::is_installed("mcp") {
         app.post("/settings/ai-assistants")
             .acting_as(&editor)
-            .with_session(with_password_only)
+            .with_session(with_password_only.clone())
             .json(json!({ "name": "Mine", "expires_in_days": 30 }))
             .await
             .assert_forbidden();
+    }
+    // Nor an API token, which would outlive the session and skip the passkey for good.
+    if app::modules::is_installed("api") {
+        app.post("/settings/api-tokens")
+            .acting_as(&editor)
+            .with_session(with_password_only.clone())
+            .json(json!({ "name": "Mine", "abilities": ["pages:read"] }))
+            .await
+            .assert_forbidden();
+        assert_eq!(laravel::db::table("personal_access_tokens").count().await?, 0);
     }
 
     app.post("/settings/two-factor")

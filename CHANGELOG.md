@@ -6,6 +6,29 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 - Pull requests to `main` get checks on GitHub ([Testing](docs/testing.md#ci)): formatting, lint and the scripts' tests always, then the Rust tests, frontend checks and dependency audit their changes need, planned as `npm run ci` plans them. Browser tests, presets, the scaffold and the other UI kits stay on your machine and in the workflow you start by hand.
 
+## [2.3.2] - 2026-12-15
+
+A security release. A review of who may do what, and a ZAP scan of the site and the admin, found gaps that are closed here, each with a test: unpublished images could be found by walking ids, web-push could reach private addresses, staff owing their second factor could make an API token, an AI key could be sent to a new address, a few bytes could exhaust the shared editor's memory, and forms could flood one inbox. Emails for a second site now name and link that site. Upgrade with `npm run cms:update`; nothing else needs you. [docs/security-scan.md](docs/security-scan.md) has the findings.
+
+- **Security:** a plugin's admin screen or overview card could send email or put a call off just by being shown, so a link on another site could set it off in a staff member's browser. Only a screen's form or button can now. A plugin also keeps at most 100,000 records per site.
+- **Security:** in a shared editing session, a writer could start the document with content other than the saved page, and a publisher saving it live wasn't warned that a writer's changes were in it. A writer who starts the document now counts as having changed it.
+- **Security:** a few bytes sent as a shared document's update or state vector could make the server set aside gigabytes of memory before refusing them, enough for anyone who may edit a page to take the app down. Counts larger than the data are refused before decoding.
+- **Security:** the private bookings calendar address, which shows customers' names, email addresses and notes, couldn't be withdrawn: someone who left kept reading new bookings until `APP_KEY` changed. Staff can now make a new address under Admin → Bookings, which ends the old one.
+- **Security:** staff signed in with only their password, still owing their second factor, could make a personal API token and use the API without it. Making a token now needs the second factor, and tokens of staff who owe one are refused until they give it, as app tokens already were.
+- **Security:** `/oauth/authorize` sent visitors back to a self-registered app's address on a malformed request, before any consent, so anyone could use the site's domain as a redirect. Those errors now show the refusal page; apps staff registered still get the standard error redirect.
+- **Security:** an app staff registered for the API, with narrow scopes, could still ask staff to connect it to MCP with full access. A registered app now gets only the MCP scopes staff allowed it.
+- **Security:** staff who may change settings could point the AI module at a server of their own (a new address or provider) and be sent the saved API key, which they can't read. Changing where a module's key is sent now needs the key entered again, as the email settings already did.
+- **Security:** web-push subscriptions took any `https://` address, so anyone could make the site post to a service on its own private network whenever a post went out. Addresses on private networks are refused now, and pushes go out through the same guard as webhooks (public addresses only, no redirects).
+- **Security:** forgot-password, sign-in link, newsletter, event sign-up and booking forms were limited per visitor only, so someone with many addresses could fill a stranger's inbox. Each sends at most 3 emails an hour to one address now.
+- **Security:** resized images were at `/img/{id}/…`, so anyone could walk the ids to images nobody had published: a member's pictures waiting for review, or images uploaded for a page that isn't live yet. They're at the upload's own unguessable name now (`/img/{directory}/…`). Images uploaded before this release keep answering on their old addresses too, which saved pages, caches and sent emails hold.
+- **Fixed:** emails such as password resets, sign-in links, contact messages and event and booking emails named the default site and linked to it in their header when they were sent for a second site. They name and link to their own site now, using the name under **Admin → Settings → General**. The email module's account emails used the site's label from **Admin → Sites** ("Default site").
+- **Fixed:** links in emails and notices about a second site's messages, comments and pages opened the admin on whichever site the reader last worked on, where the row was a `404`. They name their site now, and the admin moves to it for staff who work there ([Multi-site](docs/multi-site.md)).
+- **Fixed:** people given a role on one site only (a customer everywhere else) got none of that site's notices, such as new comments and messages.
+- **Fixed:** without `ADMIN_URL`, the inbox and comment links in staff emails were relative (`/admin/messages/12`), and without `SITE_URL`, unsubscribe, tracking, newsletter and member links were too. They use `APP_URL` now.
+- **Fixed:** a name typed with a line break into the contact form stopped its email from being sent, and so did a form without an email field. Both reach staff now.
+- **Fixed:** the plain-text part of templated emails escaped characters in links (`\_`, `\&`), so a link copied from it didn't work. It's plain text now, with each link written out in full.
+- **Fixed:** event pages logged a hydration mismatch in the browser: their times were formatted with different spaces on the server and in the browser, and the calendar subscription link differed. Calendar feeds also escape a lone carriage return in event and booking text.
+
 ## [2.3.1] - 2026-12-15
 
 A security and correctness sweep of 2.3: links on a second site point at that site, approving a member's entry publishes what staff reviewed, and the member modules check what members send more tightly. Upgrade with `npm run cms:update`; nothing else needs you. On a second site, list the host name visitors should see first: its links are built on it.
@@ -620,7 +643,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.3.1...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.3.2...main
+[2.3.2]: https://github.com/Trinity-GK/crustalis/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/Trinity-GK/crustalis/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/Trinity-GK/crustalis/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/Trinity-GK/crustalis/compare/v2.2.0...v2.2.1

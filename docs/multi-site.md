@@ -20,6 +20,9 @@ Absolute links (canonical links and `og:url`, the sitemap, robots.txt, feeds, we
 - Another site's is its first host name, on `SITE_URL`'s scheme (`https://shop.example.com`). List the name visitors should see first.
 - In a request, and in the jobs it dispatches, `seo::site_base()` is the current site's address: the request entered it, and keeps its address in the request's context. So is it in a command that loops over `sites::ids()` and `enter`s each, as the reminder commands do. Code that builds a link to a row of a known site, such as a notice about a member's entry, uses `sites::url_of(row.site_id)`, which also works in console commands.
 - The shared `links.site` prop is the current site's address, so the site's own pages build canonical links on it.
+- Emails name and link to the site they're sent for in their header: the layout calls `site_title()` (the name under **Admin → Settings → General**, else `APP_NAME`) and `site_address()` as it renders, which happens where the email is sent.
+- Links into the admin that staff follow from an email, a browser notification or a chat message are built with `sites::admin_link(path)`: on `ADMIN_URL` (else `APP_URL`), and with more than one site, naming the site (`/admin/messages/12?site=2`). Notices name it for you (`notices::send`). Opening such a link moves the admin to that site for someone who works on it, as the switcher would; for anyone else the row stays a `404`.
+- Notices for a permission reach everyone who holds it on the site: staff everywhere, and people given a role on that site only.
 
 ## One place that scopes every query
 

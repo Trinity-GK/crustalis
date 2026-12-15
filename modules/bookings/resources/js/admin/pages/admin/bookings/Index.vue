@@ -86,6 +86,12 @@ async function copyFeed(): Promise<void> {
     await navigator.clipboard.writeText(props.feed);
     copied.value = true;
 }
+
+function renewFeed(): void {
+    if (!window.confirm(t('Make a new address? Calendars subscribed to the old one stop getting bookings.'))) return;
+    copied.value = false;
+    router.post('/admin/bookings/feed-address', {}, { preserveScroll: true });
+}
 </script>
 
 <template>
@@ -258,5 +264,9 @@ async function copyFeed(): Promise<void> {
             <UInput :model-value="feed" readonly class="w-full font-mono" />
             <UButton :label="copied ? t('Copied') : t('Copy')" color="neutral" variant="outline" @click="copyFeed" />
         </div>
+        <p class="mt-2 text-muted">
+            {{ t('When someone who has it shouldn’t see bookings any more, make a new address.') }}
+            <UButton :label="t('Make a new address')" color="neutral" variant="link" class="p-0" @click="renewFeed" />
+        </p>
     </section>
 </template>
