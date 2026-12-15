@@ -53,7 +53,7 @@ function send(): void {
 </script>
 
 <template>
-    <div v-if="shown" class="text-sm">
+    <div v-if="shown" class="text-sm" :class="{ 'basis-full': open }">
         <p v-if="sent" class="text-muted-foreground" role="status">{{ t('Reported. Thanks.') }}</p>
         <button
             v-else-if="!open"

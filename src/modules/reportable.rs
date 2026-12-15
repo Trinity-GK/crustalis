@@ -35,7 +35,8 @@ pub struct Subject {
     pub title: String,
     /// Its text, plain, as its author wrote it. Whoever shows it shortens it.
     pub excerpt: String,
-    /// Where staff can see it in context, such as its page on the site, if anywhere.
+    /// Where staff can see it in context, such as its page on the site, if anywhere: a path on the
+    /// site (the queue puts the site's address in front) or a full address.
     pub url: Option<String>,
     /// The member who wrote it, if a member did.
     pub author_id: Option<u64>,

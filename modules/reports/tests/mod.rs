@@ -39,10 +39,17 @@ async fn reports_1_members_report_what_they_see_once(app: Application) -> larave
     report(&app, &member, &comment, "spam")
         .await
         .assert_redirect();
+    // The note is optional; the form sends it empty.
+    let other = User::factory().create().await?;
+    app.post("/reports")
+        .acting_as(&other)
+        .json(json!({ "module": "comments", "kind": "comment", "subject_id": comment.id, "reason": "other", "note": "" }))
+        .await
+        .assert_redirect();
     // Again: it looks the same and changes nothing (REPORT-2).
     report(&app, &member, &comment, "abuse").await.assert_redirect();
 
-    let reports = Report::query().get().await?;
+    let reports = Report::query().filter(Report::reporter_id.eq(member.id)).get().await?;
     assert_eq!(reports.len(), 1);
     assert_eq!(reports[0].reason, "spam");
     assert_eq!(reports[0].note, "Not the first time");
@@ -126,6 +133,9 @@ async fn reports_4_staff_see_each_subject_once_without_who_reported(app: Applica
     assert_eq!(subject["reasons"], json!({ "abuse": 1, "spam": 1 }));
     assert_eq!(subject["excerpt"], "Buy cheap watches");
     assert_eq!(subject["kindTitle"], "Comment");
+    // On the public site, whichever address staff use.
+    let url = subject["url"].as_str().expect("a link");
+    assert!(url.starts_with(&app::support::seo::site_base()) && url.ends_with(&format!("#comment-{}", comment.id)), "{url}");
     assert_eq!(subject["key"], format!("comments.comment.{}", comment.id));
     let actions: Vec<&str> = subject["actions"].as_array().unwrap().iter().map(|action| action["key"].as_str().unwrap()).collect();
     assert_eq!(actions, ["hide", "remove"]);

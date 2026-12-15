@@ -29,7 +29,7 @@ pub struct NewReport {
     reason: String,
     #[serde(default)]
     #[validate(max_length(1000))]
-    note: String,
+    note: Option<String>,
 }
 
 pub async fn store(
@@ -51,14 +51,16 @@ pub async fn store(
     // One report per person per subject (REPORT-2): another looks the same and changes nothing.
     if !reported(&input, user.id).await? {
         // Staff hear of each thing once while it waits, not of every report of it.
-        let waiting = Report::open_on(&input.module, &input.kind, input.subject_id).exists().await?;
+        let waiting = Report::open_on(&input.module, &input.kind, input.subject_id)
+            .exists()
+            .await?;
         let made = create!(Report {
             module: input.module.clone(),
             kind: input.kind.clone(),
             subject_id: input.subject_id,
             reporter_id: user.id,
             reason: input.reason.clone(),
-            note: input.note.trim().to_owned(),
+            note: input.note.as_deref().unwrap_or_default().trim().to_owned(),
         })
         .await;
         // Two at once: the unique index keeps one, and the other is the same report.

@@ -104,9 +104,13 @@ pub(crate) fn row(comment: Comment, pages: &[CmsPage], parents: &[Comment]) -> R
         replying_to,
         html: comment.view().html,
         page_title: on.map(|page| page.title.clone()),
-        page_url: on
-            .filter(|page| page.is_live())
-            .map(|page| page.url_in("", page.address())),
+        page_url: on.filter(|page| page.is_live()).map(|page| {
+            format!(
+                "{}{}",
+                cms_kernel::support::seo::site_base(),
+                page.url_in("", page.address())
+            )
+        }),
         comment,
     }
 }

@@ -17,6 +17,7 @@ use cms_kernel::modules::reportable::{self, HIDE};
 use cms_kernel::notices::{self, Audience, Notice};
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::i18n::trans;
+use cms_kernel::support::seo;
 
 use crate::RESOLVED_NOTICE;
 use crate::models::{NO_ACTION, OPEN, REASONS, RESOLVED, Report, SUSPEND};
@@ -168,7 +169,14 @@ async fn row(key: String, reports: Vec<Report>, may_suspend: bool) -> laravel::R
         key,
         kind_title,
         title: subject.as_ref().map(|subject| subject.title.clone()),
-        url: subject.as_ref().and_then(|subject| subject.url.clone()),
+        // Modules give a path on the site; staff may be on the admin's own address.
+        url: subject
+            .as_ref()
+            .and_then(|subject| subject.url.as_deref())
+            .map(|url| match url.starts_with('/') {
+                true => format!("{}{url}", seo::site_base()),
+                false => url.to_owned(),
+            }),
         excerpt,
         author,
         count: reports.len(),
