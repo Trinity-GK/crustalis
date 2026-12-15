@@ -1,5 +1,5 @@
 {
-    "cms_version": "2.2.0",
+    "cms_version": "2.2.1",
     "modules": [
         "admin",
         "accounts",

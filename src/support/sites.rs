@@ -170,18 +170,38 @@ pub async fn url_of(site_id: u64) -> laravel::Result<String> {
     })
 }
 
-/// `url` (from `route!`) on the current site's own address, for links sent by email. `route!` takes
-/// the host from the request, which the sender controls: a forged `Host` header would otherwise
-/// mail someone a sign-in or reset link to another domain.
+/// `url` (from `route!`) on this installation's own address, for links sent by email: the admin's
+/// (`ADMIN_URL`) when the admin made it, else the current site's. `route!` takes the host from the
+/// request, which the sender controls: a forged `Host` header would otherwise mail someone a sign-in
+/// or reset link to another domain.
 pub async fn emailed(url: &str) -> laravel::Result<String> {
-    let base = match url_of(current_id()).await? {
-        base if base.is_empty() => crate::support::seo::site_base(),
-        base => base,
-    };
     let parsed = url::Url::parse(url).map_err(|error| laravel::Error::msg(error.to_string()))?;
+    let base = match admin_base(&parsed) {
+        Some(base) => base,
+        None => match url_of(current_id()).await? {
+            base if base.is_empty() => crate::support::seo::site_base(),
+            base => base,
+        },
+    };
     let query = parsed.query().map(|query| format!("?{query}")).unwrap_or_default();
 
     Ok(format!("{base}{}{query}", parsed.path()))
+}
+
+/// `ADMIN_URL`, when the link was made in the admin: always on an admin-only process, and on one that
+/// serves both when the request came in on the admin's host. Only the configured address is ever
+/// used, so the request's host can choose the admin but never name another domain.
+fn admin_base(url: &url::Url) -> Option<String> {
+    let config = laravel::config();
+    let cms = config.section::<crate::config::cms::Cms>();
+    let admin = cms.admin_url.clone()?.trim_end_matches('/').to_owned();
+    if admin.is_empty() {
+        return None;
+    }
+    let on_admin_host =
+        url::Url::parse(&admin).is_ok_and(|own| own.host_str() == url.host_str() && own.port() == url.port());
+
+    (cms.role() == crate::config::cms::AppRole::Admin || on_admin_host).then_some(admin)
 }
 
 /// The sites `user` may open the admin on, in order.

@@ -5,22 +5,38 @@ use app::models::User;
 use app::support::honeypot;
 use laravel::testing::prelude::*;
 
+const ADMIN_URL: &str = "https://admin.example.test";
+
 /// Asks for a link for `email` the way the form does, and returns the path of the link sent, if any.
 async fn request_link(app: &Application, email: &str) -> laravel::Result<Option<String>> {
+    Ok(link_sent(app, email, None).await?.map(|url| url[url.find("/login/link/").unwrap()..].to_owned()))
+}
+
+/// Asks for a link for `email` on `host`, if given, and returns the whole address the email links to.
+async fn link_sent(app: &Application, email: &str, host: Option<&str>) -> laravel::Result<Option<String>> {
     let mail = laravel::mail::fake();
     let token = honeypot::issue()?.token;
     app.travel(3.seconds());
 
-    app.post("/login/link")
-        .form([("email", email), ("form_token", token.as_str())])
+    let mut request = app.post("/login/link").form([("email", email), ("form_token", token.as_str())]);
+    if let Some(host) = host {
+        request = request.header("host", host);
+    }
+    request
         .await
         .assert_redirect()
         .assert_session_has("status", "If that email has an account, we've sent it a sign-in link.");
 
-    Ok(mail.queued::<MagicLinkEmail>().first().map(|email| {
-        let url = &email.mailable().url;
-        url[url.find("/login/link/").unwrap()..].to_owned()
-    }))
+    Ok(mail.queued::<MagicLinkEmail>().first().map(|email| email.mailable().url.clone()))
+}
+
+#[cfg(module = "admin")]
+fn admin_service() -> Application {
+    app::testing::configure().with_envs([("APP_ROLE", "admin"), ("ADMIN_URL", ADMIN_URL)]).create()
+}
+
+fn both_services() -> Application {
+    app::testing::configure().with_envs([("APP_ROLE", "all"), ("ADMIN_URL", ADMIN_URL)]).create()
 }
 
 #[laravel::test]
@@ -107,6 +123,38 @@ async fn link_5_a_link_stops_working_when_the_email_changes(app: Application) ->
     laravel::model::update!(user { email: "someone-else@example.com" }).await?;
 
     app.post(&link).await.assert_redirect_to("/login/link").assert_guest();
+
+    Ok(())
+}
+
+/// A link asked for on the admin signs in to the admin, not the public site, whatever `Host` the
+/// request claimed.
+#[cfg(module = "admin")]
+#[laravel::test(app = admin_service)]
+async fn link_6_the_admin_sends_links_to_the_admin(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    for host in [None, Some("evil.example")] {
+        let url = link_sent(&app, &user.email, host).await?.expect("a link was sent");
+        assert!(url.starts_with(&format!("{ADMIN_URL}/login/link/")), "{url}");
+    }
+
+    Ok(())
+}
+
+/// One process serving both sends the link to where it was asked for: the admin's address on the
+/// admin's host, the site's anywhere else.
+#[laravel::test(app = both_services)]
+async fn link_7_one_process_sends_links_where_they_were_asked_for(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let url = link_sent(&app, &user.email, Some("admin.example.test")).await?.expect("a link was sent");
+    assert!(url.starts_with(&format!("{ADMIN_URL}/login/link/")), "{url}");
+
+    for host in [None, Some("evil.example")] {
+        let url = link_sent(&app, &user.email, host).await?.expect("a link was sent");
+        assert!(url.starts_with(&format!("{}/login/link/", app::support::seo::site_base())), "{url}");
+    }
 
     Ok(())
 }

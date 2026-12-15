@@ -9,7 +9,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `APP_NAME`, `APP_KEY`, `APP_ENV`, `APP_DEBUG`, `APP_URL` | | Framework basics; `APP_NAME` (Crustalis in `.env.example`) is the name in the admin and on email, and `APP_KEY` encrypts sessions and 2FA secrets. `APP_URL`'s host is the passkey domain, so it must be a name (`localhost`), not an IP address |
 | `APP_ROLE` | `site` | `site`, `admin` or `all` (tests) |
 | `SHOWCASE_MODE` | `false` | Run as a demo of the CMS on made-up data in a temporary SQLite file, where nothing is saved. Overrides the database, queue, mail and other settings ([Showcase mode](features/showcase.md)) |
-| `SITE_URL` / `ADMIN_URL` | | How each service links to the other |
+| `SITE_URL` / `ADMIN_URL` | | How each service links to the other, and where emailed sign-in and reset links point: the admin's address for those asked for on the admin |
 | `REGISTRATION_ENABLED` | `true` | Public sign-up (the accounts module's form, and new accounts through `social_login`) |
 | `REQUIRE_STAFF_2FA` | `true` | Staff need 2FA to open the admin |
 | `IMPERSONATION_MINUTES` | `60` | How long support staff may view the site as a customer |

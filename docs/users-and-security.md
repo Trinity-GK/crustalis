@@ -94,7 +94,7 @@ Sign-ins, failures, lockouts, 2FA events and every admin change are recorded wit
 - CSRF protection, encrypted sessions, HttpOnly cookies; separate cookie names per service.
 - Rate limits on every form and endpoint that sends mail, signs in, writes or costs work; see [Rate limits](#rate-limits) below.
 - `TRUSTED_PROXIES` decides whose `X-Forwarded-For` is believed.
-- Outside local development, requests for a host that isn't the installation's own (`APP_URL`'s, `SITE_URL`'s, `ADMIN_URL`'s, a site's, or one in `APP_HOSTS`) get `400`, so a forged `Host` header can't put another domain in a link built from the request. Reset and sign-in links are built on the site's own address either way.
+- Outside local development, requests for a host that isn't the installation's own (`APP_URL`'s, `SITE_URL`'s, `ADMIN_URL`'s, a site's, or one in `APP_HOSTS`) get `400`, so a forged `Host` header can't put another domain in a link built from the request. Reset and sign-in links are built on the installation's own address either way: `ADMIN_URL` for those asked for on the admin, the site's otherwise.
 - `APP_DEBUG=true` turns the Content-Security-Policy off (Vite's dev server needs inline styles and its own websocket) and shows stack traces; in production it's flagged at startup and by `cms:doctor`.
 
 ## Rate limits

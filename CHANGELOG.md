@@ -4,6 +4,12 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-15
+
+Staff can sign in to the admin with an emailed link or reset their password from it again, and pages download less JavaScript. Upgrade with `npm run cms:update`; nothing else needs you, except setting `ADMIN_URL` on the admin service if it isn't set.
+
+- **Fixed:** sign-in links and password reset links asked for on the admin's sign-in page pointed at the public site, so staff couldn't use them to get into the admin. They now point at `ADMIN_URL`. On a process serving both (`APP_ROLE=all`), a request on the admin's host gets the admin's address. A forged `Host` header still can't choose another domain. Set `ADMIN_URL` on the admin service if it isn't set.
+
 - Pages download less JavaScript: Echo and its WebSocket client (pusher-js, about 26 KB compressed) now load only when the server has live updates on, before the app starts. Public pages load about 15% less up front on sites without them. Modules use the realtime helpers from `@/shared/realtime` as before; anything that imported `@laravel/echo-vue` directly uses `@/shared/realtime` instead, with the new `currentSocketId()` for its own requests ([Realtime](docs/realtime.md)).
 - **Fixed:** the language switcher's spoken name didn't contain what it shows ("EN"), so voice control couldn't find it by what's on screen. It's now "Language: EN", on the site and in the admin.
 
@@ -580,7 +586,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.2.0...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.2.1...main
+[2.2.1]: https://github.com/Trinity-GK/crustalis/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/Trinity-GK/crustalis/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Trinity-GK/crustalis/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Trinity-GK/crustalis/compare/v1.10.0...v2.0.0
