@@ -54,6 +54,7 @@ Staff choose which content types members may post (Admin → Content model → *
 - Moderation queue in the admin, with the reason a rejected entry gets back.
 - Limits per member: entries per day, open entries, upload size and count.
 - Useful for: classifieds, directories, event calendars, job boards, recipe sites.
+- Done for 2.3 ([Submissions](../features/submissions.md), [plan](submissions.md)): the type's settings live in the module (so module types open too), an entry is an item of its type with the member as author, and approving saves it through the editor as the staff member. Types with fields the member form can't fill in (references, groups, money, places, addresses, hours) stay closed for now.
 
 ### 4. `conversations`: private messages
 

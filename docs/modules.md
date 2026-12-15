@@ -97,6 +97,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`sitemap`](modules/sitemap.md) | The sitemap: every public page the site and its modules serve, and staff choose which ones search engines are pointed to. | [Sitemap](features/sitemap.md) |
 | [`sms`](modules/sms.md) | Text messages: an SMS channel for notices to staff with a checked phone number, Twilio and Vonage beside the framework's Telnyx, texts for other modules such as booking reminders, and a monthly limit per site. | [Text messages](features/sms.md) |
 | [`social_login`](modules/social_login.md) | Signing in and signing up with Google, GitHub or Microsoft, offered on the site's and the admin's login pages. | [Social sign-in](features/social-sign-in.md) |
+| [`submissions`](modules/submissions.md) | Members post entries of content types staff open to them, such as guest posts, events or listings: drafts, review before they go live, limits, their own pictures, and Admin → Submissions to approve or send back. | [Submissions](features/submissions.md) |
 | [`web_app`](modules/web_app.md) | Makes the site an installable web app with an offline page. | [Installable web app](features/web-app.md) |
 | [`web_push`](modules/web_push.md) | Browser notifications: staff get their notices in the browser, and visitors can ask for new posts, all of them or by tag. | [Browser notifications](features/web-push.md) |
 | [`webhooks`](modules/webhooks.md) | Posts page and entry changes as signed JSON to the addresses staff add. | [Webhooks](features/webhooks.md) |

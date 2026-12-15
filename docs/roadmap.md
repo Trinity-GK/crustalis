@@ -269,7 +269,8 @@ pages come from modules get a full sitemap now:
 - **`profiles`:** public member pages, opt-in. Done: a handle, picture, bio and links at
   `/people/{handle}`, with the member's latest comments ([Profiles](features/profiles.md)).
 - **`submissions`:** members post entries of a content type, with limits, sanitized Markdown, media
-  checks and review before they go live.
+  checks and review before they go live. Done: staff open types under Admin → Submissions, members
+  write at `/submissions` ([Submissions](features/submissions.md)).
 
 ### 2.4: members talk: conversations, reviews and saved searches
 

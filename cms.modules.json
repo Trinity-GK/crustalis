@@ -56,6 +56,7 @@
         "response_cache",
         "sitemap",
         "reports",
-        "profiles"
+        "profiles",
+        "submissions"
     ]
 }

@@ -2204,6 +2204,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-submissions"
+version = "2.2.1"
+dependencies = [
+ "cms-kernel",
+ "cms-module-media",
+ "cms-module-pages",
+ "laravel-rust",
+ "pulldown-cmark",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-web_app"
 version = "2.2.1"
 dependencies = [
@@ -2801,6 +2817,7 @@ dependencies = [
  "cms-module-sitemap",
  "cms-module-sms",
  "cms-module-social_login",
+ "cms-module-submissions",
  "cms-module-web_app",
  "cms-module-web_push",
  "cms-module-webhooks",
