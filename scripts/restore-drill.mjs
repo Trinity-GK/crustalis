@@ -60,6 +60,11 @@ function drill() {
         BACKUP_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     };
 
+    if (postgres) {
+        const client = spawnSync('pg_restore', ['--version'], { encoding: 'utf8' }).stdout.trim();
+        console.log(`${client}, server ${query('SHOW server_version').trim()}`);
+    }
+
     step('Migrating a fresh database and adding the demo content');
     app(['migrate', '--force']);
     app(['db:seed', 'demo']);
