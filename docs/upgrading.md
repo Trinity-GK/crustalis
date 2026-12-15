@@ -14,13 +14,16 @@ Each release is a git tag (`v1.0.0`) with its CHANGELOG section as the release n
 
 ## Knowing when there's a release
 
-Once a day the scheduler runs `cms:check-updates`, which asks the CMS's release list (`UPDATE_CHECK_URL`, its GitHub releases) for the newest release. When it's newer than yours:
+Once a day the scheduler runs `cms:check-updates`, which asks the CMS's release list (`UPDATE_CHECK_URL`, its GitHub releases) for the releases since this version. When it's newer than yours:
 
 - **Admin → System** shows it under **Updates**: its name, when it came out, a **What's new** link to its release notes, and how to bring it in. A new major version is marked, since its upgrade notes may need changes first.
-- **Admin → Overview** shows a notice to staff who can manage the system on every site, linking to Admin → System.
+  - **What updating means for this site**: the modules of this site it changes, and the CMS core; the database migrations it adds, which run with the deploy; settings new in `.env.example`, and whether this site has them; new modules, which an update doesn't add; how many upgrade notes concern this site; and the modules it changes that this site doesn't have.
+  - The notes of every release since this one, each marked as a security fix, a fix or an upgrade note, with the modules it's about. Notes about modules this site doesn't have are put aside, a button away.
+  - What it changes comes from GitHub's comparison of this version's tag with the newest release's, and which modules a note is about from what it names (a module's guide, crate, folder, permissions or "the … module"). A site on unreleased work, without a tag, gets the notes alone. Only the site's repository knows the files you changed yourself: `npm run cms:update` lists those the update changes too before it merges ([Updating from the CMS](features/cms-update.md)).
+- **Admin → Overview** shows a notice to staff who can manage the system on every site, linking to Admin → System, with the modules of this site it changes and how many upgrade notes concern it.
 - Staff with `system.manage` get one notice per release in the admin's bell and by email, as their notification choices say ([Notifications](notifications.md)).
 
-**Check now** on Admin → System asks at once. A check that fails (no network, the release list down) says why there and changes nothing else. The request carries nothing about your site except the CMS version in its user agent. `SCHEDULE_UPDATE_CHECK=off` stops the daily check; the screen then shows whatever **Check now** last found.
+**Check now** on Admin → System asks at once. A check that fails (no network, the release list down) says why there and changes nothing else. The requests carry nothing about your site except the CMS version, in the user agent and the comparison's address. `SCHEDULE_UPDATE_CHECK=off` stops the daily check; the screen then shows whatever **Check now** last found.
 
 The answer is kept in the cache store for 30 days, so with several servers use a shared one (`CACHE_STORE=redis` or `database`), as for rate limits.
 

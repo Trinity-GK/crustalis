@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **Update alerts say what an update changes for this site** ([Versions and upgrading](docs/upgrading.md#knowing-when-theres-a-release)). Admin → System now shows the notes of every release since this one, each marked as a security fix, a fix or an upgrade note and with the modules it's about, and the notes about modules the site doesn't have are put aside. Above them, **What updating means for this site** lists the site's modules it changes, the migrations it adds, new settings and whether the site has them, new modules an update doesn't add, and how many upgrade notes concern the site. The overview's notice names the site's modules it changes. `npm run cms:update` also shows, before it merges, the files you changed yourself that the release changes too, marking those the merge will stop on.
+  - **Upgrade notes:** `UPDATE_CHECK_URL` is a GitHub releases list now (`…/releases?per_page=30`); a "latest release" address in an existing `.env` asks for the list too, so nothing needs changing. A custom release list may answer with a list or, as before, one release. The check also asks GitHub to compare this version's tag with the newest one.
+
 - Pull requests to `main` get checks on GitHub ([Testing](docs/testing.md#ci)): formatting, lint and the scripts' tests always, then the Rust tests, frontend checks and dependency audit their changes need, planned as `npm run ci` plans them. Browser tests, presets, the scaffold and the other UI kits stay on your machine and in the workflow you start by hand.
 - [SECURITY.md](SECURITY.md) says how to report a vulnerability privately, which versions get fixes and what happens after a report.
 - Rust is pinned to 1.99.1 in `rust-toolchain.toml`: rustup fetches it on the first build, and CI and the Docker images build with the same version. `rust-version` stays 1.99.
