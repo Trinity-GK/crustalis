@@ -204,6 +204,7 @@ const statusLabel = (value: string): string =>
         <template #consented_at-cell="{ row }">
             <span class="whitespace-nowrap text-muted">
                 <LocalTime :value="row.original.consented_at" /> · {{ row.original.source }}
+                <template v-if="row.original.opt_in === 'single'"> · {{ t('Single opt-in') }}</template>
             </span>
         </template>
         <template #actions-cell="{ row }">

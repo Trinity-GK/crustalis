@@ -33,6 +33,7 @@ Edited under Admin → Settings → the module by staff with `settings.manage`:
 | Key | Kind | Label |
 | --- | --- | --- |
 | `offer_members` | toggle | Offer the newsletter to members |
+| `opt_in` | choice | Sign-up |
 
 ## Permissions
 

@@ -1,6 +1,8 @@
 //! Signing up on the site, confirming by email, and unsubscribing. Signing up never says whether
 //! an address is already on the list, and a confirmed subscriber who signs up again just stays
-//! confirmed. Unsubscribing also puts the address on the email module's suppression list for the
+//! confirmed. With single opt-in (Settings → Newsletter) a sign-up counts at once, except for an
+//! address that unsubscribed, bounced or complained, which still gets a confirmation link.
+//! Unsubscribing also puts the address on the email module's suppression list for the
 //! newsletter; confirming again (new consent) takes it off.
 
 use laravel::inertia::{self, Page, props};
@@ -15,6 +17,7 @@ use crate::mail::ConfirmSubscriptionEmail;
 use crate::models::{Campaign, Status, Subscriber, Tag};
 use cms_kernel::events::{self, Person};
 use cms_kernel::http::precognition::Form;
+use cms_kernel::modules::settings as module_settings;
 use cms_kernel::support::i18n;
 use cms_kernel::support::{honeypot, seo, settings, turnstile};
 use cms_module_email::models::{Kind, Suppression};
@@ -78,6 +81,11 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
     let now = laravel::now().timestamp();
     let locale = i18n::current();
     let source = source(input.source.as_deref());
+    // Someone who unsubscribed, bounced or complained is only taken back on their own say-so.
+    let suppressed = Suppression::blocks(&address_hash(&input.email), Kind::Marketing, "newsletter")
+        .await?
+        .is_some();
+    let opt_in = if suppressed { "double" } else { opt_in().await? };
 
     let subscriber = match Subscriber::on_site()
         .filter(Subscriber::email.eq(input.email.as_str()))
@@ -92,6 +100,7 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
                 token: Subscriber::new_token(),
                 locale: locale.as_str(),
                 source: source.as_str(),
+                opt_in,
                 consented_at: now,
                 unsubscribed_at: None,
             })
@@ -105,6 +114,7 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
                 status: Status::Pending.as_str(),
                 token: Subscriber::new_token(),
                 source: source.as_str(),
+                opt_in,
                 consented_at: now,
             })
             .await?,
@@ -121,11 +131,20 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
         Tag::add(&tagged, &[name.to_owned()]).await?;
     }
 
-    if let Some(subscriber) = subscriber {
-        ask_to_confirm(&subscriber).await?;
+    match subscriber {
+        Some(mut subscriber) if opt_in == SINGLE => mark_confirmed(&mut subscriber).await?,
+        Some(subscriber) => ask_to_confirm(&subscriber).await?,
+        None => {}
     }
 
-    inertia::flash("toast", "Almost done: check your inbox for the confirmation link.")?;
+    inertia::flash(
+        "toast",
+        match opt_in == SINGLE {
+            // The same answer when an earlier unsubscribe means a confirmation link went out instead.
+            true => "Thanks for signing up. If the address needs confirming, we've emailed a link.",
+            false => "Almost done: check your inbox for the confirmation link.",
+        },
+    )?;
 
     Ok(Redirect::back())
 }
@@ -151,6 +170,17 @@ pub async fn confirm(Params(token): Params<String>) -> laravel::Result<Redirect>
     }
 
     Ok(Redirect::to(format!("/newsletter/confirm/{token}")))
+}
+
+const SINGLE: &str = "single";
+
+/// How the site takes sign-ups, as chosen under Settings → Newsletter: `double` or `single`.
+pub(crate) async fn opt_in() -> laravel::Result<&'static str> {
+    let settings = module_settings::of("newsletter".to_owned()).await?;
+    Ok(match settings.text("opt_in") {
+        SINGLE => SINGLE,
+        _ => "double",
+    })
 }
 
 /// Emails `subscriber` the link that confirms their sign-up. An address that bounced hard or marked
