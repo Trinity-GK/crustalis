@@ -30,7 +30,7 @@ async fn media_4_page_images_from_the_library_are_responsive(app: Application) -
     })
     .await?;
 
-    let id = media.id;
+    let id = media.directory.clone();
     let widths = [320, 640, 960, 1280, 1600, 1920];
     let srcset = |extension: &str| {
         widths

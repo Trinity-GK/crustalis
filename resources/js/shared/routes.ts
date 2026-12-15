@@ -264,7 +264,7 @@ export const routes = {
     'media.admin.media.index': { methods: ['GET'], uri: '/admin/media' },
     'media.admin.media.store': { methods: ['POST'], uri: '/admin/media' },
     'media.admin.media.update': { methods: ['PUT'], uri: '/admin/media/{media}' },
-    'media.image_variants.show': { methods: ['GET'], uri: '/img/{media}/{variant}' },
+    'media.image_variants.show': { methods: ['GET'], uri: '/img/{key}/{variant}' },
     'menus.admin.menu_item_positions.update': { methods: ['PUT'], uri: '/admin/menus/{menu_item}/position' },
     'menus.admin.menu_items.destroy': { methods: ['DELETE'], uri: '/admin/menus/{menu_item}' },
     'menus.admin.menu_items.index': { methods: ['GET'], uri: '/admin/menus' },

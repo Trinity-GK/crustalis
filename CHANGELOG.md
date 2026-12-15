@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **Security:** resized images were at `/img/{id}/…`, so anyone could walk the ids to images nobody had published: a member's pictures waiting for review, or images uploaded for a page that isn't live yet. They're at the upload's own unguessable name now (`/img/{directory}/…`). Images uploaded before this release keep answering on their old addresses too, which saved pages, caches and sent emails hold.
+
 - **Fixed:** emails such as password resets, sign-in links, contact messages and event and booking emails named the default site and linked to it in their header when they were sent for a second site. They name and link to their own site now, using the name under **Admin → Settings → General**. The email module's account emails used the site's label from **Admin → Sites** ("Default site").
 - **Fixed:** links in emails and notices about a second site's messages, comments and pages opened the admin on whichever site the reader last worked on, where the row was a `404`. They name their site now, and the admin moves to it for staff who work there ([Multi-site](docs/multi-site.md)).
 - **Fixed:** people given a role on one site only (a customer everywhere else) got none of that site's notices, such as new comments and messages.

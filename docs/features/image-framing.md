@@ -24,7 +24,7 @@ Where they take effect:
 
 | Where | Crop | Focal point |
 | --- | --- | --- |
-| `local` provider (`/img/{id}/…`) | The copy is cut before it's scaled | — |
+| `local` provider (`/img/{directory}/…`) | The copy is cut before it's scaled | — |
 | imgproxy | `c:{w}:{h}:nowe:{x}:{y}` | `g:fp:x:y` |
 | Cloudflare | `trim=top;right;bottom;left` | `gravity=XxY` |
 | imgix | `rect=x,y,w,h` | — (images are only scaled) |
@@ -39,7 +39,7 @@ The focal point reaches Vue as `sources.position` (CSS `object-position`, such a
 
 The `hero`, `thumbnail` and `og` presets use `object-cover` ([image-presets.json](../../modules/media/resources/js/shared/image-presets.json)).
 
-**Cache fingerprints.** An image with either setting has a short fingerprint of both in every resized copy's name and address (`/img/{id}/w640-{key}.webp`). `/img` only accepts the current one, so changing the framing makes new copies instead of serving year-cached old ones. Provider URLs change with the values too.
+**Cache fingerprints.** An image with either setting has a short fingerprint of both in every resized copy's name and address (`/img/{directory}/w640-{key}.webp`). `/img` only accepts the current one, so changing the framing makes new copies instead of serving year-cached old ones. Provider URLs change with the values too.
 
 ## Limits and gotchas
 
