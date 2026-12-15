@@ -372,7 +372,7 @@ export const routes = {
     'pages.admin.trashed_pages.destroy': { methods: ['DELETE'], uri: '/admin/pages/trash/{page}' },
     'pages.admin.trashed_pages.index': { methods: ['GET'], uri: '/admin/pages/trash' },
     'pages.admin.trashed_pages.update': { methods: ['PUT'], uri: '/admin/pages/trash/{page}' },
-    'pages.site.content_lists.defined': { methods: ['ANY'], uri: '/{fallback}' },
+    'pages.site.content_lists.defined': { methods: ['GET'], uri: '/{fallback}' },
     'pages.site.home.show': { methods: ['GET'], uri: '/' },
     'pages.site.page_translations.show': { methods: ['GET'], uri: '/{locale}/pages/{*path}' },
     'pages.site.pages.show': { methods: ['GET'], uri: '/pages/{*path}' },

@@ -21,7 +21,7 @@ pub mod tools;
 
 use laravel::auth::Authenticate;
 use laravel::broadcast::{Channels, Member};
-use laravel::http::middleware::{PreventRequestForgery, Throttle};
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::models::{Page, PagePolicy};
@@ -273,9 +273,7 @@ fn site_routes(route: &mut Router) {
     route.get("/tags/{slug}", tags::show);
 
     // Types defined in the admin have no routes of their own (see `content_lists::defined`).
-    route
-        .fallback(content_lists::defined)
-        .without_middleware::<PreventRequestForgery>();
+    route.fallback(content_lists::defined);
 }
 
 /// Behind the same guards as the core's admin pages.
