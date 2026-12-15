@@ -1,0 +1,19 @@
+{
+    "name": "submissions",
+    "description": "Members post entries of content types staff open to them, such as guest posts, events or listings: drafts, review before they go live, limits, their own pictures, and Admin → Submissions to approve or send back.",
+    "version": "1.0.0",
+    "cms": ">=2.2.0, <3.0.0",
+    "bundles": ["site", "admin"],
+    "env": {
+        "SUBMISSIONS_ENABLED": {
+            "default": "true",
+            "description": "Let members post entries of the types staff open, and serve Admin → Submissions. Off, the member pages answer 404 and entries already live stay live."
+        }
+    },
+    "requires": ["accounts", "pages", "media"],
+    "tables": ["submission_types", "submissions", "submission_pictures"],
+    "guide": {
+        "title": "Submissions",
+        "path": "features/submissions.md"
+    }
+}

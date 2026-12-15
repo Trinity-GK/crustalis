@@ -332,6 +332,19 @@ The [profiles](features/profiles.md) module: members' public pages.
 - **PROFILE-7** Members may report a profile they can see; **Hide the profile** in the reports queue hides it (test `profiles_8`).
 - **PROFILE-8** A member's profiles are in their data export; deleting the account deletes them and their pictures (test `profiles_9`).
 
+## Submissions
+
+The [submissions](features/submissions.md) module: members' entries of the content types staff open.
+
+- **SUBMIT-1** Members post entries only of types staff opened, signed in with a confirmed address; `/submissions` and its forms answer `404` for other types and for anyone else's entries. Closing a type stops new entries and changes to old ones (test `submissions_1`).
+- **SUBMIT-2** A type opens only when the member form can fill in every field it has; pages never open. Settings per type: review on or off, entries a member may start a day and ones not live yet they may have, each 1 to 100; changes are audited (test `submissions_2`).
+- **SUBMIT-3** A title of at most 255 characters, a summary of at most 500 and a Markdown text of at most 20,000, and the type's fields checked as the editor checks them. The text and Markdown fields may hold no HTML and none of the site's blocks, and show only pictures the member uploaded; picture fields take only those (test `submissions_3`).
+- **SUBMIT-4** Limits per type and member on entries started in 24 hours and on drafts, waiting and sent-back ones together. Pictures are images of at most 5 MB, made again from their pixels; at most 20 a day and 200 in all per member, deleted only while no entry of theirs shows them. Ten saves and ten uploads a minute (tests `submissions_4`, `submissions_5`).
+- **SUBMIT-5** Sending an entry of a reviewed type makes it wait, and staff with `submissions.manage` are told; otherwise it goes live. Saving a live entry of a reviewed type takes it off the site until it's approved again, and an entry staff sent back waits for review when sent again, whatever its type. An entry keeps its address once sent. Withdrawing deletes it (test `submissions_6`).
+- **SUBMIT-6** Staff with `submissions.manage` see the queue; approving also needs permission to publish the type and goes through the editor's own save. Sending back needs a reason, which the member sees. Each decision is audited and the member is told (test `submissions_7`).
+- **SUBMIT-7** Members may report a live entry; **Take the entry down** sends it back, and it waits for review before it's live again (test `submissions_8`).
+- **SUBMIT-8** A member's entries and pictures are in their data export; deleting the account deletes them and the pictures' files (test `submissions_9`).
+
 ## Notifications
 
 These come from the `notifications` module ([guide](notifications.md)); without it (or with `NOTIFICATIONS_ENABLED=false`) nothing is kept for the bell and Admin → Notifications is a `404`.

@@ -69,6 +69,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Comments](comments.md) | Comments under posts and pages, with moderation |
 | [Reports](reports.md) | Members report what shouldn't be there; staff resolve it in one queue |
 | [Profiles](profiles.md) | Members' public pages, opt-in: handle, picture, bio, links and their latest comments |
+| [Submissions](submissions.md) | Members post entries of the types staff open, reviewed before they go live |
 | [Contact form](contact.md) | `/contact` and the Messages inbox |
 | [CSP reports](csp-reports.md) | Policy violations browsers report |
 | [Insights](insights.md) | Slow routes and queries, the queue, scheduled tasks, errors, the log and `/metrics` |

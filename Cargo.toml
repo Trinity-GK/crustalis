@@ -63,6 +63,7 @@ default-members = [
     "modules/sitemap",
     "modules/reports",
     "modules/profiles",
+    "modules/submissions",
 ]
 
 [workspace.package]
@@ -226,6 +227,7 @@ cms-module-response_cache = { path = "modules/response_cache" }
 cms-module-sitemap = { path = "modules/sitemap" }
 cms-module-reports = { path = "modules/reports" }
 cms-module-profiles = { path = "modules/profiles" }
+cms-module-submissions = { path = "modules/submissions" }
 # modules-end
 
 [dev-dependencies]

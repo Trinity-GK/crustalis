@@ -10,7 +10,7 @@ The media library: uploads and folders, image sizes, framing and placeholders, a
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Media library](../features/media-library.md) |
 | In the presets | `blog`, `site`, `headless` |
-| Required by | [`accessibility`](accessibility.md), [`api`](api.md), [`examples`](examples.md), [`image_providers`](image_providers.md), [`import`](import.md), [`pages`](pages.md), [`pdf`](pdf.md) |
+| Required by | [`accessibility`](accessibility.md), [`api`](api.md), [`examples`](examples.md), [`image_providers`](image_providers.md), [`import`](import.md), [`pages`](pages.md), [`pdf`](pdf.md), [`submissions`](submissions.md) |
 
 ```shell
 npm run module:add media

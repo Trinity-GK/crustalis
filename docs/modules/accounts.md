@@ -10,7 +10,7 @@ People's accounts: signing up, resetting a forgotten password, the profile, pass
 | CMS | `>=2.0.0, <3.0.0` |
 | Guide | [Users and security](../users-and-security.md) |
 | In the presets | `blog`, `site` |
-| Required by | [`profiles`](profiles.md) |
+| Required by | [`profiles`](profiles.md), [`submissions`](submissions.md) |
 
 ```shell
 npm run module:add accounts
