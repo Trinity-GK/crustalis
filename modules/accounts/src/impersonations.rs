@@ -17,7 +17,9 @@ use cms_kernel::config::cms::Cms;
 use cms_kernel::http::handlers::dashboard;
 use cms_kernel::models::{User, UserPolicy};
 use cms_kernel::support::audit::Entry;
-use cms_kernel::support::{fingerprint, impersonation};
+use cms_kernel::support::{fingerprint, impersonation, one_time};
+
+const TICKET_SECONDS: i64 = 60;
 
 #[derive(Serialize, Deserialize)]
 struct Ticket {
@@ -39,7 +41,12 @@ pub async fn store(
         user_id: user.id,
     };
 
-    cache::put(&ticket_key(&token), serde_json::to_string(&ticket)?, 60.seconds()).await?;
+    cache::put(
+        &ticket_key(&token),
+        serde_json::to_string(&ticket)?,
+        TICKET_SECONDS.seconds(),
+    )
+    .await?;
 
     Entry::new("impersonation.issued", format!("Opened the site as {}", user.email))
         .by(admin.id)
@@ -55,7 +62,7 @@ pub async fn store(
 
 /// Site service: exchange the token for a session as the user.
 pub async fn show(auth: Auth<User>, session: Session, Params(token): Params<String>) -> laravel::Result<Redirect> {
-    let ticket: Option<String> = cache::pull(&ticket_key(&token)).await?;
+    let ticket: Option<String> = one_time::take(&ticket_key(&token), TICKET_SECONDS).await?;
     let Some(ticket) = ticket.and_then(|json| serde_json::from_str::<Ticket>(&json).ok()) else {
         laravel::abort!(404);
     };

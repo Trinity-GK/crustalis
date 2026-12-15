@@ -14,6 +14,7 @@ pub mod i18n;
 pub mod impersonation;
 pub mod mail_providers;
 pub mod menus;
+pub mod one_time;
 pub mod public_urls;
 pub mod queries;
 pub mod queue_info;

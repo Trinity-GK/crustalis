@@ -11,8 +11,9 @@ use cms_kernel::events::{Login as LoggedIn, LoginMethod};
 use cms_kernel::http::handlers::dashboard;
 use cms_kernel::http::handlers::two_factor_challenges::{self, PendingLogin};
 use cms_kernel::models::User;
+use cms_kernel::support::one_time;
 
-use crate::links::key;
+use crate::links::{MINUTES, key};
 
 const EXPIRED: &str = "That sign-in link has expired or was already used. Ask for a new one.";
 
@@ -30,7 +31,7 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<Response> {
 pub async fn store(auth: Auth<User>, session: Session, Params(token): Params<String>) -> laravel::Result<Redirect> {
     laravel::abort_unless(crate::enabled(), 404)?;
 
-    let sent_to: Option<(u64, String)> = cache::pull(&key(&token)).await?;
+    let sent_to: Option<(u64, String)> = one_time::take(&key(&token), MINUTES * 60).await?;
     let user = match sent_to {
         Some((id, email)) => User::find(id).await?.filter(|user| user.email == email),
         None => None,

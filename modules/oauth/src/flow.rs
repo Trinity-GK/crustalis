@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 use crate::hooks::{OauthHooks, server_for};
 use crate::models::{OauthClient, OauthConnection};
 use crate::tokens::{self, ACCESS_MINUTES};
-use cms_kernel::support::fingerprint;
+use cms_kernel::support::{fingerprint, one_time};
 
 const CODE_MINUTES: i64 = 10;
 
@@ -179,14 +179,9 @@ impl Code {
         Ok(code)
     }
 
-    /// What `code` stands for, once: a second claim, even at the same moment, gets nothing. The
-    /// claim is an atomic `add`, as `pull` reads and forgets in two steps.
+    /// What `code` stands for, once: a second claim, even at the same moment, gets nothing.
     pub async fn redeem(code: &str) -> laravel::Result<Option<Code>> {
-        let key = code_key(code);
-        if !cache::add(&format!("{key}:redeemed"), true, CODE_MINUTES.minutes()).await? {
-            return Ok(None);
-        }
-        let Some(stored) = cache::pull::<String>(&key).await? else {
+        let Some(stored) = one_time::take::<String>(&code_key(code), CODE_MINUTES * 60).await? else {
             return Ok(None);
         };
         Ok(Some(serde_json::from_str(&stored)?))
