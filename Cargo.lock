@@ -2033,6 +2033,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-profiles"
+version = "2.2.1"
+dependencies = [
+ "cms-kernel",
+ "image",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "url",
+ "webp",
+]
+
+[[package]]
 name = "cms-module-qr_codes"
 version = "2.2.1"
 dependencies = [
@@ -2773,6 +2789,7 @@ dependencies = [
  "cms-module-pdf",
  "cms-module-plugins",
  "cms-module-previews",
+ "cms-module-profiles",
  "cms-module-qr_codes",
  "cms-module-rate_limits",
  "cms-module-redirects",

@@ -51,6 +51,7 @@ The other modules:
 | calendar | `calendar_upcoming` |
 | comments | `comments_list`, `comments_moderate` |
 | reports | `reports_list`, `reports_resolve` (with the subject's actions or none; not suspending) |
+| profiles | `profiles_list`, `profiles_hide` (hide or show again) |
 | consent | `consent_scripts_list` (read only: a person adds scripts that run for visitors) |
 | contact | `contact_messages_list` |
 | email | `email_templates`, `email_template_check`, `email_template_save` |

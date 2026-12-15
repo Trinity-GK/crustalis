@@ -1,0 +1,29 @@
+{
+    "messages": {
+        "A handle is 3 to 30 characters.": "ハンドルは3〜30文字です。",
+        "A link's label is plain text of at most 40 characters.": "リンクのラベルは40文字までのテキストにしてください。",
+        "A profile has at most five links.": "リンクは5件までです。",
+        "Hide member profiles": "メンバーのプロフィールを非表示にする",
+        "Hide the profile": "プロフィールを非表示にする",
+        "Links are web addresses starting with https:// or http://.": "リンクは https:// または http:// で始まるアドレスにしてください。",
+        "Picture removed.": "画像を削除しました。",
+        "Picture saved.": "画像を保存しました。",
+        "Profile": "プロフィール",
+        "Profile hidden.": "プロフィールを非表示にしました。",
+        "Profile of :name (@:handle)": ":name (@:handle) のプロフィール",
+        "Profile saved.": "プロフィールを保存しました。",
+        "Profile shown again.": "プロフィールを再表示しました。",
+        "Profiles": "プロフィール",
+        "Save your profile first, then add a picture.": "先にプロフィールを保存してから画像を追加してください。",
+        "Staff hid your public profile. Nobody else can see it until they show it again.": "スタッフがあなたの公開プロフィールを非表示にしました。スタッフが再表示するまで、他の人には見えません。",
+        "Staff hiding or showing my public profile": "スタッフによる公開プロフィールの非表示・再表示",
+        "Staff showed your public profile again.": "スタッフがあなたの公開プロフィールを再表示しました。",
+        "That file isn't an image we can read: use a JPEG, PNG, GIF or WebP.": "読み込めない画像です。JPEG・PNG・GIF・WebP を使ってください。",
+        "That handle is reserved.": "そのハンドルは予約されています。",
+        "That handle is taken.": "そのハンドルは使われています。",
+        "That name belongs to a member of staff.": "その名前はスタッフのものです。",
+        "Use letters, digits and punctuation in your name.": "名前には文字・数字・記号を使ってください。",
+        "Use lowercase letters, digits, - and _, starting with a letter.": "英小文字・数字・-・_ を使い、先頭は英字にしてください。",
+        "Use plain text: letters, digits, punctuation and line breaks.": "文字・数字・記号・改行だけのテキストにしてください。"
+    }
+}

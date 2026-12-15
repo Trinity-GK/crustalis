@@ -17,7 +17,7 @@ Every start begins from the same data.
 
 ## What's in it
 
-The demo seeder's accounts and every module's demo content, and on top of them: about twenty people (two suspended), audit log entries, and whatever each installed module adds through its `showcase` hook. The pages module adds eight tagged posts with Japanese translations and saved versions, and a post scheduled for later ([seeding.rs](../../modules/pages/src/seeding.rs)). The comments module adds approved, waiting and spam comments with a reply, and the reports module reports two of them, so Admin → Reports has a queue; the contact module adds messages to the inbox, some read.
+The demo seeder's accounts and every module's demo content, and on top of them: about twenty people (two suspended), audit log entries, and whatever each installed module adds through its `showcase` hook. The pages module adds eight tagged posts with Japanese translations and saved versions, and a post scheduled for later ([seeding.rs](../../modules/pages/src/seeding.rs)). The comments module adds approved, waiting and spam comments with a reply, and the reports module reports two of them, so Admin → Reports has a queue; the profiles module gives three members public profiles, one of them findable by search engines; the contact module adds messages to the inbox, some read.
 
 The sign-in page lists the demo accounts (admin, editor and writer) with their shared password; a button fills in the form. The password is shared only in showcase mode, never on a real site.
 

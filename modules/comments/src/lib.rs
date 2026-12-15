@@ -11,6 +11,7 @@ pub mod exports;
 pub mod mail;
 pub mod markdown;
 pub mod models;
+mod profile;
 mod reports;
 pub mod site;
 pub mod tools;
@@ -135,6 +136,11 @@ impl Module for Comments {
     /// Members may report comments; the reports module takes the reports, when it runs.
     fn reportable(&self) -> Option<&'static dyn cms_kernel::modules::Reportable> {
         Some(&reports::Comments)
+    }
+
+    /// Their latest approved comments, on their public profile.
+    fn profile_section<'a>(&'a self, user: &'a User) -> cms_kernel::modules::ProfileSectionFuture<'a> {
+        Box::pin(profile::section(user))
     }
 
     fn notices(&self) -> &'static [cms_kernel::notices::Kind] {

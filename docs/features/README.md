@@ -68,6 +68,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | [Calendar](calendar.md) | Scheduled and published content by day; drag to reschedule |
 | [Comments](comments.md) | Comments under posts and pages, with moderation |
 | [Reports](reports.md) | Members report what shouldn't be there; staff resolve it in one queue |
+| [Profiles](profiles.md) | Members' public pages, opt-in: handle, picture, bio, links and their latest comments |
 | [Contact form](contact.md) | `/contact` and the Messages inbox |
 | [CSP reports](csp-reports.md) | Policy violations browsers report |
 | [Insights](insights.md) | Slow routes and queries, the queue, scheduled tasks, errors, the log and `/metrics` |

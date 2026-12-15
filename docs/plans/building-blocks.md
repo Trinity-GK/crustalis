@@ -36,6 +36,7 @@ A member can turn on a public profile at `/people/{handle}`: display name, avata
 - Other modules add sections through a `ProfileHooks` trait (a member's reviews, their submissions, badges).
 - Staff can hide a profile; hidden profiles answer 404.
 - Useful for: communities, author pages, directories, anything where members are visible.
+- Done for 2.3 ([Profiles](../features/profiles.md)): sections come through the kernel's `Module::profile_section` hook, and comments add the member's latest comments.
 
 ### 2. `reports`: one queue for everything members flag
 
