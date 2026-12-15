@@ -1,4 +1,4 @@
-use laravel::db::{self, AnyTransaction, values};
+use laravel::db::{self, Transaction, values};
 
 #[derive(db::FromRow)]
 struct Setting {
@@ -8,7 +8,7 @@ struct Setting {
 
 /// "Count page views" was a core site setting (`analytics`); it's now the module's own
 /// (`analytics.count`, under Admin → Settings → Analytics). Each site keeps its choice.
-pub async fn migrate(_tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(_tx: &mut Transaction<'_>) -> laravel::Result<()> {
     let settings: Vec<Setting> = db::table("settings")
         .select(["site_id", "value"])
         .filter(db::col("key").eq("analytics"))

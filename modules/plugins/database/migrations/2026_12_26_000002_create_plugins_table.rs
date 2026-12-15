@@ -1,6 +1,6 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // Installed plugin packages, for every site: the manifest and its files, as checked at upload.
     tx.schema()
         .create("plugins", |table| {

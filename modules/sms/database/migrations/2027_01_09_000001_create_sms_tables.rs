@@ -1,7 +1,7 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Staff phone numbers and the texts each site sends (docs/features/sms.md).
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // One number per account. `code` is an HMAC of the last code sent, kept until it's used, with
     // the number of wrong tries; `verified_at` is set once the code comes back.
     tx.schema()

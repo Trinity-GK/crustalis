@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Trashed pages. Until 2.0 the kernel's `create_audit_logs_table` added this column, so a site
 /// that ran that one already has it.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_column("pages", "deleted_at").await? {
         return Ok(());
     }

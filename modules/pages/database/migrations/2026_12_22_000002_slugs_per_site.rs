@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Slugs are unique per site, not across the installation (docs/multi-site.md), so `/about` can
 /// exist on every site. Translations and old addresses take their page's site, which is how they're
 /// looked up.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("pages", |table| {
             table.drop_unique(["slug"]);

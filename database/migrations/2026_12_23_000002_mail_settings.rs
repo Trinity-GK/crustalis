@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// The email provider chosen under Admin → Settings → Email, for the whole installation: one row,
 /// or none while email goes out as `.env` says (`MAIL_MAILER`).
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("mail_settings", |table| {
             table.id();

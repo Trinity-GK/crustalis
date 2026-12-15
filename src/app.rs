@@ -1,5 +1,7 @@
 use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::Redirect;
+use laravel::http::middleware::TokenMismatch;
 use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
@@ -142,6 +144,15 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_errors(|errors, config| {
             crate::support::error_reporting::register(errors, config);
+            // An Inertia form left open past its session goes back to the page with a fresh token,
+            // instead of a bare 403.
+            errors.render(|_: &TokenMismatch, request, _| {
+                request.header("X-Inertia").is_some().then(|| {
+                    Redirect::back()
+                        .status(303)
+                        .with("status", "The page expired. Please try again.")
+                })
+            });
             errors.report_all(|error| {
                 for module in crate::modules::installed() {
                     module.report(error);

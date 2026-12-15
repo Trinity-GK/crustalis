@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Addresses not to email (by hash), the provider's id for each send so bounces find it, and the
 /// installation's bounce settings: the webhook secret and the SMTP bounce mailbox.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("email_suppressions", |table| {
             table.id();

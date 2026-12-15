@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Shareable preview links: a draft anyone with the link may see until it expires or is revoked.
 /// Only a hash of each link's token is stored, so the table never holds a usable link.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("page_previews", |table| {
             table.id();

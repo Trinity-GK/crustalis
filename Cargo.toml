@@ -113,7 +113,7 @@ image = { version = "0.25.10", default-features = false, features = ["jpeg", "pn
 # Lossy WebP (libwebp, built from source): the `image` crate only writes lossless WebP.
 webp = { version = "0.3.1", default-features = false }
 inertia_core = { version = "=0.1.2", package = "inertia-laravel-rust", default-features = false, features = ["ssr"] }
-laravel-rust = { version = "0.2", features = [
+laravel-rust = { version = "0.3", features = [
     "database-sqlite",
     "database-postgres",
     "redis",
@@ -126,7 +126,7 @@ mimalloc = "0.1"
 percent-encoding = "2"
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
 resvg = { version = "0.51", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
-serde = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 sha1 = "0.11"
 sha2 = "0.11.3"

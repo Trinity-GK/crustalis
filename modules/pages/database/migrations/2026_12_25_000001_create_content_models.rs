@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Content types defined in the admin (Admin → Content model), per site. Their items are `pages`
 /// rows like every other type's; this is only the definition (see `support::content_model`).
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("content_models", |table| {
             table.id();

@@ -85,8 +85,7 @@ pub async fn set_module_setting(module: &str, key: &'static str, value: &str) ->
 }
 
 /// `TEST_DATABASE_URL` when it's set, such as a Postgres server (`npm run test:postgres`); otherwise
-/// a SQLite file. sqlx panics building a URL from a drive-letter path like `G:\app\test.sqlite`, so
-/// on Windows that file is addressed through the equivalent device path `//./G:/app/test.sqlite`...
+/// a SQLite file.
 static TEST_DATABASE_URL: LazyLock<String> = LazyLock::new(|| {
     if let Ok(url) = std::env::var("TEST_DATABASE_URL")
         && !url.is_empty()
@@ -95,11 +94,7 @@ static TEST_DATABASE_URL: LazyLock<String> = LazyLock::new(|| {
     }
     let path = format!("{}/storage/app/testing.sqlite", crate::ROOT).replace('\\', "/");
 
-    if cfg!(windows) {
-        format!("sqlite:////./{path}?{SQLITE_OPTIONS}")
-    } else {
-        format!("sqlite://{path}?{SQLITE_OPTIONS}")
-    }
+    format!("sqlite://{path}?{SQLITE_OPTIONS}")
 });
 
 /// The ending of a backup of the test database's kind, and of the other kind: `(".sqlite", ".dump")`

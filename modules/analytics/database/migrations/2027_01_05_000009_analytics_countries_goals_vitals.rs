@@ -1,8 +1,8 @@
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 
 /// Countries, campaigns, goals and Web Vitals (docs/features/analytics.md). Raw rows hold a
 /// country code, never the address it came from, and roll up into daily totals like page views.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("page_views", |table| {
             table.string("country").length(2).nullable();

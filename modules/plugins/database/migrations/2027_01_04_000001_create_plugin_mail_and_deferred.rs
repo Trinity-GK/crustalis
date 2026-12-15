@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// What plugins email (`plugin_mails`, which the limits are counted from, refusals included) and
 /// the calls they asked to have later (`plugin_deferred`). Each site's limits for a plugin live with
 /// its switch, empty for the defaults.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("plugin_mails", |table| {
             table.id();

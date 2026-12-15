@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// The first answer to each `Idempotency-Key` a token sent, kept a day so a retry gets the same
 /// answer instead of doing the work twice (`api:prune`).
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("api_idempotency_keys", |table| {
             table.id();

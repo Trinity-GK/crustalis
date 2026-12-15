@@ -18,7 +18,8 @@ use crate::support::{fingerprint, i18n, two_factor};
 const PENDING_LOGIN: &str = "two_factor_login";
 /// Wrong codes allowed per account per day, on top of the per-minute limit, so slow guessing over
 /// weeks doesn't add up.
-pub const DAILY_LIMIT: Limit = Limit::per_day(30);
+pub const DAILY_WRONG_CODES: u32 = 30;
+pub const DAILY_LIMIT: Limit = Limit::per_day(DAILY_WRONG_CODES);
 
 const CHALLENGE_SECONDS: i64 = 5 * 60;
 
