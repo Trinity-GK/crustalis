@@ -179,6 +179,11 @@ pub async fn update(
         seeding_at: None::<Timestamp>,
     })
     .await?;
+    // The server can't read the seed to see that it's the saved page, so a writer who sends it
+    // counts as having changed it: a publisher saving it live is asked first, as for any edit.
+    if !user.can(PagePolicy::publish, ()).await? {
+        crate::session_updates::credit(&session, &user).await?;
+    }
     Ok(Json(Claim { claimed: true }))
 }
 

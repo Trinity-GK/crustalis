@@ -129,7 +129,10 @@ test("the accounts module's screens are in the sidebar and the command palette",
 
 test('a new address for the bookings calendar ends the old one', async ({ page, request }) => {
     await page.goto(`${ADMIN_URL}/admin/bookings`);
-    const address = page.locator('input[readonly]').filter({ hasNot: page.locator('[disabled]') }).last();
+    const address = page
+        .locator('input[readonly]')
+        .filter({ hasNot: page.locator('[disabled]') })
+        .last();
     const old = await address.inputValue();
     expect(old).toContain('/bookings/calendar.ics?k=');
     expect((await request.get(old)).status()).toBe(200);

@@ -11,7 +11,8 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.index(["directory"]);
         })
         .await?;
-    tx.query("UPDATE media SET numbered_address = 1").statement().await?;
+    // `TRUE`, not `1`: PostgreSQL won't put an integer in a boolean column.
+    tx.query("UPDATE media SET numbered_address = TRUE").statement().await?;
 
     Ok(())
 }

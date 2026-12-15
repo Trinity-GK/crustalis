@@ -4,6 +4,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **Security:** in a shared editing session, a writer could start the document with content other than the saved page, and a publisher saving it live wasn't warned that a writer's changes were in it. A writer who starts the document now counts as having changed it.
+- **Security:** a few bytes sent as a shared document's update or state vector could make the server set aside gigabytes of memory before refusing them, enough for anyone who may edit a page to take the app down. Counts larger than the data are refused before decoding.
+
 - **Security:** the private bookings calendar address, which shows customers' names, email addresses and notes, couldn't be withdrawn: someone who left kept reading new bookings until `APP_KEY` changed. Staff can now make a new address under Admin → Bookings, which ends the old one.
 
 - **Security:** staff signed in with only their password, still owing their second factor, could make a personal API token and use the API without it. Making a token now needs the second factor, and tokens of staff who owe one are refused until they give it, as app tokens already were.
