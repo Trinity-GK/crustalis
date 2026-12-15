@@ -18,7 +18,7 @@ void createInertiaApp({
     },
     defaults: { visitOptions: withPageTransitions },
     // Live props and Echo (see shared/realtime.ts). Nothing connects until a page uses them.
-    live: startRealtime(),
+    live: await startRealtime(),
     withApp: (app) => {
         setupUi(app);
         app.config.errorHandler = (error) => {

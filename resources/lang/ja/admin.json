@@ -68,6 +68,7 @@
     "Jobs waiting": "待機中のジョブ",
     "Key": "キー",
     "Language": "言語",
+    "Language: :code": "言語: :code",
     "Last active :date": "最終アクティブ :date",
     "Log out": "ログアウト",
     "Lowercase letters, numbers and dashes.": "英小文字・数字・ハイフンが使えます。",
