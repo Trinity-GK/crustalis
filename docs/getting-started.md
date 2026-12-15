@@ -4,7 +4,7 @@
 
 - git
 - Node 22.18+, 24.11+ or 26+
-- Rust 1.99 or newer (edition 2024), installed with [rustup](https://rustup.rs), and the C linker Rust uses: Visual Studio's C++ build tools on Windows, Apple's command line tools on macOS, a C compiler (`build-essential` or the like) on Linux
+- Rust 1.99 or newer (edition 2024), installed with [rustup](https://rustup.rs), which fetches the exact version the CMS is tested with ([rust-toolchain.toml](../rust-toolchain.toml)) on the first build, and the C linker Rust uses: Visual Studio's C++ build tools on Windows, Apple's command line tools on macOS, a C compiler (`build-essential` or the like) on Linux
 - For the plugins module's tests and for building plugins: the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`)
 - For making the site's GitHub repository: the [GitHub CLI](https://cli.github.com), signed in (`gh auth login`)
 - For Postgres backups: `pg_dump` matching your server's major version (the Docker image includes it)
@@ -19,7 +19,7 @@ Each site is its own repository, cloned from this one, and takes in CMS updates 
 npx github:Trinity-GK/create-cms my-site
 ```
 
-[create-cms](https://github.com/Trinity-GK/create-cms) checks the tools above, asks whether to make the site's GitHub repository and for a preset, then lists every module with the preset's ticked: space ticks or unticks, Enter confirms. Or pass it all: `--preset blog --modules forms,mcp --repo your-org/my-site` (`--no-github` to skip the repository, `--yes` to ask nothing). It clones the CMS, keeps it as the `upstream` remote (fetch only, so a site's changes never go back by mistake), makes the site's private repository, and runs `npm install` and `npm run setup`, whose build shows its progress. If a step fails, fix what it says and run the same command again: it picks up where it stopped. Then `cd my-site`, `cargo run -- user:create-admin` and `npm run dev`.
+[create-cms](https://github.com/Trinity-GK/create-cms) checks the tools above, asks whether to make the site's GitHub repository and for a preset, then lists every module with the preset's ticked: space ticks or unticks, Enter confirms. Or pass it all: `--preset blog --modules forms,mcp --repo your-org/my-site` (`--no-github` to skip the repository, `--yes` to ask nothing). It clones the newest CMS release (`--ref v2.3.1` for another, `--ref main` for unreleased work), keeps it as the `upstream` remote (fetch only, so a site's changes never go back by mistake), makes the site's private repository, and runs `npm install` and `npm run setup`, whose build shows its progress. If a step fails, fix what it says and run the same command again: it picks up where it stopped. Then `cd my-site`, `cargo run -- user:create-admin` and `npm run dev`.
 
 By hand, that is:
 

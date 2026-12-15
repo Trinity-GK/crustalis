@@ -116,6 +116,25 @@ impl Submission {
         Ok(page.map(|page| (submission, page)))
     }
 
+    /// Entry `id` on this site with its item, both locked until the transaction ends: staff deciding
+    /// and its member saving take turns, so neither acts on what the other is changing.
+    pub async fn locked(id: u64) -> laravel::Result<Option<(Self, Page)>> {
+        let Some(submission) = Self::on_site()
+            .filter(Self::id.eq(id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            return Ok(None);
+        };
+        let page = Page::on_site()
+            .filter(Page::id.eq(submission.page_id))
+            .lock_for_update()
+            .first()
+            .await?;
+        Ok(page.map(|page| (submission, page)))
+    }
+
     /// The entry whose item is `page_id`.
     pub async fn of_page(page_id: u64) -> laravel::Result<Option<Self>> {
         Self::on_site().filter(Self::page_id.eq(page_id)).first().await

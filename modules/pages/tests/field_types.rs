@@ -56,6 +56,8 @@ fn field<'a>(fields: &'a [Value], key: &str) -> &'a Value {
 /// them for its own country: a local number, the address lines in the country's order.
 #[laravel::test]
 async fn fields_1_a_venue_is_kept_and_shown_for_the_sites_country(app: Application) -> laravel::Result<()> {
+    // Published before every moment the test travels to, whatever today is.
+    app.travel_to(at("2026-12-14T12:00:00Z"));
     set_module_setting("pages", "country", "NL").await?;
     set_module_setting("pages", "time_zone", "Europe/Amsterdam").await?;
     let admin = admin().await?;
@@ -169,6 +171,8 @@ async fn fields_2_values_that_cant_be_right_are_refused(app: Application) -> lar
 /// day they start on, and a date that differs replaces its weekday.
 #[laravel::test]
 async fn fields_3_open_now_follows_the_sites_clock(app: Application) -> laravel::Result<()> {
+    // Published before every moment the test travels to, whatever today is.
+    app.travel_to(at("2026-12-14T12:00:00Z"));
     set_module_setting("pages", "time_zone", "Europe/Amsterdam").await?;
     let admin = admin().await?;
     app.post("/admin/content-model").acting_as(&admin).json(venue_type()).await.assert_redirect();
@@ -211,6 +215,8 @@ async fn fields_3_open_now_follows_the_sites_clock(app: Application) -> laravel:
 /// address and phone; values are shared by its translations.
 #[laravel::test]
 async fn fields_4_a_venue_is_a_local_business_in_every_language(app: Application) -> laravel::Result<()> {
+    // Published before every moment the test travels to, whatever today is.
+    app.travel_to(at("2026-12-14T12:00:00Z"));
     set_module_setting("pages", "country", "NL").await?;
     let admin = admin().await?;
     app.post("/admin/content-model").acting_as(&admin).json(venue_type()).await.assert_redirect();
