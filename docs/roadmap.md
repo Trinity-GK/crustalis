@@ -356,6 +356,6 @@ Our own versions of the most popular Laravel, Nuxt and Next.js add-ons we didn't
 
 ## Not planned
 
-- **CI on GitHub for every pull request.** CI runs on the maintainer's machine (`npm run ci`, `--full` before a release); the GitHub workflow stays for starting by hand.
+- **All of CI on GitHub for every pull request.** Pull requests run the fast part (formatting, lint, the Rust tests and frontend checks their changes need, and the audit when dependencies change); the browser tests, presets, scaffold and other UI kits run on the maintainer's machine (`npm run ci`, `--full` before a release) or by hand on GitHub.
 - **Separate databases per customer** (multi-tenancy in Loco's sense). Multi-site shares one database.
 - **Static site generation.** Pages are rendered on the server and cached, which keeps editing instant.

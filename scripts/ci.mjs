@@ -3,7 +3,8 @@
 // GitHub Actions only runs when started by hand.
 //
 //   npm run ci                      what the changes since main need (scripts/lib/ci-plan.mjs)
-//   npm run ci -- --plan            show that plan without running it
+//   npm run ci -- --plan            show that plan without running it (and, on GitHub Actions, hand
+//                                   it to the later jobs of .github/workflows/pr.yml)
 //   npm run ci -- --base <ref>      compare with <ref> instead of origin/main
 //   npm run ci -- --all             rust, frontend, audit and e2e, whatever changed
 //   npm run ci -- rust frontend     only the jobs named, in full
@@ -18,7 +19,16 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    appendFileSync,
+    closeSync,
+    existsSync,
+    mkdirSync,
+    openSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { planFor } from './lib/ci-plan.mjs';
@@ -348,7 +358,16 @@ function plannedJobs() {
         );
     }
     console.log(planned.length > 0 ? `  Jobs: ${planned.join(', ')}` : '  Nothing to check.');
-    if (args.includes('--plan')) process.exit(0);
+    if (args.includes('--plan')) {
+        // The pull request workflow's later jobs run `--unit <job>` with these.
+        if (process.env.GITHUB_OUTPUT) {
+            appendFileSync(
+                process.env.GITHUB_OUTPUT,
+                `jobs=${JSON.stringify(planned)}\nrust-tests=${rustTests === 'all' ? '' : toJson(rustTests)}\n`,
+            );
+        }
+        process.exit(0);
+    }
     // Formatting, lint, translations and generated files are quick, so they always run.
     return planned.length > 0 ? planned : ['quick'];
 }

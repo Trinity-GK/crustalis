@@ -47,7 +47,7 @@ ZAP found no XSS (reflected or persistent), path traversal, remote file inclusio
 
 ## Dependency audits
 
-CI's **Dependency audit** job (`.github/workflows/ci.yml`) runs on every push and pull request:
+CI's **Dependency audit** job runs on pull requests that change `Cargo.lock`, `package-lock.json` or `deny.toml` (`.github/workflows/pr.yml`), and in the full CI (`.github/workflows/ci.yml`, started by hand, and `npm run ci -- audit`):
 
 - **Rust:** `cargo deny check advisories` against the RustSec database, through the pinned `EmbarkStudios/cargo-deny-action`. RustSec advisories carry no reliable severity, so any vulnerability that isn't ignored fails the job, whatever its severity. A crate going unmaintained fails only for direct dependencies.
 - **npm:** `npm run audit` (`scripts/audit-npm.mjs`) runs `npm audit` and fails on any high or critical advisory.

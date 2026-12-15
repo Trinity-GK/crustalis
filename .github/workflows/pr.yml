@@ -1,0 +1,184 @@
+name: Pull request checks
+
+# The fast part of CI on every pull request: what its files can break, as `npm run ci` plans it on
+# your machine (scripts/lib/ci-plan.mjs). Browser tests, presets, the scaffold and the other UI kits
+# stay in ci.yml (started by hand) and `npm run ci -- --full`.
+on:
+    pull_request:
+        branches: [main]
+    # Only builds, to save the Rust cache pull requests start from: a cache saved by a pull request
+    # is only visible to that pull request, so they don't save one.
+    push:
+        branches: [main]
+
+concurrency:
+    group: pr-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+env:
+    # .cargo/config.toml moves build-dir into the Cargo home for local caching; keep it in target/
+    # so rust-cache saves it, and point the code generators at the same directory.
+    CARGO_BUILD_BUILD_DIR: target
+    CODEGEN_TARGET_DIR: target
+    CARGO_TERM_COLOR: always
+    # No debug info: smaller test binaries that link faster, and a smaller cache.
+    CARGO_PROFILE_DEV_DEBUG: '0'
+    CARGO_PROFILE_TEST_DEBUG: '0'
+    # scripts/ci.mjs takes half the machine unless told otherwise; the runner is CI's alone.
+    CI_CORES: '4'
+
+jobs:
+    plan:
+        name: Plan
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        outputs:
+            jobs: ${{ steps.plan.outputs.jobs }}
+            rust-tests: ${{ steps.plan.outputs.rust-tests }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  # The merge commit and its first parent, the base branch's head.
+                  fetch-depth: 2
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+
+            - name: What the changes need
+              id: plan
+              run: node scripts/ci.mjs --plan --base ${{ github.event.pull_request.base.sha }}
+
+    # Formatting, lint and the scripts' own tests, whatever changed: about two minutes.
+    quick:
+        name: Formatting, lint, script tests
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+              with:
+                  components: rustfmt
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - run: npm ci --no-audit --no-fund
+            - run: cargo fmt --check
+            - run: npm run check
+            - run: npm run test:scripts
+
+    rust:
+        name: Rust (clippy, the tests the changes touch, generated code)
+        needs: plan
+        if: contains(fromJSON(needs.plan.outputs.jobs), 'rust')
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            # The test binaries outgrow the runner's free disk (the linker dies with "Bus error"), so
+            # drop preinstalled toolchains this project doesn't use: about 25 GB.
+            - name: Free disk space
+              run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+              with:
+                  components: rustfmt, clippy
+                  # The plugin tests build plugins to WebAssembly.
+                  targets: wasm32-unknown-unknown
+
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+              with:
+                  shared-key: pr
+                  save-if: false
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+
+            - name: Create a throwaway .env with a fresh APP_KEY
+              run: |
+                  cp .env.example .env
+                  cargo run --quiet --locked -- key:generate
+
+            # Tests on PostgreSQL, in a container the script starts; a kernel change runs every test.
+            - name: Clippy, tests and generated files
+              run: node scripts/ci.mjs --unit rust
+              env:
+                  CI_RUST_TESTS: ${{ needs.plan.outputs.rust-tests }}
+
+    frontend:
+        name: Frontend (build, lint, types, translations)
+        needs: plan
+        if: contains(fromJSON(needs.plan.outputs.jobs), 'frontend')
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - run: npm ci --no-audit --no-fund
+            - run: node scripts/ci.mjs --unit frontend
+
+    # Only when the dependencies change, so a new advisory doesn't fail an unrelated pull request.
+    # Known advisories that can't apply are listed in deny.toml and scripts/audit-npm.mjs.
+    audit:
+        name: Dependency audit
+        needs: plan
+        if: contains(fromJSON(needs.plan.outputs.jobs), 'audit')
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            # On the runner's own toolchain: cargo-deny-action's container has a Cargo too old for the
+            # `include` key in .cargo/config.toml.
+            - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+            - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+              with:
+                  tool: cargo-deny@0.22.3
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+
+            - run: node scripts/ci.mjs --unit audit
+
+    # On main: builds what the rust job builds, and saves it as the cache pull requests start from.
+    cache:
+        name: Rust cache for pull requests
+        if: github.event_name == 'push'
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            - name: Free disk space
+              run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+              with:
+                  components: rustfmt, clippy
+                  targets: wasm32-unknown-unknown
+
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+              with:
+                  shared-key: pr
+
+            - name: Build
+              run: |
+                  cargo clippy --all-targets --locked -- -D warnings
+                  cargo test --locked --no-run

@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- Pull requests to `main` get checks on GitHub ([Testing](docs/testing.md#ci)): formatting, lint and the scripts' tests always, then the Rust tests, frontend checks and dependency audit their changes need, planned as `npm run ci` plans them. Browser tests, presets, the scaffold and the other UI kits stay on your machine and in the workflow you start by hand.
+
 ## [2.3.1] - 2026-12-15
 
 A security and correctness sweep of 2.3: links on a second site point at that site, approving a member's entry publishes what staff reviewed, and the member modules check what members send more tightly. Upgrade with `npm run cms:update`; nothing else needs you. On a second site, list the host name visitors should see first: its links are built on it.

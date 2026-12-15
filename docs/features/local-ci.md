@@ -1,6 +1,6 @@
 # Local CI and the pre-push hook
 
-CI runs on your own machine. `npm run ci` runs the same jobs as the GitHub workflow, independent ones at the same time. A failed job doesn't stop the others, so one run reports every failure, and `npm run ci -- --failed` then runs just those again. Before every `git push`, a hook runs the quick part of it, so formatting slips and stale generated files never reach the remote. GitHub Actions only runs when someone starts it by hand.
+CI runs on your own machine. `npm run ci` runs the same jobs as the GitHub workflow, independent ones at the same time. A failed job doesn't stop the others, so one run reports every failure, and `npm run ci -- --failed` then runs just those again. Before every `git push`, a hook runs the quick part of it, so formatting slips and stale generated files never reach the remote. On GitHub, pull requests to `main` run the fast part, the same plan without the browser tests ([.github/workflows/pr.yml](../../.github/workflows/pr.yml)); the whole of CI runs there only when someone starts it by hand.
 
 ## Settings
 
@@ -88,7 +88,8 @@ If the hook doesn't run at all, `npm install` hasn't set the hooks path yet: run
 ## Limits and gotchas
 
 - `--failed` reads `target/ci/last-run.json`, which every run writes; a run that passes clears it.
-- `npm run ci` is what a change must pass before it's merged. The hook is only the quick part: tests, clippy and the browser tests aren't in it.
+- `npm run ci` is what a change must pass before it's merged. The hook is only the quick part: tests, clippy and the browser tests aren't in it. The pull request checks on GitHub leave out the browser tests, so run `npm run ci` before merging a change to pages or the server.
+- On GitHub, `npm run ci -- --plan` also hands the plan to the pull request workflow's later jobs, which each run one job with `--unit <job>`. Pull requests only read the Rust cache; a build on each push to `main` saves it, so there's one cache rather than one per pull request.
 - `git push --no-verify` skips the hook. Don't use it to get past a failure; the next full CI run fails on the same thing.
 - `e2e` builds the production assets and runs on its own ports (8040 and up) and folder, so `npm run dev` can keep running.
 - The sccache cache is in your user folder (`%LOCALAPPDATA%\Mozilla\sccache` on Windows, `~/.cache/sccache` on Linux) and is pruned to its size by itself. `sccache --stop-server` stops its background server; `sccache --zero-stats` resets the counts.
@@ -98,4 +99,4 @@ If the hook doesn't run at all, `npm install` hasn't set the hooks path yet: run
 ## See also
 
 - [Testing](../testing.md#ci), [Writing tests](writing-tests.md), [Generators](generators.md)
-- [scripts/ci.mjs](../../scripts/ci.mjs), [.githooks/pre-push](../../.githooks/pre-push), [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
+- [scripts/ci.mjs](../../scripts/ci.mjs), [.githooks/pre-push](../../.githooks/pre-push), [.github/workflows/ci.yml](../../.github/workflows/ci.yml), [.github/workflows/pr.yml](../../.github/workflows/pr.yml)

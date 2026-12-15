@@ -5,7 +5,7 @@ description: The checklist to run before calling a change to this CMS done (form
 
 # Verifying a change
 
-Run `npm run ci` before merging: it's CI, run locally (`scripts/ci.mjs`; GitHub Actions only runs by hand). `npm run ci -- rust frontend` runs only the jobs you name, `--full` adds the scaffold, preset, UI kit and registry checks, and after a failure `npm run ci -- --failed` reruns only the jobs that failed. Where Docker runs, the `rust` job tests on PostgreSQL (`npm run test:postgres` by hand). On Windows set `CARGO_TARGET_DIR=target/test` so a running dev server's exe lock doesn't block the build. The steps, to run one at a time:
+Run `npm run ci` before merging: it's CI, run locally (`scripts/ci.mjs`; on GitHub, pull requests run only the fast part, without the browser tests, and the whole of it runs by hand). `npm run ci -- rust frontend` runs only the jobs you name, `--full` adds the scaffold, preset, UI kit and registry checks, and after a failure `npm run ci -- --failed` reruns only the jobs that failed. Where Docker runs, the `rust` job tests on PostgreSQL (`npm run test:postgres` by hand). On Windows set `CARGO_TARGET_DIR=target/test` so a running dev server's exe lock doesn't block the build. The steps, to run one at a time:
 
 ```sh
 cargo fmt --check
