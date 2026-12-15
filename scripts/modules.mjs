@@ -90,6 +90,8 @@ function updateEnvExample(data, add) {
 }
 
 function regenerate() {
+    // `npm run setup` builds first and writes them once, after all its module changes.
+    if (process.env.CMS_NO_GENERATE) return;
     for (const script of ['generate-types.mjs', 'generate-routes.mjs', 'generate-module-docs.mjs']) {
         console.log(`Running scripts/${script}…`);
         execFileSync(process.execPath, [join(root, 'scripts', script)], { stdio: 'inherit' });

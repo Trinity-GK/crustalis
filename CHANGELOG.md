@@ -4,6 +4,11 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **Smoother first install.** `npm run setup` (and [create-cms](https://github.com/Trinity-GK/create-cms), which runs it) checks git, Node, Rust 1.99+ and the C linker Rust needs before any work, plus the wasm32 target with the plugins module and the GitHub CLI when making the site's repository. A missing or old tool gets a plain message with the command that fixes it on that system (winget, Homebrew, apt, `rustup update`, `rustup target add`...) instead of a raw error, and in a terminal setup offers to run it, asking first. `--yes`, CI and runs without a terminal list what's missing and exit with 1. Rust installed in `~/.cargo/bin` but not yet on the open terminal's PATH is found anyway ([Getting started](docs/getting-started.md#requirements)).
+  - Setup runs `npm install` if it hasn't been, writes `APP_KEY` without a build, and builds once, with cargo's progress showing, where it used to build twice in silence: the types and routes now come from the same build folder. The first build still takes several minutes, and setup says so.
+  - Every step can run again, so after a failure `npm run setup`, or create-cms with the same folder, picks up where it stopped. Errors no longer end in a stack trace.
+  - It ends with the next commands: `cargo run -- user:create-admin` and `npm run dev`, with the addresses.
+
 ## [2.2.1] - 2026-12-15
 
 Staff can sign in to the admin with an emailed link or reset their password from it again, and pages download less JavaScript. Upgrade with `npm run cms:update`; nothing else needs you, except setting `ADMIN_URL` on the admin service if it isn't set.

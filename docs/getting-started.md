@@ -2,9 +2,14 @@
 
 ## Requirements
 
-- Rust 1.99 or newer (edition 2024), with the `wasm32-unknown-unknown` target for the plugin tests (`rustup target add wasm32-unknown-unknown`)
-- Node 22.18+ or 24.11+
+- git
+- Node 22.18+, 24.11+ or 26+
+- Rust 1.99 or newer (edition 2024), installed with [rustup](https://rustup.rs), and the C linker Rust uses: Visual Studio's C++ build tools on Windows, Apple's command line tools on macOS, a C compiler (`build-essential` or the like) on Linux
+- For the plugins module's tests and for building plugins: the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`)
+- For making the site's GitHub repository: the [GitHub CLI](https://cli.github.com), signed in (`gh auth login`)
 - For Postgres backups: `pg_dump` matching your server's major version (the Docker image includes it)
+
+You don't need to check these yourself: create-cms and `npm run setup` check them first, before any work. For each one that's missing or too old they print the command that fixes it on your system (winget on Windows, Homebrew or `xcode-select` on macOS, your package manager on Linux, `rustup update` or `rustup target add` for Rust), and in a terminal they offer to run it, asking first. What only you can do, such as `gh auth login`, you run in another terminal, then choose **Check again**. A tool installed in a folder the open terminal doesn't have on its PATH yet, such as `~/.cargo/bin` right after installing Rust, is found anyway; open a new terminal afterwards. With `--yes`, in CI or without a terminal, they list what's missing and stop with exit code 1.
 
 ## A new site from the CMS
 
@@ -14,7 +19,7 @@ Each site is its own repository, cloned from this one, and takes in CMS updates 
 npx github:Trinity-GK/create-cms my-site
 ```
 
-[create-cms](https://github.com/Trinity-GK/create-cms) asks for the site's GitHub repository and a preset, then lists every module with the preset's ticked: space ticks or unticks, Enter confirms. Or pass it all: `--preset blog --modules forms,mcp --repo your-org/my-site` (`--no-github` to skip the repository). It clones the CMS, keeps it as the `upstream` remote (fetch only, so a site's changes never go back by mistake), makes the site's private repository, and runs `npm install` and `npm run setup`. Then `cargo run -- user:create-admin` and `npm run dev`.
+[create-cms](https://github.com/Trinity-GK/create-cms) checks the tools above, asks whether to make the site's GitHub repository and for a preset, then lists every module with the preset's ticked: space ticks or unticks, Enter confirms. Or pass it all: `--preset blog --modules forms,mcp --repo your-org/my-site` (`--no-github` to skip the repository, `--yes` to ask nothing). It clones the CMS, keeps it as the `upstream` remote (fetch only, so a site's changes never go back by mistake), makes the site's private repository, and runs `npm install` and `npm run setup`, whose build shows its progress. If a step fails, fix what it says and run the same command again: it picks up where it stopped. Then `cd my-site`, `cargo run -- user:create-admin` and `npm run dev`.
 
 By hand, that is:
 
@@ -28,7 +33,7 @@ npm install
 npm run setup                                  # pick a preset: minimal, blog, site, headless or everything
 ```
 
-`npm run setup` makes the `.env` with a new `APP_KEY`, installs the preset's modules and runs the migrations. Set `APP_NAME` in `.env`. Put the site's own code in its own modules (`npm run make:module`) and in `resources/`, and leave the kernel alone: then updates merge cleanly.
+`npm run setup` checks the tools, runs `npm install` if you haven't, makes the `.env` with a new `APP_KEY`, installs the modules you pick, builds the CMS, writes the TypeScript types and routes for those modules, and runs the migrations. The first build compiles every dependency and often takes 5 to 15 minutes; cargo shows its progress, and later builds take seconds. Every step can run again, so after a failure `npm run setup` picks up where it stopped. It ends with the next commands: `cargo run -- user:create-admin` for your first admin, and `npm run dev`. Set `APP_NAME` in `.env`. Put the site's own code in its own modules (`npm run make:module`) and in `resources/`, and leave the kernel alone: then updates merge cleanly.
 
 To take in a CMS update, back up the database, then:
 
@@ -112,6 +117,9 @@ then run `npm run dev:reverb` in a second terminal next to `npm run dev`.
 
 | Symptom | Cause and fix |
 | --- | --- |
+| `linker 'link.exe' not found` (Windows) or `linker 'cc' not found` | Rust's C linker is missing. `npm run setup` says what to install for your system; on Windows it's Visual Studio's C++ build tools ([rustup's guide](https://rust-lang.github.io/rustup/installation/windows-msvc.html)) |
+| `cargo` isn't found right after installing Rust | The terminal was opened before rustup added `~/.cargo/bin` to the PATH. Open a new one; `npm run setup` finds it either way |
+| Setup stopped partway | Fix what it printed and run `npm run setup` again: it picks up where it stopped |
 | `failed to remove file ... crustalis.exe: Access is denied` (Windows) | A running server holds the exe. Use another build folder: `cargo run --target-dir target/test -- <command>` |
 | `400 Bad Request` on `localhost:8001` | Another server (often the Docker stack) owns the port. Stop it: `docker compose --env-file docker/compose.env stop` |
 | `/admin/examples` is 404 | `EXAMPLES_ENABLED=true` missing from `.env` |
