@@ -1,6 +1,7 @@
 //! What staff decide about an entry (SUBMIT-6, SUBMIT-7): approve it, or send it back with a reason,
 //! which takes it off the site if it's live. Shared by Admin → Submissions, reports and the AI tools.
 
+use laravel::db;
 use laravel::model::update;
 use laravel::validation::invalid;
 use sha2::{Digest, Sha256};
@@ -35,41 +36,46 @@ pub fn version(item: &Item) -> String {
 /// Puts a waiting entry live through the pages module's own save, as `staff`, who must be allowed
 /// to publish its type: its checks, revision and audit entry apply as in the editor. `seen` is the
 /// [`version`] staff reviewed.
-pub async fn approve(staff: &User, mut submission: Submission, seen: &str) -> laravel::Result<()> {
-    if submission.state != State::Waiting {
-        invalid!(decision => "Only entries waiting for review can be approved.");
-    }
-    let mut item = item(&submission).await?;
-    if version(&item) != seen {
-        invalid!(decision => "Its member changed this entry since you opened it: look at it again before you approve it.");
-    }
-    let kind = content_types::of(&item);
-    laravel::abort_unless(kind.allows(staff, Action::Publish).await?, 403)?;
+pub async fn approve(staff: &User, submission: Submission, seen: &str) -> laravel::Result<()> {
+    let (submission, item) = db::transaction_with_attempts(3, async |_| {
+        let (mut submission, mut item) = locked(&submission).await?;
+        if submission.state != State::Waiting {
+            invalid!(decision => "Only entries waiting for review can be approved.");
+        }
+        if version(&item) != seen {
+            invalid!(decision => "Its member changed this entry since you opened it: look at it again before you approve it.");
+        }
+        let kind = content_types::of(&item);
+        laravel::abort_unless(kind.allows(staff, Action::Publish).await?, 403)?;
 
-    let changes = Changes {
-        title: item.title.clone(),
-        slug: item.slug.clone(),
-        excerpt: item.excerpt.clone(),
-        body: item.body.clone(),
-        status: PageStatus::Published,
-        published_at: None,
-        seo_title: item.seo_title.clone(),
-        seo_description: item.seo_description.clone(),
-        seo_image_id: item.seo_image_id,
-        noindex: item.noindex,
-        parent_id: None,
-        tags: item.tags().get().await?.into_iter().map(|tag| tag.name).collect(),
-        fields: kind.values(&item).into_iter().collect(),
-    };
-    editing::update(staff, &mut item, changes, None).await?;
+        let changes = Changes {
+            title: item.title.clone(),
+            slug: item.slug.clone(),
+            excerpt: item.excerpt.clone(),
+            body: item.body.clone(),
+            status: PageStatus::Published,
+            published_at: None,
+            seo_title: item.seo_title.clone(),
+            seo_description: item.seo_description.clone(),
+            seo_image_id: item.seo_image_id,
+            noindex: item.noindex,
+            parent_id: None,
+            tags: item.tags().get().await?.into_iter().map(|tag| tag.name).collect(),
+            fields: kind.values(&item).into_iter().collect(),
+        };
+        editing::update(staff, &mut item, changes, None).await?;
 
-    update!(submission {
-        state: State::Live,
-        reason: None::<String>,
-        decided_at: laravel::now(),
-        decided_by: Some(staff.id),
+        update!(submission {
+            state: State::Live,
+            reason: None::<String>,
+            decided_at: laravel::now(),
+            decided_by: Some(staff.id),
+        })
+        .await?;
+        Ok((submission, item))
     })
     .await?;
+
     Entry::new("submission.approved", format!("Approved the entry “{}”", item.title))
         .by(staff.id)
         .on("submission", submission.id)
@@ -94,29 +100,33 @@ pub async fn approve(staff: &User, mut submission: Submission, seen: &str) -> la
 
 /// Sends an entry back to its member with `reason`, taking it off the site if it's live. Its member
 /// can change it and send it again, and it waits for review then (SUBMIT-7).
-pub async fn send_back(staff: &User, mut submission: Submission, reason: &str) -> laravel::Result<()> {
-    if !matches!(submission.state, State::Waiting | State::Live) {
-        invalid!(decision => "Only entries waiting for review or live can be sent back.");
-    }
+pub async fn send_back(staff: &User, submission: Submission, reason: &str) -> laravel::Result<()> {
     let reason = reason.trim();
-    if reason.is_empty() {
-        invalid!(reason => "Say why, so its member knows what to change.");
-    }
-    let mut item = item(&submission).await?;
-    let was_live = submission.state == State::Live;
-    if item.is_published() {
-        update!(item {
-            status: PageStatus::Draft,
-            published_at: None::<laravel::time::Timestamp>,
+    let (submission, item, was_live) = db::transaction_with_attempts(3, async |_| {
+        let (mut submission, mut item) = locked(&submission).await?;
+        if !matches!(submission.state, State::Waiting | State::Live) {
+            invalid!(decision => "Only entries waiting for review or live can be sent back.");
+        }
+        if reason.is_empty() {
+            invalid!(reason => "Say why, so its member knows what to change.");
+        }
+        let was_live = submission.state == State::Live;
+        if item.is_published() {
+            update!(item {
+                status: PageStatus::Draft,
+                published_at: None::<laravel::time::Timestamp>,
+            })
+            .await?;
+        }
+
+        update!(submission {
+            state: State::Returned,
+            reason: Some(reason.to_owned()),
+            decided_at: laravel::now(),
+            decided_by: Some(staff.id),
         })
         .await?;
-    }
-
-    update!(submission {
-        state: State::Returned,
-        reason: Some(reason.to_owned()),
-        decided_at: laravel::now(),
-        decided_by: Some(staff.id),
+        Ok((submission, item, was_live))
     })
     .await?;
     let (event, description) = match was_live {
@@ -147,13 +157,13 @@ pub async fn send_back(staff: &User, mut submission: Submission, reason: &str) -
     Ok(())
 }
 
-async fn item(submission: &Submission) -> laravel::Result<Item> {
-    let item = Item::on_site()
-        .find(submission.page_id)
+/// The entry and its item as they are now, locked for the rest of the decision's transaction.
+async fn locked(submission: &Submission) -> laravel::Result<(Submission, Item)> {
+    let (submission, item) = Submission::locked(submission.id)
         .await?
         .ok_or_else(|| laravel::abort(404))?;
     if item.is_trashed() {
         invalid!(decision => "This entry is in the trash: restore it first.");
     }
-    Ok(item)
+    Ok((submission, item))
 }
