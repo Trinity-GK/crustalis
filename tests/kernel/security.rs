@@ -121,3 +121,32 @@ async fn zap_90004_only_public_files_may_be_loaded_cross_origin(app: Application
             .assert_header("cross-origin-resource-policy", "cross-origin");
     }
 }
+
+// --- CSRF-1: an expired form goes back to its page; other cross-site posts are refused ------------
+
+#[laravel::test]
+async fn csrf_1_an_inertia_form_with_an_expired_token_goes_back(app: Application) -> laravel::Result<()> {
+    app.post("/login")
+        .header("sec-fetch-site", "cross-site")
+        .header("x-inertia", "true")
+        .header("referer", "/login")
+        .form([("email", "nobody@example.com"), ("password", "wrong-password")])
+        .await
+        .assert_status(303)
+        .assert_redirect_to("/login")
+        .assert_session_has("status", "The page expired. Please try again.");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn csrf_1_a_cross_site_form_is_refused(app: Application) -> laravel::Result<()> {
+    app.post("/login")
+        .header("sec-fetch-site", "cross-site")
+        .form([("email", "nobody@example.com"), ("password", "wrong-password")])
+        .await
+        .assert_status(403)
+        .assert_header("x-csrf-error", "token-mismatch");
+
+    Ok(())
+}
