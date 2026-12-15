@@ -503,7 +503,7 @@ function presets() {
 
 function runPreset(preset) {
     throwaway(`preset-${preset}`, (dir) => {
-        run('npm', ['run', 'setup', '--', '--preset', preset], dir);
+        run('npm', ['run', 'setup', '--', '--yes', '--preset', preset], dir);
         clippy(dir);
         // The main job runs every test with every module. Only a preset covers a site without the
         // admin module: the kernel alone (minimal), and modules without it (headless). The others

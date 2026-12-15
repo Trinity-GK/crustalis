@@ -1,7 +1,9 @@
 // Writes TypeScript types for the Rust structs the server sends to the frontend (models, page props
 // and shared props) into resources/js/shared/generated, then an index that re-exports them all.
 // ts-rs does the conversion; each exported struct carries `#[derive(TS)] #[ts(export)]`.
-// Run it after changing those structs: `npm run types:generate`.
+// Run it after changing those structs: `npm run types:generate`. CODEGEN_TARGET_DIR picks the build
+// folder (target/test by default, apart from a running server's); CODEGEN_VERBOSE shows cargo's
+// progress, as `npm run setup` does for the first build.
 
 import { execFileSync } from 'node:child_process';
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +16,14 @@ rmSync(directory, { recursive: true, force: true });
 
 execFileSync(
     'cargo',
-    ['test', '--quiet', '--target-dir', process.env.CODEGEN_TARGET_DIR ?? 'target/test', '--lib', 'export_bindings'],
+    [
+        'test',
+        ...(process.env.CODEGEN_VERBOSE ? [] : ['--quiet']),
+        '--target-dir',
+        process.env.CODEGEN_TARGET_DIR ?? 'target/test',
+        '--lib',
+        'export_bindings',
+    ],
     {
         stdio: ['ignore', 'ignore', 'inherit'],
     },
