@@ -820,6 +820,7 @@ async fn email_20_a_site_may_keep_the_built_in_account_emails(app: Application) 
 async fn email_18_staff_may_rewrite_account_emails_but_not_lose_the_link(app: Application) -> laravel::Result<()> {
     let http = postmark().await?;
     set_module_setting("email", "core_mail", "editable").await?;
+    app::support::settings::put("site_name", "Greenhouse").await?;
     let editor = editor().await?;
 
     app.get("/admin/email").acting_as(&editor).await.assert_ok();
@@ -849,7 +850,8 @@ async fn email_18_staff_may_rewrite_account_emails_but_not_lose_the_link(app: Ap
     let body = reset_email(&http).await?;
     let html = body["HtmlBody"].as_str().unwrap_or_default();
     assert!(html.contains("Forgot it again?") && html.contains(RESET_URL));
-    assert!(body["Subject"].as_str().unwrap_or_default().starts_with("New password for"));
+    // The site's own name, not the label staff gave it under Admin → Sites.
+    assert_eq!(body["Subject"], "New password for Greenhouse");
 
     // A version that can't be rendered still lets the person in, with the built-in email.
     create!(Version {

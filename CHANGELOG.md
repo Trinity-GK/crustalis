@@ -4,6 +4,14 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **Fixed:** emails such as password resets, sign-in links, contact messages and event and booking emails named the default site and linked to it in their header when they were sent for a second site. They name and link to their own site now, using the name under **Admin → Settings → General**. The email module's account emails used the site's label from **Admin → Sites** ("Default site").
+- **Fixed:** links in emails and notices about a second site's messages, comments and pages opened the admin on whichever site the reader last worked on, where the row was a `404`. They name their site now, and the admin moves to it for staff who work there ([Multi-site](docs/multi-site.md)).
+- **Fixed:** people given a role on one site only (a customer everywhere else) got none of that site's notices, such as new comments and messages.
+- **Fixed:** without `ADMIN_URL`, the inbox and comment links in staff emails were relative (`/admin/messages/12`), and without `SITE_URL`, unsubscribe, tracking, newsletter and member links were too. They use `APP_URL` now.
+- **Fixed:** a name typed with a line break into the contact form stopped its email from being sent, and so did a form without an email field. Both reach staff now.
+- **Fixed:** the plain-text part of templated emails escaped characters in links (`\_`, `\&`), so a link copied from it didn't work. It's plain text now, with each link written out in full.
+- **Fixed:** event pages logged a hydration mismatch in the browser: their times were formatted with different spaces on the server and in the browser, and the calendar subscription link differed. Calendar feeds also escape a lone carriage return in event and booking text.
+
 ## [2.3.1] - 2026-12-15
 
 A security and correctness sweep of 2.3: links on a second site point at that site, approving a member's entry publishes what staff reviewed, and the member modules check what members send more tightly. Upgrade with `npm run cms:update`; nothing else needs you. On a second site, list the host name visitors should see first: its links are built on it.

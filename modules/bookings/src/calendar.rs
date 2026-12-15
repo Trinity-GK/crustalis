@@ -95,7 +95,7 @@ fn text(value: &str) -> String {
         .replace(';', "\\;")
         .replace(',', "\\,")
         .replace("\r\n", "\\n")
-        .replace('\n', "\\n")
+        .replace(['\r', '\n'], "\\n")
 }
 
 /// A parameter value, quoted, without the characters a quoted value can't hold.

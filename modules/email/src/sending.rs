@@ -58,10 +58,94 @@ pub async fn render_source(source: &str, subject: &str, values: &Values) -> lara
     }))
 }
 
-/// The plain-text part mail apps fall back to, made from the HTML.
-fn plain_text(html: &str) -> String {
-    let body = html.find("<body").map_or(html, |start| &html[start..]);
-    htmd::convert(body).unwrap_or_default().trim().to_owned()
+/// The plain-text part mail apps fall back to, made from the HTML: its text, one block a paragraph,
+/// with each link written out as `text: address`. Plain text, not Markdown: nothing is escaped, so
+/// an address copied from it works.
+pub fn plain_text(html: &str) -> String {
+    let document = scraper::Html::parse_document(html);
+    let mut text = String::new();
+    write_element(document.root_element(), &mut text);
+
+    let mut lines: Vec<&str> = Vec::new();
+    for line in text.lines().map(str::trim) {
+        if !line.is_empty() || lines.last().is_some_and(|last| !last.is_empty()) {
+            lines.push(line);
+        }
+    }
+    lines.join("\n").trim().to_owned()
+}
+
+fn write_children(element: scraper::ElementRef<'_>, out: &mut String) {
+    for child in element.children() {
+        if let Some(text) = child.value().as_text() {
+            write_words(text, out);
+        } else if let Some(child) = scraper::ElementRef::wrap(child) {
+            write_element(child, out);
+        }
+    }
+}
+
+fn write_words(text: &str, out: &mut String) {
+    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if text.starts_with(char::is_whitespace) && !out.is_empty() && !out.ends_with([' ', '\n']) {
+        out.push(' ');
+    }
+    if words.is_empty() {
+        return;
+    }
+    out.push_str(&words);
+    if text.ends_with(char::is_whitespace) {
+        out.push(' ');
+    }
+}
+
+fn write_element(element: scraper::ElementRef<'_>, out: &mut String) {
+    let name = element.value().name();
+    if matches!(name, "head" | "style" | "script" | "title" | "img") {
+        return;
+    }
+    if name == "br" {
+        out.push('\n');
+        return;
+    }
+    let block = matches!(
+        name,
+        "p" | "div"
+            | "table"
+            | "tr"
+            | "li"
+            | "ul"
+            | "ol"
+            | "h1"
+            | "h2"
+            | "h3"
+            | "h4"
+            | "h5"
+            | "h6"
+            | "hr"
+            | "section"
+            | "blockquote"
+    );
+    if block {
+        out.push('\n');
+    }
+    let href = (name == "a").then(|| element.value().attr("href")).flatten();
+    match href.filter(|href| href.starts_with("http") || href.starts_with("mailto:")) {
+        Some(href) => {
+            let mut inner = String::new();
+            write_children(element, &mut inner);
+            let inner = inner.split_whitespace().collect::<Vec<_>>().join(" ");
+            let address = href.strip_prefix("mailto:").unwrap_or(href);
+            match inner.is_empty() || inner == address || inner == href {
+                true => out.push_str(address),
+                false => out.push_str(&format!("{inner}: {address}")),
+            }
+        }
+        None => write_children(element, out),
+    }
+    if block {
+        out.push('\n');
+    }
 }
 
 /// What to send, to whom, and what sent it.
@@ -294,5 +378,25 @@ impl Mailable for DeliverEmail {
                 .header("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
         }
         Ok(message)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plain_text;
+
+    #[test]
+    fn the_text_part_keeps_addresses_as_they_are() {
+        let html = r#"<html><head><title>Hi</title><style>p { color: red }</style></head><body>
+            <div><p>Hello <b>Ada</b>, here_is your link.</p>
+            <p><a href="https://example.test/verify/5?expires=1&amp;signature=a_b">Confirm email address</a></p>
+            <p>Or paste <a href="https://example.test/x_y">https://example.test/x_y</a></p>
+            <table><tr><td>Write to <a href="mailto:help@example.test">help@example.test</a></td></tr></table></div>
+            </body></html>"#;
+
+        assert_eq!(
+            plain_text(html),
+            "Hello Ada, here_is your link.\n\nConfirm email address: https://example.test/verify/5?expires=1&signature=a_b\n\nOr paste https://example.test/x_y\n\nWrite to help@example.test"
+        );
     }
 }

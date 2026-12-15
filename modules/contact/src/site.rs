@@ -13,7 +13,7 @@ use crate::models::ContactMessage;
 use cms_kernel::events::{self, Person};
 use cms_kernel::http::precognition::Form;
 use cms_kernel::support::i18n::{self};
-use cms_kernel::support::{honeypot, seo, settings, turnstile};
+use cms_kernel::support::{honeypot, seo, settings, sites, turnstile};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -73,15 +73,9 @@ pub async fn store(Form(input): Form<NewContactMessage>) -> laravel::Result<Redi
 
     let site = settings::current().await?;
     if !site.contact_email.is_empty() {
-        let admin_url = laravel::config()
-            .section::<cms_kernel::config::cms::Cms>()
-            .admin_url
-            .clone()
-            .unwrap_or_default();
-
         mail::to(site.contact_email.as_str())
             .queue(ContactMessageEmail {
-                inbox_url: format!("{}/admin/messages/{}", admin_url.trim_end_matches('/'), message.id),
+                inbox_url: sites::admin_link(&format!("/admin/messages/{}", message.id)).await?,
                 site_name: site.site_name.clone(),
                 locale: cms_kernel::support::i18n::locales().content_default(),
                 message,

@@ -95,3 +95,18 @@ test('unknown addresses get the error page', async ({ page, consoleErrors }) => 
     expect(response?.status()).toBe(404);
     await expect(page.getByText('404')).toBeVisible();
 });
+
+test('the modules’ public pages render in the browser as on the server', async ({ page }) => {
+    // A page whose browser render differs from the server's logs a hydration mismatch, which the
+    // console check fails on.
+    for (const path of ['/events', '/events?view=month', '/events?view=week', '/bookings', '/newsletter', '/blog']) {
+        await page.goto(path);
+        await expect(page.locator('main')).toBeVisible();
+        await page.waitForLoadState('networkidle');
+    }
+    await page.goto('/events');
+    await expect(page.getByRole('link', { name: 'Subscribe' })).toHaveAttribute(
+        'href',
+        /^webcal:\/\/127\.0\.0\.1:\d+\/events\.ics$/,
+    );
+});

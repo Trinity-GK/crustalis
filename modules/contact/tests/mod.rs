@@ -375,3 +375,22 @@ async fn contact_the_inbox_shows_one_forms_submissions(app: Application) -> lara
 
     Ok(())
 }
+
+/// A name typed with a line break still reaches staff: the email's subject and reply name are kept
+/// on one line, where mail would otherwise refuse to send it.
+#[laravel::test]
+async fn contact_a_name_with_a_line_break_is_still_emailed(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    set_contact_email(&app, "team@acme.test").await?;
+
+    let mut body = message("Hello, I'd like a quote.");
+    body["name"] = json!("Ada\r\nBcc: someone@example.test");
+    app.post("/contact").json(body).await.assert_redirect();
+
+    mail.assert_queued_where::<ContactMessageEmail>(|queued| {
+        queued.subject() == "New message from Ada Bcc: someone@example.test"
+            && queued.reply_to().iter().all(|address| address.name().is_none_or(|name| !name.contains('\n')))
+    });
+
+    Ok(())
+}

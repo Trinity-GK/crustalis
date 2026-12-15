@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
-import { useI18n } from '@/shared/i18n';
+import { plainSpaces, useI18n } from '@/shared/i18n';
 import type { EventDate, EventDay, PageTag } from '@/shared/types';
 import { badge, day, startTime, when } from '../../when';
 
@@ -46,9 +46,11 @@ const heading = computed(() => {
     const days = props.days ?? [];
     const first = days[0]?.date ?? props.period;
     const last = days[days.length - 1]?.date ?? props.period;
-    return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(
-        new Date(`${first}T00:00:00Z`),
-        new Date(`${last}T00:00:00Z`),
+    return plainSpaces(
+        new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(
+            new Date(`${first}T00:00:00Z`),
+            new Date(`${last}T00:00:00Z`),
+        ),
     );
 });
 
@@ -59,9 +61,13 @@ const weekdays = computed(() =>
     ),
 );
 
-const webcal = computed(() =>
-    typeof window === 'undefined' ? props.feed : `webcal://${window.location.host}${props.feed}`,
-);
+// Calendar apps subscribe to `webcal://`: built from the site's address the server shares, not from
+// the browser's location, so the server renders the same link the browser does.
+const page = usePage();
+const webcal = computed(() => {
+    const site = page.props.links.site.replace(/\/$/, '');
+    return /^https?:\/\//.test(site) ? `${site.replace(/^https?:/, 'webcal:')}${props.feed}` : props.feed;
+});
 
 function repeats(date: EventDate): string {
     if (date.repeats === 'weekly') return t('Every week');
