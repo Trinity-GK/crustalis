@@ -3,12 +3,14 @@
 
 use app::models::{AuditLog, User};
 use app::modules::comments::models::Comment;
+#[cfg(module = "notifications")]
 use app::modules::notifications::delivery::NoticeEmail;
 use app::modules::profiles::models::Profile;
 use app::modules::reports::models::Report;
 use app::testing::{staff_with, sudo, with_module};
 use cms_module_pages::models::Page;
 use laravel::http::client::Attachment;
+#[cfg(module = "notifications")]
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::storage;
@@ -272,6 +274,7 @@ async fn profiles_6_search_engines_find_only_who_chose_it(app: Application) -> l
 /// PROFILE-6: staff with the permission hide and show profiles; it's audited and the member is told.
 #[laravel::test]
 async fn profiles_7_staff_hide_and_show_profiles(app: Application) -> laravel::Result<()> {
+    #[cfg(module = "notifications")]
     let mail = mail::fake();
     let (member, profile) = member_at(&app, "mina").await?;
     let manager = manager().await?;
@@ -316,6 +319,7 @@ async fn profiles_7_staff_hide_and_show_profiles(app: Application) -> laravel::R
         .map(|entry| entry.event)
         .collect();
     assert_eq!(events, ["profile.hidden", "profile.shown"]);
+    #[cfg(module = "notifications")]
     for text in [
         "Staff hid your public profile. Nobody else can see it until they show it again.",
         "Staff showed your public profile again.",

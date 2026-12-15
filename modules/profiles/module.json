@@ -2,7 +2,7 @@
     "name": "profiles",
     "description": "Public member pages, opt-in: a handle, avatar, bio and links at /people/{handle}, with what other modules add, and Admin → Profiles to hide one.",
     "version": "1.0.0",
-    "cms": ">=2.2.0, <3.0.0",
+    "cms": ">=2.3.0, <3.0.0",
     "bundles": ["site", "admin"],
     "env": {
         "PROFILES_ENABLED": {

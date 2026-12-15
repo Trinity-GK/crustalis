@@ -20,8 +20,8 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [2.0](#20-everything-is-a-module) | Everything is a module | Released (`v2.0.0`) |
 | [2.1](#21-an-api-that-can-write) | An API that can write | Released (`v2.1.0`) |
 | [2.2](#22-a-sitemap-of-every-page) | A sitemap of every page | Released (`v2.2.0`, `v2.2.1`) |
-| [2.3](#23-members-profiles-reports-and-submissions) | Members: profiles, reports and submissions | Next |
-| [2.4](#24-members-talk-conversations-reviews-and-saved-searches) | Members talk: conversations, reviews and saved searches | Planned |
+| [2.3](#23-members-profiles-reports-and-submissions) | Members: profiles, reports and submissions | Released (`v2.3.0`) |
+| [2.4](#24-members-talk-conversations-reviews-and-saved-searches) | Members talk: conversations, reviews and saved searches | Next |
 | [2.5](#25-payments-and-memberships) | Payments and memberships | Planned |
 | [2.6](#26-editorial-releases-review-stages-and-live-preview) | Editorial: releases, review stages and live preview | Planned |
 | [3.0](#30-a-stable-module-api) | A stable module API | After 2.x, not scheduled |
@@ -263,6 +263,8 @@ pages come from modules get a full sitemap now:
 - **Deploys refresh cached content** at once, as the response cache's pages already did.
 
 ### 2.3: members: profiles, reports and submissions
+
+Released in `v2.3.0` ([CHANGELOG](../CHANGELOG.md)).
 
 - **`reports`:** one queue for everything members flag, so every block after it has a moderation path.
   Done: comments are reportable ([Reports](features/reports.md)).

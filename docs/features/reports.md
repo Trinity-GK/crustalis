@@ -28,7 +28,7 @@ Each open card offers:
 | **Suspend the author** | Shown to staff who also hold `users.manage`, when the thing has an author with an account. Asks for your password first, as **Admin → Users** does ([Sudo mode](sudo-mode.md)), then suspends the account and hides the thing. Staff accounts can't be suspended from here. |
 | **Leave it** | Closes the reports and changes nothing. |
 
-Resolving closes every open report of that thing, records it in the [audit log](audit-log.md) (`report.resolved`, with the action), and sends each reporter a notice, by email by default, saying what happened, never who did it. Something someone else reports after it was resolved comes back as open; the same person's report of it is taken once.
+Resolving closes every open report of that thing, records it in the [audit log](audit-log.md) (`report.resolved`, with the action), and sends each reporter a notice (by email by default, with the [notifications](../notifications.md) module), saying what happened, never who did it. Something someone else reports after it was resolved comes back as open; the same person's report of it is taken once.
 
 Staff who may resolve reports get an in-app notice ("New report: …") with each new reported thing; they choose other channels in their notification settings. Each site of a [multi-site](multi-site.md) install has its own queue.
 

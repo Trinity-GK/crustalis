@@ -3,11 +3,14 @@
 
 use app::models::{AuditLog, User};
 use app::modules::comments::models::Comment;
+#[cfg(module = "notifications")]
 use app::modules::notifications::delivery::NoticeEmail;
+#[cfg(module = "notifications")]
 use app::modules::notifications::models::Notification;
 use app::modules::reports::models::Report;
 use app::testing::{staff_with, sudo, with_module};
 use cms_module_pages::models::Page;
+#[cfg(module = "notifications")]
 use laravel::mail;
 use laravel::model::create;
 use laravel::testing::TestResponse;
@@ -116,9 +119,12 @@ async fn reports_4_staff_see_each_subject_once_without_who_reported(app: Applica
     report(&app, &second, &comment, "abuse").await.assert_redirect();
 
     // Staff hear of it once while it waits.
-    let told = Notification::query().filter(Notification::user_id.eq(manager.id)).get().await?;
-    assert_eq!(told.len(), 1);
-    assert_eq!(told[0].view("en").text, "New report: Comment by Ada on “".to_owned() + &Page::find(comment.page_id).await?.unwrap().title + "”");
+    #[cfg(module = "notifications")]
+    {
+        let told = Notification::query().filter(Notification::user_id.eq(manager.id)).get().await?;
+        assert_eq!(told.len(), 1);
+        assert_eq!(told[0].view("en").text, "New report: Comment by Ada on “".to_owned() + &Page::find(comment.page_id).await?.unwrap().title + "”");
+    }
 
     let editor = User::factory().editor().with_two_factor().create().await?;
     app.get("/admin/reports").acting_as(&editor).await.assert_forbidden();
@@ -146,6 +152,7 @@ async fn reports_4_staff_see_each_subject_once_without_who_reported(app: Applica
 
 #[laravel::test]
 async fn reports_5_resolving_acts_and_tells_every_reporter(app: Application) -> laravel::Result<()> {
+    #[cfg(module = "notifications")]
     let mail = mail::fake();
     let comment = comment_by(&User::factory().create().await?).await?;
     let first = User::factory().create().await?;
@@ -171,6 +178,7 @@ async fn reports_5_resolving_acts_and_tells_every_reporter(app: Application) -> 
         assert_eq!(report.resolution.as_deref(), Some("hide"));
         assert_eq!(report.resolved_by, Some(manager.id));
     }
+    #[cfg(module = "notifications")]
     for reporter in [&first, &second] {
         mail.assert_queued_where::<NoticeEmail>(|queued| {
             queued.has_to(&reporter.email) && queued.mailable().text == "Staff took action on what you reported."

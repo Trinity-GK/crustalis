@@ -7,7 +7,7 @@ Public member pages, opt-in: a handle, avatar, bio and links at /people/{handle}
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=2.2.0, <3.0.0` |
+| CMS | `>=2.3.0, <3.0.0` |
 | Guide | [Profiles](../features/profiles.md) |
 | In the presets | `blog` |
 | Requires | [`accounts`](accounts.md) |

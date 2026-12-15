@@ -2,7 +2,7 @@
     "name": "submissions",
     "description": "Members post entries of content types staff open to them, such as guest posts, events or listings: drafts, review before they go live, limits, their own pictures, and Admin → Submissions to approve or send back.",
     "version": "1.0.0",
-    "cms": ">=2.2.0, <3.0.0",
+    "cms": ">=2.3.0, <3.0.0",
     "bundles": ["site", "admin"],
     "env": {
         "SUBMISSIONS_ENABLED": {

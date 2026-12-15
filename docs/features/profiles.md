@@ -39,7 +39,7 @@ Profiles carry `noindex` and stay out of the [sitemap](sitemap.md) until their m
 
 **Admin → Profiles** (permission `profiles.manage`; admins hold it, other roles get it in **Admin → Roles**) lists the site's profiles, newest first, with each one's member and whether it's on. Search by handle or display name; the **Hidden** tab lists the ones staff hid.
 
-**Hide** takes a profile off the site whatever its member chooses; **Show again** puts it back as the member left it. Either is recorded in the [audit log](audit-log.md) (`profile.hidden`, `profile.shown`), and the member gets a notice ("Staff hid your public profile…", by email by default) and sees a note on their settings page while it's hidden. Saving their form doesn't undo it.
+**Hide** takes a profile off the site whatever its member chooses; **Show again** puts it back as the member left it. Either is recorded in the [audit log](audit-log.md) (`profile.hidden`, `profile.shown`), and the member gets a notice ("Staff hid your public profile…", by email by default, with the [notifications](../notifications.md) module) and sees a note on their settings page while it's hidden. Saving their form doesn't undo it.
 
 A reported profile shows in **Admin → Reports** with its bio and links; **Hide the profile** there does the same as **Hide**.
 

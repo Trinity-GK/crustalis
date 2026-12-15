@@ -3,11 +3,13 @@
 
 use app::models::{AuditLog, User};
 use app::modules::media::models::Media;
+#[cfg(module = "notifications")]
 use app::modules::notifications::delivery::NoticeEmail;
 use app::modules::submissions::models::{State, Submission, SubmissionPicture, SubmissionType};
 use app::testing::{staff_with, with_module};
 use cms_module_pages::models::{Page, PageStatus};
 use laravel::http::client::Attachment;
+#[cfg(module = "notifications")]
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::storage;
@@ -321,8 +323,10 @@ async fn submissions_5_pictures_are_members_own(app: Application) -> laravel::Re
 /// live at once; editing a live reviewed entry takes it off the site until it's approved again.
 #[laravel::test]
 async fn submissions_6_sent_entries_wait_or_go_live(app: Application) -> laravel::Result<()> {
+    #[cfg(module = "notifications")]
     let mail = mail::fake();
     let mut settings = open_posts(true).await?;
+    #[cfg(module = "notifications")]
     let manager = reviewer().await?;
     let member = User::factory().create().await?;
 
@@ -338,6 +342,7 @@ async fn submissions_6_sent_entries_wait_or_go_live(app: Application) -> laravel
     assert!(waiting.sent_at.is_some());
     assert_eq!(item.status, PageStatus::Draft);
     app.get("/blog/balcony-herbs").await.assert_not_found();
+    #[cfg(module = "notifications")]
     mail.assert_queued_where::<NoticeEmail>(|queued| {
         queued.has_to(&manager.email) && queued.mailable().text.contains("Balcony herbs")
     });
@@ -374,6 +379,7 @@ async fn submissions_6_sent_entries_wait_or_go_live(app: Application) -> laravel
 /// with a reason; the member is told and each decision is audited.
 #[laravel::test]
 async fn submissions_7_staff_approve_or_send_back(app: Application) -> laravel::Result<()> {
+    #[cfg(module = "notifications")]
     let mail = mail::fake();
     open_posts(true).await?;
     let member = User::factory().create().await?;
@@ -407,6 +413,7 @@ async fn submissions_7_staff_approve_or_send_back(app: Application) -> laravel::
     assert_eq!(returned.state, State::Returned);
     assert_eq!(returned.reason.as_deref(), Some("Add where the herbs came from."));
     assert_eq!(item.status, PageStatus::Draft);
+    #[cfg(module = "notifications")]
     mail.assert_queued_where::<NoticeEmail>(|queued| {
         queued.has_to(&member.email) && queued.mailable().text.contains("Add where the herbs came from.")
     });
@@ -426,6 +433,7 @@ async fn submissions_7_staff_approve_or_send_back(app: Application) -> laravel::
     assert!(live.reason.is_none());
     assert!(item.is_live());
     app.get("/blog/balcony-herbs").await.assert_ok();
+    #[cfg(module = "notifications")]
     mail.assert_queued_where::<NoticeEmail>(|queued| {
         queued.has_to(&member.email) && queued.mailable().text.contains("approved")
     });

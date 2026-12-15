@@ -7,7 +7,7 @@ One queue for everything members flag: a report button on what modules let membe
 | | |
 | --- | --- |
 | Version | 1.0.0 |
-| CMS | `>=2.2.0, <3.0.0` |
+| CMS | `>=2.3.0, <3.0.0` |
 | Guide | [Reports](../features/reports.md) |
 | In the presets | `blog` |
 
