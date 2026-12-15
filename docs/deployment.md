@@ -178,6 +178,9 @@ In production the app logs a warning at startup for each single-server setting (
 - `APP_HOSTS` for any other name the app is reached on (`www.`, a platform's own domain): other hosts get `400`
 - App ports reachable only through your proxy (Compose publishes them on `127.0.0.1`)
 - `HEALTH_TOKEN` for monitoring
-- `BACKUP_DISK` off the server, in a private bucket
+- `BACKUP_DISK` off the server, in a private bucket, with `BACKUP_ENCRYPTION_KEY` also kept somewhere other than the server and the bucket
+- A restore practised from a real backup onto a spare database ([Practising a restore](operations.md#practising-a-restore))
+- `REQUIRE_STAFF_2FA` left on, and the admin hostname behind a VPN or IP allowlist if you can
+- Only the modules the site uses: each one is more to keep up to date (`npm run module:remove`, [Modules](modules.md))
 - `EXAMPLES_ENABLED` unset
 - No startup warnings in the logs

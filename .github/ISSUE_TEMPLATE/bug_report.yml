@@ -1,0 +1,51 @@
+name: Bug report
+description: Something doesn't work as the docs say it should.
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              A security problem goes in a [private advisory](https://github.com/Trinity-GK/crustalis/security/advisories/new), not here. Please leave out passwords, keys and anything from `.env`.
+    - type: textarea
+      id: what
+      attributes:
+          label: What happened
+          description: What you did, what you expected, and what happened instead. Error messages and log lines help.
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps to see it
+          description: On a fresh site with `cargo run -- db:seed demo` if you can.
+          placeholder: |
+              1. Sign in as the demo editor
+              2. Open …
+      validations:
+          required: true
+    - type: input
+      id: version
+      attributes:
+          label: CMS version
+          description: Admin → System, or `version` in Cargo.toml.
+          placeholder: 2.3.2
+      validations:
+          required: true
+    - type: dropdown
+      id: database
+      attributes:
+          label: Database
+          options: [PostgreSQL, SQLite]
+      validations:
+          required: true
+    - type: input
+      id: where
+      attributes:
+          label: Where it runs
+          description: Local, Docker Compose, Railway, Fly.io, your own server…
+    - type: textarea
+      id: modules
+      attributes:
+          label: Modules
+          description: The `modules` list from cms.modules.json, if you changed it.
+          render: json

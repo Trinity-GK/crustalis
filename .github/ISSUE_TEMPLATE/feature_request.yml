@@ -1,0 +1,19 @@
+name: Feature request
+description: Something the CMS should do that it doesn't.
+labels: [enhancement]
+body:
+    - type: markdown
+      attributes:
+          value: Check the [roadmap](https://github.com/Trinity-GK/crustalis/blob/main/docs/roadmap.md) and the [feature guide](https://github.com/Trinity-GK/crustalis/blob/main/docs/features/README.md) first; it may be planned or already there.
+    - type: textarea
+      id: need
+      attributes:
+          label: What you need
+          description: The problem you're solving and who it's for (visitors, members, editors, admins, developers).
+      validations:
+          required: true
+    - type: textarea
+      id: idea
+      attributes:
+          label: How it could work
+          description: Optional. Screens, settings or a module of its own.
