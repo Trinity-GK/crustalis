@@ -12,6 +12,12 @@ Before `1.0.0`, a minor release could also contain breaking changes. From `1.0.0
 
 Each release is a git tag (`v1.0.0`) with its CHANGELOG section as the release notes. Between releases, changes collect under **Unreleased**.
 
+### Stable releases and release candidates
+
+- **Stable** (`v2.4.0`): what sites run. New sites start from the newest one (`npx github:Trinity-GK/create-cms`), `npm run cms:update` brings it in, and update alerts announce it. Security fixes go into stable releases ([SECURITY.md](../SECURITY.md)).
+- **Release candidate** (`v2.4.0-rc.1`): the next stable release, published early as a GitHub pre-release to try on a staging site. Only fixes go in after the first one (`rc.2`, `rc.3`…), and when one has run for a while without new problems, the same code is released as `v2.4.0`. Nothing takes a release candidate unless asked: `npm run cms:update -- --pre` (the newest release, candidates included) or `--to v2.4.0-rc.1`, and `create-cms --ref v2.4.0-rc.1`. Update alerts never announce one, and a site on a release candidate hears of the stable release that follows it.
+- **`main`**: work in progress between releases. Don't run a site on it.
+
 ## Knowing when there's a release
 
 Once a day the scheduler runs `cms:check-updates`, which asks the CMS's release list (`UPDATE_CHECK_URL`, its GitHub releases) for the releases since this version. When it's newer than yours:
@@ -50,9 +56,13 @@ Remove it afterwards with `npm run module:remove <name>` if the site doesn't nee
 
 ## Making a release (maintainers)
 
-1. Move the **Unreleased** entries into a new `## [x.y.z] - YYYY-MM-DD` section and update the compare links at the bottom.
+A minor or major release starts as a release candidate; a patch release with only fixes can go straight to stable.
+
+1. Move the **Unreleased** entries into a new `## [x.y.z-rc.1] - YYYY-MM-DD` section (`## [x.y.z] - YYYY-MM-DD` for a stable release) and update the compare links at the bottom.
 2. Set `version` in `Cargo.toml` and run `cargo check` so `Cargo.lock` follows. For a new major version, also set every first-party module's `cms` range in `module.json` to the new major (`>=2.0.0, <3.0.0`).
 3. Run the full checks (`npm run ci -- --full`, see [testing.md](testing.md)). They include every module in `modules.registry.json`, installed, built and tested with this release; tell the authors of any that fail, and take a module off the registry if it stays broken. Then commit as `Release x.y.z`, tag `vx.y.z` and push the tag.
+4. Publish a GitHub release for the tag with its CHANGELOG section as the notes. Mark a release candidate as a **pre-release**: create-cms and update alerts go by that mark.
+5. Run the release candidate on a staging site with real data for at least a week ([Practising a restore](operations.md#practising-a-restore) and [Load testing](operations.md#load-testing) belong in that). Fixes get a new candidate. When a candidate has held, rename its CHANGELOG section (and any earlier candidates') to `## [x.y.z] - YYYY-MM-DD`, set `version` to `x.y.z`, and release that as stable from the same code.
 
 ## Upgrading a 0.x site to 1.0
 

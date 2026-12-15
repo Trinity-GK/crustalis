@@ -14,7 +14,8 @@ Each site is its own repository, cloned from the CMS. Admin → System tells the
 Back up the database first: migrations only go forward ([Backups](backups.md)).
 
 ```sh
-npm run cms:update                   # the newest release tag
+npm run cms:update                   # the newest stable release
+npm run cms:update -- --pre          # the newest release, release candidates included
 npm run cms:update -- --to v1.2.0    # a given release
 npm run cms:update -- --to main      # unreleased work on the CMS's main branch
 npm run cms:update -- --yes          # don't ask before merging

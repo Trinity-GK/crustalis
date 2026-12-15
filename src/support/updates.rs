@@ -411,8 +411,45 @@ fn parts(version: &str) -> Option<(u64, u64, u64)> {
     Some((numbers.next()??, numbers.next()??, numbers.next()??))
 }
 
+/// Whether `candidate` comes after `than` by Semantic Versioning: a release after its own release
+/// candidates, so a site on `2.4.0-rc.1` hears of `2.4.0`.
 pub fn newer(candidate: &str, than: &str) -> bool {
-    matches!((parts(candidate), parts(than)), (Some(candidate), Some(than)) if candidate > than)
+    let (Some(numbers), Some(than_numbers)) = (parts(candidate), parts(than)) else {
+        return false;
+    };
+    if numbers != than_numbers {
+        return numbers > than_numbers;
+    }
+    match (pre_release(candidate), pre_release(than)) {
+        (None, Some(_)) => true,
+        (Some(candidate), Some(than)) => later_pre_release(candidate, than),
+        _ => false,
+    }
+}
+
+/// The part after `-`, as in `rc.1`, leaving out build metadata after `+`.
+fn pre_release(version: &str) -> Option<&str> {
+    let version = version.split('+').next()?;
+    version.split_once('-').map(|(_, pre)| pre)
+}
+
+fn later_pre_release(candidate: &str, than: &str) -> bool {
+    let (mut a, mut b) = (candidate.split('.'), than.split('.'));
+    loop {
+        match (a.next(), b.next()) {
+            (Some(x), Some(y)) if x == y => continue,
+            (Some(x), Some(y)) => {
+                return match (x.parse::<u64>(), y.parse::<u64>()) {
+                    (Ok(x), Ok(y)) => x > y,
+                    (Ok(_), Err(_)) => false,
+                    (Err(_), Ok(_)) => true,
+                    (Err(_), Err(_)) => x > y,
+                };
+            }
+            (Some(_), None) => return true,
+            _ => return false,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -427,6 +464,17 @@ mod tests {
         assert!(!newer("1.8.3", "1.9.0"));
         assert!(!newer("nonsense", "1.9.0"));
         assert!(newer("1.9.1-rc.1", "1.9.0"));
+    }
+
+    #[test]
+    fn a_release_comes_after_its_release_candidates() {
+        assert!(newer("2.4.0", "2.4.0-rc.1"));
+        assert!(newer("2.4.0-rc.2", "2.4.0-rc.1"));
+        assert!(newer("2.4.0-rc.10", "2.4.0-rc.2"));
+        assert!(newer("2.4.0-rc.1", "2.4.0-beta.3"));
+        assert!(!newer("2.4.0-rc.1", "2.4.0"));
+        assert!(!newer("2.4.0-rc.1", "2.4.0-rc.1"));
+        assert!(!newer("2.4.0+build.5", "2.4.0"));
     }
 
     #[test]

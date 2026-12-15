@@ -27,6 +27,7 @@ Fixes go into a new patch release of the newest minor version. Sites on an older
 | --- | --- |
 | Newest minor release (2.3.x today) | Yes |
 | Older releases | No: update to the newest |
+| Release candidates (`-rc.N`) | Fixed in the next candidate or the stable release |
 | `main` between releases | Fixed before the next release |
 
 ## Scope
