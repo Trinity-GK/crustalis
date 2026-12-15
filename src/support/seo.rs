@@ -35,8 +35,11 @@ pub async fn describe(title: &str, description: Option<&str>) -> laravel::Result
 
 /// The public site's address for absolute URLs: `SITE_URL`, else `APP_URL`.
 pub fn site_base() -> String {
-    let config = laravel::config();
+    site_base_in(&laravel::config())
+}
 
+/// [`site_base`] from the given configuration, for code that runs while the app starts.
+pub fn site_base_in(config: &laravel::config::Config) -> String {
     config
         .section::<Cms>()
         .site_url
