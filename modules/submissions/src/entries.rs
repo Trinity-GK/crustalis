@@ -1,6 +1,7 @@
 //! `/submissions`: a member's own entries (SUBMIT-1). They write one of a type staff opened, save it
 //! as a draft, send it (live at once, or waiting for review), edit it and withdraw it.
 
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -216,47 +217,54 @@ pub async fn update(
     Params(id): Params<u64>,
     Valid(input): Valid<EntryInput>,
 ) -> laravel::Result<Redirect> {
-    let (mut submission, mut item) = Submission::owned(user.id, id)
+    let (submission, _) = Submission::owned(user.id, id)
         .await?
         .ok_or_else(|| laravel::abort(404))?;
-    if item.is_trashed() {
-        invalid!(title => "Staff removed this entry, so it can't be changed. You can withdraw it.");
-    }
     let (kind, settings) = open_type(&submission.content_type).await?;
-    let fields = checked(&user, kind, &input, Some(item.id)).await?;
-    let was = submission.state;
-    let state = sent_state(was, input.send, reviewed(&submission, &settings));
-    // An entry keeps its address once it has been sent: links to it may be out there.
-    let slug = match submission.sent_at {
-        None => free_slug(&input.title, kind, Some(item.id)).await?,
-        Some(_) => item.slug.clone(),
-    };
-    let published_at = match state {
-        State::Live => Some(item.published_at.unwrap_or_else(|| laravel::now().timestamp())),
-        _ => None,
-    };
+    let fields = checked(&user, kind, &input, Some(submission.page_id)).await?;
 
-    update!(item {
-        title: input.title.trim(),
-        slug: slug,
-        excerpt: summary(&input),
-        body: input.body.replace("\r\n", "\n"),
-        status: status(state),
-        published_at: published_at,
-        fields: fields,
-    })
-    .await?;
-    let sent = state != was || (input.send && state != State::Live);
-    update!(submission {
-        state: state,
-        reason: match sent {
-            true => None,
-            false => submission.reason.clone(),
-        },
-        sent_at: match sent {
-            true => Some(laravel::now().timestamp()),
-            false => submission.sent_at,
-        },
+    // Locked, so a decision staff make meanwhile is either seen here or waits for this save.
+    let (submission, item, was, state) = db::transaction_with_attempts(3, async |_| {
+        let (mut submission, mut item) = Submission::locked(id).await?.ok_or_else(|| laravel::abort(404))?;
+        if item.is_trashed() {
+            invalid!(title => "Staff removed this entry, so it can't be changed. You can withdraw it.");
+        }
+        let was = submission.state;
+        let state = sent_state(was, input.send, reviewed(&submission, &settings));
+        // An entry keeps its address once it has been sent: links to it may be out there.
+        let slug = match submission.sent_at {
+            None => free_slug(&input.title, kind, Some(item.id)).await?,
+            Some(_) => item.slug.clone(),
+        };
+        let published_at = match state {
+            State::Live => Some(item.published_at.unwrap_or_else(|| laravel::now().timestamp())),
+            _ => None,
+        };
+
+        update!(item {
+            title: input.title.trim(),
+            slug: slug,
+            excerpt: summary(&input),
+            body: input.body.replace("\r\n", "\n"),
+            status: status(state),
+            published_at: published_at,
+            fields: fields.clone(),
+        })
+        .await?;
+        let sent = state != was || (input.send && state != State::Live);
+        update!(submission {
+            state: state,
+            reason: match sent {
+                true => None,
+                false => submission.reason.clone(),
+            },
+            sent_at: match sent {
+                true => Some(laravel::now().timestamp()),
+                false => submission.sent_at,
+            },
+        })
+        .await?;
+        Ok((submission, item, was, state))
     })
     .await?;
     if state == State::Waiting && was != State::Waiting {
