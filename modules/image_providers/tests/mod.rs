@@ -271,7 +271,7 @@ async fn image_3_imgproxy_without_a_key_falls_back_to_local(app: Application) ->
         .await
         .assert_inertia()
         .satisfies("bodyHtml", |html: String| {
-            html.contains(&format!("/img/{}/w640.avif 640w", media.id)) && !html.contains("images.example.com")
+            html.contains(&format!("/img/{}/w640.avif 640w", media.directory)) && !html.contains("images.example.com")
         });
     assert!(
         app::modules::checks(&laravel::config())
@@ -286,7 +286,7 @@ async fn image_3_imgproxy_without_a_key_falls_back_to_local(app: Application) ->
 async fn image_9_imgix_without_a_token_falls_back_to_local(_app: Application) -> laravel::Result<()> {
     let media = photo("01ix").await?;
 
-    assert!(media.sources(640).unwrap().srcset.contains(&format!("/img/{}/w320.jpg", media.id)));
+    assert!(media.sources(640).unwrap().srcset.contains(&format!("/img/{}/w320.jpg", media.directory)));
     assert!(
         app::modules::checks(&laravel::config())
             .iter()

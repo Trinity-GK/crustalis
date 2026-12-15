@@ -47,7 +47,7 @@ On the booking's page, the visitor sees it in their own time zone, can move it t
 
 **Book by hand** takes a service, a date and time on the service's clock, and the person's details. Staff may choose any time clear of other bookings, not only a slot, and choose whether to email the booking. It counts at once.
 
-**In your calendar app** gives a private address, `/bookings/calendar.ics?k=…`, signed with the app key, with the site's bookings from the last 30 days onwards. Anyone with the address can read them, so it's for staff only. Rotating `APP_KEY` keeps it working through `APP_PREVIOUS_KEYS`; removing the old key from those changes the address.
+**In your calendar app** gives a private address, `/bookings/calendar.ics?k=…`, signed with the app key, with the site's bookings from the last 30 days onwards. Anyone with the address can read them, so it's for staff only. Rotating `APP_KEY` keeps it working through `APP_PREVIOUS_KEYS`; removing the old key from those changes the address. When someone who had the address shouldn't read bookings any more, **Make a new address** gives the site a new one; calendars subscribed to the old one stop getting bookings at once.
 
 Making, confirming and cancelling bookings and changing services are written to the audit log. The screens need **Manage bookings** (`bookings.manage`; admins have it).
 

@@ -1,9 +1,10 @@
-{#- The framework's email layout, with the header linking to the public site (`site_url`, shared in
-    src/app.rs) rather than `APP_URL`: on a separate admin service that's the admin, which members
-    can't use. Buttons carry their own addresses. -#}
+{#- The framework's email layout, with the header naming and linking to the site the email is sent
+    for (`site_title()` and `site_address()`, from src/app.rs) rather than `APP_NAME` and `APP_URL`:
+    on a separate admin service that's the admin, which members can't use. Buttons carry their own
+    addresses. -#}
 {% extends "laravel::mail.layout" %}
 {% import "laravel::mail.components" as mail %}
 
-{% block header %}{{ mail.header(app_name, site_url, logo=mail_logo) }}{% endblock %}
+{% block header %}{{ mail.header(site_title(), site_address(), logo=mail_logo) }}{% endblock %}
 
-{% block footer %}{% call mail.footer() %}&copy; {{ app_name }}. All rights reserved.{% endcall %}{% endblock %}
+{% block footer %}{% call mail.footer() %}&copy; {{ site_title() }}. All rights reserved.{% endcall %}{% endblock %}

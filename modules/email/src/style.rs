@@ -3,21 +3,18 @@
 
 use std::collections::BTreeMap;
 
-use cms_kernel::models::Site;
 use cms_kernel::modules::settings::{self, ModuleSettings};
 use cms_kernel::support::sites;
 
 /// The values as `style.<key>`, checked: a colour that isn't a hex colour, or a logo address that
 /// isn't `https://` or a path on the site, falls back to the default.
+/// `style.site` is the name the site shows visitors (Admin → Settings → General), not the label
+/// staff gave it under Admin → Sites.
 pub async fn current() -> laravel::Result<BTreeMap<&'static str, String>> {
     let settings = settings::of("email".to_owned()).await?;
-    let site = Site::find(sites::current_id()).await?;
+    let site_name = cms_kernel::support::settings::current().await?.site_name.clone();
     let site_url = sites::url_of(sites::current_id()).await?;
-    Ok(from_settings(
-        &settings,
-        site.map(|site| site.name).unwrap_or_default(),
-        &site_url,
-    ))
+    Ok(from_settings(&settings, site_name, &site_url))
 }
 
 pub fn from_settings(settings: &ModuleSettings, site_name: String, site_url: &str) -> BTreeMap<&'static str, String> {

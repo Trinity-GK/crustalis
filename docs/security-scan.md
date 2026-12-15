@@ -1,10 +1,57 @@
 # OWASP ZAP scan
 
-**Date:** 2026-12-08
+Two scans so far: the latest first, then the first one (2026-12-08), whose verdicts the latest reuses where an alert came back.
+
+## Latest scan: 2026-12-15
+
+**Tool:** OWASP ZAP 2.17.1 (the cross-platform release, run headless with the Automation Framework; no Docker).
+**Target:** the e2e demo build of commit `31d4717d`, site on `http://127.0.0.1:8070`, admin on `http://localhost:8071`, signed in as the demo customer on the site and the demo admin on the admin. Nothing remote was scanned.
+
+**How:** a script signed both in, then seeded 190 requests: every GET route from the route list with real ids filled in, plus the member and staff forms (profile, submissions, feedback, API tokens, comments, bookings, event sign-ups, newsletter). ZAP's replacer added each host's cookies, `X-XSRF-TOKEN` and `Origin`. Then came a 3-minute spider per host (264 and 335 URLs), the passive rules, and the default active rules for 15 minutes per host. The same actions as last time were left out (sign-out, password, two-factor, passkeys, account deletion, impersonation, backups).
+
+**Alerts:** nothing new that's real.
+
+| ID | Alert | Where | Verdict |
+| --- | --- | --- | --- |
+| 40018 | SQL Injection (boolean) | `POST /feedback/pages/{id}/answers` `note`, `POST /settings/api-tokens` `name`, `PUT /settings/profile` `email` | **False positive**, as before. There's no SQL built from text anywhere (checked again). The answers differ because these forms keep state: one feedback answer per visitor, a token limit, an address already taken. |
+| 10098 | Cross-Domain Misconfiguration | `/api/*` | **By design**, as before. |
+| 10055, 10010, 10096, 10112, 10104, 10109 | CSP notices, `XSRF-TOKEN` not HttpOnly, timestamps, session, user agents | Site and admin | As before. |
+| 10106 | HTTP Only Site | Admin | **Not applicable.** The demo runs on plain HTTP; deployments are HTTPS with HSTS. |
+| 10031 | User Controllable HTML Element Attribute | `/bookings/{service}?from=&slot=`, `/events?at=`, `/search?q=` | **False positive.** Vue escapes the values. Probing each with `"><script>`, `" onmouseover=` and `<img onerror>` showed them escaped or still URL-encoded. |
+| 10027 | Suspicious Comments | `/sw.js` | **False positive.** The word "from" in a comment. |
+
+No server error came back during the scan.
+
+**Review by hand.** ZAP can't see who may do what, so the code and the running demo were also checked for broken access control and for abuse of what the site does on its own behalf. Fixed in 2.3.2, each with a test:
+
+- **IDOR:** `/img/{id}/…` took the media id, so anyone could walk the ids and fetch images nobody had published, members' pictures waiting for review among them. New images are addressed by their upload's random directory name (IMAGE-7).
+- **SSRF:** web-push subscriptions took any `https://` address, and the site posted to it on every new post. Private and internal addresses are refused, and pushes go through the public-only resolver without redirects.
+- **Two-factor bypass:** staff signed in with only their password (owing their passkey) could make a personal API token. Tokens now need the second factor, as MCP and OAuth tokens already did (API-1).
+- **Open redirect:** `/oauth/authorize` sent malformed requests back to a self-registered app's address before any consent. Those now get the refusal page (OAUTH-2).
+- **Scope widening:** an app staff registered for the API could still be connected to MCP with full access. It gets only the MCP scopes staff allowed it (OAUTH-4).
+- **Secret exfiltration:** staff with `settings.manage` could point the AI module at their own server and be sent the stored API key. Changing where a module's key goes needs it entered again (AI-10).
+- **Lasting access:** the private bookings calendar address, with customers' names, emails and notes, couldn't be withdrawn. Staff can make a new one (BOOK-6).
+- **Inbox flooding:** forms that email a typed address send at most 3 an hour to one address (AUTH-16).
+- **Memory exhaustion:** a shared editing session took a few bytes whose leading count claimed billions of entries, and the Yjs decoder set aside gigabytes for them before failing. Counts larger than the data are refused first (COEDIT-3).
+- **Approval bypass:** a writer who started a shared document could start it with their own content, and a publisher saving it live wasn't warned. Starting it now counts as changing it (COEDIT-4).
+- **Cross-site actions:** a plugin's admin screen or overview card could email or put calls off on a plain `GET`, which a link on another site can make a staff member's browser send. Only its forms and buttons can now, and a plugin keeps at most 100,000 records per site (PLUGIN-10, PLUGIN-16).
+- **Email links:** sign-in, reset and admin links on a second site named and opened the wrong site (2.3.1 follow-up; see the changelog).
+
+Checked and sound: member-to-member access (entries, pictures, tokens, sessions, passkeys, connected apps), drafts through every public route (PDF, share cards, feedback, API, search), private broadcast channels, all 287 admin routes for a writer and an editor, role and per-site role grants, impersonation tokens, session ids on sign-in, sign-in timing, social sign-in linking, OAuth codes, PKCE and refresh tokens, API site scoping and field writes, MCP tools, imports (zip paths, XML entities, downloads), PDF typesetting, the response and content caches, HTML sanitizing (pages, comments, submissions), spreadsheet formulas in exports, SVG and oversized image uploads, backup names, signed email tracking links, and preview links.
+
+**Accepted risks:**
+
+- Sign-up says when an address already has an account. Hiding it would need a different sign-up flow; the form allows 10 tries an hour per visitor.
+- Staff with `settings.manage` choose the AI service's and the Photon geocoder's address, which may be on a private network (a local Ollama or Photon). Answers aren't shown, only used.
+- Plugin page sections run on every view of a page, uncached, within an overview card's budget; a visitor's plugin pages are limited to 60 requests a minute. A plugin's code is trusted by the admin who switches it on.
+- An admin link with `?site=` moves staff to that site in the admin, if they work on it. A link on another site can do that too; the admin always shows which site is open.
+
+## First scan: 2026-12-08
+
 **Tool:** OWASP ZAP 2.17.1 (`ghcr.io/zaproxy/zaproxy:stable`, Docker)
 **Target:** a local build of commit `d6b74f8` against a copy of the demo database, `APP_DEBUG=false`, site on `:8030`, admin on `:8031`, reached from the container as `host.docker.internal`. Nothing remote was scanned.
 
-## Scans
+### Scans
 
 | Scan | Target | Kind |
 | --- | --- | --- |
@@ -18,7 +65,7 @@ Left out of the active scan so it couldn't lock itself out or break the account:
 
 Raw reports aren't committed, because they hold session cookies and CSRF tokens.
 
-## Alerts and verdicts
+### Alerts and verdicts
 
 | ID | Alert | Risk | Where | Verdict |
 | --- | --- | --- | --- | --- |
@@ -36,13 +83,13 @@ Raw reports aren't committed, because they hold session cookies and CSRF tokens.
 
 ZAP found no XSS (reflected or persistent), path traversal, remote file inclusion, command injection, SSRF, XXE or CSRF issues in the signed-in scan.
 
-## Fixed
+### Fixed
 
 - **Cross-Origin-Resource-Policy** (`src/http/middleware/mod.rs`, `security_headers`): pages and JSON send `same-origin`, so other sites can't pull them in as `no-cors` resources (Spectre-style cross-origin reads). Built assets, uploads, `/img/…` and `/og/…` send `cross-origin`.
 
-## Notes for the next scan
+### Notes for the next scan
 
-- Seed the admin's routes (e.g. from `laravel route:list`) instead of relying on ZAP's spider, which can't follow Inertia's JSON links.
+- Seed the admin's routes (e.g. from `laravel route:list`) instead of relying on ZAP's spider, which can't follow Inertia's JSON links. (Done in the 2026-12-15 scan.)
 - Turn off rule 40026 (DOM XSS) with `strength: "Off"` (capitalised; `off` is rejected), or give the container more memory, because the browser it launches killed one run.
 
 ## Dependency audits

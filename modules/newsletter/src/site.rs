@@ -74,6 +74,11 @@ pub async fn store(Form(input): Form<NewSubscription>) -> laravel::Result<Redire
     if !turnstile::passes(input.captcha.as_deref()).await {
         invalid!(captcha => "Please complete the check that you're not a robot.");
     }
+    // Past the limit an address gets no more links, and its pending link stays as it was.
+    if !honeypot::may_email("newsletter", &input.email).await? {
+        inertia::flash("toast", "Almost done: check your inbox for the confirmation link.")?;
+        return Ok(Redirect::back());
+    }
 
     let now = laravel::now().timestamp();
     let locale = i18n::current();

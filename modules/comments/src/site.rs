@@ -224,11 +224,6 @@ async fn status_for(user: Option<&User>, email: &str) -> laravel::Result<Status>
 
 /// Tells staff who may moderate comments: a notice, and an email to those who want one.
 async fn notify(page: &Page, comment: &Comment) -> laravel::Result<()> {
-    let admin_url = laravel::config()
-        .section::<cms_kernel::config::cms::Cms>()
-        .admin_url
-        .clone()
-        .unwrap_or_default();
     let locale = cms_kernel::support::i18n::locales().content_default();
     let pending = comment.has_status(Status::Pending);
     let queue = format!("/admin/comments?status={}", comment.status);
@@ -259,7 +254,7 @@ async fn notify(page: &Page, comment: &Comment) -> laravel::Result<()> {
                 email: comment.email.clone(),
                 html: comment.view().html,
                 pending,
-                url: format!("{}{queue}", admin_url.trim_end_matches('/')),
+                url: sites::admin_link(&queue).await?,
                 locale: moderator.locale.clone().unwrap_or_else(|| locale.clone()),
             })
             .await?;

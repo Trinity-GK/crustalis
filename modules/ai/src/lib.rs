@@ -40,9 +40,10 @@ const PROVIDERS: &[(&str, &str)] = &[
 
 /// Staff change these under Admin → Settings → AI.
 const SETTINGS: &[Setting] = &[
-    Setting::choice("provider", "Provider", PROVIDERS),
+    Setting::choice("provider", "Provider", PROVIDERS).destination(),
     Setting::secret("api_key", "API key").help("Stored encrypted. A local service such as Ollama needs none."),
     Setting::text("base_url", "Address")
+        .destination()
         .help("Only for another service: its address, such as http://localhost:11434. Leave empty for Anthropic and OpenAI."),
     Setting::text("writing_model", "Model for rewriting")
         .help("Empty means Claude Sonnet 5.5 with Anthropic. OpenAI and other services need a model name."),

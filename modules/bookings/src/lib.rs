@@ -111,6 +111,7 @@ impl Module for Bookings {
                     route.post("/", admin::bookings::store);
                     route.delete("/{booking}", admin::bookings::destroy);
                     route.post("/{booking}/confirmation", admin::confirmations::store);
+                    route.post("/feed-address", admin::feed_addresses::store);
                     route.get("/services", admin::services::index);
                     route.get("/services/create", admin::services::create);
                     route.post("/services", admin::services::store);

@@ -111,9 +111,12 @@ fn check(input: &NewSubscription) -> laravel::Result<()> {
     if push::Keys::configured().is_none() {
         return Err(laravel::abort(404));
     }
-    // Push services are always on HTTPS; anything else would be the site posting to an address of
-    // the sender's choosing.
-    if !input.endpoint.starts_with("https://") || input.endpoint.parse::<http::Uri>().is_err() {
+    // Push services are always on HTTPS and on the internet; anything else would be the site posting
+    // to an address of the sender's choosing, such as a service on its own private network.
+    if !input.endpoint.starts_with("https://")
+        || input.endpoint.parse::<http::Uri>().is_err()
+        || cms_kernel::support::public_urls::check_url(&input.endpoint).is_err()
+    {
         invalid!(endpoint => "This browser’s push service isn’t supported.");
     }
     if !push::readable(&input.p256dh, &input.auth) {

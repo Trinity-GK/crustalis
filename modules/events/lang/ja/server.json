@@ -52,6 +52,7 @@
         "Signed up": "申し込み日時",
         "Has a place": "参加確定",
         "Waiting list": "キャンセル待ち",
-        "Cancelled the sign-up of :name": ":nameさんの申し込みを取り消しました"
+        "Cancelled the sign-up of :name": ":nameさんの申し込みを取り消しました",
+        "This address has had several sign-up emails just now. Please try again in an hour.": "このアドレスにはたった今、参加登録のメールが何通も送られています。1時間後にもう一度お試しください。"
     }
 }

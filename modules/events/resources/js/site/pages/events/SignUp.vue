@@ -3,7 +3,7 @@ import { Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import SiteLayout from '@/site/layouts/SiteLayout.vue';
 import { Button } from '@/site/components/ui/button';
-import { useI18n } from '@/shared/i18n';
+import { plainSpaces, useI18n } from '@/shared/i18n';
 import { route } from '@/shared/routes';
 import { startTime } from '../../when';
 
@@ -20,8 +20,8 @@ const cancelling = ref(false);
 
 function date(): string {
     const zone = props.event?.timeZone ?? 'UTC';
-    const text = new Intl.DateTimeFormat(locale.value, { dateStyle: 'full', timeZone: zone }).format(
-        new Date(props.starts),
+    const text = plainSpaces(
+        new Intl.DateTimeFormat(locale.value, { dateStyle: 'full', timeZone: zone }).format(new Date(props.starts)),
     );
     return props.event?.allDay ? text : `${text}, ${startTime(props.starts, zone, locale.value)}`;
 }

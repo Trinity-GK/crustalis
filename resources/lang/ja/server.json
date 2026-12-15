@@ -279,6 +279,7 @@
         "This is too long.": "長すぎます。",
         "Choose on or off.": "オンかオフを選んでください。",
         "Choose a whole number in the allowed range.": "許可された範囲内の整数を選んでください。",
+        "Enter the key again, or remove it: where it’s sent has changed.": "キーをもう一度入力するか、削除してください。送信先が変わりました。",
         "Choose one of the options.": "選択肢から選んでください。",
         "Updated the “:name” settings": "「:name」の設定を更新しました",
         "Blog": "ブログ",

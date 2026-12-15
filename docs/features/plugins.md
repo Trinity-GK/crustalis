@@ -183,7 +183,7 @@ And what it may use, each a `capabilities` entry the admin approves:
 | Capability | Gives |
 | --- | --- |
 | (always) | Logging, the current site, the time, its own settings, and on admin screens, cards and AI tools the staff member using them |
-| `records` | Its own data on each site: text values by collection and key, up to 64 KB each, site-wide or [about one person](#records-about-people). Removing the plugin deletes them |
+| `records` | Its own data on each site: text values by collection and key, up to 64 KB each and 100,000 in all, site-wide or [about one person](#records-about-people). Removing the plugin deletes them |
 | `content` | Reading the site's published pages, posts and entries, and hearing their events |
 | `people` | Hearing [events about people](#events-about-people): comments, messages, forms, sign-ups and newsletter subscriptions, with names and answers, each person a token |
 | `http` | HTTPS requests to the `hosts` it lists, such as `api.example.com`, never to this server or a private network; responses up to 1 MB |
@@ -340,7 +340,7 @@ mail::send(Recipient::Person(sender), "contact-thanks", &json!({ "name": name })
 - **The template decides the kind.** A marketing template goes only to an audience, and a transactional one never does. The account emails (`core.*`) can't be sent.
 - **Limits**, per plugin and site: 200 emails an hour and 1,000 a day by default (50 and 200 with `mail-anyone`), and no one gets more than 5 a day from one plugin. An audience counts each subscriber. Admins change the limits on the plugin's page, which also shows what it sent and had refused in the last day.
 - **`once`**: sends with the same key reach each recipient once within 30 days.
-- **Not everywhere**: in events, schedules, admin screens and AI tools, but not while a block renders or a check runs, and not in the plugin's pages or page sections, which anyone can call.
+- **Not everywhere**: in events, schedules, AI tools and an admin screen's forms and buttons, but not while a block renders or a check runs, not in the plugin's pages or page sections, which anyone can call, and not while a screen or overview card is only shown, which a link from another site can make a staff member's browser do. The same goes for `defer`.
 - Over a limit, to a kind it didn't declare, or with the wrong kind of template, `go()` returns an error and the refusal is logged. `mail::templates()` lists the site's templates by key and name.
 
 The countdown example emails staff with the `message` template on the day a date comes. The [auto-email example](#automated-email) is a whole plugin built on sending email and running later.

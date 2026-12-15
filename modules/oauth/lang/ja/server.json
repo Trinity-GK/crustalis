@@ -2,6 +2,7 @@
     "messages": {
         "This app isn't registered here. Start connecting again from the app.": "このアプリはここに登録されていません。アプリからもう一度接続してください。",
         "This sign-in would return to an address the app didn't register.": "このサインインは、アプリが登録していないアドレスに戻ろうとしています。",
+        "The app asked to connect in a way this site doesn't accept. Start connecting again from the app.": "アプリからの接続要求の形式を、このサイトは受け付けていません。アプリからもう一度接続をやり直してください。",
         "Set up two-factor authentication before you connect an app.": "アプリを接続する前に二要素認証を設定してください。",
         "Connected the app “:name”": "アプリ「:name」を接続しました"
     }

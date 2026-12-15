@@ -3,6 +3,7 @@
 
 pub mod bookings;
 pub mod confirmations;
+pub mod feed_addresses;
 pub mod services;
 
 use cms_kernel::models::User;

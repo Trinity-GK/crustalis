@@ -37,19 +37,24 @@ impl OauthHooks for Mcp {
         Some(READ)
     }
 
-    /// Staff only, with any app. Reading always comes with the connection; making changes only
-    /// when the app asked and the person ticks it.
-    fn oauth_consent<'a>(&'a self, _client: &'a OauthClient, user: &'a User, asked: &'a [String]) -> ConsentFuture<'a> {
+    /// Staff only. Reading always comes with the connection; making changes only when the app asked
+    /// and the person ticks it. An app staff registered gets only what they let it ask for, so one
+    /// registered for the API can't borrow the trust that gives it here.
+    fn oauth_consent<'a>(&'a self, client: &'a OauthClient, user: &'a User, asked: &'a [String]) -> ConsentFuture<'a> {
         Box::pin(async move {
             if !user.can_do(Permission::AdminAccess).await? {
                 return Ok(Err("Only staff can connect AI assistants to the CMS."));
+            }
+            let allows = |scope: &str| !client.is_registered() || client.allowed_scopes().contains(&scope);
+            if !allows(READ) {
+                return Ok(Err("Staff haven't let this app connect as an AI assistant."));
             }
             let mut scopes = vec![ConsentScope {
                 key: READ,
                 title: "See what you can see in the admin: content, media, menus, settings and more.",
                 optional: false,
             }];
-            if asked.iter().any(|scope| scope == WRITE) {
+            if allows(WRITE) && asked.iter().any(|scope| scope == WRITE) {
                 scopes.push(ConsentScope {
                     key: WRITE,
                     title: "Make changes you could make, recorded in the audit log as yours.",

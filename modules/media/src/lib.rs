@@ -41,7 +41,7 @@ impl Module for Media {
     fn routes(&self, route: &mut Router, role: AppRole) {
         // Both services: page bodies (and their previews in the admin) use these addresses.
         route
-            .get("/img/{media}/{variant}", image_variants::show)
+            .get("/img/{key}/{variant}", image_variants::show)
             .middleware(Throttle::per_minute(300).bucket("images"))
             .without_middleware::<PreventRequestForgery>();
 

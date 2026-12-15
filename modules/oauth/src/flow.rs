@@ -100,21 +100,30 @@ impl Authorization {
                 "This sign-in would return to an address the app didn't register.",
             )));
         }
+        // A malformed request goes back to the app with an error, as the standard says, but only an
+        // app staff registered: anyone can register one, and its address isn't one to send people to
+        // unasked (RFC 9700 §4.11.2).
+        let refuse = |error: &str| match client.site_id {
+            Some(_) => Refusal::Redirect(self.back(error, request)),
+            None => Refusal::Page(
+                "The app asked to connect in a way this site doesn't accept. Start connecting again from the app.",
+            ),
+        };
         if self.response_type != "code" {
-            return Ok(Err(Refusal::Redirect(self.back("unsupported_response_type", request))));
+            return Ok(Err(refuse("unsupported_response_type")));
         }
         if self.code_challenge.len() < 43 || self.code_challenge_method != "S256" {
-            return Ok(Err(Refusal::Redirect(self.back("invalid_request", request))));
+            return Ok(Err(refuse("invalid_request")));
         }
         let path = match &self.resource {
             Some(resource) => match resource_path(resource, request) {
                 Some(path) => Some(path),
-                None => return Ok(Err(Refusal::Redirect(self.back("invalid_target", request)))),
+                None => return Ok(Err(refuse("invalid_target"))),
             },
             None => None,
         };
         let Some(server) = server_for(path.as_deref(), &self.asked()) else {
-            return Ok(Err(Refusal::Redirect(self.back("invalid_target", request))));
+            return Ok(Err(refuse("invalid_target")));
         };
         Ok(Ok((client, server)))
     }

@@ -2,6 +2,7 @@ use laravel::mail::{Mailable, Message};
 use laravel::view::{Html, data, view};
 
 use cms_kernel::modules::escape;
+use cms_kernel::support::html::one_line;
 use cms_kernel::support::i18n;
 
 use crate::models::ContactMessage;
@@ -29,13 +30,12 @@ impl Mailable for ContactMessageEmail {
             escape(&t("Reply to this email to answer them.")),
         );
 
-        Ok(Message::new()
+        let message = Message::new()
             .subject(i18n::translate_with(
                 &self.locale,
                 "New message from :name",
-                &[("name", &self.message.name)],
+                &[("name", &one_line(&self.message.name))],
             ))
-            .reply_to((self.message.email.as_str(), self.message.name.as_str()))
             .view(
                 view(
                     "mail.markdown",
@@ -46,6 +46,12 @@ impl Mailable for ContactMessageEmail {
                     },
                 )
                 .with_html("body", Html::raw(body)),
-            ))
+            );
+
+        // A form needn't ask for an address; replying then goes nowhere, rather than failing the send.
+        Ok(match self.message.email.is_empty() {
+            true => message,
+            false => message.reply_to((self.message.email.as_str(), one_line(&self.message.name).as_str())),
+        })
     }
 }

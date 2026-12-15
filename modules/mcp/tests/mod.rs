@@ -339,6 +339,41 @@ async fn mcp_8_sign_ins_only_return_to_registered_addresses(app: Application) ->
     Ok(())
 }
 
+/// An app staff registered for the API connects here only if they let it ask for `mcp:read`, and
+/// makes changes only with `mcp:write`.
+#[laravel::test]
+async fn mcp_apps_staff_registered_get_only_what_staff_allowed(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    for (client_id, scopes) in [("api-only", "pages:read"), ("reader", "mcp:read")] {
+        create!(OauthClient {
+            client_id,
+            name: "Registered",
+            redirect_uris: json!([REDIRECT]).to_string(),
+            site_id: Some(1),
+            scopes: Some(scopes.to_owned()),
+        })
+        .await?;
+    }
+
+    let mut decision = authorization("api-only");
+    decision["approve"] = json!(true);
+    app.post("/oauth/authorize")
+        .acting_as(&admin)
+        .with_session(sudo())
+        .json(decision)
+        .await
+        .assert_redirect_contains(&format!("{REDIRECT}?error=access_denied"));
+    assert_eq!(OauthConnection::query().count().await?, 0);
+
+    // Asked for changes too, the reader is offered only reading, and its connection can't write.
+    let code = approve(&app, &admin, "reader", true).await;
+    exchange(&app, "reader", &code, VERIFIER).await.assert_ok();
+    let connection = OauthConnection::query().first().await?.unwrap();
+    assert!(!scopes::can_write(&connection));
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn mcp_9_declining_and_customers_get_access_denied(app: Application) -> laravel::Result<()> {
     let client_id = register(&app).await;

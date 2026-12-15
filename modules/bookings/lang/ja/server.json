@@ -21,6 +21,7 @@
         "We couldn't send your booking. Please reload the page and try again.": "予約を送信できませんでした。ページを再読み込みして、もう一度お試しください。",
         "Choose one of the free times.": "空いている日時から選んでください。",
         "Someone has just taken that time. Choose another.": "その日時はたった今ほかの方が予約しました。別の日時を選んでください。",
+        "This address has had several booking emails just now. Please try again in an hour.": "このアドレスにはたった今、予約のメールが何通も送られています。1時間後にもう一度お試しください。",
         "This booking can’t be moved any more.": "この予約はもう変更できません。",
         "Your booking has moved.": "予約の日時を変更しました。",
         "Your booking is cancelled.": "予約をキャンセルしました。",
@@ -35,6 +36,8 @@
         "Service removed.": "サービスを削除しました。",
         "Booking made.": "予約しました。",
         "Booking confirmed.": "予約を確定しました。",
+        "The calendar has a new address. The old one no longer works.": "カレンダーのアドレスを新しくしました。以前のアドレスは使えなくなりました。",
+        "Made a new address for the bookings calendar": "予約カレンダーのアドレスを新しくしました",
         "Booking cancelled.": "予約をキャンセルしました。",
         "Enter the number with its country code, such as +31 6 1234 5678.": "+81 90 1234 5678 のように、国番号から入力してください。",
         "Reminder: :service tomorrow at :time. To move or cancel: :url": "リマインダー: 明日 :time から :service のご予約があります。変更・キャンセル: :url"

@@ -190,8 +190,8 @@ pub fn url(media: &Media, width: u32, format: VariantFormat) -> String {
     match provider() {
         Ok(Some(provider)) => provider.url(&resize),
         _ => match media.framing_key() {
-            Some(key) => format!("/img/{}/w{width}-{key}.{}", media.id, resize.extension()),
-            None => format!("/img/{}/w{width}.{}", media.id, resize.extension()),
+            Some(key) => format!("/img/{}/w{width}-{key}.{}", media.directory, resize.extension()),
+            None => format!("/img/{}/w{width}.{}", media.directory, resize.extension()),
         },
     }
 }

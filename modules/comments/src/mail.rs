@@ -4,6 +4,7 @@ use laravel::mail::{Mailable, Message};
 use laravel::view::{Html, data, view};
 
 use cms_kernel::modules::escape;
+use cms_kernel::support::html::one_line;
 use cms_kernel::support::i18n;
 
 pub struct NewCommentEmail {
@@ -35,7 +36,7 @@ impl Mailable for NewCommentEmail {
             escape(&state),
         );
 
-        Ok(Message::new().subject(heading).view(
+        Ok(Message::new().subject(one_line(&heading)).view(
             view(
                 "mail.markdown",
                 data! {

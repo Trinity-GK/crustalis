@@ -110,7 +110,7 @@ pub async fn index(Query(week): Query<Week>) -> laravel::Result<Page> {
             "bookings" => bookings,
             "pending" => json!({ "count": waiting.len(), "first": first_waiting }),
             "services" => choices,
-            "feed" => crate::feed::url(),
+            "feed" => crate::feed::url().await?,
             "texts" => cms_kernel::support::texts::available(),
         },
     ))

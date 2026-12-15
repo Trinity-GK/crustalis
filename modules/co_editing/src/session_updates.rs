@@ -81,7 +81,7 @@ pub async fn store(
 
 /// Notes `user` as having changed the document since the last save, and whether their role can
 /// publish.
-async fn credit(session: &Session, user: &User) -> laravel::Result<()> {
+pub(crate) async fn credit(session: &Session, user: &User) -> laravel::Result<()> {
     let writer = !user.can(PagePolicy::publish, ()).await?;
     let mine = Author::query().filter(Author::session_id.eq(session.id) & Author::user_id.eq(user.id));
     if mine.clone().exists().await? {

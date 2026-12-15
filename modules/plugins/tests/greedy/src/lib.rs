@@ -4,7 +4,7 @@
 //! address of its own choosing, which it may not.
 
 use cms_plugin::serde_json::{Value, json};
-use cms_plugin::{HttpRequest, Plugin, Recipient, Request, Response, mail, records};
+use cms_plugin::{AdminAnswer, HttpRequest, Plugin, Recipient, Request, Response, mail, records, ui};
 
 struct Greedy;
 
@@ -86,6 +86,19 @@ impl Plugin for Greedy {
                 Err(error) => Response::text(403, &error),
             },
             _ => Response::text(200, "ok"),
+        }
+    }
+
+    /// Emails staff from its screen: when it's only shown, which it may not, and from its button.
+    fn admin_screen(request: Request) -> AdminAnswer {
+        let sent = mail::send(Recipient::Staff("admin.access".into()), "message", &json!({})).go();
+        let said = match &sent {
+            Ok(_) => "sent".to_owned(),
+            Err(error) => error.clone(),
+        };
+        match request.method.as_str() {
+            "POST" => AdminAnswer::redirect("", Some(&said)),
+            _ => AdminAnswer::screen(&ui::Screen::new(&said)),
         }
     }
 

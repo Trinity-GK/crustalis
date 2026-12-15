@@ -242,6 +242,12 @@ async fn web_push_5_only_real_push_services_are_kept(app: Application) -> larave
     let mut plain = browser.subscription();
     plain["endpoint"] = json!("http://push.example.test/one");
     app.post("/web-push/subscriptions").json(plain).await.assert_unprocessable();
+    // Nor an address on the site's own network, which it would otherwise post to on every new post.
+    for inside in ["https://169.254.169.254/latest/meta-data", "https://10.0.0.5/hook", "https://localhost/push", "https://intranet/push"] {
+        let mut private = browser.subscription();
+        private["endpoint"] = json!(inside);
+        app.post("/web-push/subscriptions").json(private).await.assert_unprocessable();
+    }
     let mut broken = browser.subscription();
     broken["p256dh"] = json!("not-a-key");
     app.post("/web-push/subscriptions").json(broken).await.assert_unprocessable();

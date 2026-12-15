@@ -325,6 +325,7 @@ pub fn setting(def: &SettingDef) -> Result<Setting, String> {
         help: def.help.as_deref().map(intern),
         kind,
         default: "",
+        destination: false,
     };
     let default = match &def.default {
         None => match kind {

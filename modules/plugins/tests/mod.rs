@@ -667,6 +667,28 @@ async fn plugins_10_plugin_code_stays_inside_its_limits(app: Application) -> lar
     let note = app::modules::plugins::models::PluginRecord::query().first().await?.unwrap();
     assert_eq!(note.user_id, admin.id);
 
+    // What visitors send can be kept, so how much it keeps on a site is capped.
+    use app::modules::plugins::runtime::MOST_RECORDS;
+    for chunk in 0..MOST_RECORDS / 1000 {
+        let rows: Vec<_> = (0..1000)
+            .map(|index| {
+                laravel::db::values! {
+                    plugin_id: note.plugin_id,
+                    site_id: note.site_id,
+                    user_id: 0,
+                    collection: "filler",
+                    key: format!("{chunk}-{index}"),
+                    value: "",
+                }
+            })
+            .collect();
+        laravel::db::table("plugin_records").insert(rows).await?;
+    }
+    app.get("/plugins/greedy/records")
+        .await
+        .assert_status(403)
+        .assert_see("the most records it may");
+
     // With `write`, it still can't write on its own: only while someone acts through it.
     app.get("/plugins/greedy/write")
         .await
@@ -1090,6 +1112,7 @@ async fn plugins_16_code_sends_template_email_within_its_limits(app: Application
     let mut manifest = greedy_manifest(&["people", "mail", "defer"]);
     manifest["code"]["events"] = json!(["contact.received"]);
     manifest["code"]["mail"] = json!({ "to": ["staff", "person"] });
+    manifest["code"]["screens"] = json!([{ "path": "", "label": "Greedy" }]);
     let plugin = install_unsigned(&app, &admin, greedy_package(&manifest), "greedy").await?;
 
     // Before it's switched on, its page says whom it may email and how much.
@@ -1152,6 +1175,20 @@ async fn plugins_16_code_sends_template_email_within_its_limits(app: Application
         .assert_status(403)
         .assert_see("page sections, which anyone can call");
 
+    // Nor can its screen just by being shown, which a link from anywhere can do: only its button.
+    app.get("/admin/plugins/greedy/screens")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("screen.title", |title: String| title.contains("send it from a form or a button"));
+    assert_eq!(to(&queue).len(), 2);
+    app.post("/admin/plugins/greedy/screens/send")
+        .acting_as(&admin)
+        .json(json!({}))
+        .await
+        .assert_redirect_to("/admin/plugins/greedy/screens");
+    assert_eq!(to(&queue).len(), 3);
+
     // Over the limit the admin set, it's refused.
     app.put(format!("/admin/plugins/{}/mail-limits", plugin.id))
         .acting_as(&admin)
@@ -1159,7 +1196,7 @@ async fn plugins_16_code_sends_template_email_within_its_limits(app: Application
         .await
         .assert_redirect();
     app.job(heard()).await.assert_succeeded();
-    assert_eq!(to(&queue).len(), 2);
+    assert_eq!(to(&queue).len(), 3);
     let over = PluginMail::query()
         .filter(PluginMail::status.eq("refused"))
         .filter(PluginMail::error.like("%limit of 2 emails an hour%"))
@@ -1171,7 +1208,7 @@ async fn plugins_16_code_sends_template_email_within_its_limits(app: Application
         .await
         .assert_inertia()
         .equals("mail.perHour", 2)
-        .equals("mail.sentToday", 2)
+        .equals("mail.sentToday", 3)
         .equals("mail.refusedToday", 3);
 
     // Switching it off drops what it put off.

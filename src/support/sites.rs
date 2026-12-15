@@ -15,6 +15,8 @@ const CONTEXT_KEY: &str = "site_id";
 /// The entered site's id and address, so code without a query at hand (`seo::site_base`) builds
 /// its absolute links on that site and not on the default one.
 const ADDRESS_KEY: &str = "site_address";
+/// The entered site's name, as it shows visitors.
+const NAME_KEY: &str = "site_title";
 /// Every site's address but the default one's, for commands that loop over [`ids`].
 const ADDRESSES_KEY: &str = "site_addresses";
 
@@ -89,6 +91,8 @@ async fn enter_with_languages(site: u64) -> laravel::Result<()> {
         }
         laravel::context::add_hidden(crate::support::i18n::SITE_LANGUAGES, site.languages());
     }
+    let name = crate::support::settings::current().await?.site_name.clone();
+    laravel::context::add_hidden(NAME_KEY, (site, name));
 
     Ok(())
 }
@@ -176,6 +180,14 @@ pub async fn url_of(site_id: u64) -> laravel::Result<String> {
 /// The address of `site_id` when it's a site other than the default one that the request (or the
 /// job it dispatched) entered, or that a command listed with [`ids`]; `None` otherwise, for the
 /// default site's `SITE_URL`.
+/// The current site's name as it shows visitors (Admin → Settings → General), when the request
+/// entered it; else `None`.
+pub fn known_name() -> Option<String> {
+    laravel::context::get_hidden::<(u64, String)>(NAME_KEY)
+        .filter(|(site, name)| *site == current_id() && !name.trim().is_empty())
+        .map(|(_, name)| name)
+}
+
 pub fn known_address(site_id: u64) -> Option<String> {
     if site_id == DEFAULT_SITE {
         return None;
@@ -199,14 +211,9 @@ fn address_of(site: &Site) -> Option<String> {
     Some(format!("{scheme}://{host}"))
 }
 
+/// The default site's address: `SITE_URL`, else `APP_URL` (one process serving both).
 fn default_address() -> String {
-    laravel::config()
-        .section::<crate::config::cms::Cms>()
-        .site_url
-        .clone()
-        .unwrap_or_default()
-        .trim_end_matches('/')
-        .to_owned()
+    crate::support::seo::site_base_in(&laravel::config())
 }
 
 /// `url` (from `route!`) on this installation's own address, for links sent by email: the admin's
@@ -225,6 +232,37 @@ pub async fn emailed(url: &str) -> laravel::Result<String> {
     let query = parsed.query().map(|query| format!("?{query}")).unwrap_or_default();
 
     Ok(format!("{base}{}{query}", parsed.path()))
+}
+
+/// A link into the admin for staff to follow from an email, a browser notification or a chat
+/// message: `path` on `ADMIN_URL` (else `APP_URL`, one process serving both). On an installation
+/// with more than one site it names the current site (`?site=`), so the admin opens on the site the
+/// link is about rather than the one its reader last worked on, where the row would be a 404.
+pub async fn admin_link(path: &str) -> laravel::Result<String> {
+    let config = laravel::config();
+    let base = config
+        .section::<crate::config::cms::Cms>()
+        .admin_url
+        .clone()
+        .filter(|url| !url.trim().is_empty())
+        .unwrap_or_else(|| config.app.url.to_string());
+
+    Ok(format!("{}{}", base.trim_end_matches('/'), on_this_site(path).await?))
+}
+
+/// An admin `path` naming the current site (`?site=`) when there is more than one site; others as
+/// they are.
+pub async fn on_this_site(path: &str) -> laravel::Result<String> {
+    if !is_admin_path(path.split(['?', '#']).next().unwrap_or_default()) || Site::query().count().await? < 2 {
+        return Ok(path.to_owned());
+    }
+    let (path, fragment) = path
+        .split_once('#')
+        .map_or((path, None), |(path, fragment)| (path, Some(fragment)));
+    let joiner = if path.contains('?') { '&' } else { '?' };
+    let fragment = fragment.map(|fragment| format!("#{fragment}")).unwrap_or_default();
+
+    Ok(format!("{path}{joiner}site={}{fragment}", current_id()))
 }
 
 /// `ADMIN_URL`, when the link was made in the admin: always on an admin-only process, and on one that
@@ -257,7 +295,16 @@ pub async fn staff_sites(user: &User) -> laravel::Result<Vec<Site>> {
 
 /// The site the admin works on: the one chosen with the switcher, while it exists and the person
 /// still works on it; otherwise the first site they work on, or the default site.
-async fn chosen_in(session: &Session, auth: &Auth<User>) -> laravel::Result<u64> {
+async fn chosen_in(session: &Session, auth: &Auth<User>, linked: Option<u64>) -> laravel::Result<u64> {
+    // A link from a notice names the site it is about: the admin moves there for someone who works
+    // on it, as the switcher would.
+    if let (Some(site), Some(user)) = (linked, auth.user().await?)
+        && Site::find(site).await?.is_some()
+        && user.is_staff_on(site).await?
+    {
+        session.put(ADMIN_SITE, site);
+        return Ok(site);
+    }
     let chosen = match session.get::<u64>(ADMIN_SITE) {
         Some(id) => Site::find(id).await?.map(|site| site.id),
         None => None,
@@ -272,6 +319,19 @@ async fn chosen_in(session: &Session, auth: &Auth<User>) -> laravel::Result<u64>
     }
 
     Ok(staff_sites(&user).await?.first().map_or(site, |first| first.id))
+}
+
+/// The site an admin page's address names (`?site=`, from [`admin_link`]), on a page visit only.
+fn linked_site(request: &Request) -> Option<u64> {
+    if request.method().as_str() != "GET" {
+        return None;
+    }
+    request
+        .uri()
+        .query()?
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("site="))
+        .and_then(|site| site.parse().ok())
 }
 
 /// The admin panel (and its realtime channels) work on the site chosen in the session; everything
@@ -290,7 +350,7 @@ pub async fn resolve_site(
     refuse_other_hosts(&request).await?;
     let site = match is_admin_path(request.path()) {
         // Boxed: this runs around every admin request, and its state would otherwise sit on the stack.
-        true => Box::pin(chosen_in(&session, &auth)).await?,
+        true => Box::pin(chosen_in(&session, &auth, linked_site(&request))).await?,
         false => for_host(&request.host()).await?,
     };
 

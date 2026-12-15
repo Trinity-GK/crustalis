@@ -70,6 +70,15 @@ pub async fn store(Valid(input): Valid<SignUp>) -> laravel::Result<Redirect> {
         )
         .first()
         .await?;
+    // An address gets a few emails an hour from this form, from everyone together: a repeat is
+    // answered as usual without one, a new sign-up is asked to wait.
+    let may_email = honeypot::may_email("event-sign-up", &email).await?;
+    if existing.is_some() && !may_email {
+        return Ok(Redirect::back());
+    }
+    if !may_email {
+        invalid!(email => "This address has had several sign-up emails just now. Please try again in an hour.");
+    }
     let signup = match existing {
         Some(signup) => signup,
         None => {

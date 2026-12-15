@@ -88,12 +88,17 @@ fn referenced(text: &str, by_directory: &BTreeMap<&str, u64>) -> BTreeSet<u64> {
         }
     }
 
+    // `/img/{directory}/…`, or `/img/{id}/…` for images from before 2.3.2.
     for (at, _) in text.match_indices("/img/") {
-        let digits: String = text[at + "/img/".len()..]
+        let key: String = text[at + "/img/".len()..]
             .chars()
-            .take_while(char::is_ascii_digit)
+            .take_while(char::is_ascii_alphanumeric)
             .collect();
-        if let Ok(id) = digits.parse() {
+        if let Some(&id) = by_directory.get(key.as_str()) {
+            ids.insert(id);
+        } else if key.bytes().all(|byte| byte.is_ascii_digit())
+            && let Ok(id) = key.parse()
+        {
             ids.insert(id);
         }
     }
@@ -108,10 +113,9 @@ mod tests {
     #[test]
     fn media_usage_1_finds_files_by_directory_and_img_address() {
         let directories = BTreeMap::from([("01abc", 4), ("01xyz", 9)]);
-        let text =
-            "![a](/storage/media/01abc/large.jpg) and <img src=\"/img/12/w640.avif\"> /storage/media/01nope/x.png";
+        let text = "![a](/storage/media/01abc/large.jpg) and <img src=\"/img/12/w640.avif\"> <img src=\"/img/01xyz/w320.webp\"> /storage/media/01nope/x.png";
 
-        assert_eq!(referenced(text, &directories), BTreeSet::from([4, 12]));
+        assert_eq!(referenced(text, &directories), BTreeSet::from([4, 9, 12]));
         assert!(referenced("nothing here", &directories).is_empty());
     }
 }
