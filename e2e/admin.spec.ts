@@ -139,7 +139,9 @@ test('a new address for the bookings calendar ends the old one', async ({ page, 
 
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Make a new address' }).click();
-    await expect(page.getByText('The calendar has a new address. The old one no longer works.')).toBeVisible();
+    await expect(
+        page.getByText('The calendar has a new address. The old one no longer works.', { exact: true }),
+    ).toBeVisible();
 
     await expect(address).not.toHaveValue(old);
     const renewed = await address.inputValue();
