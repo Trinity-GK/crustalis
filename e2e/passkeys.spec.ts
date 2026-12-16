@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { ADMIN_URL, PASSWORD, expect, test } from './fixtures';
+import { ADMIN_URL, PASSWORD, expect, settled, test } from './fixtures';
 
 // A passkey from start to finish, with Chrome's virtual authenticator standing in for a phone or
 // security key. Runs on the admin service: browsers only allow passkeys on a domain name
@@ -48,13 +47,3 @@ test('staff can add a passkey and sign in with it', async ({ page }) => {
     await expect(page).toHaveURL(`${ADMIN_URL}/settings/passkeys`);
     await expect(page.getByText(/Last used/)).toBeVisible();
 });
-
-/**
- * Waits for the admin's own requests after a page loads (the notifications count). The session is
- * saved whole at the end of every request, so one still running when the test moves on can finish
- * last and write back the session from before: that drops where `/confirm-password` should return
- * to, and the test lands on the dashboard instead of the passkeys page.
- */
-async function settled(page: Page): Promise<void> {
-    await page.waitForLoadState('networkidle');
-}
