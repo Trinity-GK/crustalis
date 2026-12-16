@@ -64,6 +64,7 @@ Labels such as **Admin → Pages** are the admin sidebar's. **Settings → …**
 | --- | --- |
 | [The module system](module-system.md) | Adding, removing and writing modules; presets; modules from other repositories |
 | [Analytics](analytics.md) | Page views without cookies, on the overview |
+| [Click paths](clicks.md) | Each visitor's pages and clicks that day, without cookies, under Admin → Clicks |
 | [API](api.md) | Personal access tokens and the read-only JSON API |
 | [Calendar](calendar.md) | Scheduled and published content by day; drag to reschedule |
 | [Comments](comments.md) | Comments under posts and pages, with moderation |

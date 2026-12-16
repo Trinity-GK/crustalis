@@ -1,0 +1,22 @@
+{
+    "name": "clicks",
+    "description": "Each page a visitor opens and each click, kept without cookies or personal data, as every visitor's path through the site that day under Admin → Clicks.",
+    "version": "1.0.0",
+    "cms": ">=2.4.0, <3.0.0",
+    "guide": {
+        "title": "Click paths",
+        "path": "features/clicks.md"
+    },
+    "bundles": ["site", "admin"],
+    "env": {
+        "CLICKS_ENABLED": {
+            "default": "true",
+            "description": "Record the pages visitors open and what they click, and serve Admin → Clicks (staff can also pause recording in Settings → Clicks)."
+        },
+        "CLICKS_RETENTION_DAYS": {
+            "default": "30",
+            "description": "Days pages and clicks are kept before clicks:prune deletes them."
+        }
+    },
+    "tables": ["click_events"]
+}

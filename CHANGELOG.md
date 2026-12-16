@@ -4,6 +4,8 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+- **Click paths**, a new module (`clicks`, [guide](docs/features/clicks.md)): the pages each visitor opens and what they click, and under **Admin → Clicks** each visitor's path through the site that day, the day's visitors and its most clicked links and buttons. Like analytics it keeps no cookies, addresses, browser strings or accounts, so it's designed to need no consent banner: a visitor is a code that changes every day, signed-in people and browsers sending Global Privacy Control or Do Not Track aren't recorded, and events are deleted after `CLICKS_RETENTION_DAYS` (30). Add it with `npm run module:add clicks`.
+
 ## [2.4.0] - 2026-12-16
 
 The first release for public use: Crustalis is open source under the MIT License, and this is the first stable release with a release process around it. It moves to Laravel for Rust 0.3. Admin → System now says what an update changes for this site. Backups are proved by a restore drill, which found and fixed restores on PostgreSQL 16 and older. Sign-in links now work once even for two requests at the same moment. Upgrade with `npm run cms:update`. Modules of your own with migrations need the change under **Upgrade notes** below; nothing else needs you.

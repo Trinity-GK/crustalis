@@ -64,6 +64,7 @@ default-members = [
     "modules/reports",
     "modules/profiles",
     "modules/submissions",
+    "modules/clicks",
 ]
 
 [workspace.package]
@@ -228,6 +229,7 @@ cms-module-sitemap = { path = "modules/sitemap" }
 cms-module-reports = { path = "modules/reports" }
 cms-module-profiles = { path = "modules/profiles" }
 cms-module-submissions = { path = "modules/submissions" }
+cms-module-clicks = { path = "modules/clicks" }
 # modules-end
 
 [dev-dependencies]

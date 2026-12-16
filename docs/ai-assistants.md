@@ -80,6 +80,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `ai` | Its suggestions go to staff in the editor; an assistant connected over MCP writes its own text. Its provider key is a secret setting an assistant never sees. |
 | `api` | Its personal access tokens are credentials; an assistant never makes or sees them. |
 | `bookings` | Bookings hold people's names, contact details and times, so they stay in the admin. |
+| `clicks` | Visitors' paths are for staff to read under Admin → Clicks; `analytics_summary` already gives an assistant the site's traffic. |
 | `co_editing` | It shares typing between people's browsers; an assistant saves through the content tools. |
 | `content_checks` | Its checks come back with every page an assistant writes (`checks`). |
 | `events` | Events are a content type, so the content tools already read and write them; sign-ups are people's names and addresses, kept to the admin. |

@@ -1,0 +1,22 @@
+{
+    ":count min": ":count 分",
+    ":count s": ":count 秒",
+    ":pages pages, :clicks clicks": ":pages ページ、:clicks クリック",
+    "All visitors": "すべての訪問者",
+    "Arrived": "訪問時刻",
+    "Clicks": "クリック",
+    "Day": "日付",
+    "Each visitor is known only for one day, by a code that changes at midnight. No cookies, addresses or accounts are kept, and signed-in people aren’t recorded. Days older than :days days are deleted.": "訪問者は深夜に変わるコードで、その日だけ区別されます。Cookie、IP アドレス、アカウントは保存されず、サインイン中の人は記録されません。:days 日より前の記録は削除されます。",
+    "Last seen": "最終操作",
+    "Most clicked": "よくクリックされた要素",
+    "No clicks on this day.": "この日のクリックはありません。",
+    "Nobody was recorded on this day.": "この日に記録された訪問者はいません。",
+    "Pages and clicks": "ページとクリック",
+    "Pages opened": "表示されたページ",
+    "Path": "経路",
+    "Somewhere on the page": "ページ内のどこか",
+    "Stayed": "滞在時間",
+    "Visitor": "訪問者",
+    "Visitor :code": "訪問者 :code",
+    "Visitors": "訪問者"
+}

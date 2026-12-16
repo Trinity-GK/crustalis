@@ -135,6 +135,8 @@
         "modules/profiles/resources/js/**/*.vue",
         "modules/submissions/resources/js/**/*.ts",
         "modules/submissions/resources/js/**/*.vue",
+        "modules/clicks/resources/js/**/*.ts",
+        "modules/clicks/resources/js/**/*.vue",
         "vite.config.ts",
         "playwright.config.ts",
         "e2e/**/*.ts",
