@@ -1019,7 +1019,7 @@ async fn ex_18_group_fields_hold_checked_entries(app: Application) -> laravel::R
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = examples_on)]
 async fn ex_17_a_module_offers_an_ai_tool(_app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().with_two_factor().create().await?;
     for (slug, fields) in [
