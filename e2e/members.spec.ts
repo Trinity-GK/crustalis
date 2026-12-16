@@ -1,5 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
-import { ADMIN_URL, AUTH, PASSWORD, SITE_URL, expect, test } from './fixtures';
+import { ADMIN_URL, AUTH, PASSWORD, SITE_URL, expect, hydrated, test } from './fixtures';
 
 // The member modules (submissions, reports, profiles) end to end: a member and staff take turns,
 // each in their own browser. Every link that crosses from the admin to the site must be on the
@@ -75,6 +75,7 @@ test('members report what they see, and staff take it down', async ({ browser })
     await expect(reporter).not.toHaveURL(/\/login/);
 
     await reporter.goto(entryUrl);
+    await hydrated(reporter);
     await reporter.getByRole('button', { name: 'Report' }).click();
     await reporter.getByLabel('What is wrong with it?').selectOption('spam');
     await reporter.getByLabel('Anything staff should know (optional)').fill('Looks like an advert.');

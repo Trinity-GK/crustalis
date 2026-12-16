@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { type Page, test as base, expect } from '@playwright/test';
 
 export { expect };
 // The site on E2E_PORT (8040 unless set), the admin on the next port: see scripts/e2e-server.mjs.
@@ -39,3 +39,18 @@ export const test = base.extend<{ consoleErrors: string[] }>({
         { auto: true },
     ],
 });
+
+/**
+ * Waits until the page's own background requests (such as the admin's notifications count) have
+ * finished. The server saves the whole session at the end of every request, so one still running
+ * when the test moves on can finish last and write back the session from before: a flashed toast,
+ * a validation error or where `/confirm-password` should return to is lost.
+ */
+export async function settled(page: Page): Promise<void> {
+    await page.waitForLoadState('networkidle');
+}
+
+/** Waits until Vue has taken over the server-rendered page, so its buttons respond to clicks. */
+export async function hydrated(page: Page): Promise<void> {
+    await page.waitForFunction(() => [...document.body.children].some((element) => '__vue_app__' in element));
+}
