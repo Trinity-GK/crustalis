@@ -1,0 +1,23 @@
+{
+    "messages": {
+        "Assistant": "アシスタント",
+        "Use the assistant on admin pages": "管理画面でアシスタントを使う",
+        "Manage the assistant's workflows": "アシスタントのワークフローを管理",
+        "Instructions for the assistant": "アシスタントへの指示",
+        "Added to every request: the site's tone of voice, names to use, what to leave alone. The assistant still can't do more than the person may.": "すべてのリクエストに追加されます。サイトの文体、使う名前、触れないものなどを書きます。それでもアシスタントは本人に許された以上のことはできません。",
+        "Steps per request": "1回のリクエストのステップ数",
+        "The most tools the assistant calls before it stops and reports back. Each step is a request to the provider.": "アシスタントが止まって報告するまでに呼び出すツールの上限です。各ステップがプロバイダーへの1回のリクエストになります。",
+        "Workflow added. Staff start it from the assistant.": "ワークフローを追加しました。スタッフはアシスタントから開始できます。",
+        "Workflow saved.": "ワークフローを保存しました。",
+        "Workflow deleted.": "ワークフローを削除しました。",
+        "That workflow doesn't exist any more.": "そのワークフローはもう存在しません。",
+        "Write something first.": "先に何か書いてください。",
+        "Nothing is waiting for your approval.": "承認を待っているものはありません。",
+        "This month’s AI budget is used up. An admin can raise it under Settings → AI.": "今月のAIの予算を使い切りました。管理者が「設定 → AI」で上限を上げられます。",
+        "The AI declined this one. Try asking another way.": "AIがこの依頼を断りました。別の言い方でお試しください。",
+        "The AI service didn’t answer. Try again in a minute.": "AIサービスが応答しませんでした。1分ほどしてからもう一度お試しください。",
+        "Added the assistant workflow “:name”": "アシスタントのワークフロー「:name」を追加しました",
+        "Changed the assistant workflow “:name”": "アシスタントのワークフロー「:name」を変更しました",
+        "Removed the assistant workflow “:name”": "アシスタントのワークフロー「:name」を削除しました"
+    }
+}

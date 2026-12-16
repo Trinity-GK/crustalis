@@ -1475,6 +1475,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-assistant"
+version = "2.5.0"
+dependencies = [
+ "cms-kernel",
+ "cms-module-ai",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-bookings"
 version = "2.5.0"
 dependencies = [
@@ -2751,6 +2765,7 @@ dependencies = [
  "cms-module-ai",
  "cms-module-analytics",
  "cms-module-api",
+ "cms-module-assistant",
  "cms-module-bookings",
  "cms-module-calendar",
  "cms-module-clicks",

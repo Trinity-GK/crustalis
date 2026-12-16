@@ -1,0 +1,27 @@
+{
+    "name": "assistant",
+    "description": "An assistant on every admin page: staff ask in their own words, and it does the work through the same tools as the MCP server, on Anthropic, OpenAI or a local model.",
+    "version": "1.0.0",
+    "cms": ">=2.5.0, <3.0.0",
+    "guide": {
+        "title": "Assistant",
+        "path": "features/assistant.md"
+    },
+    "bundles": ["admin"],
+    "requires": ["ai"],
+    "env": {
+        "ASSISTANT_ENABLED": {
+            "default": "true",
+            "description": "Offer the assistant in the admin's top bar once a provider is set up under Admin → Settings → AI."
+        },
+        "ASSISTANT_PER_MINUTE": {
+            "default": "10",
+            "description": "Messages each person may send the assistant per minute."
+        },
+        "ASSISTANT_RETENTION_DAYS": {
+            "default": "30",
+            "description": "Days a conversation with the assistant is kept after its last message."
+        }
+    },
+    "tables": ["assistant_workflows", "assistant_conversations"]
+}

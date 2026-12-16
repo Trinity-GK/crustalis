@@ -2,7 +2,7 @@
 
 The `ai` module puts a writing assistant in the page and entry editors. It suggests a search description, a headline, a summary, a shorter or plainer body, or fixes spelling, using a model the site chooses: Claude from Anthropic, OpenAI, or an OpenAI-compatible service such as Ollama running on your own server, for sites that keep their text in-house.
 
-[MCP](mcp.md) lets an outside assistant work in the CMS as you. This module is the other way round: a model inside the admin, one button at a time.
+[MCP](mcp.md) lets an outside assistant work in the CMS as you. This module is the other way round: a model inside the admin, one button at a time. The [assistant](assistant.md) module uses the same provider for an assistant on every admin page that does the work itself.
 
 ## Setting it up
 
@@ -80,6 +80,8 @@ match answer {
 `quick: true` uses the model for short texts. Add `cms-module-ai = { path = "../ai" }` to the module's Cargo.toml and `"ai"` to `requires` in its manifest.
 
 Anthropic is called through its Messages API with `anthropic-version: 2026-10-21`, at low effort, with server-side fallbacks for the models that support them; OpenAI and compatible services through `/v1/chat/completions`.
+
+For a conversation in which the model calls tools, use `cms_module_ai::chat::converse` ([Assistant](assistant.md#for-developers)).
 
 A module's own key or password setting can use the same storage as the API key: `Setting::secret` ([Modules](../modules.md)).
 

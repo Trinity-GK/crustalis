@@ -104,6 +104,32 @@ export const routes = {
     'api.tokens.destroy': { methods: ['DELETE'], uri: '/settings/api-tokens/{personal_access_token}' },
     'api.tokens.index': { methods: ['GET'], uri: '/settings/api-tokens' },
     'api.tokens.store': { methods: ['POST'], uri: '/settings/api-tokens' },
+    'assistant.admin.workflows.create': { methods: ['GET'], uri: '/admin/assistant/workflows/create' },
+    'assistant.admin.workflows.destroy': {
+        methods: ['DELETE'],
+        uri: '/admin/assistant/workflows/{assistant_workflow}',
+    },
+    'assistant.admin.workflows.edit': { methods: ['GET'], uri: '/admin/assistant/workflows/{assistant_workflow}/edit' },
+    'assistant.admin.workflows.index': { methods: ['GET'], uri: '/admin/assistant/workflows' },
+    'assistant.admin.workflows.store': { methods: ['POST'], uri: '/admin/assistant/workflows' },
+    'assistant.admin.workflows.update': { methods: ['PUT'], uri: '/admin/assistant/workflows/{assistant_workflow}' },
+    'assistant.conversations.confirmations.store': {
+        methods: ['POST'],
+        uri: '/admin/assistant/conversations/{assistant_conversation}/confirmations',
+    },
+    'assistant.conversations.destroy': {
+        methods: ['DELETE'],
+        uri: '/admin/assistant/conversations/{assistant_conversation}',
+    },
+    'assistant.conversations.messages.store': {
+        methods: ['POST'],
+        uri: '/admin/assistant/conversations/{assistant_conversation}/messages',
+    },
+    'assistant.conversations.show': {
+        methods: ['GET'],
+        uri: '/admin/assistant/conversations/{assistant_conversation}',
+    },
+    'assistant.conversations.store': { methods: ['POST'], uri: '/admin/assistant/conversations' },
     'bookings.admin.bookings.destroy': { methods: ['DELETE'], uri: '/admin/bookings/{booking}' },
     'bookings.admin.bookings.index': { methods: ['GET'], uri: '/admin/bookings' },
     'bookings.admin.bookings.store': { methods: ['POST'], uri: '/admin/bookings' },

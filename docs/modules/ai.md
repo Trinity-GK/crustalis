@@ -11,6 +11,7 @@ A writing assistant in the page editor: search descriptions, headlines, summarie
 | Guide | [AI writing assistant](../features/ai.md) |
 | In the presets | none (add it yourself) |
 | Requires | [`pages`](pages.md) |
+| Required by | [`assistant`](assistant.md) |
 
 ```shell
 npm run module:add ai
