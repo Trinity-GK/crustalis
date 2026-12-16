@@ -10,14 +10,14 @@ use cms_kernel::modules::settings;
 
 use crate::usage;
 
-const ANTHROPIC: &str = "https://api.anthropic.com/v1/messages";
-const ANTHROPIC_VERSION: &str = "2026-10-21";
+pub(crate) const ANTHROPIC: &str = "https://api.anthropic.com/v1/messages";
+pub(crate) const ANTHROPIC_VERSION: &str = "2026-10-21";
 const OPENAI: &str = "https://api.openai.com";
 const WRITING: &str = "claude-sonnet-5-5";
 const QUICK: &str = "claude-haiku-5-5";
 
 /// Claude models that take `output_config.effort`; others (older or unknown) get the default.
-const WITH_EFFORT: &[&str] = &[
+pub(crate) const WITH_EFFORT: &[&str] = &[
     "claude-fable-5",
     "claude-opus-5",
     "claude-sonnet-5",
@@ -29,7 +29,7 @@ const WITH_EFFORT: &[&str] = &[
 ];
 
 /// Models the API retries on another model when it declines a request (server-side fallbacks).
-const WITH_FALLBACKS: &[&str] = &[
+pub(crate) const WITH_FALLBACKS: &[&str] = &[
     "claude-fable-5-2",
     "claude-fable-5-1",
     "claude-opus-5-5",
@@ -80,7 +80,7 @@ impl From<client::Error> for Failure {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
+pub(crate) enum Kind {
     Anthropic,
     OpenAi,
     Compatible,
@@ -88,9 +88,9 @@ enum Kind {
 
 #[derive(Debug, Clone)]
 pub struct Provider {
-    kind: Kind,
-    key: Option<String>,
-    base_url: String,
+    pub(crate) kind: Kind,
+    pub(crate) key: Option<String>,
+    pub(crate) base_url: String,
     writing_model: String,
     quick_model: String,
 }
@@ -120,7 +120,7 @@ impl Provider {
         Ok(ready.then_some(provider))
     }
 
-    fn model(&self, quick: bool) -> &str {
+    pub(crate) fn model(&self, quick: bool) -> &str {
         let writing = match (self.kind, self.writing_model.as_str()) {
             (Kind::Anthropic, "") => WRITING,
             (_, model) => model,
@@ -130,6 +130,14 @@ impl Provider {
             (true, Kind::Anthropic, "") => QUICK,
             (true, _, "") => writing,
             (true, _, model) => model,
+        }
+    }
+
+    /// Where OpenAI and compatible services take `/v1/chat/completions`.
+    pub(crate) fn openai_base(&self) -> &str {
+        match self.kind {
+            Kind::OpenAi if self.base_url.is_empty() => OPENAI,
+            _ => self.base_url.trim_end_matches("/v1"),
         }
     }
 
@@ -190,10 +198,7 @@ impl Provider {
     }
 
     async fn ask_openai(&self, prompt: &Prompt) -> Result<Answer, Failure> {
-        let base = match self.kind {
-            Kind::OpenAi if self.base_url.is_empty() => OPENAI,
-            _ => self.base_url.trim_end_matches("/v1"),
-        };
+        let base = self.openai_base();
         let mut request = client::post(format!("{base}/v1/chat/completions")).timeout(90.seconds());
         if let Some(key) = &self.key {
             request = request.header("authorization", format!("Bearer {key}"));

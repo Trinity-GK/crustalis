@@ -65,6 +65,7 @@ default-members = [
     "modules/profiles",
     "modules/submissions",
     "modules/clicks",
+    "modules/assistant",
 ]
 
 [workspace.package]
@@ -230,6 +231,7 @@ cms-module-reports = { path = "modules/reports" }
 cms-module-profiles = { path = "modules/profiles" }
 cms-module-submissions = { path = "modules/submissions" }
 cms-module-clicks = { path = "modules/clicks" }
+cms-module-assistant = { path = "modules/assistant" }
 # modules-end
 
 [dev-dependencies]

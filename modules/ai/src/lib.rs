@@ -3,9 +3,11 @@
 //! Staff pick the provider and key under Admin → Settings → AI; until one is set up, nothing shows.
 //! Suggestions fill the editor's form and are saved only when the editor saves the page, so approvals,
 //! locks and revisions apply as always. Other modules ask the same provider, under the same monthly
-//! budget, with [`complete`].
+//! budget, with [`complete`], and hold a conversation in which the model calls tools with
+//! [`chat::converse`].
 //! Off with `AI_ENABLED=false`, removed with `npm run module:remove ai`.
 
+pub mod chat;
 pub mod provider;
 pub mod suggestions;
 pub mod usage;

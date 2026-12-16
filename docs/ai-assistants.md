@@ -2,6 +2,8 @@
 
 The `mcp` module (installed by default; off with `MCP_ENABLED=false`) lets AI assistants (MCP clients) work in the CMS as the person who connected them. It is a [Model Context Protocol](https://modelcontextprotocol.io) server at `/api/mcp` on the site's address. An assistant can find content, write drafts, fix alt text, check the audit log, moderate comments and more. It works through the same services, permission checks, publishing rules and approvals as the admin panel.
 
+Staff can also ask an assistant inside the admin, on any page, with the same tools and no setup beyond an AI provider: the [assistant module](features/assistant.md).
+
 ## Connecting
 
 Only staff (people with `admin.access`) can connect an assistant. Under **Settings → AI assistants** they find the server's address and their connections.
@@ -77,6 +79,7 @@ These modules offer no tools, on purpose. A test (`mcp_19` in `modules/mcp/tests
 | `admin` | It's the panel people click through; the kernel's `site_overview`, `settings_get`, `audit_log` and `system_status` already give an assistant what its screens show, and changing settings, email delivery or sites stays with staff. |
 | `accounts` | The kernel's `users_list` already lists people and their roles; changing accounts, roles and passwords, or viewing the site as someone, stays with staff in the admin. |
 | `accessibility` | Staff read its findings under Admin → Accessibility, and every page an assistant saves is checked again. |
+| `assistant` | It's an assistant itself: it calls the other modules' tools as the person using it, and has nothing of its own for another assistant to use. |
 | `ai` | Its suggestions go to staff in the editor; an assistant connected over MCP writes its own text. Its provider key is a secret setting an assistant never sees. |
 | `api` | Its personal access tokens are credentials; an assistant never makes or sees them. |
 | `bookings` | Bookings hold people's names, contact details and times, so they stay in the admin. |
