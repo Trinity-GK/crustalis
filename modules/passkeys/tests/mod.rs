@@ -15,6 +15,12 @@ fn app_on_localhost() -> Application {
         .create()
 }
 
+fn app_on_ip_address() -> Application {
+    app::testing::configure()
+        .with_env("APP_URL", "http://127.0.0.1:8000")
+        .create()
+}
+
 async fn passkey_for(user: &User, name: &str) -> laravel::Result<Passkey> {
     create!(Passkey {
         user_id: user.id,
@@ -140,7 +146,7 @@ async fn passkey_5_sign_in_refuses_answers_it_did_not_ask_for(app: Application) 
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = app_on_ip_address)]
 async fn passkey_6_an_ip_address_app_url_offers_no_passkeys(app: Application) -> laravel::Result<()> {
     app.post("/login/passkey/options")
         .json(json!({}))
