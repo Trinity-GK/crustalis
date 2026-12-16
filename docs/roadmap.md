@@ -21,9 +21,10 @@ as work lands. The design notes behind 1.0 are in [The module plan](module-plan.
 | [2.1](#21-an-api-that-can-write) | An API that can write | Released (`v2.1.0`) |
 | [2.2](#22-a-sitemap-of-every-page) | A sitemap of every page | Released (`v2.2.0`, `v2.2.1`) |
 | [2.3](#23-members-profiles-reports-and-submissions) | Members: profiles, reports and submissions | Released (`v2.3.0`, `v2.3.1`, `v2.3.2`) |
-| [2.4](#24-members-talk-conversations-reviews-and-saved-searches) | Members talk: conversations, reviews and saved searches | Next |
-| [2.5](#25-payments-and-memberships) | Payments and memberships | Planned |
-| [2.6](#26-editorial-releases-review-stages-and-live-preview) | Editorial: releases, review stages and live preview | Planned |
+| [2.4](#24-open-source-and-a-stable-release) | Open source and a stable release | Released (`v2.4.0`) |
+| [2.5](#25-members-talk-conversations-reviews-and-saved-searches) | Members talk: conversations, reviews and saved searches | Next |
+| [2.6](#26-payments-and-memberships) | Payments and memberships | Planned |
+| [2.7](#27-editorial-releases-review-stages-and-live-preview) | Editorial: releases, review stages and live preview | Planned |
 | [3.0](#30-a-stable-module-api) | A stable module API | After 2.x, not scheduled |
 
 Every release also takes in dependency updates and security fixes as they come, and ships with
@@ -274,7 +275,14 @@ Released in `v2.3.0`, with fixes in `v2.3.1` and `v2.3.2` ([CHANGELOG](../CHANGE
   checks and review before they go live. Done: staff open types under Admin → Submissions, members
   write at `/submissions` ([Submissions](features/submissions.md)).
 
-### 2.4: members talk: conversations, reviews and saved searches
+### 2.4: open source and a stable release
+
+Released in `v2.4.0` ([CHANGELOG](../CHANGELOG.md)): the MIT License, Laravel for Rust 0.3, stable
+releases and release candidates ([Versions and upgrading](upgrading.md#stable-releases-and-release-candidates)),
+update alerts that say what an update changes for the site, a backup and restore drill, a load test,
+and checks on every pull request.
+
+### 2.5: members talk: conversations, reviews and saved searches
 
 - **`conversations`:** private messages, seen only by the people in them (staff only through a report).
 - **`reviews`:** ratings on anything a module registers, such as entries or profiles.
@@ -282,14 +290,14 @@ Released in `v2.3.0`, with fixes in `v2.3.1` and `v2.3.2` ([CHANGELOG](../CHANGE
 - **Trust signals:** a verified phone number or staff verification as badges, and limits for new
   accounts the other blocks read.
 
-### 2.5: payments and memberships
+### 2.6: payments and memberships
 
 - **`payments`:** taking a payment to the site with Stripe, for any module that charges for something.
   Bookings and events use it first (the payment [bookings](features/bookings.md) left for later), and
   PDF receipts and tickets come with it.
 - **`memberships`:** free or paid tiers, members-only pages, and member-only newsletters.
 
-### 2.6: editorial: releases, review stages and live preview
+### 2.7: editorial: releases, review stages and live preview
 
 - **Content releases:** group changes to many pages and menus, preview them together, and publish
   them at once or at a set time.
