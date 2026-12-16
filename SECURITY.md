@@ -25,7 +25,7 @@ Fixes go into a new patch release of the newest minor version. Sites on an older
 
 | Version | Security fixes |
 | --- | --- |
-| Newest minor release (2.4.x today) | Yes |
+| Newest minor release (2.5.x today) | Yes |
 | Older releases | No: update to the newest |
 | Release candidates (`-rc.N`) | Fixed in the next candidate or the stable release |
 | `main` between releases | Fixed before the next release |

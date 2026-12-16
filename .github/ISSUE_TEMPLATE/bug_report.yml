@@ -28,7 +28,7 @@ body:
       attributes:
           label: CMS version
           description: Admin → System, or `version` in Cargo.toml.
-          placeholder: 2.4.0
+          placeholder: 2.5.0
       validations:
           required: true
     - type: dropdown
