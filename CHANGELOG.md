@@ -4,6 +4,10 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-16
+
+Click paths: a new module that shows how each visitor moved through the site that day, under Admin → Clicks, without cookies or anything that identifies them. Upgrade with `npm run cms:update`, then add it with `npm run module:add clicks`; nothing else needs you.
+
 - **Click paths**, a new module (`clicks`, [guide](docs/features/clicks.md)): the pages each visitor opens and what they click, and under **Admin → Clicks** each visitor's path through the site that day, the day's visitors and its most clicked links and buttons. Like analytics it keeps no cookies, addresses, browser strings or accounts, so it's designed to need no consent banner: a visitor is a code that changes every day, signed-in people and browsers sending Global Privacy Control or Do Not Track aren't recorded, and events are deleted after `CLICKS_RETENTION_DAYS` (30). Add it with `npm run module:add clicks`.
 
 ## [2.4.0] - 2026-12-16
@@ -664,7 +668,8 @@ For installs running an earlier checkout of `main`:
 - Passkeys need `APP_URL` to use a domain name (such as `localhost` or `example.com`), not an IP address.
 - Docker Compose now runs PostgreSQL 19 (was 17), with its volume mounted at `/var/lib/postgresql` as the image expects from version 18. Postgres can't open an older major version's data directory, so before upgrading, dump the database (`docker compose exec db pg_dump -U cms -Fc cms > cms.dump`), remove the `db-data` volume, start the new version and restore the dump with `pg_restore`. A managed database is unaffected; the image's `pg_dump` is now version 19 and also backs up older servers.
 
-[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.4.0...main
+[Unreleased]: https://github.com/Trinity-GK/crustalis/compare/v2.5.0...main
+[2.5.0]: https://github.com/Trinity-GK/crustalis/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/Trinity-GK/crustalis/compare/v2.3.2...v2.4.0
 [2.3.2]: https://github.com/Trinity-GK/crustalis/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/Trinity-GK/crustalis/compare/v2.3.0...v2.3.1
