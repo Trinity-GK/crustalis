@@ -1505,6 +1505,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cms-module-clicks"
+version = "2.4.0"
+dependencies = [
+ "cms-kernel",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "cms-module-co_editing"
 version = "2.4.0"
 dependencies = [
@@ -2740,6 +2753,7 @@ dependencies = [
  "cms-module-api",
  "cms-module-bookings",
  "cms-module-calendar",
+ "cms-module-clicks",
  "cms-module-co_editing",
  "cms-module-comments",
  "cms-module-consent",

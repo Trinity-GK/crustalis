@@ -57,6 +57,7 @@
         "sitemap",
         "reports",
         "profiles",
-        "submissions"
+        "submissions",
+        "clicks"
     ]
 }

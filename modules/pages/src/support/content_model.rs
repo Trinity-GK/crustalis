@@ -128,6 +128,7 @@ pub const RESERVED_PREFIXES: &[&str] = &[
     "dashboard",
     "verify-email",
     "csp-reports",
+    "clicks",
     "icons",
     "feed.xml",
     "_workflow",

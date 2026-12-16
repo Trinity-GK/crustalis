@@ -52,6 +52,7 @@ Each has a reference page in [docs/modules/](modules/), generated from its manif
 | [`api`](modules/api.md) | A headless API: personal access tokens, apps staff register, integrations with service accounts, token-authenticated endpoints and their OpenAPI reference. | [API](features/api.md) |
 | [`bookings`](modules/bookings.md) | Appointments in free slots: bookable services with opening hours, bookings by visitors with emails and calendar files, and a week view for staff. | [Bookings](features/bookings.md) |
 | [`calendar`](modules/calendar.md) | A content calendar: scheduled and published items by day, rescheduled by dragging. | [Calendar](features/calendar.md) |
+| [`clicks`](modules/clicks.md) | Each page a visitor opens and each click, kept without cookies or personal data, as every visitor's path through the site that day under Admin → Clicks. | [Click paths](features/clicks.md) |
 | [`co_editing`](modules/co_editing.md) | Several people edit a page at once: their typing merges live, with each other's cursors and block forms shown, and unsaved work is kept for 14 days. Replaces the page's lock while live updates work. | [Co-editing](features/co-editing.md) |
 | [`comments`](modules/comments.md) | Comments under posts and pages: guests or signed-in people, replies, a moderation queue and live updates. | [Comments](features/comments.md) |
 | [`consent`](modules/consent.md) | Third-party scripts (analytics, marketing) behind a consent banner, listed under Admin → Settings → Scripts. | [Third-party scripts](features/third-party-scripts.md) |
