@@ -22,7 +22,7 @@ COPY modules ./modules
 RUN npm run build:ssr
 
 # --- Backend: release binary -------------------------------------------------
-FROM rust:1.99.1-slim-bookworm AS server
+FROM rust:1.100.0-slim-bookworm AS server
 WORKDIR /app
 
 # .cargo/config.toml puts build-dir in each checkout (target/build); keep it on the cache mount here...
