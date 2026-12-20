@@ -165,7 +165,7 @@ services:
     # Optional connection pooler (profile `pgbouncer`): many app instances share a few Postgres
     # connections. Transaction mode with prepared-statement support, which the app's queries use.
     pgbouncer:
-        image: edoburu/pgbouncer:v1.26.1-p0
+        image: edoburu/pgbouncer:v1.26.2-p0
         profiles: [pgbouncer]
         restart: unless-stopped
         environment:
