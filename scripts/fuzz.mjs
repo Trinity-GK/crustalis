@@ -27,8 +27,15 @@ if (unknown.length > 0) {
 
 // No sanitizer: the code is safe Rust, and AddressSanitizer would need a nightly toolchain. Debug
 // assertions are on, so an overflow fails as it would in a test.
+// For this machine's own target: a cargo-fuzz built for musl (as cargo-binstall fetches it) would
+// otherwise build for musl, which the toolchain doesn't have.
+const host = spawnSync('rustc', ['-vV'], { encoding: 'utf8' }).stdout?.match(/^host: (\S+)$/m)?.[1];
+if (!host) {
+    console.error('rustc -vV names no host target; is Rust installed?');
+    process.exit(2);
+}
 const run = (command, ...rest) =>
-    spawnSync('cargo', ['fuzz', command, '--sanitizer', 'none', '--debug-assertions', ...rest], {
+    spawnSync('cargo', ['fuzz', command, '--target', host, '--sanitizer', 'none', '--debug-assertions', ...rest], {
         stdio: 'inherit',
     });
 
