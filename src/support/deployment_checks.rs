@@ -21,6 +21,10 @@ pub async fn log(config: &Config) {
         }
     }
 
+    if let Some(error) = s3_unavailable(config) {
+        tracing::error!("{error}");
+    }
+
     if !config.app.env.is_production() {
         return;
     }
@@ -46,6 +50,40 @@ pub async fn offsite_warning() -> Option<String> {
         status.name,
         status.at,
         status.error.unwrap_or_default()
+    ))
+}
+
+/// A bucket in use by a binary built without the `s3` feature, which can't reach it: every upload
+/// or backup would fail, so say so at startup instead.
+pub fn s3_unavailable(config: &Config) -> Option<String> {
+    if cfg!(feature = "s3") {
+        return None;
+    }
+
+    let filesystems = config.section::<Filesystems>();
+    let backups = config.section::<BackupConfig>();
+    let cms = config.section::<Cms>();
+    let in_use = [
+        ("FILESYSTEM_DISK", Some(&filesystems.default)),
+        ("MEDIA_DISK", Some(&cms.media_disk)),
+        ("BACKUP_DISK", Some(&backups.disk)),
+        ("BACKUP_OFFSITE_DISK", backups.offsite_disk.as_ref()),
+    ];
+    let buckets: Vec<String> = in_use
+        .into_iter()
+        .filter_map(|(setting, disk)| {
+            let disk = disk?.trim();
+            matches!(filesystems.disks.get(disk), Some(DiskConfig::S3(_))).then(|| format!("{setting}={disk}"))
+        })
+        .collect();
+    if buckets.is_empty() {
+        return None;
+    }
+
+    Some(format!(
+        "{} is an S3 bucket, but this server was built without S3 support, so files can't be stored \
+         there. Build it with `cargo build --release --features s3` (the Docker images already are).",
+        buckets.join(", ")
     ))
 }
 

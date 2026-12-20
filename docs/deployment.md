@@ -21,7 +21,7 @@ Vercel, Netlify and Cloudflare Pages don't fit. They run functions that stop aft
 Every platform needs the same pieces:
 
 - **Postgres** and **Redis** (or Valkey).
-- **Two buckets** once more than one machine runs the app: a public one for media and a private one for backups (S3, R2, B2, Tigris, Spaces...). A single server can use its own disk.
+- **Two buckets** once more than one machine runs the app: a public one for media and a private one for backups (S3, R2, B2, Tigris, Spaces...). A single server can use its own disk. The Docker images can reach buckets; a server built with cargo instead needs `cargo build --release --features s3` ([Configuration → Storage](configuration.md#storage-and-cdn)).
 - **The services:** site, admin, SSR, worker, scheduler and WebSockets, with `app migrate --force` before each release.
 - **Secrets:** `APP_KEY` (`cargo run -- key:generate --show`) and `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` (any random strings).
 - **A first admin**, once: `app user:create-admin` in a shell on the admin service.

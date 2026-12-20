@@ -53,6 +53,10 @@ jobs:
             - name: Clippy
               run: cargo clippy --all-targets --locked -- -D warnings
 
+            # The Docker images build with S3 support, which `cargo build` leaves out.
+            - name: Clippy with the s3 feature
+              run: cargo clippy --all-targets --locked --features s3 -- -D warnings
+
             # On PostgreSQL, as in production, in a container the script starts; the presets test on SQLite.
             - name: Tests (business rules)
               run: npm run test:postgres -- --locked
