@@ -123,6 +123,10 @@ license.workspace = true
 # The module's tests run inside the site (tests/modules.rs), where the app with every module exists.
 autotests = false
 
+# Bad input gets an error answer, not a panic; an invariant says why with \`expect("…")\`.
+[lints.clippy]
+unwrap_used = "warn"
+
 [dependencies]
 cms-kernel.workspace = true
 ${block ? 'cms-module-pages = { path = "../pages" }\n' : ''}laravel-rust.workspace = true

@@ -84,12 +84,14 @@ pub async fn may_nest(page: Option<u64>, parent: u64) -> laravel::Result<bool> {
 /// `page` and the pages above it, from the top down; stops at a loop or [`MAX_DEPTH`].
 fn chain(page: i64, tree: &HashMap<i64, (Option<i64>, &str)>) -> Vec<i64> {
     let mut chain = vec![page];
+    let mut current = page;
 
-    while let Some(parent) = tree.get(chain.last().unwrap()).and_then(|(parent, _)| *parent) {
+    while let Some(parent) = tree.get(&current).and_then(|(parent, _)| *parent) {
         if chain.len() >= MAX_DEPTH || chain.contains(&parent) || !tree.contains_key(&parent) {
             break;
         }
         chain.push(parent);
+        current = parent;
     }
 
     chain.reverse();

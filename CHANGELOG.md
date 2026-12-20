@@ -8,6 +8,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 - **Faster first builds:** `cargo build` no longer compiles the AWS SDK. Storing media and backups in S3-compatible buckets is now the `s3` Cargo feature, which the Docker images build with, so deploys from them are unchanged. A new site from the `site` preset builds about a tenth faster (3 min 25 s to 3 min 3 s on 4 cores); the plugin sandbox and the PDF tools were already built only with the plugins and pdf modules.
   - **Upgrade notes:** if you build the server with cargo (not from the Docker images) and `MEDIA_DISK`, `BACKUP_DISK` or `BACKUP_OFFSITE_DISK` is a bucket, build with `--features s3`; without it the server logs an error at startup naming the setting. If you changed the `cargo build` line of your own Dockerfile, add `--features s3` to it.
 - The ai module holds a conversation with tools for other modules: `cms_module_ai::chat::converse`, with Anthropic tool use or OpenAI function calls, under the same monthly budget.
+- `unwrap()` outside tests is a clippy warning now (so it fails CI) in the kernel, the site and every module, including ones `npm run make:module` writes: bad input should get an error answer, and an invariant says why it holds with `expect("…")`. The few left were replaced, and the MJML editor no longer depends on its parser's error offset landing between characters.
 
 ## [2.5.0] - 2026-12-16
 

@@ -204,7 +204,9 @@ pub fn compile(source: &str) -> Result<String, Problem> {
         .find(|warning| matches!(warning.kind, mrml::prelude::parser::WarningKind::UnexpectedElement))
     {
         let at = warning.span.start.min(source.len());
-        let name: String = source[at..]
+        let name: String = source
+            .get(at..)
+            .unwrap_or_default()
             .trim_start_matches('<')
             .chars()
             .take_while(|c| c.is_ascii_alphanumeric() || *c == '-')
@@ -310,7 +312,8 @@ fn parse_problem(source: &str, error: &mrml::prelude::parser::Error) -> Problem 
 }
 
 fn line_of(source: &str, at: usize) -> usize {
-    source[..at.min(source.len())].matches('\n').count() + 1
+    let before = &source.as_bytes()[..at.min(source.len())];
+    before.iter().filter(|byte| **byte == b'\n').count() + 1
 }
 
 #[cfg(test)]
