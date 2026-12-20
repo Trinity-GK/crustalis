@@ -16,6 +16,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 - The dependency audit also runs every Monday on `main` (`.github/workflows/audit.yml`), so a new advisory against a dependency we already have is reported even when no pull request touches the dependencies.
 - Maps use MapLibre 6 (was 5). Its standard build already loads its worker from a file on the site, so the separate build for strict content security policies is gone.
 - TypeScript 6 for the frontend's type checks.
+- fontaine 1, which makes the fallback fonts shown while the site's fonts load; the fallbacks it generates are unchanged. web-vitals 6 for the analytics module's Core Web Vitals; its new soft-navigation reporting is off, so the numbers are measured as before.
 - Rust 1.100: the toolchain the CMS is built and tested with, the Docker images and the minimum version (`rust-version`, `npm run setup`'s check). rustup fetches it on the next build.
   - **Upgrade notes:** building needs Rust 1.100 or newer. With rustup, nothing needs you.
 - The PrimeVue UI kit stays on PrimeVue 4: PrimeVue 5 and the PrimeUI packages released with it are no longer MIT ([UI kits](docs/features/ui-kits.md)).
