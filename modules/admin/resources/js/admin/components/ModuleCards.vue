@@ -3,7 +3,7 @@ import { defineAsyncComponent, type Component } from 'vue';
 import { cards as loaders } from 'virtual:cms-modules/admin';
 
 // Cards installed modules add to the overview: each module's `resources/js/admin/DashboardCard.vue`,
-// given the data its `Module::dashboard` sent.
+// given the data its `DashboardHooks::dashboard` sent.
 defineProps<{ cards: Record<string, unknown> }>();
 
 const components: Record<string, Component> = Object.fromEntries(

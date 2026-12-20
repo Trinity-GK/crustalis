@@ -23,7 +23,9 @@ use cms_kernel::http::middleware::{
     forbid_while_impersonating, require_permission, require_staff_two_factor, require_verified_email,
 };
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Module, PublicPage, PublicPagesFuture, Reportable, SectionFuture, Task};
+use cms_kernel::modules::{
+    AccountHooks, Extensions, Module, PublicPage, PublicPagesFuture, Reportable, SectionFuture, SeedHooks, Task,
+};
 use cms_kernel::notices::Kind;
 use cms_kernel::support::content_cache;
 use cms_kernel::support::i18n::Bundle;
@@ -55,6 +57,11 @@ pub struct ProfilesConfig {
 impl Module for Profiles {
     fn name(&self) -> &'static str {
         "profiles"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn SeedHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -144,6 +151,13 @@ impl Module for Profiles {
         })
     }
 
+    /// Settings lists Public profile, and the admin's sidebar Admin → Profiles, while this runs.
+    fn props(&self, _bundle: Bundle) -> Option<serde_json::Value> {
+        Some(json!({ "enabled": laravel::config().section::<ProfilesConfig>().enabled }))
+    }
+}
+
+impl AccountHooks for Profiles {
     /// Their profile on each site, without what staff decided about it.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
@@ -186,7 +200,9 @@ impl Module for Profiles {
             Ok(())
         })
     }
+}
 
+impl SeedHooks for Profiles {
     /// Public profiles for a few of the showcase's members, one of them findable by search engines.
     fn showcase(&self) -> Task<'_> {
         Box::pin(async move {
@@ -222,10 +238,5 @@ impl Module for Profiles {
             }
             Ok(())
         })
-    }
-
-    /// Settings lists Public profile, and the admin's sidebar Admin → Profiles, while this runs.
-    fn props(&self, _bundle: Bundle) -> Option<serde_json::Value> {
-        Some(json!({ "enabled": laravel::config().section::<ProfilesConfig>().enabled }))
     }
 }

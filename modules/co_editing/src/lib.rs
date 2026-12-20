@@ -25,7 +25,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::config::schedule::ScheduleConfig;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Check, Extensions, Module, SectionFuture, Task};
+use cms_kernel::modules::{AccountHooks, Check, Extensions, Module, SectionFuture, Task};
 use cms_kernel::support::audit::Entry;
 use cms_kernel::support::realtime;
 use cms_module_pages::hooks::{PageHooks, SessionSave, VersionFuture};
@@ -67,6 +67,7 @@ impl Module for CoEditing {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
         extensions.add::<dyn PageHooks>(self);
     }
 
@@ -109,7 +110,9 @@ impl Module for CoEditing {
             )],
         }
     }
+}
 
+impl AccountHooks for CoEditing {
     /// The document stays as written, like the page's revisions; who sent each change goes.
     fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
         Box::pin(async move {

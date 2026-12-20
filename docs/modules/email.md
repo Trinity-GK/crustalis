@@ -76,7 +76,13 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `traffic_tables`, `tools`, `site_scoped`, `routes`, `permissions`, `settings`, `personal_data`, `forget`, `dashboard`, `restyle_mail`, `mail_templates`, `send_template`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `traffic_tables`, `tools`, `site_scoped`, `routes`, `permissions`, `settings`, `props`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `personal_data`, `forget`.
+
+Of [`MailHooks`](../modules.md#the-kernels-extension-traits): `restyle_mail`, `mail_templates`, `send_template`.
+
+Of [`DashboardHooks`](../modules.md#the-kernels-extension-traits): `dashboard`.
 
 ## Data
 

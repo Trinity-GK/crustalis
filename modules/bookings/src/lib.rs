@@ -24,7 +24,9 @@ use serde_json::json;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Module, PublicPage, PublicPagesFuture, SectionFuture, Task};
+use cms_kernel::modules::{
+    AccountHooks, Extensions, Module, PublicPage, PublicPagesFuture, SectionFuture, SeedHooks, Task,
+};
 use cms_kernel::support::i18n::{self, Bundle};
 use cms_kernel::support::sites::Scoped;
 
@@ -48,6 +50,11 @@ pub struct BookingsConfig {
 impl Module for Bookings {
     fn name(&self) -> &'static str {
         "bookings"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn SeedHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -126,10 +133,16 @@ impl Module for Bookings {
         &[(MANAGE, "Manage bookings")]
     }
 
-    fn demo(&self) -> Task<'_> {
-        Box::pin(demo::demo())
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<BookingsConfig>().enabled })),
+            Bundle::Site => None,
+        }
     }
+}
 
+impl AccountHooks for Bookings {
     /// Bookings made with the person's account or email address, on every site.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
@@ -164,13 +177,11 @@ impl Module for Bookings {
             Ok(())
         })
     }
+}
 
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<BookingsConfig>().enabled })),
-            Bundle::Site => None,
-        }
+impl SeedHooks for Bookings {
+    fn demo(&self) -> Task<'_> {
+        Box::pin(demo::demo())
     }
 }
 

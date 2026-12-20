@@ -183,6 +183,7 @@ async fn type_5_changes_are_audited_and_live_posts_need_a_publisher(app: Applica
 
     let events: Vec<String> = AuditLog::query()
         .filter(AuditLog::subject_type.eq("post"))
+        .order_by(AuditLog::id)
         .pluck(AuditLog::event)
         .await?;
     assert_eq!(events, ["entry.created", "entry.updated", "entry.trashed"]);

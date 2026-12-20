@@ -44,7 +44,9 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `api_routes`, `permissions`, `traffic_tables`, `personal_data`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `api_routes`, `permissions`, `traffic_tables`, `props`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `personal_data`.
 
 ## Data
 

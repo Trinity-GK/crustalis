@@ -1,5 +1,5 @@
 //! `PUT /settings/account-choices`: the switches modules offer on the profile page, such as the
-//! newsletter (`Module::account_choices`).
+//! newsletter (`AccountHooks::account_choices`).
 
 use laravel::prelude::*;
 

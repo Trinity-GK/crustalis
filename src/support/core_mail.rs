@@ -68,12 +68,13 @@ impl CoreMail {
 /// The first switched-on module's version of `mail`, or `None` for the built-in one. A module that
 /// fails is logged and skipped: an account email always goes out.
 pub async fn restyle(mail: &CoreMail) -> Option<Restyled> {
-    for module in crate::modules::enabled(&laravel::config()) {
-        match module.restyle_mail(mail).await {
+    let modules = crate::modules::enabled(&laravel::config());
+    for (name, hooks) in crate::modules::hooks::<dyn crate::modules::MailHooks>(&modules) {
+        match hooks.restyle_mail(mail).await {
             Ok(Some(restyled)) => return Some(restyled),
             Ok(None) => {}
             Err(error) => {
-                tracing::warn!(module = module.name(), key = %mail.key, %error, "couldn't restyle an account email; sending the built-in one");
+                tracing::warn!(module = name, key = %mail.key, %error, "couldn't restyle an account email; sending the built-in one");
             }
         }
     }

@@ -1,7 +1,7 @@
 //! Passkeys (WebAuthn): signing in with a key kept on a phone, laptop or security key, offered on
 //! the site's and the admin's login pages (`resources/js/*/LoginOption.vue`) and managed under
 //! account settings. A passkey proves two factors, so staff may use one instead of an
-//! authenticator app (`Module::key_sign_in`). Off with `PASSKEYS_ENABLED=false`, removed with
+//! authenticator app (`AccountHooks::key_sign_in`). Off with `PASSKEYS_ENABLED=false`, removed with
 //! `npm run module:remove passkeys`.
 
 pub mod challenges;
@@ -20,7 +20,7 @@ use serde_json::json;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{forbid_while_impersonating, require_password};
 use cms_kernel::models::User;
-use cms_kernel::modules::{FlagFuture, Module, SectionFuture, Task};
+use cms_kernel::modules::{AccountHooks, Extensions, FlagFuture, Module, SectionFuture, Task};
 use cms_kernel::support::i18n::Bundle;
 
 pub use models::Passkey;
@@ -39,6 +39,10 @@ pub struct PasskeysConfig {
 impl Module for Passkeys {
     fn name(&self) -> &'static str {
         "passkeys"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -77,7 +81,9 @@ impl Module for Passkeys {
     fn props(&self, _bundle: Bundle) -> Option<serde_json::Value> {
         webauthn::available().then(|| json!({ "enabled": true }))
     }
+}
 
+impl AccountHooks for Passkeys {
     fn key_sign_in<'a>(&'a self, user: &'a User) -> FlagFuture<'a> {
         Box::pin(async move { Passkey::query().filter(Passkey::user_id.eq(user.id)).exists().await })
     }

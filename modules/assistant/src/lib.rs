@@ -24,7 +24,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::config::schedule::ScheduleConfig;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Module, SectionFuture, Setting, Task};
+use cms_kernel::modules::{AccountHooks, Extensions, Module, SectionFuture, Setting, Task};
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::sites::Scoped;
 use cms_module_ai::provider::Provider;
@@ -70,6 +70,10 @@ pub fn config() -> AssistantConfig {
 impl Module for Assistant {
     fn name(&self) -> &'static str {
         "assistant"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -169,7 +173,9 @@ impl Module for Assistant {
             })))
         })
     }
+}
 
+impl AccountHooks for Assistant {
     /// What the person asked the assistant, and what it answered.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {

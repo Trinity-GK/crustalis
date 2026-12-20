@@ -35,7 +35,7 @@ GITHUB_CLIENT_SECRET=…
 
 ## For developers
 
-The routes are `GET /auth/{provider}/redirect` and `GET /auth/{provider}/callback` ([modules/social_login/src/logins.rs](../../modules/social_login/src/logins.rs)). The pages get the configured providers as `modules.social_login.providers`, and the module's `LoginOption.vue` shows the buttons. Linked accounts are `SocialAccount` rows (`cms_module_social_login::SocialAccount`). They're in the person's data export under `modules.social_login`, and go when the owner of an unconfirmed address takes the account back (`Module::reclaim`).
+The routes are `GET /auth/{provider}/redirect` and `GET /auth/{provider}/callback` ([modules/social_login/src/logins.rs](../../modules/social_login/src/logins.rs)). The pages get the configured providers as `modules.social_login.providers`, and the module's `LoginOption.vue` shows the buttons. Linked accounts are `SocialAccount` rows (`cms_module_social_login::SocialAccount`). They're in the person's data export under `modules.social_login`, and go when the owner of an unconfirmed address takes the account back (`AccountHooks::reclaim`).
 
 Tests fake the provider with the framework's `social::fake()` ([modules/social_login/tests](../../modules/social_login/tests/mod.rs)):
 

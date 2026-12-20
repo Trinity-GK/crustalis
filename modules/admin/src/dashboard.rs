@@ -47,14 +47,14 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
             activity,
             "activityLinks" => links,
             update,
-            // Cards installed modules add (`Module::dashboard`), by module name.
+            // Cards installed modules add (`DashboardHooks::dashboard`), by module name.
             cards => inertia::lazy(async move || cms_kernel::modules::dashboard_cards(&card_viewer).await)
                 .live(inertia::on(&ContentChanged {})?),
         },
     ))
 }
 
-/// Where each activity row leads, by log id: what a module says (`Module::activity_link`, such as
+/// Where each activity row leads, by log id: what a module says (`DashboardHooks::activity_link`, such as
 /// the user, role or page it's about), when that still exists and the viewer may open it.
 async fn activity_links(activity: &[AuditLog], user: &User) -> laravel::Result<BTreeMap<u64, String>> {
     let mut links = BTreeMap::new();
@@ -71,7 +71,7 @@ async fn activity_links(activity: &[AuditLog], user: &User) -> laravel::Result<B
     Ok(links)
 }
 
-/// The modules' tiles (`Module::overview_tiles`), in install order: people first, with accounts.
+/// The modules' tiles (`DashboardHooks::overview_tiles`), in install order: people first, with accounts.
 async fn tiles(user: &User) -> laravel::Result<Vec<Tile>> {
     cms_kernel::modules::overview_tiles(user).await
 }

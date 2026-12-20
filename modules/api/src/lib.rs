@@ -39,7 +39,7 @@ use cms_kernel::http::middleware::{
     forbid_while_impersonating, require_password, require_permission, require_staff_two_factor, require_verified_email,
 };
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Extensions, Module, SectionFuture};
+use cms_kernel::modules::{AccountHooks, Extensions, Module, SectionFuture};
 use cms_kernel::support::i18n::Bundle;
 use cms_module_oauth::hooks::OauthHooks;
 
@@ -102,6 +102,7 @@ impl Module for Api {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
         extensions.add::<dyn OauthHooks>(self);
     }
 
@@ -211,18 +212,20 @@ impl Module for Api {
         &["personal_access_tokens", "api_idempotency_keys"]
     }
 
+    /// Tells Settings (resources/js/site/settings-nav.ts) whether to list API tokens, and the
+    /// admin's navigation whether to list Settings → API.
+    fn props(&self, _bundle: Bundle) -> Option<Value> {
+        Some(json!({ "enabled": enabled() }))
+    }
+}
+
+impl AccountHooks for Api {
     /// Their tokens' names, abilities and dates; never the hashes.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
             let tokens = exported(user).await?;
             Ok((tokens.as_array().is_some_and(|tokens| !tokens.is_empty())).then_some(tokens))
         })
-    }
-
-    /// Tells Settings (resources/js/site/settings-nav.ts) whether to list API tokens, and the
-    /// admin's navigation whether to list Settings → API.
-    fn props(&self, _bundle: Bundle) -> Option<Value> {
-        Some(json!({ "enabled": enabled() }))
     }
 }
 

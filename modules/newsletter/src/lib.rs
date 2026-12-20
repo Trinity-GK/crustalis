@@ -30,7 +30,9 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{ChoicesFuture, Extensions, Module, SectionFuture, Setting, Task, escape};
+use cms_kernel::modules::{
+    AccountHooks, ChoicesFuture, Extensions, MailHooks, Module, SectionFuture, Setting, Task, escape,
+};
 use cms_kernel::support::i18n::{self, Bundle};
 use cms_module_pages::hooks::{Block, BlockInput, BlockType, Fields, PageHooks};
 
@@ -144,6 +146,8 @@ impl Module for Newsletter {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn MailHooks>(self);
         extensions.add::<dyn PageHooks>(self);
     }
 
@@ -232,17 +236,16 @@ impl Module for Newsletter {
         SETTINGS
     }
 
-    fn mail_audiences(&self) -> cms_kernel::modules::AudiencesFuture<'_> {
-        Box::pin(audiences::offered())
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<NewsletterConfig>().enabled })),
+            Bundle::Site => None,
+        }
     }
+}
 
-    fn send_template<'a>(
-        &'a self,
-        mail: &'a cms_kernel::support::template_mail::TemplateMail,
-    ) -> cms_kernel::modules::SendFuture<'a> {
-        Box::pin(audiences::send(mail))
-    }
-
+impl AccountHooks for Newsletter {
     fn account_choices<'a>(&'a self, user: Option<&'a User>) -> ChoicesFuture<'a> {
         Box::pin(members::choices(user))
     }
@@ -300,13 +303,18 @@ impl Module for Newsletter {
             Ok(())
         })
     }
+}
 
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<NewsletterConfig>().enabled })),
-            Bundle::Site => None,
-        }
+impl MailHooks for Newsletter {
+    fn mail_audiences(&self) -> cms_kernel::modules::AudiencesFuture<'_> {
+        Box::pin(audiences::offered())
+    }
+
+    fn send_template<'a>(
+        &'a self,
+        mail: &'a cms_kernel::support::template_mail::TemplateMail,
+    ) -> cms_kernel::modules::SendFuture<'a> {
+        Box::pin(audiences::send(mail))
     }
 }
 

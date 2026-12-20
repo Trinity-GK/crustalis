@@ -51,7 +51,9 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `demo`, `site_scoped`, `routes`, `permissions`, `settings`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `site_scoped`, `routes`, `permissions`, `settings`, `props`.
+
+Of [`SeedHooks`](../modules.md#the-kernels-extension-traits): `demo`.
 
 Of [`PageHooks`](../modules.md#page-hooks): `page_section`.
 

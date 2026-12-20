@@ -18,7 +18,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::Permission;
-use cms_kernel::modules::Module;
+use cms_kernel::modules::{Extensions, Module, SeedHooks};
 use cms_kernel::support::i18n::Bundle;
 
 pub static MODULE: RateLimits = RateLimits;
@@ -53,6 +53,10 @@ impl Module for RateLimits {
         "rate_limits"
     }
 
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn SeedHooks>(self);
+    }
+
     fn enabled(&self, config: &Config) -> bool {
         config.section::<RateLimitsConfig>().enabled
     }
@@ -80,6 +84,24 @@ impl Module for RateLimits {
         }
     }
 
+    fn permissions(&self) -> &'static [(Permission, &'static str)] {
+        &[(MANAGE, "Manage rate limits")]
+    }
+
+    fn web_middleware(&self) -> MiddlewareGroup {
+        MiddlewareGroup::new().with(limits::limit_requests)
+    }
+
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": enabled() })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl SeedHooks for RateLimits {
     /// Two generous limits, so the screen shows what limits look like.
     fn showcase(&self) -> cms_kernel::modules::Task<'_> {
         Box::pin(async move {
@@ -100,21 +122,5 @@ impl Module for RateLimits {
             .await?;
             Ok(())
         })
-    }
-
-    fn permissions(&self) -> &'static [(Permission, &'static str)] {
-        &[(MANAGE, "Manage rate limits")]
-    }
-
-    fn web_middleware(&self) -> MiddlewareGroup {
-        MiddlewareGroup::new().with(limits::limit_requests)
-    }
-
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": enabled() })),
-            Bundle::Site => None,
-        }
     }
 }

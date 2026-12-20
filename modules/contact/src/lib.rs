@@ -21,7 +21,9 @@ use cms_kernel::http::middleware::{require_permission, require_staff_two_factor,
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::exports::Export;
-use cms_kernel::modules::{Module, PublicPage, PublicPagesFuture, SectionFuture, Task};
+use cms_kernel::modules::{
+    AccountHooks, Extensions, Module, PublicPage, PublicPagesFuture, SectionFuture, SeedHooks, Task,
+};
 use cms_kernel::support::i18n::{self, Bundle};
 
 use crate::models::ContactMessage;
@@ -75,6 +77,11 @@ impl Module for Contact {
 
     fn name(&self) -> &'static str {
         "contact"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn SeedHooks>(self);
     }
 
     fn notices(&self) -> &'static [cms_kernel::notices::Kind] {
@@ -136,6 +143,16 @@ impl Module for Contact {
         &[(READ, "Read contact form messages")]
     }
 
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": enabled() })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl AccountHooks for Contact {
     /// The messages sent from their address.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
@@ -157,6 +174,20 @@ impl Module for Contact {
         })
     }
 
+    fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
+        Box::pin(async move {
+            if let Some(email) = user.verified_email() {
+                ContactMessage::query()
+                    .filter(ContactMessage::email.eq(email))
+                    .delete()
+                    .await?;
+            }
+            Ok(())
+        })
+    }
+}
+
+impl SeedHooks for Contact {
     /// A few messages in the inbox, some already read.
     fn showcase(&self) -> Task<'_> {
         Box::pin(async move {
@@ -184,26 +215,6 @@ impl Module for Contact {
             }
             Ok(())
         })
-    }
-
-    fn forget<'a>(&'a self, user: &'a User) -> Task<'a> {
-        Box::pin(async move {
-            if let Some(email) = user.verified_email() {
-                ContactMessage::query()
-                    .filter(ContactMessage::email.eq(email))
-                    .delete()
-                    .await?;
-            }
-            Ok(())
-        })
-    }
-
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": enabled() })),
-            Bundle::Site => None,
-        }
     }
 }
 

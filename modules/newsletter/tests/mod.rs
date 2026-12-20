@@ -804,7 +804,7 @@ fn newsletter_off() -> Application {
     with_module("newsletter", false).create()
 }
 
-/// GDPR-1 and GDPR-2 through `Module::personal_data` and `Module::forget`: a person's subscription
+/// GDPR-1 and GDPR-2 through `AccountHooks::personal_data` and `AccountHooks::forget`: a person's subscription
 /// is in their export, and deleting their account takes their address off the list.
 #[cfg(module = "accounts")]
 #[laravel::test]

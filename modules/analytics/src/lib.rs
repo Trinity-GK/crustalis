@@ -27,7 +27,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::config::schedule::ScheduleConfig;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Card, Check, Module, SectionFuture, Setting};
+use cms_kernel::modules::{Card, Check, DashboardHooks, Extensions, Module, SectionFuture, Setting};
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::sites::Scoped;
 
@@ -66,6 +66,10 @@ pub fn vitals_on() -> bool {
 impl Module for Analytics {
     fn name(&self) -> &'static str {
         "analytics"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn DashboardHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -165,7 +169,9 @@ impl Module for Analytics {
             ))
         })
     }
+}
 
+impl DashboardHooks for Analytics {
     fn dashboard(&self, user: &User) -> Option<Card> {
         let user = user.clone();
         Some(Box::pin(async move {

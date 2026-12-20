@@ -173,7 +173,7 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `configure(config)` | Adds to each application's configuration as it's built, on or off: state the module keeps per application, with `config.set(…)`, read back with `laravel::config().get::<T>()`. Tests build many applications in one process, so per-application state belongs here rather than in a `static`. The plugins module keeps its copy of the installed plugins this way. |
 | `booted()` | A future run once the application has booted, while the module is on: load what the module keeps in memory, or start a task that keeps it current. Its tables may not exist before `migrate`, so log errors rather than return them. |
 | `enabled(config)` | Whether it's switched on in this configuration. Off adds no routes or channels. Default: on. |
-| `extend(extensions)` | Registers the module's hooks into other modules once, when the modules are installed: `extensions.add::<dyn PageHooks>(self)` for what it adds to pages, `extensions.add::<dyn MediaHooks>(self)` for the media library (below). |
+| `extend(extensions)` | Registers the module's hooks once, when the modules are installed: `extensions.add::<dyn AccountHooks>(self)` and the kernel's other [extension traits](#the-kernels-extension-traits), `extensions.add::<dyn PageHooks>(self)` for what it adds to pages, `extensions.add::<dyn MediaHooks>(self)` for the media library (below). |
 | `routes(route, role)` | Web routes, added after the core's. Add site routes only when `role.serves_site()` and admin routes only when `role.serves_admin()`, behind the same middleware as the core's admin pages. A site with [its own admin](custom-admin.md) has `serves_admin()` false, so your screens are left out and the rest of the module still works. |
 | `channels(channels)` | Who may listen to its private and presence broadcast channels. |
 | `props(bundle)` | Shared props for every page of the bundle, under `modules.<name>`. Never top-level, so a module can't shadow a core prop. |
@@ -191,18 +191,9 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `exports()` | Lists staff can download as Excel or CSV through the exports module, each with the list's permission and a function that builds its rows from the request's filters ([Exports](features/exports.md#for-module-authors)). |
 | `plain_cookies()` | Cookies the module's own script on the site sets and its server code reads: left unencrypted, since the browser writes them, so check their values like any input. The consent module's `cms_consent` is one; the feature_flags module reads it. |
 | `report(error)` | Called for each failure the app reports (server errors, failed jobs and tasks) after it's logged; return at once and spawn any work. Asked of every installed module, on or not. The insights module counts errors this way. |
-| `dashboard(user)` | A card on the admin overview: a future yielding the data (or `None`, to leave it out), shown by the module's `resources/js/admin/DashboardCard.vue` as its `data` prop, and refreshed whenever content changes. Check permissions here. The pages module's approval queue is one. |
-| `overview_tiles(user)` | Counts at the top of the overview, after Users, in install order: `Tile { label, value, icon, to }`, with `to` set only when the person may open the list. Asked again whenever content changes. The pages module's Pages and Published are two. |
-| `activity_link(subject_type, id, user)` | Where an audit entry about one of the module's subjects leads from the overview's recent activity, or `None` when it's gone or the person may not open it. The pages module links `page` entries to the editor. |
-| `personal_data(user)` | What the module keeps about a person (by id, or by email through `user.verified_email()`, never the unconfirmed address), added to their data export under the module's name; `None` when nothing. Leave out secrets. Asked of every installed module, on or off. |
-| `forget(user)` | Deletes what the module keeps about a person when their account is deleted, by them or by an admin, in the same transaction as the account (an error leaves everything as it was). Asked of every installed module, on or off. A module that stores anything about people should implement both. |
-| `seed()` | What the default seeder (`laravel db:seed`) adds, such as the pages module's welcome page. Runs on every seed, so skip what's there. Default: nothing. |
-| `demo()` | Demo content for `laravel db:seed demo` and the start of a showcase, after the demo accounts exist (look them up by email, such as `demo-admin@example.test`). Asked in install order; refused in production. The pages module adds its pages, a global and the menus' links. Default: nothing. |
-| `showcase()` | Fills the module's tables with made-up data in [showcase mode](features/showcase.md), after the people and every module's `demo` content, in install order (the pages module's blog comes before the comments on it). Default: nothing. |
 | `share_image()` | The site's share image (`og:image`) the module draws, for pages with none of their own: the site's other pages, and live pages no module draws one for. The first switched-on module that answers wins. The og_images module's site card is the example. |
 | `site_overview(user)` | An object whose keys join the AI assistants' `site_overview` (the pages module's `content_types`). It can't replace the core's keys (`site`, `languages`, `modules`, `you`). Check permissions here. |
 | `permission_text(key)` | How the roles editor shows one of the module's `permissions_now` when a plain translation of its label isn't enough: the label in the current language and the heading it goes under. The pages module names each content type's permissions this way, under "Content types". |
-| `reclaim(user)` | Removes the ways to sign in the module keeps for a person (linked accounts, say) when the owner of an address takes back an account someone else made with it and never confirmed. Asked of every installed module, on or off. |
 | `csp_reports()` | The path browsers should report policy violations to. The core adds it to the policy (`report-uri`, and `report-to` through `Reporting-Endpoints`) on both services; with no module naming one, the policy asks for no reports. |
 | `api_routes(route, role)` | Routes under `/api`, like `routes` for the web. The api module's token-authenticated endpoints are here. |
 | `head(bundle)` | Fixed tags for the `<head>` of every page of `site` or `admin`, such as the web_app module's manifest link. Never built from input; only added while the module is on. |
@@ -212,16 +203,77 @@ The site crate (`app/`) lists the installed modules as dependencies in `Cargo.to
 | `settings()` | Settings staff with `settings.manage` edit under Admin → Settings → the module. Read them with `cms_kernel::modules::settings::of("<module>".to_owned())`, which takes a `String`. |
 | `permissions_now()` | Permissions known only while running, such as those of the plugins switched on for the current site, with their labels. A key the core or a module already uses is left out. |
 | `translations_now(locale, bundle)`, `translate_now(locale, text)` | Interface strings known only while running: all of them for a bundle's frontend, or one for the server's messages. The files' translations win. |
-| `account_choices(user)`, `set_account_choice(user, key, on)` | What the module offers people about their account, such as a newsletter (`AccountChoice`: a key, an English label and whether it's on). The sign-up form shows each as an unticked box (`user` is `None` there), and **Settings → Profile** as a switch; the kernel calls `set_account_choice` with the answer. A choice that fails at sign-up doesn't stop the account. The newsletter's `members.rs` is the example. |
-| `restyle_mail(mail)` | Its own version of one of the kernel's account emails (`CoreMail`: the key, such as `core.reset-password`, the site, the language and the translated wording), as a subject, HTML and plain text, or `None` to leave it. The kernel's `cms` mailer asks the switched-on modules before it sends one; the first answer wins, and an error sends the built-in email. The email module's `account_mail.rs` is the example. |
 | `tools()` | Tools an AI assistant may call through the mcp module, as the person who connected it. Names start with the module's name; they're offered only while the module is on. See [AI tools](module-api.md#ai-tools). |
 | `notices()` | The kinds of notice the module sends with `notices::send` (keys like `comments.new`), listed in each person's notification settings. See [Notifications](notifications.md). |
 | `notice_choice(user, kind, channel)` | A person's own choice of whether to get notices of `kind` by `channel`, from the module that stores choices (notifications); `None` leaves the kind's default. Asked only while the module is on. |
 | `site_scoped()` | Route parameters naming rows of the module's per-site tables (`Scoped::Site(param, table)` or `Scoped::Page(param, table)`). A request naming another site's row gets `404` before any handler runs. The kernel has no per-site tables of its own in this list: pages, menus and consent name theirs here. |
+| `checks(config)` | Problems in the module's configuration, as `Check::warning` or `Check::error`: logged at startup, listed by `laravel doctor` (an error fails it) and on Admin → System. Only asked while the module is on. See [Checks](#checks). |
+
+### The kernel's extension traits
+
+Hooks that only one part of the site asks for are in traits of their own, so a module implements the groups it takes part in and nothing else. They're in `cms_kernel::modules`, need no other module, and are registered in `extend` like the page hooks below:
+
+```rust
+use cms_kernel::models::User;
+use cms_kernel::modules::{AccountHooks, Extensions, Module, SectionFuture, Task};
+
+impl Module for Reviews {
+    // name(), routes() and the rest …
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+    }
+}
+
+impl AccountHooks for Reviews {
+    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> { … }
+    fn forget<'a>(&'a self, user: &'a User) -> Task<'a> { … }
+}
+```
+
+Every method has a default that does nothing. Until 3.0, the same methods are also on `Module`, deprecated since 2.6: a module that doesn't register a trait is still asked through its `Module` methods, so modules written before 2.6 work unchanged. Once a module registers a trait, only the trait is asked, so move all of that trait's methods at once. To move a module over, cut the methods out of `impl Module` into an `impl <Trait>` with the same signatures, and add one `extensions.add::<dyn <Trait>>(self)` line per trait to `extend`. A test that calls one directly names the trait, as in `AccountHooks::forget(&MODULE, &user)`, since `MODULE.forget(…)` would reach the deprecated `Module` default.
+
+**`AccountHooks`**: what the module keeps about people and offers them about their account.
+
+| Method | What the core does with it |
+| --- | --- |
+| `personal_data(user)` | What the module keeps about a person (by id, or by email through `user.verified_email()`, never the unconfirmed address), added to their data export under the module's name; `None` when nothing. Leave out secrets. Asked of every installed module, on or off. |
+| `forget(user)` | Deletes what the module keeps about a person when their account is deleted, by them or by an admin, in the same transaction as the account (an error leaves everything as it was). Asked of every installed module, on or off. A module that stores anything about people should implement both. |
+| `reclaim(user)` | Removes the ways to sign in the module keeps for a person (linked accounts, say) when the owner of an address takes back an account someone else made with it and never confirmed. Asked of every installed module, on or off. |
+| `key_sign_in(user)` | Whether the person has a way in that proves two factors on its own, such as a passkey; staff with one don't owe an authenticator app in a session that signed in with it. Asked of switched-on modules. The passkeys module is the example. |
+| `account_choices(user)`, `set_account_choice(user, key, on)` | What the module offers people about their account, such as a newsletter (`AccountChoice`: a key, an English label and whether it's on). The sign-up form shows each as an unticked box (`user` is `None` there), and **Settings → Profile** as a switch; the kernel calls `set_account_choice` with the answer. A choice that fails at sign-up doesn't stop the account. The newsletter's `members.rs` is the example. |
+
+**`MailHooks`**: email the module sends for the rest of the site. The email module and the newsletter implement it.
+
+| Method | What the core does with it |
+| --- | --- |
+| `restyle_mail(mail)` | Its own version of one of the kernel's account emails (`CoreMail`: the key, such as `core.reset-password`, the site, the language and the translated wording), as a subject, HTML and plain text, or `None` to leave it. The kernel's `cms` mailer asks the switched-on modules before it sends one; the first answer wins, and an error sends the built-in email. The email module's `account_mail.rs` is the example. |
 | `mail_templates()` | The email templates the module offers on the current site (`template_mail::Template`: key, name, whether it's marketing), for code that sends by key, such as plugins. |
 | `mail_audiences()` | Audiences of people on the current site who agreed to marketing email (`template_mail::Audience`: key, label, size). The newsletter's are `newsletter`, `newsletter:<locale>` and `newsletter:audience:<id>`. |
 | `send_template(mail)` | Sends a template email the module can send and says how many emails it queued, or `None` to leave it to the next module. The email module answers for addresses, the newsletter for audiences. |
-| `checks(config)` | Problems in the module's configuration, as `Check::warning` or `Check::error`: logged at startup, listed by `laravel doctor` (an error fails it) and on Admin → System. Only asked while the module is on. See [Checks](#checks). |
+
+**`TextHooks`**: text messages the module sends for the others (`support::texts`).
+
+| Method | What the core does with it |
+| --- | --- |
+| `sends_texts()` | Whether the module sends text messages for the others; forms offer a phone number only when one does. |
+| `send_text(text)` | Sends a text message, or says why it didn't (`texts::Outcome`); `None` leaves it to the next module. The sms module is the example. |
+
+**`DashboardHooks`**: what the module adds to the admin overview. Only asked while the module is on.
+
+| Method | What the core does with it |
+| --- | --- |
+| `dashboard(user)` | A card on the admin overview: a future yielding the data (or `None`, to leave it out), shown by the module's `resources/js/admin/DashboardCard.vue` as its `data` prop, and refreshed whenever content changes. Check permissions here. The pages module's approval queue is one. |
+| `overview_tiles(user)` | Counts at the top of the overview, after Users, in install order: `Tile { label, value, icon, to }`, with `to` set only when the person may open the list. Asked again whenever content changes. The pages module's Pages and Published are two. |
+| `activity_link(subject_type, id, user)` | Where an audit entry about one of the module's subjects leads from the overview's recent activity, or `None` when it's gone or the person may not open it. The pages module links `page` entries to the editor. |
+
+**`SeedHooks`**: content the module adds to a fresh database. Asked of every installed module, in install order.
+
+| Method | What the core does with it |
+| --- | --- |
+| `seed()` | What the default seeder (`laravel db:seed`) adds, such as the pages module's welcome page. Runs on every seed, so skip what's there. Default: nothing. |
+| `demo()` | Demo content for `laravel db:seed demo` and the start of a showcase, after the demo accounts exist (look them up by email, such as `demo-admin@example.test`). Asked in install order; refused in production. The pages module adds its pages, a global and the menus' links. Default: nothing. |
+| `showcase()` | Fills the module's tables with made-up data in [showcase mode](features/showcase.md), after the people and every module's `demo` content, in install order (the pages module's blog comes before the comments on it). Default: nothing. |
 
 ### Page hooks
 

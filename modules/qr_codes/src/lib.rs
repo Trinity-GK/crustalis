@@ -20,7 +20,7 @@ use serde_json::json;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Extensions, Module, SectionFuture, Task};
+use cms_kernel::modules::{Extensions, Module, SectionFuture, SeedHooks, Task};
 use cms_kernel::support::i18n::{self, Bundle};
 use cms_kernel::support::sites::Scoped;
 use cms_module_pages::hooks::{Block, BlockType, PageHooks};
@@ -51,6 +51,7 @@ impl Module for QrCodes {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn SeedHooks>(self);
         extensions.add::<dyn PageHooks>(self);
     }
 
@@ -87,10 +88,6 @@ impl Module for QrCodes {
         }
     }
 
-    fn demo(&self) -> Task<'_> {
-        Box::pin(demo::demo())
-    }
-
     fn permissions(&self) -> &'static [(Permission, &'static str)] {
         &[(MANAGE, "See and remove every QR code")]
     }
@@ -101,6 +98,12 @@ impl Module for QrCodes {
             Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<QrCodesConfig>().enabled })),
             Bundle::Site => None,
         }
+    }
+}
+
+impl SeedHooks for QrCodes {
+    fn demo(&self) -> Task<'_> {
+        Box::pin(demo::demo())
     }
 }
 

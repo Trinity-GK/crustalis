@@ -26,10 +26,26 @@ In `.env`, written to `.env.example` when the module is added:
 | `IMAGE_PROVIDER` | `local` | Who resizes media-library images: `local` (this server, at /img), or a service an installed module adds (the image_providers module: `imgproxy`, `cloudflare`, `imgix`, `bunny`). Run `cache:clear` after changing it. |
 | `IMAGE_FORMATS` | `webp` | Formats offered ahead of the upload's own: `webp` (quick to decode, every current browser), `avif,webp` (smaller, slower to make and decode), `avif` or `none`. Run `cache:clear` after changing it. |
 
+## Permissions
+
+Granted to roles under Admin → Roles; admins hold them all.
+
+| Permission | Label |
+| --- | --- |
+| `media.manage` | Upload and manage media |
+
 ## Where it shows up
 
 - 1 admin page
 - Entries in the admin sidebar
+
+## Hooks
+
+What it implements of [`Module`](../modules.md#the-rust-half): `routes`, `permissions`, `tools`, `csp`, `checks`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `personal_data`.
+
+Of [`DashboardHooks`](../modules.md#the-kernels-extension-traits): `overview_tiles`, `activity_link`.
 
 ## Data
 

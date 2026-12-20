@@ -42,7 +42,9 @@ Edited under Admin → Settings → the module by staff with `settings.manage`:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `traffic_tables`, `site_scoped`, `routes`, `settings`, `checks`, `shared_props`, `personal_data`, `forget`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `traffic_tables`, `site_scoped`, `routes`, `settings`, `checks`, `shared_props`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `personal_data`, `forget`.
 
 ## Data
 

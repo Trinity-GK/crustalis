@@ -3,7 +3,7 @@ import { useI18n } from '@/shared/i18n';
 import type { PluginScreen as Screen } from '@/shared/types';
 import PluginScreen from './components/PluginScreen.vue';
 
-// The overview cards of the plugins on for this site that show one (Module::dashboard).
+// The overview cards of the plugins on for this site that show one (DashboardHooks::dashboard).
 defineProps<{ data: { cards: { key: string; link: string | null; card: Screen }[] } }>();
 
 const { t } = useI18n();

@@ -11,7 +11,7 @@ import { useI18n } from '@/shared/i18n';
 
 const { t } = useI18n();
 
-// What switched-on modules offer about the account (Module::account_choices), such as the newsletter.
+// What switched-on modules offer about the account (AccountHooks::account_choices), such as the newsletter.
 const props = defineProps<{ user: User; choices: { key: string; label: string; on: boolean }[] }>();
 
 const form = useForm({ name: props.user.name, email: props.user.email, current_password: '' });

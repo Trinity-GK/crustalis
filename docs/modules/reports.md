@@ -39,7 +39,11 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `permissions`, `notices`, `tools`, `personal_data`, `forget`, `showcase`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `permissions`, `notices`, `tools`, `props`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `personal_data`, `forget`.
+
+Of [`SeedHooks`](../modules.md#the-kernels-extension-traits): `showcase`.
 
 ## Data
 

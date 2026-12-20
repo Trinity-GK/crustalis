@@ -34,7 +34,7 @@ use cms_kernel::http::middleware::{
 };
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Card, Csp, Extensions, Module, SectionFuture};
+use cms_kernel::modules::{AccountHooks, Card, Csp, DashboardHooks, Extensions, Module, SectionFuture};
 use cms_kernel::support::i18n::Bundle;
 use cms_module_pages::hooks::{BlockType, PageHooks};
 use cms_module_pages::support::blocks::Fields;
@@ -101,6 +101,8 @@ impl Module for Plugins {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn DashboardHooks>(self);
         extensions.add::<dyn PageHooks>(self);
     }
 
@@ -161,105 +163,6 @@ impl Module for Plugins {
                         .middleware(precognitive);
                 });
         }
-    }
-
-    /// The overview cards of the plugins on for this site that show one to this person.
-    fn dashboard(&self, user: &User) -> Option<Card> {
-        let user = user.clone();
-        Some(Box::pin(async move {
-            let mut cards = Vec::new();
-            for active in registry::here() {
-                let (Some(code), Some(declared)) = (
-                    &active.plugin.code,
-                    active
-                        .plugin
-                        .manifest
-                        .code
-                        .as_ref()
-                        .and_then(|code| code.dashboard.as_ref()),
-                ) else {
-                    continue;
-                };
-                if !holds(&user, declared.permission.as_deref()).await? {
-                    continue;
-                }
-                let Some(json) = code.dashboard_card(&active.caller, runtime::user(&user)).await else {
-                    continue;
-                };
-                match screen::read(&json, false) {
-                    Ok(card) => {
-                        let manifest = &active.plugin.manifest;
-                        let first = manifest.code.as_ref().and_then(|code| code.screens.first());
-                        let link = match first {
-                            Some(first) if holds(&user, first.permission.as_deref()).await? => {
-                                Some(format!("/admin/plugins/{}/screens{}", manifest.id, first.path))
-                            }
-                            _ => None,
-                        };
-                        cards.push(json!({ "key": manifest.id, "link": link, "card": card }));
-                    }
-                    Err(error) => {
-                        tracing::warn!(plugin = active.plugin.manifest.id, %error, "plugin sent a card the admin can't draw")
-                    }
-                }
-            }
-            Ok((!cards.is_empty()).then(|| json!({ "cards": cards })))
-        }))
-    }
-
-    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
-        Box::pin(async move {
-            let records = models::PluginRecord::query()
-                .filter(models::PluginRecord::user_id.eq(user.id))
-                .order_by(models::PluginRecord::id)
-                .get()
-                .await?;
-            let waiting = deferred::about(user).await?;
-            if records.is_empty() && waiting.is_empty() {
-                return Ok(None);
-            }
-            let plugins = models::Plugin::query().get().await?;
-            let name = |id| {
-                plugins
-                    .iter()
-                    .find(|plugin| plugin.id == id)
-                    .map_or("", |plugin| &plugin.key)
-            };
-            Ok(Some(json!(
-                records
-                    .iter()
-                    .map(|record| json!({
-                        "plugin": name(record.plugin_id),
-                        "site_id": record.site_id,
-                        "collection": record.collection,
-                        "key": record.key,
-                        "value": record.value,
-                        "updated_at": record.updated_at,
-                    }))
-                    // Calls put off with data that names them, as they'll run.
-                    .chain(waiting.iter().map(|call| json!({
-                        "plugin": name(call.plugin_id),
-                        "site_id": call.site_id,
-                        "later": call.name,
-                        "data": call.data,
-                        "due_at": call.due_at,
-                    })))
-                    .collect::<Vec<_>>()
-            )))
-        })
-    }
-
-    fn forget<'a>(&'a self, user: &'a User) -> cms_kernel::modules::Task<'a> {
-        Box::pin(async move {
-            models::PluginRecord::query()
-                .filter(models::PluginRecord::user_id.eq(user.id))
-                .delete()
-                .await?;
-            for call in deferred::about(user).await? {
-                call.delete().await?;
-            }
-            people::forget(user).await
-        })
     }
 
     fn permissions(&self) -> &'static [(Permission, &'static str)] {
@@ -368,6 +271,109 @@ impl Module for Plugins {
             }
             Ok(Some(json!({ "links": links })))
         })
+    }
+}
+
+impl AccountHooks for Plugins {
+    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let records = models::PluginRecord::query()
+                .filter(models::PluginRecord::user_id.eq(user.id))
+                .order_by(models::PluginRecord::id)
+                .get()
+                .await?;
+            let waiting = deferred::about(user).await?;
+            if records.is_empty() && waiting.is_empty() {
+                return Ok(None);
+            }
+            let plugins = models::Plugin::query().get().await?;
+            let name = |id| {
+                plugins
+                    .iter()
+                    .find(|plugin| plugin.id == id)
+                    .map_or("", |plugin| &plugin.key)
+            };
+            Ok(Some(json!(
+                records
+                    .iter()
+                    .map(|record| json!({
+                        "plugin": name(record.plugin_id),
+                        "site_id": record.site_id,
+                        "collection": record.collection,
+                        "key": record.key,
+                        "value": record.value,
+                        "updated_at": record.updated_at,
+                    }))
+                    // Calls put off with data that names them, as they'll run.
+                    .chain(waiting.iter().map(|call| json!({
+                        "plugin": name(call.plugin_id),
+                        "site_id": call.site_id,
+                        "later": call.name,
+                        "data": call.data,
+                        "due_at": call.due_at,
+                    })))
+                    .collect::<Vec<_>>()
+            )))
+        })
+    }
+
+    fn forget<'a>(&'a self, user: &'a User) -> cms_kernel::modules::Task<'a> {
+        Box::pin(async move {
+            models::PluginRecord::query()
+                .filter(models::PluginRecord::user_id.eq(user.id))
+                .delete()
+                .await?;
+            for call in deferred::about(user).await? {
+                call.delete().await?;
+            }
+            people::forget(user).await
+        })
+    }
+}
+
+impl DashboardHooks for Plugins {
+    /// The overview cards of the plugins on for this site that show one to this person.
+    fn dashboard(&self, user: &User) -> Option<Card> {
+        let user = user.clone();
+        Some(Box::pin(async move {
+            let mut cards = Vec::new();
+            for active in registry::here() {
+                let (Some(code), Some(declared)) = (
+                    &active.plugin.code,
+                    active
+                        .plugin
+                        .manifest
+                        .code
+                        .as_ref()
+                        .and_then(|code| code.dashboard.as_ref()),
+                ) else {
+                    continue;
+                };
+                if !holds(&user, declared.permission.as_deref()).await? {
+                    continue;
+                }
+                let Some(json) = code.dashboard_card(&active.caller, runtime::user(&user)).await else {
+                    continue;
+                };
+                match screen::read(&json, false) {
+                    Ok(card) => {
+                        let manifest = &active.plugin.manifest;
+                        let first = manifest.code.as_ref().and_then(|code| code.screens.first());
+                        let link = match first {
+                            Some(first) if holds(&user, first.permission.as_deref()).await? => {
+                                Some(format!("/admin/plugins/{}/screens{}", manifest.id, first.path))
+                            }
+                            _ => None,
+                        };
+                        cards.push(json!({ "key": manifest.id, "link": link, "card": card }));
+                    }
+                    Err(error) => {
+                        tracing::warn!(plugin = active.plugin.manifest.id, %error, "plugin sent a card the admin can't draw")
+                    }
+                }
+            }
+            Ok((!cards.is_empty()).then(|| json!({ "cards": cards })))
+        }))
     }
 }
 

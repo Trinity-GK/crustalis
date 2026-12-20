@@ -53,9 +53,12 @@ function rust(name) {
         : '';
 }
 
-/** The body of `impl <Trait> for …`: `Module`, or `PageHooks` for what it adds to pages. */
+/** The kernel's extension traits (src/modules/hooks.rs), listed on each module's page after `Module`. */
+const KERNEL_TRAITS = ['AccountHooks', 'MailHooks', 'TextHooks', 'DashboardHooks', 'SeedHooks'];
+
+/** The body of `impl <Trait> for …`: `Module`, `PageHooks` for what it adds to pages, or a kernel trait. */
 function traitImpl(source, name) {
-    const at = source.search(new RegExp(`impl ${name} for \\w+ \\{`));
+    const at = source.search(new RegExp(`^impl ${name} for \\w+ \\{`, 'm'));
     return at === -1 ? '' : bracketed(source, source.indexOf('{', at));
 }
 
@@ -170,16 +173,26 @@ function page(name) {
 
     const methods = (body) => [...body.matchAll(/^ {4}fn (\w+)/gm)].map((match) => match[1]);
     const hooks = methods(impl).filter((hook) => !['name', 'extend'].includes(hook));
-    const pageHooks = methods(pageImpl);
-    if (hooks.length || pageHooks.length) {
+    const traits = [
+        ...KERNEL_TRAITS.map((name) => ({
+            name,
+            anchor: 'the-kernels-extension-traits',
+            body: traitImpl(source, name),
+        })),
+        { name: 'PageHooks', anchor: 'page-hooks', body: pageImpl },
+    ]
+        .map(({ name, anchor, body }) => ({ name, anchor, implemented: methods(body) }))
+        .filter(({ implemented }) => implemented.length);
+    if (hooks.length || traits.length) {
         lines.push('', '## Hooks', '');
+        const sentences = [];
         if (hooks.length)
-            lines.push(
+            sentences.push(
                 `What it implements of [\`Module\`](../modules.md#the-rust-half): ${hooks.map(code).join(', ')}.`,
             );
-        if (hooks.length && pageHooks.length) lines.push('');
-        if (pageHooks.length)
-            lines.push(`Of [\`PageHooks\`](../modules.md#page-hooks): ${pageHooks.map(code).join(', ')}.`);
+        for (const { name, anchor, implemented } of traits)
+            sentences.push(`Of [\`${name}\`](../modules.md#${anchor}): ${implemented.map(code).join(', ')}.`);
+        lines.push(sentences.join('\n\n'));
     }
 
     const tables = data.tables ?? [];

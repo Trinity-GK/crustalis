@@ -6,7 +6,7 @@ use cms_module_pages::events::PageWentLive;
 use app::models::{Permission, User};
 #[cfg(module = "pages")]
 use cms_module_pages::models::{Page, PageChange};
-use app::modules::Module;
+use app::modules::AccountHooks;
 use app::modules::comments::mail::NewCommentEmail;
 use app::modules::comments::models::Comment;
 use app::modules::notifications::MODULE;
@@ -327,12 +327,12 @@ async fn notifications_9_they_are_in_the_data_export_and_go_with_the_account(_ap
     let publisher = new_publisher().await?;
     notices::send(change("About")).await;
 
-    let data = MODULE.personal_data(&publisher).await?.expect("there is some");
+    let data = AccountHooks::personal_data(&MODULE, &publisher).await?.expect("there is some");
     assert_eq!(data["notifications"][0]["text"], "A change to “About” waits for review");
 
-    MODULE.forget(&publisher).await?;
+    AccountHooks::forget(&MODULE, &publisher).await?;
     assert!(notifications_of(&publisher).await?.is_empty());
-    assert!(MODULE.personal_data(&publisher).await?.is_none());
+    assert!(AccountHooks::personal_data(&MODULE, &publisher).await?.is_none());
 
     Ok(())
 }

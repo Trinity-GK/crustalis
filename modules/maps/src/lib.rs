@@ -19,7 +19,7 @@ use laravel::prelude::*;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::Permission;
-use cms_kernel::modules::{Csp, Extensions, Module, SectionFuture, Setting, Task};
+use cms_kernel::modules::{Csp, Extensions, Module, SectionFuture, SeedHooks, Setting, Task};
 use cms_kernel::support::i18n::Bundle;
 use cms_module_pages::hooks::{Block, BlockType, PageHooks};
 
@@ -76,6 +76,7 @@ impl Module for Maps {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn SeedHooks>(self);
         extensions.add::<dyn PageHooks>(self);
     }
 
@@ -96,10 +97,6 @@ impl Module for Maps {
 
     fn settings(&self) -> &'static [Setting] {
         SETTINGS
-    }
-
-    fn demo(&self) -> Task<'_> {
-        Box::pin(demo::demo())
     }
 
     /// Where tiles come from, for the map script on both bundles (`modules.maps`).
@@ -123,6 +120,12 @@ impl Module for Maps {
                 ..Csp::default()
             }
         })
+    }
+}
+
+impl SeedHooks for Maps {
+    fn demo(&self) -> Task<'_> {
+        Box::pin(demo::demo())
     }
 }
 

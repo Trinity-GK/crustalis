@@ -23,7 +23,9 @@ npm run module:remove oauth
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `traffic_tables`, `routes`, `api_routes`, `personal_data`, `forget`.
+What it implements of [`Module`](../modules.md#the-rust-half): `traffic_tables`, `routes`, `api_routes`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `personal_data`, `forget`.
 
 ## Data
 

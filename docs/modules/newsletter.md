@@ -52,7 +52,11 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `site_scoped`, `enabled`, `traffic_tables`, `tools`, `routes`, `permissions`, `settings`, `mail_audiences`, `send_template`, `account_choices`, `set_account_choice`, `personal_data`, `forget`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `site_scoped`, `enabled`, `traffic_tables`, `tools`, `routes`, `permissions`, `settings`, `props`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `account_choices`, `set_account_choice`, `personal_data`, `forget`.
+
+Of [`MailHooks`](../modules.md#the-kernels-extension-traits): `mail_audiences`, `send_template`.
 
 Of [`PageHooks`](../modules.md#page-hooks): `blocks`, `block_types`.
 

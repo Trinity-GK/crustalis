@@ -26,4 +26,6 @@ npm run module:remove accounts
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `routes`, `overview_tiles`, `activity_link`.
+What it implements of [`Module`](../modules.md#the-rust-half): `routes`.
+
+Of [`DashboardHooks`](../modules.md#the-kernels-extension-traits): `overview_tiles`, `activity_link`.

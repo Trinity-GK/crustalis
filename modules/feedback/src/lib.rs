@@ -18,7 +18,7 @@ use serde_json::json;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Extensions, Module, SectionFuture, Setting, Task, settings};
+use cms_kernel::modules::{AccountHooks, Extensions, Module, SectionFuture, SeedHooks, Setting, Task, settings};
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::{honeypot, turnstile};
 use cms_module_pages::hooks::{Block, BlockType, PageHooks, fields as page_fields};
@@ -81,6 +81,8 @@ impl Module for Feedback {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn SeedHooks>(self);
         extensions.add::<dyn PageHooks>(self);
     }
 
@@ -119,6 +121,16 @@ impl Module for Feedback {
         SETTINGS
     }
 
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<FeedbackConfig>().enabled })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl AccountHooks for Feedback {
     /// What the person answered and voted with their account.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
@@ -152,17 +164,11 @@ impl Module for Feedback {
             Ok(())
         })
     }
+}
 
+impl SeedHooks for Feedback {
     fn demo(&self) -> Task<'_> {
         Box::pin(demo())
-    }
-
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<FeedbackConfig>().enabled })),
-            Bundle::Site => None,
-        }
     }
 }
 
