@@ -4,7 +4,7 @@
 
 - git
 - Node 22.18+, 24.11+ or 26+
-- Rust 1.99 or newer (edition 2024), installed with [rustup](https://rustup.rs), which fetches the exact version the CMS is tested with ([rust-toolchain.toml](../rust-toolchain.toml)) on the first build, and the C linker Rust uses: Visual Studio's C++ build tools on Windows, Apple's command line tools on macOS, a C compiler (`build-essential` or the like) on Linux
+- Rust 1.100 or newer (edition 2024), installed with [rustup](https://rustup.rs), which fetches the exact version the CMS is tested with ([rust-toolchain.toml](../rust-toolchain.toml)) on the first build, and the C linker Rust uses: Visual Studio's C++ build tools on Windows, Apple's command line tools on macOS, a C compiler (`build-essential` or the like) on Linux
 - For the plugins module's tests and for building plugins: the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`)
 - For making the site's GitHub repository: the [GitHub CLI](https://cli.github.com), signed in (`gh auth login`)
 - For Postgres backups: `pg_dump` matching your server's major version (the Docker image includes it)

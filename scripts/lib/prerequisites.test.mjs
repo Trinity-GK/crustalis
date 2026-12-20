@@ -34,8 +34,8 @@ function tools(answers) {
 const everything = {
     'git --version': 'git version 2.47.1',
     'rustup --version': 'rustup 1.29.0',
-    'rustc -vV': 'rustc 1.99.0 (abc 2026-11-01)\nhost: x86_64-unknown-linux-gnu',
-    'cargo --version': 'cargo 1.99.0',
+    'rustc -vV': 'rustc 1.100.0 (abc 2026-11-01)\nhost: x86_64-unknown-linux-gnu',
+    'cargo --version': 'cargo 1.100.0',
     'cc --version': 'cc (Ubuntu 14.2.0) 14.2.0',
     'rustup target list': 'x86_64-unknown-linux-gnu\nwasm32-unknown-unknown',
     'gh --version': 'gh version 2.80.0',
@@ -61,7 +61,7 @@ test('Node versions are read as package.json engines reads them', () => {
         assert.ok(!satisfies(versionOf(old), NODE_VERSIONS), old);
     }
     assert.equal(describeRange(NODE_VERSIONS), '22.18+, 24.11+ or 26+');
-    assert.deepEqual(versionOf('rustc 1.99.0 (abc 2026-11-01)'), [1, 99, 0]);
+    assert.deepEqual(versionOf('rustc 1.100.0 (abc 2026-11-01)'), [1, 100, 0]);
     assert.equal(versionOf('not installed'), null);
 });
 
@@ -76,7 +76,7 @@ test('Linux families come from /etc/os-release', () => {
 test('with everything there, it lists what it found and nothing to fix', () => {
     const { found, problems } = check(everything, { need: ['git', 'node', 'rust', 'wasm', 'gh'] });
     assert.deepEqual(problems, []);
-    assert.deepEqual(found, ['git 2.47.1', 'Node 24.11.0', 'Rust 1.99.0', 'GitHub CLI 2.80.0']);
+    assert.deepEqual(found, ['git 2.47.1', 'Node 24.11.0', 'Rust 1.100.0', 'GitHub CLI 2.80.0']);
 });
 
 test('without Rust it gives the installer for the system, never a raw error', () => {
@@ -108,7 +108,7 @@ test('rustup without a toolchain, or with an old one, gets the rustup command th
 
     const old = { ...everything, 'rustc -vV': 'rustc 1.95.0 (abc)\nhost: x86_64-unknown-linux-gnu' };
     const [problem] = check(old).problems;
-    assert.equal(problem.message, 'Rust 1.95.0 is too old: the CMS needs 1.99 or newer (edition 2024).');
+    assert.equal(problem.message, 'Rust 1.95.0 is too old: the CMS needs 1.100 or newer (edition 2024).');
     assert.equal(problem.command, 'rustup update');
     assert.ok(problem.run);
 
@@ -118,12 +118,12 @@ test('rustup without a toolchain, or with an old one, gets the rustup command th
 });
 
 test('a missing linker gets the build tools for the system', () => {
-    const windowsRust = { ...everything, 'rustc -vV': 'rustc 1.99.0\nhost: x86_64-pc-windows-msvc' };
+    const windowsRust = { ...everything, 'rustc -vV': 'rustc 1.100.0\nhost: x86_64-pc-windows-msvc' };
     const [msvc] = check(windowsRust, { system: windows }).problems;
     assert.equal(msvc.id, 'linker');
     assert.match(msvc.command, /Microsoft\.VisualStudio\.2022\.BuildTools .*VCTools/);
     assert.deepEqual(check({ ...windowsRust, vswhere: 'C:\\BuildTools' }, { system: windows }).problems, []);
-    const gnu = { ...everything, 'rustc -vV': 'rustc 1.99.0\nhost: x86_64-pc-windows-gnu' };
+    const gnu = { ...everything, 'rustc -vV': 'rustc 1.100.0\nhost: x86_64-pc-windows-gnu' };
     assert.deepEqual(check(gnu, { system: windows }).problems, [], 'the GNU toolchain brings its own');
 
     const { 'cc --version': _, ...noCc } = everything;
@@ -217,7 +217,7 @@ test('in a terminal, a fix is run only after asking, and then checked again', as
     });
     assert.deepEqual(ran, ['rustup update']);
     assert.ok(p.shown.includes('ask: Run rustup update now?'));
-    assert.equal(p.shown.at(-1), 'success: Found git 2.47.1, Node 24.11.0, Rust 1.99.0.');
+    assert.equal(p.shown.at(-1), 'success: Found git 2.47.1, Node 24.11.0, Rust 1.100.0.');
 });
 
 test('a declined fix is not run, and what can only be fixed elsewhere can be skipped', async () => {
