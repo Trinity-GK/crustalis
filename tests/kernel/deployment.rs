@@ -187,6 +187,24 @@ async fn dep_3_backups_in_the_public_media_bucket_are_flagged(_app: Application)
 }
 
 #[laravel::test(app = shared_everything)]
+async fn dep_3_buckets_without_s3_support_are_flagged(_app: Application) {
+    let error = deployment_checks::s3_unavailable(&laravel::config());
+
+    if cfg!(feature = "s3") {
+        assert_eq!(error, None);
+    } else {
+        let error = error.expect("the media bucket is flagged");
+        assert!(error.contains("MEDIA_DISK=s3"), "{error}");
+        assert!(error.contains("--features s3"), "{error}");
+    }
+}
+
+#[laravel::test(app = single_server)]
+async fn dep_3_local_disks_need_no_s3_support(_app: Application) {
+    assert_eq!(deployment_checks::s3_unavailable(&laravel::config()), None);
+}
+
+#[laravel::test(app = shared_everything)]
 async fn dep_3_shared_settings_pass(_app: Application) {
     assert_eq!(deployment_checks::warnings(&laravel::config()), Vec::<String>::new());
 }

@@ -42,7 +42,7 @@ COPY tests ./tests
 
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/app/target \
-    cargo build --release --locked \
+    cargo build --release --locked --features s3 \
     && cp target/release/crustalis /usr/local/bin/app
 
 # --- Runtime ------------------------------------------------------------------

@@ -119,7 +119,6 @@ laravel-rust = { version = "0.3", features = [
     "database-sqlite",
     "database-postgres",
     "redis",
-    "s3",
     "reverb",
     "search",
     "opentelemetry",
@@ -168,6 +167,12 @@ path = "app/lib.rs"
 [[bin]]
 name = "crustalis"
 path = "app/main.rs"
+
+# `s3` stores media and backups in S3-compatible buckets (S3, R2, B2, MinIO...). It brings in the AWS
+# SDK, which takes much of a first build, so `cargo build` leaves it out and the Docker images build
+# with it. A site that uses a bucket without Docker builds with `--features s3`.
+[features]
+s3 = ["cms-kernel/s3"]
 
 [dependencies]
 cms-kernel.workspace = true
