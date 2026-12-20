@@ -14,6 +14,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 - Overlapping requests on one session no longer erase each other's changes ([#135](https://github.com/Trinity-GK/crustalis/issues/135)). A save that landed together with the editor's checks, blur validation or the notification summary could lose its toast, its form errors or, after `/confirm-password`, the page to return to. The `database`, `redis` and `memory` session drivers now apply only the keys a request changed to the session as it's stored when the request ends.
 - `cargo test` no longer fails at random with "the SQLite database is locked": a test could take a database copy while the previous test's connection was still closing.
 - The dependency audit also runs every Monday on `main` (`.github/workflows/audit.yml`), so a new advisory against a dependency we already have is reported even when no pull request touches the dependencies.
+- Maps use MapLibre 6 (was 5). Its standard build already loads its worker from a file on the site, so the separate build for strict content security policies is gone.
+- TypeScript 6 for the frontend's type checks.
+- The PrimeVue UI kit stays on PrimeVue 4: PrimeVue 5 and the PrimeUI packages released with it are no longer MIT ([UI kits](docs/features/ui-kits.md)).
 
 ## [2.5.0] - 2026-12-16
 

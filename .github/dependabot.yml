@@ -20,6 +20,17 @@ updates:
           # @vue/compiler-sfc use: type checks and the build fail until Vue's tools support it.
           - dependency-name: typescript
             versions: ['>=7']
+          # PrimeVue 5 and the PrimeUI packages it brings are no longer MIT: they need a license key,
+          # are free only for small organisations, and can't be redistributed as part of a development
+          # tool. The PrimeVue UI kit stays on PrimeVue 4 (MIT).
+          - dependency-name: primevue
+            versions: ['>=5']
+          - dependency-name: '@primeuix/styled'
+            versions: ['>=1']
+          - dependency-name: '@primeuix/themes'
+            versions: ['>=3']
+          - dependency-name: '@primeuix/styles'
+            versions: ['>=3']
 
     - package-ecosystem: github-actions
       directory: /

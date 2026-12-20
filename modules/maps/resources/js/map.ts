@@ -1,6 +1,6 @@
 // Draws a map for the site and the admin with MapLibre GL, from where the maps module's settings
 // say tiles come from (`modules.maps`, modules/maps/src/tiles.rs). Loaded only when a page has a
-// map. MapLibre's CSP build runs its worker from a file on the site, as the policy requires.
+// map. MapLibre runs its worker from a file on the site, which the content security policy allows.
 import type { MapMouseEvent, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
 
 export type Tiles = {
@@ -21,12 +21,11 @@ let loading: Promise<MapLibre> | undefined;
 function maplibre(): Promise<MapLibre> {
     loading ??= (async () => {
         const [library, worker] = await Promise.all([
-            import('maplibre-gl/dist/maplibre-gl-csp.js'),
-            import('maplibre-gl/dist/maplibre-gl-csp-worker.js?url'),
+            import('maplibre-gl'),
+            import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'),
         ]);
-        const maplibregl = library.default;
-        maplibregl.setWorkerUrl(worker.default);
-        return maplibregl;
+        library.setWorkerUrl(worker.default);
+        return library;
     })();
     return loading;
 }
@@ -104,6 +103,8 @@ export async function draw(
         attributionControl: { compact: true },
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
+    // MapLibre 6 can size its canvas before a narrow layout settles, leaving a strip on phones.
+    map.once('load', () => map.resize());
 
     const pins = markers.map((marker) => {
         const pin = new maplibregl.Marker({ draggable: Boolean(options.onPick) })
