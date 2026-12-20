@@ -136,7 +136,7 @@ services:
             retries: 20
 
     redis:
-        image: redis:7-alpine
+        image: redis:8-alpine
         restart: unless-stopped
         # Sessions and queued jobs live here too, so keep them across restarts. A password, because
         # anything else on the backend network could otherwise read sessions or queue jobs.
