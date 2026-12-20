@@ -841,7 +841,8 @@ fn check_settings(settings: &[SettingDef], plural: &str, singular: &str) -> Resu
                 setting.key
             ));
         }
-        crate::registry::setting(setting).map_err(|message| format!("{singular} \"{}\": {message}", setting.key))?;
+        crate::registry::check_setting(setting)
+            .map_err(|message| format!("{singular} \"{}\": {message}", setting.key))?;
     }
     Ok(())
 }
