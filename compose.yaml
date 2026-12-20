@@ -185,7 +185,7 @@ services:
     # and MEILISEARCH_KEY (16 characters or more: openssl rand -hex 32), then start with
     # COMPOSE_PROFILES=meilisearch. It runs in production mode, so it refuses to start without that key.
     meilisearch:
-        image: getmeili/meilisearch:v1.60.1
+        image: getmeili/meilisearch:v1.60.2
         profiles: [meilisearch]
         restart: unless-stopped
         environment:
