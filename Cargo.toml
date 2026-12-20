@@ -156,6 +156,10 @@ rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 
+# Bad input gets an error answer, not a panic; an invariant says why with `expect("…")`.
+[lints.clippy]
+unwrap_used = "warn"
+
 # `app` is the library the tests and `#[laravel::test]` use; it re-exports the kernel and modules.
 [lib]
 name = "app"

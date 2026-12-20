@@ -190,7 +190,9 @@ fn get(user: &User, input: Value) -> ToolFuture<'_> {
             "pending_changes": PageChange::of(&page).await?.len(),
             "checks": content_checks::run(saved_draft(&page)).await?,
         });
-        item.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        if let (Value::Object(item), Value::Object(extra)) = (&mut item, extra) {
+            item.extend(extra);
+        }
         Ok(item)
     })
 }
@@ -267,7 +269,9 @@ pub async fn edit(user: &User, input: Value, review: bool) -> laravel::Result<(S
         }
         current["fields"] = Value::Object(fields);
     }
-    current.as_object_mut().unwrap().extend(input);
+    if let Value::Object(current) = &mut current {
+        current.extend(input);
+    }
 
     let changes: Changes = args(current)?;
     let saved = match review {

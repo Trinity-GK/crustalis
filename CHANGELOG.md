@@ -6,6 +6,7 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
 
 - **Assistant**, a new module (`assistant`, [guide](docs/features/assistant.md)): an assistant in the admin's top bar on every page (**Ctrl+J**). Staff ask in their own words and it does the work with the same tools as the MCP server, as them, on the provider set up under Admin → Settings → AI (Claude, OpenAI or a compatible service such as Ollama). Reading runs at once; anything that would change the site waits in the panel until they press **Approve**. Staff with `assistant.manage` save **workflows**, instructions anyone with `assistant.use` starts with one press. Conversations are private to their person, part of their data, and deleted after `ASSISTANT_RETENTION_DAYS` (30). Add it with `npm run module:add assistant`.
 - The ai module holds a conversation with tools for other modules: `cms_module_ai::chat::converse`, with Anthropic tool use or OpenAI function calls, under the same monthly budget.
+- `unwrap()` outside tests is a clippy warning now (so it fails CI) in the kernel, the site and every module, including ones `npm run make:module` writes: bad input should get an error answer, and an invariant says why it holds with `expect("…")`. The few left were replaced, and the MJML editor no longer depends on its parser's error offset landing between characters.
 
 ## [2.5.0] - 2026-12-16
 
