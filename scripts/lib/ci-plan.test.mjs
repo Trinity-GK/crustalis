@@ -43,3 +43,13 @@ test('a migration or the backup code runs the restore drill', () => {
     assert.deepEqual([...planFor(['scripts/restore-drill.mjs'], root).jobs], ['restore-drill']);
     assert.ok(!planFor(['modules/menus/src/lib.rs'], root).jobs.has('restore-drill'));
 });
+
+test('the fuzz targets are left to their own workflow', () => {
+    for (const file of [
+        'fuzz/fuzz_targets/page_markdown.rs',
+        'fuzz/seeds/import_wordpress/wordpress.xml',
+        'scripts/fuzz.mjs',
+    ]) {
+        assert.equal(planFor([file], root).jobs.size, 0, file);
+    }
+});

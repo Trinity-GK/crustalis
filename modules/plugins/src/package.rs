@@ -426,6 +426,10 @@ pub fn componentize(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
     if !bytes.starts_with(&CORE_MODULE) {
         return Ok(bytes);
     }
+    // wit-component reads sections without checking they fit in the file, and panics on a cut-off one.
+    wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
+        .validate_all(&bytes)
+        .map_err(|error| format!("it isn't a valid WebAssembly module: {error}"))?;
     wit_component::ComponentEncoder::default()
         .module(&bytes)
         .and_then(|encoder| encoder.validate(true).encode())
@@ -840,4 +844,18 @@ fn check_settings(settings: &[SettingDef], plural: &str, singular: &str) -> Resu
         crate::registry::setting(setting).map_err(|message| format!("{singular} \"{}\": {message}", setting.key))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::componentize;
+
+    #[test]
+    fn a_cut_off_module_is_refused_not_a_crash() {
+        let wasm = include_bytes!("../tests/fixtures/greedy-1.0.0.wasm");
+
+        let error = componentize(wasm[..wasm.len() / 2].to_vec()).unwrap_err();
+
+        assert!(error.contains("isn't a valid WebAssembly module"), "{error}");
+    }
 }

@@ -59,6 +59,8 @@ export default defineConfig({
         singleQuote: true,
         ignorePatterns: [
             '**/*.md',
+            // Inputs for the fuzz targets, kept as they are, broken ones too.
+            'fuzz/**',
             'resources/views/**',
             'storage/**',
             'auto-imports.d.ts',

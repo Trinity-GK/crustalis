@@ -37,3 +37,5 @@ wasmtime = { version = "51", default-features = false, features = [
 ] }
 # Turns the core module a plugin compiles to into a component when it's packed.
 wit-component = "0.264"
+# Checks a core module before wit-component reads it.
+wasmparser = "0.264"

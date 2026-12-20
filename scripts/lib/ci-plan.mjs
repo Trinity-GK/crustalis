@@ -60,6 +60,9 @@ export function planFor(files, root = '.') {
             continue;
         } else if (file === 'scripts/restore-drill.mjs') {
             continue;
+        } else if (file.startsWith('fuzz/') || file === 'scripts/fuzz.mjs') {
+            // Not part of the app or its tests: .github/workflows/fuzz.yml builds and runs them.
+            plan.reasons.push(`${file}: the fuzz targets, run by the fuzzing workflow`);
         } else if (/^scripts\/.*\.test\.mjs$/.test(file)) {
             // The scripts' own tests: the quick checks before every push run them.
             plan.reasons.push(`${file}: checked by the quick checks (npm run test:scripts)`);

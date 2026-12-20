@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = [".", "crates/cms-kernel", "modules/*"]
+members = [".", "crates/cms-kernel", "modules/*", "fuzz"]
 # The kernel, the site and the installed modules (`npm run module:add/remove` keep this in step with
 # cms.modules.json): a removed module stays in modules/ without being built or tested, so one that
 # no longer compiles can be removed until it's fixed.

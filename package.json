@@ -33,6 +33,7 @@
         "drill:restore": "node scripts/restore-drill.mjs",
         "load-test": "node scripts/load-test.mjs",
         "ci": "node scripts/ci.mjs",
+        "fuzz": "node scripts/fuzz.mjs",
         "prepare": "node -e \"try { require('child_process').execSync('git config core.hooksPath .githooks', { stdio: 'ignore' }) } catch {}\"",
         "module:list": "node scripts/modules.mjs list",
         "module:add": "node scripts/modules.mjs add",
