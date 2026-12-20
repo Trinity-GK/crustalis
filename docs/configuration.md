@@ -148,6 +148,8 @@ Spans leave out query values, Redis arguments and email contents, but they do in
 | `BACKUP_ENCRYPTION_KEY` | | Encrypt every backup (AES-256-GCM) before it's stored; `backup:key` makes one. Keep a copy away from the server |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_URL`, `AWS_USE_PATH_STYLE_ENDPOINT` | | The `s3` disk (S3, R2, B2, MinIO, Spaces…) |
 
+Buckets need the server built with the `s3` Cargo feature. The Docker images (`Dockerfile`, `docker/railway/app.Dockerfile`) are; `cargo build` and `cargo run` leave it out, because the AWS SDK behind it takes a large share of a first build. To use a bucket from a server you build yourself, or in development, build with `--features s3` (`cargo run --features s3`, `cargo build --release --features s3`). A server without it logs an error at startup when `FILESYSTEM_DISK`, `MEDIA_DISK`, `BACKUP_DISK` or `BACKUP_OFFSITE_DISK` names a bucket.
+
 ## Search
 
 | Setting | Default | Effect |

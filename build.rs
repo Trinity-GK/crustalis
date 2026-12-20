@@ -6,6 +6,9 @@
 //! `cfg(module = "<name>")`. `npm run module:add` and `module:remove`
 //! edit the list and the dependencies.
 
+// A build script that can't go on stops the build, which is what a panic here does.
+#![allow(clippy::unwrap_used)]
+
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};

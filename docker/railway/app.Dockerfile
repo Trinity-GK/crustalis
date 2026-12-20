@@ -42,7 +42,7 @@ COPY resources/css/site.css ./resources/css/site.css
 COPY tests ./tests
 
 RUN \
-    cargo build --release --locked \
+    cargo build --release --locked --features s3 \
     && cp target/release/crustalis /usr/local/bin/app
 
 # --- Runtime ------------------------------------------------------------------

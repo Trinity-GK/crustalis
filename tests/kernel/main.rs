@@ -2,6 +2,8 @@
 //! `custom_admin.rs` keeps a binary of its own (its admin replacement holds for the whole process),
 //! and `modules.rs` holds the installed modules' tests.
 
+#![allow(clippy::unwrap_used)]
+
 mod api;
 mod audit_translations;
 mod auth;

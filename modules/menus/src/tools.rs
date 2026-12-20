@@ -77,12 +77,9 @@ fn get(_user: &User, _input: Value) -> ToolFuture<'_> {
                 "parent_id": item.parent_id,
                 "new_tab": item.new_tab,
             });
-            menus
-                .entry(item.menu.clone())
-                .or_insert_with(|| json!([]))
-                .as_array_mut()
-                .unwrap()
-                .push(entry);
+            if let Value::Array(list) = menus.entry(item.menu.clone()).or_insert_with(|| json!([])) {
+                list.push(entry);
+            }
         }
         Ok(Value::Object(menus))
     })
