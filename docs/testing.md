@@ -77,3 +77,30 @@ Every `git push` first runs the quick checks (`npm run ci -- quick`: formatting,
 `npm run ci -- rust frontend` runs only the jobs you name. `npm run ci -- presets` checks `minimal` and `headless`, the two presets without the admin module, by running their tests on SQLite, and the module round trip. `npm run ci -- --full` also checks the `make:resource` scaffold, builds the `blog` and `site` presets, the other UI kits and the modules in `modules.registry.json`, each in a throwaway worktree of `HEAD`. This takes much longer. On Windows, set `CARGO_TARGET_DIR=target/test` so a running dev server's locked exe doesn't block the build.
 
 On GitHub, every pull request to `main` runs the fast part of this ([.github/workflows/pr.yml](../.github/workflows/pr.yml)): formatting, lint and the scripts' tests always, then the `rust`, `frontend`, `audit` and `restore-drill` jobs its changes need, planned as `npm run ci` plans them, with the Rust tests narrowed the same way. Browser tests, presets, the scaffold and the other UI kits aren't in it. [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs all the jobs, but only when started by hand (Actions → CI → Run workflow).
+
+## Fuzzing
+
+What the CMS reads from people it doesn't fully trust has fuzz targets in [fuzz/](../fuzz): [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) feeds each one inputs that libFuzzer keeps changing, and a target fails on a crash, a hang, runaway memory, or HTML that could run script. The HTML checks read the output with html5ever's tokenizer, as a browser would, and fail on a tag or attribute outside the cleaner's allowlist or a `javascript:`, `vbscript:` or `data:` address ([fuzz/src/lib.rs](../fuzz/src/lib.rs)).
+
+| Target | Feeds |
+| --- | --- |
+| `plugin_package` | Any bytes to `package::read`, as an uploaded `.cmsplugin` |
+| `plugin_manifest` | A `plugin.json` and block templates to `package::check`, past the zip |
+| `plugin_template` | A block template, filled in with hostile values that must stay escaped |
+| `plugin_code` | A `plugin.wasm` to `runtime::compile` (a core module is wrapped into a component first) |
+| `plugin_sandbox` | Generated WebAssembly run in the plugins' engine with their limits: it must stop within a block's fuel and stay under the memory and table caps |
+| `page_markdown` | A page body to `to_safe_html`, and HTML to `markdown::clean` (plugin page sections); cleaning twice must change nothing |
+| `comment_markdown` | A comment to the comments' Markdown, against the comment subset |
+| `import_wordpress` | Any bytes as a WordPress export, then each post through to a page body |
+| `import_html` | A WordPress post's HTML to Markdown, then to a page body |
+| `import_markdown_zip` | Any bytes as an uploaded zip of Markdown files |
+
+```sh
+cargo install cargo-fuzz
+npm run fuzz                               # every target, 60 seconds each
+npm run fuzz -- page_markdown --seconds 600
+```
+
+The targets run on the pinned stable toolchain without a sanitizer (the code is safe Rust; AddressSanitizer would need nightly), with debug assertions on. A target's corpus grows in `fuzz/corpus/<target>` (ignored by git) from the seeds committed in `fuzz/seeds/<target>`; add an input there when it reaches something new. A failing input is saved in `fuzz/artifacts/<target>/`: `cargo fuzz run <target> -s none -a fuzz/artifacts/<target>/<file>` replays it. Fix the code, and add a test with the input next to the code it broke.
+
+On GitHub, [.github/workflows/fuzz.yml](../.github/workflows/fuzz.yml) runs every target for ten minutes each week, for 30 seconds on a pull request that changes the code they cover, and for as long as you like by hand (Actions → Fuzzing → Run workflow). A failing input is uploaded as the run's `fuzz-artifacts`.

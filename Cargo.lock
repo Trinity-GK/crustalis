@@ -207,6 +207,9 @@ name = "arbitrary"
 version = "1.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3d036a3c4ab069c7b410a2ce876bd74808d2d0888a82667669f8e783a898bf1"
+dependencies = [
+ "derive_arbitrary",
+]
 
 [[package]]
 name = "arc-swap"
@@ -1356,6 +1359,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
+name = "cms-fuzz"
+version = "2.5.0"
+dependencies = [
+ "ammonia",
+ "arbitrary",
+ "cms-module-comments",
+ "cms-module-import",
+ "cms-module-pages",
+ "cms-module-plugins",
+ "html5ever",
+ "libfuzzer-sys",
+ "serde_json",
+ "wasm-smith",
+ "wasmtime",
+]
+
+[[package]]
 name = "cms-kernel"
 version = "2.5.0"
 dependencies = [
@@ -2031,6 +2051,7 @@ dependencies = [
  "tracing",
  "ts-rs",
  "url",
+ "wasmparser 0.264.0",
  "wasmtime",
  "wit-component 0.264.0",
  "zip",
@@ -3086,6 +3107,17 @@ name = "deranged"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
+
+[[package]]
+name = "derive_arbitrary"
+version = "1.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1e567bd82dcff979e4b03460c307b3cdc9e96fde3d73bed1496d2bc75d9dd62a"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "derive_more"
@@ -10163,6 +10195,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "wasm-smith"
+version = "0.264.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a145f0c9b4ede88d139cac72068aa28415b85f71c1b76148260b012f6d08e047"
+dependencies = [
+ "anyhow",
+ "arbitrary",
+ "flagset",
+ "wasm-encoder 0.264.0",
+]
+
+[[package]]
 name = "wasm-streams"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10244,6 +10288,7 @@ dependencies = [
  "hashbrown 0.17.2",
  "indexmap",
  "semver",
+ "serde",
 ]
 
 [[package]]

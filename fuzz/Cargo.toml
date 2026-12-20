@@ -1,0 +1,94 @@
+[package]
+name = "cms-fuzz"
+description = "Fuzz targets for what the CMS reads from outside: plugin packages and their code, Markdown and HTML cleaning, and imports. See docs/fuzzing.md."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+ammonia.workspace = true
+html5ever = "0.40"
+serde_json.workspace = true
+wasmtime = { version = "51", default-features = false, features = ["runtime", "std", "cranelift", "async"] }
+wasm-smith = "0.264"
+cms-module-comments = { path = "../modules/comments" }
+cms-module-import = { path = "../modules/import" }
+cms-module-pages = { path = "../modules/pages" }
+cms-module-plugins = { path = "../modules/plugins" }
+
+[[bin]]
+name = "plugin_package"
+path = "fuzz_targets/plugin_package.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plugin_manifest"
+path = "fuzz_targets/plugin_manifest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plugin_template"
+path = "fuzz_targets/plugin_template.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plugin_code"
+path = "fuzz_targets/plugin_code.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plugin_sandbox"
+path = "fuzz_targets/plugin_sandbox.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "page_markdown"
+path = "fuzz_targets/page_markdown.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "comment_markdown"
+path = "fuzz_targets/comment_markdown.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "import_wordpress"
+path = "fuzz_targets/import_wordpress.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "import_html"
+path = "fuzz_targets/import_html.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "import_markdown_zip"
+path = "fuzz_targets/import_markdown_zip.rs"
+test = false
+doc = false
+bench = false

@@ -51,7 +51,7 @@ pub enum Budget {
 impl Budget {
     fn fuel(self) -> u64 {
         match self {
-            Self::Quick => 50_000_000,
+            Self::Quick => QUICK_FUEL,
             Self::Request => 2_000_000_000,
             Self::Background => 10_000_000_000,
             Self::Card => 200_000_000,
@@ -68,11 +68,35 @@ impl Budget {
     }
 }
 
-const MEMORY_BYTES: usize = 64 * 1024 * 1024;
+/// The most memory one call may take.
+pub const MEMORY_BYTES: usize = 64 * 1024 * 1024;
+/// The most elements a call's tables may hold together.
+pub const TABLE_ELEMENTS: usize = 100_000;
 const RECORD_BYTES: usize = 64 * 1024;
 /// The most records a plugin keeps on one site.
 pub const MOST_RECORDS: u64 = 100_000;
 const RESPONSE_BYTES: usize = 1024 * 1024;
+
+/// The engine every plugin runs in, with fuel metering on.
+pub fn engine() -> &'static Engine {
+    &ENGINE
+}
+
+/// What one call's instances may take: memory, tables and how many of each.
+pub fn limits() -> StoreLimits {
+    StoreLimitsBuilder::new()
+        .memory_size(MEMORY_BYTES)
+        .instances(20)
+        .tables(20)
+        // A table's elements live outside `memory_size`: without a cap, one `table.grow` could take
+        // the server's memory.
+        .table_elements(TABLE_ELEMENTS)
+        .memories(2)
+        .build()
+}
+
+/// The fuel a quick call (a block or a draft check) gets.
+pub const QUICK_FUEL: u64 = 50_000_000;
 
 static ENGINE: LazyLock<Engine> = LazyLock::new(|| {
     let mut config = wasmtime::Config::new();
@@ -210,15 +234,7 @@ impl Code {
             acting,
             visitor,
             quick: budget == Budget::Quick,
-            limits: StoreLimitsBuilder::new()
-                .memory_size(MEMORY_BYTES)
-                .instances(20)
-                .tables(20)
-                // A table's elements live outside `memory_size`: without a cap, one `table.grow`
-                // could take the server's memory.
-                .table_elements(100_000)
-                .memories(2)
-                .build(),
+            limits: limits(),
         };
         let mut store = Store::new(&ENGINE, state);
         store.limiter(|state| &mut state.limits);
