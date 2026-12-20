@@ -33,6 +33,8 @@ The site's content security policy allows only styles it serves or signs. Nuxt U
 
 Every kit renders on the server. PrimeVue's theme is built into the stylesheet at build time, so pages are styled before any script runs.
 
+The PrimeVue kit stays on PrimeVue 4, which is MIT. PrimeVue 5 and the PrimeUI packages released with it need a license key, are free only for small organisations, and can't be redistributed as part of a development tool, so Crustalis doesn't move to them.
+
 ## Adding components
 
 The shared components are a starting point. Add more to your kit's folder and import them the same way; a component only one kit has works only with that kit. With shadcn-vue, `npm run shadcn -- add <component>` copies one in.
