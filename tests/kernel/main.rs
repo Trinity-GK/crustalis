@@ -16,6 +16,7 @@ mod platform;
 mod realtime;
 mod security;
 mod services;
+mod sessions;
 mod showcase;
 mod turnstile;
 mod two_factor;

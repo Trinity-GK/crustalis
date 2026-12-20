@@ -50,6 +50,7 @@ pub fn configure() -> ApplicationBuilder {
                     Ok(crate::support::mail_providers::CmsTransport)
                 });
             app.instance(crate::support::mail_providers::Saved::default());
+            crate::support::sessions::register(app);
             app.instance(PasswordRule::min(12).max(128).letters().mixed_case().numbers());
         })
         .with_seeders(|seeders, _| {

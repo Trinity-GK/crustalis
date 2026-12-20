@@ -1,0 +1,36 @@
+name: Weekly dependency audit
+
+# Pull requests audit only when they change the dependencies, so an advisory published against a
+# dependency we already have would go unnoticed while Dependabot is quiet or failing. This checks
+# the main branch every week; GitHub emails the repository's admins when a scheduled run fails.
+on:
+    schedule:
+        - cron: '17 6 * * 1'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    audit:
+        name: Dependency audit
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            # On the pinned toolchain, not in cargo-deny-action's container: its Cargo is too old for the
+            # `include` key in .cargo/config.toml.
+            - name: Rust from rust-toolchain.toml
+              run: rustup toolchain install
+            - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+              with:
+                  tool: cargo-deny@0.22.3
+            - name: Rust advisories (cargo-deny)
+              run: cargo deny check advisories
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+            - name: npm advisories (high and critical)
+              run: npm run audit
