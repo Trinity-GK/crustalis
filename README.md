@@ -25,7 +25,7 @@ npm run dev                          # site, admin, queue worker and Vite
 - Site: http://127.0.0.1:8000
 - Admin: http://localhost:8001
 
-You need git, Node 22.18+ (or 24.11+, 26+) and Rust 1.99+ with its C linker. `npm run setup` checks them first and, for anything missing, prints the command that installs it on your system and offers to run it. The first build takes several minutes; if setup stops partway, run it again and it picks up where it stopped. See [Requirements](docs/getting-started.md#requirements).
+You need git, Node 22.18+ (or 24.11+, 26+) and Rust 1.100+ with its C linker. `npm run setup` checks them first and, for anything missing, prints the command that installs it on your system and offers to run it. The first build takes several minutes; if setup stops partway, run it again and it picks up where it stopped. See [Requirements](docs/getting-started.md#requirements).
 
 The two use different hostnames so their cookies stay separate, as they would on separate domains. Local development uses SQLite.
 

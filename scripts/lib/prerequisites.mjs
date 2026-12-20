@@ -14,7 +14,7 @@ import { delimiter, join } from 'node:path';
 /** The Node versions the CMS runs on: package.json's `engines.node`. */
 export const NODE_VERSIONS = '^22.18.0 || ^24.11.0 || >=26.0.0';
 /** The oldest Rust the CMS builds with: Cargo.toml's `rust-version`. */
-export const RUST_VERSION = '1.99';
+export const RUST_VERSION = '1.100';
 export const WASM_TARGET = 'wasm32-unknown-unknown';
 
 const RUSTUP_SH = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y";

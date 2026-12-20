@@ -2,7 +2,7 @@
 # command. Raise it together with `rust-version` in Cargo.toml, RUST_VERSION in
 # scripts/lib/prerequisites.mjs and the Dockerfile's rust image.
 [toolchain]
-channel = "1.99.1"
+channel = "1.100.0"
 profile = "minimal"
 components = ["rustfmt", "clippy"]
 targets = ["wasm32-unknown-unknown"]
