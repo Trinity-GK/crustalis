@@ -85,7 +85,7 @@
         "@primeuix/themes": "~2.0.3",
         "@types/node": "^26.6.12",
         "concurrently": "^10.1.0",
-        "fontaine": "^0.8.2",
+        "fontaine": "^1.1.1",
         "laravel-vite-plugin": "^3.2.1",
         "nodemon": "3.1.14",
         "primevue": "~4.5.5",
