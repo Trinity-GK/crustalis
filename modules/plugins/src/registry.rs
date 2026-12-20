@@ -15,7 +15,7 @@ use cms_kernel::modules::settings::Kind;
 use cms_kernel::support::{i18n, sites};
 
 use crate::models::{Plugin, PluginCode, PluginSite};
-use crate::package::{Manifest, SettingDef};
+use crate::package::{ChoiceDef, Manifest, SettingDef};
 use crate::runtime::{Caller, Code};
 
 /// How often a process looks for plugins switched on, off or changed elsewhere.
@@ -279,10 +279,40 @@ fn build(row: &Plugin, code: Option<Code>) -> Option<Arc<Loaded>> {
     Some(plugin)
 }
 
-/// A setting a manifest declares, as the kernel's settings form and checks read it.
+/// A setting a manifest declares, as the kernel's settings form and checks read it. Its strings
+/// are kept for good, so only a plugin that's built (once per package) comes here.
 pub fn setting(def: &SettingDef) -> Result<Setting, String> {
+    let kind = kind(def, |options| {
+        let options: Vec<(&'static str, &'static str)> = options
+            .iter()
+            .map(|option| (intern(&option.value), intern(&option.label)))
+            .collect();
+        Box::leak(options.into_boxed_slice())
+    })?;
+    let default = stored_default(def, kind)?;
+    Ok(Setting {
+        key: intern(&def.key),
+        label: intern(&def.label),
+        help: def.help.as_deref().map(intern),
+        kind,
+        default: intern(&default),
+        destination: false,
+    })
+}
+
+/// Whether [`setting`] would accept `def`, keeping none of its strings: every upload is checked,
+/// including those that are then refused.
+pub fn check_setting(def: &SettingDef) -> Result<(), String> {
+    stored_default(def, kind(def, |_| &[])?).map(|_| ())
+}
+
+/// The kind `def` declares; a choice's options come from `options`.
+fn kind(
+    def: &SettingDef,
+    options: impl FnOnce(&[ChoiceDef]) -> &'static [(&'static str, &'static str)],
+) -> Result<Kind, String> {
     let number = |value: Option<i64>, fallback: i64| value.unwrap_or(fallback);
-    let kind = match def.kind.as_str() {
+    Ok(match def.kind.as_str() {
         "text" => Kind::Text {
             max: number(def.max, 255).clamp(1, 2000) as usize,
         },
@@ -303,13 +333,8 @@ pub fn setting(def: &SettingDef) -> Result<Setting, String> {
             if def.options.is_empty() || def.options.len() > 50 {
                 return Err("a choice needs 1 to 50 options.".into());
             }
-            let options: Vec<(&'static str, &'static str)> = def
-                .options
-                .iter()
-                .map(|option| (intern(&option.value), intern(&option.label)))
-                .collect();
             Kind::Choice {
-                options: Box::leak(options.into_boxed_slice()),
+                options: options(&def.options),
             }
         }
         other => {
@@ -317,35 +342,43 @@ pub fn setting(def: &SettingDef) -> Result<Setting, String> {
                 "\"{other}\" isn't a kind: use text, long_text, toggle, number or choice."
             ));
         }
-    };
+    })
+}
 
-    let mut setting = Setting {
-        key: intern(&def.key),
-        label: intern(&def.label),
-        help: def.help.as_deref().map(intern),
-        kind,
-        default: "",
-        destination: false,
-    };
+/// The default `def` declares (or the kind's own), as it's stored.
+fn stored_default(def: &SettingDef, kind: Kind) -> Result<String, String> {
     let default = match &def.default {
         None => match kind {
             Kind::Toggle => Value::Bool(false),
             Kind::Number { min, .. } => Value::from(min),
-            Kind::Choice { options } => Value::String(options[0].0.to_owned()),
+            Kind::Choice { .. } => Value::String(def.options[0].value.clone()),
             _ => Value::String(String::new()),
         },
         Some(value) => value.clone(),
     };
-    setting.default = intern(
-        &setting
-            .accept(&default)
-            .map_err(|_| "its default isn't a value it accepts.")?,
-    );
-    Ok(setting)
+    let invalid = || "its default isn't a value it accepts.".to_owned();
+    if let Kind::Choice { .. } = kind {
+        // Against the manifest's options, which a check doesn't keep.
+        return default
+            .as_str()
+            .filter(|chosen| def.options.iter().any(|option| option.value == *chosen))
+            .map(str::to_owned)
+            .ok_or_else(invalid);
+    }
+    let unnamed = Setting {
+        key: "",
+        label: "",
+        help: None,
+        kind,
+        default: "",
+        destination: false,
+    };
+    unnamed.accept(&default).map_err(|_| invalid())
 }
 
+static STRINGS: LazyLock<Mutex<std::collections::HashSet<&'static str>>> = LazyLock::new(Default::default);
+
 pub fn intern(text: &str) -> &'static str {
-    static STRINGS: LazyLock<Mutex<std::collections::HashSet<&'static str>>> = LazyLock::new(Default::default);
     let mut strings = STRINGS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(existing) = strings.get(text) {
         return existing;
@@ -359,4 +392,62 @@ pub fn intern(text: &str) -> &'static str {
 pub fn translate(plugin: &Loaded, text: &str) -> String {
     let locale = i18n::current();
     plugin.translate(&locale, text).unwrap_or(text).to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn def(json: Value) -> SettingDef {
+        serde_json::from_value(json).unwrap()
+    }
+
+    #[test]
+    fn checking_a_setting_keeps_none_of_its_strings() {
+        let choice = def(serde_json::json!({
+            "key": "kept_nowhere", "label": "Kept nowhere", "help": "Not kept", "kind": "choice",
+            "options": [{ "value": "never-kept", "label": "Never kept" }],
+        }));
+
+        check_setting(&choice).unwrap();
+
+        let strings = STRINGS.lock().unwrap();
+        for text in ["kept_nowhere", "Kept nowhere", "Not kept", "never-kept", "Never kept"] {
+            assert!(!strings.contains(text), "{text} was kept");
+        }
+    }
+
+    #[test]
+    fn checking_and_building_agree_on_defaults() {
+        let options = serde_json::json!([{ "value": "a", "label": "A" }, { "value": "b", "label": "B" }]);
+        let cases = [
+            (
+                serde_json::json!({ "kind": "choice", "options": options, "default": "b" }),
+                Some("b"),
+            ),
+            (serde_json::json!({ "kind": "choice", "options": options }), Some("a")),
+            (
+                serde_json::json!({ "kind": "choice", "options": options, "default": "c" }),
+                None,
+            ),
+            (
+                serde_json::json!({ "kind": "number", "min": 1, "max": 5, "default": 9 }),
+                None,
+            ),
+            (serde_json::json!({ "kind": "toggle", "default": true }), Some("1")),
+            (serde_json::json!({ "kind": "text", "max": 3, "default": "long" }), None),
+        ];
+        for (mut json, stored) in cases {
+            json["key"] = "k".into();
+            json["label"] = "K".into();
+            let declared = def(json);
+
+            assert_eq!(check_setting(&declared).is_ok(), stored.is_some(), "{declared:?}");
+            assert_eq!(
+                setting(&declared).ok().map(|setting| setting.default),
+                stored,
+                "{declared:?}"
+            );
+        }
+    }
 }
