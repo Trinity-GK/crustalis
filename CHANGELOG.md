@@ -9,6 +9,9 @@ Notable changes to this CMS. The format follows [Keep a Changelog](https://keepa
   - **Upgrade notes:** if you build the server with cargo (not from the Docker images) and `MEDIA_DISK`, `BACKUP_DISK` or `BACKUP_OFFSITE_DISK` is a bucket, build with `--features s3`; without it the server logs an error at startup naming the setting. If you changed the `cargo build` line of your own Dockerfile, add `--features s3` to it.
 - The ai module holds a conversation with tools for other modules: `cms_module_ai::chat::converse`, with Anthropic tool use or OpenAI function calls, under the same monthly budget.
 - `unwrap()` outside tests is a clippy warning now (so it fails CI) in the kernel, the site and every module, including ones `npm run make:module` writes: bad input should get an error answer, and an invariant says why it holds with `expect("…")`. The few left were replaced, and the MJML editor no longer depends on its parser's error offset landing between characters.
+- Overlapping requests on one session no longer erase each other's changes ([#135](https://github.com/Trinity-GK/crustalis/issues/135)). A save that landed together with the editor's checks, blur validation or the notification summary could lose its toast, its form errors or, after `/confirm-password`, the page to return to. The `database`, `redis` and `memory` session drivers now apply only the keys a request changed to the session as it's stored when the request ends.
+- `cargo test` no longer fails at random with "the SQLite database is locked": a test could take a database copy while the previous test's connection was still closing.
+- The dependency audit also runs every Monday on `main` (`.github/workflows/audit.yml`), so a new advisory against a dependency we already have is reported even when no pull request touches the dependencies.
 
 ## [2.5.0] - 2026-12-16
 

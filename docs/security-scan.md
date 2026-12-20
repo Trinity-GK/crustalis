@@ -99,6 +99,8 @@ CI's **Dependency audit** job runs on pull requests that change `Cargo.lock`, `p
 - **Rust:** `cargo deny check advisories` against the RustSec database, through the pinned `EmbarkStudios/cargo-deny-action`. RustSec advisories carry no reliable severity, so any vulnerability that isn't ignored fails the job, whatever its severity. A crate going unmaintained fails only for direct dependencies.
 - **npm:** `npm run audit` (`scripts/audit-npm.mjs`) runs `npm audit` and fails on any high or critical advisory.
 
+The same audit also runs every Monday on `main` (`.github/workflows/audit.yml`), so an advisory published against a dependency we already have fails a run, and GitHub emails the repository's admins, even when no pull request touches the dependencies and Dependabot is quiet.
+
 Run them locally with `cargo deny check advisories` (after `cargo install cargo-deny --locked`) and `npm run audit`.
 
 Ignored advisories have their reason next to them in `deny.toml` and in `scripts/audit-npm.mjs`. Remove an entry as soon as a fix is reachable.

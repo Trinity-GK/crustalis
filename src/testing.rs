@@ -1,8 +1,11 @@
+use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::sync::LazyLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, LazyLock};
 
 use laravel::Application;
+use laravel::container::Container;
+use laravel::db::DatabaseManager;
 use laravel::foundation::ApplicationBuilder;
 use laravel::model::create;
 
@@ -49,6 +52,26 @@ pub fn for_testing(app: ApplicationBuilder) -> ApplicationBuilder {
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()
+        .booted(keep_connections_until_the_thread_ends)
+}
+
+thread_local! {
+    static DATABASE: RefCell<Option<Arc<DatabaseManager>>> = const { RefCell::new(None) };
+}
+
+/// Keeps the test's database connections open until its thread ends, then closes them before the
+/// database copy is handed on.
+///
+/// Dropping the application hands the test's copy to the next test at once, but only queues its
+/// connections to close on the test's runtime, which stops right after. A test on another thread
+/// could take the copy while the old connection still held its never-committed write, and SQLite
+/// refuses that test's first write at once rather than waiting: "the SQLite database is locked" at
+/// boot, in about one run in ten of the kernel's tests and most runs of the modules'. The manager
+/// dropped here, outside any runtime, closes its connections before it frees the copy.
+async fn keep_connections_until_the_thread_ends(app: Container) -> laravel::Result<()> {
+    let database = app.resolve::<DatabaseManager>().await?;
+    DATABASE.with_borrow_mut(|kept| *kept = Some(database));
+    Ok(())
 }
 
 /// A test application with the module `name` switched on or off through `<NAME>_ENABLED`.
@@ -108,6 +131,6 @@ pub fn backup_kinds() -> (&'static str, &'static str) {
 
 /// Each test borrows a numbered copy of the database. A test can take a copy just released by one
 /// whose connection is still rolling back in the background, so its first write waits for that
-/// rollback. SQLite's default 5-second busy timeout ran out on busy CI runners, failing random tests
-/// at boot ("the SQLite database is locked"), so tests wait longer. WAL keeps readers from waiting.
+/// rollback. SQLite's default 5-second busy timeout ran out on busy CI runners, so tests wait longer
+/// (see also [`keep_connections_until_the_thread_ends`]). WAL keeps readers from waiting.
 const SQLITE_OPTIONS: &str = "mode=rwc&journal_mode=wal&busy_timeout=30000";
