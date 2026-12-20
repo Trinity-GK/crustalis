@@ -39,6 +39,8 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `configure`, `booted`, `checks`, `page_middleware`, `routes`, `permissions`, `showcase`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `configure`, `booted`, `checks`, `page_middleware`, `routes`, `permissions`, `props`.
+
+Of [`SeedHooks`](../modules.md#the-kernels-extension-traits): `showcase`.
 
 Translations: `ja`.

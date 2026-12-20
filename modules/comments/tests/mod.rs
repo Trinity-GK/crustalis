@@ -375,7 +375,7 @@ fn comments_off() -> Application {
     with_module("comments", false).create()
 }
 
-/// GDPR-1 and GDPR-2 through `Module::personal_data` and `Module::forget`: a person's comments, as a
+/// GDPR-1 and GDPR-2 through `AccountHooks::personal_data` and `AccountHooks::forget`: a person's comments, as a
 /// signed-in author or a guest with their address, are in their export and go with their account.
 #[cfg(module = "accounts")]
 #[laravel::test]

@@ -24,7 +24,7 @@ use cms_kernel::config::schedule::ScheduleConfig;
 use cms_kernel::events::SignedOutElsewhere;
 use cms_kernel::http::middleware::{forbid_while_impersonating, require_password, require_verified_email};
 use cms_kernel::models::User;
-use cms_kernel::modules::{Module, SectionFuture, Task};
+use cms_kernel::modules::{AccountHooks, Extensions, Module, SectionFuture, Task};
 
 use crate::handlers::{access_tokens, authorizations, clients, revocations, server_metadata};
 use crate::models::OauthConnection;
@@ -36,6 +36,10 @@ pub struct Oauth;
 impl Module for Oauth {
     fn name(&self) -> &'static str {
         "oauth"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
     }
 
     /// When each connection was last used.
@@ -78,7 +82,9 @@ impl Module for Oauth {
                 .middleware(Throttle::per_minute(60).bucket("oauth-revoke"));
         }
     }
+}
 
+impl AccountHooks for Oauth {
     /// Their connections' names, scopes and dates; never the token hashes.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {

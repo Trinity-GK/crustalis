@@ -335,8 +335,10 @@ scheduled: it waits until a few 2.x releases show which provisional APIs hold up
 
 - **The provisional API becomes stable or goes:** `support::seo`, the content-check helpers, the page
   models besides `Page`, and `modules::routing()` ([module API](module-api.md#provisional)).
-- **A smaller `Module` trait:** the mail, account and dashboard hooks move into extension traits that
-  their modules own, as `PageHooks` and `MediaHooks` already did.
+- **A smaller `Module` trait:** 2.6 moved the account, mail, text, dashboard and seeding hooks into
+  the kernel's extension traits ([`AccountHooks` and the others](modules.md#the-kernels-extension-traits))
+  and deprecated them on `Module`; 3.0 removes the deprecated methods. Traits whose only caller is a
+  module may move into that module then, as `PageHooks` and `MediaHooks` already did.
 - **`routes` gets a context**, with the configuration and the switched-on modules, in place of
   `modules::routing()`.
 - **What 2.0 and 2.x deprecated is removed**, such as the `Permission::PagesView` constants.

@@ -28,7 +28,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::exports::Export;
-use cms_kernel::modules::{Extensions, Module, SectionFuture, Setting, Task, settings};
+use cms_kernel::modules::{AccountHooks, Extensions, Module, SectionFuture, SeedHooks, Setting, Task, settings};
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::{honeypot, turnstile};
 use cms_module_pages::hooks::{PageHooks, fields as page_fields};
@@ -126,6 +126,8 @@ impl Module for Comments {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn SeedHooks>(self);
         extensions.add::<dyn PageHooks>(self);
     }
 
@@ -190,6 +192,16 @@ impl Module for Comments {
         SETTINGS
     }
 
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<CommentsConfig>().enabled })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl AccountHooks for Comments {
     /// The approved comments under a page that takes them, as a thread, and what the form needs.
     /// Their comments, signed in or as a guest with the same address.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
@@ -223,7 +235,9 @@ impl Module for Comments {
             Ok(())
         })
     }
+}
 
+impl SeedHooks for Comments {
     /// Approved, waiting and spam comments, with a reply, on the showcase's posts.
     fn showcase(&self) -> Task<'_> {
         Box::pin(async move {
@@ -273,14 +287,6 @@ impl Module for Comments {
             }
             Ok(())
         })
-    }
-
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<CommentsConfig>().enabled })),
-            Bundle::Site => None,
-        }
     }
 }
 

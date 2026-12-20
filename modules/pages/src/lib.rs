@@ -33,7 +33,8 @@ use cms_kernel::http::middleware::{require_permission, require_staff_two_factor,
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
 use cms_kernel::modules::{
-    Card, Extensions, LinkFuture, Module, PublicPagesFuture, SectionFuture, Task, TilesFuture, enabled, installed,
+    AccountHooks, Card, DashboardHooks, Extensions, LinkFuture, Module, PublicPagesFuture, SectionFuture, SeedHooks,
+    Task, TilesFuture, enabled, installed,
 };
 use cms_kernel::support::i18n::{self, Bundle};
 use cms_kernel::support::sites::Scoped;
@@ -79,6 +80,9 @@ impl Module for Pages {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn DashboardHooks>(self);
+        extensions.add::<dyn SeedHooks>(self);
         extensions.add::<dyn MediaHooks>(self);
     }
 
@@ -121,18 +125,6 @@ impl Module for Pages {
         Box::pin(public_pages::listed())
     }
 
-    fn seed(&self) -> Task<'_> {
-        Box::pin(seeding::seed())
-    }
-
-    fn demo(&self) -> Task<'_> {
-        Box::pin(seeding::demo())
-    }
-
-    fn showcase(&self) -> Task<'_> {
-        Box::pin(seeding::showcase())
-    }
-
     fn site_overview<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(overview::site_overview(user))
     }
@@ -171,18 +163,21 @@ impl Module for Pages {
         channels.presence("pages.{page}", page_editors);
     }
 
-    fn dashboard(&self, user: &User) -> Option<Card> {
-        Some(Box::pin(overview::approvals(user.clone())))
+    fn cacheable_routes(&self) -> Vec<String> {
+        cacheable_routes()
     }
 
-    fn overview_tiles<'a>(&'a self, user: &'a User) -> TilesFuture<'a> {
-        Box::pin(overview::tiles(user))
+    fn routes(&self, route: &mut Router, role: AppRole) {
+        if role.serves_site() {
+            site_routes(route);
+        }
+        if role.serves_admin() {
+            admin_routes(route);
+        }
     }
+}
 
-    fn activity_link<'a>(&'a self, subject_type: &'a str, id: u64, _user: &'a User) -> LinkFuture<'a> {
-        Box::pin(overview::activity_link(subject_type, id))
-    }
-
+impl AccountHooks for Pages {
     /// The pages and posts they wrote, for their data export.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
@@ -198,18 +193,33 @@ impl Module for Pages {
             Ok(Some(json!({ "pages_written": pages })))
         })
     }
+}
 
-    fn cacheable_routes(&self) -> Vec<String> {
-        cacheable_routes()
+impl DashboardHooks for Pages {
+    fn dashboard(&self, user: &User) -> Option<Card> {
+        Some(Box::pin(overview::approvals(user.clone())))
     }
 
-    fn routes(&self, route: &mut Router, role: AppRole) {
-        if role.serves_site() {
-            site_routes(route);
-        }
-        if role.serves_admin() {
-            admin_routes(route);
-        }
+    fn overview_tiles<'a>(&'a self, user: &'a User) -> TilesFuture<'a> {
+        Box::pin(overview::tiles(user))
+    }
+
+    fn activity_link<'a>(&'a self, subject_type: &'a str, id: u64, _user: &'a User) -> LinkFuture<'a> {
+        Box::pin(overview::activity_link(subject_type, id))
+    }
+}
+
+impl SeedHooks for Pages {
+    fn seed(&self) -> Task<'_> {
+        Box::pin(seeding::seed())
+    }
+
+    fn demo(&self) -> Task<'_> {
+        Box::pin(seeding::demo())
+    }
+
+    fn showcase(&self) -> Task<'_> {
+        Box::pin(seeding::showcase())
     }
 }
 

@@ -20,7 +20,7 @@ use cms_kernel::http::middleware::{
     forbid_while_impersonating, require_password, require_permission, require_staff_two_factor, require_verified_email,
 };
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Module, SectionFuture, Task, reportable};
+use cms_kernel::modules::{AccountHooks, Extensions, Module, SectionFuture, SeedHooks, Task, reportable};
 use cms_kernel::notices::{Channel, Kind};
 use cms_kernel::support::i18n::{Bundle, trans};
 
@@ -51,6 +51,11 @@ pub struct ReportsConfig {
 impl Module for Reports {
     fn name(&self) -> &'static str {
         "reports"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn SeedHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -96,6 +101,21 @@ impl Module for Reports {
         tools::TOOLS
     }
 
+    /// The site's report button shows while this runs, with the reasons to choose from; the admin's
+    /// sidebar shows Admin → Reports.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        let enabled = laravel::config().section::<ReportsConfig>().enabled;
+        match bundle {
+            Bundle::Site => Some(json!({
+                "enabled": enabled,
+                "reasons": REASONS.iter().map(|(key, label)| json!({ "key": key, "label": trans(label) })).collect::<Vec<_>>(),
+            })),
+            Bundle::Admin => Some(json!({ "enabled": enabled })),
+        }
+    }
+}
+
+impl AccountHooks for Reports {
     /// Their reports, without what staff did about them.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
@@ -126,7 +146,9 @@ impl Module for Reports {
             Ok(())
         })
     }
+}
 
+impl SeedHooks for Reports {
     /// A few open reports on the first things members can see (the comments module's approved
     /// comments, in a showcase with comments), by the showcase's members.
     fn showcase(&self) -> Task<'_> {
@@ -185,18 +207,5 @@ impl Module for Reports {
             }
             Ok(())
         })
-    }
-
-    /// The site's report button shows while this runs, with the reasons to choose from; the admin's
-    /// sidebar shows Admin → Reports.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        let enabled = laravel::config().section::<ReportsConfig>().enabled;
-        match bundle {
-            Bundle::Site => Some(json!({
-                "enabled": enabled,
-                "reasons": REASONS.iter().map(|(key, label)| json!({ "key": key, "label": trans(label) })).collect::<Vec<_>>(),
-            })),
-            Bundle::Admin => Some(json!({ "enabled": enabled })),
-        }
     }
 }

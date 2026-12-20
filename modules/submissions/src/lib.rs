@@ -26,7 +26,7 @@ use cms_kernel::http::middleware::{
     forbid_while_impersonating, require_permission, require_staff_two_factor, require_verified_email,
 };
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Extensions, Module, Reportable, SectionFuture, Task};
+use cms_kernel::modules::{AccountHooks, Extensions, Module, Reportable, SectionFuture, SeedHooks, Task};
 use cms_kernel::notices::Kind;
 use cms_kernel::support::i18n::Bundle;
 use cms_module_media::models::Media;
@@ -70,6 +70,8 @@ impl Module for Submissions {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn SeedHooks>(self);
         extensions.add::<dyn PageHooks>(self);
     }
 
@@ -143,6 +145,14 @@ impl Module for Submissions {
         Box::pin(profile::section(user))
     }
 
+    /// The site's account pages list Submissions, and the admin's sidebar Admin → Submissions, while
+    /// this runs.
+    fn props(&self, _bundle: Bundle) -> Option<serde_json::Value> {
+        Some(json!({ "enabled": laravel::config().section::<SubmissionsConfig>().enabled }))
+    }
+}
+
+impl AccountHooks for Submissions {
     /// Their entries on each site, with what staff said about them, and their pictures.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
@@ -214,16 +224,12 @@ impl Module for Submissions {
             Ok(())
         })
     }
+}
 
+impl SeedHooks for Submissions {
     /// Posts open to members with review, and a few members' entries in each state.
     fn showcase(&self) -> Task<'_> {
         Box::pin(showcase::fill())
-    }
-
-    /// The site's account pages list Submissions, and the admin's sidebar Admin → Submissions, while
-    /// this runs.
-    fn props(&self, _bundle: Bundle) -> Option<serde_json::Value> {
-        Some(json!({ "enabled": laravel::config().section::<SubmissionsConfig>().enabled }))
     }
 }
 

@@ -25,6 +25,16 @@ npm run module:remove pages
 - Entries in the admin sidebar
 - A card on the admin overview
 
+## Hooks
+
+What it implements of [`Module`](../modules.md#the-rust-half): `traffic_tables`, `settings`, `configure`, `booted`, `permissions`, `permission_prefixes`, `site_scoped`, `permissions_now`, `permission_text`, `public_pages`, `site_overview`, `tools`, `shared_props`, `props_for`, `channels`, `cacheable_routes`, `routes`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `personal_data`.
+
+Of [`DashboardHooks`](../modules.md#the-kernels-extension-traits): `dashboard`, `overview_tiles`, `activity_link`.
+
+Of [`SeedHooks`](../modules.md#the-kernels-extension-traits): `seed`, `demo`, `showcase`.
+
 ## Data
 
 Tables: `pages`, `page_revisions`, `page_translations`, `page_changes`, `page_redirects`, `page_fields`, `page_locks`, `tags`, `page_tag`, `content_models`, `content_globals`. They stay when the module is removed, since migrations only go forward.

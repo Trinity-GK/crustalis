@@ -44,11 +44,15 @@ pub struct TemplateMail {
     pub source: String,
 }
 
+fn mail_hooks() -> Vec<(&'static str, &'static dyn crate::modules::MailHooks)> {
+    crate::modules::hooks(&crate::modules::enabled(&laravel::config()))
+}
+
 /// The templates of the switched-on modules.
 pub async fn templates() -> laravel::Result<Vec<Template>> {
     let mut templates = Vec::new();
-    for module in crate::modules::enabled(&laravel::config()) {
-        templates.extend(module.mail_templates().await?);
+    for (_, hooks) in mail_hooks() {
+        templates.extend(hooks.mail_templates().await?);
     }
     Ok(templates)
 }
@@ -56,8 +60,8 @@ pub async fn templates() -> laravel::Result<Vec<Template>> {
 /// The audiences of the switched-on modules.
 pub async fn audiences() -> laravel::Result<Vec<Audience>> {
     let mut audiences = Vec::new();
-    for module in crate::modules::enabled(&laravel::config()) {
-        audiences.extend(module.mail_audiences().await?);
+    for (_, hooks) in mail_hooks() {
+        audiences.extend(hooks.mail_audiences().await?);
     }
     Ok(audiences)
 }
@@ -65,8 +69,8 @@ pub async fn audiences() -> laravel::Result<Vec<Audience>> {
 /// Sends `mail` through the first module that takes it, and how many emails that queues (an
 /// audience's size); `None` when no module sends to it.
 pub async fn send(mail: &TemplateMail) -> laravel::Result<Option<u64>> {
-    for module in crate::modules::enabled(&laravel::config()) {
-        if let Some(count) = module.send_template(mail).await? {
+    for (_, hooks) in mail_hooks() {
+        if let Some(count) = hooks.send_template(mail).await? {
             return Ok(Some(count));
         }
     }

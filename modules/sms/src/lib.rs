@@ -19,7 +19,9 @@ use serde_json::json;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Check, Module, SectionFuture, Setting, Task, TextFuture};
+use cms_kernel::modules::{
+    AccountHooks, Check, Extensions, Module, SectionFuture, SeedHooks, Setting, Task, TextFuture, TextHooks,
+};
 use cms_kernel::notices::{Channel, Kind};
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::texts::Text;
@@ -67,6 +69,12 @@ pub fn enabled() -> bool {
 impl Module for Sms {
     fn name(&self) -> &'static str {
         "sms"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn TextHooks>(self);
+        extensions.add::<dyn SeedHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -139,18 +147,6 @@ impl Module for Sms {
         checks
     }
 
-    fn demo(&self) -> Task<'_> {
-        Box::pin(demo())
-    }
-
-    fn sends_texts(&self) -> bool {
-        true
-    }
-
-    fn send_text<'a>(&'a self, text: &'a Text) -> TextFuture<'a> {
-        Box::pin(async move { sending::send(text).await.map(Some) })
-    }
-
     /// The signed-in person's checked number, masked, for the notification settings.
     fn props_for<'a>(&'a self, bundle: Bundle, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
@@ -164,6 +160,16 @@ impl Module for Sms {
         })
     }
 
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": enabled() })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl AccountHooks for Sms {
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
             let phone = admin::phone::of(user).await?;
@@ -197,13 +203,21 @@ impl Module for Sms {
             Ok(())
         })
     }
+}
 
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": enabled() })),
-            Bundle::Site => None,
-        }
+impl TextHooks for Sms {
+    fn sends_texts(&self) -> bool {
+        true
+    }
+
+    fn send_text<'a>(&'a self, text: &'a Text) -> TextFuture<'a> {
+        Box::pin(async move { sending::send(text).await.map(Some) })
+    }
+}
+
+impl SeedHooks for Sms {
+    fn demo(&self) -> Task<'_> {
+        Box::pin(demo())
     }
 }
 

@@ -223,7 +223,7 @@ impl User {
     }
 
     /// Whether they have a passkey, or another way in a module counts as two factors
-    /// (`Module::key_sign_in`).
+    /// (`AccountHooks::key_sign_in`).
     pub async fn has_passkey(&self) -> laravel::Result<bool> {
         crate::modules::key_sign_in(self).await
     }
@@ -270,7 +270,7 @@ impl User {
     /// The owner of the address has just proven it (through a sign-in provider or a reset link) on
     /// an account that was never confirmed. Whoever made the account may not have been them, so
     /// nothing they set up survives: password, "remember me", two-factor, passkeys, the ways in that
-    /// modules keep (`Module::reclaim`, such as linked accounts), other sessions, and, through
+    /// modules keep (`AccountHooks::reclaim`, such as linked accounts), other sessions, and, through
     /// `PasswordChanged`, API tokens. The account is then confirmed.
     pub async fn reclaim(&mut self) -> laravel::Result<()> {
         let password = laravel::str::random(64);
@@ -294,7 +294,7 @@ impl User {
     }
 
     /// Deletes the account with everything kept about the person: what each installed module keeps
-    /// (`Module::forget`), their sessions on every device, and the account (passkeys, linked accounts
+    /// (`AccountHooks::forget`), their sessions on every device, and the account (passkeys, linked accounts
     /// and API tokens go with it). All or nothing.
     pub async fn erase(self) -> laravel::Result<()> {
         laravel::db::transaction(async |_| {

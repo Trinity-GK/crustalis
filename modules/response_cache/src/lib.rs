@@ -28,7 +28,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::Permission;
-use cms_kernel::modules::{Check, Module};
+use cms_kernel::modules::{Check, Extensions, Module, SeedHooks};
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::sites;
 
@@ -218,6 +218,10 @@ impl Module for ResponseCache {
         "response_cache"
     }
 
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn SeedHooks>(self);
+    }
+
     fn enabled(&self, config: &Config) -> bool {
         config.section::<ResponseCacheConfig>().enabled
     }
@@ -277,6 +281,16 @@ impl Module for ResponseCache {
         &[(MANAGE, "Manage the response cache")]
     }
 
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": enabled() })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl SeedHooks for ResponseCache {
     /// Caches the pages' routes on the demo site, so the screen shows a working cache.
     fn showcase(&self) -> cms_kernel::modules::Task<'_> {
         Box::pin(async move {
@@ -288,13 +302,5 @@ impl Module for ResponseCache {
             .save()
             .await
         })
-    }
-
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": enabled() })),
-            Bundle::Site => None,
-        }
     }
 }

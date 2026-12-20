@@ -45,10 +45,14 @@ pub enum Outcome {
     Unavailable,
 }
 
+fn text_hooks() -> Vec<(&'static str, &'static dyn crate::modules::TextHooks)> {
+    crate::modules::hooks(&crate::modules::enabled(&laravel::config()))
+}
+
 /// Sends `text` through the module that sends texts.
 pub async fn send(text: Text) -> laravel::Result<Outcome> {
-    for module in crate::modules::enabled(&laravel::config()) {
-        if let Some(outcome) = module.send_text(&text).await? {
+    for (_, hooks) in text_hooks() {
+        if let Some(outcome) = hooks.send_text(&text).await? {
             return Ok(outcome);
         }
     }
@@ -57,9 +61,7 @@ pub async fn send(text: Text) -> laravel::Result<Outcome> {
 
 /// Whether texts can be sent at all, so forms can offer a phone number only then.
 pub fn available() -> bool {
-    crate::modules::enabled(&laravel::config())
-        .iter()
-        .any(|module| module.sends_texts())
+    text_hooks().iter().any(|(_, hooks)| hooks.sends_texts())
 }
 
 /// A phone number as typed, in international form (`+` and 8 to 15 digits, spaces, dashes, dots

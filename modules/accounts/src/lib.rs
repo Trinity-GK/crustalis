@@ -28,7 +28,7 @@ use cms_kernel::http::middleware::{
 };
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{LinkFuture, Module, Tile, TilesFuture};
+use cms_kernel::modules::{DashboardHooks, Extensions, LinkFuture, Module, Tile, TilesFuture};
 
 pub static MODULE: Accounts = Accounts;
 
@@ -37,6 +37,10 @@ pub struct Accounts;
 impl Module for Accounts {
     fn name(&self) -> &'static str {
         "accounts"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn DashboardHooks>(self);
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {
@@ -56,7 +60,9 @@ impl Module for Accounts {
             admin_routes(route);
         }
     }
+}
 
+impl DashboardHooks for Accounts {
     fn overview_tiles<'a>(&'a self, user: &'a User) -> TilesFuture<'a> {
         Box::pin(async move {
             Ok(vec![Tile {

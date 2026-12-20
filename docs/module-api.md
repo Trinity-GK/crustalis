@@ -13,18 +13,23 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 
 **The `Module` trait** ([src/modules/mod.rs](../src/modules/mod.rs))
 - Its methods and their signatures:
-  - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`, `props_for`, `overview_tiles`, `activity_link`, `share_image`;
-  - `web_middleware`, `plain_cookies`, `exports`, `dashboard`, `report`;
+  - `name`, `enabled`, `extend`, `routes`, `api_routes`, `channels`, `props`, `shared_props`, `props_for`, `share_image`;
+  - `web_middleware`, `plain_cookies`, `exports`, `report`;
   - `page_middleware`, `cacheable_routes`, `traffic_tables`, `page_variant` (see [Response cache](features/response-cache.md#for-developers));
-  - `personal_data`, `forget`, `reclaim`, `key_sign_in`, `account_choices`, `set_account_choice`;
-  - `restyle_mail` (see [Email templates](features/email.md#account-emails));
-  - `mail_templates`, `mail_audiences`, `send_template` (template email by key, for code that doesn't know which module sends it, such as plugins: `support::template_mail`);
   - `csp`, `csp_reports`, `head`;
   - `permissions`, `permission_prefixes`, `settings`, `checks`, `tools`;
   - `notices`, `notice_choice` (see [Notifications](notifications.md));
   - `csp_now` (origins the CSP allows for this request, read from the database);
-  - `configure`, `booted`, `seed`, `demo`, `showcase`, `site_scoped`, `site_overview`, `permission_text`;
-  - the hooks that answer while running: `permissions_now`, `translations_now`, `translate_now`.
+  - `configure`, `booted`, `site_scoped`, `site_overview`, `permission_text`;
+  - the hooks that answer while running: `permissions_now`, `translations_now`, `translate_now`;
+  - **deprecated since 2.6, removed in 3.0:** the methods that moved to the kernel's extension traits below. They keep working until then for a module that doesn't register the trait.
+
+**The kernel's extension traits** (`cms_kernel::modules::…`, [src/modules/hooks.rs](../src/modules/hooks.rs)), registered with `extensions.add::<dyn AccountHooks>(self)` and so on ([The kernel's extension traits](modules.md#the-kernels-extension-traits)). They need no other module:
+- `AccountHooks`: `personal_data`, `forget`, `reclaim`, `key_sign_in`, `account_choices`, `set_account_choice`;
+- `MailHooks`: `restyle_mail` (see [Email templates](features/email.md#account-emails)), and `mail_templates`, `mail_audiences`, `send_template` (template email by key, for code that doesn't know which module sends it, such as plugins: `support::template_mail`);
+- `TextHooks`: `sends_texts`, `send_text` (`support::texts`);
+- `DashboardHooks`: `dashboard`, `overview_tiles`, `activity_link`;
+- `SeedHooks`: `seed`, `demo`, `showcase`.
 - `modules::{Extensions, hooks}`: how a module registers hooks that another module defines, and how that module asks for them ([src/modules/extensions.rs](../src/modules/extensions.rs)).
 
 **The `PageHooks` trait** (`cms_module_pages::hooks::PageHooks`, [modules/pages/src/hooks/mod.rs](../modules/pages/src/hooks/mod.rs)), registered with `extensions.add::<dyn PageHooks>(self)` ([Page hooks](modules.md#page-hooks)). It's the pages module's, so a module that implements it depends on `cms-module-pages` and requires `pages`:
@@ -37,7 +42,7 @@ From 1.0.0, what a module may rely on is covered by [Semantic Versioning](upgrad
 **The `OauthHooks` trait** (`cms_module_oauth::hooks::OauthHooks`, [modules/oauth/src/hooks.rs](../modules/oauth/src/hooks.rs)), registered with `extensions.add::<dyn OauthHooks>(self)` ([OAuth hooks](modules.md#oauth-hooks)), for a module whose server takes the oauth module's tokens; it depends on `cms-module-oauth` and requires `oauth`:
 - `oauth_resource`, `oauth_scopes`, `oauth_default_scope` and `oauth_consent` (told which `OauthClient` asks; with `Consent`, `ConsentScope` and `ConsentFuture`), and `tokens::authenticate` to check a request's token.
 
-For all four traits:
+For all of these traits:
 - New methods may be added in a minor release, always with a default that does nothing. So a module that implements only what it needs keeps compiling.
 - What the core promises about each method in [modules.md](modules.md#the-rust-half). For example, props are namespaced under `modules.<name>`, and `personal_data` and `forget` are asked of every installed module.
 
@@ -107,8 +112,8 @@ If you need one of these, ask for a hook instead.
 3. **Add admin screens:** `npm run make:resource -- reviews --module=reviews` adds a CRUD resource. Give the permission a key named for the module (`reviews.manage`), list it in `permissions()`, and guard the routes as [modules.md](modules.md#permissions) shows.
 4. **Plug into the core** with hooks rather than editing kernel files:
    - `page_section` shows the reviews under a page;
-   - `dashboard` adds a card with the newest reviews;
-   - `personal_data` and `forget` cover what you keep about people;
+   - `dashboard` (in `DashboardHooks`) adds a card with the newest reviews;
+   - `personal_data` and `forget` (in `AccountHooks`) cover what you keep about people;
    - `csp` declares any origin your pages need;
    - `tools` lets AI assistants list and moderate reviews ([AI tools](#ai-tools)).
 5. **Test it** in `tests/mod.rs`, with these as a minimum:

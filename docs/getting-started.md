@@ -75,7 +75,7 @@ Staff must set up two-factor authentication before the admin opens. For quick lo
 cargo run -- db:seed demo
 ```
 
-Adds an admin, an editor, a writer (who needs approval to publish) and a customer, all with the password in [database/seeders/demo.rs](../database/seeders/demo.rs) and no 2FA, plus, from the pages module ([seeding.rs](../modules/pages/src/seeding.rs)), a translated page, a draft, a trashed page and a change waiting for approval. Each installed module adds its own demo content (`Module::demo`). It refuses to run in production.
+Adds an admin, an editor, a writer (who needs approval to publish) and a customer, all with the password in [database/seeders/demo.rs](../database/seeders/demo.rs) and no 2FA, plus, from the pages module ([seeding.rs](../modules/pages/src/seeding.rs)), a translated page, a draft, a trashed page and a change waiting for approval. Each installed module adds its own demo content (`SeedHooks::demo`). It refuses to run in production.
 
 ## Live updates locally
 

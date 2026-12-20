@@ -17,7 +17,7 @@ use serde_json::json;
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Extensions, Module, SectionFuture, Task};
+use cms_kernel::modules::{AccountHooks, Extensions, Module, SectionFuture, Task};
 use cms_module_pages::hooks::PageHooks;
 use cms_module_pages::models::{Page, PagePolicy};
 
@@ -47,6 +47,7 @@ impl Module for Previews {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
         extensions.add::<dyn PageHooks>(self);
     }
 
@@ -76,7 +77,9 @@ impl Module for Previews {
                 });
         }
     }
+}
 
+impl AccountHooks for Previews {
     /// The page's links still in force, for staff who may edit it.
     /// Links someone made stop working when their account goes, so a draft isn't shown on the
     /// word of a person who's gone.

@@ -52,7 +52,9 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `permissions`, `settings`, `site_scoped`, `props`, `props_for`, `personal_data`, `forget`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `permissions`, `settings`, `site_scoped`, `props`, `props_for`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `personal_data`, `forget`.
 
 ## Data
 

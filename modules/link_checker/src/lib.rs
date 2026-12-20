@@ -20,7 +20,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::config::schedule::ScheduleConfig;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Card, Module};
+use cms_kernel::modules::{Card, DashboardHooks, Extensions, Module};
 use cms_kernel::support::i18n::Bundle;
 
 use crate::checker::LinkCheckConfig;
@@ -33,6 +33,10 @@ pub struct LinkChecker;
 impl Module for LinkChecker {
     fn name(&self) -> &'static str {
         "link_checker"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn DashboardHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -73,6 +77,16 @@ impl Module for LinkChecker {
         NOTICES
     }
 
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<LinkCheckConfig>().enabled })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl DashboardHooks for LinkChecker {
     fn dashboard(&self, user: &User) -> Option<Card> {
         let user = user.clone();
         Some(Box::pin(async move {
@@ -82,14 +96,6 @@ impl Module for LinkChecker {
             let broken = Link::broken().count().await?;
             Ok((broken > 0).then(|| json!({ "broken": broken })))
         }))
-    }
-
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<LinkCheckConfig>().enabled })),
-            Bundle::Site => None,
-        }
     }
 }
 

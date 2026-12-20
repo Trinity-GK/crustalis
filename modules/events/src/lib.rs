@@ -27,7 +27,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::Permission;
 use cms_kernel::modules::exports::Export;
-use cms_kernel::modules::{Extensions, Module, PublicPage, PublicPagesFuture, Task};
+use cms_kernel::modules::{Extensions, Module, PublicPage, PublicPagesFuture, SeedHooks, Task};
 use cms_kernel::support::i18n::{self, Bundle};
 use cms_module_pages::hooks::{Block, BlockType, Crumb, PageHooks};
 use cms_module_pages::models::{LocalizedPage, Page};
@@ -59,6 +59,7 @@ impl Module for Events {
     }
 
     fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn SeedHooks>(self);
         extensions.add::<dyn PageHooks>(self);
     }
 
@@ -112,10 +113,6 @@ impl Module for Events {
         ]
     }
 
-    fn demo(&self) -> Task<'_> {
-        Box::pin(demo::demo())
-    }
-
     fn exports(&self) -> &'static [Export] {
         &[Export {
             key: "event-sign-ups",
@@ -131,6 +128,12 @@ impl Module for Events {
             Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<EventsConfig>().enabled })),
             Bundle::Site => None,
         }
+    }
+}
+
+impl SeedHooks for Events {
+    fn demo(&self) -> Task<'_> {
+        Box::pin(demo::demo())
     }
 }
 

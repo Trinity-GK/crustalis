@@ -24,7 +24,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::config::schedule::ScheduleConfig;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{ChoiceFuture, Module, SectionFuture, Task};
+use cms_kernel::modules::{AccountHooks, ChoiceFuture, Extensions, Module, SectionFuture, Task};
 use cms_kernel::notices::Channel;
 use cms_kernel::routes::channels::is_staff;
 use cms_kernel::support::i18n::Bundle;
@@ -62,6 +62,10 @@ pub fn enabled() -> bool {
 impl Module for Notifications {
     fn name(&self) -> &'static str {
         "notifications"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
     }
 
     fn tools(&self) -> &'static [cms_kernel::tools::Tool] {
@@ -125,7 +129,9 @@ impl Module for Notifications {
                 .map(|choice| choice.enabled))
         })
     }
+}
 
+impl AccountHooks for Notifications {
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
             let locale = delivery::locale_of(user);

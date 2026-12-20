@@ -59,7 +59,9 @@ Granted to roles under Admin → Roles; admins hold them all.
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `traffic_tables`, `tools`, `permissions`, `settings`, `site_scoped`, `web_middleware`, `routes`, `checks`, `shared_props`, `dashboard`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `traffic_tables`, `tools`, `permissions`, `settings`, `site_scoped`, `web_middleware`, `routes`, `checks`, `shared_props`.
+
+Of [`DashboardHooks`](../modules.md#the-kernels-extension-traits): `dashboard`.
 
 ## Data
 

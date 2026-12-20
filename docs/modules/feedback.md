@@ -50,7 +50,11 @@ Extra fields in the page form:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `settings`, `personal_data`, `forget`, `demo`, `props`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `settings`, `props`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `personal_data`, `forget`.
+
+Of [`SeedHooks`](../modules.md#the-kernels-extension-traits): `demo`.
 
 Of [`PageHooks`](../modules.md#page-hooks): `page_fields`, `blocks`, `block_types`, `page_section`.
 

@@ -15,7 +15,7 @@ import type { Honeypot } from '@/shared/types';
 
 const { t } = useI18n();
 
-// What switched-on modules offer at sign-up (Module::account_choices), such as the newsletter: never ticked for them.
+// What switched-on modules offer at sign-up (AccountHooks::account_choices), such as the newsletter: never ticked for them.
 const props = defineProps<{
     honeypot: Honeypot;
     turnstile: string | null;

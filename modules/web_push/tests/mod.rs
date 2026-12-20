@@ -9,7 +9,7 @@ use cms_module_web_push::MODULE;
 use cms_module_web_push::models::{Announcement, NOTICES, POSTS, Subscription};
 use cms_module_web_push::push::{Keys, Message};
 use app::models::User;
-use app::modules::Module;
+use app::modules::{AccountHooks, Module};
 use app::notices::{self, Audience, Notice};
 use app::testing::{set_module_setting, staff_with};
 use laravel::http::client;
@@ -305,12 +305,12 @@ async fn web_push_7_browsers_are_in_the_data_export_and_go_with_the_account(app:
         .await
         .assert_redirect();
 
-    let data = MODULE.personal_data(&editor).await?.expect("their browsers");
+    let data = AccountHooks::personal_data(&MODULE, &editor).await?.expect("their browsers");
     assert_eq!(data["browsers"][0]["push_service"], "push.example.test");
     // The endpoint works like a password, so it isn't in the file.
     assert!(!data.to_string().contains("/editor"));
 
-    MODULE.forget(&editor).await?;
+    AccountHooks::forget(&MODULE, &editor).await?;
     assert_eq!(Subscription::query().count().await?, 0);
 
     Ok(())

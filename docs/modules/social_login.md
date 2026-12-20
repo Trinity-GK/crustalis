@@ -37,7 +37,9 @@ In `.env`, written to `.env.example` when the module is added:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `props`, `personal_data`, `reclaim`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `props`.
+
+Of [`AccountHooks`](../modules.md#the-kernels-extension-traits): `personal_data`, `reclaim`.
 
 ## Data
 

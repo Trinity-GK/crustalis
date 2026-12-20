@@ -48,7 +48,9 @@ Edited under Admin → Settings → the module by staff with `settings.manage`:
 
 ## Hooks
 
-What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `settings`, `demo`, `shared_props`, `csp_now`.
+What it implements of [`Module`](../modules.md#the-rust-half): `enabled`, `routes`, `settings`, `shared_props`, `csp_now`.
+
+Of [`SeedHooks`](../modules.md#the-kernels-extension-traits): `demo`.
 
 Of [`PageHooks`](../modules.md#page-hooks): `blocks`, `block_types`.
 

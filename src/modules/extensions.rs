@@ -31,7 +31,11 @@ impl Extensions {
         self.hooks.push((TypeId::of::<&'static T>(), Box::new(hooks)));
     }
 
-    fn get<T: ?Sized + 'static>(&self) -> Option<&'static T> {
+    pub(super) fn has<T: ?Sized + 'static>(&self) -> bool {
+        self.get::<T>().is_some()
+    }
+
+    pub(super) fn get<T: ?Sized + 'static>(&self) -> Option<&'static T> {
         self.hooks
             .iter()
             .find_map(|(_, hooks)| hooks.downcast_ref::<&'static T>())
@@ -49,6 +53,7 @@ pub(super) fn register(modules: &[&'static dyn Module]) {
             .map(|module| {
                 let mut extensions = Extensions::default();
                 module.extend(&mut extensions);
+                super::hooks::fill_in(*module, &mut extensions);
                 (module.name(), extensions)
             })
             .collect(),

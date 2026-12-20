@@ -1,4 +1,4 @@
-//! Showcase data (`Module::showcase`): blog posts open to members, reviewed, with a few members'
+//! Showcase data (`SeedHooks::showcase`): blog posts open to members, reviewed, with a few members'
 //! entries waiting, live and sent back, so Admin → Submissions and a member's list look used.
 
 use laravel::model::create;

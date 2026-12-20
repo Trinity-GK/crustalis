@@ -22,7 +22,9 @@ use crate::support::image_providers::{self, ImageConfig};
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Check, Csp, LinkFuture, Module, SectionFuture, Tile, TilesFuture};
+use cms_kernel::modules::{
+    AccountHooks, Check, Csp, DashboardHooks, Extensions, LinkFuture, Module, SectionFuture, Tile, TilesFuture,
+};
 use cms_kernel::support::i18n::Bundle;
 
 pub static MODULE: Media = Media;
@@ -36,6 +38,11 @@ pub const MANAGE: Permission = Permission::Module("media.manage");
 impl Module for Media {
     fn name(&self) -> &'static str {
         "media"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn DashboardHooks>(self);
     }
 
     fn routes(&self, route: &mut Router, role: AppRole) {
@@ -58,6 +65,43 @@ impl Module for Media {
         tools::TOOLS
     }
 
+    /// The image service's origin, when `IMAGE_PROVIDER` names one that serves from elsewhere.
+    fn csp(&self, _bundle: Bundle) -> Csp {
+        Csp {
+            img: laravel::config()
+                .section::<ImageConfig>()
+                .origin()
+                .into_iter()
+                .collect(),
+            ..Csp::default()
+        }
+    }
+
+    fn checks(&self, config: &Config) -> Vec<Check> {
+        image_providers::warnings(config.section::<ImageConfig>())
+            .into_iter()
+            .map(Check::warning)
+            .collect()
+    }
+}
+
+impl AccountHooks for Media {
+    /// The files they uploaded, for their data export.
+    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
+        Box::pin(async move {
+            let uploaded: Vec<serde_json::Value> = MediaFile::query()
+                .filter(MediaFile::uploaded_by.eq(user.id))
+                .get()
+                .await?
+                .into_iter()
+                .map(|media| json!({ "name": media.original_name, "url": media.urls().original, "uploaded_at": media.created_at }))
+                .collect();
+            Ok(Some(json!({ "uploaded": uploaded })))
+        })
+    }
+}
+
+impl DashboardHooks for Media {
     fn overview_tiles<'a>(&'a self, user: &'a User) -> TilesFuture<'a> {
         Box::pin(async move {
             Ok(vec![Tile {
@@ -76,39 +120,6 @@ impl Module for Media {
                 _ => None,
             })
         })
-    }
-
-    /// The files they uploaded, for their data export.
-    fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
-        Box::pin(async move {
-            let uploaded: Vec<serde_json::Value> = MediaFile::query()
-                .filter(MediaFile::uploaded_by.eq(user.id))
-                .get()
-                .await?
-                .into_iter()
-                .map(|media| json!({ "name": media.original_name, "url": media.urls().original, "uploaded_at": media.created_at }))
-                .collect();
-            Ok(Some(json!({ "uploaded": uploaded })))
-        })
-    }
-
-    /// The image service's origin, when `IMAGE_PROVIDER` names one that serves from elsewhere.
-    fn csp(&self, _bundle: Bundle) -> Csp {
-        Csp {
-            img: laravel::config()
-                .section::<ImageConfig>()
-                .origin()
-                .into_iter()
-                .collect(),
-            ..Csp::default()
-        }
-    }
-
-    fn checks(&self, config: &Config) -> Vec<Check> {
-        image_providers::warnings(config.section::<ImageConfig>())
-            .into_iter()
-            .map(Check::warning)
-            .collect()
     }
 }
 

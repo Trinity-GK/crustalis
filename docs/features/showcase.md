@@ -27,7 +27,7 @@ Anything other than `GET`, `HEAD` and `OPTIONS` is refused, except signing in an
 
 ## For module authors
 
-Implement `Module::showcase` to fill your module's tables with fake data. It runs once, after the kernel's showcase data, so the posts and people are there to refer to. Use `@example.test` addresses.
+Implement `SeedHooks::showcase` to fill your module's tables with fake data. It runs once, after the kernel's showcase data, so the posts and people are there to refer to. Use `@example.test` addresses.
 
 ## Settings
 

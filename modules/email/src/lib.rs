@@ -44,7 +44,9 @@ use cms_kernel::http::middleware::{
 use cms_kernel::http::precognition::precognitive;
 use cms_kernel::models::Permission;
 use cms_kernel::models::User;
-use cms_kernel::modules::{Card, Module, SectionFuture, Setting, Task};
+use cms_kernel::modules::{
+    AccountHooks, Card, DashboardHooks, Extensions, MailHooks, Module, SectionFuture, Setting, Task,
+};
 use cms_kernel::support::i18n::Bundle;
 
 pub static MODULE: Email = Email;
@@ -133,6 +135,12 @@ pub struct EmailConfig {
 impl Module for Email {
     fn name(&self) -> &'static str {
         "email"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+        extensions.add::<dyn MailHooks>(self);
+        extensions.add::<dyn DashboardHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -251,6 +259,16 @@ impl Module for Email {
         SETTINGS
     }
 
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<EmailConfig>().enabled })),
+            Bundle::Site => None,
+        }
+    }
+}
+
+impl AccountHooks for Email {
     /// What the site sent them (from the log) and whether their address is suppressed. Matched by
     /// their account and their verified address, never an address they haven't proved is theirs.
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
@@ -335,19 +353,9 @@ impl Module for Email {
             Ok(())
         })
     }
+}
 
-    /// Sends in the last week and how many bounced, for staff who see the log.
-    fn dashboard(&self, user: &User) -> Option<Card> {
-        let user = user.clone();
-        Some(Box::pin(async move {
-            if !user.can_do(MANAGE).await? {
-                return Ok(None);
-            }
-            let week = admin::sends::week().await?;
-            Ok((week["sent"].as_u64().unwrap_or(0) > 0).then_some(week))
-        }))
-    }
-
+impl MailHooks for Email {
     fn restyle_mail<'a>(
         &'a self,
         mail: &'a cms_kernel::support::core_mail::CoreMail,
@@ -365,13 +373,19 @@ impl Module for Email {
     ) -> cms_kernel::modules::SendFuture<'a> {
         Box::pin(template_mail::send(mail))
     }
+}
 
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": laravel::config().section::<EmailConfig>().enabled })),
-            Bundle::Site => None,
-        }
+impl DashboardHooks for Email {
+    /// Sends in the last week and how many bounced, for staff who see the log.
+    fn dashboard(&self, user: &User) -> Option<Card> {
+        let user = user.clone();
+        Some(Box::pin(async move {
+            if !user.can_do(MANAGE).await? {
+                return Ok(None);
+            }
+            let week = admin::sends::week().await?;
+            Ok((week["sent"].as_u64().unwrap_or(0) > 0).then_some(week))
+        }))
     }
 }
 

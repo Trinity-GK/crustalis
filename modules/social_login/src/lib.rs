@@ -13,7 +13,7 @@ use serde_json::json;
 
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::models::User;
-use cms_kernel::modules::{Module, SectionFuture, Task};
+use cms_kernel::modules::{AccountHooks, Extensions, Module, SectionFuture, Task};
 use cms_kernel::support::i18n::Bundle;
 
 pub use account::SocialAccount;
@@ -50,6 +50,10 @@ impl Module for SocialLogin {
         "social_login"
     }
 
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
+    }
+
     fn enabled(&self, config: &Config) -> bool {
         !offered(config).is_empty()
     }
@@ -68,7 +72,9 @@ impl Module for SocialLogin {
         let providers = providers();
         (!providers.is_empty()).then(|| json!({ "providers": providers }))
     }
+}
 
+impl AccountHooks for SocialLogin {
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
             let accounts: Vec<_> = SocialAccount::query()

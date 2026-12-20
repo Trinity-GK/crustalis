@@ -4,17 +4,19 @@
 //! A module is a crate (`cms-module-<name>`) that uses the kernel as `cms_kernel::…`; the site
 //! (`app/`) installs the modules it lists with [`install`]. Each hands the kernel a [`Module`], and
 //! the kernel asks every installed module for its routes, broadcast channels, web middleware, shared
-//! props, overview cards, the origins its pages need in the content security policy and where
-//! violations are reported, its version of the account emails, the permissions it adds to the roles
-//! editor and the settings staff edit under Admin → Settings. What a module adds to pages (blocks,
-//! page fields, sections, checks, content types) goes through the pages module's `PageHooks`,
-//! which it registers in [`Module::extend`] (see [`Extensions`]). Anything else (events, commands,
-//! schedules, config sections, ts-rs types) is discovered like the kernel's own. The frontend half
-//! (pages, admin navigation, translations) is wired up by resources/js/vite/modules.ts from the
-//! same list.
+//! props, the origins its pages need in the content security policy and where violations are
+//! reported, the permissions it adds to the roles editor and the settings staff edit under Admin →
+//! Settings. Hooks that only one part of the site asks for are extension traits the module registers
+//! in [`Module::extend`] (see [`Extensions`]): the kernel's own for accounts, email, texts, the admin
+//! overview and seeding ([`AccountHooks`] and the others), and the pages module's `PageHooks` for
+//! what it adds to pages (blocks, page fields, sections, checks, content types). Anything else
+//! (events, commands, schedules, config sections, ts-rs types) is discovered like the kernel's own.
+//! The frontend half (pages, admin navigation, translations) is wired up by
+//! resources/js/vite/modules.ts from the same list.
 
 pub mod exports;
 mod extensions;
+mod hooks;
 pub mod profile_sections;
 pub mod public_pages;
 pub mod reportable;
@@ -34,6 +36,7 @@ use crate::support::i18n::Bundle;
 
 pub use crate::support::html::escape;
 pub use extensions::{Extensions, hooks};
+pub use hooks::{AccountHooks, DashboardHooks, MailHooks, SeedHooks, TextHooks};
 pub use profile_sections::{ProfileItem, ProfileSection, ProfileSectionFuture};
 pub use public_pages::{PublicPage, PublicPagesFuture};
 pub use reportable::{ReportAction, ReportKind, Reportable, Subject, SubjectFuture};
@@ -87,6 +90,8 @@ pub fn manifests() -> &'static [(&'static str, &'static str)] {
 }
 
 /// What a module adds to the core. Every method has a default, so a module implements only what it uses.
+/// The deprecated methods moved to the kernel's extension traits ([`AccountHooks`], [`MailHooks`],
+/// [`TextHooks`], [`DashboardHooks`], [`SeedHooks`]) and go in 3.0.
 pub trait Module: Sync {
     /// The module's folder name, also the key of its shared props.
     fn name(&self) -> &'static str;
@@ -220,24 +225,35 @@ pub trait Module: Sync {
     /// (`laravel::task::spawn`). Installed modules get it whether they're on or not.
     fn report(&self, _error: &laravel::Error) {}
 
-    /// A card on the admin overview for `user`, shown by the module's
-    /// `resources/js/admin/DashboardCard.vue` with the data as its `data` prop. `None`, or a future
-    /// that yields `None`, leaves the card out (check permissions here). Only asked while the
-    /// module is on.
+    /// Moved to [`DashboardHooks::dashboard`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `DashboardHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `DashboardHooks::dashboard` and register `DashboardHooks` in `Module::extend`"
+    )]
     fn dashboard(&self, _user: &User) -> Option<Card> {
         None
     }
 
-    /// Tiles at the top of the admin overview for `user`, after Users: counts of what the module
-    /// keeps, each opening its list for those who may see it. Asked again whenever content changes,
-    /// and only while the module is on.
+    /// Moved to [`DashboardHooks::overview_tiles`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `DashboardHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `DashboardHooks::overview_tiles` and register `DashboardHooks` in `Module::extend`"
+    )]
     fn overview_tiles<'a>(&'a self, _user: &'a User) -> TilesFuture<'a> {
         Box::pin(async { Ok(Vec::new()) })
     }
 
-    /// Where an audit entry about `subject_type` `id` leads in the admin for `user` (the overview's
-    /// recent activity): `None` when the module doesn't record that subject, it's gone, or `user`
-    /// may not open it. Only asked while the module is on.
+    /// Moved to [`DashboardHooks::activity_link`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `DashboardHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `DashboardHooks::activity_link` and register `DashboardHooks` in `Module::extend`"
+    )]
     fn activity_link<'a>(&'a self, _subject_type: &'a str, _id: u64, _user: &'a User) -> LinkFuture<'a> {
         Box::pin(async { Ok(None) })
     }
@@ -256,52 +272,79 @@ pub trait Module: Sync {
         None
     }
 
-    /// What the module keeps about `user` (by their id or email address), added to their data
-    /// export (Settings → Your data) under the module's name. `None` when it keeps nothing. Never
-    /// include secrets such as tokens. Asked of every installed module, switched on or not, since
-    /// the data stays either way.
+    /// Moved to [`AccountHooks::personal_data`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `AccountHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `AccountHooks::personal_data` and register `AccountHooks` in `Module::extend`"
+    )]
     fn personal_data<'a>(&'a self, _user: &'a User) -> SectionFuture<'a> {
         Box::pin(async { Ok(None) })
     }
 
-    /// Deletes what the module keeps about `user`, just before they delete their own account. Asked
-    /// of every installed module, switched on or not.
+    /// Moved to [`AccountHooks::forget`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `AccountHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `AccountHooks::forget` and register `AccountHooks` in `Module::extend`"
+    )]
     fn forget<'a>(&'a self, _user: &'a User) -> Task<'a> {
         Box::pin(async { Ok(()) })
     }
 
-    /// Fills the module's own tables with fake data for showcase mode (`SHOWCASE_MODE`), so its
-    /// admin screens look used. Runs once, after the demo accounts and every module's `demo`
-    /// content exist, in install order (the pages module's posts come first). Asked of every
-    /// installed module.
+    /// Moved to [`SeedHooks::showcase`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `SeedHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `SeedHooks::showcase` and register `SeedHooks` in `Module::extend`"
+    )]
     fn showcase(&self) -> Task<'_> {
         Box::pin(async { Ok(()) })
     }
 
-    /// What the module adds to the default seeder (`laravel db:seed`), such as the pages module's
-    /// welcome page. Runs again on every seed, so skip what's already there. Asked of every
-    /// installed module.
+    /// Moved to [`SeedHooks::seed`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `SeedHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `SeedHooks::seed` and register `SeedHooks` in `Module::extend`"
+    )]
     fn seed(&self) -> Task<'_> {
         Box::pin(async { Ok(()) })
     }
 
-    /// Demo content for trying the app locally (`laravel db:seed demo`, and the start of a
-    /// showcase), after the demo accounts (`demo-admin@example.test` and the others) exist. Asked
-    /// of every installed module, in install order.
+    /// Moved to [`SeedHooks::demo`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `SeedHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `SeedHooks::demo` and register `SeedHooks` in `Module::extend`"
+    )]
     fn demo(&self) -> Task<'_> {
         Box::pin(async { Ok(()) })
     }
 
-    /// Removes the ways to sign in that the module keeps for `user` (linked accounts, say), when the
-    /// owner of their address takes back an account someone else made with it (`User::reclaim`).
-    /// Asked of every installed module, switched on or not.
+    /// Moved to [`AccountHooks::reclaim`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `AccountHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `AccountHooks::reclaim` and register `AccountHooks` in `Module::extend`"
+    )]
     fn reclaim<'a>(&'a self, _user: &'a User) -> Task<'a> {
         Box::pin(async { Ok(()) })
     }
 
-    /// Whether `user` has a way in that proves two factors on its own, such as a passkey (the
-    /// device, and the fingerprint or PIN that unlocks it). Staff with one don't owe an authenticator
-    /// app in a session that signed in with it (`User::owes_two_factor`). Asked of switched-on modules.
+    /// Moved to [`AccountHooks::key_sign_in`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `AccountHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `AccountHooks::key_sign_in` and register `AccountHooks` in `Module::extend`"
+    )]
     fn key_sign_in<'a>(&'a self, _user: &'a User) -> FlagFuture<'a> {
         Box::pin(async { Ok(false) })
     }
@@ -421,46 +464,90 @@ pub trait Module: Sync {
         &[]
     }
 
-    /// What it offers `user` about their account, such as a newsletter: an unticked box on the
-    /// sign-up form (`user` is `None` there) and a switch under Settings → Account, set as `on`.
+    /// Moved to [`AccountHooks::account_choices`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `AccountHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `AccountHooks::account_choices` and register `AccountHooks` in `Module::extend`"
+    )]
     fn account_choices<'a>(&'a self, _user: Option<&'a User>) -> ChoicesFuture<'a> {
         Box::pin(async { Ok(Vec::new()) })
     }
 
-    /// Records `user`'s answer to its account choice `key`.
+    /// Moved to [`AccountHooks::set_account_choice`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `AccountHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `AccountHooks::set_account_choice` and register `AccountHooks` in `Module::extend`"
+    )]
     fn set_account_choice<'a>(&'a self, _user: &'a User, _key: &'a str, _on: bool) -> Task<'a> {
         Box::pin(async { Ok(()) })
     }
 
-    /// Its own version of an account email (`support::core_mail`), or `None` to leave it to the
-    /// next module or the built-in one. An error sends the built-in one.
+    /// Moved to [`MailHooks::restyle_mail`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `MailHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `MailHooks::restyle_mail` and register `MailHooks` in `Module::extend`"
+    )]
     fn restyle_mail<'a>(&'a self, _mail: &'a crate::support::core_mail::CoreMail) -> RestyleFuture<'a> {
         Box::pin(async { Ok(None) })
     }
 
-    /// The email templates it offers on the current site, for code that sends by key, such as
-    /// plugins (`support::template_mail`).
+    /// Moved to [`MailHooks::mail_templates`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `MailHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `MailHooks::mail_templates` and register `MailHooks` in `Module::extend`"
+    )]
     fn mail_templates(&self) -> TemplatesFuture<'_> {
         Box::pin(async { Ok(Vec::new()) })
     }
 
-    /// The audiences of people who consented to marketing email it offers on the current site.
+    /// Moved to [`MailHooks::mail_audiences`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `MailHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `MailHooks::mail_audiences` and register `MailHooks` in `Module::extend`"
+    )]
     fn mail_audiences(&self) -> AudiencesFuture<'_> {
         Box::pin(async { Ok(Vec::new()) })
     }
 
-    /// Sends a template email it can send, and how many emails that queues; `None` leaves it to
-    /// the next module.
+    /// Moved to [`MailHooks::send_template`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `MailHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `MailHooks::send_template` and register `MailHooks` in `Module::extend`"
+    )]
     fn send_template<'a>(&'a self, _mail: &'a crate::support::template_mail::TemplateMail) -> SendFuture<'a> {
         Box::pin(async { Ok(None) })
     }
 
-    /// Whether it sends text messages for other modules ([`crate::support::texts`]).
+    /// Moved to [`TextHooks::sends_texts`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `TextHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `TextHooks::sends_texts` and register `TextHooks` in `Module::extend`"
+    )]
     fn sends_texts(&self) -> bool {
         false
     }
 
-    /// Sends a text message, or says why it didn't; `None` leaves it to the next module.
+    /// Moved to [`TextHooks::send_text`]: implement it there and register the trait in
+    /// [`extend`](Self::extend). Until 3.0, a module that doesn't register `TextHooks` is still
+    /// asked through this method.
+    #[deprecated(
+        since = "2.6.0",
+        note = "implement `TextHooks::send_text` and register `TextHooks` in `Module::extend`"
+    )]
     fn send_text<'a>(&'a self, _text: &'a crate::support::texts::Text) -> TextFuture<'a> {
         Box::pin(async { Ok(None) })
     }
@@ -515,22 +602,22 @@ pub async fn page_variant() -> laravel::Result<Option<String>> {
 /// What [`Module::page_variant`] returns.
 pub type VariantFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<String>>> + Send + 'a>>;
 
-/// What [`Module::send_text`] returns.
+/// What [`TextHooks::send_text`] returns.
 pub type TextFuture<'a> =
     std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<crate::support::texts::Outcome>>> + Send + 'a>>;
 
-/// What [`Module::mail_templates`] returns.
+/// What [`MailHooks::mail_templates`] returns.
 pub type TemplatesFuture<'a> =
     std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<crate::support::template_mail::Template>>> + Send + 'a>>;
 
-/// What [`Module::mail_audiences`] returns.
+/// What [`MailHooks::mail_audiences`] returns.
 pub type AudiencesFuture<'a> =
     std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<crate::support::template_mail::Audience>>> + Send + 'a>>;
 
-/// What [`Module::send_template`] returns.
+/// What [`MailHooks::send_template`] returns.
 pub type SendFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<u64>>> + Send + 'a>>;
 
-/// Something a module offers people about their account ([`Module::account_choices`]).
+/// Something a module offers people about their account ([`AccountHooks::account_choices`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccountChoice {
     /// Unique within the module.
@@ -540,17 +627,17 @@ pub struct AccountChoice {
     pub on: bool,
 }
 
-/// What [`Module::account_choices`] returns.
+/// What [`AccountHooks::account_choices`] returns.
 pub type ChoicesFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<AccountChoice>>> + Send + 'a>>;
 
-/// What [`Module::restyle_mail`] returns.
+/// What [`MailHooks::restyle_mail`] returns.
 pub type RestyleFuture<'a> =
     std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<crate::support::core_mail::Restyled>>> + Send + 'a>>;
 
-/// What [`Module::key_sign_in`] returns.
+/// What [`AccountHooks::key_sign_in`] returns.
 pub type FlagFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<bool>> + Send + 'a>>;
 
-/// Work a hook does that yields nothing, such as [`Module::forget`].
+/// Work a hook does that yields nothing, such as [`AccountHooks::forget`].
 pub type Task<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<()>> + Send + 'a>>;
 
 /// What [`Module::notice_choice`] returns.
@@ -822,13 +909,13 @@ pub fn is_installed(name: &str) -> bool {
     installed().iter().any(|module| module.name() == name)
 }
 
-/// What [`Module::overview_tiles`] returns.
+/// What [`DashboardHooks::overview_tiles`] returns.
 pub type TilesFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Vec<Tile>>> + Send + 'a>>;
 
-/// What [`Module::activity_link`] returns.
+/// What [`DashboardHooks::activity_link`] returns.
 pub type LinkFuture<'a> = std::pin::Pin<Box<dyn Future<Output = laravel::Result<Option<String>>> + Send + 'a>>;
 
-/// A count at the top of the admin overview (see [`Module::overview_tiles`]).
+/// A count at the top of the admin overview (see [`DashboardHooks::overview_tiles`]).
 #[derive(Clone, Debug, serde::Serialize, ts_rs::TS)]
 #[ts(export, rename = "OverviewTile")]
 pub struct Tile {
@@ -844,33 +931,33 @@ pub struct Tile {
 /// Every switched-on module's overview tiles for `user`, in install order.
 pub async fn overview_tiles(user: &User) -> laravel::Result<Vec<Tile>> {
     let mut tiles = Vec::new();
-    for module in enabled(&laravel::config()) {
-        tiles.extend(module.overview_tiles(user).await?);
+    for (_, hooks) in hooks::<dyn DashboardHooks>(&enabled(&laravel::config())) {
+        tiles.extend(hooks.overview_tiles(user).await?);
     }
     Ok(tiles)
 }
 
-/// Where a module's audit subject leads for `user` (see [`Module::activity_link`]).
+/// Where a module's audit subject leads for `user` (see [`DashboardHooks::activity_link`]).
 pub async fn activity_link(subject_type: &str, id: u64, user: &User) -> laravel::Result<Option<String>> {
-    for module in enabled(&laravel::config()) {
-        if let Some(link) = module.activity_link(subject_type, id, user).await? {
+    for (_, hooks) in hooks::<dyn DashboardHooks>(&enabled(&laravel::config())) {
+        if let Some(link) = hooks.activity_link(subject_type, id, user).await? {
             return Ok(Some(link));
         }
     }
     Ok(None)
 }
 
-/// The data of an overview card (see [`Module::dashboard`]).
+/// The data of an overview card (see [`DashboardHooks::dashboard`]).
 pub type Card = std::pin::Pin<Box<dyn std::future::Future<Output = laravel::Result<Option<Value>>> + Send>>;
 
 /// Every switched-on module's overview card for `user`, by module name.
 pub async fn dashboard_cards(user: &User) -> laravel::Result<Map<String, Value>> {
     let mut cards = Map::new();
-    for module in enabled(&laravel::config()) {
-        if let Some(card) = module.dashboard(user)
+    for (name, hooks) in hooks::<dyn DashboardHooks>(&enabled(&laravel::config())) {
+        if let Some(card) = hooks.dashboard(user)
             && let Some(data) = card.await?
         {
-            cards.insert(module.name().to_owned(), data);
+            cards.insert(name.to_owned(), data);
         }
     }
     Ok(cards)
@@ -879,9 +966,9 @@ pub async fn dashboard_cards(user: &User) -> laravel::Result<Map<String, Value>>
 /// What every installed module keeps about `user`, by module name, for their data export.
 pub async fn personal_data(user: &User) -> laravel::Result<Map<String, Value>> {
     let mut data = Map::new();
-    for module in installed() {
-        if let Some(kept) = module.personal_data(user).await? {
-            data.insert(module.name().to_owned(), kept);
+    for (name, hooks) in hooks::<dyn AccountHooks>(installed()) {
+        if let Some(kept) = hooks.personal_data(user).await? {
+            data.insert(name.to_owned(), kept);
         }
     }
     Ok(data)
@@ -891,10 +978,10 @@ pub async fn personal_data(user: &User) -> laravel::Result<Map<String, Value>> {
 /// `<module>.<key>`, with their labels in the current language.
 pub async fn account_choices(user: Option<&User>) -> laravel::Result<Vec<Value>> {
     let mut choices = Vec::new();
-    for module in enabled(&laravel::config()) {
-        for choice in module.account_choices(user).await? {
+    for (name, hooks) in hooks::<dyn AccountHooks>(&enabled(&laravel::config())) {
+        for choice in hooks.account_choices(user).await? {
             choices.push(serde_json::json!({
-                "key": format!("{}.{}", module.name(), choice.key),
+                "key": format!("{name}.{}", choice.key),
                 "label": crate::support::i18n::trans(choice.label),
                 "on": choice.on,
             }));
@@ -906,21 +993,21 @@ pub async fn account_choices(user: Option<&User>) -> laravel::Result<Vec<Value>>
 /// Sets each account choice offered to `user` on when `on` names it (`<module>.<key>`), and off
 /// otherwise; with `only_on`, as on the sign-up form, those not named are left alone.
 pub async fn set_account_choices(user: &User, on: &[String], only_on: bool) -> laravel::Result<()> {
-    for module in enabled(&laravel::config()) {
-        for choice in module.account_choices(Some(user)).await? {
-            let chosen = on.contains(&format!("{}.{}", module.name(), choice.key));
+    for (name, hooks) in hooks::<dyn AccountHooks>(&enabled(&laravel::config())) {
+        for choice in hooks.account_choices(Some(user)).await? {
+            let chosen = on.contains(&format!("{name}.{}", choice.key));
             if chosen != choice.on && (chosen || !only_on) {
-                module.set_account_choice(user, choice.key, chosen).await?;
+                hooks.set_account_choice(user, choice.key, chosen).await?;
             }
         }
     }
     Ok(())
 }
 
-/// Whether a switched-on module gives `user` a way in that proves two factors (`Module::key_sign_in`).
+/// Whether a switched-on module gives `user` a way in that proves two factors (`AccountHooks::key_sign_in`).
 pub async fn key_sign_in(user: &User) -> laravel::Result<bool> {
-    for module in running() {
-        if module.key_sign_in(user).await? {
+    for (_, hooks) in hooks::<dyn AccountHooks>(&running()) {
+        if hooks.key_sign_in(user).await? {
             return Ok(true);
         }
     }
@@ -929,8 +1016,8 @@ pub async fn key_sign_in(user: &User) -> laravel::Result<bool> {
 
 /// Has every installed module remove the ways to sign in it keeps for `user` (`User::reclaim`).
 pub async fn reclaim(user: &User) -> laravel::Result<()> {
-    for module in installed() {
-        module.reclaim(user).await?;
+    for (_, hooks) in hooks::<dyn AccountHooks>(installed()) {
+        hooks.reclaim(user).await?;
     }
     Ok(())
 }
@@ -940,22 +1027,22 @@ pub fn share_image() -> Option<String> {
     running().into_iter().find_map(|module| module.share_image())
 }
 
-/// Has every installed module add what it seeds by default (`Module::seed`).
+/// Has every installed module add what it seeds by default (`SeedHooks::seed`).
 pub async fn seed() -> laravel::Result<()> {
-    for module in installed() {
-        module.seed().await?;
+    for (_, hooks) in hooks::<dyn SeedHooks>(installed()) {
+        hooks.seed().await?;
     }
     Ok(())
 }
 
-/// Has every installed module add its demo content (`Module::demo`). Refused in production, like
+/// Has every installed module add its demo content (`SeedHooks::demo`). Refused in production, like
 /// the demo seeder: demo accounts share one known password.
 pub async fn demo() -> laravel::Result<()> {
     if laravel::config().app.env.is_production() {
         return Err(laravel::Error::msg("demo content never goes into production"));
     }
-    for module in installed() {
-        module.demo().await?;
+    for (_, hooks) in hooks::<dyn SeedHooks>(installed()) {
+        hooks.demo().await?;
     }
     Ok(())
 }
@@ -980,16 +1067,16 @@ pub fn permission_text(key: &str) -> Option<(String, String)> {
 
 /// Has every installed module fill its tables with showcase data.
 pub async fn showcase() -> laravel::Result<()> {
-    for module in installed() {
-        module.showcase().await?;
+    for (_, hooks) in hooks::<dyn SeedHooks>(installed()) {
+        hooks.showcase().await?;
     }
     Ok(())
 }
 
 /// Has every installed module delete what it keeps about `user`.
 pub async fn forget(user: &User) -> laravel::Result<()> {
-    for module in installed() {
-        module.forget(user).await?;
+    for (_, hooks) in hooks::<dyn AccountHooks>(installed()) {
+        hooks.forget(user).await?;
     }
     Ok(())
 }

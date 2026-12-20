@@ -23,7 +23,7 @@ use cms_kernel::config::cms::AppRole;
 use cms_kernel::config::schedule::ScheduleConfig;
 use cms_kernel::http::middleware::{require_permission, require_staff_two_factor, require_verified_email};
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Card, Module, Task};
+use cms_kernel::modules::{Card, DashboardHooks, Extensions, Module, SeedHooks, Task};
 use cms_kernel::support::i18n::Bundle;
 
 use crate::checker::AccessibilityConfig;
@@ -36,6 +36,11 @@ pub struct Accessibility;
 impl Module for Accessibility {
     fn name(&self) -> &'static str {
         "accessibility"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn DashboardHooks>(self);
+        extensions.add::<dyn SeedHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -69,16 +74,16 @@ impl Module for Accessibility {
             });
     }
 
-    /// A finished check of the demo's pages, so Admin → Accessibility shows its list and the date.
-    fn demo(&self) -> Task<'_> {
-        Box::pin(async {
-            match checker::enabled() {
-                true => checker::check_all().await.map(|_| ()),
-                false => Ok(()),
-            }
-        })
+    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
+    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
+        match bundle {
+            Bundle::Admin => Some(json!({ "enabled": checker::enabled() })),
+            Bundle::Site => None,
+        }
     }
+}
 
+impl DashboardHooks for Accessibility {
     /// Pages with problems, on the overview.
     fn dashboard(&self, user: &User) -> Option<Card> {
         let user = user.clone();
@@ -95,13 +100,17 @@ impl Module for Accessibility {
             Ok((pages > 0).then(|| json!({ "pages": pages })))
         }))
     }
+}
 
-    /// Tells the admin sidebar (resources/js/admin/nav.ts) whether to show the module's entry.
-    fn props(&self, bundle: Bundle) -> Option<serde_json::Value> {
-        match bundle {
-            Bundle::Admin => Some(json!({ "enabled": checker::enabled() })),
-            Bundle::Site => None,
-        }
+impl SeedHooks for Accessibility {
+    /// A finished check of the demo's pages, so Admin → Accessibility shows its list and the date.
+    fn demo(&self) -> Task<'_> {
+        Box::pin(async {
+            match checker::enabled() {
+                true => checker::check_all().await.map(|_| ()),
+                false => Ok(()),
+            }
+        })
     }
 }
 

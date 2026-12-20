@@ -20,7 +20,7 @@ use serde_json::json;
 
 use cms_kernel::config::cms::AppRole;
 use cms_kernel::models::{Permission, User};
-use cms_kernel::modules::{Check, Module, SectionFuture, Setting, Task};
+use cms_kernel::modules::{AccountHooks, Check, Extensions, Module, SectionFuture, Setting, Task};
 use cms_kernel::support::i18n::Bundle;
 use cms_kernel::support::sites::Scoped;
 
@@ -56,6 +56,10 @@ pub fn enabled() -> bool {
 impl Module for WebPush {
     fn name(&self) -> &'static str {
         "web_push"
+    }
+
+    fn extend(&'static self, extensions: &mut Extensions) {
+        extensions.add::<dyn AccountHooks>(self);
     }
 
     fn enabled(&self, config: &Config) -> bool {
@@ -132,7 +136,9 @@ impl Module for WebPush {
             }))
         })
     }
+}
 
+impl AccountHooks for WebPush {
     fn personal_data<'a>(&'a self, user: &'a User) -> SectionFuture<'a> {
         Box::pin(async move {
             let browsers: Vec<_> = Subscription::query()
