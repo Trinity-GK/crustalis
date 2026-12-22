@@ -59,13 +59,14 @@ It needs the [Railway CLI](https://docs.railway.com/cli) 5.42.1 or newer. Leave 
 
 `--plan` shows what would change without changing anything. `--yes` skips Railway's confirmation. `--repository owner/name` and `--branch` pick what Railway builds; they default to `origin` and the current branch.
 
-**The lean preset** (the default) suits most sites. It runs site, admin, the SSR renderer and the scheduler from GitHub, plus Postgres, the two buckets and `media`. That's a small Bun function that serves the media bucket, because Railway buckets are private ([`deploy/railway/media-proxy.ts`](../deploy/railway/media-proxy.ts)). Jobs run inside the request that queues them (`QUEUE_CONNECTION=sync`), sessions and the cache live in Postgres, and there are no live updates. **`--preset full`** adds Redis, a queue worker and the WebSocket server (Reverb) for live updates.
+**The lean preset** (the default) suits most sites. It runs site, admin and the SSR renderer from GitHub, plus Postgres, the two buckets and `media`. That's a small Bun function that serves the media bucket, because Railway buckets are private ([`deploy/railway/media-proxy.ts`](../deploy/railway/media-proxy.ts)). Jobs run inside the request that queues them (`QUEUE_CONNECTION=sync`), sessions and the cache live in Postgres, and there are no live updates. **`--preset full`** adds Redis, a queue worker and the WebSocket server (Reverb) for live updates.
 
 Things to know:
 
 - **GitHub access.** Railway builds from GitHub, so its GitHub app needs access to the repository. If a build says Railway can't see it, install the app at <https://github.com/apps/railway-app/installations/new>, then redeploy. If you can't do that yet, deploy an export of the branch by hand: `git archive --format=tar.gz -o /tmp/site.tgz HEAD`, unpack it in an empty folder, link it, and run `railway up --service <name>` for each service.
 - **Your own settings.** The file owns the variables it declares: a later run sets them back. Set mail (`MAIL_*`), error reporting (`SENTRY_*`), `HEARTBEAT_URL`, Turnstile, `APP_NAME` and `APP_LOCALES` on the services in the dashboard: the command leaves those alone.
 - **The Dockerfiles.** Railway refuses BuildKit cache mounts, so it builds `docker/railway/app.Dockerfile` and `docker/railway/ssr.Dockerfile`. They're the repository's Dockerfiles without the mounts, and with the app's log as JSON (see **Logs**). `npm run railway:dockerfiles` writes them, and CI fails when they're out of date when a Dockerfile copies a file that isn't in the repository, or when the server stage doesn't copy a file the Rust code compiles in (CI builds no image, so these would otherwise only fail on the server).
+- **Scheduled tasks** run inside the admin service (`SCHEDULE_IN_SERVER=true` in its Dockerfile): Railway bills memory by the minute, and a scheduler of its own takes as much as another server while it waits. If you set the project up before this, delete its `scheduler` service after the admin has deployed (`npm run railway` does it too); until then nothing runs twice. Don't let the admin service sleep (Railway's serverless setting), or its tasks wait too.
 - **Logs.** Railway marks plain text on stderr as an error, whatever level it says, so its Dockerfile sets `LOG_FORMAT=json`: each line then shows with its own level. Set it yourself on a service that runs a prebuilt image. Keep `LOG_CHANNEL=stderr`: the scheduler discards what its commands write to stdout, so their errors would be lost.
 - **Buckets** are path-style with region `auto` (`AWS_USE_PATH_STYLE_ENDPOINT=true`, `BACKUP_S3_PATH_STYLE=true`), and `TRUSTED_PROXIES=100.64.0.0/10` trusts Railway's edge. Both are set for you.
 - **The first admin:** `railway ssh --service admin -- app user:create-admin`.
@@ -146,7 +147,7 @@ Then deploy without building:
 | Site | `APP_ROLE=site`, plus the SSR container (`docker/ssr.Dockerfile`) and `SSR_URL` |
 | Admin | `APP_ROLE=admin` |
 | Worker | `app queue:work` |
-| Scheduler | `app schedule:work`, or `app schedule:run` every minute from cron / a Kubernetes CronJob / the platform's cron |
+| Scheduler | `app schedule:work`, or `app schedule:run` every minute from cron / a Kubernetes CronJob / the platform's cron, or `SCHEDULE_IN_SERVER=true` on the admin instead of either |
 | WebSockets | `app reverb:start`, or a managed Pusher-protocol service |
 
 The app listens on `PORT` when the platform sets it. Health checks: `/up` for load balancers, `/health` with `HEALTH_TOKEN` for database, cache, queue and storage.

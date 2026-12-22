@@ -189,7 +189,9 @@ impl DashboardHooks for Analytics {
 pub async fn aggregate(console: &mut Console) -> laravel::Result<()> {
     let pruned = page_views::aggregate().await?;
 
-    console.info(format!("Page views rolled up; {pruned} old raw view(s) deleted."));
+    if pruned > 0 {
+        console.info(format!("Page views rolled up; {pruned} old raw view(s) deleted."));
+    }
 
     Ok(())
 }

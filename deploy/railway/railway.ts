@@ -3,9 +3,10 @@
 // that copy and deletes it, so the secrets and bucket keys never land in the repository.
 // See docs/deployment.md#railway.
 //
-// The lean preset (the default) is what a small site needs: site, admin, the SSR renderer, the
-// scheduler, Postgres, two buckets and a proxy that serves the media bucket. Jobs run inside the
-// request that queues them and there are no live updates. `--preset full` adds Redis, a queue worker
+// The lean preset (the default) is what a small site needs: site, admin, the SSR renderer,
+// Postgres, two buckets and a proxy that serves the media bucket. The admin runs the scheduled tasks
+// (`SCHEDULE_IN_SERVER`, set in docker/railway/app.Dockerfile), jobs run inside the request that queues
+// them and there are no live updates. `--preset full` adds Redis, a queue worker
 // and the WebSocket server (Reverb) for live updates.
 import { bucket, defineRailway, fn, github, postgres, project, redis, service, type VariableValue } from 'railway/iac';
 
@@ -158,14 +159,6 @@ export default defineRailway(() => {
         },
     });
 
-    // Pruning, scheduled pages and backups at the SCHEDULE_* times; each task takes a lock.
-    const scheduler = service('scheduler', {
-        source,
-        build: app,
-        start: 'app schedule:work',
-        env: { ...shared, ...live, APP_ROLE: 'admin' },
-    });
-
     const worker = full
         ? service('worker', {
               source,
@@ -189,7 +182,7 @@ export default defineRailway(() => {
     });
 
     return project(settings.name, {
-        resources: [db, mediaBucket, backupBucket, site, admin, ssr, scheduler, media, cache, worker, reverb].filter(
+        resources: [db, mediaBucket, backupBucket, site, admin, ssr, media, cache, worker, reverb].filter(
             (resource) => resource !== null,
         ),
         // Mail, error reporting and the like are yours to set on the services in the dashboard: a
