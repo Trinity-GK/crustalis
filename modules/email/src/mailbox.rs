@@ -46,7 +46,9 @@ pub async fn run(console: &mut Console) -> laravel::Result<()> {
     .await?;
 
     let found = result?;
-    console.info(format!("Recorded {found} bounce report(s) from the bounce mailbox."));
+    if found > 0 {
+        console.info(format!("Recorded {found} bounce report(s) from the bounce mailbox."));
+    }
     Ok(())
 }
 

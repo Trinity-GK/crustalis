@@ -177,6 +177,7 @@ With a dedicated engine, `search:setup` creates and fills the indexes ([Search](
 
 | Setting | Default | Task |
 | --- | --- | --- |
+| `SCHEDULE_IN_SERVER` | `false` | Not a task: the admin's server (`APP_ROLE=admin` or `all`) runs the scheduled tasks, so a small site needs no scheduler process. Needs a shared cache (`CACHE_STORE` of `database` or `redis`). The Dockerfile for Railway sets it |
 | `SCHEDULE_PRUNE` | `0 3 * * *` | Empty the 30-day trash, prune the audit log |
 | `SCHEDULE_BACKUP` | `30 3 * * *` | Database backup |
 | `SCHEDULE_QUEUE_FLUSH` | `0 0 * * 0` | Forget failed jobs older than 30 days |

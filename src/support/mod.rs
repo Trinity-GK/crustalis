@@ -23,6 +23,7 @@ pub mod release_notes;
 pub mod request_info;
 pub mod sender_domains;
 pub mod seo;
+pub mod server_schedule;
 pub mod sessions;
 pub mod settings;
 pub mod showcase;

@@ -1,6 +1,7 @@
+use app::config::cms::Cms;
 use app::config::schedule::ScheduleConfig;
 
-use app::support::{backups, deployment_checks};
+use app::support::{backups, deployment_checks, server_schedule};
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -232,6 +233,21 @@ fn dep_3_only_processes_that_stay_running_log_the_checks() {
 }
 
 // --- Scheduler -----------------------------------------------------------------------------------
+
+#[laravel::test]
+async fn dep_4_only_the_admins_server_runs_the_schedule_and_only_when_asked(_app: Application) {
+    let runs_here = |role: &str, in_server: bool| {
+        let mut config = (*laravel::config()).clone();
+        config.section_mut::<Cms>().app_role = role.to_owned();
+        config.section_mut::<ScheduleConfig>().in_server = in_server;
+        server_schedule::runs_here(&config)
+    };
+
+    assert!(runs_here("admin", true));
+    assert!(runs_here("all", true));
+    assert!(!runs_here("site", true));
+    assert!(!runs_here("admin", false));
+}
 
 #[test]
 fn dep_4_scheduled_tasks_can_be_switched_off() {

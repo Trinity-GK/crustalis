@@ -74,6 +74,7 @@ ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     LOG_FORMAT=json \
+    SCHEDULE_IN_SERVER=true \
     SERVER_HOST=0.0.0.0 \
     PORT=8000
 
@@ -85,4 +86,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
     CMD curl -fsS "http://127.0.0.1:${SERVER_PORT:-$PORT}/up" || exit 1
 
-CMD ["app"]
+CMD ["app", "--quiet"]

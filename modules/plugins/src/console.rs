@@ -53,7 +53,9 @@ pub async fn schedule(
         }
         sites::leave();
     }
-    console.info(format!("Ran {runs} plugin(s) for the {name} schedule."));
+    if runs > 0 {
+        console.info(format!("Ran {runs} plugin(s) for the {name} schedule."));
+    }
     Ok(0)
 }
 
@@ -61,7 +63,9 @@ pub async fn schedule(
 #[command("plugins:deferred")]
 pub async fn deferred(console: &mut Console) -> laravel::Result<u8> {
     let ran = crate::deferred::run_due().await?;
-    console.info(format!("Ran {ran} deferred plugin call(s)."));
+    if ran > 0 {
+        console.info(format!("Ran {ran} deferred plugin call(s)."));
+    }
     Ok(0)
 }
 

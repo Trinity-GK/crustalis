@@ -12,10 +12,15 @@ use laravel::config::Section;
 /// | `SCHEDULE_HEARTBEAT` | `*/5 * * * *` (every 5 minutes) | Ping `HEARTBEAT_URL`, only when it's set |
 ///
 /// The scheduler is safe to run on as many servers as you like (`schedule:work` as a service, or
-/// `schedule:run` every minute from cron, a Kubernetes CronJob or your platform's scheduler): every
+/// `schedule:run` every minute from cron, a Kubernetes CronJob or your platform's scheduler, or
+/// `SCHEDULE_IN_SERVER` on the admin): every
 /// task runs on one runner only and never overlaps itself, coordinated through the shared cache.
 #[derive(Debug, Clone, Section)]
 pub struct ScheduleConfig {
+    /// Runs the scheduled tasks from the admin's server process, instead of a scheduler of its own.
+    #[env("SCHEDULE_IN_SERVER", default = false)]
+    pub in_server: bool,
+
     #[env("SCHEDULE_PRUNE", default = "0 3 * * *")]
     pub prune: String,
 

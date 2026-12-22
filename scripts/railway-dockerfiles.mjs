@@ -5,6 +5,8 @@
 //   ssr.Dockerfile  docker/ssr.Dockerfile
 // The app also logs JSON lines there: Railway shows plain text on stderr as errors, and takes a JSON
 // line's own level. It stays on stderr, because the scheduler discards its commands' stdout.
+// `--quiet` leaves out what the server prints for people, which would show as errors too. The admin runs
+// the scheduled tasks itself, because a scheduler of its own costs as much memory as another server.
 // It also checks that docker/ssr.Dockerfile builds its bundle exactly like the Dockerfile's frontend
 // stage, so the two images can't drift apart, that every file they copy is in the repository, and
 // that the server stage copies every file the Rust code compiles in.
@@ -26,12 +28,16 @@ function withoutCacheMounts(text) {
         .replace(/RUN (--mount=type=cache,\S+\s+)+/g, 'RUN ');
 }
 
-function withRailwayLogs(text) {
-    const logs = 'LOG_CHANNEL=stderr \\\n';
-    if (!text.includes(logs)) {
-        throw new Error('the Dockerfile no longer sets LOG_CHANNEL=stderr: update scripts/railway-dockerfiles.mjs');
-    }
-    return text.replace(logs, 'LOG_CHANNEL=stderr \\\n    LOG_FORMAT=json \\\n');
+function forRailway(text) {
+    return [
+        ['LOG_CHANNEL=stderr \\\n', 'LOG_CHANNEL=stderr \\\n    LOG_FORMAT=json \\\n    SCHEDULE_IN_SERVER=true \\\n'],
+        ['\nCMD ["app"]\n', '\nCMD ["app", "--quiet"]\n'],
+    ].reduce((result, [from, to]) => {
+        if (!result.includes(from)) {
+            throw new Error(`the Dockerfile no longer has ${from.trim()}: update scripts/railway-dockerfiles.mjs`);
+        }
+        return result.replace(from, to);
+    }, text);
 }
 
 /** The commands of the stage named `assets`, without comments. */
@@ -76,7 +82,7 @@ if (uncopied.length > 0) {
 
 mkdirSync('docker/railway', { recursive: true });
 for (const [file, source, text] of [
-    ['docker/railway/app.Dockerfile', 'Dockerfile', withRailwayLogs(app)],
+    ['docker/railway/app.Dockerfile', 'Dockerfile', forRailway(app)],
     ['docker/railway/ssr.Dockerfile', 'docker/ssr.Dockerfile', ssr],
 ]) {
     const output = header(source) + withoutCacheMounts(text).trimStart();

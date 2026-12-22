@@ -53,6 +53,7 @@ pub fn configure() -> ApplicationBuilder {
             crate::support::sessions::register(app);
             app.instance(PasswordRule::min(12).max(128).letters().mixed_case().numbers());
         })
+        .with_ticks(crate::support::server_schedule::register)
         .with_seeders(|seeders, _| {
             for name in discovered_crates() {
                 seeders.discover(&name);
