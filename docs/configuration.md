@@ -31,7 +31,7 @@ Everything is set with environment variables (`.env` locally). Empty values coun
 | `SENTRY_ENVIRONMENT` | `APP_ENV` | The environment errors are filed under |
 | `PORT` | | When a platform sets it, the app listens on it on every interface |
 | `SERVER_HOST` / `SERVER_PORT` | `127.0.0.1` / `8000` | Explicit bind address |
-| `LOG_CHANNEL`, `LOG_LEVEL` | | Logging |
+| `LOG_CHANNEL`, `LOG_LEVEL`, `LOG_FORMAT` | `stderr`, `info`, `text` | Where the log goes (`stderr`, `stdout`, `daily`, or several with commas), the lowest level written, and `text` or `json` lines. The Dockerfile for Railway sets `json` ([why](deployment.md#railway)) |
 
 ## Modules
 

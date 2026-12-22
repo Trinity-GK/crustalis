@@ -209,6 +209,28 @@ async fn dep_3_shared_settings_pass(_app: Application) {
     assert_eq!(deployment_checks::warnings(&laravel::config()), Vec::<String>::new());
 }
 
+#[test]
+fn dep_3_only_processes_that_stay_running_log_the_checks() {
+    let stays_running = |line: &str| deployment_checks::stays_running(line.split(' ').map(str::to_owned));
+
+    for line in [
+        "app",
+        "app serve",
+        "app queue:work --tries 3",
+        "app schedule:work",
+        "app reverb:start",
+    ] {
+        assert!(stays_running(line), "{line}");
+    }
+    for line in [
+        "app schedule:run --no-interaction",
+        "app --no-interaction pages:publish-scheduled",
+        "app doctor",
+    ] {
+        assert!(!stays_running(line), "{line}");
+    }
+}
+
 // --- Scheduler -----------------------------------------------------------------------------------
 
 #[test]

@@ -49,7 +49,7 @@ In production it then lists the same warnings the app logs at startup.
 - an image provider missing its settings ([Responsive images](responsive-images.md));
 - the last off-site upload failed.
 
-Module checks are logged in every environment, labelled with the module's name. A module adds its own with the `checks` hook:
+Module checks are logged in every environment, labelled with the module's name. Both are logged once, when a server, worker or scheduler starts; other commands, such as the ones the scheduler runs, don't repeat them. A module adds its own with the `checks` hook:
 
 ```rust
 fn checks(&self, config: &Config) -> Vec<Check> {
