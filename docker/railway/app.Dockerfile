@@ -73,6 +73,7 @@ RUN mkdir -p storage/app/public storage/app/private/backups storage/logs && chow
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
+    LOG_FORMAT=json \
     SERVER_HOST=0.0.0.0 \
     PORT=8000
 

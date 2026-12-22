@@ -14,10 +14,11 @@ use crate::support::backups::{self, BackupConfig};
 
 pub async fn log(config: &Config) {
     for check in modules::checks(config) {
+        let module = check.module;
         match check.level {
-            Level::Note => tracing::info!(module = check.module, "{}", check.message),
-            Level::Warning => tracing::warn!(module = check.module, "{}", check.message),
-            Level::Error => tracing::error!(module = check.module, "{}", check.message),
+            Level::Note => tracing::info!(module, "Module {module}: {}", check.message),
+            Level::Warning => tracing::warn!(module, "Module {module}: {}", check.message),
+            Level::Error => tracing::error!(module, "Module {module}: {}", check.message),
         }
     }
 
@@ -32,6 +33,22 @@ pub async fn log(config: &Config) {
     for warning in warnings(config).into_iter().chain(offsite_warning().await) {
         tracing::warn!("{warning}");
     }
+}
+
+/// Whether the process keeps running (a server, worker or scheduler) rather than doing one command.
+/// The scheduler starts a process for each command it runs, which would repeat the checks every minute.
+pub fn stays_running(arguments: impl IntoIterator<Item = String>) -> bool {
+    let command = arguments
+        .into_iter()
+        .skip(1)
+        .find(|argument| !argument.starts_with('-'));
+
+    command.is_none_or(|command| {
+        matches!(
+            command.as_str(),
+            "serve" | "queue:work" | "schedule:work" | "reverb:start"
+        )
+    })
 }
 
 /// What the installed modules report, labelled with their names.

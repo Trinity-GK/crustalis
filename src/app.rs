@@ -164,7 +164,9 @@ pub fn configure() -> ApplicationBuilder {
             for module in crate::modules::enabled(&laravel::config()) {
                 module.booted().await;
             }
-            deployment_checks::log(&laravel::config()).await
+            if deployment_checks::stays_running(std::env::args()) {
+                deployment_checks::log(&laravel::config()).await;
+            }
         })
 }
 
