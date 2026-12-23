@@ -250,6 +250,17 @@ async fn dep_4_only_the_admins_server_runs_the_schedule_and_only_when_asked(_app
 }
 
 #[test]
+fn dep_4_what_a_scheduled_command_prints_is_told_from_its_log_lines() {
+    assert!(server_schedule::is_log_line(
+        r#"{"level":"error","message":"The disk is full"}"#
+    ));
+
+    for printed in ["Backup backup-1.dump created.", "3", "[1]", "{broken"] {
+        assert!(!server_schedule::is_log_line(printed), "{printed}");
+    }
+}
+
+#[test]
 fn dep_4_scheduled_tasks_can_be_switched_off() {
     assert_eq!(ScheduleConfig::when("0 3 * * *"), Some("0 3 * * *"));
     assert_eq!(ScheduleConfig::when(" 15 * * * * "), Some("15 * * * *"));
